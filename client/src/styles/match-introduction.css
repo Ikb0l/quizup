@@ -1,0 +1,78 @@
+/* The versus introduction owns its choreography; server countdown owns the timing. */
+.match-introduction {
+  --intro-red: #ff3344; --intro-blue: #2687ff; --intro-white: #fff;
+  position: relative; isolation: isolate; overflow: clip;
+  background: #030405;
+}
+.match-introduction__energy { position: absolute; z-index: -1; inset: 0; overflow: clip; pointer-events: none; }
+.match-introduction__energy i { position: absolute; width: 130%; height: 1px; top: 32%; left: -15%; transform: rotate(-25deg); background: linear-gradient(90deg, transparent, var(--intro-red), transparent); opacity: .6; }
+.match-introduction__energy i:nth-child(2) { top: 60%; transform: rotate(-25deg); background: linear-gradient(90deg, transparent, var(--intro-blue), transparent); }
+.match-introduction__energy i:nth-child(3) { top: 46%; height: 110px; transform: rotate(-25deg); background: linear-gradient(transparent, #ffffff03, transparent); }
+.match-introduction .match-introduction__header { padding-inline: 20px; }
+.match-introduction .match-introduction__header > span { font-size: 1rem; font-weight: 650; color: var(--intro-white); }
+.match-introduction .match-introduction__body { justify-content: center; max-width: 800px; padding-inline: 16px; }
+.match-introduction .match-introduction__body > h1 { font: 800 clamp(1.5rem, 6vw, 2.5rem)/1.15 var(--ui-font-title, 'Montserrat'), sans-serif; color: #fff; text-transform: none; letter-spacing: -.025em; margin: 12px 0 20px; }
+.match-introduction .match-introduction__players { flex: 0 1 auto; grid-template-rows: auto 76px auto; row-gap: 10px; padding: 0; }
+.match-introduction .match-introduction__players .duel-player {
+  --intro-tone: var(--intro-red); max-width: 600px; position: relative;
+  padding: 22px 18px; border: 0; border-radius: 0;
+  color: #fff; background: transparent;
+}
+.match-introduction .match-introduction__players .duel-player--opponent { --intro-tone: var(--intro-blue); background: transparent; }
+.match-introduction .match-introduction__players .duel-avatar { width: clamp(82px, 23vw, 124px); height: clamp(82px, 23vw, 124px); border: 4px solid var(--intro-tone); box-shadow: 0 0 0 6px color-mix(in srgb, var(--intro-tone) 12%, transparent), 0 0 28px color-mix(in srgb, var(--intro-tone) 35%, transparent); }
+.match-introduction .match-introduction__players .duel-player__name { color: var(--intro-tone); text-shadow: 0 0 24px color-mix(in srgb, var(--intro-tone) 35%, transparent); font: 800 clamp(1.25rem, 5vw, 2rem)/1.2 var(--ui-font-title, 'Montserrat'), sans-serif; }
+.match-introduction .match-introduction__players .duel-player__detail { color: var(--intro-tone); font: 700 1rem/1.4 var(--ui-font-title, 'Montserrat'), sans-serif; }
+.match-introduction .match-introduction__players .duel-player__detail .animated-number { font-size: 1.5rem; font-weight: 800; }
+.match-introduction .match-introduction__divider::before { height: 4px; background: linear-gradient(90deg, var(--intro-red), var(--intro-red) 42%, var(--intro-blue) 58%, var(--intro-blue)); }
+.match-introduction .match-introduction__divider svg { width: 76px; height: 76px; filter: drop-shadow(0 0 14px #0002); }
+.match-introduction .match-introduction__divider circle { fill: #070707; stroke: #fff; stroke-width: 6; }
+.match-introduction .match-introduction__divider path { fill: #fff; }
+.match-introduction .match-introduction__status { margin-top: 16px; min-height: 100px; gap: 18px; padding: 0 8px; }
+.match-introduction .match-introduction__status > span { color: var(--intro-white); font-size: 1rem; font-weight: 600; max-width: 20ch; }
+.match-introduction .match-introduction__clock { width: 88px; height: 88px; border-radius: 50%; background: #080b14; box-shadow: -8px 0 32px #ff334433, 8px 0 32px #2687ff44; isolation: isolate; }
+.match-introduction__clock::before { content: ''; position: absolute; inset: -7px; border: 3px solid transparent; border-top-color: var(--intro-red); border-bottom-color: var(--intro-blue); border-radius: 50%; pointer-events: none; }
+.match-introduction__clock::after { content: ''; position: absolute; z-index: -1; inset: -14px; border-radius: 50%; background: radial-gradient(ellipse at 20% 50%, #ff334450, transparent 65%), radial-gradient(ellipse at 80% 50%, #2687ff60, transparent 65%); opacity: .75; pointer-events: none; }
+.match-introduction .match-introduction__clock strong { position: relative; z-index: 1; font: 900 2.75rem/1 var(--ui-font-title, 'Montserrat'), sans-serif; color: var(--intro-white); text-shadow: 0 0 8px #ffffff70, -4px 0 18px var(--intro-red), 4px 0 18px var(--intro-blue); }
+.match-introduction .match-introduction__clock-progress { stroke: var(--intro-white); stroke-width: 4; filter: drop-shadow(0 0 4px var(--intro-blue)); }
+.match-introduction__clock-wave { position: absolute; inset: 2px; border: 2px solid var(--intro-red); box-shadow: 0 0 14px #ff334460; border-radius: 50%; opacity: 0; pointer-events: none; }
+.match-introduction__clock-wave--echo { border-color: var(--intro-blue); box-shadow: 0 0 14px #2687ff60; }
+@keyframes versus-player-enter { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+@keyframes versus-opponent-enter { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes versus-count { 0% { opacity: 0; transform: scale(1.65) rotate(-8deg); } 35% { opacity: 1; transform: scale(.88) rotate(3deg); } 65% { transform: scale(1.1) rotate(-1deg); } 100% { opacity: 1; transform: none; } }
+@keyframes versus-wave { 0% { opacity: .85; transform: scale(.85); } 100% { opacity: 0; transform: scale(1.65); } }
+@keyframes versus-orbit { to { transform: rotate(360deg); } }
+@keyframes versus-glow { 0%, 100% { opacity: .55; transform: scale(.9); } 45% { opacity: 1; transform: scale(1.15); } }
+@keyframes versus-seal { 0%, 100% { stroke-opacity: 1; } 50% { stroke-opacity: .55; } }
+@media (prefers-reduced-motion: no-preference) {
+  .match-introduction[data-motion='running'] .duel-player { animation: versus-player-enter 550ms cubic-bezier(.2,.75,.25,1) both; }
+  .match-introduction[data-motion='running'] .duel-player--opponent { animation-name: versus-opponent-enter; animation-delay: 100ms; }
+  .match-introduction[data-motion='running'] .match-introduction__divider circle { animation: versus-seal 2s ease-in-out infinite; }
+  .match-introduction[data-motion='running'] .match-introduction__clock strong { animation: versus-count 600ms cubic-bezier(.2,.75,.25,1) both; }
+  .match-introduction[data-motion='running'] .match-introduction__clock::before { animation: versus-orbit 1800ms linear infinite; }
+  .match-introduction[data-motion='running'] .match-introduction__clock::after { animation: versus-glow 1s ease-in-out infinite; }
+  .match-introduction[data-motion='running'] .match-introduction__clock-wave { animation: versus-wave 850ms ease-out both; }
+  .match-introduction[data-motion='running'] .match-introduction__clock-wave--echo { animation-delay: 120ms; }
+}
+.match-introduction[data-motion='reduced'] .match-introduction__clock strong { animation: none; }
+@media (max-height: 680px) {
+  .match-introduction .match-introduction__header { padding-block: max(8px, var(--safe-top)) 4px; }
+  .match-introduction .match-introduction__body > h1 { margin: 6px 0 12px; font-size: 1.5rem; }
+  .match-introduction .match-introduction__players { grid-template-rows: auto 54px auto; gap: 6px; }
+  .match-introduction .match-introduction__players .duel-player { padding: 14px; }
+  .match-introduction .match-introduction__players .duel-avatar { width: 76px; height: 76px; }
+  .match-introduction .match-introduction__divider svg { width: 54px; height: 54px; }
+  .match-introduction .match-introduction__status { margin-top: 12px; min-height: 72px; }
+  .match-introduction .match-introduction__clock { width: 68px; height: 68px; }
+  .match-introduction .match-introduction__clock strong { font-size: 2rem; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .match-introduction .match-introduction__body { padding-bottom: 10px; }
+  .match-introduction .match-introduction__players { grid-template-columns: minmax(0, 1fr) 52px minmax(0, 1fr); grid-template-rows: 1fr; gap: 10px; }
+  .match-introduction .match-introduction__players .duel-player { display: grid; grid-template-columns: 60px minmax(0, 1fr); text-align: start; gap: 4px 12px; padding: 12px; }
+  .match-introduction .match-introduction__players .duel-player .duel-avatar { grid-column: 1; grid-row: 1 / 3; width: 60px; height: 60px; font-size: 1.5rem; }
+  .match-introduction .match-introduction__players .duel-player__name, .match-introduction .match-introduction__players .duel-player__detail { grid-column: 2; font-size: 1rem; }
+  .match-introduction .match-introduction__players .duel-player__detail .animated-number { font-size: 1.125rem; }
+  .match-introduction .match-introduction__status { margin-top: 10px; min-height: 54px; }
+  .match-introduction .match-introduction__clock { width: 50px; height: 50px; }
+  .match-introduction .match-introduction__clock strong { font-size: 1.5rem; }
+}

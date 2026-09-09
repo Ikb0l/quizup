@@ -15,6 +15,7 @@ export interface AdminRouteDefinition {
 }
 
 export const ADMIN_ROUTES: AdminRouteDefinition[] = [
+
   {
     path: '/dashboard',
     label: 'Dashboard',
@@ -129,6 +130,9 @@ export const ADMIN_ROUTES: AdminRouteDefinition[] = [
     keywords: ['metrics', 'retention', 'growth'],
     requiredCapabilities: ['analytics.view'],
   },
+  { path: '/reports', label: 'Reports', subtitle: 'Review question quality and player conduct', section: 'main', keywords: ['moderation', 'reports', 'conduct'], requiredCapabilities: ['reports.view'] },
+  { path: '/reports/reasons', navPath: '/reports', label: 'Report Reasons', shortLabel: 'Reasons', subtitle: 'Configure report reasons in English and Uzbek', section: 'main', keywords: ['reasons', 'moderation'], requiredCapabilities: ['reports.configure'] },
+  { path: '/reports/:id', navPath: '/reports', label: 'Report Detail', shortLabel: 'Detail', subtitle: 'Review the original context and record an outcome', section: 'main', keywords: ['moderation', 'review'], requiredCapabilities: ['reports.view'] },
   {
     path: '/bans',
     label: 'Bans',

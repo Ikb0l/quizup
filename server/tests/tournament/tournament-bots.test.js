@@ -5,6 +5,7 @@ const {
   DEFAULT_TOURNAMENT_BOT_POLICY,
   fillTournamentWithBots,
   getTournamentBotDisplayName,
+  getTournamentBotPolicy,
   normalizeTournamentBotPolicy,
   reconcileTournamentMatchBots,
   replaceParticipantInPendingOrReadyMatchWithBot,
@@ -102,6 +103,9 @@ class TournamentBotsMockNakama {
   }
 
   sqlQuery(sql, params = []) {
+    if (sql.includes('SELECT bot_policy FROM tournaments WHERE id = $1')) {
+      return [{ bot_policy: this.botPolicy }];
+    }
     if (sql.includes('SELECT COUNT(*) as total_count') && sql.includes('FROM tournament_participants')) {
       const tournamentId = params[0];
       const onlyRegistered = sql.includes("status = 'registered'");
@@ -269,6 +273,33 @@ test('fillTournamentWithBots respects disabled policy', () => {
   assert.equal(inserted, 0);
   assert.equal(nk.participants.filter((p) => p.is_bot).length, 0);
 });
+
+for (const representation of ['object', 'string', 'jsonb-bytes']) {
+  test(`persisted bot policy disables automatic fill when returned as ${representation}`, () => {
+    const nk = new TournamentBotsMockNakama();
+    const logger = createLogger();
+    const savedPolicy = {
+      enabled: false,
+      fillOnStart: false,
+      replaceMissingBeforeMatch: false,
+      difficulty: { baseAccuracy: 0.65, minAccuracy: 0.6, maxAccuracy: 0.7 },
+    };
+    const json = JSON.stringify(savedPolicy);
+    nk.botPolicy = representation === 'object' ? savedPolicy
+      : representation === 'string' ? json
+        : Array.from(Buffer.from(json, 'utf8'));
+
+    // The event override must win over enabled global defaults when read from SQL.
+    const policy = getTournamentBotPolicy(nk, logger, 't1');
+    assert.equal(policy.enabled, false);
+    assert.equal(policy.fillOnStart, false);
+    assert.equal(policy.replaceMissingBeforeMatch, false);
+    assert.equal(policy.difficulty.baseAccuracy, 0.65);
+    assert.equal(fillTournamentWithBots(nk, logger, 't1', 8), 0);
+    assert.equal(nk.participants.length, 2);
+    assert.equal(nk.participants.some((participant) => participant.is_bot), false);
+  });
+}
 
 test('fillTournamentWithBots ignores non-registered stale participants when calculating missing slots', () => {
   const nk = new TournamentBotsMockNakama();

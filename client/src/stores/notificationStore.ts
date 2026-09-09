@@ -2,6 +2,7 @@
 import { create } from 'zustand';
 import nakama from '../shared/lib/nakama';
 import { useTournamentStore } from './tournamentStore';
+import { useGameStore } from './gameStore';
 
 export interface Notification {
   id: string;
@@ -75,7 +76,7 @@ function shouldCountUnread(type: string, content: Record<string, unknown>): bool
   const inboxFlag = content?.inbox as boolean | undefined;
   if (inboxFlag === true) return true;
   if (inboxFlag === false) return false;
-  return INBOX_NOTIFICATION_TYPES.includes(type);
+  return INBOX_NOTIFICATION_TYPES.includes(type) || type.startsWith('tournament_');
 }
 
 function isTournamentNotificationType(type: string): boolean {
@@ -97,78 +98,157 @@ const TOAST_ICONS: Record<string, string> = {
   online_threshold: '\u{1F465}',
 };
 
+type FetchOptions = { append?: boolean; background?: boolean };
+type FailedAction = { kind: 'fetch' | 'more' } | { kind: 'read'; id: string };
+interface NotificationPage { notifications: Notification[]; unreadCount: number; nextCursor?: string | null }
+
 interface NotificationState {
   notifications: Notification[];
   unreadCount: number;
   isLoading: boolean;
+  isLoadingMore: boolean;
+  unreadOnly: boolean;
+  nextCursor: string | null;
+  pendingRead: string | null;
+  failedAction: FailedAction | null;
   error: string | null;
 
   // Toast notifications (real-time)
   toasts: ToastNotification[];
 
   // Actions
-  fetchNotifications: (unreadOnly?: boolean) => Promise<void>;
-  markAsRead: (notificationId: string | 'all') => Promise<void>;
+  fetchNotifications: (unreadOnly?: boolean, options?: FetchOptions) => Promise<void>;
+  loadMore: () => Promise<void>;
+  retry: () => Promise<void>;
+  markAsRead: (notificationId: string | 'all') => Promise<boolean>;
   registerPushToken: (token: string, platform: string) => Promise<void>;
   addToast: (toast: Omit<ToastNotification, 'id'>) => void;
   removeToast: (id: string) => void;
   handleIncomingNotification: (notification: { id: string; type: string; content: Record<string, unknown> }) => void;
-  subscribeToNotifications: () => void;
+  subscribeToNotifications: () => () => void;
   reset: () => void;
 }
 
-export const useNotificationStore = create<NotificationState>((set, get) => ({
+export const useNotificationStore = create<NotificationState>((set, get) => {
+  let epoch = 0;
+  let requestVersion = 0;
+  let refreshQueued = false;
+  let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+  const seenEvents = new Set<string>();
+  const scheduleRefresh = () => {
+    if (refreshTimer !== null) return;
+    const currentEpoch = epoch;
+    refreshTimer = setTimeout(() => {
+      refreshTimer = null;
+      if (currentEpoch === epoch) void get().fetchNotifications(get().unreadOnly, { background: true });
+    }, 100);
+  };
+  return {
   notifications: [],
   unreadCount: 0,
   isLoading: false,
+  isLoadingMore: false,
+  unreadOnly: false,
+  nextCursor: null,
+  pendingRead: null,
+  failedAction: null,
   error: null,
   toasts: [],
 
-  fetchNotifications: async (unreadOnly = false) => {
+  fetchNotifications: async (unreadOnly = get().unreadOnly, options = {}) => {
+    const previous = get();
+    const changedFilter = previous.unreadOnly !== unreadOnly;
+    const append = options.append === true;
+    const background = options.background === true && !changedFilter;
+    if (append && (previous.isLoading || previous.isLoadingMore || !previous.nextCursor || changedFilter)) return;
+    if (previous.pendingRead || (background && (previous.isLoading || previous.isLoadingMore))) {
+      refreshQueued = true;
+      if (changedFilter) set({ unreadOnly, notifications: [], nextCursor: null });
+      return;
+    }
+    const currentEpoch = epoch;
+    const version = ++requestVersion;
+    const cursor = append ? previous.nextCursor : null;
+    set({
+      unreadOnly, isLoading: !append, isLoadingMore: append,
+      ...(changedFilter ? { notifications: [], nextCursor: null } : {}),
+      ...(previous.failedAction?.kind === 'read' ? {} : { error: null, failedAction: null }),
+    });
     try {
-      set({ isLoading: true, error: null });
-      const data = await nakama.rpc<{
-        notifications: Notification[];
-        unreadCount: number;
-      }>('get_notifications', {
-        unreadOnly,
-        limit: 50,
+      const data = await nakama.rpc<NotificationPage>('get_notifications', {
+        unreadOnly, limit: 30, ...(cursor ? { cursor } : {}),
       });
-
+      if (epoch !== currentEpoch || version !== requestVersion) return;
+      const loaded = get().notifications;
+      const incoming = data.notifications || [];
+      let notifications: Notification[];
+      if (append || (background && !unreadOnly)) {
+        const incomingById = new Map(incoming.map(item => [item.id, item]));
+        if (append) {
+          const existingIds = new Set(loaded.map(item => item.id));
+          notifications = [...loaded.map(item => incomingById.get(item.id) || item), ...incoming.filter(item => !existingIds.has(item.id))];
+        } else {
+          notifications = [...incoming, ...loaded.filter(item => !incomingById.has(item.id))];
+        }
+      } else notifications = incoming;
       set({
-        notifications: data.notifications || [],
-        unreadCount: data.unreadCount || 0,
-        isLoading: false,
+        notifications: unreadOnly ? notifications.filter(item => !item.isRead) : notifications,
+        unreadCount: data.unreadCount,
+        // A background refresh updates the front of the inbox without losing the
+        // cursor for previously loaded history (including an exhausted cursor).
+        nextCursor: background && !unreadOnly && loaded.length ? get().nextCursor : data.nextCursor || null,
+        isLoading: false, isLoadingMore: false,
       });
     } catch (error) {
+      if (epoch !== currentEpoch || version !== requestVersion) return;
       console.error('Error fetching notifications:', error);
-      set({ error: 'Failed to load notifications', isLoading: false });
+      set({ error: 'Failed to load notifications', failedAction: { kind: append ? 'more' : 'fetch' }, isLoading: false, isLoadingMore: false });
+    } finally {
+      if (epoch === currentEpoch && version === requestVersion && refreshQueued) {
+        refreshQueued = false;
+        scheduleRefresh();
+      }
     }
   },
 
-  markAsRead: async (notificationId: string | 'all') => {
-    try {
-      if (notificationId === 'all') {
-        await nakama.rpc('mark_notification_read', { all: true });
-        set({
-          notifications: get().notifications.map(n => ({ ...n, isRead: true })),
-          unreadCount: 0,
-        });
-      } else {
-        const current = get();
-        const target = current.notifications.find((n) => n.id === notificationId) || null;
-        const shouldDecrement = !!target && !target.isRead && shouldCountUnread(target.type, target.data || {});
+  loadMore: async () => { await get().fetchNotifications(get().unreadOnly, { append: true }); },
 
-        await nakama.rpc('mark_notification_read', { notificationId });
-        set({
-          notifications: get().notifications.map(n =>
-            n.id === notificationId ? { ...n, isRead: true } : n
-          ),
-          unreadCount: shouldDecrement ? Math.max(0, get().unreadCount - 1) : get().unreadCount,
-        });
-      }
+  retry: async () => {
+    const action = get().failedAction;
+    if (action?.kind === 'read') await get().markAsRead(action.id);
+    else if (action?.kind === 'more') await get().loadMore();
+    else await get().fetchNotifications();
+  },
+
+  markAsRead: async (notificationId) => {
+    if (get().pendingRead) return false;
+    const currentEpoch = epoch;
+    refreshQueued = refreshQueued || get().isLoading || get().isLoadingMore;
+    ++requestVersion; // A fetch begun before this write cannot undo the read state.
+    const targets = new Set(get().notifications.filter(item => !item.isRead && (notificationId === 'all' || item.id === notificationId)).map(item => item.id));
+    set({ pendingRead: notificationId, error: null, failedAction: null, isLoading: false, isLoadingMore: false });
+    try {
+      const result = await nakama.rpc<{ success: boolean; unreadCount?: number }>('mark_notification_read',
+        notificationId === 'all' ? { all: true } : { notificationId });
+      if (epoch !== currentEpoch) return false;
+      if (!result.success) throw new Error('Read status was not confirmed');
+      set({
+        notifications: get().notifications.map(item => targets.has(item.id) ? { ...item, isRead: true } : item)
+          .filter(item => !get().unreadOnly || !item.isRead),
+        unreadCount: typeof result.unreadCount === 'number' ? result.unreadCount : Math.max(0, get().unreadCount - targets.size),
+      });
+      if (typeof result.unreadCount !== 'number') refreshQueued = true;
+      return true;
     } catch (error) {
+      if (epoch !== currentEpoch) return false;
       console.error('Error marking notification as read:', error);
+      set({ error: 'Failed to mark notification as read', failedAction: { kind: 'read', id: notificationId } });
+      return false;
+    } finally {
+      if (epoch === currentEpoch) {
+        set({ pendingRead: null });
+        if (refreshQueued) { refreshQueued = false; scheduleRefresh(); }
+      }
     }
   },
 
@@ -203,39 +283,15 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
 
   handleIncomingNotification: (notification) => {
     const { type, content } = notification;
-    const current = get();
-    const existing = current.notifications.find((n) => n.id === notification.id);
-    const shouldIncrementUnread = shouldCountUnread(type, content) && (!existing || existing.isRead);
-
-    // Increment unread count
-    if (shouldIncrementUnread) {
-      set({ unreadCount: current.unreadCount + 1 });
-    }
-
-    // Keep in-app notification list in sync with real-time events.
-    if (shouldCountUnread(type, content) && !existing) {
-      const title = (content.title as string) || type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-      const bodyValue = (content.body as string) || (content.message as string) || null;
-      const actionUrl = typeof content.actionUrl === 'string' ? content.actionUrl : null;
-      const createdAt = typeof content.createdAt === 'string' ? content.createdAt : new Date().toISOString();
-      const dataValue = content && Object.keys(content).length > 0 ? content : null;
-      const incomingNotification: Notification = {
-        id: notification.id,
-        type,
-        title,
-        body: bodyValue,
-        data: dataValue,
-        actionUrl,
-        isRead: false,
-        createdAt,
-      };
-      set({
-        notifications: [incomingNotification, ...get().notifications].slice(0, 100),
-      });
-    }
+    // The realtime transport id is different from notifications.id in PostgreSQL.
+    // Refresh the authoritative inbox instead of inventing rows or unread counts.
+    if (shouldCountUnread(type, content)) scheduleRefresh();
+    const duplicate = seenEvents.has(notification.id);
+    seenEvents.add(notification.id);
+    if (seenEvents.size > 200) seenEvents.delete(seenEvents.values().next().value!);
 
     // Show toast for important notification types
-    if (TOAST_NOTIFICATION_TYPES.includes(type)) {
+    if (!duplicate && TOAST_NOTIFICATION_TYPES.includes(type)) {
       const title = (content.title as string) || type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
       const body = (content.body as string) || (content.message as string);
 
@@ -269,36 +325,46 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
         if (cancelled) {
           const existing = tournamentStore.readyCheck;
           if (existing && existing.matchId === matchId) {
-            tournamentStore.handleOpponentCancelled();
+            tournamentStore.handleOpponentCancelled(matchId);
           }
           return;
         }
         const existing = tournamentStore.readyCheck;
+        if (!existing && !['idle', 'selecting'].includes(useGameStore.getState().phase)) return;
         if (!existing || existing.matchId !== matchId) {
-          tournamentStore.initiateReadyCheck(tournamentId, matchId, opponentName);
+          tournamentStore.initiateReadyCheck(tournamentId, matchId, opponentName, 'notification');
         }
         if (opponentReady) {
-          tournamentStore.handleOpponentReady(nakamaMatchId);
+          tournamentStore.handleOpponentReady(nakamaMatchId, matchId);
         }
       }
     }
   },
 
   subscribeToNotifications: () => {
+    const currentEpoch = epoch;
+    let active = true;
     nakama.setSocialEventCallbacks({
-      onNotification: (notification: { id: string; type: string; content: Record<string, unknown> }) => {
-        get().handleIncomingNotification(notification);
+      onNotification: (notification) => {
+        if (active && currentEpoch === epoch) get().handleIncomingNotification(notification);
       },
     });
+    const unsubscribeConnection = nakama.onConnectionStateChange(state => {
+      if (active && currentEpoch === epoch && state === 'connected') scheduleRefresh();
+    });
+    return () => { active = false; unsubscribeConnection(); };
   },
 
   reset: () => {
-    set({
-      notifications: [],
-      unreadCount: 0,
-      isLoading: false,
-      error: null,
-      toasts: [],
-    });
+    epoch++;
+    requestVersion++;
+    refreshQueued = false;
+    if (refreshTimer !== null) clearTimeout(refreshTimer);
+    refreshTimer = null;
+    seenEvents.clear();
+    set({ notifications: [], unreadCount: 0, unreadOnly: false, nextCursor: null,
+      isLoading: false, isLoadingMore: false, pendingRead: null,
+      error: null, failedAction: null, toasts: [] });
   },
-}));
+};
+});

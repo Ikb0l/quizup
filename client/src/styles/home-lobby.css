@@ -1,0 +1,315 @@
+/* Home's identity stage owns dark tokens inside the shared light product canvas. */
+#home-screen .home-lobby__stage {
+  --arena-bg: var(--ui-night);
+  --arena-ink: var(--ui-surface);
+  --arena-muted: var(--ui-night-muted);
+  --arena-line: #ffffff24;
+  --arena-coral: var(--ui-coral);
+  margin: 0 calc(-1 * var(--discovery-gutter));
+  padding: 28px var(--discovery-gutter) 0;
+  border-radius: 0;
+  background: var(--ui-night);
+  box-shadow: none;
+}
+
+#home-screen .home-identity {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+
+#home-screen .home-identity__profile {
+  gap: var(--space-3);
+  max-width: none;
+}
+
+#home-screen .home-lobby__profile-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+#home-screen .home-identity__profile > svg {
+  flex-shrink: 0;
+  color: var(--arena-muted);
+}
+
+#home-screen .home-identity__profile h1 {
+  font-size: clamp(1.35rem, 5.5vw, 1.85rem);
+  color: var(--ui-surface);
+}
+
+#home-screen .home-identity__profile small {
+  margin-top: var(--space-1);
+}
+#home-screen .home-identity .social-portrait {
+  width: 88px;
+  height: 88px;
+  flex-shrink: 0;
+  border: 4px solid var(--ui-surface);
+  outline: 0;
+  outline-offset: 4px;
+  box-shadow: 0 0 0 10px #ff66750c, 0 8px 24px #0003;
+}
+#home-screen .home-identity .social-portrait > span {
+  font-size: 2rem;
+  font-weight: 700;
+}
+#home-screen .home-identity .home-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  border: 0;
+  max-width: none;
+  margin: 26px 0 0;
+  padding-bottom: 20px;
+}
+#home-screen .home-identity .home-stats > div {
+  position: relative;
+  overflow: clip;
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  align-items: center;
+  padding: 8px 4px;
+  gap: 8px 6px;
+  border: 0;
+  border-inline-end: 1px solid #ffffff24;
+  border-radius: 0;
+  background: transparent;
+}
+#home-screen .home-identity .home-stats > div:last-child { border-inline-end: 0; }
+#home-screen .home-stats > div::after { content: ''; position: absolute; pointer-events: none; inset: 0 auto 0 0; width: 45%; background: linear-gradient(90deg, transparent, #ffffff10, transparent); transform: translateX(-160%); }
+#home-screen .home-identity .home-stats strong {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  color: var(--ui-surface);
+  font: 750 clamp(2.125rem, 8vw, 3rem)/1 var(--ui-font-stat);
+  font-variant-numeric: tabular-nums;
+}
+#home-screen .home-identity .home-stats > div > span {
+  grid-row: 1;
+  grid-column: 1 / -1;
+  color: var(--ui-night-muted);
+  font-size: .6875rem;
+  text-transform: uppercase;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+#home-screen .home-lobby__tournament {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(108px, 32vw, 156px);
+  align-items: center;
+  width: 100%;
+  min-height: 144px;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--arena-line);
+  text-align: start;
+  color: var(--arena-ink);
+}
+
+#home-screen .home-lobby__tournament-copy {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+#home-screen .home-lobby__tournament-copy > strong {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 4.5vw, 2.1rem);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+#home-screen .home-lobby__tournament-action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 40px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 10px;
+  color: var(--ui-surface);
+  background: var(--ui-brand);
+  font-size: .8125rem;
+  line-height: 1.3;
+  font-weight: 700;
+  box-shadow: 0 3px 0 var(--ui-brand-strong);
+}
+#home-screen .home-lobby__tournament-action svg {
+  flex-shrink: 0;
+}
+#home-screen .home-lobby__trophy {
+  width: 100%;
+  height: auto;
+  max-height: 152px;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 12px #0003);
+  transition: transform 180ms ease;
+}
+
+#home-screen .discovery-live-card {
+  margin: 0 0 var(--space-3);
+  border: 1px solid var(--arena-line);
+  background: transparent;
+  border-radius: 12px;
+}
+#home-screen .discovery-live-card .discovery-button {
+  background: var(--arena-coral);
+  color: var(--arena-bg);
+}
+#home-screen .discovery-live-dot {
+  animation: none;
+}
+#home-screen .home-followed {
+  margin-block: var(--space-6);
+}
+#home-screen .discovery-section-title {
+  margin-bottom: var(--space-3);
+}
+#home-screen .discovery-section-title h2 {
+  font-size: clamp(1.2rem, 3.2vw, 1.5rem);
+}
+#home-screen .home-lobby__follow-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+}
+#home-screen .home-lobby__follow-empty p {
+  flex: 1;
+  min-width: 100px;
+  color: var(--reference-muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+#home-screen .home-lobby__follow-empty .discovery-text-button {
+  color: var(--reference-red);
+  font-size: 0.8rem;
+}
+#home-screen .home-lobby__action-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  color: var(--reference-red);
+  background: var(--discovery-soft);
+}
+#home-screen .home-lobby__action-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 74px;
+  padding: 20px 0;
+  margin-bottom: 0;
+  border: 0;
+  border-top: 1px solid var(--ui-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--reference-ink);
+  text-align: start;
+}
+#home-screen .home-lobby__action-row > strong {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+}
+#home-screen .home-lobby__action-row > svg {
+  flex-shrink: 0;
+  color: var(--reference-muted);
+}
+#home-screen .home-lobby__shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  padding-block: var(--space-3) var(--space-6);
+  border-top: 1px solid var(--reference-line);
+}
+#home-screen .home-lobby__shortcuts > button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  color: var(--reference-muted);
+  font-size: 0.8rem;
+}
+#home-screen .home-lobby__shortcuts > button > svg {
+  flex-shrink: 0;
+}
+
+@media (min-width: 600px) {
+  #home-screen .home-lobby__stage {
+    margin: 0;
+    padding: var(--space-6) var(--space-6) 0;
+  }
+  #home-screen .home-identity {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 1fr);
+    align-items: center;
+    gap: var(--space-6);
+    padding-bottom: var(--space-4);
+  }
+  #home-screen .home-identity .home-stats {
+    margin: 0;
+    padding: 0;
+  }
+  #home-screen .home-lobby__tournament {
+    min-height: 152px;
+    grid-template-columns: minmax(0, 1fr) 180px;
+  }
+  #home-screen .home-lobby__tournament-copy {
+    gap: var(--space-4);
+  }
+}
+@media (max-width: 359px) {
+  #home-screen .home-identity .social-portrait { width: 76px; height: 76px; }
+  #home-screen .home-lobby__stage { padding-inline: var(--discovery-gutter); }
+  #home-screen .home-identity .home-stats { gap: 0; }
+}
+
+@media (hover: hover) {
+  #home-screen .home-lobby__tournament:hover .home-lobby__tournament-action {
+    filter: brightness(1.06);
+  }
+  #home-screen .home-lobby__action-row:hover {
+    background: var(--discovery-soft);
+  }
+  #home-screen .home-lobby__shortcuts > button:hover {
+    color: var(--reference-red);
+  }
+}
+
+@keyframes home-lobby-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :root:not(.reduced-motion) #home-screen .home-lobby__tournament:hover .home-lobby__trophy {
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.reduced-motion) #home-screen .home-lobby__tournament {
+    animation: home-lobby-enter 260ms ease-out both;
+  }
+  :root:not(.reduced-motion) #home-screen .home-lobby__tournament:active .home-lobby__trophy {
+    transform: scale(0.97);
+  }
+  :root:not(.reduced-motion) #home-screen .home-lobby__action-row:active {
+    transform: translateY(1px);
+  }
+}

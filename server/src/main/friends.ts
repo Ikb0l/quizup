@@ -1,3 +1,4 @@
+import { getStorageValueByKey, resolveAvatarUrl, resolveDisplayName } from './utils';
 import { TelegramBot } from '../telegram-bot';
 import { getDefaultCategoryKey, isValidCategoryFromDb } from './config';
 import { GAME_CONFIG } from './constants';
@@ -501,7 +502,7 @@ export function rpcSearchUsers(
     var rows: any[] = [];
     try {
       var result = nk.sqlQuery(
-        `SELECT u.id, u.username, u.display_name,
+        `SELECT u.id, u.username, u.display_name, u.avatar_url,
                 s.value->>'firstName' as telegram_first_name,
                 s.value->>'lastName' as telegram_last_name,
                 s.value->>'username' as telegram_username,
@@ -530,7 +531,7 @@ export function rpcSearchUsers(
       // Fallback if blocked_users table doesn't exist yet - search without block filter
       logger.warn('Blocked users table may not exist, searching without block filter: ' + blockTableError);
       var fallbackResult = nk.sqlQuery(
-        `SELECT u.id, u.username, u.display_name,
+        `SELECT u.id, u.username, u.display_name, u.avatar_url,
                 s.value->>'firstName' as telegram_first_name,
                 s.value->>'lastName' as telegram_last_name,
                 s.value->>'username' as telegram_username,
@@ -558,22 +559,22 @@ export function rpcSearchUsers(
       // Get MMR data for each user
       var mmrRead: nkruntime.StorageReadRequest[] = [
         { collection: 'player_data', key: 'global_mmr', userId: row.id },
+        { collection: 'player_data', key: 'profile_overrides', userId: row.id },
       ];
       var mmrResults = nk.storageRead(mmrRead);
-      var mmrData = mmrResults[0]?.value || { mmr: GAME_CONFIG.STARTING_MMR, rankTier: 'bronze' };
+      var mmrData = getStorageValueByKey(mmrResults, 'global_mmr') || { mmr: GAME_CONFIG.STARTING_MMR, rankTier: 'bronze' };
 
-      // Build display name from best available source
-      var displayName = row.telegram_first_name || row.display_name || row.username;
-      if (row.telegram_first_name && row.telegram_last_name) {
-        displayName = row.telegram_first_name + ' ' + row.telegram_last_name;
-      }
+      var overrides = getStorageValueByKey(mmrResults, 'profile_overrides') || {};
+      var identity = { username: row.username, displayName: row.display_name, avatarUrl: row.avatar_url } as nkruntime.User;
+      var telegram = { firstName: row.telegram_first_name, lastName: row.telegram_last_name, photoUrl: row.telegram_photo_url };
+      var displayName = resolveDisplayName(identity, telegram, overrides);
 
       users.push({
         userId: row.id,
         id: row.id,
         username: row.username,
         displayName: displayName,
-        avatarUrl: row.telegram_photo_url || '',
+        avatarUrl: resolveAvatarUrl(identity, telegram, overrides),
         mmr: mmrData.mmr,
         rankTier: mmrData.rankTier,
       });

@@ -1,3 +1,5 @@
+import { normalizeMatchHistoryRecords } from './match-history';
+import { getLeaderboardIdentities } from './leaderboard-identities';
 import { requireAdmin } from './admin';
 import { getCategoriesFromDb, getPlayableCategoryKeys, getQuestionsPerMatch, getTimePerQuestionMs, isValidCategoryFromDb } from './config';
 import {
@@ -14,105 +16,6 @@ import { isMutualFriend, listFriendsPaged } from './friends';
 import { randomizeOptionsForQuestions, selectQuestions } from './match-helpers';
 import { getRankTierKeyForMmr } from './mmr';
 import { getOwnerRecordFromList, resolveAvatarUrl, resolveDisplayName } from './utils';
-
-function normalizeMatchHistoryRecord(item: any): any | null {
-  if (!item || typeof item !== 'object') {
-    return null;
-  }
-
-  if (typeof item.matchId !== 'string' || item.matchId.length === 0) {
-    return null;
-  }
-
-  var normalizeNumber = function(value: any): number {
-    if (typeof value === 'number' && isFinite(value)) {
-      return value;
-    }
-    if (typeof value === 'string' && value.length > 0) {
-      var trimmed = value.trim();
-      var parsed = Number(trimmed);
-      if (isFinite(parsed)) {
-        return parsed;
-      }
-      var parsedDate = Date.parse(trimmed);
-      if (isFinite(parsedDate)) {
-        return parsedDate;
-      }
-    }
-    return 0;
-  };
-
-  var normalizeTimestamp = function(value: any): number {
-    var parsed = Math.floor(normalizeNumber(value));
-    if (parsed <= 0) {
-      return 0;
-    }
-    // Legacy records may store UNIX seconds; normalize to milliseconds.
-    if (parsed < 100000000000) {
-      return parsed * 1000;
-    }
-    return parsed;
-  };
-
-  var normalizeResult = function(value: any): 'win' | 'loss' | 'draw' {
-    if (typeof value === 'string') {
-      var normalized = value.toLowerCase();
-      if (normalized === 'win' || normalized === 'loss' || normalized === 'draw') {
-        return normalized as 'win' | 'loss' | 'draw';
-      }
-    }
-    return 'draw';
-  };
-
-  var opponentId = typeof item.opponentId === 'string' ? item.opponentId : '';
-  var timestamp = normalizeTimestamp(item.timestamp);
-  var isBotMatch = item.isBotMatch === true
-    || opponentId === 'bot'
-    || opponentId.indexOf('bot_') === 0;
-
-  return {
-    matchId: item.matchId,
-    category: typeof item.category === 'string' ? item.category : 'Unknown',
-    opponentId: opponentId,
-    opponentName: typeof item.opponentName === 'string' ? item.opponentName : 'Opponent',
-    playerScore: normalizeNumber(item.playerScore),
-    opponentScore: normalizeNumber(item.opponentScore),
-    result: normalizeResult(item.result),
-    mmrChange: normalizeNumber(item.mmrChange),
-    newMmr: normalizeNumber(item.newMmr),
-    correctAnswers: normalizeNumber(item.correctAnswers),
-    totalQuestions: normalizeNumber(item.totalQuestions),
-    timestamp: timestamp,
-    isFriendChallenge: item.isFriendChallenge === true,
-    isBotMatch: isBotMatch,
-  };
-}
-
-function normalizeMatchHistoryRecords(matches: any): any[] {
-  if (!Array.isArray(matches)) {
-    return [];
-  }
-
-  var normalized: any[] = [];
-  var seenMatchIds: { [key: string]: boolean } = {};
-  for (var i = 0; i < matches.length; i++) {
-    var record = normalizeMatchHistoryRecord(matches[i]);
-    if (!record) {
-      continue;
-    }
-    if (seenMatchIds[record.matchId]) {
-      continue;
-    }
-    seenMatchIds[record.matchId] = true;
-    normalized.push(record);
-  }
-
-  normalized.sort(function(a: any, b: any) {
-    return b.timestamp - a.timestamp;
-  });
-
-  return normalized;
-}
 
 function resolveAccountUserId(accountUser: any, fallbackUserId: string): string {
   if (!accountUser || typeof accountUser !== 'object') {
@@ -352,6 +255,7 @@ export function rpcGetDetailedProfile(
   nk: nkruntime.Nakama,
   payload: string
 ): string {
+  if (!ctx.userId) throw new Error('Authentication required');
   var request = JSON.parse(payload || '{}');
   var userId = request.userId || ctx.userId;
 
@@ -536,6 +440,7 @@ export function rpcGetMatchHistory(
   nk: nkruntime.Nakama,
   payload: string
 ): string {
+  if (!ctx.userId) throw new Error('Authentication required');
   var request = JSON.parse(payload || '{}');
   var userId = request.userId || ctx.userId;
   var limit = typeof request.limit === 'number' ? request.limit : 20;
@@ -621,6 +526,7 @@ export function rpcGetCategories(
       }
     }
 
+    var effectiveTimePerQuestionSeconds = Math.floor(Math.max(5000, Math.min(60000, getTimePerQuestionMs(nk, logger)))) / 1000;
     for (var catKey in dbCategories) {
       var cat = dbCategories[catKey];
       var isPlayable = !!playableCategorySet[catKey];
@@ -629,6 +535,7 @@ export function rpcGetCategories(
       var parentKey = cat.parentId ? (uuidToKey[String(cat.parentId)] || null) : null;
       categoryList.push({
         id: cat.categoryKey || catKey,
+        databaseId: String(cat.id),
         name: cat.name,
         icon: cat.icon || '',
         description: cat.description || '',
@@ -640,7 +547,8 @@ export function rpcGetCategories(
           ? cat.questionsPerMatchOverride
           : null,
         useGlobalQuestionCount: cat.useGlobalQuestionCount === true,
-        timePerQuestion: cat.timePerQuestion || 15,
+        // The match runtime uses the global admin timer for ranked and practice.
+        timePerQuestion: effectiveTimePerQuestionSeconds,
         displayOrder: cat.displayOrder || 0,
       });
     }
@@ -869,75 +777,12 @@ export function rpcGetLeaderboard(
       ownerIds.push(targetUserId);
     }
 
-    var telegramByUserId: { [key: string]: any } = {};
-    if (ownerIds.length > 0) {
-      try {
-        var telegramReads: nkruntime.StorageReadRequest[] = [];
-        for (var t = 0; t < ownerIds.length; t++) {
-          telegramReads.push({
-            collection: 'player_data',
-            key: 'telegram',
-            userId: ownerIds[t],
-          });
-        }
-        var telegramResults = nk.storageRead(telegramReads);
-        for (var tr = 0; tr < telegramResults.length; tr++) {
-          var telegram = telegramResults[tr];
-          if (telegram && telegram.userId && telegram.value) {
-            telegramByUserId[telegram.userId] = telegram.value;
-          }
-        }
-      } catch (e) {
-        logger.debug('Could not read telegram names: ' + e);
-      }
-    }
-
-    var usersById: { [key: string]: nkruntime.User } = {};
-    if (ownerIds.length > 0) {
-      try {
-        var users = nk.usersGetId(ownerIds);
-        for (var u = 0; u < users.length; u++) {
-          var userKey = users[u].userId || users[u].id || '';
-          if (userKey) {
-            usersById[userKey] = users[u];
-          }
-        }
-      } catch (e) {
-        logger.debug('Could not read user names: ' + e);
-      }
-    }
-
+    var identities = getLeaderboardIdentities(nk, ownerIds);
     var resolveUsername = function(ownerId: string, fallbackUsername: string | undefined): string {
-      if (typeof fallbackUsername === 'string' && fallbackUsername.trim()) {
-        return fallbackUsername;
-      }
-
-      var telegram = telegramByUserId[ownerId];
-      if (telegram && telegram.firstName) {
-        return telegram.firstName + (telegram.lastName ? ' ' + telegram.lastName : '');
-      }
-
-      var user = usersById[ownerId];
-      if (user && (user.displayName || user.username)) {
-        return user.displayName || user.username;
-      }
-
-      return 'Unknown';
+      return identities[ownerId]?.name || fallbackUsername || 'Player';
     };
-
-    var resolveAvatarUrl = function(ownerId: string): string {
-      var telegram = telegramByUserId[ownerId];
-      if (telegram) {
-        if (telegram.photoUrl) return telegram.photoUrl;
-        if (telegram.photo_url) return telegram.photo_url;
-      }
-
-      var user = usersById[ownerId];
-      if (user) {
-        return user.avatarUrl || (user as any).avatar_url || '';
-      }
-
-      return '';
+    var resolveStandingAvatar = function(ownerId: string): string {
+      return identities[ownerId]?.avatarUrl || '';
     };
 
     if (recordsList && recordsList.length > 0) {
@@ -950,7 +795,7 @@ export function rpcGetLeaderboard(
         recordList.push({
           ownerId: record.ownerId,
           username: resolveUsername(record.ownerId, record.username),
-          avatarUrl: resolveAvatarUrl(record.ownerId),
+          avatarUrl: resolveStandingAvatar(record.ownerId),
           score: score,
           rank: derivedRank,
           rankTier: getRankTierKeyForMmr(nk, logger, score),
@@ -995,7 +840,7 @@ export function rpcGetLeaderboard(
         userRank = {
           ownerId: userRecord.ownerId,
           username: resolveUsername(userRecord.ownerId, userRecord.username),
-          avatarUrl: resolveAvatarUrl(userRecord.ownerId),
+          avatarUrl: resolveStandingAvatar(userRecord.ownerId),
           score: userScore,
           rank: userDerivedRank,
           rankTier: getRankTierKeyForMmr(nk, logger, userScore),

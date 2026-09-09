@@ -3,29 +3,12 @@ import { create } from 'zustand';
 import nakama from '../shared/lib/nakama';
 
 export type TournamentStatus =
-  | 'upcoming'
-  | 'registration'
-  | 'in_progress'
-  | 'paused'
-  | 'completed'
-  | 'cancelled';
+  'upcoming' | 'registration' | 'in_progress' | 'paused' | 'completed' | 'cancelled';
 
 export type TournamentParticipantStatus =
-  | 'registered'
-  | 'checked_in'
-  | 'active'
-  | 'eliminated'
-  | 'winner'
-  | 'forfeited'
-  | 'disqualified';
+  'registered' | 'checked_in' | 'active' | 'eliminated' | 'winner' | 'forfeited' | 'disqualified';
 
-export type TournamentMatchStatus =
-  | 'pending'
-  | 'ready'
-  | 'in_progress'
-  | 'completed'
-  | 'bye'
-  | 'forfeit';
+export type TournamentMatchStatus = 'pending' | 'ready' | 'in_progress' | 'completed' | 'bye' | 'forfeit';
 
 export interface TournamentBotDifficultyProfile {
   baseAccuracy: number;
@@ -151,7 +134,8 @@ export interface ReadyCheckState {
   opponentReady: boolean;
   nakamaMatchId?: string | null;
   startedAt: number;
-  timeoutMs: number;
+  sessionId: number;
+  availability: 'ready' | 'paused' | 'finished';
 }
 
 export interface CurrentTournamentAction {
@@ -200,28 +184,36 @@ interface TournamentState {
 
   // Ready check state
   readyCheck: ReadyCheckState | null;
+  isReadyConfirming: boolean;
+  isReadyCancelling: boolean;
   currentTournamentAction: CurrentTournamentAction | null;
 
   // Actions
   fetchTournaments: (status?: string, options?: { background?: boolean }) => Promise<void>;
   fetchTournamentDetails: (tournamentId: string, isRefresh?: boolean) => Promise<void>;
   fetchMyTournaments: (options?: { background?: boolean }) => Promise<void>;
-  fetchCurrentTournamentAction: (options?: { background?: boolean }) => Promise<CurrentTournamentAction | null>;
+  fetchCurrentTournamentAction: (options?: {
+    background?: boolean;
+  }) => Promise<CurrentTournamentAction | null>;
   fetchSpectatorMatches: (options?: { background?: boolean }) => Promise<void>;
   registerForTournament: (tournamentId: string) => Promise<boolean>;
   withdrawFromTournament: (tournamentId: string) => Promise<boolean>;
   startTournamentMatch: (tournamentId: string, matchId: string) => Promise<string | null>;
-  initiateReadyCheck: (tournamentId: string, matchId: string, opponentName: string) => void;
+  initiateReadyCheck: (
+    tournamentId: string,
+    matchId: string,
+    opponentName: string,
+    source?: 'user' | 'notification'
+  ) => void;
   confirmReady: () => Promise<boolean>;
-  cancelReadyCheck: (skipServer?: boolean) => void;
-  handleOpponentReady: (nakamaMatchId?: string | null) => void;
-  handleOpponentCancelled: () => void;
+  cancelReadyCheck: (skipServer?: boolean) => Promise<boolean>;
+  refreshReadyCheck: () => Promise<boolean>;
+  handleOpponentReady: (nakamaMatchId?: string | null, expectedMatchId?: string) => void;
+  handleOpponentCancelled: (expectedMatchId?: string) => void;
   clearActionError: () => void;
   reset: () => void;
 }
 
-// Ready check timeout - 60 seconds
-const READY_CHECK_TIMEOUT_MS = 60 * 1000;
 const ACTIVE_MATCH_RECOVERY_ATTEMPTS = 18;
 const ACTIVE_MATCH_RECOVERY_DELAY_MS = 500;
 
@@ -268,458 +260,619 @@ const recoverActiveTournamentMatchId = async (
   return null;
 };
 
-export const useTournamentStore = create<TournamentState>((set, get) => ({
-  tournaments: [],
-  currentTournament: null,
-  myTournaments: [],
-  spectatorMatches: [],
-  lastStatusFilter: null,
-  isLoading: false,
-  isRefreshing: false,
-  isSpectatorLoading: false,
-  isActionLoading: false,
-  error: null,
-  spectatorError: null,
-  actionError: null,
-  myTournamentsError: null,
-  readyCheck: null,
-  currentTournamentAction: null,
+export const useTournamentStore = create<TournamentState>((set, get) => {
+  let epoch = 0;
+  let readyGeneration = 0;
+  let readyQueue: Promise<unknown> = Promise.resolve();
+  const dismissedReadyMatches = new Set<string>();
+  const requests = { list: 0, detail: 0, mine: 0, action: 0, spectators: 0 };
+  let loadingScreen: 'list' | 'detail' | null = null;
 
-  fetchTournaments: async (status?: string, options?: { background?: boolean }) => {
-    const isBackground = options?.background === true;
-    const normalizedStatus = status && status.length > 0 ? status : null;
-    try {
-      if (!isBackground) {
-        set({ isLoading: true, error: null, lastStatusFilter: normalizedStatus });
-      } else {
-        set({ lastStatusFilter: normalizedStatus });
-      }
-      const data = await nakama.rpc<{ tournaments: Tournament[] }>('get_tournaments', {
-        status: normalizedStatus || undefined,
-        limit: 50,
-      });
-      set({ tournaments: data.tournaments || [], isLoading: false });
-    } catch (error) {
-      console.error('Error fetching tournaments:', error);
-      if (!isBackground) {
-        set({ error: 'Failed to load tournaments', isLoading: false });
-      } else {
-        set({ isLoading: false });
-      }
+  // Ready and cancel RPCs must arrive in the same order as the user's actions.
+  const enqueueReady = <T>(operation: () => Promise<T>): Promise<T> => {
+    const queued = readyQueue.then(operation, operation);
+    readyQueue = queued.catch(() => undefined);
+    return queued;
+  };
+
+  const refreshMembership = (tournamentId: string) => {
+    void get().fetchTournaments(get().lastStatusFilter || undefined, { background: true });
+    void get().fetchMyTournaments({ background: true });
+    void get().fetchCurrentTournamentAction({ background: true });
+    if (get().currentTournament?.tournament.id === tournamentId) {
+      void get().fetchTournamentDetails(tournamentId, true);
     }
-  },
+  };
 
-  fetchTournamentDetails: async (tournamentId: string, isRefresh = false) => {
-    try {
-      // Use isRefreshing for background refresh (no spinner), isLoading for initial load
-      if (isRefresh) {
-        set({ isRefreshing: true });
-      } else {
+  return {
+    tournaments: [],
+    currentTournament: null,
+    myTournaments: [],
+    spectatorMatches: [],
+    lastStatusFilter: null,
+    isLoading: false,
+    isRefreshing: false,
+    isSpectatorLoading: false,
+    isActionLoading: false,
+    error: null,
+    spectatorError: null,
+    actionError: null,
+    myTournamentsError: null,
+    readyCheck: null,
+    isReadyConfirming: false,
+    isReadyCancelling: false,
+    currentTournamentAction: null,
+
+    fetchTournaments: async (status, options) => {
+      const request = ++requests.list;
+      const normalizedStatus = status || null;
+      if (!options?.background) {
+        loadingScreen = 'list';
+        set({ isLoading: true, error: null });
+      }
+      set({ lastStatusFilter: normalizedStatus });
+      try {
+        const data = await nakama.rpc<{ tournaments: Tournament[] }>('get_tournaments', {
+          status: normalizedStatus || undefined,
+          limit: 50,
+        });
+        if (request !== requests.list) return;
+        set({
+          tournaments: data.tournaments || [],
+          ...(loadingScreen === 'list' ? { isLoading: false, error: null } : {}),
+        });
+      } catch {
+        if (request !== requests.list) return;
+        if (loadingScreen === 'list') {
+          set({ isLoading: false, error: 'Failed to load tournaments' });
+        }
+      }
+    },
+
+    fetchTournamentDetails: async (tournamentId, isRefresh = false) => {
+      // An old mounted screen may finish its timer after a different detail was opened.
+      if (isRefresh && get().currentTournament?.tournament.id !== tournamentId) return;
+      const request = ++requests.detail;
+      if (isRefresh) set({ isRefreshing: true });
+      else {
+        loadingScreen = 'detail';
         set((state) => ({
           isLoading: true,
+          isRefreshing: false,
           error: null,
           currentTournament:
-            state.currentTournament?.tournament.id === tournamentId
-              ? state.currentTournament
-              : null,
+            state.currentTournament?.tournament.id === tournamentId ? state.currentTournament : null,
         }));
       }
-      const data = await nakama.rpc<TournamentDetail>('get_tournament_details', { tournamentId });
-      set({ currentTournament: data, isLoading: false, isRefreshing: false });
-    } catch (error) {
-      console.error('Error fetching tournament details:', error);
-      if (isRefresh) {
-        // Silent fail on refresh - don't show error
-        set({ isRefreshing: false });
-      } else {
-        set({ error: 'Failed to load tournament', isLoading: false });
-      }
-    }
-  },
-
-  fetchMyTournaments: async (options?: { background?: boolean }) => {
-    const isBackground = options?.background === true;
-    try {
-      if (!isBackground) {
-        set({ myTournamentsError: null });
-      }
-      const data = await nakama.rpc<{ tournaments: Tournament[] }>('get_my_tournaments', {});
-      set({ myTournaments: data.tournaments || [] });
-    } catch (error) {
-      console.error('Error fetching my tournaments:', error);
-      if (!isBackground) {
+      try {
+        const data = await nakama.rpc<TournamentDetail>('get_tournament_details', { tournamentId });
+        if (request !== requests.detail) return;
         set({
-          myTournamentsError: error instanceof Error ? error.message : 'Failed to load your tournaments',
+          currentTournament: data,
+          isRefreshing: false,
+          ...(loadingScreen === 'detail' ? { isLoading: false, error: null } : {}),
+        });
+      } catch {
+        if (request !== requests.detail) return;
+        set({
+          isRefreshing: false,
+          ...(loadingScreen === 'detail' ? { error: 'Failed to load tournament', isLoading: false } : {}),
         });
       }
-    }
-  },
+    },
 
-  fetchCurrentTournamentAction: async (options?: { background?: boolean }) => {
-    const isBackground = options?.background === true;
-    try {
-      const data = await nakama.rpc<{ action?: CurrentTournamentAction }>('get_current_tournament_action', {});
-      const action = data.action || null;
-      set({ currentTournamentAction: action });
-      return action;
-    } catch (error) {
-      if (!isBackground) {
-        console.error('Error fetching current tournament action:', error);
+    fetchMyTournaments: async (options) => {
+      const request = ++requests.mine;
+      if (!options?.background) set({ myTournamentsError: null });
+      try {
+        const data = await nakama.rpc<{ tournaments: Tournament[] }>('get_my_tournaments', {});
+        if (request === requests.mine)
+          set({ myTournaments: data.tournaments || [], myTournamentsError: null });
+      } catch (error) {
+        if (request === requests.mine)
+          set({
+            myTournamentsError: error instanceof Error ? error.message : 'Failed to load your tournaments',
+          });
       }
-      set({ currentTournamentAction: null });
-      return null;
-    }
-  },
+    },
 
-  fetchSpectatorMatches: async (options?: { background?: boolean }) => {
-    const isBackground = options?.background === true;
-    try {
-      if (!isBackground) {
-        set({ isSpectatorLoading: true, spectatorError: null });
+    fetchCurrentTournamentAction: async (options) => {
+      const request = ++requests.action;
+      try {
+        const data = await nakama.rpc<{ action?: CurrentTournamentAction }>(
+          'get_current_tournament_action',
+          {}
+        );
+        if (request !== requests.action) return get().currentTournamentAction;
+        const action = data.action || null;
+        set({ currentTournamentAction: action });
+        return action;
+      } catch (error) {
+        if (!options?.background) console.error('Error fetching current tournament action:', error);
+        // A transient failure must not erase the user's live next step.
+        return null;
       }
-      const data = await nakama.rpc<{ matches: SpectatorMatch[] }>('get_spectator_matches', {});
-      set({ spectatorMatches: data.matches || [], isSpectatorLoading: false });
-    } catch (error) {
-      console.error('Error fetching spectator matches:', error);
-      if (!isBackground) {
-        set({
-          spectatorMatches: [],
-          isSpectatorLoading: false,
-          spectatorError: error instanceof Error ? error.message : 'Failed to load live matches',
-        });
-      } else {
-        set({ isSpectatorLoading: false });
+    },
+
+    fetchSpectatorMatches: async (options) => {
+      const request = ++requests.spectators;
+      if (!options?.background) set({ isSpectatorLoading: true, spectatorError: null });
+      try {
+        const data = await nakama.rpc<{ matches: SpectatorMatch[] }>('get_spectator_matches', {});
+        if (request === requests.spectators)
+          set({ spectatorMatches: data.matches || [], isSpectatorLoading: false, spectatorError: null });
+      } catch (error) {
+        if (request === requests.spectators)
+          set({
+            isSpectatorLoading: false,
+            spectatorError: error instanceof Error ? error.message : 'Failed to load live matches',
+          });
       }
-    }
-  },
+    },
 
-  registerForTournament: async (tournamentId: string) => {
-    // Capture previous state for rollback
-    const prevState = get();
-    const prevCurrentTournament = prevState.currentTournament;
-    const prevTournaments = prevState.tournaments;
-    const prevMyTournaments = prevState.myTournaments;
-
-    try {
+    registerForTournament: async (tournamentId) => {
+      if (get().isActionLoading) return false;
+      const operationEpoch = epoch;
       set({ isActionLoading: true, actionError: null });
-
-      // Optimistic update BEFORE RPC for responsive UI
-      set((state) => {
-        const markRegistered = (tournament: Tournament) => {
-          if (tournament.id !== tournamentId || tournament.isRegistered) return tournament;
-          const nextRegisteredCount =
-            typeof tournament.registeredCount === 'number' && Number.isFinite(tournament.registeredCount)
-              ? tournament.registeredCount + 1
-              : tournament.participantCount + 1;
-          return {
-            ...tournament,
-            isRegistered: true,
-            participantCount: tournament.participantCount + 1,
-            registeredCount: nextRegisteredCount,
+      try {
+        await nakama.rpc('register_for_tournament', { tournamentId });
+        if (operationEpoch !== epoch) return false;
+        set((state) => {
+          const markRegistered = (tournament: Tournament): Tournament => {
+            if (tournament.id !== tournamentId || tournament.isRegistered) return tournament;
+            return {
+              ...tournament,
+              isRegistered: true,
+              participantStatus: 'registered',
+              participantCount: tournament.participantCount + 1,
+              registeredCount: (tournament.registeredCount ?? tournament.participantCount) + 1,
+            };
           };
-        };
+          const source =
+            state.tournaments.find((item) => item.id === tournamentId) ||
+            (state.currentTournament?.tournament.id === tournamentId
+              ? state.currentTournament.tournament
+              : null);
+          return {
+            isActionLoading: false,
+            tournaments: state.tournaments.map(markRegistered),
+            myTournaments: state.myTournaments.some((item) => item.id === tournamentId)
+              ? state.myTournaments.map(markRegistered)
+              : source
+                ? [markRegistered(source), ...state.myTournaments]
+                : state.myTournaments,
+            currentTournament:
+              state.currentTournament?.tournament.id === tournamentId
+                ? {
+                    ...state.currentTournament,
+                    isRegistered: true,
+                    tournament: markRegistered(state.currentTournament.tournament),
+                  }
+                : state.currentTournament,
+          };
+        });
+        refreshMembership(tournamentId);
+        return true;
+      } catch (error) {
+        if (operationEpoch === epoch)
+          set({
+            actionError: error instanceof Error ? error.message : 'Failed to register',
+            isActionLoading: false,
+          });
+        return false;
+      }
+    },
 
-        const updatedTournaments = state.tournaments.map(markRegistered);
-        const updatedMyTournaments = state.myTournaments.map(markRegistered);
+    withdrawFromTournament: async (tournamentId) => {
+      if (get().isActionLoading) return false;
+      const operationEpoch = epoch;
+      set({ isActionLoading: true, actionError: null });
+      try {
+        await nakama.rpc('withdraw_from_tournament', { tournamentId });
+        if (operationEpoch !== epoch) return false;
+        set((state) => {
+          const markWithdrawn = (tournament: Tournament): Tournament => {
+            if (tournament.id !== tournamentId || !tournament.isRegistered) return tournament;
+            return {
+              ...tournament,
+              isRegistered: false,
+              participantStatus: undefined,
+              participantCount: Math.max(0, tournament.participantCount - 1),
+              registeredCount: Math.max(0, (tournament.registeredCount ?? tournament.participantCount) - 1),
+            };
+          };
+          return {
+            isActionLoading: false,
+            tournaments: state.tournaments.map(markWithdrawn),
+            myTournaments: state.myTournaments.filter((item) => item.id !== tournamentId),
+            currentTournament:
+              state.currentTournament?.tournament.id === tournamentId
+                ? {
+                    ...state.currentTournament,
+                    isRegistered: false,
+                    userParticipant: null,
+                    tournament: markWithdrawn(state.currentTournament.tournament),
+                  }
+                : state.currentTournament,
+          };
+        });
+        refreshMembership(tournamentId);
+        return true;
+      } catch (error) {
+        if (operationEpoch === epoch)
+          set({
+            actionError: error instanceof Error ? error.message : 'Failed to withdraw',
+            isActionLoading: false,
+          });
+        return false;
+      }
+    },
 
-        const hasInMyTournaments = state.myTournaments.some(t => t.id === tournamentId);
-        let nextMyTournaments = updatedMyTournaments;
-        if (!hasInMyTournaments) {
-          const sourceTournament =
-            state.tournaments.find(t => t.id === tournamentId) ||
-            state.currentTournament?.tournament ||
-            null;
-          if (sourceTournament) {
-            nextMyTournaments = [
-              markRegistered(sourceTournament),
-              ...updatedMyTournaments,
-            ];
+    startTournamentMatch: async (tournamentId: string, matchId: string) => {
+      if (get().isActionLoading) return null;
+      const operationEpoch = epoch;
+      try {
+        set({ isActionLoading: true, actionError: null });
+        const data = await nakama.rpc<{
+          matchId: string;
+          startedAt?: string | null;
+          alreadyInProgress?: boolean;
+        }>('start_tournament_match', {
+          tournamentId,
+          matchId,
+        });
+
+        if (operationEpoch !== epoch) return null;
+        // Update match status in local state
+        set((state) => {
+          if (state.currentTournament?.tournament.id === tournamentId) {
+            const updatedMatches = state.currentTournament.matches.map((m) =>
+              m.id === matchId
+                ? {
+                    ...m,
+                    status: 'in_progress' as TournamentMatchStatus,
+                    startedAt: data.startedAt ?? m.startedAt ?? null,
+                    nakamaMatchId: data.matchId || null,
+                  }
+                : m
+            );
+            return {
+              currentTournament: {
+                ...state.currentTournament,
+                matches: updatedMatches,
+              },
+              isActionLoading: false,
+            };
+          }
+          return { isActionLoading: false };
+        });
+
+        return data.matchId || null;
+      } catch (error) {
+        if (operationEpoch !== epoch) return null;
+        const message = error instanceof Error ? error.message : 'Failed to start match';
+        console.error('Error starting tournament match:', error);
+
+        if (hasMatchStartRaceError(message)) {
+          const recoveredMatchId = await recoverActiveTournamentMatchId(matchId);
+          if (operationEpoch !== epoch) return null;
+          if (recoveredMatchId) {
+            set((state) => {
+              if (state.currentTournament?.tournament.id === tournamentId) {
+                const updatedMatches = state.currentTournament.matches.map((m) =>
+                  m.id === matchId
+                    ? {
+                        ...m,
+                        status: 'in_progress' as TournamentMatchStatus,
+                        nakamaMatchId: recoveredMatchId,
+                        startedAt: m.startedAt ?? new Date().toISOString(),
+                      }
+                    : m
+                );
+                return {
+                  currentTournament: {
+                    ...state.currentTournament,
+                    matches: updatedMatches,
+                  },
+                  isActionLoading: false,
+                  actionError: null,
+                };
+              }
+              return { isActionLoading: false, actionError: null };
+            });
+            return recoveredMatchId;
           }
         }
 
-        let nextCurrentTournament = state.currentTournament;
-        if (state.currentTournament?.tournament.id === tournamentId) {
-          const currentTournament = state.currentTournament.tournament;
-          nextCurrentTournament = {
-            ...state.currentTournament,
-            isRegistered: true,
-            tournament: markRegistered(currentTournament),
-          };
-        }
-
-        return {
-          tournaments: updatedTournaments,
-          myTournaments: nextMyTournaments,
-          currentTournament: nextCurrentTournament,
-        };
-      });
-
-      await nakama.rpc('register_for_tournament', { tournamentId });
-      set({ isActionLoading: false });
-      return true;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to register';
-      console.error('Error registering for tournament:', error);
-      // Rollback optimistic update on failure
-      set({
-        actionError: message,
-        isActionLoading: false,
-        currentTournament: prevCurrentTournament,
-        tournaments: prevTournaments,
-        myTournaments: prevMyTournaments,
-      });
-      return false;
-    }
-  },
-
-  withdrawFromTournament: async (tournamentId: string) => {
-    try {
-      set({ isActionLoading: true, actionError: null });
-      await nakama.rpc('withdraw_from_tournament', { tournamentId });
-
-      // Update local state immediately for responsive UI
-      set((state) => {
-        const markWithdrawn = (tournament: Tournament) => {
-          if (tournament.id !== tournamentId || !tournament.isRegistered) return tournament;
-          const nextRegisteredCount =
-            typeof tournament.registeredCount === 'number' && Number.isFinite(tournament.registeredCount)
-              ? Math.max(0, tournament.registeredCount - 1)
-              : Math.max(0, tournament.participantCount - 1);
-          return {
-            ...tournament,
-            isRegistered: false,
-            participantCount: Math.max(0, tournament.participantCount - 1),
-            registeredCount: nextRegisteredCount,
-          };
-        };
-
-        let nextCurrentTournament = state.currentTournament;
-        if (state.currentTournament?.tournament.id === tournamentId) {
-          nextCurrentTournament = {
-            ...state.currentTournament,
-            isRegistered: false,
-            userParticipant: null,
-            tournament: markWithdrawn(state.currentTournament.tournament),
-          };
-        }
-
-        return {
-          tournaments: state.tournaments.map(markWithdrawn),
-          myTournaments: state.myTournaments.filter(t => t.id !== tournamentId),
-          currentTournament: nextCurrentTournament,
-          isActionLoading: false,
-        };
-      });
-
-      return true;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to withdraw';
-      console.error('Error withdrawing from tournament:', error);
-      set({ actionError: message, isActionLoading: false });
-      return false;
-    }
-  },
-
-  startTournamentMatch: async (tournamentId: string, matchId: string) => {
-    try {
-      set({ isActionLoading: true, actionError: null });
-      const data = await nakama.rpc<{
-        matchId: string;
-        startedAt?: string | null;
-        alreadyInProgress?: boolean;
-      }>('start_tournament_match', {
-        tournamentId,
-        matchId,
-      });
-
-      // Update match status in local state
-      set((state) => {
-        if (state.currentTournament?.tournament.id === tournamentId) {
-          const updatedMatches = state.currentTournament.matches.map((m) =>
-            m.id === matchId
-              ? {
-                  ...m,
-                  status: 'in_progress' as TournamentMatchStatus,
-                  startedAt: data.startedAt ?? m.startedAt ?? null,
-                  nakamaMatchId: data.matchId || null,
-                }
-              : m
-          );
-          return {
-            currentTournament: {
-              ...state.currentTournament,
-              matches: updatedMatches,
-            },
-            isActionLoading: false,
-          };
-        }
-        return { isActionLoading: false };
-      });
-
-      return data.matchId || null;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to start match';
-      console.error('Error starting tournament match:', error);
-
-      if (hasMatchStartRaceError(message)) {
-        const recoveredMatchId = await recoverActiveTournamentMatchId(matchId);
-        if (recoveredMatchId) {
-          set((state) => {
-            if (state.currentTournament?.tournament.id === tournamentId) {
-              const updatedMatches = state.currentTournament.matches.map((m) =>
-                m.id === matchId
-                  ? {
-                      ...m,
-                      status: 'in_progress' as TournamentMatchStatus,
-                      nakamaMatchId: recoveredMatchId,
-                      startedAt: m.startedAt ?? new Date().toISOString(),
-                    }
-                  : m
-              );
-              return {
-                currentTournament: {
-                  ...state.currentTournament,
-                  matches: updatedMatches,
-                },
-                isActionLoading: false,
-                actionError: null,
-              };
-            }
-            return { isActionLoading: false, actionError: null };
-          });
-          return recoveredMatchId;
-        }
+        set({ actionError: message, isActionLoading: false });
+        return null;
       }
+    },
 
-      set({ actionError: message, isActionLoading: false });
-      return null;
-    }
-  },
-
-  // Ready check actions
-  initiateReadyCheck: (tournamentId: string, matchId: string, opponentName: string) => {
-    set({
-      readyCheck: {
-        matchId,
-        tournamentId,
-        opponentName,
-        userReady: false,
-        opponentReady: false,
-        startedAt: Date.now(),
-        timeoutMs: READY_CHECK_TIMEOUT_MS,
-      },
-    });
-  },
-
-  confirmReady: async () => {
-    const { readyCheck } = get();
-    if (!readyCheck) return false;
-
-    try {
-      set({ actionError: null });
-      const result = await nakama.rpc<{
-        bothReady?: boolean;
-        nakamaMatchId?: string | null;
-      }>('tournament_ready_check', {
-        tournamentId: readyCheck.tournamentId,
-        matchId: readyCheck.matchId,
-        ready: true,
-      });
-
+    // The server owns readiness, match creation and no-show deadlines.
+    initiateReadyCheck: (tournamentId, matchId, opponentName, source = 'user') => {
+      const existing = get().readyCheck;
+      const key = `${tournamentId}:${matchId}`;
+      if (
+        source === 'notification' &&
+        (dismissedReadyMatches.has(key) || (existing && existing.matchId !== matchId))
+      )
+        return;
+      if (existing?.matchId === matchId && existing.tournamentId === tournamentId) return;
+      dismissedReadyMatches.delete(key);
+      const action = get().currentTournamentAction;
+      const matchingAction =
+        action?.matchId === matchId && action.tournamentId === tournamentId ? action : null;
       set({
+        actionError: null,
+        isReadyConfirming: false,
+        isReadyCancelling: false,
         readyCheck: {
-          ...readyCheck,
-          userReady: true,
-          opponentReady: result?.bothReady ? true : readyCheck.opponentReady,
-          nakamaMatchId: result?.nakamaMatchId || readyCheck.nakamaMatchId || null,
+          matchId,
+          tournamentId,
+          opponentName,
+          sessionId: ++readyGeneration,
+          userReady: matchingAction?.userReady === true,
+          opponentReady: matchingAction?.opponentReady === true,
+          nakamaMatchId: matchingAction?.nakamaMatchId || null,
+          startedAt: Date.now(),
+          availability:
+            matchingAction?.kind === 'view_results'
+              ? 'finished'
+              : matchingAction?.tournamentStatus === 'paused'
+                ? 'paused'
+                : 'ready',
         },
       });
+    },
 
-      return true;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to confirm ready';
-      console.error('Error confirming ready:', error);
-
-      if (hasMatchStartRaceError(message)) {
-        const recoveredMatchId = await recoverActiveTournamentMatchId(readyCheck.matchId, 10);
-        if (recoveredMatchId) {
-          set({
-            actionError: null,
-            readyCheck: {
-              ...readyCheck,
+    confirmReady: async () => {
+      const snapshot = get().readyCheck;
+      if (
+        !snapshot ||
+        get().isReadyConfirming ||
+        get().isReadyCancelling ||
+        snapshot.availability !== 'ready'
+      )
+        return false;
+      const generation = readyGeneration;
+      const operationEpoch = epoch;
+      const isCurrent = () =>
+        operationEpoch === epoch &&
+        generation === readyGeneration &&
+        get().readyCheck?.sessionId === snapshot.sessionId;
+      set({ actionError: null, isReadyConfirming: true });
+      return enqueueReady(async () => {
+        if (!isCurrent()) return false;
+        try {
+          const result = await nakama.rpc<{ bothReady?: boolean; nakamaMatchId?: string | null }>(
+            'tournament_ready_check',
+            {
+              tournamentId: snapshot.tournamentId,
+              matchId: snapshot.matchId,
+              ready: true,
+            }
+          );
+          if (!isCurrent()) return false;
+          set((state) => ({
+            isReadyConfirming: false,
+            readyCheck: state.readyCheck && {
+              ...state.readyCheck,
               userReady: true,
-              opponentReady: true,
+              opponentReady: result.bothReady === true || state.readyCheck.opponentReady,
+              nakamaMatchId: result.nakamaMatchId || state.readyCheck.nakamaMatchId || null,
+            },
+          }));
+          return true;
+        } catch (error) {
+          if (!isCurrent()) return false;
+          const message = error instanceof Error ? error.message : 'Failed to confirm ready';
+          if (hasMatchStartRaceError(message)) {
+            const recovered = await recoverActiveTournamentMatchId(snapshot.matchId, 10);
+            if (!isCurrent()) return false;
+            if (recovered) {
+              set((state) => ({
+                isReadyConfirming: false,
+                actionError: null,
+                readyCheck: state.readyCheck && {
+                  ...state.readyCheck,
+                  userReady: true,
+                  opponentReady: true,
+                  nakamaMatchId: recovered,
+                },
+              }));
+              return true;
+            }
+          }
+          set({ isReadyConfirming: false, actionError: message });
+          return false;
+        }
+      });
+    },
+
+    cancelReadyCheck: async (skipServer = false) => {
+      const snapshot = get().readyCheck;
+      if (!snapshot || get().isReadyCancelling) return false;
+      dismissedReadyMatches.add(`${snapshot.tournamentId}:${snapshot.matchId}`);
+      const generation = ++readyGeneration;
+      const operationEpoch = epoch;
+      const isCurrent = () =>
+        operationEpoch === epoch &&
+        generation === readyGeneration &&
+        get().readyCheck?.sessionId === snapshot.sessionId;
+      if (skipServer) {
+        set({ readyCheck: null, isReadyConfirming: false, isReadyCancelling: false, actionError: null });
+        return true;
+      }
+      set({ isReadyCancelling: true, actionError: null });
+      return enqueueReady(async () => {
+        if (operationEpoch !== epoch) return false;
+        try {
+          const result = await nakama.rpc<{ nakamaMatchId?: string | null }>('tournament_ready_check', {
+            tournamentId: snapshot.tournamentId,
+            matchId: snapshot.matchId,
+            ready: false,
+          });
+          if (!isCurrent()) return false;
+          // If the opponent started the match first, the server can return the live match.
+          if (result?.nakamaMatchId) {
+            set((state) => ({
+              isReadyConfirming: false,
+              isReadyCancelling: false,
+              readyCheck: state.readyCheck && {
+                ...state.readyCheck,
+                userReady: true,
+                opponentReady: true,
+                nakamaMatchId: result.nakamaMatchId,
+              },
+            }));
+            return false;
+          }
+          set({ readyCheck: null, isReadyConfirming: false, isReadyCancelling: false, actionError: null });
+          void get().fetchCurrentTournamentAction({ background: true });
+          return true;
+        } catch (error) {
+          if (isCurrent())
+            set({
+              isReadyConfirming: false,
+              isReadyCancelling: false,
+              actionError: error instanceof Error ? error.message : 'Failed to cancel ready check',
+            });
+          return false;
+        }
+      });
+    },
+
+    refreshReadyCheck: async () => {
+      const snapshot = get().readyCheck;
+      if (!snapshot || get().isReadyConfirming || get().isReadyCancelling) return true;
+      const operationEpoch = epoch;
+      try {
+        const { action } = await nakama.rpc<{ action?: CurrentTournamentAction }>(
+          'get_current_tournament_action',
+          {}
+        );
+        if (
+          operationEpoch !== epoch ||
+          get().readyCheck !== snapshot ||
+          get().isReadyConfirming ||
+          get().isReadyCancelling
+        )
+          return true;
+        if (action?.matchId === snapshot.matchId && action.tournamentId === snapshot.tournamentId) {
+          const finished = action.kind === 'view_results';
+          set({
+            readyCheck: {
+              ...snapshot,
+              userReady: action.userReady === true,
+              opponentReady: action.opponentReady === true,
+              nakamaMatchId:
+                !finished && action.kind === 'rejoin_match' ? action.nakamaMatchId || null : null,
+              availability: finished ? 'finished' : action.tournamentStatus === 'paused' ? 'paused' : 'ready',
             },
           });
-          return true;
+        } else {
+          // The global next action may refer to another event. Validate this match itself.
+          const detail = await nakama.rpc<TournamentDetail>('get_tournament_details', {
+            tournamentId: snapshot.tournamentId,
+          });
+          if (
+            operationEpoch !== epoch ||
+            get().readyCheck !== snapshot ||
+            get().isReadyConfirming ||
+            get().isReadyCancelling
+          )
+            return true;
+          const match = detail.matches.find((item) => item.id === snapshot.matchId);
+          const finished =
+            !match ||
+            !['ready', 'in_progress'].includes(match.status) ||
+            ['completed', 'cancelled'].includes(detail.tournament.status) ||
+            ['eliminated', 'forfeited', 'disqualified'].includes(detail.userParticipant?.status || '');
+          set({
+            readyCheck: {
+              ...snapshot,
+              nakamaMatchId:
+                !finished &&
+                match?.status === 'in_progress' &&
+                match.nakamaMatchId &&
+                !match.nakamaMatchId.startsWith('__starting__:')
+                  ? match.nakamaMatchId
+                  : null,
+              availability: finished
+                ? 'finished'
+                : detail.tournament.status === 'paused'
+                  ? 'paused'
+                  : 'ready',
+            },
+          });
         }
+        return true;
+      } catch {
+        return false;
       }
+    },
 
-      set({ actionError: message });
-      return false;
-    }
-  },
-
-  cancelReadyCheck: (skipServer = false) => {
-    const { readyCheck } = get();
-    if (readyCheck && !skipServer) {
-      // Notify server that user cancelled
-      nakama.rpc('tournament_ready_check', {
-        tournamentId: readyCheck.tournamentId,
-        matchId: readyCheck.matchId,
-        ready: false,
-      }).catch(console.error);
-    }
-    set({ readyCheck: null });
-  },
-
-  handleOpponentReady: (nakamaMatchId?: string | null) => {
-    const { readyCheck } = get();
-    if (readyCheck) {
+    handleOpponentReady: (nakamaMatchId, expectedMatchId) => {
+      const readyCheck = get().readyCheck;
+      if (
+        !readyCheck ||
+        (expectedMatchId && readyCheck.matchId !== expectedMatchId) ||
+        get().isReadyCancelling
+      )
+        return;
       set({
         readyCheck: {
           ...readyCheck,
           opponentReady: true,
+          userReady: Boolean(nakamaMatchId) || readyCheck.userReady,
           nakamaMatchId: nakamaMatchId || readyCheck.nakamaMatchId || null,
         },
       });
-    }
-  },
+    },
 
-  handleOpponentCancelled: () => {
-    const { readyCheck } = get();
-    if (readyCheck) {
+    handleOpponentCancelled: (expectedMatchId) => {
+      const readyCheck = get().readyCheck;
+      // A late cancellation must not clear a runtime match which has already started.
+      if (
+        !readyCheck ||
+        (expectedMatchId && readyCheck.matchId !== expectedMatchId) ||
+        readyCheck.nakamaMatchId
+      )
+        return;
+      set({ readyCheck: { ...readyCheck, opponentReady: false } });
+    },
+
+    clearActionError: () => {
+      set({ actionError: null });
+    },
+
+    reset: () => {
+      epoch += 1;
+      readyGeneration += 1;
+      for (const key of Object.keys(requests) as Array<keyof typeof requests>) requests[key] += 1;
+      loadingScreen = null;
+      dismissedReadyMatches.clear();
+      readyQueue = Promise.resolve();
       set({
-        readyCheck: {
-          ...readyCheck,
-          opponentReady: false,
-          nakamaMatchId: null,
-        },
+        tournaments: [],
+        currentTournament: null,
+        myTournaments: [],
+        spectatorMatches: [],
+        lastStatusFilter: null,
+        isLoading: false,
+        isRefreshing: false,
+        isSpectatorLoading: false,
+        isActionLoading: false,
+        error: null,
+        spectatorError: null,
+        actionError: null,
+        myTournamentsError: null,
+        readyCheck: null,
+        isReadyConfirming: false,
+        isReadyCancelling: false,
+        currentTournamentAction: null,
       });
-    }
-  },
-
-  clearActionError: () => {
-    set({ actionError: null });
-  },
-
-  reset: () => {
-    set({
-      tournaments: [],
-      currentTournament: null,
-      myTournaments: [],
-      spectatorMatches: [],
-      lastStatusFilter: null,
-      isLoading: false,
-      isRefreshing: false,
-      isSpectatorLoading: false,
-      isActionLoading: false,
-      error: null,
-      spectatorError: null,
-      actionError: null,
-      myTournamentsError: null,
-      readyCheck: null,
-      currentTournamentAction: null,
-    });
-  },
-}));
+    },
+  };
+});

@@ -59,7 +59,7 @@ declare namespace nkruntime {
     base64UrlEncode(input: string | ArrayBuffer): string;
     base64UrlDecode(input: string): string;
     bcryptHash(password: string): string;
-    bcryptCompare(password: string, hash: string): boolean;
+    bcryptCompare(hash: string, plaintext: string): boolean;
     jsonEncode(object: any): string;
     jsonDecode(json: string): any;
     md5Hash(input: string): string;
@@ -80,6 +80,8 @@ declare namespace nkruntime {
   }
 
   export interface Initializer {
+    registerRtBefore(id: string, fn: BeforeRtFunction): void;
+    registerBeforeListChannelMessages(fn: BeforeHookFunction): void;
     registerRpc(id: string, fn: RpcFunction): void;
     registerBeforeRt(id: string, fn: BeforeRtFunction): void;
     registerAfterRt(id: string, fn: AfterRtFunction): void;

@@ -1,0 +1,44 @@
+/* R04/R14: title, square cover + three actions, record strip, white lower content. */
+.topic-page { min-height: 100dvh; background: radial-gradient(ellipse at 50% 0, #34404c, transparent 65%), var(--arena-bg) url('/art/quiz-pattern.svg') center / 260px; }
+body:has(.topic-page, .social-page) { background: var(--arena-bg); }
+.topic-page .discovery-wrap { max-width: 1040px; padding-top: 0; }
+.topic-page .topic-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 20px; max-width: 700px; margin: 30px auto 0; align-items: center; }
+.topic-hero__heading { grid-column: 1 / -1; text-align: center; }
+.topic-page .topic-hero h1 { font-size: clamp(2.6rem, 6vw, 4.2rem); line-height: 1.03; letter-spacing: -.055em; margin-block: 10px; }
+.topic-hero__heading > p { color: var(--arena-muted); max-width: 44ch; margin-inline: auto; font-size: .87rem; line-height: 1.6; }
+.topic-page .discovery-eyebrow { color: var(--arena-muted); font-size: .65rem; }
+.topic-page .topic-hero__art { width: 100%; max-width: none; margin: 0; }
+.topic-page .topic-hero__art .topic-art { width: 100%; aspect-ratio: 1; border-radius: 18px; box-shadow: 0 14px 30px #0004; }
+.topic-page .topic-hero__actions { display: flex; flex-direction: column; gap: 12px; margin: 0; }
+.topic-page .topic-hero__actions .discovery-button { width: 100%; min-height: 50px; border-radius: 10px; padding: 12px; font-size: 1rem; line-height: 1.3; text-align: start; justify-content: start; background: #fff; color: var(--reference-red); border: 0; box-shadow: 0 3px 0 #0002; }
+.topic-page .topic-hero__actions .topic-action--follow { color: var(--reference-green); }
+.topic-page .topic-hero__actions .topic-action--rankings { color: var(--reference-purple); }
+.topic-page .topic-hero__actions .discovery-button > svg, .topic-page .topic-hero__actions .discovery-button > span { flex-shrink: 0; }
+.topic-page .topic-hero__actions .discovery-button > span { width: 24px; text-align: center; font-size: 1.5rem; font-weight: 700; }
+.topic-page .topic-hero__actions .discovery-button:hover { background: #f0f3f8; transform: translateY(-1px); }
+.topic-page .topic-hero__notice { grid-column: 1 / -1; }
+.topic-record { max-width: 700px; margin: 28px auto 0; padding-bottom: 24px; }
+.topic-record h2 { text-align: center; font-size: .7rem; text-transform: uppercase; font-weight: 600; letter-spacing: .09em; color: var(--arena-muted); margin-bottom: 16px; }
+.topic-page .topic-stats { background: transparent; border: 0; border-radius: 0; padding: 0; }
+.topic-page .topic-stats strong { font-size: clamp(2rem, 5vw, 3.3rem); line-height: 1.15; color: var(--arena-ink); }
+.topic-page .topic-stats span { font-size: .65rem; }
+.topic-content { margin-inline: calc(-1 * var(--discovery-gutter)); padding: 24px var(--discovery-gutter) 40px; }
+.topic-about p { font-size: .87rem; line-height: 1.7; color: var(--reference-muted); }
+.topic-page .topic-rules { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 24px; }
+.topic-page .topic-rules span { padding: 6px 10px; border-radius: 6px; background: #f0f2f6; font-size: .7rem; flex-basis: auto; }
+.topic-page .topic-options { display: grid; grid-template-columns: 1fr; border-top: 1px solid var(--reference-line); gap: 0; }
+.topic-page .topic-options > button { border: 0; border-bottom: 1px solid var(--reference-line); border-radius: 0; background: #fff; padding: 20px 0; }
+.topic-page .topic-options > button:hover { background: #f6f7fa; }
+.topic-page .topic-option-icon { color: var(--reference-purple); background: #eee8fa; border-radius: 12px; }
+.topic-page .topic-options > button:nth-child(2) .topic-option-icon { color: #187493; background: #e4f3f8; }
+@media (min-width: 600px) {
+  .topic-page .topic-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 24px 32px; }
+  .topic-page .topic-hero__art { max-width: 240px; justify-self: center; }
+  .topic-page .topic-hero__actions .discovery-button { min-height: 64px; padding-inline: 24px; font-size: 1.25rem; }
+  .topic-content { margin-inline: 0; padding: 32px; }
+  .topic-page .topic-options { grid-template-columns: 1fr 1fr; gap: 24px; }
+}
+@media (max-width: 359px) {
+  .topic-page .topic-hero { column-gap: 14px; }
+  .topic-page .topic-hero__actions .discovery-button { font-size: .85rem; padding-inline: 10px; min-height: 46px; }
+}

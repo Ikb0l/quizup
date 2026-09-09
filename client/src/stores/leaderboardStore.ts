@@ -28,6 +28,7 @@ export interface LeaderboardData {
   isWeeklyLeaderboard?: boolean;
   hasMore?: boolean;
   offset?: number;
+  nextOffset?: number;
   total?: number;
   nextCursor?: string | null;
   prevCursor?: string | null;
@@ -67,6 +68,8 @@ interface LeaderboardResponse {
 
 interface LeaderboardState {
   currentQuery: LeaderboardQuery;
+  epoch: number;
+  reset: () => void;
   leaderboardsByKey: Record<string, LeaderboardData>;
   loadingByKey: Record<string, boolean>;
   errorByKey: Record<string, string | null>;
@@ -130,6 +133,7 @@ function transformLeaderboardResponse(
     isWeeklyLeaderboard: data.isWeeklyLeaderboard,
     hasMore: data.hasMore,
     offset: data.offset,
+    nextOffset: (data.offset ?? 0) + records.length,
     total: data.total,
     nextCursor: data.nextCursor ?? null,
     prevCursor: data.prevCursor ?? null,
@@ -162,7 +166,8 @@ function mergeLeaderboardPages(existing: LeaderboardData | undefined, incoming: 
     hasMore: incoming.hasMore,
     offset: typeof incoming.offset === 'number' ? incoming.offset : existing.offset,
     total: typeof incoming.total === 'number' ? incoming.total : existing.total,
-    nextCursor: incoming.nextCursor ?? existing.nextCursor ?? null,
+    nextOffset: incoming.nextOffset,
+    nextCursor: incoming.nextCursor ?? null,
     prevCursor: incoming.prevCursor ?? existing.prevCursor ?? null,
     scope: incoming.scope ?? existing.scope,
     timeframe: incoming.timeframe ?? existing.timeframe,
@@ -201,6 +206,8 @@ export const useLeaderboardStore = create<LeaderboardState>((set, get) => ({
     timeframe: 'weekly',
     categoryId: null,
   },
+  epoch: 0,
+  reset: () => set(state => ({ epoch: state.epoch + 1, leaderboardsByKey: {}, loadingByKey: {}, errorByKey: {}, requestSeqByKey: {}, isLoading: false, error: null })),
   leaderboardsByKey: {},
   loadingByKey: {},
   errorByKey: {},
@@ -246,6 +253,8 @@ export const useLeaderboardStore = create<LeaderboardState>((set, get) => ({
       return;
     }
 
+    const epoch = get().epoch;
+    const requestUserId = nakama.getSession()?.user_id;
     const nextRequestSeq = (get().requestSeqByKey[key] || 0) + 1;
     set((state) => {
       const currentKey = getLeaderboardKey(state.currentQuery);
@@ -273,11 +282,11 @@ export const useLeaderboardStore = create<LeaderboardState>((set, get) => ({
       if (data.error) {
         throw new Error(data.error);
       }
-      const session = nakama.getSession();
-      const leaderboard = transformLeaderboardResponse(data, session?.user_id);
+      if (nakama.getSession()?.user_id !== requestUserId) return;
+      const leaderboard = transformLeaderboardResponse(data, requestUserId);
 
       set((state) => {
-        if (state.requestSeqByKey[key] !== nextRequestSeq) {
+        if (state.epoch !== epoch || state.requestSeqByKey[key] !== nextRequestSeq) {
           return {};
         }
 
@@ -307,7 +316,7 @@ export const useLeaderboardStore = create<LeaderboardState>((set, get) => ({
       console.error('Error fetching leaderboard:', error);
       const errorMessage = error instanceof Error ? error.message : 'Failed to fetch leaderboard';
       set((state) => {
-        if (state.requestSeqByKey[key] !== nextRequestSeq) {
+        if (state.epoch !== epoch || state.requestSeqByKey[key] !== nextRequestSeq) {
           return {};
         }
 
@@ -349,10 +358,7 @@ export const useLeaderboardStore = create<LeaderboardState>((set, get) => ({
       return;
     }
 
-    const baseOffset = typeof currentLeaderboard.offset === 'number'
-      ? currentLeaderboard.offset
-      : 0;
-    const nextOffset = baseOffset + currentLeaderboard.records.length;
+    const nextOffset = currentLeaderboard.nextOffset ?? currentLeaderboard.records.length;
     await get().fetchLeaderboard(targetQuery, {
       append: true,
       offset: nextOffset,

@@ -36,6 +36,8 @@ interface TelegramWebApp {
   viewportHeight: number;
   viewportStableHeight: number;
   isExpanded: boolean;
+  onEvent?: (event: string, callback: () => void) => void;
+  offEvent?: (event: string, callback: () => void) => void;
   ready: () => void;
   expand: () => void;
   close: () => void;
@@ -114,6 +116,7 @@ declare global {
 }
 
 class TelegramSDK {
+  private backHandler: (() => void) | null = null;
   private readonly startParamQueryKeys = ['tgWebAppStartParam', 'startapp', 'start_param', 'startParam'];
 
   private get webApp(): TelegramWebApp | null {
@@ -192,6 +195,12 @@ class TelegramSDK {
     return this.webApp?.viewportStableHeight || window.innerHeight;
   }
 
+  onViewportChanged(callback: () => void): () => void {
+    const webApp = this.webApp;
+    webApp?.onEvent?.('viewportChanged', callback);
+    return () => webApp?.offEvent?.('viewportChanged', callback);
+  }
+
   ready(): void {
     this.webApp?.ready();
   }
@@ -241,11 +250,15 @@ class TelegramSDK {
   // Back button
   showBackButton(onClick: () => void): void {
     if (!this.webApp) return;
+    if (this.backHandler) this.webApp.BackButton.offClick(this.backHandler);
+    this.backHandler = onClick;
     this.webApp.BackButton.onClick(onClick);
     this.webApp.BackButton.show();
   }
 
   hideBackButton(): void {
+    if (this.backHandler) this.webApp?.BackButton.offClick(this.backHandler);
+    this.backHandler = null;
     this.webApp?.BackButton.hide();
   }
 

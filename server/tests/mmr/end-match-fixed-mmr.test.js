@@ -187,8 +187,44 @@ test('endMatch applies fixed ranked MMR +30/-30 and returns same global/category
   const payload = JSON.parse(endMessage.payload);
 
   assert.equal(payload.winnerId, 'u1');
+  assert.equal(payload.rematchAvailable, true);
+  assert.ok(payload.rematchExpiresAt > Date.now());
   assert.equal(payload.mmrChanges.u1.change, 30);
   assert.equal(payload.mmrChanges.u2.change, -30);
   assert.equal(payload.mmrChanges.u1.globalChange, 30);
   assert.equal(payload.mmrChanges.u2.globalChange, -30);
+});
+
+test('completion saves private reviews before results and retry never reapplies MMR', () => {
+  const { matchLoop, matchLeave } = require('../../build/main/match-handlers.js');
+  const nk = new InMemoryNakamaMock();
+  const logger = createLogger();
+  const state = buildRankedState();
+  state.revealedQuestionCount = 1;
+  const writes = [];
+  let fail = true;
+  nk.sqlExec = (sql, params) => {
+    if (sql.includes('INSERT INTO player_match_archive')) {
+      writes.push(JSON.parse(params[0]));
+      if (fail) throw new Error('temporary archive failure');
+    }
+    return { rowsAffected: 1 };
+  };
+  const dispatcher = new DispatcherMock();
+  endMatch(state, 150, dispatcher, nk, logger);
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].length, 2);
+  assert.equal(writes[0][0].review.questions.length, 1);
+  assert.equal(writes[0][1].review.questions[0].myAnswerIndex, 2);
+  assert.ok(dispatcher.messages.some(message => message.opCode === 30), 'archive failure must not suppress the result');
+  const leaving = matchLeave({}, logger, nk, dispatcher, 151, state, [{ userId: 'u1' }, { userId: 'u2' }]);
+  assert.ok(leaving, 'leaving players must not destroy a pending archive before its retry grace');
+  const storageVersion = nk.versionCounter;
+  fail = false;
+  matchLoop({}, logger, nk, dispatcher, 160, state, []);
+  endMatch(state, 161, dispatcher, nk, logger);
+  assert.equal(state.archiveSaved, true);
+  assert.equal(writes.length, 2);
+  assert.deepEqual(writes[1], writes[0]);
+  assert.equal(nk.versionCounter, storageVersion, 'archive retry must not write rewards or legacy history again');
 });

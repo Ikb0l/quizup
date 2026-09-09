@@ -1,0 +1,116 @@
+# Running in Ubuntu / WSL
+
+The editable project is `workspace/`. The sibling `source/`, `database/`, and
+`data/` directories hold the original backup. The local database was restored
+from `database/beneficial-knowledge-postgres-prod/nakama.dump` on September 5,
+2026, with 27,520 questions and 62 categories, including inactive entries.
+
+## Open the apps
+
+These URLs are reachable from a Windows browser:
+
+| App | URL | Local login |
+| --- | --- | --- |
+| Player | http://localhost:5200 | Nickname `wsl_player`, password `LocalQuiz123!` |
+| Admin dashboard | http://localhost:3001 | Choose Admin Token; Telegram ID `999000001`, token `local-quiz-admin` |
+| Nakama console | http://localhost:7351 | Username `admin`, password `dev_console_password_change_me` |
+
+The player account and referral code `LOCALWSL` were created in this local
+database during setup. Use the referral code to register another browser user.
+The admin credentials come from `.env.wsl`. These credentials are for local use.
+
+## Start, stop, and inspect
+
+In Ubuntu:
+
+```bash
+cd /mnt/c/Users/IKBOLJ0N/Desktop/beneficial-knowledge/workspace
+npm run local:up
+npm run local:status
+```
+
+`local:up` starts Docker if needed, installs missing app dependencies, builds the
+server, starts PostgreSQL and Redis, and restores the backup only if the local
+database is empty. It loads the server bundle into Nakama and starts both Vite
+apps in the background. Run it again after restarting WSL or editing server code.
+React changes reload automatically while the apps are running.
+
+```bash
+npm run local:down
+```
+
+Stopping removes this setup's containers and stops its Vite processes. The local
+PostgreSQL and Redis volumes are retained, so local data survives the next start.
+Other projects' containers are managed separately.
+
+This WSL instance does not use systemd. If Docker needs to be started manually:
+
+```bash
+sudo service docker start
+```
+
+Logs are in `logs/client.log` and `logs/admin.log`. Backend logs:
+
+```bash
+docker compose --env-file .env.wsl -f docker/docker-compose.wsl.yml logs --tail 100
+```
+
+## Local configuration and data
+
+`docker/docker-compose.wsl.yml` reuses the development service definitions under
+the Compose project `beneficial-knowledge-wsl`. It uses separate container names,
+a separate network, and volumes `beneficial-knowledge-wsl_postgres_data` and
+`beneficial-knowledge-wsl_redis_data`. PostgreSQL is at `127.0.0.1:5433`; Redis is
+available inside the Docker network. App and API ports bind to localhost.
+
+`.env.wsl` is copied from `.env.wsl.example` when missing. The two
+`.env.development.local` files configure Vite to proxy HTTP and WebSocket requests
+to the local Nakama API on port 7350. Original environment files are preserved.
+
+Each local start clears the restored Telegram bot setting, disables community
+alerts, disables AI generation, and deactivates AI provider credentials in the
+local database. Telegram login requires a separately configured bot and is not
+part of this browser setup. The original database archive is preserved.
+
+The backup already has its application schema. The WSL launcher does not replay
+all historical app migrations. Do not run the old `db:seed` script on the
+restored database: its category list is empty and it deletes existing questions.
+
+## Project map
+
+`client/` is a React 18 and Vite player app using Zustand for state, i18next for
+English/Uzbek translations, and the Nakama JavaScript client for HTTP RPCs and
+real-time WebSocket matches. It supports browser accounts, Telegram accounts,
+ranked and practice quizzes, tournaments, leaderboards, friends, and profiles.
+
+`admin/` is a separate React and Vite dashboard with TanStack Query and role-based
+permissions. It manages questions, categories, users, tournaments, settings,
+referral codes, background jobs, and AI question generation.
+
+`server/src/main.ts` registers the Nakama runtime hooks, RPCs, and quiz match
+handlers. `server/src/main/` contains authentication, configuration, matchmaking,
+and administration; `server/src/features/` contains tournaments, seasons, and
+other game features. TypeScript and esbuild produce `server/build/index.js`.
+PostgreSQL stores Nakama accounts and the custom application tables. The cron
+container invokes local maintenance RPCs for tournaments and notifications.
+
+## Verification and login fix
+
+The browser setup exposed reversed arguments in the existing password verifier.
+`web-auth.ts` and the local Nakama declaration now use hash first, plaintext
+second, as specified by the [Nakama runtime API](https://heroiclabs.com/docs/nakama/server-framework/typescript-runtime/function-reference/#bcryptcompare).
+
+```bash
+npm run test:local
+```
+
+This checks registration, subsequent password login, rejection of an incorrect
+password, admin authentication, and access to the restored quiz categories
+against the running WSL backend. It creates one local test player and a referral
+code per run. It reproduced the login failure before the fix.
+
+Verified during setup: all three builds, all 100 existing server tests, the live
+authentication smoke check, player and admin browser login, and a practice quiz
+receiving a question over WebSocket. Windows HTTP checks returned 200 for both
+apps. A complete `local:down` / `local:up` cycle preserved the question library
+and the local player account.

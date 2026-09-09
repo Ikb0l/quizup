@@ -5,12 +5,13 @@ import nakama, {
   type QuestionData,
   type AnswerRevealData,
   type MatchEndData,
+  type MatchReviewData,
+  type MatchReviewItem,
   type ConnectionState,
   type MatchPacingData,
 } from '../shared/lib/nakama';
 import { gameSounds } from '../lib/audio';
 import { notifyIfAllowed } from '../lib/notifications';
-import { formatQuizDisplayName } from '../lib/utils/quizDisplayName';
 import { useSettingsStore } from './settingsStore';
 import { useProfileStore } from './profileStore';
 import { useLeaderboardStore } from './leaderboardStore';
@@ -356,6 +357,9 @@ export interface MmrChange {
 }
 
 export interface MatchResult {
+  tournamentId?: string;
+  rematchAvailable?: boolean;
+  rematchExpiresAt?: number;
   winnerId: string | null;
   isDraw: boolean;
   finalScores: Record<string, number>;
@@ -387,18 +391,7 @@ export interface MatchResult {
   };
 }
 
-export interface QuestionReviewItem {
-  questionNumber: number;
-  questionText: string;
-  options: string[];
-  correctIndex: number;
-  explanation: string;
-  myAnswerIndex: number | null;
-  myCorrect: boolean;
-  myTimeMs: number | null;
-  opponentAnswerIndex: number | null;
-  opponentCorrect: boolean;
-}
+export type QuestionReviewItem = MatchReviewItem;
 
 interface GameState {
   // Matchmaking state
@@ -475,7 +468,7 @@ interface GameState {
   startSearching: () => Promise<void>;
   startPractice: () => Promise<void>;
   cancelSearching: () => Promise<void>;
-  joinDirectMatch: (matchId: string, token?: string, options?: { spectator?: boolean }) => Promise<void>;
+  joinDirectMatch: (matchId: string, token?: string, options?: { spectator?: boolean; tournamentId?: string }) => Promise<void>;
   submitAnswer: (answerIndex: number) => Promise<void>;
   playAgain: () => void;
   returnToHome: () => void;
@@ -493,12 +486,13 @@ interface GameState {
 
   // Internal handlers (called by nakama event listeners)
   handleMatchFound: (data: MatchmakerMatched) => Promise<void>;
-  handlePlayersJoined: (data: { players: Array<{ userId?: string; oderId?: string; username: string; mmr: number; rankTier: string; connected?: boolean; avatarUrl?: string }> }) => void;
+  handlePlayersJoined: (data: { mode?: 'ranked' | 'practice'; category?: string; parentCategory?: string | null; players: Array<{ userId?: string; oderId?: string; username: string; mmr: number; rankTier: string; connected?: boolean; avatarUrl?: string }> }) => void;
   handleCountdown: (data: { countdown: number; category: string; parentCategory?: string | null; matchPacing?: MatchPacingData | null }) => void;
   handleQuestion: (data: QuestionData) => void;
   handlePlayerLeft: (data: { userId: string }) => void;
-  handleOpponentAnswered: (data: { userId: string; answerIndex?: number }) => void;
+  handleOpponentAnswered: (data: { userId: string; questionNumber?: number }) => void;
   handleReveal: (data: AnswerRevealData) => void;
+  handleMatchReview: (data: MatchReviewData) => void;
   handleMatchEnd: (data: MatchEndData) => void;
   handleDisconnect: () => void;
   handleReconnecting: (attempt: number, maxAttempts: number) => void;
@@ -605,6 +599,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       onOpponentAnswered: state.handleOpponentAnswered,
       onAnswerReveal: state.handleReveal,
       onMatchEnd: state.handleMatchEnd,
+      onMatchReview: state.handleMatchReview,
       onTimeSync: state.handleTimeSync,
       onRematchRequested: state.handleRematchRequested,
       onRematchMatchCreated: state.handleRematchMatchCreated,
@@ -689,6 +684,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         queueSubcategories,
         queueAllInCategory,
         queueMode: 'ranked',
+        players: [],
+        opponentId: null,
         matchmakingRequested: true,
         searchStartTime: Date.now(),
         searchBroadenedToAllInCategory: false,
@@ -938,6 +935,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         queueSubcategories,
         queueAllInCategory,
         queueMode: 'practice',
+        players: [],
+        opponentId: null,
         matchmakingRequested: false,
         matchmakerTicket: null,
         searchStartTime: null,
@@ -985,6 +984,8 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   cancelSearching: async () => {
+    if (get().phase !== 'searching') return;
+    set({ matchmakingRequested: false });
     try {
       clearMatchmakingTimers();
       await nakama.cancelMatchmaking();
@@ -1018,7 +1019,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
   },
 
-  joinDirectMatch: async (matchId: string, token?: string, options?: { spectator?: boolean }) => {
+  joinDirectMatch: async (matchId: string, token?: string, options?: { spectator?: boolean; tournamentId?: string }) => {
     const state = get();
     if (state.matchJoinInProgress) {
       return;
@@ -1036,7 +1037,10 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     try {
       const isSpectatorJoin = options?.spectator === true;
-      const metadata = isSpectatorJoin ? { role: 'spectator' } : undefined;
+      const metadata = {
+        ...(isSpectatorJoin ? { role: 'spectator' } : {}),
+        ...(options?.tournamentId ? { tournamentId: options.tournamentId } : {}),
+      };
 
       // Make sure socket is connected (reconnect if needed)
       if (!nakama.getSocket() || nakama.getConnectionState() !== 'connected') {
@@ -1077,7 +1081,6 @@ export const useGameStore = create<GameState>((set, get) => ({
         lastDisconnectAt: null,
         leavePromptOpen: false,
         isSpectator: isSpectatorJoin,
-        matchMode: 'ranked',
       });
       saveStoredMatch(matchId, token || null, metadata || null);
       requestTimeSyncSafe();
@@ -1099,7 +1102,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     // Prevent double submission with synchronous check
     if (isSpectator) return;
-    if (answerSubmitted || phase !== 'question') return;
+    if (answerSubmitted || phase !== 'question' || !currentQuestion || state.connectionState !== 'connected') return;
 
     const optionsCount = currentQuestion?.question.options?.length || 0;
     if (answerIndex < 0 || answerIndex >= optionsCount) {
@@ -1110,15 +1113,18 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     // Immediately lock to prevent race condition from rapid taps
     // Set selectedAnswer first for immediate visual feedback
-    set({ selectedAnswer: answerIndex, answerSubmitted: true });
+    set({ selectedAnswer: answerIndex, answerSubmitted: true, error: null });
     gameSounds.onAnswerSelect();
 
     try {
-      await nakama.submitAnswer(answerIndex);
+      await nakama.submitAnswer(answerIndex, currentQuestion.questionNumber, currentQuestion.question.id);
     } catch (error) {
       console.error('Error submitting answer:', error);
-      // On failure, allow retry by resetting answerSubmitted
-      // Keep selectedAnswer so user can see what they tried to select
+      const latest = get();
+      if (latest.matchId !== state.matchId || latest.phase !== 'question' ||
+          latest.currentQuestion?.questionNumber !== currentQuestion.questionNumber ||
+          latest.currentQuestion?.question.id !== currentQuestion.question.id) return;
+      // Only unlock the question whose submission failed.
       set({
         answerSubmitted: false,
         error: 'Failed to submit answer. Tap again to retry.'
@@ -1565,9 +1571,9 @@ export const useGameStore = create<GameState>((set, get) => ({
     const { phase, rematchRequested } = get();
     if (phase !== 'ended' || rematchRequested) return;
 
+    set({ rematchRequested: true, rematchFailed: false });
     try {
       await nakama.requestRematch();
-      set({ rematchRequested: true });
       gameSounds.onClick();
     } catch (error) {
       console.error('Error requesting rematch:', error);
@@ -1583,7 +1589,6 @@ export const useGameStore = create<GameState>((set, get) => ({
       set({ matchJoinInProgress: true });
       // Leave current match and join the rematch
       await nakama.leaveMatch();
-      await nakama.joinMatch(rematchMatchId);
       set({
         matchId: rematchMatchId,
         phase: 'matched',
@@ -1622,6 +1627,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         error: null,
         matchJoinInProgress: false,
       });
+      set({ matchJoinInProgress: true });
+      await nakama.joinMatch(rematchMatchId);
+      set({ matchJoinInProgress: false });
       saveStoredMatch(rematchMatchId, null, null);
       requestTimeSyncSafe();
     } catch (error) {
@@ -1636,7 +1644,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (state.matchJoinInProgress) {
       return;
     }
-    if (!state.matchmakingRequested && state.phase !== 'searching') {
+    if (!state.matchmakingRequested) {
       return;
     }
     clearMatchmakingTimers();
@@ -1700,7 +1708,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
   },
 
-  handlePlayersJoined: (data: { players: Array<{ userId?: string; oderId?: string; username: string; mmr: number; rankTier: string; connected?: boolean; avatarUrl?: string }> }) => {
+  handlePlayersJoined: (data: { mode?: 'ranked' | 'practice'; category?: string; parentCategory?: string | null; players: Array<{ userId?: string; oderId?: string; username: string; mmr: number; rankTier: string; connected?: boolean; avatarUrl?: string }> }) => {
     const session = nakama.getSession();
     const myUserId = session?.user_id;
     const existingPlayers = new Map(get().players.map(p => [p.userId, p]));
@@ -1711,7 +1719,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       const existing = existingPlayers.get(resolvedUserId);
       return {
         userId: resolvedUserId,
-        username: formatQuizDisplayName(p.username, 'Player'),
+        username: p.username?.trim() || 'Player',
         mmr: p.mmr,
         rankTier: p.rankTier,
         score: existing?.score ?? 0,
@@ -1736,6 +1744,13 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     set({
       players: mappedPlayers,
+      ...(data.mode ? { matchMode: data.mode, queueMode: data.mode } : {}),
+      ...(data.category ? { matchCategory: data.category } : {}),
+      ...(!matchState.queueParentCategory && data.category ? {
+        queueParentCategory: data.parentCategory || data.category,
+        queueSubcategories: data.parentCategory ? [data.category] : [],
+        queueAllInCategory: !data.parentCategory,
+      } : {}),
       opponentId: opponent?.userId || null,
       isSpectator,
       ...(wasSpectator && currentUserIsPlayer ? { lastMatchMetadata: null } : {}),
@@ -1773,7 +1788,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
 
     // If we're in reveal phase, queue the question instead of transitioning immediately
-    // This allows the countdown animation to complete
+    // RevealScreen consumes it immediately, following the server pacing.
     if (state.phase === 'reveal') {
       const pendingNumber = state.pendingQuestion?.questionNumber ?? 0;
       if (pendingNumber === 0 || incomingQuestionNumber >= pendingNumber) {
@@ -1782,39 +1797,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       return;
     }
 
-    if (state.phase === 'question') {
-      if (incomingQuestionNumber === currentQuestionNumber) {
-        return;
-      }
-      if (incomingQuestionNumber > currentQuestionNumber) {
-        const offsetMs = Number.isFinite(state.serverTimeOffsetMs ?? NaN)
-          ? (state.serverTimeOffsetMs as number)
-          : 0;
-        const questionStartMs = Number(state.questionStartServerMs);
-        const questionLimitMs = Number(state.timeLimitMs);
-        const hasTimingData = Number.isFinite(questionStartMs) && Number.isFinite(questionLimitMs) && questionLimitMs > 0;
-        const serverNowMs = Date.now() - offsetMs;
-        const isCurrentQuestionExpired = hasTimingData
-          ? serverNowMs >= (questionStartMs + questionLimitMs + 300)
-          : (state.questionTimeRemaining <= 0);
-        const gapTooLarge = incomingQuestionNumber > (currentQuestionNumber + 1);
-
-        if (isCurrentQuestionExpired || gapTooLarge) {
-          // Recover from out-of-order/missed reveal packets to avoid 0s lockups.
-          console.warn(
-            'Question stream desync detected, recovering to question #' +
-            incomingQuestionNumber +
-            ' (current #' +
-            currentQuestionNumber +
-            ')'
-          );
-          get()._processQuestion(data);
-        } else {
-          set({ pendingQuestion: data, matchPacing: resolvedPacing });
-        }
-      }
-      return;
-    }
+    if (state.phase === 'question' && incomingQuestionNumber === currentQuestionNumber) return;
+    // The server may advance early after both players answer. A missing reveal
+    // must not hold the next question behind the previous question's timer.
 
     // Process the question immediately (not in reveal phase)
     get()._processQuestion(data);
@@ -1900,19 +1885,18 @@ export const useGameStore = create<GameState>((set, get) => ({
     });
   },
 
-  handleOpponentAnswered: (data: { userId: string; answerIndex?: number }) => {
+  handleOpponentAnswered: (data: { userId: string; questionNumber?: number }) => {
     const session = nakama.getSession();
     const myUserId = session?.user_id;
     const isOpponent = data.userId !== myUserId;
     const isSpectator = get().isSpectator;
+    if (get().phase !== 'question' || (data.questionNumber != null && data.questionNumber !== get().currentQuestion?.questionNumber)) return;
 
     set({
       players: get().players.map(p =>
         p.userId === data.userId ? { ...p, hasAnswered: true } : p
       ),
-      // Store opponent's answer index for real-time Beneficial Knowledge-style highlighting
-      ...(!isSpectator && isOpponent && typeof data.answerIndex === 'number' ? {
-        opponentAnswerIndex: data.answerIndex,
+      ...(!isSpectator && isOpponent ? {
         opponentAnswered: true,
       } : {}),
     });
@@ -1920,6 +1904,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   handleReveal: (data: AnswerRevealData) => {
     const state = get();
+    if (state.phase === 'ended' || state.phase === 'idle' || state.phase === 'searching') return;
     const resolvedPacing = normalizeMatchPacing(data.matchPacing, state.matchPacing);
     const currentQuestion = state.currentQuestion;
     const players = state.players;
@@ -1949,15 +1934,16 @@ export const useGameStore = create<GameState>((set, get) => ({
     const myResult = data.playerResults[myUserId];
     const opponentResult = data.playerResults[opponentId];
 
+    const alreadyRevealed = state.lastReveal?.questionNumber === currentQuestion.questionNumber;
     const resolveScore = (player: Player) => {
       const result = data.playerResults[player.userId];
       const baseScore = player.score ?? 0;
       const gained = result?.scoreGained ?? 0;
       const reportedTotal = result?.totalScore;
       if (typeof reportedTotal === 'number') {
-        return Math.max(baseScore, baseScore + gained, reportedTotal);
+        return reportedTotal;
       }
-      return baseScore + gained;
+      return alreadyRevealed ? baseScore : baseScore + gained;
     };
 
     if (isSpectator) {
@@ -1974,17 +1960,18 @@ export const useGameStore = create<GameState>((set, get) => ({
       return;
     }
 
-    // Play sound based on answer correctness
-    if (myResult?.correct) {
-      gameSounds.onAnswerCorrect();
-    } else {
-      gameSounds.onAnswerWrong();
+    // Reconnects can replay a reveal; feedback belongs to the first delivery.
+    if (!alreadyRevealed) {
+      if (myResult?.correct) gameSounds.onAnswerCorrect();
+      else gameSounds.onAnswerWrong();
     }
 
     // Build review item for question history
     const reviewItem: QuestionReviewItem = {
+      questionId: currentQuestion?.question.id,
       questionNumber: currentQuestion?.questionNumber || 0,
       questionText: currentQuestion?.question.text || '',
+      passage: currentQuestion?.question.passage,
       options: currentQuestion?.question.options || [],
       correctIndex: data.correctIndex,
       explanation: data.explanation || '',
@@ -2000,7 +1987,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       lastReveal: data,
       matchCategory: typeof data.category === 'string' && data.category.length > 0 ? data.category : state.matchCategory,
       matchPacing: resolvedPacing,
-      questionHistory: [...state.questionHistory, reviewItem],
+      questionHistory: [...state.questionHistory.filter(item => item.questionNumber !== reviewItem.questionNumber), reviewItem],
       players: players.map(p => ({
         ...p,
         score: resolveScore(p),
@@ -2008,7 +1995,19 @@ export const useGameStore = create<GameState>((set, get) => ({
     });
   },
 
+  handleMatchReview: (data: MatchReviewData) => {
+    const state = get();
+    if (state.isSpectator || data.userId !== nakama.getSession()?.user_id
+        || data.matchId !== (state.matchId || state.lastMatchId)) return;
+    // A snapshot can overlap a live reveal. Merge by round without replaying sounds,
+    // score effects, or phase changes, and keep any newer live rounds already received.
+    const byRound = new Map(state.questionHistory.map(item => [item.questionNumber, item]));
+    for (const item of data.questions) byRound.set(item.questionNumber, item);
+    set({questionHistory: [...byRound.values()].sort((a, b) => a.questionNumber - b.questionNumber)});
+  },
+
   handleMatchEnd: (data: MatchEndData) => {
+    if (get().phase === 'ended' && get().matchResult) return;
     const isSpectator = get().isSpectator;
     const resolvedMode: QueueMode = data.mode === 'practice' ? 'practice' : 'ranked';
     // Play victory or defeat sound
@@ -2028,6 +2027,11 @@ export const useGameStore = create<GameState>((set, get) => ({
       phase: 'ended',
       matchmakingRequested: false,
       matchResult: {
+        tournamentId: typeof get().lastMatchMetadata?.tournamentId === 'string'
+          ? get().lastMatchMetadata!.tournamentId as string
+          : undefined,
+        rematchAvailable: data.rematchAvailable,
+        rematchExpiresAt: data.rematchExpiresAt,
         winnerId: data.winnerId,
         isDraw: data.winnerId === null,
         finalScores: data.finalScores,
@@ -2316,7 +2320,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   handleRematchRequested: (data: { requesterId: string; requesterUsername: string }) => {
-    void data;
+    if (get().phase !== 'ended' || data.requesterId === nakama.getSession()?.user_id) return;
     set({ opponentRematchRequested: true });
     gameSounds.onMatchFound();
   },

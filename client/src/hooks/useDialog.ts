@@ -2,13 +2,14 @@ import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 
 type FocusableElement = HTMLElement & { focus: (options?: { preventScroll?: boolean }) => void };
+const activeDialogs: HTMLElement[] = [];
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
-  'button:not([disabled])',
-  'input:not([disabled])',
-  'select:not([disabled])',
-  'textarea:not([disabled])',
+  'button:not(:disabled)',
+  'input:not(:disabled)',
+  'select:not(:disabled)',
+  'textarea:not(:disabled)',
   '[tabindex]:not([tabindex="-1"])',
 ].join(',');
 
@@ -62,6 +63,16 @@ export function useDialog({
     if (!dialogElement) return;
 
     const previousActiveElement = document.activeElement as FocusableElement | null;
+    const previousDialog = activeDialogs[activeDialogs.length - 1];
+    const previousInert = previousDialog?.inert;
+    const previousHidden = previousDialog?.getAttribute('aria-hidden');
+    activeDialogs.push(dialogElement);
+    // Portal dialogs can cover another dialog. Keep the covered one out of focus and the accessibility tree.
+    const coversPrevious = previousDialog && !previousDialog.contains(dialogElement);
+    if (coversPrevious) {
+      previousDialog.inert = true;
+      previousDialog.setAttribute('aria-hidden', 'true');
+    }
     const body = document.body;
 
     let didLockScroll = false;
@@ -76,11 +87,13 @@ export function useDialog({
     }
 
     const focusTimer = window.setTimeout(() => {
+      if (activeDialogs[activeDialogs.length - 1] !== dialogElement) return;
       const focusTarget = initialFocusRef?.current ?? (dialogRef.current as FocusableElement | null);
       focusTarget?.focus?.({ preventScroll: true });
     }, 0);
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (activeDialogs[activeDialogs.length - 1] !== dialogElement) return;
       if (event.key === 'Escape' && closeOnEscape) {
         event.preventDefault();
         event.stopPropagation();
@@ -95,6 +108,7 @@ export function useDialog({
       const focusable = getFocusableElements(container);
       if (focusable.length === 0) {
         event.preventDefault();
+        container.focus({ preventScroll: true });
         return;
       }
 
@@ -110,7 +124,7 @@ export function useDialog({
         return;
       }
 
-      if (active === last) {
+      if (active === last || !active || !container.contains(active)) {
         event.preventDefault();
         first.focus({ preventScroll: true });
       }
@@ -121,6 +135,13 @@ export function useDialog({
     return () => {
       window.clearTimeout(focusTimer);
       document.removeEventListener('keydown', handleKeyDown);
+      const dialogIndex = activeDialogs.lastIndexOf(dialogElement);
+      if (dialogIndex >= 0) activeDialogs.splice(dialogIndex, 1);
+      if (coversPrevious) {
+        previousDialog.inert = previousInert || false;
+        if (previousHidden == null) previousDialog.removeAttribute('aria-hidden');
+        else previousDialog.setAttribute('aria-hidden', previousHidden);
+      }
 
       if (didLockScroll) {
         const currentCount = Number(body.dataset.dialogScrollLockCount || '0');
@@ -134,7 +155,8 @@ export function useDialog({
         }
       }
 
-      if (restoreFocus && previousActiveElement?.focus) {
+      const currentDialog = activeDialogs[activeDialogs.length - 1];
+      if (restoreFocus && previousActiveElement?.isConnected && (!currentDialog || currentDialog.contains(previousActiveElement))) {
         previousActiveElement.focus({ preventScroll: true });
       }
     };

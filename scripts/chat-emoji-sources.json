@@ -1,0 +1,27 @@
+[
+  {
+    "file": "emojibase-en.json",
+    "url": "https://cdn.jsdelivr.net/npm/emojibase-data@17.0.0/en/data.json",
+    "sha256": "ed014f1049bd370c5794f815850156196ac382850f51c3e9f6a9e83553fb3f01"
+  },
+  {
+    "file": "cldr-uz.json",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.2.0/cldr-json/cldr-annotations-full/annotations/uz/annotations.json",
+    "sha256": "dd63317bcfa66b5350898ab5cf4e2c322bd9fef16a9ba7d055200c30c0ecee33"
+  },
+  {
+    "file": "cldr-derived-uz.json",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.2.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/uz/annotations.json",
+    "sha256": "bfb30d9a66bbf1a16492ea40189a4fbed03dde5b8f8559b3afdcf1233c8728d5"
+  },
+  {
+    "file": "EMOJIBASE-LICENSE",
+    "url": "https://cdn.jsdelivr.net/npm/emojibase-data@17.0.0/LICENSE",
+    "sha256": "5c4e1582dcae9429a5d00ec0a64185c3a711f9757b2308fdf275d90b120f6149"
+  },
+  {
+    "file": "UNICODE-LICENSE",
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/48.2.0/LICENSE",
+    "sha256": "220ba0e1c43b99530d2d5bdb892a99dca0989414f51ab695ecd90163eaa1ec3b"
+  }
+]

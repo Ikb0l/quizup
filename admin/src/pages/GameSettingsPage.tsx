@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { getErrorMessage } from '../lib/errors';
 import { confirmAction } from '../lib/confirm';
 import { useRBAC } from '../hooks/useRBAC';
@@ -32,12 +32,13 @@ interface TournamentBotPolicy {
 
 type RankedFlowPreset = 'classic' | 'balanced' | 'turbo';
 type PracticeFlowPreset = 'classic' | 'fast' | 'turbo';
-	type TournamentFlowPreset = 'classic' | 'balanced' | 'fast' | 'turbo';
+type TournamentFlowPreset = 'classic' | 'balanced' | 'fast' | 'turbo';
 
 interface FlowPacingProfiles {
   rankedPreset: RankedFlowPreset;
   tournamentPreset: TournamentFlowPreset;
   practicePreset: PracticeFlowPreset;
+  revealDelayMs?: number | null;
 }
 
 interface MatchPacingProfile {
@@ -70,6 +71,7 @@ interface GameSettingsResponse {
     tournamentPreset: string;
     rankedPreset: string;
     practicePreset: string;
+    revealDelayMs?: number | null;
   };
   flowPacingResolved?: FlowPacingResolved;
   communityAlertsEnabled?: boolean;
@@ -164,6 +166,7 @@ const DEFAULT_FLOW_PACING_PROFILES: FlowPacingProfiles = {
   rankedPreset: 'balanced',
   tournamentPreset: 'classic',
   practicePreset: 'turbo',
+  revealDelayMs: null,
 };
 const SETTINGS_SECTION_LINKS = [
   { id: 'settings-match', label: 'Match' },
@@ -198,6 +201,7 @@ function normalizeFlowPacingProfiles(input: unknown): FlowPacingProfiles {
   const practiceRaw = String(source.practicePreset || '').trim().toLowerCase();
   const tournamentRaw = String(source.tournamentPreset || '').trim().toLowerCase();
   return {
+    revealDelayMs: source.revealDelayMs ?? null,
     rankedPreset:
       rankedRaw === 'classic' || rankedRaw === 'balanced' || rankedRaw === 'turbo'
         ? (rankedRaw as RankedFlowPreset)
@@ -211,6 +215,22 @@ function normalizeFlowPacingProfiles(input: unknown): FlowPacingProfiles {
         ? (tournamentRaw as TournamentFlowPreset)
         : DEFAULT_FLOW_PACING_PROFILES.tournamentPreset,
   };
+}
+
+function revealDelaySeconds(value: number | null | undefined): string {
+  return value == null ? '' : String(value / 1000);
+}
+
+function parseRevealDelaySeconds(value: string, badInput = false): number | null | undefined {
+  if (badInput) return undefined;
+  if (!value.trim()) return null;
+  const seconds = Number(value);
+  const milliseconds = seconds * 1000;
+  const rounded = Math.round(milliseconds);
+  if (!Number.isFinite(seconds) || seconds < 0 || seconds > 10 || Math.abs(milliseconds - rounded) > 0.000001) {
+    return undefined;
+  }
+  return rounded;
 }
 
 function normalizeBotPolicy(input: GameSettingsResponse): TournamentBotPolicy {
@@ -280,6 +300,10 @@ export default function GameSettingsPage() {
   const startRankedResetMutation = useStartRankedResetMutation();
   const continueRankedResetMutation = useContinueRankedResetMutation();
   const [settings, setSettings] = useState<GameSettings>(() => normalizeGameSettingsState(null));
+  const [revealDelayInput, setRevealDelayInput] = useState('');
+  const [revealDelayBadInput, setRevealDelayBadInput] = useState(false);
+  const revealDelayEdited = useRef(false);
+  const lastSnapshot = useRef<GameSettings>(normalizeGameSettingsState(null));
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [rankedResetReason, setRankedResetReason] = useState('');
   const [rankedResetConfirmText, setRankedResetConfirmText] = useState('');
@@ -299,7 +323,27 @@ export default function GameSettingsPage() {
     if (!gameSettingsQuery.data) {
       return;
     }
-    setSettings(normalizeGameSettingsState(gameSettingsQuery.data));
+    const incoming = normalizeGameSettingsState(gameSettingsQuery.data);
+    const previous = lastSnapshot.current;
+    const preserveReveal = revealDelayEdited.current;
+    lastSnapshot.current = incoming;
+    setSettings((current) => {
+      if (preserveReveal || JSON.stringify(current) !== JSON.stringify(previous)) {
+        return {
+          ...current,
+          flowPacingResolved: incoming.flowPacingResolved,
+          flowPacingProfiles: {
+            ...current.flowPacingProfiles,
+            revealDelayMs: preserveReveal ? current.flowPacingProfiles.revealDelayMs : incoming.flowPacingProfiles.revealDelayMs,
+          },
+        };
+      }
+      return incoming;
+    });
+    if (!preserveReveal) {
+      setRevealDelayInput(revealDelaySeconds(incoming.flowPacingProfiles.revealDelayMs));
+      setRevealDelayBadInput(false);
+    }
   }, [gameSettingsQuery.data]);
 
   useEffect(() => {
@@ -442,6 +486,11 @@ export default function GameSettingsPage() {
   }
 
   async function handleSave() {
+    const revealDelayMs = parseRevealDelaySeconds(revealDelayInput, revealDelayBadInput);
+    if (revealDelayMs === undefined) {
+      setMessage({ type: 'error', text: 'Enter a time from 0 to 10 seconds, or leave it blank for preset timing.' });
+      return;
+    }
     try {
       setMessage(null);
 
@@ -453,7 +502,7 @@ export default function GameSettingsPage() {
         maxQuestionsPerMatchNormal: settings.maxQuestionsPerMatchNormal,
         maxQuestionsPerMatchVocabulary: settings.maxQuestionsPerMatchVocabulary,
         timePerQuestion: settings.timePerQuestion,
-        flowPacingProfiles: settings.flowPacingProfiles,
+        flowPacingProfiles: { ...settings.flowPacingProfiles, revealDelayMs },
         communityAlertsEnabled: settings.communityAlertsEnabled,
         communityOnlineThreshold: settings.communityOnlineThreshold,
         communityOnlineCooldownMinutes: settings.communityOnlineCooldownMinutes,
@@ -477,7 +526,15 @@ export default function GameSettingsPage() {
         tournamentBotNearMissChance: policy.difficulty.nearMissChance,
       });
 
-      await gameSettingsQuery.refetch();
+      const refreshed = await gameSettingsQuery.refetch();
+      if (refreshed.data) {
+        const saved = normalizeGameSettingsState(refreshed.data);
+        revealDelayEdited.current = false;
+        lastSnapshot.current = saved;
+        setSettings(saved);
+        setRevealDelayInput(revealDelaySeconds(saved.flowPacingProfiles.revealDelayMs));
+        setRevealDelayBadInput(false);
+      }
       setMessage({ type: 'success', text: 'Settings saved successfully!' });
     } catch (error) {
       console.error('Error saving settings:', error);
@@ -486,8 +543,24 @@ export default function GameSettingsPage() {
   }
 
   function handleResetChanges() {
+    revealDelayEdited.current = false;
     setSettings(baselineSettings);
+    setRevealDelayInput(revealDelaySeconds(baselineSettings.flowPacingProfiles.revealDelayMs));
+    setRevealDelayBadInput(false);
     setMessage(null);
+  }
+
+  function updateRevealDelay(value: string, badInput = false) {
+    revealDelayEdited.current = true;
+    setRevealDelayInput(value);
+    setRevealDelayBadInput(badInput);
+    const milliseconds = parseRevealDelaySeconds(value, badInput);
+    if (milliseconds !== undefined) {
+      setSettings((current) => ({
+        ...current,
+        flowPacingProfiles: { ...current.flowPacingProfiles, revealDelayMs: milliseconds },
+      }));
+    }
   }
 
   function updatePolicy<K extends keyof TournamentBotPolicy>(key: K, value: TournamentBotPolicy[K]) {
@@ -527,7 +600,8 @@ export default function GameSettingsPage() {
   const policy = settings.tournamentBotPolicy;
   const flowPacing = settings.flowPacingProfiles;
   const flowPacingResolved = settings.flowPacingResolved;
-  const hasUnsavedChanges = JSON.stringify(settings) !== JSON.stringify(baselineSettings);
+  const revealDelayInvalid = parseRevealDelaySeconds(revealDelayInput, revealDelayBadInput) === undefined;
+  const hasUnsavedChanges = JSON.stringify(settings) !== JSON.stringify(baselineSettings) || revealDelayBadInput || revealDelayInput !== revealDelaySeconds(baselineSettings.flowPacingProfiles.revealDelayMs);
   const isRankedResetBusy = startRankedResetMutation.isPending || continueRankedResetMutation.isPending;
   const rankedResetProgress = rankedResetJob?.progress;
   const rankedResetPlayersTotal = rankedResetProgress?.playersTotal || 0;
@@ -551,7 +625,7 @@ export default function GameSettingsPage() {
             <Button variant="secondary" onClick={handleResetChanges} disabled={!hasUnsavedChanges || updateGameSettingsMutation.isPending}>
               Reset Changes
             </Button>
-            <Button onClick={handleSave} loading={updateGameSettingsMutation.isPending}>
+            <Button onClick={handleSave} loading={updateGameSettingsMutation.isPending} disabled={revealDelayInvalid}>
               Save Settings
             </Button>
           </div>
@@ -766,6 +840,36 @@ export default function GameSettingsPage() {
                 <option value="turbo">Turbo</option>
               </select>
             </div>
+          </div>
+
+          <div className="mt-5 border-t border-slate-200 pt-4">
+            <label htmlFor="reveal-delay-seconds" className="block text-sm font-medium text-slate-700 mb-2">
+              Time between rounds <span className="font-normal text-slate-500">(seconds)</span>
+            </label>
+            <div className="flex flex-wrap items-center gap-3">
+              <input
+                id="reveal-delay-seconds"
+                type="number"
+                inputMode="decimal"
+                min={0}
+                max={10}
+                step={0.1}
+                value={revealDelayInput}
+                onChange={(event) => updateRevealDelay(event.currentTarget.value, event.currentTarget.validity.badInput)}
+                placeholder="Preset timing"
+                disabled={updateGameSettingsMutation.isPending}
+                aria-invalid={revealDelayInvalid || undefined}
+                aria-describedby={revealDelayInvalid ? 'reveal-delay-help reveal-delay-error' : 'reveal-delay-help'}
+                className="w-40 max-w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 disabled:opacity-50"
+              />
+              <Button variant="ghost" size="sm" onClick={() => updateRevealDelay('')} disabled={updateGameSettingsMutation.isPending || (revealDelayInput === '' && !revealDelayBadInput)}>
+                Use preset
+              </Button>
+            </div>
+            <p id="reveal-delay-help" className="mt-2 text-xs text-slate-600">
+              How long the correct answer stays visible. Match countdowns are separate.
+            </p>
+            {revealDelayInvalid && <p id="reveal-delay-error" role="alert" className="mt-2 text-sm text-red-700">Enter 0–10 seconds, or leave blank for preset timing.</p>}
           </div>
 
           {flowPacingResolved && (
@@ -1217,7 +1321,7 @@ export default function GameSettingsPage() {
         </section>
 
         <div className="flex justify-end">
-          <Button onClick={handleSave} loading={updateGameSettingsMutation.isPending}>
+          <Button onClick={handleSave} loading={updateGameSettingsMutation.isPending} disabled={revealDelayInvalid}>
             Save Settings
           </Button>
         </div>

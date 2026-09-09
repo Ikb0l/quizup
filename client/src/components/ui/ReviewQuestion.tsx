@@ -1,0 +1,25 @@
+import { useTranslation } from 'react-i18next';
+import type { MatchReviewItem } from '../../shared/lib/nakama';
+import { MatchAnswers } from '../game/MatchUI';
+import { CheckIcon, XIcon, FlagIcon } from './Icons';
+import { useReportStore } from '../../stores/reportStore';
+
+export function ReviewQuestion({ item, matchId }: { item: MatchReviewItem; matchId?: string | null }) {
+  const { t } = useTranslation();
+  return <article className="duel-review-card">
+    <div className="duel-review-card__header">
+      <strong>{t('results.questionNumber', { number: item.questionNumber })}</strong>
+      <span>{item.myCorrect ? <CheckIcon size={17} /> : <XIcon size={17} />}
+        {t(item.myCorrect ? 'results.correct' : item.myAnswerIndex == null || item.myAnswerIndex < 0 ? 'matchUi.noAnswer' : 'results.wrong')}
+      </span>
+    </div>
+    {item.passage && <details className="duel-passage"><summary>{t('matchUi.readingPassage')}</summary><div>{item.passage}</div></details>}
+    <h3>{item.questionText}</h3>
+    <MatchAnswers options={item.options} selected={item.myAnswerIndex} correct={item.correctIndex} />
+    {item.myTimeMs != null && <p className="duel-result-note">{t('matchUi.answeredIn', { seconds: (item.myTimeMs / 1000).toFixed(1) })}</p>}
+    {item.explanation && <details className="duel-explanation"><summary>{t('matchUi.explanation')}</summary><p>{item.explanation}</p></details>}
+    {matchId && item.questionId && <button className="duel-text-button review-report" onClick={() => void useReportStore.getState().open({
+      kind: 'question', matchId, questionId: item.questionId!, questionNumber: item.questionNumber, subject: item.questionText,
+    })}><FlagIcon size={16} />{t('reports.reportQuestion')}</button>}
+  </article>;
+}

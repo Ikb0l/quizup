@@ -53,25 +53,38 @@ export function readProfileOverrides(
   return {};
 }
 
+/** Keep readable Unicode names; discard layout controls without breaking joined letters or emoji. */
+export function normalizeDisplayName(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  var name = value
+    .replace(/[\t\r\n\f\v\u2028\u2029]/g, ' ')
+    .replace(/[\u0000-\u0008\u000e-\u001f\u007f-\u009f\u200b\u202a-\u202e\u2060\u2066-\u2069\u3164\ufeff\uffa0]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  // A name made solely of invisible shaping marks has no readable fallback initial.
+  if (name.indexOf('\ufffd') !== -1 || !name.replace(/[\u0300-\u036f\u200c\u200d\ufe0e\ufe0f]/g, '').trim()) return '';
+  return name;
+}
+
 export function resolveDisplayName(
   accountUser: nkruntime.User | null | undefined,
   telegramData: any,
   overrides: { displayName?: string }
 ): string {
-  if (overrides && typeof overrides.displayName === 'string' && overrides.displayName.trim()) {
-    return overrides.displayName.trim();
-  }
-  if (accountUser && accountUser.displayName && accountUser.displayName.trim()) {
-    return accountUser.displayName.trim();
-  }
-  if (telegramData && telegramData.firstName) {
-    var name = telegramData.firstName;
-    if (telegramData.lastName) {
-      name += ' ' + telegramData.lastName;
-    }
-    if (name.trim()) return name;
-  }
-  return accountUser?.username || 'Player';
+  var preferredName = normalizeDisplayName(overrides?.displayName) || normalizeDisplayName(accountUser?.displayName);
+  if (preferredName) return preferredName;
+  var telegramName = [normalizeDisplayName(telegramData?.firstName), normalizeDisplayName(telegramData?.lastName)].filter(Boolean).join(' ');
+  var telegramHandle = normalizeDisplayName(telegramData?.username);
+  if (telegramName || telegramHandle) return telegramName || telegramHandle;
+  var username = normalizeDisplayName(accountUser?.username);
+  // Generated Telegram login names end with a numeric account ID. They are not public nicknames.
+  if (username && !/_[0-9]{5,20}$/.test(username)) return username;
+  var identity = accountUser as (nkruntime.User & { id?: string }) | null | undefined;
+  var seed = identity?.userId || identity?.id || username;
+  if (!seed) return 'Player';
+  var hash = 0;
+  for (var i = 0; i < seed.length; i++) hash = ((hash << 5) - hash + seed.charCodeAt(i)) | 0;
+  return 'Player ' + (hash >>> 0).toString(36).toUpperCase().padStart(5, '0').slice(-5);
 }
 
 export function resolveAvatarUrl(

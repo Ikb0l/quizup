@@ -1,78 +1,67 @@
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
+# Dependencies and generated output
+node_modules/
+dist/
+dist-ssr/
+build/
+coverage/
+*.tsbuildinfo
+.bin/
+tmp/
 
-node_modules
-dist
-dist-ssr
+# Environment files; only development templates belong in Git
+.env
+.env.*
+!.env.example
+!.env.*.example
 *.local
 
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
+# Credentials, database copies and host data
+*.pem
+*.key
+*.p12
+*.pfx
+.firebase-sa.json
+*.dump
+*.sql.gz
+*.sqlite
+*.sqlite3
+*.db
+backups/
+.backups/
+deploy-backups/
+deploy-uploads/
+uploads/
+
+# Archives and temporary copies
+*.tar.gz
+*.tgz
+*.zip
+*.orig
+*.bak
+*.bak-*
+*.bak.*
+*.backup-*
+*.rollback.*
+
+# Local logs and browser verification output
+logs/
+*.log
+playwright-report/
+test-results/
+blob-report/
+
+# Editor, agent and operating-system metadata
+.idea/
+.vscode/
+.claude/
+.agents/
+.codex/
 .DS_Store
+Thumbs.db
+nul
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
 *.iml
-
-# Environment files (keep .example)
-.env
-.env.local
-.env.production
-.env.production.ready
-.env.*.local
-
-# Build outputs
-build/
-server/build/
-
-# Windows artifacts
-nul
-
-# Claude Code local settings
-.claude/
-
-# Host-only configuration, generated output, backups, and private material
-.env
-.env.*
-!.env.example
-!.env.*.example
-.bin/
-node_modules/
-dist/
-build/
-coverage/
-tmp/
-backups/
-.backups/
-deploy-backups/
-deploy-uploads/
-uploads/
-*.tar.gz
-*.tgz
-*.zip
-*.orig
-*.bak-*
-*.bak.*
-*.backup-*
-*.rollback.*
-*.tsbuildinfo
-*.log
-*.pem
-*.key
-*.p12
-*.pfx
-.firebase-sa.json
-.idea/
-.vscode/
-.agents/
-.codex/

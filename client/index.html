@@ -2,34 +2,37 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <meta name="theme-color" content="#1a1a2e" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
     <meta name="description" content="Beneficial Knowledge - Test your Islamic knowledge in real-time 1v1 matches" />
 
-    <!-- Google Fonts - Global Typography -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
-
-    <!-- Telegram Mini App Script -->
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 
     <title>Beneficial Knowledge</title>
 
     <style>
-      /* Prevent flash of unstyled content */
-      html {
-        background-color: #1a1a2e;
-      }
-      body {
-        background: linear-gradient(180deg, #1a1a2e 0%, #252547 50%, #1a1a2e 100%);
-        min-height: 100vh;
-      }
+      /* First paint works before JavaScript, fonts or the app stylesheet arrive. */
+      html, body { margin: 0; background: #fff; color: #202530; font-family: system-ui, sans-serif; }
+      .app-startup { box-sizing: border-box; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 24px; background: #fff; color: #202530; text-align: center; }
+      .app-startup__mark { font-size: 56px; font-weight: 800; line-height: 1; letter-spacing: -5px; color: #bf2637; }
+      .app-startup__spinner { width: 28px; height: 28px; border: 3px solid #e4e6eb; border-top-color: #bf2637; border-radius: 50%; animation: startup-spin .9s linear infinite; }
+      .app-startup__recovery { visibility: hidden; animation: startup-recovery 0s 12s forwards; }
+      .app-startup__recovery a { display: inline-block; padding: 12px 20px; color: #bf2637; }
+      @keyframes startup-spin { to { transform: rotate(360deg); } }
+      @keyframes startup-recovery { to { visibility: visible; } }
+      @media (prefers-reduced-motion: reduce) { .app-startup__spinner { animation: none; } }
     </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="app-startup" role="status" aria-label="Loading Beneficial Knowledge">
+        <span class="app-startup__mark" aria-hidden="true">bk.</span>
+        <strong>Beneficial Knowledge</strong>
+        <span class="app-startup__spinner" aria-hidden="true"></span>
+        <span class="app-startup__recovery"><a href="">Try again / Qayta urinish</a></span>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

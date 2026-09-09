@@ -33,11 +33,11 @@ runtime:
     - ALLOW_QUESTION_PREVIEW=false
     - ADMIN_TELEGRAM_IDS=937213894
     # Optional admin token login for self-hosted setups
-    - ADMIN_LOGIN_TOKEN=admin123secret
+    - ADMIN_LOGIN_TOKEN=local-quiz-admin
     # Web auth pepper for password hashing
-    - WEB_AUTH_PEPPER=23fa92edab5eeeff4319097a1d5921a4a5588448e5a76d526eb006ee28204dad
+    - WEB_AUTH_PEPPER=dev_web_auth_pepper_change_me
     # Key used to encrypt/decrypt AI provider secrets (local dev can reuse WEB_AUTH_PEPPER)
-    - AI_SECRETS_ENCRYPTION_KEY=23fa92edab5eeeff4319097a1d5921a4a5588448e5a76d526eb006ee28204dad
+    - AI_SECRETS_ENCRYPTION_KEY=dev_ai_secrets_key_change_me
     - WEB_SESSION_TTL_MINUTES=30
 
 console:

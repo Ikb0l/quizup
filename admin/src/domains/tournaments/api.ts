@@ -4,9 +4,13 @@ import {
   tournamentDetailSchema,
   tournamentMutationSuccessSchema,
   tournamentsListResponseSchema,
+  tournamentProgressSnapshotSchema,
+  tournamentRecoveryResponseSchema,
   type TournamentDetail,
   type TournamentMutationSuccess,
   type TournamentsListResponse,
+  type TournamentProgressSnapshot,
+  type TournamentRecoveryResponse,
 } from './contracts';
 
 export interface TournamentListParams {
@@ -55,6 +59,51 @@ export function getTournamentsListQueryKey(params: TournamentListParams) {
 
 export function getTournamentDetailQueryKey(tournamentId: string) {
   return [...TOURNAMENTS_QUERY_KEY, 'detail', tournamentId] as const;
+}
+
+export function getTournamentProgressQueryKey(tournamentId: string) {
+  return [...TOURNAMENTS_QUERY_KEY, 'progress', tournamentId] as const;
+}
+
+export async function fetchTournamentProgress(tournamentId: string): Promise<TournamentProgressSnapshot> {
+  return rpcWithSchema(
+    'admin_get_tournament_progress_snapshot',
+    { tournamentId },
+    tournamentProgressSnapshotSchema,
+  );
+}
+
+export async function recoverTournamentProgress(tournamentId: string): Promise<TournamentRecoveryResponse> {
+  return rpcWithSchema(
+    'admin_recover_tournament_progress',
+    { tournamentId },
+    tournamentRecoveryResponseSchema,
+  );
+}
+
+export function useTournamentProgressQuery(tournamentId: string | undefined) {
+  return useQuery<TournamentProgressSnapshot, Error>({
+    queryKey: getTournamentProgressQueryKey(tournamentId || ''),
+    queryFn: () => fetchTournamentProgress(tournamentId || ''),
+    enabled: Boolean(tournamentId),
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: 'always',
+    retry: false,
+  });
+}
+
+export function useRecoverTournamentProgressMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: recoverTournamentProgress,
+    retry: 0,
+    // A request may complete on the server before its response is lost.
+    // Reconcile both the diagnostics and the ordinary event controls either way.
+    onSettled: async (_data, _error, tournamentId) => {
+      await invalidateTournamentQueries(queryClient, tournamentId);
+    },
+  });
 }
 
 async function invalidateTournamentQueries(
@@ -225,6 +274,8 @@ export function useTournamentsQuery(params: TournamentListParams) {
     queryKey: getTournamentsListQueryKey(params),
     queryFn: () => fetchTournaments(params),
     placeholderData: keepPreviousData,
+    refetchInterval: 15_000,
+    refetchOnWindowFocus: 'always',
   });
 }
 
@@ -233,6 +284,8 @@ export function useTournamentDetailQuery(tournamentId: string | undefined) {
     queryKey: getTournamentDetailQueryKey(tournamentId || ''),
     queryFn: () => fetchTournamentDetail(tournamentId || ''),
     enabled: Boolean(tournamentId),
+    refetchInterval: 15_000,
+    refetchOnWindowFocus: 'always',
   });
 }
 
@@ -269,7 +322,16 @@ function useTournamentIdMutation(
 }
 
 export function useStartTournamentMutation() {
-  return useTournamentIdMutation(startTournament);
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: startTournament,
+    retry: 0,
+    // A timeout or schedule transition may leave the event running even when
+    // this request failed. Reconcile its status before offering another start.
+    onSettled: async (_data, _error, tournamentId) => {
+      await invalidateTournamentQueries(queryClient, tournamentId);
+    },
+  });
 }
 
 export function useCancelTournamentMutation() {

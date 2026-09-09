@@ -406,7 +406,10 @@ export function autoReportTournamentResult(
 
     var match = matchRows[0];
 
-    if (match.tournament_status !== 'in_progress') {
+    // Pausing stops new games; a runtime already playing must still persist its
+    // result. Advancement waits for the maintenance pass after admin resume.
+    var completedWhilePaused = match.tournament_status === 'paused' && match.status === 'in_progress';
+    if (match.tournament_status !== 'in_progress' && !completedWhilePaused) {
       logger.warn(
         'Skipping tournament auto-report because tournament is not in progress: ' +
         match.tournament_id + ' status=' + match.tournament_status
@@ -703,6 +706,11 @@ export function autoReportTournamentResult(
           [match.player2_participant_id]
         );
       }
+    }
+
+    if (completedWhilePaused) {
+      logger.info('Saved tournament match result while paused; advancement deferred: ' + tournamentMatchId);
+      return;
     }
 
     if (isDoubleElimination) {
@@ -1014,6 +1022,25 @@ export function checkRoundCompletionAndAdvance(
             'Delaying single-elimination completion: matches still active for tournament ' +
             match.tournament_id
           );
+          return;
+        }
+        // Recovery runs without a reporting callback, so recover the champion
+        // from the persisted final instead of completing with a null winner.
+        if (!winnerParticipantId) {
+          var finalResult = nk.sqlQuery(
+            `SELECT winner_participant_id FROM tournament_matches
+             WHERE tournament_id = $1 AND round_number = $2
+               AND bracket_type = 'winners'
+               AND status IN ('completed', 'bye')
+               AND winner_participant_id IS NOT NULL
+             LIMIT 1`,
+            [match.tournament_id, totalRounds]
+          );
+          var finalRows = Array.isArray(finalResult) ? finalResult : [];
+          winnerParticipantId = finalRows.length > 0 ? finalRows[0].winner_participant_id : null;
+        }
+        if (!winnerParticipantId) {
+          logger.warn('Delaying single-elimination completion: final winner missing for ' + match.tournament_id);
           return;
         }
         // Tournament complete
@@ -1752,7 +1779,7 @@ export function runInitialTournamentProgressionPass(
 
   try {
     var metaResult = nk.sqlQuery(
-      `SELECT id, status, format, bracket_size, total_rounds, rewards
+      `SELECT id, status, format, bracket_size, total_rounds, rewards, grand_final_reset
        FROM tournaments
        WHERE id = $1`,
       [tournamentId]
@@ -1851,15 +1878,9 @@ export function runInitialTournamentProgressionPass(
       tryPopulateLosersRounds(nk, logger, tournamentId, bracketSize, totalRounds);
       tryCreateGrandFinal(nk, logger, tournamentId, totalRounds);
 
-      // Recovery: if grand final is already resolved but tournament status still
-      // says in_progress (e.g. transient lock contention on completion callback),
-      // reconcile by completing the tournament here.
-      //
-      // IMPORTANT: Check for a pending grand-final reset match first.
-      // When grand_final_reset is enabled and the winners-bracket champion lost
-      // the first grand final, a second grand final (match_number = 2) is created
-      // with status 'ready' or 'in_progress'.  The tournament must not be
-      // completed until that reset match is resolved.
+      // A completed first final may still need its reset: the result is saved
+      // before advancement acquires its lock. Reconstruct that next step when
+      // contention or a failed callback left no reset row behind.
       var pendingResetResult = nk.sqlQuery(
         `SELECT id FROM tournament_matches
          WHERE tournament_id = $1
@@ -1872,7 +1893,7 @@ export function runInitialTournamentProgressionPass(
       var pendingResetRows = Array.isArray(pendingResetResult) ? pendingResetResult : [];
       if (pendingResetRows.length === 0) {
         var grandFinalRowsResult = nk.sqlQuery(
-          `SELECT winner_participant_id
+          `SELECT winner_participant_id, match_number, player1_participant_id, player2_participant_id
            FROM tournament_matches
            WHERE tournament_id = $1
              AND bracket_type = 'grand_final'
@@ -1884,29 +1905,54 @@ export function runInitialTournamentProgressionPass(
         );
         var grandFinalRows = Array.isArray(grandFinalRowsResult) ? grandFinalRowsResult : [];
         if (grandFinalRows.length > 0 && grandFinalRows[0].winner_participant_id) {
-          completeTournament(
-            nk,
-            logger,
-            tournamentId,
-            grandFinalRows[0].winner_participant_id,
-            meta.rewards
-          );
+          var grandFinal = grandFinalRows[0];
+          // GF1 always places the undefeated winners champion in player 1.
+          // A player-2 win gives that champion their first loss, requiring GF2.
+          var needsReset = meta.grand_final_reset === true
+            && Number(grandFinal.match_number) === 1
+            && !!grandFinal.player1_participant_id
+            && !!grandFinal.player2_participant_id
+            && grandFinal.winner_participant_id === grandFinal.player2_participant_id;
+          if (needsReset) {
+            // Share normal advancement's lock. If it is still busy, leave the
+            // event active and retry next cycle rather than crown GF1's winner.
+            advanceDoubleElimination(
+              nk,
+              logger,
+              {
+                tournament_id: tournamentId,
+                bracket_type: 'grand_final',
+                bracket_size: bracketSize,
+                total_rounds: totalRounds,
+              },
+              grandFinal.winner_participant_id,
+              grandFinal.player1_participant_id,
+              true
+            );
+          } else {
+            completeTournament(nk, logger, tournamentId, grandFinal.winner_participant_id, meta.rewards);
+          }
         }
       }
     } else {
-      checkRoundCompletionAndAdvance(
-        nk,
-        logger,
-        {
-          tournament_id: tournamentId,
-          round_number: 1,
-          bracket_type: 'winners',
-          total_rounds: totalRounds,
-          format: meta.format,
-          rewards: meta.rewards,
-        },
-        null
-      );
+      // Results saved during a pause (or before a lost advancement lock) can
+      // belong to any round, including an already completed final.
+      for (var singleRound = 1; singleRound <= totalRounds; singleRound++) {
+        if (!isRoundComplete(nk, tournamentId, singleRound, 'winners')) break;
+        checkRoundCompletionAndAdvance(
+          nk,
+          logger,
+          {
+            tournament_id: tournamentId,
+            round_number: singleRound,
+            bracket_type: 'winners',
+            total_rounds: totalRounds,
+            format: meta.format,
+            rewards: meta.rewards,
+          },
+          null
+        );
+      }
     }
 
     var afterResult = nk.sqlQuery(
@@ -2170,6 +2216,10 @@ export function distributeTournamentRewards(
   rewards: any
 ): void {
   try {
+    // Nakama may return JSONB as a byte array rather than a decoded object.
+    var decodedRewards = parseJsonFromByteArrayMain(rewards);
+    if (decodedRewards !== null) rewards = decodedRewards;
+
     // Parse rewards if string
     if (typeof rewards === 'string') {
       try {

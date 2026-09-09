@@ -20,6 +20,7 @@ interface CategoryState {
 
 // Server category response type
 interface ServerCategory {
+  databaseId?: string;
   id: string;
   name?: string;
   icon?: string;
@@ -49,6 +50,7 @@ function normalizeCategoryIcon(icon?: string): string {
 function mapServerCategories(serverCategories: ServerCategory[]): Category[] {
   return serverCategories.map((category) => ({
     id: category.id,
+    databaseId: category.databaseId,
     name: category.name || category.id,
     icon: normalizeCategoryIcon(category.icon),
     description: category.description,

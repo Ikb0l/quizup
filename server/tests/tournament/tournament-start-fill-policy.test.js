@@ -49,6 +49,7 @@ class AdminStartFillPolicyMockNakama {
   }
 
   sqlQuery(sql, params = []) {
+    if (sql.includes('INSERT INTO runtime_locks')) return [{ owner: params[1] }];
     if (sql.includes('SELECT id, bracket_size, format') && sql.includes('tournament_start <= NOW()')) {
       return [];
     }
@@ -57,8 +58,7 @@ class AdminStartFillPolicyMockNakama {
       return [];
     }
 
-    if (sql.includes('SELECT status, bracket_size, format, seeding_mode, best_of_by_round, bot_policy') &&
-        sql.includes('FOR UPDATE')) {
+    if (sql.includes('SELECT status, bracket_size, format, seeding_mode, best_of_by_round, bot_policy')) {
       return [this.tournament];
     }
 
@@ -104,5 +104,16 @@ test('rpcAdminStartTournament rejects underfilled bracket when bot fill policy i
 
   assert.throws(() => {
     rpcAdminStartTournament(ctx, logger, nk, JSON.stringify({ tournamentId: 't1' }));
+  }, /underfilled/i);
+});
+
+
+test('rpcAdminStartTournament keeps bot-fill minimums when starting from upcoming', () => {
+  const nk = new AdminStartFillPolicyMockNakama();
+  nk.tournament.status = 'upcoming';
+  const ctx = { userId: 'admin1', env: { ADMIN_TELEGRAM_IDS: '1' } };
+
+  assert.throws(() => {
+    rpcAdminStartTournament(ctx, createLogger(), nk, JSON.stringify({ tournamentId: 't1' }));
   }, /underfilled/i);
 });

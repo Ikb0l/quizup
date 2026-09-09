@@ -1,4 +1,3 @@
-// Home Page Store - Fetches banners, featured items, and section config from server
 import { create } from 'zustand';
 import nakama from '../shared/lib/nakama';
 
@@ -10,122 +9,54 @@ export interface HomeBanner {
   actionUrl?: string;
   actionType: 'url' | 'category' | 'tournament' | 'screen';
   actionData?: Record<string, unknown>;
-  displayOrder: number;
 }
-
-export interface FeaturedItem {
-  id: string;
-  itemType: 'category' | 'tournament';
-  itemId: string;
-  itemName?: string;
-  categoryKey?: string;
-  categoryIcon?: string;
-  tournamentStatus?: string;
-  displayOrder: number;
-}
-
 export interface HomeSection {
   sectionKey: string;
   name: string;
-  isVisible: boolean;
   displayOrder: number;
+  isVisible?: boolean;
 }
-
-interface HomeConfig {
+export interface HomeConfig {
   banners: HomeBanner[];
-  featuredCategories: FeaturedItem[];
-  featuredTournaments: FeaturedItem[];
+  featuredCategories: { categoryKey: string; name: string; icon?: string }[];
+  featuredTournaments: { id: string; name: string; status: string; tournamentStart?: string }[];
   sections: HomeSection[];
 }
-
 interface HomeState {
   config: HomeConfig | null;
   isLoading: boolean;
-  error: string | null;
-  lastFetched: number | null;
-  fetchHomeConfig: () => Promise<void>;
-  getBanners: () => HomeBanner[];
-  getFeaturedCategories: () => FeaturedItem[];
-  getSectionVisibility: (sectionKey: string) => boolean;
-  getSectionOrder: () => HomeSection[];
+  error: boolean;
+  lastFetched: number;
+  fetchHomeConfig: (force?: boolean) => Promise<void>;
 }
-
-const DEFAULT_SECTIONS: HomeSection[] = [
-  { sectionKey: 'banners', name: 'Announcement Banners', isVisible: true, displayOrder: 1 },
-  { sectionKey: 'featured_categories', name: 'Featured Categories', isVisible: true, displayOrder: 2 },
-  { sectionKey: 'quick_match', name: 'Quick Match', isVisible: true, displayOrder: 3 },
-  { sectionKey: 'featured_tournaments', name: 'Featured Tournaments', isVisible: true, displayOrder: 4 },
-  { sectionKey: 'leaderboard_preview', name: 'Leaderboard Preview', isVisible: true, displayOrder: 5 },
-  { sectionKey: 'daily_challenge', name: 'Daily Challenge', isVisible: true, displayOrder: 6 },
-];
-
+let inFlight: Promise<void> | null = null;
 export const useHomeStore = create<HomeState>((set, get) => ({
-  config: null,
-  isLoading: false,
-  error: null,
-  lastFetched: null,
-
-  fetchHomeConfig: async () => {
-    // Cache for 2 minutes
-    const now = Date.now();
-    const lastFetched = get().lastFetched;
-    if (lastFetched && now - lastFetched < 2 * 60 * 1000) {
-      return;
-    }
-
-    try {
-      set({ isLoading: true, error: null });
-      const data = await nakama.rpc<{
-        banners: HomeBanner[];
-        featuredCategories: FeaturedItem[];
-        featuredTournaments: FeaturedItem[];
-        sections: HomeSection[];
-      }>('get_home_config', {});
-
-      const config: HomeConfig = {
-        banners: (data.banners || []).sort((a, b) => a.displayOrder - b.displayOrder),
-        featuredCategories: (data.featuredCategories || []).sort((a, b) => a.displayOrder - b.displayOrder),
-        featuredTournaments: (data.featuredTournaments || []).sort((a, b) => a.displayOrder - b.displayOrder),
-        sections: (data.sections || DEFAULT_SECTIONS).sort((a, b) => a.displayOrder - b.displayOrder),
-      };
-
-      set({ config, isLoading: false, lastFetched: now });
-    } catch (error) {
-      console.error('Error fetching home config:', error);
-      set({
-        config: {
-          banners: [],
-          featuredCategories: [],
-          featuredTournaments: [],
-          sections: DEFAULT_SECTIONS,
-        },
-        isLoading: false,
-        error: error instanceof Error ? error.message : 'Failed to load home config',
-        lastFetched: now,
-      });
-    }
-  },
-
-  getBanners: () => {
-    const { config } = get();
-    return config?.banners || [];
-  },
-
-  getFeaturedCategories: () => {
-    const { config } = get();
-    return config?.featuredCategories || [];
-  },
-
-  getSectionVisibility: (sectionKey: string) => {
-    const { config } = get();
-    const section = config?.sections.find(s => s.sectionKey === sectionKey);
-    return section?.isVisible ?? true;
-  },
-
-  getSectionOrder: () => {
-    const { config } = get();
-    return (config?.sections || DEFAULT_SECTIONS).sort((a, b) => a.displayOrder - b.displayOrder);
+  config: null, isLoading: false, error: false, lastFetched: 0,
+  fetchHomeConfig: (force = false) => {
+    if (inFlight) return inFlight;
+    if (!force && get().config && Date.now() - get().lastFetched < 30_000) return Promise.resolve();
+    set({ isLoading: true, error: false });
+    inFlight = (async () => {
+      try {
+        const data = await nakama.rpc<HomeConfig>('get_home_config', {});
+        // The server returns only visible sections, already filtered by schedule.
+        // An empty list is intentional; never replace it with default sections.
+        const config: HomeConfig = {
+          banners: Array.isArray(data.banners) ? data.banners : [],
+          featuredCategories: Array.isArray(data.featuredCategories) ? data.featuredCategories : [],
+          featuredTournaments: Array.isArray(data.featuredTournaments) ? data.featuredTournaments : [],
+          sections: (Array.isArray(data.sections) ? data.sections : [])
+            .filter(section => section.isVisible !== false)
+            .sort((a, b) => a.displayOrder - b.displayOrder),
+        };
+        set({ config, lastFetched: Date.now() });
+      } catch {
+        set({ error: true });
+      } finally {
+        set({ isLoading: false });
+        inFlight = null;
+      }
+    })();
+    return inFlight;
   },
 }));
-
-export default useHomeStore;

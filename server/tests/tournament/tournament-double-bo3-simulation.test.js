@@ -2,8 +2,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { generateTournamentBracket } = require('../../build/features/tournaments.js');
+const { endMatch } = require('../../build/main/match-helpers.js');
 const {
   autoReportTournamentResult,
+  completeTournament,
+  distributeTournamentRewards,
   runTournamentMaintenanceCycle,
 } = require('../../build/main/tournament-advance.js');
 
@@ -229,6 +232,12 @@ class FullDoubleEliminationMockNakama {
   }
 
   sqlQuery(sql, params = []) {
+    if (sql.includes('initialize_tournament_bracket')) {
+      for (const seed of JSON.parse(params[1])) Object.assign(this.participant(seed.id), seed, { status: 'active' });
+      for (const row of JSON.parse(params[2])) this.addMatch(row);
+      this.tournament.status = 'in_progress';
+      return [{ initialized: true }];
+    }
     const runtimeLockRows = maybeAcquireRuntimeLock(this, sql, params);
     if (runtimeLockRows !== undefined) return runtimeLockRows;
     const refreshedLockRows = maybeRefreshRuntimeLock(this, sql, params);
@@ -264,6 +273,7 @@ class FullDoubleEliminationMockNakama {
         bracket_size: this.tournament.bracket_size,
         total_rounds: this.tournament.total_rounds,
         rewards: this.tournament.rewards,
+        grand_final_reset: this.tournament.grand_final_reset,
       }];
     }
     if (sql.includes('SELECT bracket_type, status, COUNT(*)::int as count') &&
@@ -398,7 +408,12 @@ class FullDoubleEliminationMockNakama {
           m.winner_participant_id
         ))
         .sort((a, b) => (b.match_number - a.match_number) || (b.round_number - a.round_number))[0];
-      return match ? [{ winner_participant_id: match.winner_participant_id }] : [];
+      return match ? [{
+        winner_participant_id: match.winner_participant_id,
+        match_number: match.match_number,
+        player1_participant_id: match.player1_participant_id,
+        player2_participant_id: match.player2_participant_id,
+      }] : [];
     }
     if (sql.includes('SELECT user_id FROM tournament_participants WHERE id = $1')) {
       const participant = this.participant(params[0]);
@@ -793,6 +808,40 @@ class FullDoubleEliminationMockNakama {
   notificationSend() {}
 }
 
+// Persistence boundaries only: bracket decisions, standings and grants still run
+// through the production functions. Claims enforce the database unique key.
+class RewardTrackingNakama extends FullDoubleEliminationMockNakama {
+  constructor(options = {}) {
+    super(options);
+    this.rewardClaims = new Set();
+    this.mmrByUser = new Map(this.participants.map((p) => [p.user_id, 1000]));
+    this.mmrWrites = [];
+  }
+
+  sqlQuery(sql, params = []) {
+    if (sql.includes('INSERT INTO tournament_reward_claims')) {
+      const key = JSON.stringify(params);
+      if (this.rewardClaims.has(key)) return [];
+      this.rewardClaims.add(key);
+      return [{ id: `claim${this.rewardClaims.size}` }];
+    }
+    return super.sqlQuery(sql, params);
+  }
+
+  storageRead(reads) {
+    return reads.filter((read) => read.collection === 'player_data' && read.key === 'global_mmr')
+      .map((read) => ({ ...read, value: { mmr: this.mmrByUser.get(read.userId), peakMmr: 1000 } }));
+  }
+
+  storageWrite(writes) {
+    for (const write of writes) {
+      if (write.collection !== 'player_data' || write.key !== 'global_mmr') continue;
+      this.mmrByUser.set(write.userId, write.value.mmr);
+      this.mmrWrites.push({ userId: write.userId, mmr: write.value.mmr });
+    }
+  }
+}
+
 function chooseWinnerParticipantId(nk, match) {
   if (match.bracket_type === 'grand_final' && match.match_number === 1) {
     return match.player2_participant_id;
@@ -1103,4 +1152,428 @@ test('bots-disabled underfilled double-elimination bracket advances humans throu
   assert.equal(nk.participants.filter((p) => p.status === 'winner').length, 1);
   assert.equal(nk.participants.filter((p) => p.status === 'eliminated').length, 1);
   assert.equal(nk.participants.every((p) => p.final_placement !== null), true);
+});
+
+
+function createReadyGrandFinal(id) {
+  const nk = new FullDoubleEliminationMockNakama({ size: 8, bestOf: 3, id });
+  const logger = createLogger();
+  const bestOf = buildBestOfEverywhere(8, 3);
+  nk.bestOfByRound = bestOf;
+  generateTournamentBracket(nk, logger, nk.tournament.id, 8, 'double_elimination', 'mmr', bestOf);
+  for (let step = 0; step < 32; step += 1) {
+    const match = nk.matches.find((m) => m.status === 'ready' && m.bracket_type !== 'grand_final');
+    if (!match) break;
+    playBestOfMatch(nk, logger, match, 3);
+  }
+  const firstFinal = nk.matches.find((m) => m.bracket_type === 'grand_final' && m.match_number === 1);
+  assert.equal(firstFinal.status, 'ready');
+  assert.equal(nk.participant(firstFinal.player1_participant_id).losses_count, 0);
+  assert.equal(nk.participant(firstFinal.player2_participant_id).losses_count, 1);
+  return { nk, logger, firstFinal };
+}
+
+test('maintenance restores a required grand-final reset after advancement lock contention', () => {
+  const { nk, logger, firstFinal } = createReadyGrandFinal('reset_lock_recovery');
+
+  // Another progression callback owns the lock when the challenger wins GF1.
+  const lockKey = `tournament_double_advance:${nk.tournament.id}`;
+  nk.locks.add(lockKey);
+  playBestOfMatch(nk, logger, firstFinal, 3);
+  assert.equal(firstFinal.status, 'completed');
+  assert.equal(nk.matches.filter((m) => m.bracket_type === 'grand_final').length, 1);
+
+  runTournamentMaintenanceCycle(nk, logger, nk.tournament.id, 1);
+  assert.equal(nk.tournament.status, 'in_progress', 'contention must not crown the first-final winner');
+  assert.equal(nk.matches.filter((m) => m.bracket_type === 'grand_final').length, 1);
+
+  nk.locks.delete(lockKey);
+  runTournamentMaintenanceCycle(nk, logger, nk.tournament.id, 1);
+  const reset = nk.matches.find((m) => m.bracket_type === 'grand_final' && m.match_number === 2);
+  assert.ok(reset, 'maintenance must restore the missed reset');
+  assert.equal(reset.status, 'ready');
+  assert.equal(reset.best_of, 3);
+  assert.equal(reset.player1_participant_id, firstFinal.winner_participant_id);
+  assert.equal(reset.player2_participant_id, firstFinal.player1_participant_id);
+  assert.equal(nk.tournament.status, 'in_progress');
+
+  // Repeated maintenance preserves this series and does not duplicate the reset.
+  reportOneGame(nk, logger, reset, reset.player1_participant_id);
+  runTournamentMaintenanceCycle(nk, logger, nk.tournament.id, 2);
+  assert.equal(nk.matches.filter((m) => m.bracket_type === 'grand_final').length, 2);
+  assert.equal(reset.series_game_count, 1);
+  assert.equal(reset.series_wins_player1, 1);
+  assert.equal(nk.tournament.status, 'in_progress');
+
+  reportOneGame(nk, logger, reset, reset.player1_participant_id);
+  runTournamentMaintenanceCycle(nk, logger, nk.tournament.id, 2);
+  assert.equal(reset.status, 'completed');
+  assert.equal(nk.tournament.status, 'completed');
+  assert.equal(nk.tournament.winner_id, nk.participant(reset.winner_participant_id).user_id);
+  assert.equal(nk.matches.filter((m) => m.bracket_type === 'grand_final').length, 2);
+});
+
+
+for (const scenario of [
+  { name: 'reset disabled', resetEnabled: false, challengerWins: true },
+  { name: 'undefeated champion wins', resetEnabled: true, challengerWins: false },
+]) {
+  test(`maintenance completes grand final after contention when ${scenario.name}`, () => {
+    const { nk, logger, firstFinal } = createReadyGrandFinal(`no_reset_${scenario.name}`);
+    nk.tournament.grand_final_reset = scenario.resetEnabled;
+    const winner = scenario.challengerWins ? firstFinal.player2_participant_id : firstFinal.player1_participant_id;
+    const lockKey = `tournament_double_advance:${nk.tournament.id}`;
+    nk.locks.add(lockKey);
+    reportOneGame(nk, logger, firstFinal, winner);
+    reportOneGame(nk, logger, firstFinal, winner);
+    assert.equal(firstFinal.status, 'completed');
+    assert.equal(nk.tournament.status, 'in_progress');
+    nk.locks.delete(lockKey);
+    runTournamentMaintenanceCycle(nk, logger, nk.tournament.id, 2);
+    assert.equal(nk.tournament.status, 'completed');
+    assert.equal(nk.tournament.winner_id, nk.participant(winner).user_id);
+    assert.equal(nk.matches.filter((m) => m.bracket_type === 'grand_final').length, 1);
+  });
+}
+
+const placementRewards = {
+  '1st': { mmr_bonus: 101 },
+  '2nd': { mmr_bonus: 53 },
+  '3rd': { mmr_bonus: 29 },
+  top8: { mmr_bonus: 11 },
+  participant: { mmr_bonus: 3 },
+};
+
+function createSingleSeries(id, bestOf = 3, size = 2) {
+  const nk = new RewardTrackingNakama({ size, bestOf, format: 'single_elimination', id });
+  const logger = createLogger();
+  nk.bestOfByRound = buildBestOfEverywhere(size, bestOf);
+  nk.tournament.rewards = placementRewards;
+  generateTournamentBracket(nk, logger, id, size, 'single_elimination', 'mmr', nk.bestOfByRound);
+  const match = nk.matches.find((m) => m.status === 'ready');
+  assert.ok(match);
+  return { nk, logger, match };
+}
+
+function resultSnapshot(nk) {
+  return JSON.stringify({
+    tournament: nk.tournament,
+    participants: nk.participants,
+    matches: nk.matches,
+    rewards: nk.mmrWrites,
+  });
+}
+
+test('paused tournament saves an existing game, blocks queued reports, and resumes a contested series', () => {
+  const { nk, logger, match } = createSingleSeries('paused_partial_series');
+  match.status = 'in_progress';
+  nk.tournament.status = 'paused';
+
+  reportOneGame(nk, logger, match, match.player1_participant_id);
+  assert.equal(match.status, 'ready');
+  assert.equal(match.series_game_count, 1);
+  assert.equal(match.series_wins_player1, 1);
+  assert.equal(nk.participant(match.player1_participant_id).total_score, 10);
+  assert.equal(nk.participant(match.player2_participant_id).total_score, 8);
+  assert.equal(nk.participants.every((p) => p.matches_played === 0 && p.final_placement === null), true);
+  assert.equal(nk.mmrWrites.length, 0);
+
+  const pausedSnapshot = resultSnapshot(nk);
+  assert.throws(() => reportOneGame(nk, logger, match, match.player1_participant_id), /not in progress/);
+  runTournamentMaintenanceCycle(nk, logger, nk.tournament.id, 1);
+  assert.equal(resultSnapshot(nk), pausedSnapshot, 'pause must prevent the queued next game from being scored');
+
+  nk.tournament.status = 'in_progress';
+  runTournamentMaintenanceCycle(nk, logger, nk.tournament.id, 1);
+  for (const winner of [match.player2_participant_id, match.player1_participant_id]) {
+    match.status = 'in_progress';
+    reportOneGame(nk, logger, match, winner);
+  }
+  assert.equal(match.series_game_count, 3);
+  assert.equal(match.series_wins_player1, 2);
+  assert.equal(match.series_wins_player2, 1);
+  assert.equal(nk.tournament.status, 'completed');
+  assert.equal(nk.mmrWrites.length, 2);
+});
+
+for (const size of [2, 8]) {
+  test(`${size}-player paused tournament saves the deciding game and defers standings and rewards until resume`, () => {
+    const { nk, logger } = createSingleSeries(`paused_final_series_${size}`, 3, size);
+    for (let step = 0; step < size; step += 1) {
+      const earlierMatch = nk.matches.find((m) => m.status === 'ready' && m.round_number < nk.tournament.total_rounds);
+      if (!earlierMatch) break;
+      playBestOfMatch(nk, logger, earlierMatch, 3);
+    }
+    const match = nk.matches.find((m) => m.status === 'ready' && m.round_number === nk.tournament.total_rounds);
+    assert.ok(match);
+    const finalistGamesBefore = nk.participant(match.player1_participant_id).matches_played;
+    reportOneGame(nk, logger, match, match.player1_participant_id);
+    reportOneGame(nk, logger, match, match.player2_participant_id);
+    match.status = 'in_progress';
+    nk.tournament.status = 'paused';
+
+    reportOneGame(nk, logger, match, match.player1_participant_id);
+    assert.equal(match.status, 'completed');
+    assert.equal(match.series_game_count, 3);
+    assert.equal(nk.tournament.status, 'paused');
+    assert.equal(nk.participant(match.player1_participant_id).matches_played, finalistGamesBefore + 1);
+    assert.equal(nk.participants.every((p) => p.final_placement === null), true);
+    assert.equal(nk.mmrWrites.length, 0);
+    runTournamentMaintenanceCycle(nk, logger, nk.tournament.id, 1);
+    assert.equal(nk.tournament.status, 'paused');
+    assert.equal(nk.mmrWrites.length, 0);
+
+    nk.tournament.status = 'in_progress';
+    runTournamentMaintenanceCycle(nk, logger, nk.tournament.id, 1);
+    assert.equal(nk.tournament.status, 'completed');
+    assert.equal(nk.tournament.winner_id, nk.participant(match.player1_participant_id).user_id);
+    assert.equal(nk.participant(match.player1_participant_id).final_placement, 1);
+    assert.equal(nk.participant(match.player2_participant_id).final_placement, 2);
+    assert.equal(nk.mmrWrites.length, size);
+    const completedSnapshot = resultSnapshot(nk);
+    runTournamentMaintenanceCycle(nk, logger, nk.tournament.id, 1);
+    assert.equal(resultSnapshot(nk), completedSnapshot);
+  });
+}
+
+test('overlapping reports of one series game update scores once and allow a later game', () => {
+  const { nk, logger, match } = createSingleSeries('overlapping_series_reports');
+  match.status = 'in_progress';
+  const originalQuery = nk.sqlQuery.bind(nk);
+  const staleMatchRead = nk.joinedMatchRow(match);
+  reportOneGame(nk, logger, match, match.player1_participant_id);
+  const afterFirstReport = resultSnapshot(nk);
+
+  // The second handler read before the first committed: its expected game count
+  // is stale. This models overlap, not a new game with the same score payload.
+  nk.sqlQuery = (sql, params) => (
+    sql.includes('JOIN tournaments t ON t.id = tm.tournament_id') && sql.includes('WHERE tm.id = $1')
+      ? [{ ...staleMatchRead }]
+      : originalQuery(sql, params)
+  );
+  assert.throws(() => reportOneGame(nk, logger, match, match.player1_participant_id), /updated concurrently/);
+  assert.equal(resultSnapshot(nk), afterFirstReport);
+  nk.sqlQuery = originalQuery;
+  match.status = 'in_progress';
+  reportOneGame(nk, logger, match, match.player2_participant_id);
+  assert.equal(match.series_game_count, 2);
+  assert.equal(match.series_wins_player1, 1);
+  assert.equal(match.series_wins_player2, 1);
+  assert.equal(nk.participant(match.player1_participant_id).total_score, 18);
+  assert.equal(nk.participant(match.player2_participant_id).total_score, 18);
+});
+
+for (const { size, bestOf } of [{ size: 32, bestOf: 3 }, { size: 128, bestOf: 5 }]) {
+  test(`${size}-player contested BO${bestOf} alternates winners, resets final, and awards final placements once`, () => {
+    const nk = new RewardTrackingNakama({ size, bestOf, id: `contested_${size}_bo${bestOf}` });
+    const logger = createLogger();
+    nk.bestOfByRound = buildBestOfEverywhere(size, bestOf);
+    nk.tournament.rewards = placementRewards;
+    generateTournamentBracket(nk, logger, nk.tournament.id, size, 'double_elimination', 'mmr', nk.bestOfByRound);
+    const expectedScores = new Map(nk.participants.map((p) => [p.id, 0]));
+    const expectedPlayed = new Map(nk.participants.map((p) => [p.id, 0]));
+    const expectedWon = new Map(nk.participants.map((p) => [p.id, 0]));
+    let seriesCount = 0;
+
+    while (nk.tournament.status !== 'completed' && seriesCount < size * 2) {
+      const match = nk.matches.find((m) => m.status === 'ready' && m.player1_participant_id && m.player2_participant_id);
+      assert.ok(match, `bracket stalled after ${seriesCount} contested series`);
+      const p1 = match.player1_participant_id;
+      const p2 = match.player2_participant_id;
+      const winnerIsP1 = match.bracket_type === 'grand_final'
+        ? match.match_number === 2
+        : (match.round_number + match.match_number) % 2 === 0;
+      const winner = winnerIsP1 ? p1 : p2;
+      const loser = winnerIsP1 ? p2 : p1;
+      const completedBefore = nk.matches.filter((m) => m.status === 'completed').length;
+
+      for (let game = 1; game <= bestOf; game += 1) {
+        const gameWinner = game % 2 === 1 ? winner : loser;
+        const highScore = 20 + game;
+        const lowScore = 7 + game;
+        const scores = gameWinner === p1 ? [highScore, lowScore] : [lowScore, highScore];
+        match.status = 'in_progress';
+        autoReportTournamentResult(nk, logger, match.id, nk.participant(gameWinner).user_id,
+          scores[0], scores[1], true, false, true);
+        expectedScores.set(p1, expectedScores.get(p1) + scores[0]);
+        expectedScores.set(p2, expectedScores.get(p2) + scores[1]);
+        assert.equal(match.series_game_count, game);
+        if (game < bestOf) {
+          assert.equal(match.status, 'ready');
+          assert.equal(match.winner_participant_id, null);
+          assert.equal(nk.matches.filter((m) => m.status === 'completed').length, completedBefore);
+          assert.equal(nk.participant(p1).matches_played, expectedPlayed.get(p1));
+          assert.equal(nk.participant(p2).matches_played, expectedPlayed.get(p2));
+        }
+      }
+      expectedPlayed.set(p1, expectedPlayed.get(p1) + 1);
+      expectedPlayed.set(p2, expectedPlayed.get(p2) + 1);
+      expectedWon.set(winner, expectedWon.get(winner) + 1);
+      assert.equal(match.status, 'completed');
+      assert.equal(match.winner_participant_id, winner);
+      assert.equal(winnerIsP1 ? match.series_wins_player1 : match.series_wins_player2, Math.ceil(bestOf / 2));
+      assert.equal(winnerIsP1 ? match.series_wins_player2 : match.series_wins_player1, Math.floor(bestOf / 2));
+      const resolved = resultSnapshot(nk);
+      autoReportTournamentResult(nk, logger, match.id, nk.participant(winner).user_id, 999, 998, false, false, true);
+      assert.equal(resultSnapshot(nk), resolved, 'replayed completed report must not change stats or rewards');
+      seriesCount += 1;
+    }
+
+    assert.equal(nk.tournament.status, 'completed');
+    assert.equal(seriesCount, 2 * size - 1);
+    assert.equal(nk.matches.every((m) => m.status === 'completed' && m.series_game_count === bestOf), true);
+    const finals = nk.matches.filter((m) => m.bracket_type === 'grand_final').sort((a, b) => a.match_number - b.match_number);
+    assert.equal(finals.length, 2);
+    assert.equal(finals[0].winner_participant_id, finals[0].player2_participant_id);
+    assert.equal(finals[1].winner_participant_id, finals[1].player1_participant_id);
+    const champion = nk.participant(finals[1].player1_participant_id);
+    assert.equal(champion.final_placement, 1);
+    assert.equal(nk.participant(finals[1].player2_participant_id).final_placement, 2);
+    const losersFinal = nk.matches.filter((m) => m.bracket_type === 'losers').sort((a, b) => b.round_number - a.round_number)[0];
+    const third = losersFinal.player1_participant_id === losersFinal.winner_participant_id
+      ? losersFinal.player2_participant_id : losersFinal.player1_participant_id;
+    assert.equal(nk.participant(third).final_placement, 3);
+    assert.deepEqual(nk.participants.map((p) => p.final_placement).sort((a, b) => a - b),
+      Array.from({ length: size }, (_, i) => i + 1));
+    for (const participant of nk.participants) {
+      assert.equal(participant.total_score, expectedScores.get(participant.id), `accumulated score for ${participant.id}`);
+      assert.equal(participant.matches_played, expectedPlayed.get(participant.id));
+      assert.equal(participant.matches_won, expectedWon.get(participant.id));
+      assert.equal(participant.losses_count, participant.id === champion.id ? 1 : 2);
+      const rank = participant.final_placement;
+      const bonus = rank === 1 ? 101 : rank === 2 ? 53 : rank === 3 ? 29 : rank <= 8 ? 11 : 3;
+      assert.equal(nk.mmrByUser.get(participant.user_id), 1000 + bonus);
+    }
+    assert.equal(nk.mmrWrites.length, size);
+    const settled = resultSnapshot(nk);
+    for (let repeat = 0; repeat < 3; repeat += 1) {
+      completeTournament(nk, logger, nk.tournament.id, champion.id, placementRewards);
+      distributeTournamentRewards(nk, logger, nk.tournament.id, placementRewards);
+      runTournamentMaintenanceCycle(nk, logger, nk.tournament.id, 1);
+    }
+    assert.equal(resultSnapshot(nk), settled, 'reconciliation must preserve standings and grant each reward once');
+    assert.equal(nk.rewardClaims.size, size);
+  });
+}
+
+for (const [encoding, encode] of [
+  ['object', (value) => value],
+  ['JSON string', JSON.stringify],
+  ['Nakama JSONB bytes', (value) => [...Buffer.from(JSON.stringify(value))]],
+]) {
+  test(`completed tournament distributes configured rewards from ${encoding} exactly once`, () => {
+    const { nk, logger, match } = createSingleSeries(`rewards_${encoding}`, 1);
+    nk.tournament.rewards = encode(placementRewards);
+    reportOneGame(nk, logger, match, match.player1_participant_id);
+    assert.equal(nk.tournament.status, 'completed');
+    assert.equal(nk.mmrByUser.get(nk.participant(match.player1_participant_id).user_id), 1101);
+    assert.equal(nk.mmrByUser.get(nk.participant(match.player2_participant_id).user_id), 1053);
+    distributeTournamentRewards(nk, logger, nk.tournament.id, nk.tournament.rewards);
+    assert.equal(nk.mmrWrites.length, 2);
+    assert.equal(nk.rewardClaims.size, 2);
+  });
+}
+
+test('endMatch rejects reentrant and old-runtime callbacks throughout a contested BO3', () => {
+  const { nk, match } = createSingleSeries('runtime_duplicate_series');
+  const p1 = nk.participant(match.player1_participant_id).user_id;
+  const p2 = nk.participant(match.player2_participant_id).user_id;
+  const oldRuntimes = [];
+  let reports = 0;
+  const originalQuery = nk.sqlQuery.bind(nk);
+  nk.sqlQuery = (sql, params) => {
+    if (sql.includes('JOIN tournaments t ON t.id = tm.tournament_id') && sql.includes('WHERE tm.id = $1')) reports += 1;
+    return originalQuery(sql, params);
+  };
+  nk.accountGetId = (userId) => ({ user: { username: userId, displayName: userId } });
+  let reentrantCalls = 0;
+  const broadcasts = [];
+  const dispatcher = { broadcastMessage: (opCode, payload) => broadcasts.push({ opCode, payload }) };
+
+  for (let game = 1; game <= 3; game += 1) {
+    const state = {
+      phase: 'reveal', matchId: `runtime_${game}`, tournamentMatchId: match.id,
+      isTournament: true, isChallenge: false, practiceMode: false,
+      tournamentPlayer1UserId: p1, tournamentPlayer2UserId: p2,
+      category: 'science', tickRate: 10, questionStartTick: 0, matchStartTick: 0,
+      currentQuestionIndex: 0, questionsAsked: 1, questions: [{ id: 'q1' }],
+      players: Object.fromEntries([p1, p2].map((id) => [id, {
+        oderId: id, username: id, connected: true, isBot: false,
+        score: (game === 2 ? id === p2 : id === p1) ? 10 : 8,
+        mmr: 1000, rd: 60, volatility: 0.06, globalMmr: 1000, globalRd: 60, globalVolatility: 0.06,
+        answers: [{ questionIndex: 0, answerIndex: 0, timeMs: 1000, correct: true }],
+      }])),
+    };
+    let reentered = false;
+    const logger = {
+      ...createLogger(),
+      info: () => {
+        if (reentered || !state.ending || state.lastMatchEnd) return;
+        reentered = true;
+        reentrantCalls += 1;
+        endMatch(state, 151, dispatcher, nk, logger);
+      },
+    };
+    match.status = 'in_progress';
+    match.nakama_match_id = state.matchId;
+    endMatch(state, 150, dispatcher, nk, logger);
+    assert.equal(state.phase, 'ended');
+    assert.ok(state.lastMatchEnd);
+    assert.equal(state.ending, false);
+    assert.equal(match.series_game_count, game);
+    oldRuntimes.push({ state, logger });
+    const afterGame = resultSnapshot(nk);
+    for (const previous of oldRuntimes) {
+      endMatch(previous.state, 152, dispatcher, nk, previous.logger);
+      endMatch(previous.state, 153, dispatcher, nk, previous.logger);
+    }
+    assert.equal(resultSnapshot(nk), afterGame, 'old runtime callbacks must not become new series games');
+  }
+
+  assert.equal(reentrantCalls, 3);
+  assert.equal(reports, 3, 'only the three distinct runtime completions report to the tournament');
+  assert.equal(broadcasts.filter((message) => message.opCode === 30).length, 3);
+  assert.equal(match.status, 'completed');
+  assert.equal(match.series_wins_player1, 2);
+  assert.equal(match.series_wins_player2, 1);
+  assert.equal(nk.participant(match.player1_participant_id).total_score, 28);
+  assert.equal(nk.participant(match.player2_participant_id).total_score, 26);
+  assert.equal(nk.participants.every((p) => p.matches_played === 1), true);
+});
+
+test('paused grand finals defer reset creation and crowning until their respective resumes', () => {
+  const { nk, logger, firstFinal } = createReadyGrandFinal('paused_grand_final_reset');
+  reportOneGame(nk, logger, firstFinal, firstFinal.player2_participant_id);
+  reportOneGame(nk, logger, firstFinal, firstFinal.player1_participant_id);
+  firstFinal.status = 'in_progress';
+  nk.tournament.status = 'paused';
+  reportOneGame(nk, logger, firstFinal, firstFinal.player2_participant_id);
+  assert.equal(firstFinal.status, 'completed');
+  assert.equal(firstFinal.series_game_count, 3);
+  assert.equal(nk.matches.filter((m) => m.bracket_type === 'grand_final').length, 1);
+  runTournamentMaintenanceCycle(nk, logger, nk.tournament.id, 1);
+  assert.equal(nk.tournament.status, 'paused');
+  assert.equal(nk.matches.filter((m) => m.bracket_type === 'grand_final').length, 1);
+
+  nk.tournament.status = 'in_progress';
+  runTournamentMaintenanceCycle(nk, logger, nk.tournament.id, 1);
+  const reset = nk.matches.find((m) => m.bracket_type === 'grand_final' && m.match_number === 2);
+  assert.ok(reset);
+  assert.equal(reset.status, 'ready');
+  assert.equal(nk.tournament.status, 'in_progress');
+  reportOneGame(nk, logger, reset, reset.player1_participant_id);
+  reportOneGame(nk, logger, reset, reset.player2_participant_id);
+  reset.status = 'in_progress';
+  nk.tournament.status = 'paused';
+  reportOneGame(nk, logger, reset, reset.player1_participant_id);
+  assert.equal(reset.status, 'completed');
+  assert.equal(nk.tournament.status, 'paused');
+  assert.equal(nk.participants.every((p) => p.final_placement === null), true);
+
+  nk.tournament.status = 'in_progress';
+  runTournamentMaintenanceCycle(nk, logger, nk.tournament.id, 1);
+  assert.equal(nk.tournament.status, 'completed');
+  assert.equal(nk.participant(reset.player1_participant_id).final_placement, 1);
+  assert.equal(nk.participant(reset.player2_participant_id).final_placement, 2);
+  assert.equal(nk.matches.filter((m) => m.bracket_type === 'grand_final').length, 2);
 });

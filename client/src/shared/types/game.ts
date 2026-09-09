@@ -14,6 +14,7 @@ export type DefaultCategoryKey =
   | 'umar_ii_saladin';
 
 export interface Category {
+  databaseId?: string;
   id: CategoryId;
   name: string;
   icon: string;

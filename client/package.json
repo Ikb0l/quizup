@@ -7,7 +7,9 @@
     "dev": "node ./node_modules/vite/bin/vite.js",
     "build": "node ./node_modules/typescript/bin/tsc -b && node ./node_modules/vite/bin/vite.js build",
     "lint": "node ./node_modules/eslint/bin/eslint.js .",
-    "preview": "node ./node_modules/vite/bin/vite.js preview"
+    "preview": "node ./node_modules/vite/bin/vite.js preview",
+    "test:tournaments": "node --test tests/tournament-store.test.cjs tests/nakama-connection.test.cjs",
+    "test:auth-browser": "node --test tests/auth-entry.browser.cjs"
   },
   "dependencies": {
     "@heroiclabs/nakama-js": "^2.7.0",

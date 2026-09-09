@@ -6,6 +6,7 @@ import { useSettingsStore } from './settingsStore';
 import { useGameStore } from './gameStore';
 import { useCategoryStore } from './categoryStore';
 import { useNotificationStore } from './notificationStore';
+import { usePlayerFollowStore } from './playerFollowStore';
 import type { ChallengeFriendResult } from '../shared/types/challenge';
 
 export interface Friend {
@@ -177,7 +178,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
         avatarUrl: f.avatarUrl,
         online: f.online,
         lastActiveAt: f.lastActiveAt,
-        mmr: f.mmr || 1000,
+        mmr: f.mmr ?? 1000,
         rankTier: f.rankTier || 'bronze',
       }));
 
@@ -303,7 +304,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
 
   searchUsers: async (query: string) => {
     if (query.length < 2) {
-      set({ searchResults: [], searchQuery: query, isSearching: false });
+      set(state => ({ searchResults: [], searchQuery: query, isSearching: false, searchRequestId: state.searchRequestId + 1 }));
       return;
     }
 
@@ -330,7 +331,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
           username: u.username,
           displayName: u.displayName || u.username,
           online: false,
-          mmr: u.mmr || 1000,
+          mmr: u.mmr ?? 1000,
           rankTier: u.rankTier || 'bronze',
           ...(u.avatarUrl ? { avatarUrl: u.avatarUrl } : {}),
         };
@@ -640,6 +641,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
   blockUser: async (userId: string) => {
     try {
       await nakama.rpc('block_user', { userId });
+      void usePlayerFollowStore.getState().invalidatePlayer(userId);
       const { friends, searchResults } = get();
       const knownUser = friends.find(f => f.id === userId) ||
         searchResults.find(u => u.id === userId);
@@ -988,7 +990,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
   },
 
   clearSearch: () => {
-    set({ searchResults: [], searchQuery: '', isSearching: false });
+    set(state => ({ searchResults: [], searchQuery: '', isSearching: false, searchRequestId: state.searchRequestId + 1 }));
   },
 
   clearError: () => {

@@ -19,6 +19,7 @@ function maybeAcquireRuntimeLock(mock, sql, params = []) {
   const owner = String(params[1]);
   if (mock.locks.has(key)) return [];
   mock.locks.add(key);
+  if (mock.onAcquireLock) mock.onAcquireLock();
   return [{ owner }];
 }
 
@@ -59,7 +60,7 @@ class MatchStartMockNakama {
       player2_bot_name: options.player2BotName || null,
       tournament_category: 'science',
       question_count: 10,
-      tournament_status: 'in_progress',
+      tournament_status: options.tournamentStatus || 'in_progress',
       allow_spectators: true,
       bot_policy: options.botPolicy || {},
       spectator_count: Number.isFinite(options.spectatorCount) ? Number(options.spectatorCount) : 0,
@@ -158,6 +159,13 @@ class MatchStartMockNakama {
     if (/status\s*=\s*'in_progress'/i.test(sql) &&
         /nakama_match_id\s*=\s*\$1/i.test(sql) &&
         /nakama_match_id IS NULL/i.test(sql)) {
+      if (this.onBeforeClaim) this.onBeforeClaim();
+      if (sql.includes('t.id = tournament_matches.tournament_id') && this.row.tournament_status !== 'in_progress') {
+        return { rowsAffected: 0 };
+      }
+      if (sql.includes('$5::boolean') && !params[4] && !(this.row.ready_player1 && this.row.ready_player2)) {
+        return { rowsAffected: 0 };
+      }
       if (this.row.nakama_match_id !== null) return { rowsAffected: 0 };
       this.row.status = 'in_progress';
       this.row.nakama_match_id = params[0];
@@ -331,3 +339,50 @@ test('rpcStartTournamentMatch starts bot-vs-human match without requiring both r
   assert.match(nk.lastMatchCreateParams.botDisplayName, /^[A-Za-z]+(?: [A-Z]\.)? [A-Za-z]+$/);
   assert.equal(/bot/i.test(nk.lastMatchCreateParams.botDisplayName), false);
 });
+
+for (const [name, change, expectedError] of [
+  ['participant forfeited while start waited', row => { row.player2_status = 'forfeited'; }, /inactive tournament participant/],
+  ['event paused while start waited', row => { row.tournament_status = 'paused'; }, /paused|not in progress/],
+  ['actor replaced while start waited', row => { row.player1_participant_id = 'p3'; row.player1_id = 'u3'; }, /no longer a participant|participants changed/],
+]) {
+  test(`rpcStartTournamentMatch revalidates ${name} after acquiring the start lock`, () => {
+    const nk = new MatchStartMockNakama();
+    nk.onAcquireLock = () => change(nk.row);
+    assert.throws(() => rpcStartTournamentMatch(
+      { userId: 'u1' }, createLogger(), nk, JSON.stringify({ matchId: 'tm1' })
+    ), expectedError);
+    assert.equal(nk.createdMatchCounter, 0);
+    assert.equal(nk.row.nakama_match_id, null);
+    assert.equal(nk.locks.size, 0, 'failed validation releases the start lock');
+  });
+}
+
+test('rpcStartTournamentMatch allows reconnecting to an existing runtime during pause', () => {
+  const nk = new MatchStartMockNakama({
+    tournamentStatus: 'paused', status: 'in_progress', nakamaMatchId: 'nm_existing',
+    startedAt: new Date().toISOString(),
+  });
+  const result = JSON.parse(rpcStartTournamentMatch(
+    { userId: 'u1' }, createLogger(), nk, JSON.stringify({ matchId: 'tm1' })
+  ));
+  assert.equal(result.matchId, 'nm_existing');
+  assert.equal(result.alreadyInProgress, true);
+  assert.equal(nk.createdMatchCounter, 0);
+});
+
+for (const [name, change] of [
+  ['pause', row => { row.tournament_status = 'paused'; }],
+  ['human cancels readiness', row => { row.ready_player2 = false; }],
+]) {
+  test(`runtime claim rejects ${name} after the locked read`, () => {
+    const nk = new MatchStartMockNakama();
+    nk.onBeforeClaim = () => change(nk.row);
+    assert.throws(() => rpcStartTournamentMatch(
+      { userId: 'u1' }, createLogger(), nk, JSON.stringify({ matchId: 'tm1' })
+    ), /Failed to claim/);
+    assert.equal(nk.createdMatchCounter, 0);
+    assert.equal(nk.row.status, 'ready');
+    assert.equal(nk.row.nakama_match_id, null);
+    assert.equal(nk.locks.size, 0);
+  });
+}

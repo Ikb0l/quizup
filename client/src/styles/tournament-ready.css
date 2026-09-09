@@ -1,0 +1,300 @@
+/* A focused counterpart to the match introduction. Readiness has one motion owner: CSS. */
+.tournament-ready-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: max(20px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+  background: #080b11db;
+  backdrop-filter: blur(12px);
+}
+.tournament-ready {
+  width: min(100%, 560px);
+  min-width: 0;
+  margin-block: auto;
+  overflow: clip;
+  border: 1px solid var(--arena-line);
+  border-radius: 20px;
+  background: radial-gradient(ellipse at 50% 0, var(--arena-raised), transparent 62%), var(--arena-bg);
+  box-shadow: 0 30px 100px #0007;
+  color: var(--arena-ink);
+  outline-offset: 5px;
+}
+.tournament-ready *,
+.tournament-ready *::before,
+.tournament-ready *::after {
+  box-sizing: border-box;
+}
+.tournament-ready__header {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--arena-line);
+  text-align: center;
+}
+.tournament-ready__header > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--arena-coral);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.tournament-ready__header > p {
+  margin-top: 8px;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.tournament-ready__body {
+  padding: 28px 20px 12px;
+}
+.tournament-ready h2 {
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 5vw, 2.5rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+.tournament-ready__players {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  margin-block: 36px 28px;
+}
+.tournament-ready__player {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  flex-direction: column;
+  text-align: center;
+}
+.tournament-ready__portrait {
+  position: relative;
+  display: block;
+  margin-bottom: 20px;
+}
+.tournament-ready .duel-avatar {
+  width: clamp(72px, 18vw, 108px);
+  height: clamp(72px, 18vw, 108px);
+  font-size: 2rem;
+  border-color: var(--arena-blue);
+}
+.tournament-ready__player--opponent .duel-avatar {
+  border-color: var(--arena-coral);
+}
+.tournament-ready__player[data-ready='true'] .duel-avatar {
+  border-color: var(--arena-green);
+}
+.tournament-ready__check {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  right: -4px;
+  bottom: -3px;
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--arena-bg);
+  border-radius: 50%;
+  background: var(--arena-green);
+  color: var(--arena-bg);
+}
+.tournament-ready__label {
+  color: var(--arena-muted);
+  font-size: 0.7rem;
+  margin-bottom: 4px;
+}
+.tournament-ready__player > strong {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.tournament-ready__player-status {
+  margin-top: 8px;
+  color: var(--arena-muted);
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+.tournament-ready__player[data-ready='true'] .tournament-ready__player-status {
+  color: var(--arena-green);
+}
+.tournament-ready__versus {
+  display: grid;
+  place-items: center;
+  position: relative;
+  min-height: clamp(72px, 18vw, 108px);
+  color: var(--arena-ink);
+}
+.tournament-ready__versus::before,
+.tournament-ready__versus::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: 1px;
+  height: 26%;
+  background: var(--arena-line);
+}
+.tournament-ready__versus::before {
+  top: 0;
+}
+.tournament-ready__versus::after {
+  bottom: 0;
+}
+.tournament-ready__status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 74px;
+  text-align: center;
+}
+.tournament-ready__status p {
+  max-width: 380px;
+  color: var(--arena-muted);
+  font-size: 0.83rem;
+  line-height: 1.65;
+}
+.tournament-ready__signal {
+  display: flex;
+  gap: 5px;
+  height: 6px;
+}
+.tournament-ready__signal i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--arena-green);
+}
+.tournament-ready__error {
+  padding: 12px;
+  margin-top: 12px;
+  background: var(--duel-wrong-bg);
+  color: var(--duel-wrong);
+  border: 1px solid var(--duel-wrong);
+  border-radius: 8px;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  text-align: center;
+}
+.tournament-ready__actions {
+  padding: 16px 20px 24px;
+  display: grid;
+  gap: 8px;
+}
+.tournament-ready__button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 52px;
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--arena-bg);
+  background: var(--arena-green);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.tournament-ready__button:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.tournament-ready__button--quiet {
+  background: transparent;
+  border-color: var(--arena-line);
+  color: var(--arena-ink);
+}
+.tournament-ready__button:disabled {
+  cursor: default;
+  opacity: 0.58;
+}
+.tournament-ready__button:focus-visible {
+  outline: 3px solid var(--arena-blue);
+  outline-offset: 3px;
+}
+@media (min-width: 600px) {
+  .tournament-ready__body {
+    padding-inline: 40px;
+  }
+  .tournament-ready__actions {
+    padding-inline: 40px;
+    padding-bottom: 28px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.reduced-motion) .tournament-ready {
+    animation: tournament-ready-enter 260ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  :root:not(.reduced-motion) .tournament-ready__player {
+    animation: tournament-ready-player 380ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms backwards;
+  }
+  :root:not(.reduced-motion) .tournament-ready__player--opponent {
+    --ready-enter-x: 16px;
+  }
+  :root:not(.reduced-motion) .tournament-ready__check {
+    animation: tournament-ready-confirm 260ms ease-out backwards;
+  }
+  :root:not(.reduced-motion) .tournament-ready__signal i {
+    animation: tournament-ready-wait 1200ms ease-in-out infinite;
+  }
+  :root:not(.reduced-motion) .tournament-ready__signal i:nth-child(2) {
+    animation-delay: 160ms;
+  }
+  :root:not(.reduced-motion) .tournament-ready__signal i:nth-child(3) {
+    animation-delay: 320ms;
+  }
+  :root:not(.reduced-motion) .tournament-ready__button {
+    transition:
+      transform 140ms ease,
+      filter 140ms ease;
+  }
+  :root:not(.reduced-motion) .tournament-ready__button:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+}
+@keyframes tournament-ready-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes tournament-ready-player {
+  from {
+    opacity: 0;
+    transform: translateX(var(--ready-enter-x, -16px));
+  }
+}
+@keyframes tournament-ready-confirm {
+  from {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+  65% {
+    transform: scale(1.12);
+  }
+}
+@keyframes tournament-ready-wait {
+  0%,
+  70%,
+  100% {
+    opacity: 0.4;
+    transform: translateY(0);
+  }
+  35% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}

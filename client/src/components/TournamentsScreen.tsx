@@ -1,302 +1,253 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTournamentStore, type CurrentTournamentAction, type Tournament } from '../stores/tournamentStore';
 import { useAuthStore } from '../stores/authStore';
 import { useGameStore } from '../stores/gameStore';
-import { cn } from '../lib/utils/cn';
-import { Button, Card, Badge } from './ui';
-import { containerVariants, itemVariants, screenVariants } from '../lib/animations/variants';
-import { useDialog } from '../hooks/useDialog';
+import { useCategoryStore } from '../stores/categoryStore';
+import { useScreenScroll } from '../hooks/useScreenScroll';
+import { DiscoveryHeader } from './discovery/DiscoveryUI';
+import { PlayerPortrait, SocialDialog } from './social/SocialUI';
+import { BoltIcon, CalendarIcon, CheckIcon, ChevronRightIcon, TrophyIcon, UsersIcon } from './ui/Icons';
 import {
-  TournamentActionRow,
-  TournamentCapacityMeter,
-  TournamentLivePanel,
-  TournamentMetaGrid,
-  TournamentStatusBadge,
-  formatTournamentDateTime,
-  formatTournamentRelativeTime,
-} from './tournament';
+  canRegisterForTournament,
+  canWithdrawFromTournament,
+  getTournamentCapacityPercent,
+  getTournamentFormatLabel,
+  getTournamentFormatLabelKey,
+  getTournamentStatusPresentation,
+  isTournamentEligibleForMmr,
+  isTournamentFull,
+} from './tournament/viewModels';
 import { getTournamentJoinErrorMessage } from './tournament/joinErrors';
 import {
   getTournamentCurrentActionButtonLabel,
   getTournamentCurrentActionDescription,
   getTournamentCurrentActionLabel,
 } from './tournament/currentActionCopy';
+import '../styles/tournament-list.css';
 
 interface TournamentsScreenProps {
   onBack: () => void;
   onViewTournament?: (tournamentId: string) => void;
 }
+type TournamentFilter =
+  '' | 'registration' | 'upcoming' | 'in_progress' | 'paused' | 'completed' | 'cancelled';
+type TournamentView = 'now' | 'browse' | 'results';
+const FILTERS: TournamentFilter[] = [
+  '',
+  'registration',
+  'upcoming',
+  'in_progress',
+  'paused',
+  'completed',
+  'cancelled',
+];
+const RESULT_STATUSES = new Set(['eliminated', 'winner', 'forfeited', 'disqualified']);
+const ACTIVE_STATUSES = new Set(['registered', 'checked_in', 'active']);
 
-type TournamentFilterId = '' | 'registration' | 'upcoming' | 'in_progress' | 'paused' | 'completed' | 'cancelled';
-type TournamentViewMode = 'now' | 'browse' | 'results';
-const TOURNAMENT_REFRESH_INTERVAL_MS = 12000;
-
-const ACTIVE_PARTICIPANT_STATUSES = new Set(['registered', 'checked_in', 'active']);
-const RESULT_PARTICIPANT_STATUSES = new Set(['eliminated', 'winner', 'forfeited', 'disqualified']);
-
-const isTournamentHistory = (tournament: Tournament): boolean => {
-  return (
-    tournament.status === 'completed' ||
-    tournament.status === 'cancelled' ||
-    (tournament.finalPlacement !== null && tournament.finalPlacement !== undefined) ||
-    RESULT_PARTICIPANT_STATUSES.has(String(tournament.participantStatus || ''))
-  );
-};
-
-const isCurrentUserTournament = (tournament: Tournament): boolean => {
-  if (!tournament.isRegistered) return false;
-  if (tournament.status === 'completed' || tournament.status === 'cancelled') return false;
-  if (!tournament.participantStatus) return true;
-  return ACTIVE_PARTICIPANT_STATUSES.has(String(tournament.participantStatus));
-};
-
-const isPrimaryTournamentAction = (action?: CurrentTournamentAction | null): action is CurrentTournamentAction => {
-  return Boolean(action && action.kind !== 'none' && action.kind !== 'view_results');
-};
-
-const uniqueTournamentsById = (items: Tournament[]): Tournament[] => {
-  const seen = new Set<string>();
-  const out: Tournament[] = [];
-  for (const item of items) {
-    if (seen.has(item.id)) continue;
-    seen.add(item.id);
-    out.push(item);
-  }
-  return out;
-};
-
-interface TournamentListCardProps {
-  tournament: Tournament;
-  userMmr: number;
-  isRegistering: boolean;
-  isWithdrawing: boolean;
-  onRegister: () => void;
-  onWithdraw: () => void;
-  onView: () => void;
-  currentAction?: CurrentTournamentAction | null;
-  currentActionLabel?: string | null;
+function readListLocation(): { view: TournamentView; status: TournamentFilter } {
+  const query = new URLSearchParams(window.location.hash.split('?')[1]);
+  const view = query.get('view');
+  const status = query.get('status') as TournamentFilter;
+  return {
+    view: view === 'now' || view === 'results' ? view : 'browse',
+    status: FILTERS.includes(status) ? status : '',
+  };
 }
 
-function TournamentListCard({
+function formatDate(value: string, language: string) {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return '—';
+  const options: Intl.DateTimeFormatOptions = {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  };
+  const formatter = new Intl.DateTimeFormat(language, options);
+  // Some embedded browsers have a partial Uzbek ICU table and return placeholders such as M09.
+  const missingMonthName = formatter
+    .formatToParts(date)
+    .some((part) => part.type === 'month' && /^M\d+$/.test(part.value));
+  return missingMonthName
+    ? new Intl.DateTimeFormat(language, { ...options, month: '2-digit' }).format(date)
+    : formatter.format(date);
+}
+
+function TournamentRow({
   tournament,
   userMmr,
-  isRegistering,
-  isWithdrawing,
+  busy,
+  pending,
   onRegister,
   onWithdraw,
   onView,
-  currentAction,
-  currentActionLabel,
-}: TournamentListCardProps) {
-  const { t } = useTranslation();
-  const hasParticipantStatus = Boolean(tournament.participantStatus);
-  const hasPlacement = tournament.finalPlacement !== null && tournament.finalPlacement !== undefined;
-  const isChampion = tournament.participantStatus === 'winner' || tournament.finalPlacement === 1;
-  const relativeStart = formatTournamentRelativeTime(tournament.tournamentStart, t);
-  const actionLabelOverride =
-    currentAction?.tournamentId === tournament.id && currentAction.kind !== 'none'
-      ? currentActionLabel || currentAction.label
-      : null;
-
-  const participantStatusLabel = hasParticipantStatus
-    ? t(
-        `tournaments.participantStatus.${tournament.participantStatus}`,
-        tournament.participantStatus?.replace(/_/g, ' ') || ''
-      )
-    : null;
-
-  return (
-    <motion.article variants={itemVariants}>
-      <Card
-        variant="glass"
-        className={cn(
-          'group relative overflow-hidden border bg-[#10172f]/84 shadow-[0_18px_36px_rgba(0,0,0,0.38)]',
-          isChampion
-            ? 'border-amber-300/40 shadow-[0_18px_36px_rgba(0,0,0,0.38),0_0_26px_rgba(245,158,11,0.18)]'
-            : 'border-white/10'
-        )}
-      >
-        <div className="pointer-events-none absolute inset-0">
-          <div className="absolute -top-20 -left-10 h-32 w-32 rounded-full bg-[#20c5ff]/10 blur-2xl" />
-          <div className="absolute top-8 -right-10 h-28 w-28 rounded-full bg-[#7c78ff]/10 blur-2xl" />
-          {isChampion && <div className="absolute -top-10 right-8 h-28 w-28 rounded-full bg-amber-300/15 blur-2xl" />}
-        </div>
-
-        <div className="relative space-y-4 p-4 sm:p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-[10px] uppercase tracking-[0.22em] text-emerald-300/75">
-                {t('tournaments.sectionLabel', 'Tournament')}
-              </p>
-              <h3 className="name-text truncate text-lg font-heading font-bold text-white sm:text-xl">
-                {tournament.name}
-              </h3>
-              {tournament.description && (
-                <p className="mt-1 line-clamp-2 text-sm text-text-secondary">{tournament.description}</p>
-              )}
-            </div>
-            <TournamentStatusBadge status={tournament.status} className="shrink-0" />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-text-secondary">
-              {t('tournaments.meta.starts', 'Starts')}: {formatTournamentDateTime(tournament.tournamentStart)}
-            </span>
-            <span className="rounded-lg border border-cyan-300/30 bg-cyan-400/10 px-2 py-1 text-cyan-200">
-              {relativeStart}
-            </span>
-          </div>
-
-          <TournamentCapacityMeter
-            participantCount={tournament.registeredCount ?? tournament.participantCount}
-            bracketSize={tournament.bracketSize}
-          />
-
-          <TournamentMetaGrid tournament={tournament} userMmr={userMmr} />
-
-          {(hasParticipantStatus || hasPlacement) && (
-            <div className="flex flex-wrap gap-2">
-              {isChampion && (
-                <Badge
-                  variant="warning"
-                  size="sm"
-                  className="rounded-lg border-amber-200/50 bg-amber-400/25 text-amber-100"
-                >
-                  {t('tournaments.badges.champion', 'Champion')}
-                </Badge>
-              )}
-              {hasParticipantStatus && participantStatusLabel && !isChampion && (
-                <Badge variant="primary" size="sm" className="rounded-lg capitalize">
-                  {participantStatusLabel}
-                </Badge>
-              )}
-              {hasPlacement && (
-                <Badge variant="warning" size="sm" className="rounded-lg">
-                  {t('tournaments.finalPlacement', {
-                    placement: tournament.finalPlacement,
-                    defaultValue: 'Final placement #{{placement}}',
-                  })}
-                </Badge>
-              )}
-            </div>
-          )}
-
-          <TournamentActionRow
-            tournament={tournament}
-            userMmr={userMmr}
-            primaryLabelOverride={actionLabelOverride}
-            isRegistering={isRegistering}
-            isWithdrawing={isWithdrawing}
-            onRegister={onRegister}
-            onWithdraw={onWithdraw}
-            onView={onView}
-          />
-        </div>
-      </Card>
-    </motion.article>
-  );
-}
-
-interface CurrentTournamentActionCardProps {
-  action: CurrentTournamentAction;
-  label: string;
-  description: string;
-  buttonLabel: string;
+  actionLabel,
+  onAction,
+}: {
+  tournament: Tournament;
+  userMmr: number;
   busy: boolean;
-  onPrimaryAction: () => void;
-}
-
-function CurrentTournamentActionCard({
-  action,
-  label,
-  description,
-  buttonLabel,
-  busy,
-  onPrimaryAction,
-}: CurrentTournamentActionCardProps) {
-  const { t } = useTranslation();
-  const isUrgent = action.kind === 'ready_up' || action.kind === 'play_match' || action.kind === 'rejoin_match';
-
+  pending: 'register' | 'withdraw' | null;
+  onRegister: () => void;
+  onWithdraw: () => void;
+  onView: () => void;
+  actionLabel?: string;
+  onAction?: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const categories = useCategoryStore((state) => state.categories);
+  const topic = categories.find((category) => category.id === tournament.category);
+  const status = getTournamentStatusPresentation(tournament.status);
+  const canJoin = canRegisterForTournament(tournament, userMmr);
+  const canWithdraw = canWithdrawFromTournament(tournament);
+  const eligible = isTournamentEligibleForMmr(tournament, userMmr);
+  const full = isTournamentFull(tournament);
+  const count = tournament.registeredCount ?? tournament.participantCount;
+  const capacity = getTournamentCapacityPercent(count, tournament.bracketSize);
+  const formatKey = getTournamentFormatLabelKey(tournament.format);
+  const format = formatKey ? t(formatKey) : getTournamentFormatLabel(tournament.format);
+  const winner = tournament.participantStatus === 'winner' || tournament.finalPlacement === 1;
+  let joinHint: string | undefined;
+  if (!tournament.isRegistered && tournament.status === 'registration' && !canJoin) {
+    joinHint = !eligible
+      ? t('tournaments.eligibility.outOfRange', { min: tournament.minMmr, max: tournament.maxMmr })
+      : full
+        ? t('tournaments.eligibility.full', 'Bracket is full for this tournament.')
+        : t('tournament2026.registrationUnavailable', 'Registration is not open right now.');
+  }
   return (
-    <Card
-      variant="glass"
-      className={cn(
-        'mb-4 overflow-hidden border bg-[#10172f]/86',
-        isUrgent ? 'border-emerald-300/35 shadow-[0_0_30px_rgba(16,185,129,0.14)]' : 'border-white/10'
-      )}
-    >
-      <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <p className="text-[10px] uppercase tracking-[0.22em] text-emerald-300/75">
-            {t('tournaments.now.currentStep', 'Current step')}
+    <article className={'tournament-row' + (winner ? ' tournament-row--winner' : '')}>
+      <div className={'tournament-row__emblem tournament-row__emblem--' + status.tone} aria-hidden="true">
+        {winner ? (
+          <TrophyIcon size={28} />
+        ) : tournament.status === 'in_progress' ? (
+          <BoltIcon size={28} />
+        ) : (
+          <TrophyIcon size={25} />
+        )}
+      </div>
+      <div className="tournament-row__body">
+        <div className="tournament-row__kicker">
+          <span>
+            {topic?.name ||
+              (tournament.category
+                ? t('tournament2026.topicTournament', 'Topic tournament')
+                : t('tournament2026.allTopics', 'All topics'))}
+          </span>
+          <span className={'tournament-list-status tournament-list-status--' + status.tone}>
+            <i aria-hidden="true" />
+            {t(status.labelKey, status.fallbackLabel)}
+          </span>
+        </div>
+        <h3>
+          <button onClick={onView}>
+            {tournament.name}
+            <ChevronRightIcon size={19} />
+          </button>
+        </h3>
+        {tournament.description && <p className="tournament-row__description">{tournament.description}</p>}
+        <div className="tournament-row__meta">
+          <span>
+            <CalendarIcon size={15} />
+            <time dateTime={tournament.tournamentStart}>
+              {formatDate(tournament.tournamentStart, i18n.language)}
+            </time>
+          </span>
+          <span>{format}</span>
+          <span>
+            {tournament.minMmr}–{tournament.maxMmr} {t('tournaments.meta.mmr', 'MMR')}
+          </span>
+        </div>
+        <div className="tournament-row__capacity">
+          <span>
+            <UsersIcon size={15} />
+            {t('tournament2026.placesFilled', {
+              count,
+              total: tournament.bracketSize,
+              defaultValue: '{{count}} / {{total}} places filled',
+            })}
+          </span>
+          <span className="tournament-row__capacity-track" aria-hidden="true">
+            <span style={{ transform: `scaleX(${capacity / 100})` }} />
+          </span>
+        </div>
+        {tournament.isRegistered && (
+          <p
+            className={
+              'tournament-row__registration' + (winner ? ' tournament-row__registration--winner' : '')
+            }
+          >
+            {winner ? <TrophyIcon size={16} /> : <CheckIcon size={16} />}
+            {winner
+              ? t('tournaments.badges.champion', 'Champion')
+              : tournament.participantStatus
+                ? t(
+                    `tournaments.participantStatus.${tournament.participantStatus}`,
+                    tournament.participantStatus.replace(/_/g, ' ')
+                  )
+                : t('tournaments.badges.registered', 'Registered')}
+            {tournament.finalPlacement != null && (
+              <span>
+                {t('tournaments.finalPlacement', {
+                  placement: tournament.finalPlacement,
+                  defaultValue: 'Final placement #{{placement}}',
+                })}
+              </span>
+            )}
           </p>
-          <h2 className="mt-1 text-lg font-heading font-bold text-white">{label}</h2>
-          <p className="mt-1 text-sm text-text-secondary">{description}</p>
-          {action.tournamentName && (
-            <p className="mt-2 truncate text-xs font-semibold text-cyan-200">{action.tournamentName}</p>
+        )}
+        {joinHint && <p className="tournament-row__hint">{joinHint}</p>}
+        <div className="tournament-row__actions">
+          {canJoin ? (
+            <button className="tournament-list-button" disabled={busy} onClick={onRegister}>
+              {pending === 'register'
+                ? t('tournaments.actions.joining', 'Joining...')
+                : t('tournament2026.joinTournament', 'Join tournament')}
+              <ChevronRightIcon size={17} />
+            </button>
+          ) : (
+            <button
+              className={'tournament-list-button' + (actionLabel ? '' : ' tournament-list-button--secondary')}
+              disabled={busy && !!actionLabel}
+              onClick={onAction || onView}
+            >
+              {actionLabel || t('tournaments.actions.viewDetails', 'View details')}
+              <ChevronRightIcon size={17} />
+            </button>
+          )}
+          {canJoin && (
+            <button className="tournament-list-link" onClick={onView}>
+              {t('tournaments.actions.viewDetails', 'View details')}
+            </button>
+          )}
+          {canWithdraw && (
+            <button className="tournament-list-link" disabled={busy} onClick={onWithdraw}>
+              {pending === 'withdraw'
+                ? t('tournaments.actions.withdrawing', 'Withdrawing...')
+                : t('tournaments.actions.withdraw', 'Withdraw')}
+            </button>
           )}
         </div>
-        <Button
-          variant={isUrgent ? 'gaming' : 'secondary'}
-          size="md"
-          className="shrink-0 sm:min-w-[160px]"
-          loading={busy}
-          disabled={busy}
-          onClick={onPrimaryAction}
-        >
-          {buttonLabel}
-        </Button>
       </div>
-    </Card>
-  );
-}
-
-function TournamentFlowStrip() {
-  const { t } = useTranslation();
-  const steps = [
-    t('tournaments.flow.register', 'Register'),
-    t('tournaments.flow.wait', 'Wait bracket'),
-    t('tournaments.flow.ready', 'Ready up'),
-    t('tournaments.flow.play', 'Play BO3'),
-    t('tournaments.flow.advance', 'Advance or results'),
-  ];
-
-  return (
-    <div className="mb-4 rounded-lg border border-white/10 bg-white/[0.04] p-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold uppercase tracking-[0.18em] text-text-secondary">
-          {t('tournaments.flow.title', 'Tournament flow')}
-        </span>
-        {steps.map((step, index) => (
-          <span
-            key={step}
-            className="rounded-md border border-white/10 bg-[#111d3b] px-2.5 py-1 text-xs font-semibold text-white/85"
-          >
-            {index + 1}. {step}
-          </span>
-        ))}
-      </div>
-    </div>
+    </article>
   );
 }
 
 export function TournamentsScreen({ onBack, onViewTournament }: TournamentsScreenProps) {
   const { t } = useTranslation();
-  const { user } = useAuthStore();
+  const userMmr = useAuthStore((state) => state.user?.profile?.mmr ?? 1000);
   const {
     tournaments,
     myTournaments,
     spectatorMatches,
-    isLoading,
-    isSpectatorLoading,
-    error,
     spectatorError,
-    actionError: storeActionError,
-    clearActionError,
+    error,
     myTournamentsError,
+    actionError,
+    isActionLoading,
     currentTournamentAction,
+    clearActionError,
     fetchTournaments,
     fetchMyTournaments,
     fetchCurrentTournamentAction,
@@ -306,656 +257,576 @@ export function TournamentsScreen({ onBack, onViewTournament }: TournamentsScree
     initiateReadyCheck,
     startTournamentMatch,
   } = useTournamentStore();
-  const { joinDirectMatch } = useGameStore();
+  const joinDirectMatch = useGameStore((state) => state.joinDirectMatch);
+  const [location, setLocation] = useState(readListLocation);
+  const { view, status } = location;
+  const [loading, setLoading] = useState(true);
+  const [pending, setPending] = useState<{ id: string; action: 'register' | 'withdraw' } | null>(null);
+  const [joining, setJoining] = useState<string | null>(null);
+  const [localError, setLocalError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [withdrawConfirm, setWithdrawConfirm] = useState<Tournament | null>(null);
+  const actionLock = useRef(false);
+  const request = useRef(0);
+  const listId = useId();
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  const [statusFilter, setStatusFilter] = useState<TournamentFilterId>('');
-  const [viewMode, setViewMode] = useState<TournamentViewMode>('now');
-  const [registeringId, setRegisteringId] = useState<string | null>(null);
-  const [withdrawingId, setWithdrawingId] = useState<string | null>(null);
-  const [watchError, setWatchError] = useState<string | null>(null);
-  const [currentActionError, setCurrentActionError] = useState<string | null>(null);
-  const [currentActionBusy, setCurrentActionBusy] = useState(false);
-  const [withdrawConfirm, setWithdrawConfirm] = useState<{ id: string; name: string } | null>(null);
-  const [showAllFilters, setShowAllFilters] = useState(false);
-
-  const withdrawConfirmTitleId = useId();
-  const withdrawDialogRef = useRef<HTMLDivElement>(null);
-  const withdrawCancelRef = useRef<HTMLButtonElement>(null);
-
-  useDialog({
-    open: Boolean(withdrawConfirm),
-    onClose: () => setWithdrawConfirm(null),
-    dialogRef: withdrawDialogRef,
-    initialFocusRef: withdrawCancelRef,
-  });
-
-  const statusFilters = useMemo(
-    () => [
-      { id: '' as const, label: t('tournaments.filters.all', 'All') },
-      { id: 'registration' as const, label: t('tournaments.filters.registration', 'Open') },
-      { id: 'upcoming' as const, label: t('tournaments.filters.upcoming', 'Upcoming') },
-      { id: 'in_progress' as const, label: t('tournaments.filters.in_progress', 'Live') },
-      { id: 'paused' as const, label: t('tournaments.filters.paused', 'Paused') },
-      { id: 'completed' as const, label: t('tournaments.filters.completed', 'Finished') },
-      { id: 'cancelled' as const, label: t('tournaments.filters.cancelled', 'Cancelled') },
-    ],
-    [t]
+  const refresh = useCallback(
+    async (background = false) => {
+      const requestId = ++request.current;
+      if (!background) setLoading(true);
+      await Promise.allSettled([
+        fetchTournaments(view === 'browse' ? status || undefined : undefined, { background }),
+        fetchMyTournaments({ background }),
+        fetchCurrentTournamentAction({ background }),
+        fetchSpectatorMatches({ background }),
+      ]);
+      if (requestId === request.current) setLoading(false);
+    },
+    [fetchTournaments, fetchMyTournaments, fetchCurrentTournamentAction, fetchSpectatorMatches, view, status]
   );
 
-  const refreshTournamentData = useCallback((background = false) => {
-    const publicStatus = viewMode === 'browse' ? statusFilter || undefined : undefined;
-    void fetchTournaments(publicStatus, { background });
-    void fetchMyTournaments({ background });
-    void fetchCurrentTournamentAction({ background });
-    void fetchSpectatorMatches({ background });
-  }, [fetchTournaments, fetchMyTournaments, fetchCurrentTournamentAction, fetchSpectatorMatches, statusFilter, viewMode]);
-
   useEffect(() => {
-    refreshTournamentData(false);
-  }, [refreshTournamentData]);
-
-  useEffect(() => {
-    const runBackgroundRefresh = () => {
-      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
-        return;
-      }
-      refreshTournamentData(true);
-    };
-
-    const onVisibilityChange = () => {
-      if (typeof document === 'undefined') return;
-      if (document.visibilityState === 'visible') {
-        runBackgroundRefresh();
-      }
-    };
-
-    const interval = setInterval(runBackgroundRefresh, TOURNAMENT_REFRESH_INTERVAL_MS);
-    if (typeof document !== 'undefined') {
-      document.addEventListener('visibilitychange', onVisibilityChange);
-    }
-    if (typeof window !== 'undefined') {
-      window.addEventListener('focus', runBackgroundRefresh);
-    }
-
+    const sync = () => setLocation(readListLocation());
+    window.addEventListener('popstate', sync);
+    window.addEventListener('hashchange', sync);
     return () => {
-      clearInterval(interval);
-      if (typeof document !== 'undefined') {
-        document.removeEventListener('visibilitychange', onVisibilityChange);
-      }
-      if (typeof window !== 'undefined') {
-        window.removeEventListener('focus', runBackgroundRefresh);
-      }
+      window.removeEventListener('popstate', sync);
+      window.removeEventListener('hashchange', sync);
     };
-  }, [refreshTournamentData]);
+  }, []);
+  useEffect(() => {
+    const [path, search] = window.location.hash.split('?');
+    if (path !== '#/tournaments') return;
+    const query = new URLSearchParams(search);
+    query.set('view', view);
+    if (status) query.set('status', status);
+    else query.delete('status');
+    window.history.replaceState(window.history.state, '', `${path}?${query}`);
+  }, [view, status]);
+  useEffect(() => {
+    void refresh();
+    const backgroundRefresh = () => {
+      if (document.visibilityState === 'visible') void refresh(true);
+    };
+    const interval = window.setInterval(backgroundRefresh, 12000);
+    document.addEventListener('visibilitychange', backgroundRefresh);
+    window.addEventListener('focus', backgroundRefresh);
+    const invalidateRequests = () => {
+      request.current += 1;
+    };
+    return () => {
+      invalidateRequests();
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', backgroundRefresh);
+      window.removeEventListener('focus', backgroundRefresh);
+    };
+  }, [refresh]);
 
-  const handleRegister = async (tournamentId: string) => {
-    setRegisteringId(tournamentId);
-    try {
-      await registerForTournament(tournamentId);
-    } finally {
-      setRegisteringId(null);
-    }
-  };
-
-  const handleWithdraw = (tournamentId: string, tournamentName: string) => {
-    setWithdrawConfirm({ id: tournamentId, name: tournamentName });
-  };
-
-  const confirmWithdraw = async () => {
-    if (!withdrawConfirm) return;
-    const { id } = withdrawConfirm;
-    setWithdrawConfirm(null);
-    setWithdrawingId(id);
-    try {
-      await withdrawFromTournament(id);
-    } finally {
-      setWithdrawingId((current) => (current === id ? null : current));
-    }
-  };
-
-  const userMmr = user?.profile?.mmr || 1000;
-
-  const liveCount = tournaments.filter((item) => item.status === 'in_progress').length;
-  const openCount = tournaments.filter((item) => item.status === 'registration').length;
-  const currentActionTournament = useMemo(() => {
-    if (!currentTournamentAction?.tournamentId) return null;
-    return (
-      myTournaments.find((item) => item.id === currentTournamentAction.tournamentId) ||
-      tournaments.find((item) => item.id === currentTournamentAction.tournamentId) ||
-      null
-    );
-  }, [currentTournamentAction?.tournamentId, myTournaments, tournaments]);
-
+  const action =
+    currentTournamentAction?.kind && !['none', 'view_results'].includes(currentTournamentAction.kind)
+      ? currentTournamentAction
+      : null;
+  const currentEvent = [...myTournaments, ...tournaments].find((event) => event.id === action?.tournamentId);
   const nowTournaments = useMemo(() => {
-    const activeMine = myTournaments.filter(isCurrentUserTournament);
-    return uniqueTournamentsById(
-      isPrimaryTournamentAction(currentTournamentAction) && currentActionTournament
-        ? [currentActionTournament, ...activeMine]
-        : activeMine
+    const mine = myTournaments.filter(
+      (event) =>
+        event.isRegistered &&
+        !['completed', 'cancelled'].includes(event.status) &&
+        (!event.participantStatus || ACTIVE_STATUSES.has(event.participantStatus))
     );
-  }, [currentActionTournament, currentTournamentAction, myTournaments]);
-
-  const browseTournaments = useMemo(() => {
-    if (statusFilter) return tournaments;
-    return tournaments.filter((item) => item.status !== 'completed' && item.status !== 'cancelled');
-  }, [statusFilter, tournaments]);
-
-  const resultTournaments = useMemo(() => myTournaments.filter(isTournamentHistory), [myTournaments]);
-
-  const displayTournaments =
-    viewMode === 'now'
-      ? nowTournaments
-      : viewMode === 'results'
-        ? resultTournaments
-        : browseTournaments;
-
-  const viewModes = useMemo(
-    () => [
-      { id: 'now' as const, label: t('tournaments.views.now', 'Now'), count: nowTournaments.length },
-      { id: 'browse' as const, label: t('tournaments.views.browse', 'Find'), count: browseTournaments.length },
-      { id: 'results' as const, label: t('tournaments.views.results', 'Results'), count: resultTournaments.length },
-    ],
-    [browseTournaments.length, nowTournaments.length, resultTournaments.length, t]
+    const ordered = action && currentEvent ? [currentEvent, ...mine] : mine;
+    return ordered.filter(
+      (event, index) => ordered.findIndex((candidate) => candidate.id === event.id) === index
+    );
+  }, [myTournaments, action, currentEvent]);
+  const resultTournaments = myTournaments.filter(
+    (event) =>
+      ['completed', 'cancelled'].includes(event.status) ||
+      event.finalPlacement != null ||
+      RESULT_STATUSES.has(event.participantStatus || '')
   );
+  const browseTournaments = status
+    ? tournaments.filter((event) => event.status === status)
+    : tournaments.filter((event) => !['completed', 'cancelled'].includes(event.status));
+  const displayed =
+    view === 'now' ? nowTournaments : view === 'results' ? resultTournaments : browseTournaments;
+  const listError = view === 'browse' ? error : myTournamentsError;
+  const hasLivePanel = spectatorMatches.length > 0 || !!spectatorError;
+  const scrollRef = useScreenScroll(`tournaments:${view}:${status}`);
+  const busy = isActionLoading || !!pending || !!joining;
+  const openEvent = (id: string) => onViewTournament?.(id);
 
-  const listedCountText = t('tournaments.listedCount', {
-    count: displayTournaments.length,
-    defaultValue: '{{count}} listed',
-  });
-
-  const getCurrentActionLabel = useCallback((action: CurrentTournamentAction) => {
-    return getTournamentCurrentActionLabel(action, t);
-  }, [t]);
-
-  const getCurrentActionDescription = useCallback((action: CurrentTournamentAction) => {
-    return getTournamentCurrentActionDescription(action, t);
-  }, [t]);
-
-  const getCurrentActionButtonLabel = useCallback((action: CurrentTournamentAction) => {
-    return getTournamentCurrentActionButtonLabel(action, t);
-  }, [t]);
-
-  const actionableCurrentAction =
-    isPrimaryTournamentAction(currentTournamentAction) ? currentTournamentAction : null;
-
-  const handleWatchMatch = async (nakamaMatchId: string) => {
-    setWatchError(null);
+  const register = async (event: Tournament) => {
+    if (actionLock.current || isActionLoading) return;
+    actionLock.current = true;
+    clearActionError();
+    setLocalError(null);
+    setNotice(null);
+    setPending({ id: event.id, action: 'register' });
     try {
-      await joinDirectMatch(nakamaMatchId, undefined, { spectator: true });
-    } catch (watchError) {
-      console.error('Failed to watch match:', watchError);
-      setWatchError(getTournamentJoinErrorMessage(watchError, t, 'watch'));
+      if (await registerForTournament(event.id)) {
+        setNotice(
+          t('tournament2026.joinedNotice', {
+            name: event.name,
+            defaultValue: 'You’re registered for {{name}}.',
+          })
+        );
+        void refresh(true);
+      }
+    } finally {
+      actionLock.current = false;
+      setPending(null);
     }
   };
-
-  const handleCurrentAction = async () => {
-    if (!actionableCurrentAction) return;
-    setCurrentActionError(null);
-
-    if (
-      (actionableCurrentAction.kind === 'ready_up' ||
-        actionableCurrentAction.kind === 'play_match' ||
-        actionableCurrentAction.kind === 'rejoin_match') &&
-      actionableCurrentAction.nakamaMatchId
-    ) {
-      setCurrentActionBusy(true);
-      try {
-        await joinDirectMatch(actionableCurrentAction.nakamaMatchId);
-      } catch (joinError) {
-        console.error('Failed to join tournament match:', joinError);
-        setCurrentActionError(getTournamentJoinErrorMessage(joinError, t, 'play', {
-          participantStatus: actionableCurrentAction.participantStatus,
-          finalPlacement: actionableCurrentAction.finalPlacement,
-          roundNumber: actionableCurrentAction.roundNumber,
-          totalPlayers: currentActionTournament?.bracketSize || null,
-        }));
-        void fetchCurrentTournamentAction({ background: true });
-      } finally {
-        setCurrentActionBusy(false);
+  const withdraw = async () => {
+    if (!withdrawConfirm || actionLock.current || isActionLoading) return;
+    const event = withdrawConfirm;
+    actionLock.current = true;
+    clearActionError();
+    setLocalError(null);
+    setNotice(null);
+    setPending({ id: event.id, action: 'withdraw' });
+    try {
+      if (await withdrawFromTournament(event.id)) {
+        setWithdrawConfirm(null);
+        setNotice(
+          t('tournament2026.withdrawnNotice', {
+            name: event.name,
+            defaultValue: 'You’ve withdrawn from {{name}}.',
+          })
+        );
+        void refresh(true);
       }
+    } finally {
+      actionLock.current = false;
+      setPending(null);
+    }
+  };
+  const join = async (matchId: string, spectator = false, tournamentId?: string) => {
+    if (actionLock.current) return;
+    actionLock.current = true;
+    setJoining(matchId);
+    setLocalError(null);
+    clearActionError();
+    try {
+      await joinDirectMatch(matchId, undefined, { spectator, tournamentId });
+    } catch (joinError) {
+      setLocalError(getTournamentJoinErrorMessage(joinError, t, spectator ? 'watch' : 'play'));
+      void refresh(true);
+    } finally {
+      actionLock.current = false;
+      setJoining(null);
+    }
+  };
+  const runCurrentAction = async (currentAction: CurrentTournamentAction) => {
+    if (!currentAction.tournamentId || actionLock.current) return;
+    if (
+      ['ready_up', 'play_match', 'rejoin_match'].includes(currentAction.kind) &&
+      currentAction.nakamaMatchId
+    ) {
+      await join(currentAction.nakamaMatchId, false, currentAction.tournamentId);
       return;
     }
-
-    if (
-      actionableCurrentAction.kind === 'play_match' &&
-      actionableCurrentAction.tournamentId &&
-      actionableCurrentAction.matchId
-    ) {
-      setCurrentActionError(null);
-      setCurrentActionBusy(true);
-      try {
-        const nakamaMatchId = await startTournamentMatch(
-          actionableCurrentAction.tournamentId,
-          actionableCurrentAction.matchId
-        );
-        if (nakamaMatchId) {
-          await joinDirectMatch(nakamaMatchId);
-        }
-      } catch (startError) {
-        console.error('Failed to start tournament match:', startError);
-        setCurrentActionError(
-          startError instanceof Error
-            ? startError.message
-            : t('tournaments.errors.startFailed', 'Failed to start match')
-        );
-        void fetchCurrentTournamentAction({ background: true });
-      } finally {
-        setCurrentActionBusy(false);
-      }
-      return;
-    }
-
-    if (
-      actionableCurrentAction.kind === 'ready_up' &&
-      actionableCurrentAction.tournamentId &&
-      actionableCurrentAction.matchId
-    ) {
+    if (currentAction.kind === 'ready_up' && currentAction.matchId) {
+      clearActionError();
+      setLocalError(null);
       initiateReadyCheck(
-        actionableCurrentAction.tournamentId,
-        actionableCurrentAction.matchId,
-        actionableCurrentAction.opponentName || t('tournaments.opponent', 'Opponent')
+        currentAction.tournamentId,
+        currentAction.matchId,
+        currentAction.opponentName || t('tournaments.opponent', 'Opponent')
       );
       return;
     }
-
-    if (actionableCurrentAction.tournamentId) {
-      onViewTournament?.(actionableCurrentAction.tournamentId);
+    if (currentAction.kind === 'play_match' && currentAction.matchId) {
+      actionLock.current = true;
+      setJoining(currentAction.matchId);
+      setLocalError(null);
+      clearActionError();
+      try {
+        const runtimeId = await startTournamentMatch(currentAction.tournamentId, currentAction.matchId);
+        if (runtimeId)
+          await joinDirectMatch(runtimeId, undefined, { tournamentId: currentAction.tournamentId });
+      } catch (joinError) {
+        setLocalError(
+          getTournamentJoinErrorMessage(joinError, t, 'play', {
+            participantStatus: currentAction.participantStatus,
+            finalPlacement: currentAction.finalPlacement,
+            roundNumber: currentAction.roundNumber,
+            totalPlayers: currentEvent?.bracketSize || null,
+          })
+        );
+        void refresh(true);
+      } finally {
+        actionLock.current = false;
+        setJoining(null);
+      }
+      return;
     }
+    openEvent(currentAction.tournamentId);
   };
 
-  const primaryFilters = statusFilters.slice(0, 4);
-  const secondaryFilters = statusFilters.slice(4);
+  const modes = [
+    { id: 'browse' as const, label: t('tournamentLobby.discover', 'Discover') },
+    { id: 'now' as const, label: t('tournamentLobby.myTournaments', 'My tournaments') },
+    { id: 'results' as const, label: t('tournaments.views.results', 'Results') },
+  ];
+  const filterLabels: Record<TournamentFilter, string> = {
+    '': t('tournament2026.activeEvents', 'Active events'),
+    registration: t('tournaments.filters.registration', 'Open'),
+    upcoming: t('tournaments.filters.upcoming', 'Upcoming'),
+    in_progress: t('tournaments.filters.in_progress', 'Live'),
+    paused: t('tournaments.filters.paused', 'Paused'),
+    completed: t('tournaments.filters.completed', 'Finished'),
+    cancelled: t('tournaments.filters.cancelled', 'Cancelled'),
+  };
   const emptyTitle =
-    viewMode === 'now'
-      ? t('tournaments.empty.nowTitle', 'No tournament action right now')
-      : viewMode === 'results'
-        ? t('tournaments.empty.resultsTitle', 'No results yet')
-        : statusFilter
-          ? t('tournaments.empty.filteredTitle', 'No tournaments in this filter')
-          : t('tournaments.empty.browseTitle', 'No active tournaments found');
-  const emptySubtitle =
-    viewMode === 'now'
-      ? t('tournaments.empty.nowSubtitle', 'When you register, ready up, or need to rejoin, the next step appears here.')
-      : viewMode === 'results'
-        ? t('tournaments.empty.resultsSubtitle', 'Completed tournaments and final placements will appear here.')
-        : statusFilter
-          ? t('tournaments.empty.filteredSubtitle', 'Try another filter or show all active tournaments.')
-          : t('tournaments.empty.browseSubtitle', 'Open, upcoming, and live tournaments will appear here.');
+    view === 'now'
+      ? t('tournaments.empty.nowTitle')
+      : view === 'results'
+        ? t('tournaments.empty.resultsTitle')
+        : status
+          ? t('tournaments.empty.filteredTitle')
+          : t('tournaments.empty.browseTitle');
 
   return (
-    <motion.div variants={screenVariants} initial="initial" animate="animate" exit="exit" className="content-scrollable bg-gradient-main">
-      <div className="sticky top-0 z-20 border-b border-white/10 bg-bg-primary/85 backdrop-blur-xl">
-        <div className="mx-auto w-full max-w-[var(--app-content-max-width)] px-4 pb-3 pt-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={onBack}
-              className="h-10 w-10 rounded-full border border-white/10 bg-white/10 text-white transition-colors hover:bg-white/15"
-              aria-label={t('common.back')}
+    <main
+      ref={scrollRef}
+      className="discovery arena tournament-list-page content-scrollable"
+      id="tournaments-screen"
+    >
+      <div className="discovery-wrap tournament-list-wrap">
+        <DiscoveryHeader title={t('tournaments.title', 'Tournaments')} onBack={onBack}>
+          <button
+            className="discovery-icon-button"
+            onClick={() => void refresh()}
+            disabled={loading}
+            aria-label={t('tournaments.actions.refresh', 'Refresh')}
+          >
+            <svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              aria-hidden="true"
             >
-              <svg className="mx-auto h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
-            </button>
-            <div className="min-w-0 text-center">
-              <h1 className="truncate font-display text-xl font-bold text-white sm:text-2xl">{t('tournaments.title', 'Tournaments')}</h1>
-              <p className="text-xs text-text-secondary">{t('tournaments.subtitle', 'Compete live, climb faster, stay informed')}</p>
-            </div>
-            <span className="rounded-lg border border-cyan-300/30 bg-cyan-400/10 px-2 py-1 text-[11px] font-semibold text-cyan-200">
-              {listedCountText}
+              <path d="M20 7v5h-5M4 17v-5h5" />
+              <path d="M5.2 8A7.5 7.5 0 0 1 18 5.5L20 8M4 16l2 2.5A7.5 7.5 0 0 0 18.8 16" />
+            </svg>
+          </button>
+        </DiscoveryHeader>
+        <h1 className="sr-only">{t('tournaments.title', 'Tournaments')}</h1>
+        {action && (
+          <section
+            className="tournament-list-current"
+            aria-label={t('tournament2026.yourNextStep', 'Your next step')}
+          >
+            <span className="tournament-list-current__icon" aria-hidden="true">
+              <BoltIcon size={24} />
             </span>
-          </div>
-
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            <div className="rounded-xl border border-white/10 bg-white/5 px-2 py-2 text-center">
-              <p className="text-[10px] uppercase tracking-wide text-text-secondary">{t('tournaments.filters.registration', 'Open')}</p>
-              <p className="text-sm font-bold text-emerald-300">{openCount}</p>
+            <div>
+              <p>{t('tournament2026.yourNextStep', 'Your next step')}</p>
+              <h2>{getTournamentCurrentActionLabel(action, t)}</h2>
+              <span>{action.tournamentName || currentEvent?.name}</span>
+              <p>{getTournamentCurrentActionDescription(action, t)}</p>
             </div>
-            <div className="rounded-xl border border-white/10 bg-white/5 px-2 py-2 text-center">
-              <p className="text-[10px] uppercase tracking-wide text-text-secondary">{t('tournaments.filters.in_progress', 'Live')}</p>
-              <p className="text-sm font-bold text-amber-300">{liveCount}</p>
-            </div>
-            <div className="rounded-xl border border-white/10 bg-white/5 px-2 py-2 text-center">
-              <p className="text-[10px] uppercase tracking-wide text-text-secondary">{t('tournaments.myTournaments', 'My Tournaments')}</p>
-              <p className="text-sm font-bold text-cyan-200">{myTournaments.length}</p>
-            </div>
-          </div>
-
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            {viewModes.map((mode) => (
-              <button
-                key={mode.id}
-                type="button"
-                onClick={() => {
-                  setViewMode(mode.id);
-                  if (mode.id !== 'browse') {
-                    setStatusFilter('');
-                  }
-                }}
-                className={cn(
-                  'rounded-xl px-2 py-2.5 text-sm font-semibold transition-all',
-                  viewMode === mode.id
-                    ? 'bg-gradient-to-r from-accent-teal to-teal-400 text-bg-primary shadow-glow-teal'
-                    : 'border border-white/10 bg-white/5 text-text-secondary hover:text-white'
-                )}
-              >
-                <span className="block truncate">{mode.label}</span>
-                <span className="mt-0.5 block text-[11px] opacity-75">{mode.count}</span>
-              </button>
-            ))}
-          </div>
-
-          {viewMode === 'browse' && (
-            <div className="mt-3 overflow-x-auto scrollbar-hide">
-              <div className="flex min-w-max items-center gap-2 pb-1">
-                {primaryFilters.map((filter) => (
-                  <button
-                    key={filter.id}
-                    type="button"
-                    onClick={() => setStatusFilter(filter.id)}
-                    className={cn(
-                      'flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold uppercase tracking-wide transition-all',
-                      statusFilter === filter.id
-                        ? 'border-cyan-300/50 bg-cyan-400/20 text-cyan-100'
-                        : 'border-white/10 bg-white/5 text-text-secondary hover:text-white'
-                    )}
-                  >
-                    <span>{filter.label}</span>
-                  </button>
-                ))}
-
-                <button
-                  type="button"
-                  onClick={() => setShowAllFilters((prev) => !prev)}
-                  className={cn(
-                    'rounded-full border px-3 py-1.5 text-xs font-semibold uppercase tracking-wide transition-all',
-                    showAllFilters ? 'border-white/20 bg-white/10 text-white' : 'border-white/10 bg-white/5 text-text-secondary hover:text-white'
-                  )}
-                >
-                  {showAllFilters ? t('tournaments.filters.less', 'Less') : t('tournaments.filters.more', 'More')}
-                </button>
-              </div>
-
-              {showAllFilters && (
-                <div className="mt-2 flex min-w-max items-center gap-2 pb-1">
-                  {secondaryFilters.map((filter) => (
-                    <button
-                      key={filter.id}
-                      type="button"
-                      onClick={() => setStatusFilter(filter.id)}
-                      className={cn(
-                        'flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold uppercase tracking-wide transition-all',
-                        statusFilter === filter.id
-                          ? 'border-cyan-300/50 bg-cyan-400/20 text-cyan-100'
-                          : 'border-white/10 bg-white/5 text-text-secondary hover:text-white'
-                      )}
+            <button
+              className="tournament-list-button"
+              disabled={busy}
+              onClick={() => void runCurrentAction(action)}
+            >
+              {joining
+                ? t('tournaments.actions.joining', 'Joining...')
+                : getTournamentCurrentActionButtonLabel(action, t)}
+              <ChevronRightIcon size={17} />
+            </button>
+          </section>
+        )}
+        <div
+          className="tournament-list-tabs"
+          role="tablist"
+          aria-label={t('tournaments.title', 'Tournaments')}
+        >
+          {modes.map((mode, index) => (
+            <button
+              key={mode.id}
+              ref={(element) => {
+                tabRefs.current[index] = element;
+              }}
+              role="tab"
+              id={`${listId}-${mode.id}`}
+              aria-controls={`${listId}-panel`}
+              aria-selected={view === mode.id}
+              tabIndex={view === mode.id ? 0 : -1}
+              onClick={() => setLocation({ ...location, view: mode.id })}
+              onKeyDown={(event) => {
+                const target =
+                  event.key === 'ArrowRight'
+                    ? (index + 1) % modes.length
+                    : event.key === 'ArrowLeft'
+                      ? (index + modes.length - 1) % modes.length
+                      : event.key === 'Home'
+                        ? 0
+                        : event.key === 'End'
+                          ? modes.length - 1
+                          : null;
+                if (target == null) return;
+                event.preventDefault();
+                setLocation({ ...location, view: modes[target].id });
+                tabRefs.current[target]?.focus();
+              }}
+            >
+              {mode.label}
+              {mode.id === 'now' && nowTournaments.length > 0 && <span>{nowTournaments.length}</span>}
+            </button>
+          ))}
+        </div>
+        <div
+          className={'tournament-list-content reference-paper' + (hasLivePanel ? ' tournament-list-content--with-live' : '')}
+        >
+          <section
+            className="tournament-list-main"
+            id={`${listId}-panel`}
+            role="tabpanel"
+            aria-labelledby={`${listId}-${view}`}
+            tabIndex={0}
+          >
+            <div className="tournament-list-heading">
+              <h2 className={view === 'browse' ? 'sr-only' : undefined}>
+                {view === 'now'
+                  ? t('tournaments.myTournaments', 'My tournaments')
+                  : view === 'results'
+                    ? t('tournament2026.yourResults', 'Your results')
+                    : t('tournamentLobby.discover', 'Discover')}
+              </h2>
+              {!loading && !listError && (
+                <span>
+                  {t('tournaments.listedCount', {
+                    count: displayed.length,
+                    defaultValue: '{{count}} listed',
+                  })}
+                </span>
+              )}
+              {view === 'browse' && (
+                <label className="tournament-list-filter" htmlFor={`${listId}-status`}>
+                  <span>{t('tournamentLobby.status', 'Status')}</span>
+                  <span className="tournament-list-filter__control">
+                    <select
+                      id={`${listId}-status`}
+                      value={status}
+                      onChange={(event) =>
+                        setLocation({ view, status: event.currentTarget.value as TournamentFilter })
+                      }
                     >
-                      <span>{filter.label}</span>
-                    </button>
-                  ))}
-                </div>
+                      {FILTERS.map((filter) => (
+                        <option key={filter} value={filter}>{filterLabels[filter]}</option>
+                      ))}
+                    </select>
+                    <ChevronRightIcon size={16} />
+                  </span>
+                </label>
               )}
             </div>
+            {(listError || localError || actionError) && (
+              <div className="tournament-list-notice tournament-list-notice--error" role="alert">
+                <p>
+                  {localError ||
+                    actionError ||
+                    t('tournament2026.loadFailed', 'Tournaments couldn’t be updated. Please try again.')}
+                </p>
+                {listError ? (
+                  <button onClick={() => void refresh()}>{t('common.retry', 'Try again')}</button>
+                ) : (
+                  <button
+                    onClick={() => {
+                      setLocalError(null);
+                      clearActionError();
+                    }}
+                  >
+                    {t('tournaments.actions.dismiss', 'Dismiss')}
+                  </button>
+                )}
+              </div>
+            )}
+            {notice && (
+              <div className="tournament-list-notice" role="status">
+                <CheckIcon size={19} />
+                <p>{notice}</p>
+                <button onClick={() => setNotice(null)}>{t('tournaments.actions.dismiss', 'Dismiss')}</button>
+              </div>
+            )}
+            {loading && displayed.length === 0 ? (
+              <div className="tournament-list-loading" role="status">
+                <p>{t('loading.tournaments', 'Loading tournaments...')}</p>
+                {[0, 1, 2].map((index) => (
+                  <div key={index} className="tournament-list-skeleton" aria-hidden="true">
+                    <span />
+                    <span />
+                    <span />
+                  </div>
+                ))}
+              </div>
+            ) : displayed.length > 0 ? (
+              <div className="tournament-list-rows">
+                {displayed.map((event, index) => (
+                  <div
+                    key={event.id}
+                    style={{ '--tournament-row-order': Math.min(index, 4) } as CSSProperties}
+                  >
+                    <TournamentRow
+                      tournament={event}
+                      userMmr={userMmr}
+                      busy={busy}
+                      pending={pending?.id === event.id ? pending.action : null}
+                      onRegister={() => void register(event)}
+                      onWithdraw={() => {
+                        clearActionError();
+                        setWithdrawConfirm(event);
+                      }}
+                      onView={() => openEvent(event.id)}
+                      actionLabel={
+                        action?.tournamentId === event.id
+                          ? getTournamentCurrentActionButtonLabel(action, t)
+                          : undefined
+                      }
+                      onAction={
+                        action?.tournamentId === event.id ? () => void runCurrentAction(action) : undefined
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              !listError && (
+                <div className="tournament-list-empty" role="status">
+                  <span aria-hidden="true">
+                    <TrophyIcon size={34} />
+                  </span>
+                  <h3>{emptyTitle}</h3>
+                  <button
+                    className="tournament-list-button tournament-list-button--secondary"
+                    onClick={() =>
+                      view === 'browse'
+                        ? status
+                          ? setLocation({ view, status: '' })
+                          : void refresh()
+                        : setLocation({ ...location, view: 'browse' })
+                    }
+                  >
+                    {view === 'browse'
+                      ? status
+                        ? t('tournaments.empty.showActive', 'Show active tournaments')
+                        : t('tournaments.actions.refresh', 'Refresh')
+                      : t('tournament2026.exploreEvents', 'Explore tournaments')}
+                    <ChevronRightIcon size={17} />
+                  </button>
+                </div>
+              )
+            )}
+          </section>
+          {hasLivePanel && (
+            <aside
+              className="tournament-list-live"
+              aria-label={t('tournaments.livePanel.title', 'Live matches')}
+            >
+              <div className="tournament-list-live__heading">
+                <h2>{t('tournaments.livePanel.title', 'Live matches')}</h2>
+              </div>
+              {spectatorError ? (
+                <div className="tournament-list-live__empty" role="status">
+                  <p>{t('tournament2026.liveFailed', 'Live matches couldn’t be updated.')}</p>
+                  <button className="tournament-list-link" onClick={() => void refresh()}>
+                    {t('common.retry', 'Try again')}
+                  </button>
+                </div>
+              ) : null}
+              {spectatorMatches.map((match) => (
+                <article className="tournament-live-match" key={match.matchId}>
+                  <button
+                    className="tournament-live-match__event"
+                    onClick={() => openEvent(match.tournamentId)}
+                  >
+                    {match.tournamentName}
+                    <ChevronRightIcon size={16} />
+                  </button>
+                  <p>
+                    {t('tournaments.livePanel.round', {
+                      round: match.roundNumber,
+                      defaultValue: 'Round {{round}}',
+                    })}
+                  </p>
+                  <div className="tournament-live-match__players">
+                    {[match.player1, match.player2].map((player, index) => (
+                      <div key={player.id || index}>
+                        <PlayerPortrait name={player.name || t('tournaments.playerTbd', 'TBD')} />
+                        <span>{player.name || t('tournaments.playerTbd', 'TBD')}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="tournament-live-match__footer">
+                    <span>
+                      {t('tournaments.livePanel.watching', {
+                        count: match.spectatorCount,
+                        defaultValue: '{{count}} watching',
+                      })}
+                    </span>
+                    {match.nakamaMatchId && (
+                      <button
+                        className="tournament-list-button tournament-list-button--watch"
+                        disabled={busy}
+                        onClick={() => void join(match.nakamaMatchId!, true, match.tournamentId)}
+                      >
+                        {joining === match.nakamaMatchId
+                          ? t('tournaments.actions.joining', 'Joining...')
+                          : t('tournaments.actions.watch', 'Watch')}
+                        <ChevronRightIcon size={15} />
+                      </button>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </aside>
           )}
         </div>
       </div>
-
-      <div className="mx-auto w-full max-w-[var(--app-content-max-width)] px-4 py-5 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,360px)_minmax(0,1fr)] xl:items-start xl:gap-8">
-          <aside className="xl:sticky xl:top-28">
-            <TournamentLivePanel
-              matches={spectatorMatches}
-              isLoading={isSpectatorLoading}
-              error={spectatorError}
-              onRefresh={() => refreshTournamentData(false)}
-              onViewTournament={onViewTournament}
-              onWatchMatch={handleWatchMatch}
-            />
-          </aside>
-
-          <section>
-            <AnimatePresence>
-              {error && (
-                <motion.div
-                  initial={{ opacity: 0, y: -8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  className="mb-4"
-                >
-                  <Card variant="glass" className="border-red-300/30 bg-red-500/10">
-                    <p className="text-sm text-red-300">{error}</p>
-                  </Card>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            <AnimatePresence>
-              {myTournamentsError && viewMode !== 'browse' && (
-                <motion.div
-                  initial={{ opacity: 0, y: -8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  className="mb-4"
-                >
-                  <Card variant="glass" className="border-red-300/30 bg-red-500/10">
-                    <p className="text-sm text-red-300">{myTournamentsError}</p>
-                  </Card>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            <AnimatePresence>
-              {storeActionError && (
-                <motion.div
-                  initial={{ opacity: 0, y: -8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  className="mb-4"
-                >
-                  <Card
-                    variant="glass"
-                    padding="sm"
-                    className="flex items-center justify-between gap-3 border-red-300/30 bg-red-500/10"
-                  >
-                    <p className="text-sm text-red-300">{storeActionError}</p>
-                    <button
-                      type="button"
-                      onClick={clearActionError}
-                      className="rounded-md border border-white/10 bg-white/5 px-2 py-1 text-xs text-white/70 hover:text-white"
-                    >
-                      {t('tournaments.actions.dismiss', 'Dismiss')}
-                    </button>
-                  </Card>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            <AnimatePresence>
-              {watchError && (
-                <motion.div
-                  initial={{ opacity: 0, y: -8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  className="mb-4"
-                >
-                  <Card
-                    variant="glass"
-                    padding="sm"
-                    className="flex items-center justify-between gap-3 border-red-300/30 bg-red-500/10"
-                  >
-                    <p className="text-sm text-red-300">{watchError}</p>
-                    <button
-                      type="button"
-                      onClick={() => setWatchError(null)}
-                      className="rounded-md border border-white/10 bg-white/5 px-2 py-1 text-xs text-white/70 hover:text-white"
-                    >
-                      {t('tournaments.actions.dismiss', 'Dismiss')}
-                    </button>
-                  </Card>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            <AnimatePresence>
-              {currentActionError && (
-                <motion.div
-                  initial={{ opacity: 0, y: -8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  className="mb-4"
-                >
-                  <Card
-                    variant="glass"
-                    padding="sm"
-                    className="flex items-center justify-between gap-3 border-red-300/30 bg-red-500/10"
-                  >
-                    <p className="text-sm text-red-300">{currentActionError}</p>
-                    <button
-                      type="button"
-                      onClick={() => setCurrentActionError(null)}
-                      className="rounded-md border border-white/10 bg-white/5 px-2 py-1 text-xs text-white/70 hover:text-white"
-                    >
-                      {t('tournaments.actions.dismiss', 'Dismiss')}
-                    </button>
-                  </Card>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {viewMode === 'now' && (
-              <>
-                <TournamentFlowStrip />
-                {actionableCurrentAction && (
-                  <CurrentTournamentActionCard
-                    action={actionableCurrentAction}
-                    label={getCurrentActionLabel(actionableCurrentAction)}
-                    description={getCurrentActionDescription(actionableCurrentAction)}
-                    buttonLabel={getCurrentActionButtonLabel(actionableCurrentAction)}
-                    busy={currentActionBusy}
-                    onPrimaryAction={handleCurrentAction}
-                  />
-                )}
-              </>
-            )}
-
-            {isLoading && (
-              <div className="flex flex-col items-center justify-center py-14">
-                <motion.div
-                  animate={{ rotate: 360 }}
-                  transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}
-                  className="h-11 w-11 rounded-full border-2 border-accent-teal border-t-transparent"
-                />
-                <p className="mt-3 text-sm text-text-secondary">{t('loading.tournaments', 'Loading tournaments...')}</p>
-              </div>
-            )}
-
-            {!isLoading && displayTournaments.length > 0 && (
-              <motion.div variants={containerVariants} initial="initial" animate="animate" className="space-y-4">
-                {displayTournaments.map((tournament) => (
-                  <TournamentListCard
-                    key={tournament.id}
-                    tournament={tournament}
-                    userMmr={userMmr}
-                    onRegister={() => handleRegister(tournament.id)}
-                    onWithdraw={() => handleWithdraw(tournament.id, tournament.name)}
-                    onView={() => onViewTournament?.(tournament.id)}
-                    currentAction={currentTournamentAction}
-                    currentActionLabel={
-                      currentTournamentAction?.tournamentId === tournament.id && currentTournamentAction.kind !== 'none'
-                        ? getCurrentActionButtonLabel(currentTournamentAction)
-                        : null
-                    }
-                    isRegistering={registeringId === tournament.id}
-                    isWithdrawing={withdrawingId === tournament.id}
-                  />
-                ))}
-              </motion.div>
-            )}
-
-            {!isLoading && displayTournaments.length === 0 && (
-              <Card variant="glass" className="border-white/10 bg-[#10172f]/70 py-14 text-center">
-                <span className="mb-4 block text-5xl">{String.fromCodePoint(0x1F3C6)}</span>
-                <h3 className="mb-2 text-lg font-heading font-bold text-white">
-                  {emptyTitle}
-                </h3>
-                <p className="text-sm text-text-secondary">
-                  {emptySubtitle}
-                </p>
-                <div className="mt-5 flex flex-wrap justify-center gap-2">
-                  {viewMode === 'now' && (
-                    <Button type="button" variant="secondary" size="sm" onClick={() => setViewMode('browse')}>
-                      {t('tournaments.views.browse', 'Find')}
-                    </Button>
-                  )}
-                  {viewMode === 'now' && resultTournaments.length > 0 && (
-                    <Button type="button" variant="ghost" size="sm" onClick={() => setViewMode('results')}>
-                      {t('tournaments.views.results', 'Results')}
-                    </Button>
-                  )}
-                  {viewMode === 'browse' && statusFilter && (
-                    <Button type="button" variant="secondary" size="sm" onClick={() => setStatusFilter('')}>
-                      {t('tournaments.empty.showActive', 'Show active tournaments')}
-                    </Button>
-                  )}
-                  {viewMode === 'results' && (
-                    <Button type="button" variant="secondary" size="sm" onClick={() => setViewMode('now')}>
-                      {t('tournaments.views.now', 'Now')}
-                    </Button>
-                  )}
-                </div>
-              </Card>
-            )}
-          </section>
-        </div>
-      </div>
-
       {withdrawConfirm && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4"
-          onClick={() => setWithdrawConfirm(null)}
-          role="presentation"
+        <SocialDialog
+          title={t('tournaments.withdrawConfirm.title', 'Withdraw from tournament?')}
+          onClose={() => setWithdrawConfirm(null)}
+          busy={!!pending}
+          footer={
+            <>
+              <button
+                className="duel-button duel-button--secondary"
+                disabled={!!pending}
+                onClick={() => setWithdrawConfirm(null)}
+              >
+                {t('tournaments.withdrawConfirm.cancel', 'Keep registration')}
+              </button>
+              <button className="duel-button" disabled={!!pending} onClick={() => void withdraw()}>
+                {pending
+                  ? t('tournaments.actions.withdrawing', 'Withdrawing...')
+                  : t('tournaments.actions.withdraw', 'Withdraw')}
+              </button>
+            </>
+          }
         >
-          <motion.div
-            ref={withdrawDialogRef}
-            tabIndex={-1}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={withdrawConfirmTitleId}
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-sm"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <Card variant="elevated" className="text-center">
-              <span className="mb-3 block text-4xl">{String.fromCodePoint(0x26A0, 0xFE0F)}</span>
-              <h3 id={withdrawConfirmTitleId} className="mb-2 text-xl font-display font-bold text-white">
-                {t('tournaments.withdrawConfirm.title', 'Withdraw from tournament?')}
-              </h3>
-              <p className="mb-6 text-sm text-text-secondary">
-                {t('tournaments.withdrawConfirm.message', {
-                  name: withdrawConfirm.name,
-                  defaultValue: 'You are about to withdraw from "{{name}}".',
-                })}
-              </p>
-              <div className="flex gap-3">
-                <Button
-                  ref={withdrawCancelRef}
-                  type="button"
-                  variant="ghost"
-                  fullWidth
-                  onClick={() => setWithdrawConfirm(null)}
-                >
-                  {t('tournaments.withdrawConfirm.cancel', 'Keep registration')}
-                </Button>
-                <Button type="button" variant="danger" fullWidth onClick={confirmWithdraw}>
-                  {t('tournaments.actions.withdraw', 'Withdraw')}
-                </Button>
-              </div>
-            </Card>
-          </motion.div>
-        </div>
+          <p>
+            {t('tournaments.withdrawConfirm.message', {
+              name: withdrawConfirm.name,
+              defaultValue: 'You are about to withdraw from “{{name}}”.',
+            })}
+          </p>
+          {actionError && (
+            <p className="tournament-list-dialog-error" role="alert">
+              {actionError}
+            </p>
+          )}
+        </SocialDialog>
       )}
-    </motion.div>
+    </main>
   );
 }
 

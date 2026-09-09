@@ -64,6 +64,12 @@ export interface FlowPacingProfiles {
   rankedPreset: RankedFlowPreset;
   practicePreset: PracticeFlowPreset;
   tournamentPreset: TournamentFlowPreset;
+  revealDelayMs?: number | null;
+}
+
+export function isValidFlowRevealDelayMs(value: any): value is number {
+  return typeof value === 'number' && Number.isFinite(value)
+    && Math.floor(value) === value && value >= 0 && value <= 10000;
 }
 
 export interface MatchPacingProfile {
@@ -217,21 +223,29 @@ function normalizeTournamentFlowPreset(value: any, fallback: TournamentFlowPrese
 }
 
 function cloneFlowPacingProfiles(value: FlowPacingProfiles): FlowPacingProfiles {
-  return {
+  var cloned: FlowPacingProfiles = {
     rankedPreset: value.rankedPreset,
     practicePreset: value.practicePreset,
     tournamentPreset: value.tournamentPreset,
   };
+  if (value.revealDelayMs !== undefined) {
+    cloned.revealDelayMs = value.revealDelayMs;
+  }
+  return cloned;
 }
 
 export function normalizeFlowPacingProfiles(value: any, fallback?: FlowPacingProfiles): FlowPacingProfiles {
   var base = cloneFlowPacingProfiles(fallback || DEFAULT_FLOW_PACING_PROFILES);
   var source = toConfigObject(value);
-  return {
-    rankedPreset: normalizeRankedFlowPreset(source.rankedPreset, base.rankedPreset),
-    practicePreset: normalizePracticeFlowPreset(source.practicePreset, base.practicePreset),
-    tournamentPreset: normalizeTournamentFlowPreset(source.tournamentPreset, base.tournamentPreset),
-  };
+  base.rankedPreset = normalizeRankedFlowPreset(source.rankedPreset, base.rankedPreset);
+  base.practicePreset = normalizePracticeFlowPreset(source.practicePreset, base.practicePreset);
+  base.tournamentPreset = normalizeTournamentFlowPreset(source.tournamentPreset, base.tournamentPreset);
+  // Missing fields retain the current override during partial admin updates.
+  // Null explicitly restores preset timing; malformed stored values use the fallback.
+  if (source.revealDelayMs === null || isValidFlowRevealDelayMs(source.revealDelayMs)) {
+    base.revealDelayMs = source.revealDelayMs;
+  }
+  return base;
 }
 
 function buildClassicMatchPacing(): MatchPacingProfile {
@@ -354,13 +368,18 @@ export function getResolvedMatchPacingForMode(
   mode: 'ranked' | 'practice' | 'tournament'
 ): MatchPacingProfile {
   var profiles = getFlowPacingProfiles(nk, logger);
+  var resolved: MatchPacingProfile;
   if (mode === 'tournament') {
-    return resolveTournamentMatchPacing(profiles.tournamentPreset);
+    resolved = resolveTournamentMatchPacing(profiles.tournamentPreset);
+  } else if (mode === 'practice') {
+    resolved = resolvePracticeMatchPacing(profiles.practicePreset);
+  } else {
+    resolved = resolveRankedMatchPacing(profiles.rankedPreset);
   }
-  if (mode === 'practice') {
-    return resolvePracticeMatchPacing(profiles.practicePreset);
+  if (typeof profiles.revealDelayMs === 'number') {
+    resolved.revealDelayMs = profiles.revealDelayMs;
   }
-  return resolveRankedMatchPacing(profiles.rankedPreset);
+  return resolved;
 }
 
 export function getFlowPacingResolved(nk: nkruntime.Nakama, logger: nkruntime.Logger): FlowPacingResolved {

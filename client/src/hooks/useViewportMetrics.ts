@@ -31,8 +31,10 @@ export const getViewportMetricsSnapshot = (): ViewportMetrics => {
   }
 
   const visualViewport = window.visualViewport;
-  const visualWidth = toInt(visualViewport?.width ?? window.innerWidth);
-  const visualHeight = toInt(visualViewport?.height ?? window.innerHeight);
+  // Pinch zoom changes the visible area, not the layout/keyboard viewport.
+  const zoomed = visualViewport && visualViewport.scale > 1.01;
+  const visualWidth = toInt(zoomed ? window.innerWidth : visualViewport?.width ?? window.innerWidth);
+  const visualHeight = toInt(zoomed ? window.innerHeight : visualViewport?.height ?? window.innerHeight);
 
   const telegramHeight = telegram.isAvailable ? toInt(telegram.viewportHeight) : 0;
   const telegramStableHeight = telegram.isAvailable ? toInt(telegram.viewportStableHeight) : 0;
@@ -104,15 +106,29 @@ export function useViewportMetrics(): ViewportMetrics {
       rafId = window.requestAnimationFrame(commit);
     };
 
+    let removeTelegramListener = telegram.onViewportChanged(scheduleCommit);
+    const sdkReady = () => {
+      removeTelegramListener();
+      removeTelegramListener = telegram.onViewportChanged(scheduleCommit);
+      scheduleCommit();
+    };
+
     scheduleCommit();
     window.addEventListener('resize', scheduleCommit);
     window.addEventListener('orientationchange', scheduleCommit);
+    window.addEventListener('pageshow', scheduleCommit);
+    window.addEventListener('telegram-sdk-ready', sdkReady);
+    document.addEventListener('visibilitychange', scheduleCommit);
     window.visualViewport?.addEventListener('resize', scheduleCommit);
     window.visualViewport?.addEventListener('scroll', scheduleCommit);
 
     return () => {
       window.removeEventListener('resize', scheduleCommit);
       window.removeEventListener('orientationchange', scheduleCommit);
+      window.removeEventListener('pageshow', scheduleCommit);
+      window.removeEventListener('telegram-sdk-ready', sdkReady);
+      document.removeEventListener('visibilitychange', scheduleCommit);
+      removeTelegramListener();
       window.visualViewport?.removeEventListener('resize', scheduleCommit);
       window.visualViewport?.removeEventListener('scroll', scheduleCommit);
       if (rafId !== null) {

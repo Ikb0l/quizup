@@ -46,7 +46,7 @@ export function hashPassword(password: string, nk: nkruntime.Nakama): { hash: st
 
 // Helper: Verify password against bcrypt hash
 export function verifyPassword(password: string, hash: string, nk: nkruntime.Nakama): boolean {
-  return nk.bcryptCompare(password, hash);
+  return nk.bcryptCompare(hash, password);
 }
 
 // Helper: Web session token hashing (peppered)
@@ -168,7 +168,8 @@ export function validateReferralCodeInternal(
 
   try {
     var result = nk.sqlQuery(
-      `SELECT id, max_uses, current_uses, is_active, expires_at
+      `SELECT id, max_uses, current_uses, is_active,
+              COALESCE(expires_at <= NOW(), false) AS expired
        FROM referral_codes
        WHERE code = $1`,
       [normalizedCode]
@@ -184,7 +185,7 @@ export function validateReferralCodeInternal(
       return { valid: false, error: 'Referral code is no longer active' };
     }
 
-    if (codeData.expires_at && new Date(codeData.expires_at) < new Date()) {
+    if (codeData.expired) {
       return { valid: false, error: 'Referral code has expired' };
     }
 

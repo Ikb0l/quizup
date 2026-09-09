@@ -46,6 +46,8 @@ export const ADMIN_FEATURE_FLAGS = [
 ] as const;
 
 export const BASE_ADMIN_CAPABILITIES: AdminCapability[] = [
+  'reports.view',
+  'reports.review',
   'dashboard.view',
   'questions.view',
   'questions.create',
@@ -75,6 +77,7 @@ export const BASE_ADMIN_CAPABILITIES: AdminCapability[] = [
 ];
 
 export const SUPER_ADMIN_ONLY_CAPABILITIES: AdminCapability[] = [
+  'reports.configure',
   'questions.delete',
   'users.adjust_mmr',
   'users.ban',

@@ -1,3 +1,4 @@
+import { confirmDonationAtomically } from './donation-confirmation';
 import { getAdminInfoForFeatures, logAdminActionFeatures, requireAdminForFeatures } from './helpers';
 
 // DONATIONS RPCs
@@ -68,7 +69,7 @@ export function rpcConfirmDonation(
 
     // Get donation
     var donResult = nk.sqlQuery(
-      `SELECT user_id, amount_cents, payment_status FROM donations WHERE id = $1`,
+      `SELECT user_id, amount_cents, payment_status, payment_provider, currency FROM donations WHERE id = $1`,
       [request.donationId]
     );
     var donRows = Array.isArray(donResult) ? donResult : [];
@@ -79,6 +80,10 @@ export function rpcConfirmDonation(
 
     if (donRows[0].payment_status === 'completed') {
       throw new Error('Donation already confirmed');
+    }
+
+    if (donRows[0].payment_provider === 'telegram_stars' || donRows[0].currency === 'XTR') {
+      throw new Error('Telegram Stars donations require verified payment confirmation');
     }
 
     var userId = donRows[0].user_id;
@@ -99,43 +104,13 @@ export function rpcConfirmDonation(
       tierName = tierRows[0].tier_name;
     }
 
-    // Start transaction for atomic donation confirmation
-    nk.sqlExec(`BEGIN`, []);
+    var confirmed = confirmDonationAtomically(nk, request.donationId, userId, null,
+      'Your donation of $' + (amountCents / 100).toFixed(2) + ' has been received. Thank you for supporting us!');
+    if (!confirmed) throw new Error('Donation is no longer pending or was already confirmed');
 
-    try {
-      // Update donation status
-      nk.sqlExec(
-        `UPDATE donations SET payment_status = 'completed', completed_at = NOW(),
-         badge_awarded_id = $1, coins_bonus = $2
-         WHERE id = $3`,
-        [null, 0, request.donationId]
-      );
-
-      // Create notification
-      nk.sqlExec(
-        `INSERT INTO notifications (user_id, type, title, body)
-         VALUES ($1, 'system', 'Thank you for your donation!', $2)`,
-        [userId, 'Your donation of $' + (amountCents / 100).toFixed(2) + ' has been received. Thank you for supporting us!']
-      );
-
-      // Commit transaction
-      nk.sqlExec(`COMMIT`, []);
-
-      // Audit logging (after successful commit)
-      logAdminActionFeatures(nk, logger, adminInfo.adminId, adminInfo.telegramId,
-        'confirm_donation', 'donation', request.donationId, null,
-        { userId: userId, amountCents: amountCents, tierName: tierName, rewardsDisabled: true });
-
-      logger.info('Donation confirmed: ' + request.donationId + ' for user ' + userId);
-    } catch (txError) {
-      // Rollback on any error
-      try {
-        nk.sqlExec(`ROLLBACK`, []);
-      } catch (rollbackError) {
-        logger.error('Rollback failed: ' + rollbackError);
-      }
-      throw txError;
-    }
+    logAdminActionFeatures(nk, logger, adminInfo.adminId, adminInfo.telegramId,
+      'confirm_donation', 'donation', request.donationId, null,
+      { userId: userId, amountCents: amountCents, tierName: tierName, rewardsDisabled: true });
 
     return JSON.stringify({
       success: true,

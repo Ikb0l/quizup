@@ -44,6 +44,11 @@ const safeParseJson = <T>(value: string, context: string): T => {
   }
 };
 
+export function isAuthenticationRejected(error: unknown): boolean {
+  if (!error || typeof error !== 'object' || !('status' in error)) return false;
+  return error.status === 401 || error.status === 403;
+}
+
 // WebSocket OpCodes (must match server)
 export const OpCode = {
   // Server -> Client
@@ -52,6 +57,7 @@ export const OpCode = {
   PLAYER_LEFT: 3,
   QUESTION: 20,
   ANSWER_REVEAL: 21,
+  MATCH_REVIEW: 22,
   MATCH_END: 30,
   OPPONENT_ANSWERED: 11,
   TIME_SYNC_RESPONSE: 13,
@@ -122,6 +128,27 @@ export interface AnswerRevealData {
   }>;
 }
 
+export interface MatchReviewItem {
+  questionId?: string;
+  passage?: string;
+  questionNumber: number;
+  questionText: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+  myAnswerIndex: number | null;
+  myCorrect: boolean;
+  myTimeMs: number | null;
+  opponentAnswerIndex: number | null;
+  opponentCorrect: boolean;
+}
+
+export interface MatchReviewData {
+  matchId: string;
+  userId: string;
+  questions: MatchReviewItem[];
+}
+
 export interface MatchPacingData {
   preset?: string;
   countdownSeconds?: number;
@@ -136,6 +163,8 @@ export interface MatchPacingData {
 }
 
 export interface MatchEndData {
+  rematchAvailable?: boolean;
+  rematchExpiresAt?: number;
   winnerId: string | null;
   finalScores: Record<string, number>;
   mmrChanges: Record<string, {
@@ -284,13 +313,14 @@ export interface MatchmakerMatched {
 }
 
 type MatchEventCallback = {
-  onPlayerJoined?: (data: { players: Array<{ userId?: string; oderId?: string; username: string; mmr: number; rankTier: string; connected?: boolean }> }) => void;
+  onPlayerJoined?: (data: { mode?: 'ranked' | 'practice'; category?: string; parentCategory?: string | null; players: Array<{ userId?: string; oderId?: string; username: string; mmr: number; rankTier: string; connected?: boolean }> }) => void;
   onMatchStarting?: (data: { countdown: number; category: string; parentCategory?: string | null; matchPacing?: MatchPacingData | null }) => void;
   onPlayerLeft?: (data: { userId: string }) => void;
   onQuestion?: (data: QuestionData) => void;
-  onOpponentAnswered?: (data: { userId: string; answerIndex?: number }) => void;
+  onOpponentAnswered?: (data: { userId: string; questionNumber?: number }) => void;
   onAnswerReveal?: (data: AnswerRevealData) => void;
   onMatchEnd?: (data: MatchEndData) => void;
+  onMatchReview?: (data: MatchReviewData) => void;
   onMatchmakerMatched?: (data: MatchmakerMatched) => void;
   onTimeSync?: (data: TimeSyncData) => void;
   onRematchRequested?: (data: { requesterId: string; requesterUsername: string }) => void;
@@ -323,6 +353,7 @@ export interface ChallengeNotification {
 }
 
 type SocialEventCallback = {
+  onChatChanged?: (event: { peerId: string; messageId: string | null; alert: boolean }) => void;
   onPresenceUpdate?: (updates: PresenceUpdate[]) => void;
   onChallenge?: (challenge: ChallengeNotification) => void;
   onChallengeAccepted?: (data: { challengeId: string; matchId: string }) => void;
@@ -337,8 +368,11 @@ class NakamaClient {
   private static instance: NakamaClient;
   private client: Client;
   private socket: Socket | null = null;
+  private socketSession: Session | null = null;
+  private connectionAttempt: { session: Session; promise: Promise<Socket> } | null = null;
   private session: Session | null = null;
   private currentMatchId: string | null = null;
+  private joiningMatchId: string | null = null;
   private currentMatchToken: string | null = null;
   private currentMatchMetadata: Record<string, unknown> | null = null;
   private currentMatchmakerTicket: string | null = null;
@@ -387,6 +421,7 @@ class NakamaClient {
       // Ignore best-effort socket disposal errors.
     } finally {
       this.socket = null;
+      this.socketSession = null;
       this.suppressDisconnectHandler = false;
     }
   }
@@ -529,7 +564,7 @@ class NakamaClient {
       } catch {
         // Keep fallback message
       }
-      return new Error(message);
+      return Object.assign(new Error(message), { status: error.status });
     }
 
     if (error instanceof Error) {
@@ -548,22 +583,48 @@ class NakamaClient {
   }
 
   async connect(): Promise<Socket> {
-    if (!this.session) {
+    const session = this.session;
+    if (!session) {
       throw new Error('Must authenticate before connecting socket');
     }
+    if (this.socket && this.socketSession === session && this.connectionState === 'connected') {
+      return this.socket;
+    }
+    if (this.connectionAttempt?.session === session) return this.connectionAttempt.promise;
+
+    // Session restoration and a visible Rejoin action can arrive together.
+    // Publish the attempt before opening the socket so both await one handshake.
+    const attempt = { session, promise: Promise.resolve().then(() => this.connectSocket(session)) };
+    this.connectionAttempt = attempt;
+    try {
+      return await attempt.promise;
+    } finally {
+      if (this.connectionAttempt === attempt) this.connectionAttempt = null;
+    }
+  }
+
+  private async connectSocket(session: Session): Promise<Socket> {
+    if (this.session !== session) throw new Error('Socket connection was cancelled');
 
     if (this.socket) {
       this.disposeSocketSilently();
     }
 
+    const socket = this.client.createSocket(NAKAMA_SSL, false);
+    this.socket = socket;
+    this.socketSession = session;
     this.setConnectionState('connecting');
-    this.socket = this.client.createSocket(NAKAMA_SSL, false);
 
     try {
-      await this.socket.connect(this.session, true);
-      this.setConnectionState('connected');
+      await socket.connect(session, true);
+      if (this.socket !== socket || this.session !== session) {
+        throw new Error('Socket connection was cancelled');
+      }
     } catch (error) {
-      this.setConnectionState('disconnected');
+      if (this.socket === socket) {
+        this.disposeSocketSilently();
+        this.setConnectionState('disconnected');
+      }
       throw error;
     }
 
@@ -633,6 +694,11 @@ class NakamaClient {
       }
 
       // Handle friend challenge notification
+      if (notification.code === 120 && content.type === 'chat_changed') {
+        this.socialCallbacks.onChatChanged?.({ peerId: String(content.peerId || ''),
+          messageId: typeof content.messageId === 'string' ? content.messageId : null, alert: content.alert === true });
+        return;
+      }
       if (notification.code === 100) { // Custom code for challenges
         const rawChallengeId = (content.challengeId as string | number | undefined) ?? notification.id ?? '';
         const challengeId = typeof rawChallengeId === 'string' ? rawChallengeId : String(rawChallengeId);
@@ -699,10 +765,12 @@ class NakamaClient {
       this.eventCallbacks.onMatchmakerMatched?.(matchData);
     };
 
-    return this.socket;
+    this.setConnectionState('connected');
+    return socket;
   }
 
   private handleMatchData(matchData: { match_id: string; op_code: number; data: Uint8Array }) {
+    if (matchData.match_id !== (this.joiningMatchId || this.currentMatchId)) return;
     try {
       const dataString = new TextDecoder().decode(matchData.data);
       const data = JSON.parse(dataString);
@@ -728,6 +796,9 @@ class NakamaClient {
           break;
         case OpCode.TIME_SYNC_RESPONSE:
           this.eventCallbacks.onTimeSync?.(data);
+          break;
+        case OpCode.MATCH_REVIEW:
+          this.eventCallbacks.onMatchReview?.(data);
           break;
         case OpCode.MATCH_END:
           this.eventCallbacks.onMatchEnd?.(data);
@@ -1036,19 +1107,25 @@ class NakamaClient {
       throw new Error('Socket not connected');
     }
 
-    await this.socket.joinMatch(matchId, token, metadata);
-    this.currentMatchId = matchId;
-    this.currentMatchToken = token || null;
-    this.currentMatchMetadata = metadata || null;
+    this.joiningMatchId = matchId;
+    try {
+      await this.socket.joinMatch(matchId, token, metadata);
+      this.currentMatchId = matchId;
+      this.currentMatchToken = token || null;
+      this.currentMatchMetadata = metadata || null;
+    } finally {
+      this.joiningMatchId = null;
+    }
   }
 
   async leaveMatch(): Promise<void> {
     if (!this.socket || !this.currentMatchId) return;
 
-    await this.socket.leaveMatch(this.currentMatchId);
+    const matchId = this.currentMatchId;
     this.currentMatchId = null;
     this.currentMatchToken = null;
     this.currentMatchMetadata = null;
+    await this.socket.leaveMatch(matchId);
   }
 
   async surrender(): Promise<void> {
@@ -1075,12 +1152,12 @@ class NakamaClient {
     );
   }
 
-  async submitAnswer(answerIndex: number): Promise<void> {
+  async submitAnswer(answerIndex: number, questionNumber: number, questionId: string): Promise<void> {
     if (!this.socket || !this.currentMatchId) {
       throw new Error('Not in a match');
     }
 
-    const data = JSON.stringify({ answerIndex });
+    const data = JSON.stringify({ answerIndex, questionNumber, questionId });
     await this.socket.sendMatchState(
       this.currentMatchId,
       OpCode.SUBMIT_ANSWER,
@@ -1388,77 +1465,54 @@ class NakamaClient {
     }
   }
 
-  // Restore web session from localStorage
-  async restoreWebSession(): Promise<boolean> {
-    try {
-      const authToken = localStorage.getItem('web_auth_token');
-      const sessionToken = localStorage.getItem('web_session_token');
-      const refreshToken = localStorage.getItem('web_session_refresh');
-
-      if (!authToken || !sessionToken) {
-        return false;
-      }
-
-      // Try to restore the session
-      const session = Session.restore(sessionToken, refreshToken || '');
-
-      if (session.isexpired(Date.now() / 1000)) {
-        // Session expired, try to refresh
-        if (refreshToken) {
-          try {
-            this.session = await this.client.sessionRefresh(session);
-            this.saveWebSession(authToken, localStorage.getItem('web_nickname') || '');
-            return true;
-          } catch {
-            // Refresh failed, clear session
-            this.clearWebSession();
-            return false;
-          }
-        }
-        this.clearWebSession();
-        return false;
-      }
-
-      this.session = session;
-      return true;
-    } catch (error) {
-      console.warn('Failed to restore web session:', error);
+  // Invalid credentials and a temporary outage need different recovery paths.
+  // Only an explicit rejection or invalid/expired stored token removes credentials.
+  private async restoreSavedSession(provider: 'web' | 'telegram'): Promise<boolean> {
+    const isWeb = provider === 'web';
+    const clear = () => isWeb ? this.clearWebSession() : this.clearTelegramWebSession();
+    const authToken = isWeb ? localStorage.getItem('web_auth_token') : null;
+    const sessionToken = localStorage.getItem(`${provider}_session_token`);
+    const refreshToken = localStorage.getItem(`${provider}_session_refresh`);
+    if (!sessionToken || (isWeb && !authToken)) {
+      clear();
       return false;
     }
+
+    let session: Session;
+    try {
+      session = Session.restore(sessionToken, refreshToken || '');
+    } catch {
+      clear();
+      return false;
+    }
+    if (session.isexpired(Date.now() / 1000)) {
+      if (!refreshToken || session.isrefreshexpired(Date.now() / 1000)) {
+        clear();
+        return false;
+      }
+      try {
+        session = await this.client.sessionRefresh(session);
+      } catch (error) {
+        if (isAuthenticationRejected(error) || (error instanceof Response && error.status === 400)) {
+          clear();
+          return false;
+        }
+        throw error;
+      }
+      this.session = session;
+      if (isWeb) this.saveWebSession(authToken!, localStorage.getItem('web_nickname') || '');
+      else this.saveTelegramWebSession(this.getStoredTelegramId() || 0);
+    }
+    this.session = session;
+    return true;
+  }
+
+  async restoreWebSession(): Promise<boolean> {
+    return this.restoreSavedSession('web');
   }
 
   async restoreTelegramWebSession(): Promise<boolean> {
-    try {
-      const sessionToken = localStorage.getItem('telegram_session_token');
-      const refreshToken = localStorage.getItem('telegram_session_refresh');
-
-      if (!sessionToken) {
-        return false;
-      }
-
-      const session = Session.restore(sessionToken, refreshToken || '');
-
-      if (session.isexpired(Date.now() / 1000)) {
-        if (refreshToken) {
-          try {
-            this.session = await this.client.sessionRefresh(session);
-            this.saveTelegramWebSession(this.getStoredTelegramId() || 0);
-            return true;
-          } catch {
-            this.clearTelegramWebSession();
-            return false;
-          }
-        }
-        this.clearTelegramWebSession();
-        return false;
-      }
-
-      this.session = session;
-      return true;
-    } catch (error) {
-      console.warn('Failed to restore Telegram session:', error);
-      return false;
-    }
+    return this.restoreSavedSession('telegram');
   }
 
   // Clear web session from localStorage
@@ -1534,8 +1588,10 @@ class NakamaClient {
 
   disconnect(): void {
     this.reconnecting = false;
+    this.connectionAttempt = null;
     this.disposeSocketSilently();
     this.session = null;
+    this.joiningMatchId = null;
     this.currentMatchId = null;
     this.currentMatchToken = null;
     this.currentMatchMetadata = null;

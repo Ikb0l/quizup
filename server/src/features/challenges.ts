@@ -1,3 +1,4 @@
+import { RuntimeLeaseLock, tryAcquireRuntimeLock, releaseRuntimeLock } from '../main/runtime-locks';
 import { getPlayerGameStateFeatures } from './helpers';
 import { shouldSendRealtimeNotification } from './notifications';
 
@@ -14,16 +15,9 @@ export function rpcAcceptChallenge(
     throw new Error('Authentication required');
   }
 
-  var transactionStarted = false;
-  var rollbackIfStarted = function() {
-    if (!transactionStarted) return;
-    try {
-      nk.sqlExec(`ROLLBACK`, []);
-    } catch (_rollbackError) {
-      // Best-effort rollback.
-    }
-    transactionStarted = false;
-  };
+  var lock: RuntimeLeaseLock | null = null;
+  var createdMatchId: string | null = null;
+  var accepted = false;
 
   try {
     var request = JSON.parse(payload || '{}');
@@ -33,15 +27,14 @@ export function rpcAcceptChallenge(
       throw new Error('challengeId is required');
     }
 
-    nk.sqlExec(`BEGIN`, []);
-    transactionStarted = true;
+    lock = tryAcquireRuntimeLock(nk, logger, 'challenge_mutation:' + challengeId, 60000);
+    if (!lock) throw new Error('Challenge update is in progress. Please retry shortly');
 
-    // Lock challenge row to prevent concurrent accepts creating duplicate matches.
+    // Both accept and decline share this lease, including runtime creation.
     var result = nk.sqlQuery(
-      `SELECT id, challenger_id, challenged_id, category, expires_at, status, match_id
+      `SELECT id, challenger_id, challenged_id, category, expires_at <= NOW() AS expired, status, match_id
        FROM pending_challenges
-       WHERE id = $1
-       FOR UPDATE`,
+       WHERE id = $1`,
       [challengeId]
     );
     var rows = Array.isArray(result) ? result : [];
@@ -62,7 +55,6 @@ export function rpcAcceptChallenge(
         if (existingMatchId.indexOf('.') === -1) {
           existingMatchId = existingMatchId + '.nakama';
         }
-        rollbackIfStarted();
         return JSON.stringify({
           success: true,
           matchId: existingMatchId,
@@ -85,7 +77,7 @@ export function rpcAcceptChallenge(
       throw new Error('Challenge is no longer pending');
     }
 
-    if (new Date(challenge.expires_at) < new Date()) {
+    if (challenge.expired) {
       nk.sqlExec(
         `UPDATE pending_challenges
          SET status = 'expired'
@@ -107,9 +99,9 @@ export function rpcAcceptChallenge(
     // Note: We check if challenger has an active game state which indicates they're online
     var challengerState = getPlayerGameStateFeatures(nk, challenge.challenger_id);
     // If challenger is in a game already, they can't join this challenge match
-    if (challengerState && !['idle', 'selecting'].includes(challengerState)) {
+    if (challengerState && !['idle', 'selecting', 'ended'].includes(challengerState)) {
       nk.sqlExec(
-        `UPDATE pending_challenges SET status = 'expired_challenger_busy' WHERE id = $1`,
+        `UPDATE pending_challenges SET status = 'expired_challenger_busy' WHERE id = $1 AND status = 'pending'`,
         [challengeId]
       );
       throw new Error('Challenger is currently in another match');
@@ -125,70 +117,45 @@ export function rpcAcceptChallenge(
 
     // Extract UUID from matchId (format is "uuid.nakama")
     // Database column is UUID type, so we need just the UUID part
+    createdMatchId = matchId;
     var matchIdUuid = matchId.split('.')[0];
 
-    // Update challenge status only if still pending (guards against race conditions).
-    var updateResult = nk.sqlQuery(
-      `UPDATE pending_challenges
-       SET status = 'accepted', match_id = $1
-       WHERE id = $2 AND status = 'pending'
-       RETURNING id`,
-      [matchIdUuid, challengeId]
-    );
-    var updateRows = Array.isArray(updateResult) ? updateResult : [];
-    if (updateRows.length === 0) {
-      var latestResult = nk.sqlQuery(
-        `SELECT status, match_id
-         FROM pending_challenges
-         WHERE id = $1`,
-        [challengeId]
-      );
-      var latestRows = Array.isArray(latestResult) ? latestResult : [];
-      if (latestRows.length > 0 && latestRows[0].status === 'accepted' && latestRows[0].match_id) {
-        var concurrentMatchId = String(latestRows[0].match_id);
-        if (concurrentMatchId.indexOf('.') === -1) {
-          concurrentMatchId = concurrentMatchId + '.nakama';
-        }
-        rollbackIfStarted();
-        return JSON.stringify({
-          success: true,
-          matchId: concurrentMatchId,
-          challengeId: challengeId,
-          alreadyAccepted: true,
-        });
+    var updateResult = nk.sqlQuery(`WITH accepted AS (
+      UPDATE pending_challenges SET status = 'accepted', match_id = $1
+      WHERE id = $2 AND challenged_id = $3 AND status = 'pending' AND expires_at > NOW()
+        AND EXISTS (SELECT 1 FROM runtime_locks WHERE lock_key = $4 AND owner = $5 AND expires_at > NOW())
+      RETURNING id
+    ), marked AS (
+      UPDATE notifications SET is_read = true, read_at = NOW()
+      WHERE user_id = $3 AND type = 'friend_challenge' AND data::jsonb->>'challengeId' = $2::text
+        AND EXISTS (SELECT 1 FROM accepted) RETURNING id
+    ) SELECT id FROM accepted`, [matchIdUuid, challengeId, ctx.userId, lock.key, lock.owner]);
+    if (!Array.isArray(updateResult) || !updateResult.length) throw new Error('Challenge is no longer pending');
+    accepted = true;
+
+    try {
+      // Send notification to challenger
+      if (shouldSendRealtimeNotification(nk, challenge.challenger_id, 'challenge_accepted')) {
+        nk.notificationSend(
+          challenge.challenger_id,
+          'Challenge Accepted!',
+          {
+            type: 'challenge_accepted',
+            title: 'Challenge Accepted!',
+            body: 'Your challenge was accepted. Get ready to play.',
+            challengeId: challengeId,
+            matchId: matchId,
+            acceptedBy: ctx.userId,
+            inbox: false,
+          },
+          101, // Code for challenge accepted
+          ctx.userId,
+          true
+        );
       }
-      throw new Error('Challenge is no longer pending');
-    }
 
-    // Mark related inbox notification as read for the acceptor
-    nk.sqlExec(
-      `UPDATE notifications SET is_read = true, read_at = NOW()
-       WHERE user_id = $1 AND type = 'friend_challenge'
-         AND data::jsonb->>'challengeId' = $2`,
-      [ctx.userId, challengeId]
-    );
-
-    nk.sqlExec(`COMMIT`, []);
-    transactionStarted = false;
-
-    // Send notification to challenger
-    if (shouldSendRealtimeNotification(nk, challenge.challenger_id, 'challenge_accepted')) {
-      nk.notificationSend(
-        challenge.challenger_id,
-        'Challenge Accepted!',
-        {
-          type: 'challenge_accepted',
-          title: 'Challenge Accepted!',
-          body: 'Your challenge was accepted. Get ready to play.',
-          challengeId: challengeId,
-          matchId: matchId,
-          acceptedBy: ctx.userId,
-          inbox: false,
-        },
-        101, // Code for challenge accepted
-        ctx.userId,
-        true
-      );
+    } catch (notificationError) {
+      logger.warn('Challenge accepted but realtime notification failed: ' + notificationError);
     }
 
     logger.info('Challenge ' + challengeId + ' accepted, match created: ' + matchId);
@@ -199,9 +166,14 @@ export function rpcAcceptChallenge(
       challengeId: challengeId,
     });
   } catch (error) {
-    rollbackIfStarted();
     logger.error('Error accepting challenge: ' + error);
     throw error;
+  } finally {
+    if (createdMatchId && !accepted) {
+      try { nk.matchSignal(createdMatchId, 'discard_unjoined_challenge'); }
+      catch (cleanupError) { logger.warn('Could not discard unused challenge runtime: ' + cleanupError); }
+    }
+    releaseRuntimeLock(nk, logger, lock);
   }
 }
 
@@ -215,6 +187,7 @@ export function rpcDeclineChallenge(
     throw new Error('Authentication required');
   }
 
+  var lock: RuntimeLeaseLock | null = null;
   try {
     var request = JSON.parse(payload || '{}');
     var challengeId = request.challengeId;
@@ -222,6 +195,9 @@ export function rpcDeclineChallenge(
     if (!challengeId) {
       throw new Error('challengeId is required');
     }
+
+    lock = tryAcquireRuntimeLock(nk, logger, 'challenge_mutation:' + challengeId, 60000);
+    if (!lock) throw new Error('Challenge update is in progress. Please retry shortly');
 
     // Get the challenge
     var result = nk.sqlQuery(
@@ -260,44 +236,42 @@ export function rpcDeclineChallenge(
       throw new Error('Challenge is no longer pending');
     }
 
-    var declineResult = nk.sqlQuery(
-      `UPDATE pending_challenges
-       SET status = 'declined'
-       WHERE id = $1 AND challenged_id = $2 AND status = 'pending'
-       RETURNING challenger_id`,
-      [challengeId, ctx.userId]
-    );
+    var declineResult = nk.sqlQuery(`WITH declined AS (
+      UPDATE pending_challenges SET status = 'declined'
+      WHERE id = $1 AND challenged_id = $2 AND status = 'pending'
+        AND EXISTS (SELECT 1 FROM runtime_locks WHERE lock_key = $3 AND owner = $4 AND expires_at > NOW())
+      RETURNING challenger_id
+    ), marked AS (
+      UPDATE notifications SET is_read = true, read_at = NOW()
+      WHERE user_id = $2 AND type = 'friend_challenge' AND data::jsonb->>'challengeId' = $1::text
+        AND EXISTS (SELECT 1 FROM declined) RETURNING id
+    ) SELECT challenger_id FROM declined`, [challengeId, ctx.userId, lock.key, lock.owner]);
     var declineRows = Array.isArray(declineResult) ? declineResult : [];
-    if (declineRows.length === 0) {
-      throw new Error('Challenge is no longer pending');
-    }
-    var challengerId = declineRows[0].challenger_id || challenge.challenger_id;
+    if (!declineRows.length) throw new Error('Challenge is no longer pending');
+    var challengerId = declineRows[0].challenger_id;
 
-    // Mark related inbox notification as read for the decliner
-    nk.sqlExec(
-      `UPDATE notifications SET is_read = true, read_at = NOW()
-       WHERE user_id = $1 AND type = 'friend_challenge'
-         AND data::jsonb->>'challengeId' = $2`,
-      [ctx.userId, challengeId]
-    );
+    try {
+      // Send notification to challenger
+      if (challengerId && shouldSendRealtimeNotification(nk, challengerId, 'challenge_declined')) {
+        nk.notificationSend(
+          challengerId,
+          'Challenge Declined',
+          {
+            type: 'challenge_declined',
+            title: 'Challenge Declined',
+            body: 'Your challenge was declined.',
+            challengeId: challengeId,
+            declinedBy: ctx.userId,
+            inbox: false,
+          },
+          102, // Code for challenge declined
+          ctx.userId,
+          true
+        );
+      }
 
-    // Send notification to challenger
-    if (challengerId && shouldSendRealtimeNotification(nk, challengerId, 'challenge_declined')) {
-      nk.notificationSend(
-        challengerId,
-        'Challenge Declined',
-        {
-          type: 'challenge_declined',
-          title: 'Challenge Declined',
-          body: 'Your challenge was declined.',
-          challengeId: challengeId,
-          declinedBy: ctx.userId,
-          inbox: false,
-        },
-        102, // Code for challenge declined
-        ctx.userId,
-        true
-      );
+    } catch (notificationError) {
+      logger.warn('Challenge declined but realtime notification failed: ' + notificationError);
     }
 
     logger.info('Challenge ' + challengeId + ' declined by ' + ctx.userId);
@@ -309,6 +283,8 @@ export function rpcDeclineChallenge(
   } catch (error) {
     logger.error('Error declining challenge: ' + error);
     throw error;
+  } finally {
+    releaseRuntimeLock(nk, logger, lock);
   }
 }
 

@@ -1,0 +1,573 @@
+{
+  "upstream": "https://github.com/microsoft/fluentui-emoji",
+  "commit": "1ffb34c752ecf5d402f04cfb4b392c77f57c54bc",
+  "license": "MIT",
+  "sources": [
+    {
+      "url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Beaming%20face%20with%20smiling%20eyes/3D/beaming_face_with_smiling_eyes_3d.png",
+      "path": "stickers/fluent-v1/grin.png",
+      "sha256": "043c9fced9114368d73af7d1689cfcfc1ed42883456642770912f3d5e978dda3"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Face%20with%20tears%20of%20joy/3D/face_with_tears_of_joy_3d.png",
+      "path": "stickers/fluent-v1/laugh.png",
+      "sha256": "8af20fb0c64c44a8d8c8d047c1410c5e529a37c3158d496832b380198ed2e9c3"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Smiling%20face%20with%20hearts/3D/smiling_face_with_hearts_3d.png",
+      "path": "stickers/fluent-v1/love.png",
+      "sha256": "2b8c4abe57a81fe3805ec0c271f855984e9f4a7a1d10053050a4db7b6def778e"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Thinking%20face/3D/thinking_face_3d.png",
+      "path": "stickers/fluent-v1/think.png",
+      "sha256": "cd29da5c3886e1e25726d3cf6ff79faa2f0d631b1c0873b115be287d358fc4be"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Face%20with%20open%20mouth/3D/face_with_open_mouth_3d.png",
+      "path": "stickers/fluent-v1/surprise.png",
+      "sha256": "d625adc79700a83d26f15d602f6e8158598f5f80fa8d839014bc938c06222046"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Crying%20face/3D/crying_face_3d.png",
+      "path": "stickers/fluent-v1/cry.png",
+      "sha256": "9fb63e831445543e063c675ea3d428feedfe4c66a6630ae0f9223c6f9b17653f"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Partying%20face/3D/partying_face_3d.png",
+      "path": "stickers/fluent-v1/party.png",
+      "sha256": "e01bd94de6b85468f6e59da55d380985c363f6bc300b412d18290f143f7e44a9"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Sleeping%20face/3D/sleeping_face_3d.png",
+      "path": "stickers/fluent-v1/sleep.png",
+      "sha256": "c7d1cd5d04ae7214b6ae92b9802b6c860729c755da0020ccec22c7c8171f18fa"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Books/3D/books_3d.png",
+      "path": "stickers/fluent-v1/books.png",
+      "sha256": "36f75eaa1e1a849fc950f43962b447c206d96244858468240a6a81beaa97f7be"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Light%20bulb/3D/light_bulb_3d.png",
+      "path": "stickers/fluent-v1/idea.png",
+      "sha256": "df7b09aa18301507e6fb8c279df66d9afa465b6fed3e63d2efa84dacebdbbf79"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Rocket/3D/rocket_3d.png",
+      "path": "stickers/fluent-v1/rocket.png",
+      "sha256": "4636925a1dfc76a45dc83c08b983699d39143a0978f794a4e2dfb6cbffdcd7ab"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Trophy/3D/trophy_3d.png",
+      "path": "stickers/fluent-v1/trophy.png",
+      "sha256": "7c4a9805f354eb2aec35063a95a4043306efc726324c0d128883f24497857bbc"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Party%20popper/3D/party_popper_3d.png",
+      "path": "stickers/fluent-v1/celebrate.png",
+      "sha256": "70a8e2f9daf1646be9e773751b7f3b6b281a2415cf29c3c3aeebd9c923cdc3e0"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Star/3D/star_3d.png",
+      "path": "stickers/fluent-v1/star.png",
+      "sha256": "b935cdf502b69054bc2b08e7ba4e4eaba6499564a2041dd77d6291e21bf8cfe8"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Bullseye/3D/bullseye_3d.png",
+      "path": "stickers/fluent-v1/target.png",
+      "sha256": "2b2a2d9eec76c5649b8207b050f9135ce666c9d94694e5577aade50c53768437"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/Handshake/3D/handshake_3d.png",
+      "path": "stickers/fluent-v1/handshake.png",
+      "sha256": "fd0c3ae54cf208f371636263f4c972b54ac929fef0455b9d15ce72c04fee0f2b"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/LICENSE",
+      "path": "licenses/chat/FLUENT-EMOJI.txt",
+      "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+    }
+  ],
+  "stickers": [
+    {
+      "id": "fluent-grin",
+      "version": 1,
+      "pack": "faces",
+      "assetPath": "/stickers/fluent-v1/grin.png",
+      "description": {
+        "en": "beaming face with smiling eyes",
+        "uz": "tirjaygan yuz, qisilgan ko‘zlar"
+      },
+      "keywords": [
+        "😁",
+        "beaming",
+        "eye",
+        "eyes",
+        "face",
+        "grin",
+        "grinning",
+        "happy",
+        "nice",
+        "smile",
+        "smiling",
+        "teeth",
+        "ko‘z",
+        "kulgi",
+        "qisilgan ko‘zlar",
+        "tabassum",
+        "tirjaygan yuz",
+        "tirjayish",
+        "tishlar",
+        "xursand",
+        "yuz"
+      ],
+      "width": 256,
+      "height": 256
+    },
+    {
+      "id": "fluent-laugh",
+      "version": 1,
+      "pack": "faces",
+      "assetPath": "/stickers/fluent-v1/laugh.png",
+      "description": {
+        "en": "face with tears of joy",
+        "uz": "quvonch ko‘z yoshlari"
+      },
+      "keywords": [
+        "😂",
+        "crying",
+        "face",
+        "feels",
+        "funny",
+        "haha",
+        "happy",
+        "hehe",
+        "hilarious",
+        "joy",
+        "laugh",
+        "lmao",
+        "lol",
+        "rofl",
+        "roflmao",
+        "tear",
+        "axax",
+        "hahaha",
+        "ko‘z yosh",
+        "kulgi",
+        "kulgili",
+        "kulgu",
+        "qahqaha",
+        "quvonch",
+        "xursand",
+        "yuz"
+      ],
+      "width": 256,
+      "height": 256
+    },
+    {
+      "id": "fluent-love",
+      "version": 1,
+      "pack": "faces",
+      "assetPath": "/stickers/fluent-v1/love.png",
+      "description": {
+        "en": "smiling face with hearts",
+        "uz": "yurakchalari bor jilmaygan yuz"
+      },
+      "keywords": [
+        "🥰",
+        "3",
+        "adore",
+        "crush",
+        "face",
+        "heart",
+        "hearts",
+        "ily",
+        "love",
+        "romance",
+        "smile",
+        "smiling",
+        "you",
+        "jilmaygan",
+        "kulish",
+        "oshiq",
+        "sevgi",
+        "sevib qolgan",
+        "yurakcha"
+      ],
+      "width": 256,
+      "height": 256
+    },
+    {
+      "id": "fluent-think",
+      "version": 1,
+      "pack": "faces",
+      "assetPath": "/stickers/fluent-v1/think.png",
+      "description": {
+        "en": "thinking face",
+        "uz": "o‘ylayotgan yuz"
+      },
+      "keywords": [
+        "🤔",
+        "chin",
+        "consider",
+        "face",
+        "hmm",
+        "ponder",
+        "pondering",
+        "thinking",
+        "wondering",
+        "o‘ylash",
+        "yuz"
+      ],
+      "width": 256,
+      "height": 256
+    },
+    {
+      "id": "fluent-surprise",
+      "version": 1,
+      "pack": "faces",
+      "assetPath": "/stickers/fluent-v1/surprise.png",
+      "description": {
+        "en": "face with open mouth",
+        "uz": "og‘zi katta ochiq yuz"
+      },
+      "keywords": [
+        "😮",
+        "believe",
+        "face",
+        "forgot",
+        "mouth",
+        "omg",
+        "open",
+        "shocked",
+        "surprised",
+        "sympathy",
+        "unbelievable",
+        "unreal",
+        "whoa",
+        "wow",
+        "you",
+        "hamdardlik",
+        "ochiq",
+        "og‘iz",
+        "ogʻiz",
+        "yuz"
+      ],
+      "width": 256,
+      "height": 256
+    },
+    {
+      "id": "fluent-cry",
+      "version": 1,
+      "pack": "faces",
+      "assetPath": "/stickers/fluent-v1/cry.png",
+      "description": {
+        "en": "crying face",
+        "uz": "yig‘layotgan yuz"
+      },
+      "keywords": [
+        "😢",
+        "awful",
+        "cry",
+        "crying",
+        "face",
+        "feels",
+        "miss",
+        "sad",
+        "tear",
+        "triste",
+        "unhappy",
+        "hafa",
+        "ko‘z yoshi",
+        "yig‘lash",
+        "yuz"
+      ],
+      "width": 256,
+      "height": 256
+    },
+    {
+      "id": "fluent-party",
+      "version": 1,
+      "pack": "faces",
+      "assetPath": "/stickers/fluent-v1/party.png",
+      "description": {
+        "en": "partying face",
+        "uz": "ziyofatda"
+      },
+      "keywords": [
+        "🥳",
+        "bday",
+        "birthday",
+        "celebrate",
+        "celebration",
+        "excited",
+        "face",
+        "happy",
+        "hat",
+        "hooray",
+        "horn",
+        "party",
+        "partying",
+        "bayram",
+        "bazm",
+        "kecha",
+        "nishonlash",
+        "o‘yin-kulgu",
+        "o‘ynash",
+        "qalpoq",
+        "quvnash",
+        "tabriklayman",
+        "tug‘ilgan kun",
+        "xursandchilik"
+      ],
+      "width": 256,
+      "height": 256
+    },
+    {
+      "id": "fluent-sleep",
+      "version": 1,
+      "pack": "faces",
+      "assetPath": "/stickers/fluent-v1/sleep.png",
+      "description": {
+        "en": "sleeping face",
+        "uz": "uxlayotgan yuz"
+      },
+      "keywords": [
+        "😴",
+        "bed",
+        "bedtime",
+        "face",
+        "good",
+        "goodnight",
+        "nap",
+        "night",
+        "sleep",
+        "sleeping",
+        "tired",
+        "whatever",
+        "yawn",
+        "zzz",
+        "charchagan",
+        "charchoq",
+        "esnash",
+        "mudroq",
+        "tush",
+        "uxlash",
+        "uyqu",
+        "xurrak",
+        "yuz"
+      ],
+      "width": 256,
+      "height": 256
+    },
+    {
+      "id": "fluent-books",
+      "version": 1,
+      "pack": "study",
+      "assetPath": "/stickers/fluent-v1/books.png",
+      "description": {
+        "en": "books",
+        "uz": "kitoblar"
+      },
+      "keywords": [
+        "📚",
+        "book",
+        "education",
+        "fantasy",
+        "knowledge",
+        "library",
+        "novels",
+        "reading",
+        "school",
+        "study",
+        "bilim",
+        "kitob",
+        "kutubxona",
+        "maktab",
+        "roman",
+        "taʼlim"
+      ],
+      "width": 256,
+      "height": 256
+    },
+    {
+      "id": "fluent-idea",
+      "version": 1,
+      "pack": "study",
+      "assetPath": "/stickers/fluent-v1/idea.png",
+      "description": {
+        "en": "light bulb",
+        "uz": "elektr lampasi"
+      },
+      "keywords": [
+        "💡",
+        "bulb",
+        "comic",
+        "electric",
+        "idea",
+        "light",
+        "elektr",
+        "fikr",
+        "gʻoya",
+        "latifa",
+        "yorugʻlik"
+      ],
+      "width": 256,
+      "height": 256
+    },
+    {
+      "id": "fluent-rocket",
+      "version": 1,
+      "pack": "study",
+      "assetPath": "/stickers/fluent-v1/rocket.png",
+      "description": {
+        "en": "rocket",
+        "uz": "raketa"
+      },
+      "keywords": [
+        "🚀",
+        "launch",
+        "rockets",
+        "space",
+        "travel",
+        "fazo",
+        "fazoga sayohat",
+        "koinot",
+        "koinotga sayohat",
+        "transport",
+        "uchish"
+      ],
+      "width": 256,
+      "height": 256
+    },
+    {
+      "id": "fluent-trophy",
+      "version": 1,
+      "pack": "study",
+      "assetPath": "/stickers/fluent-v1/trophy.png",
+      "description": {
+        "en": "trophy",
+        "uz": "kubok"
+      },
+      "keywords": [
+        "🏆",
+        "champion",
+        "champs",
+        "prize",
+        "slay",
+        "sport",
+        "victory",
+        "win",
+        "winning",
+        "chempion",
+        "gʻalaba",
+        "sovrin",
+        "yutuq"
+      ],
+      "width": 256,
+      "height": 256
+    },
+    {
+      "id": "fluent-celebrate",
+      "version": 1,
+      "pack": "study",
+      "assetPath": "/stickers/fluent-v1/celebrate.png",
+      "description": {
+        "en": "party popper",
+        "uz": "paqildoq"
+      },
+      "keywords": [
+        "🎉",
+        "awesome",
+        "birthday",
+        "celebrate",
+        "celebration",
+        "excited",
+        "hooray",
+        "party",
+        "popper",
+        "tada",
+        "woohoo",
+        "bayram",
+        "nishonlash",
+        "syurpriz"
+      ],
+      "width": 256,
+      "height": 256
+    },
+    {
+      "id": "fluent-star",
+      "version": 1,
+      "pack": "study",
+      "assetPath": "/stickers/fluent-v1/star.png",
+      "description": {
+        "en": "star",
+        "uz": "oq o‘rtacha yulduz"
+      },
+      "keywords": [
+        "⭐",
+        "astronomy",
+        "medium",
+        "stars",
+        "white",
+        "astronomiya",
+        "yulduz"
+      ],
+      "width": 256,
+      "height": 256
+    },
+    {
+      "id": "fluent-target",
+      "version": 1,
+      "pack": "study",
+      "assetPath": "/stickers/fluent-v1/target.png",
+      "description": {
+        "en": "bullseye",
+        "uz": "mo‘ljalni urish"
+      },
+      "keywords": [
+        "🎯",
+        "bull",
+        "dart",
+        "direct",
+        "entertainment",
+        "game",
+        "hit",
+        "target",
+        "buqa",
+        "ko‘z",
+        "mo‘ljal",
+        "o‘yin",
+        "taget"
+      ],
+      "width": 256,
+      "height": 256
+    },
+    {
+      "id": "fluent-handshake",
+      "version": 1,
+      "pack": "study",
+      "assetPath": "/stickers/fluent-v1/handshake.png",
+      "description": {
+        "en": "handshake",
+        "uz": "qo‘l siqish"
+      },
+      "keywords": [
+        "🤝",
+        "agreement",
+        "deal",
+        "hand",
+        "meeting",
+        "shake",
+        "kelishdik",
+        "kelishuv",
+        "rozilik",
+        "shartnoma",
+        "uchrashuv"
+      ],
+      "width": 256,
+      "height": 256
+    }
+  ]
+}

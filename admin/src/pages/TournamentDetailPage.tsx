@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useRBAC } from '../hooks/useRBAC';
 import { useCategories, type Category } from '../hooks/useCategories';
@@ -27,6 +27,7 @@ import type {
   TournamentParticipant as Participant,
 } from '../domains/tournaments/contracts';
 import Modal from '../components/Modal';
+import TournamentDiagnostics from '../components/tournaments/TournamentDiagnostics';
 import { Input, Select } from '../components/ui';
 
 interface RewardEntry {
@@ -48,6 +49,7 @@ export default function TournamentDetailPage() {
   const { categories, isLoading: categoriesLoading, error: categoriesError } = useCategories();
   const tournamentQuery = useTournamentDetailQuery(id);
   const startTournamentMutation = useStartTournamentMutation();
+  const startRequested = useRef(false);
   const cancelTournamentMutation = useCancelTournamentMutation();
   const pauseTournamentMutation = usePauseTournamentMutation();
   const resumeTournamentMutation = useResumeTournamentMutation();
@@ -68,25 +70,26 @@ export default function TournamentDetailPage() {
   const error = tournamentQuery.error?.message || null;
 
   async function handleStartTournament() {
-    if (!id) return;
+    if (!id || startRequested.current) return;
     if (!canPerform('start_tournament')) {
       toastError('Only Super Admins can start tournaments');
       return;
     }
-    if (!(await confirmAction({
-      title: 'Start tournament?',
-      message: 'This will generate the bracket and begin the first round.',
-      confirmLabel: 'Start',
-    }))) return;
-    setActionLoading('start');
+    startRequested.current = true;
     try {
-      await startTournamentMutation.mutateAsync(id);
-      await tournamentQuery.refetch();
-      toastSuccess('Tournament started');
+      if (!(await confirmAction({
+        title: 'Start tournament now?',
+        message: 'This closes registration, generates the bracket and begins the first round immediately, ahead of the scheduled start if necessary.',
+        confirmLabel: 'Start now',
+      }))) return;
+      setActionLoading('start');
+      const result = await startTournamentMutation.mutateAsync(id);
+      toastSuccess(result.alreadyStarted ? 'Tournament is already running. Status refreshed.' : 'Tournament started');
     } catch (err: unknown) {
       console.error('Error starting tournament:', err);
-      toastError('Failed to start tournament: ' + getErrorMessage(err));
+      toastError('Could not confirm tournament start: ' + getErrorMessage(err));
     } finally {
+      startRequested.current = false;
       setActionLoading(null);
     }
   }
@@ -268,11 +271,14 @@ export default function TournamentDetailPage() {
     );
   }
 
-  if (error || !data) {
+  if (!data) {
     return (
       <div className="p-6">
         <div className="text-center py-12">
           <p className="text-red-500 mb-4">{error || 'Tournament not found'}</p>
+          <button onClick={() => void tournamentQuery.refetch()} disabled={tournamentQuery.isFetching} className="block mx-auto mb-4 text-primary-600 underline disabled:opacity-50">
+            {tournamentQuery.isFetching ? 'Refreshing…' : 'Try again'}
+          </button>
           <Link to="/tournaments" className="text-primary-600 hover:text-primary-700">
             Back to Tournaments
           </Link>
@@ -337,17 +343,22 @@ export default function TournamentDetailPage() {
   ];
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="min-w-0 space-y-6 sm:p-6">
+      {error && (
+        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          Could not refresh tournament status: {error}. Showing the last received data. Use Refresh to try again.
+        </p>
+      )}
       {/* Header */}
-      <div className="flex items-center gap-4">
-        <Link to="/tournaments" className="text-slate-600 hover:text-slate-800">
+      <div className="flex flex-wrap items-center gap-4">
+        <Link to="/tournaments" aria-label="Back to tournaments" className="shrink-0 text-slate-600 hover:text-slate-800">
           <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
           </svg>
         </Link>
-        <div className="flex-1">
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-slate-900">{tournament.name}</h1>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="break-words text-2xl font-bold text-slate-900 [overflow-wrap:anywhere]">{tournament.name}</h1>
             <span className={`px-2 py-1 text-xs rounded-full ${statusColors[tournament.status] || 'bg-slate-100'}`}>
               {tournament.status.replace(/_/g, ' ')}
             </span>
@@ -356,10 +367,17 @@ export default function TournamentDetailPage() {
             <p className="text-slate-600 mt-1">{tournament.description}</p>
           )}
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => void tournamentQuery.refetch()}
+            disabled={tournamentQuery.isFetching}
+            className="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-100 disabled:opacity-50"
+          >
+            {tournamentQuery.isFetching ? 'Refreshing…' : 'Refresh'}
+          </button>
           <button
             onClick={() => setShowEditModal(true)}
-            disabled={!canEditTournament}
+            disabled={!canEditTournament || actionLoading !== null}
             title={!canEditTournament ? 'Cannot edit tournaments that are in progress or completed' : 'Edit tournament details'}
             className="px-4 py-2 bg-slate-600 text-white rounded-lg hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed"
           >
@@ -368,7 +386,7 @@ export default function TournamentDetailPage() {
           {canShuffleSeeds && canPerform('shuffle_tournament_seeds') && (
             <button
               onClick={handleShuffleSeeds}
-              disabled={actionLoading === 'shuffle'}
+              disabled={actionLoading !== null}
               className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50"
             >
               {actionLoading === 'shuffle' ? 'Shuffling...' : 'Shuffle Seeds'}
@@ -377,25 +395,25 @@ export default function TournamentDetailPage() {
           {matches.length > 0 && canPerform('repair_tournament_best_of') && (
             <button
               onClick={handleRepairBestOf}
-              disabled={actionLoading === 'repair_best_of'}
+              disabled={actionLoading !== null}
               className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50"
             >
               {actionLoading === 'repair_best_of' ? 'Repairing...' : 'Repair Best-of'}
             </button>
           )}
-          {tournament.status === 'registration' && canPerform('start_tournament') && (
+          {['upcoming', 'registration'].includes(tournament.status) && canPerform('start_tournament') && (
             <button
               onClick={handleStartTournament}
-              disabled={actionLoading === 'start'}
+              disabled={actionLoading !== null}
               className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50"
             >
-              {actionLoading === 'start' ? 'Starting...' : 'Start Tournament'}
+              {actionLoading === 'start' ? 'Starting...' : 'Start now'}
             </button>
           )}
           {['upcoming', 'registration'].includes(tournament.status) && canPerform('cancel_tournament') && (
             <button
               onClick={handleCancelTournament}
-              disabled={actionLoading === 'cancel'}
+              disabled={actionLoading !== null}
               className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50"
             >
               {actionLoading === 'cancel' ? 'Cancelling...' : 'Cancel Tournament'}
@@ -404,7 +422,7 @@ export default function TournamentDetailPage() {
           {tournament.status === 'in_progress' && canPerform('pause_tournament') && (
             <button
               onClick={handlePauseTournament}
-              disabled={actionLoading === 'pause'}
+              disabled={actionLoading !== null}
               className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 disabled:opacity-50"
             >
               {actionLoading === 'pause' ? 'Pausing...' : 'Pause Tournament'}
@@ -413,7 +431,7 @@ export default function TournamentDetailPage() {
           {tournament.status === 'paused' && canPerform('resume_tournament') && (
             <button
               onClick={handleResumeTournament}
-              disabled={actionLoading === 'resume'}
+              disabled={actionLoading !== null}
               className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50"
             >
               {actionLoading === 'resume' ? 'Resuming...' : 'Resume Tournament'}
@@ -422,8 +440,12 @@ export default function TournamentDetailPage() {
         </div>
       </div>
 
+      {['upcoming', 'registration'].includes(tournament.status) && (
+        <p className="text-sm text-slate-600">This tournament starts automatically at the scheduled time. Start now closes registration and begins immediately. Status updates automatically.</p>
+      )}
+
       {/* Tournament Info Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-4 gap-4">
         <div className="bg-white rounded-lg shadow p-4">
           <p className="text-sm text-slate-500">Format</p>
           <p className="text-lg font-medium capitalize">{tournament.format.replace(/_/g, ' ')}</p>
@@ -442,10 +464,17 @@ export default function TournamentDetailPage() {
         </div>
       </div>
 
+      <TournamentDiagnostics
+        key={tournament.id}
+        tournamentId={tournament.id}
+        busy={actionLoading !== null || showEditModal || reportMatch !== null || seedEditParticipant !== null || participantAction !== null}
+        onBusyChange={(busy) => setActionLoading((current) => busy ? 'progression_check' : current === 'progression_check' ? null : current)}
+      />
+
       {/* Schedule Info */}
       <div className="bg-white rounded-lg shadow p-4">
         <h3 className="font-medium text-slate-900 mb-3">Schedule</h3>
-        <div className="grid grid-cols-3 gap-4 text-sm">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
           <div>
             <p className="text-slate-500">Registration Opens</p>
             <p className="font-medium">{new Date(tournament.registrationStart).toLocaleString()}</p>
@@ -553,6 +582,7 @@ export default function TournamentDetailPage() {
                         {['upcoming', 'registration'].includes(tournament.status) && canPerform('update_participant_seed') && (
                           <button
                             onClick={() => setSeedEditParticipant(p)}
+                            disabled={actionLoading !== null}
                             className="text-xs text-blue-600 hover:text-blue-800"
                           >
                             Edit Seed
@@ -565,6 +595,7 @@ export default function TournamentDetailPage() {
                          canPerform('disqualify_participant') && (
                           <button
                             onClick={() => setParticipantAction({ participant: p, action: 'disqualify' })}
+                            disabled={actionLoading !== null}
                             className="text-xs text-purple-600 hover:text-purple-800"
                           >
                             Disqualify
@@ -577,6 +608,7 @@ export default function TournamentDetailPage() {
                          canPerform('forfeit_participant') && (
                           <button
                             onClick={() => setParticipantAction({ participant: p, action: 'forfeit' })}
+                            disabled={actionLoading !== null}
                             className="text-xs text-orange-600 hover:text-orange-800"
                           >
                             Forfeit
@@ -698,6 +730,7 @@ export default function TournamentDetailPage() {
                                 <div className="mt-3 flex justify-end">
                                   <button
                                     onClick={() => setReportMatch(match)}
+                                    disabled={actionLoading !== null}
                                     className="text-xs text-primary-600 hover:text-primary-800"
                                   >
                                     Report Result

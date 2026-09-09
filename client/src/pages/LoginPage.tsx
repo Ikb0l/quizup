@@ -1,598 +1,200 @@
-// Login page for web users (browser access with referral code)
-import { useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../stores/authStore';
-import { nakama } from '../shared/lib/nakama';
-import type { TelegramLoginPayload } from '../shared/lib/nakama';
+import { nakama, type TelegramLoginPayload } from '../shared/lib/nakama';
+import { AuthFrame } from '../components/auth/AuthFrame';
+import { authErrorKey, loadTelegramLoginScript } from '../lib/auth-entry';
 
 type AuthMode = 'login' | 'register';
+type FieldName = 'nickname' | 'password' | 'confirmPassword' | 'referralCode';
 
 export function LoginPage() {
+  const { t } = useTranslation();
   const [mode, setMode] = useState<AuthMode>('login');
   const [nickname, setNickname] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [referralCode, setReferralCode] = useState('');
-  const [referralError, setReferralError] = useState('');
-  const [referralValid, setReferralValid] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldName, string>>>({});
+  const [validatedCode, setValidatedCode] = useState('');
   const [validatingCode, setValidatingCode] = useState(false);
   const [telegramLoading, setTelegramLoading] = useState(false);
   const [telegramError, setTelegramError] = useState('');
-
+  const referralRequest = useRef(0);
+  const telegramRequest = useRef(0);
+  const submitting = useRef(false);
   const { isLoading, error, clearError, webLogin, webRegister, telegramWebLogin } = useAuthStore();
-
+  const busy = isLoading || telegramLoading;
+  const normalizedCode = referralCode.trim().toUpperCase();
+  const referralValid = Boolean(normalizedCode && validatedCode === normalizedCode);
   const telegramBotId = Number(import.meta.env.VITE_TELEGRAM_BOT_ID || 0);
   const telegramBotUsername = String(import.meta.env.VITE_TELEGRAM_BOT_USERNAME || '').replace(/^@/, '').trim();
-  const telegramBotUrl = telegramBotUsername ? `https://t.me/${telegramBotUsername}` : '';
+  const hasTelegramLogin = Number.isSafeInteger(telegramBotId) && telegramBotId > 0;
+  const telegramBotUrl = /^[a-zA-Z0-9_]+$/.test(telegramBotUsername) ? `https://t.me/${telegramBotUsername}` : '';
+  const serverErrorKey = error ? authErrorKey(error, mode === 'register' ? 'auth.errors.registrationFailed' : 'auth.errors.requestFailed') : '';
+  const serverField: FieldName | null = serverErrorKey.includes('referral') ? 'referralCode' : serverErrorKey.endsWith('nicknameTaken') ? 'nickname' : null;
+  const fieldError = (field: FieldName) => fieldErrors[field] || (field === serverField ? serverErrorKey : '');
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
+  useEffect(() => () => { referralRequest.current++; telegramRequest.current++; }, []);
+
+  const clearFieldError = (field: FieldName) => {
+    setFieldErrors(previous => ({ ...previous, [field]: '' }));
     clearError();
-
-    if (!nickname.trim() || !password) {
-      return;
-    }
-
-    try {
-      await webLogin(nickname.trim(), password);
-    } catch {
-      // Error is handled in the store
-    }
   };
 
-  const handleRegister = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (submitting.current || busy) return;
     clearError();
-    setReferralError('');
-
-    const trimmedNickname = nickname.trim();
-    if (!trimmedNickname || !password || !confirmPassword || !referralCode.trim()) {
+    const errors: Partial<Record<FieldName, string>> = {};
+    if (!nickname.trim()) errors.nickname = 'auth.errors.nicknameRequired';
+    if (!password) errors.password = 'auth.errors.passwordRequired';
+    if (mode === 'register') {
+      if (!/^[a-zA-Z0-9_]{3,20}$/.test(nickname.trim())) errors.nickname = 'auth.errors.nicknameFormat';
+      if (password.length < 6) errors.password = 'auth.errors.passwordLength';
+      if (password !== confirmPassword || !confirmPassword) errors.confirmPassword = 'auth.errors.passwordMismatch';
+      if (!referralValid) errors.referralCode = 'auth.errors.checkReferral';
+    }
+    setFieldErrors(errors);
+    const firstError = Object.keys(errors)[0];
+    if (firstError) {
+      document.getElementById(`auth-${firstError}`)?.focus();
       return;
     }
-
-    if (trimmedNickname.length < 3 || trimmedNickname.length > 20) {
-      setReferralError('Nickname must be between 3 and 20 characters');
-      return;
-    }
-
-    if (!/^[a-zA-Z0-9_]+$/.test(trimmedNickname)) {
-      setReferralError('Nickname can only contain letters, numbers, and underscores');
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      setReferralError('Passwords do not match');
-      return;
-    }
-
-    if (password.length < 6) {
-      setReferralError('Password must be at least 6 characters');
-      return;
-    }
-
-    if (!referralValid) {
-      setReferralError('Please enter a valid referral code');
-      return;
-    }
-
+    submitting.current = true;
     try {
-      await webRegister(trimmedNickname, password, referralCode.trim().toUpperCase());
+      if (mode === 'register') await webRegister(nickname.trim(), password, normalizedCode);
+      else await webLogin(nickname.trim(), password);
     } catch {
-      // Error is handled in the store
+      // The store owns the server error, without discarding the form values.
+    } finally {
+      submitting.current = false;
     }
   };
 
   const validateReferralCode = async () => {
-    if (!referralCode.trim()) {
-      setReferralError('Referral code is required');
-      setReferralValid(false);
-      return;
-    }
-
+    if (validatingCode || busy || !normalizedCode) return;
+    const request = ++referralRequest.current;
+    const code = normalizedCode;
     setValidatingCode(true);
-    setReferralError('');
-
+    setValidatedCode('');
+    clearFieldError('referralCode');
     try {
-      const result = await nakama.validateReferralCode(referralCode.trim().toUpperCase());
-      if (result.valid) {
-        setReferralValid(true);
-        setReferralError('');
-      } else {
-        setReferralValid(false);
-        setReferralError(result.error || 'Invalid referral code');
-      }
-    } catch (error) {
-      setReferralValid(false);
-      setReferralError(error instanceof Error ? error.message : 'Failed to validate referral code');
+      const result = await nakama.validateReferralCode(code);
+      if (request !== referralRequest.current) return;
+      if (result.valid) setValidatedCode(code);
+      else setFieldErrors(previous => ({ ...previous, referralCode: authErrorKey(result.error || '', 'auth.errors.referralInvalid') }));
+    } catch (failure) {
+      if (request !== referralRequest.current) return;
+      setFieldErrors(previous => ({ ...previous, referralCode: authErrorKey(failure instanceof Error ? failure.message : '', 'auth.errors.referralCheck') }));
     } finally {
-      setValidatingCode(false);
+      if (request === referralRequest.current) setValidatingCode(false);
     }
   };
 
-  const switchMode = (newMode: AuthMode) => {
-    setMode(newMode);
-    clearError();
-    setReferralError('');
-    setReferralValid(false);
+  const switchMode = (next: AuthMode) => {
+    if (busy || next === mode) return;
+    referralRequest.current++;
+    setValidatingCode(false);
+    setValidatedCode('');
+    setFieldErrors({});
+    setTelegramError('');
     setPassword('');
     setConfirmPassword('');
-  };
-
-  const loadTelegramLoginScript = (): Promise<void> => {
-    return new Promise((resolve, reject) => {
-      if (window.Telegram?.Login?.auth) {
-        resolve();
-        return;
-      }
-
-      const existing = document.querySelector('script[data-telegram-login]');
-      if (existing) {
-        existing.addEventListener('load', () => resolve());
-        existing.addEventListener('error', () => reject(new Error('Failed to load Telegram login')));
-        return;
-      }
-
-      const script = document.createElement('script');
-      script.src = 'https://telegram.org/js/telegram-widget.js?22';
-      script.async = true;
-      script.defer = true;
-      script.setAttribute('data-telegram-login', 'true');
-      script.onload = () => resolve();
-      script.onerror = () => reject(new Error('Failed to load Telegram login'));
-      document.body.appendChild(script);
-    });
+    clearError();
+    setMode(next);
   };
 
   const handleTelegramLogin = async () => {
+    if (submitting.current || busy || !hasTelegramLogin) return;
+    submitting.current = true;
+    const request = ++telegramRequest.current;
     clearError();
     setTelegramError('');
-
-    if (!telegramBotId) {
-      setTelegramError('Telegram login is not configured.');
-      return;
-    }
-
     setTelegramLoading(true);
+    const finish = () => { if (request === telegramRequest.current) { setTelegramLoading(false); submitting.current = false; } };
     try {
       await loadTelegramLoginScript();
-
-      if (!window.Telegram?.Login?.auth) {
-        throw new Error('Telegram login is unavailable.');
-      }
-
-      window.Telegram.Login.auth({ bot_id: telegramBotId, request_access: true }, async (data) => {
-        if (!data) {
-          setTelegramLoading(false);
-          setTelegramError('Telegram login was cancelled.');
+      if (request !== telegramRequest.current) return;
+      window.Telegram!.Login!.auth({ bot_id: telegramBotId, request_access: true }, async payload => {
+        if (request !== telegramRequest.current) return;
+        if (!payload) {
+          setTelegramError('auth.errors.telegramCancelled');
+          finish();
           return;
         }
-
-        try {
-          await telegramWebLogin(data as TelegramLoginPayload);
-        } catch {
-          // Error handled in the store
-        } finally {
-          setTelegramLoading(false);
-        }
+        try { await telegramWebLogin(payload as TelegramLoginPayload); }
+        catch { /* The store owns the server error. */ }
+        finally { finish(); }
       });
-    } catch (err) {
-      setTelegramLoading(false);
-      setTelegramError(err instanceof Error ? err.message : 'Telegram login failed.');
+    } catch {
+      if (request === telegramRequest.current) setTelegramError('auth.errors.telegramUnavailable');
+      finish();
     }
   };
 
+  const hint = (field: FieldName, defaultKey?: string) => (
+    <span id={`auth-${field}-hint`} className={fieldError(field) ? 'auth-field__error' : 'auth-field__hint'} aria-live="polite">
+      {fieldError(field) ? t(fieldError(field)) : defaultKey ? t(defaultKey) : ''}
+    </span>
+  );
+
   return (
-    <div className="login-page">
-      <div className="login-container">
-        <div className="login-header">
-          <h1>Beneficial Knowledge</h1>
-          <p>Test your knowledge and compete with others!</p>
+    <AuthFrame>
+      <section className="auth-card" aria-labelledby="auth-title">
+        <div className="auth-intro"><h1 id="auth-title">{t(mode === 'login' ? 'auth.welcome' : 'auth.join')}</h1><p>{t(mode === 'login' ? 'auth.loginIntro' : 'auth.registerIntro')}</p></div>
+        <div className="auth-modes" aria-label={t('auth.method')}>
+          <button type="button" aria-pressed={mode === 'login'} disabled={busy} onClick={() => switchMode('login')}>{t('auth.login')}</button>
+          <button type="button" aria-pressed={mode === 'register'} disabled={busy} onClick={() => switchMode('register')}>{t('auth.register')}</button>
         </div>
-
-        <div className="login-tabs">
-          <button
-            className={`tab ${mode === 'login' ? 'active' : ''}`}
-            onClick={() => switchMode('login')}
-          >
-            Login
-          </button>
-          <button
-            className={`tab ${mode === 'register' ? 'active' : ''}`}
-            onClick={() => switchMode('register')}
-          >
-            Register
-          </button>
-        </div>
-
-        {(error || telegramError) && (
-          <div className="error-message">{error || telegramError}</div>
-        )}
-
-        {mode === 'login' ? (
-          <form onSubmit={handleLogin} className="login-form">
-            <div className="form-group">
-              <label htmlFor="nickname">Nickname</label>
-              <input
-                type="text"
-                id="nickname"
-                value={nickname}
-                onChange={(e) => setNickname(e.target.value)}
-                placeholder="Enter your nickname"
-                disabled={isLoading}
-                autoComplete="username"
-              />
+        {((serverErrorKey && !serverField) || telegramError) && <p className="auth-error" role="alert">{t(serverErrorKey || telegramError)}</p>}
+        <form onSubmit={handleSubmit} noValidate aria-busy={isLoading} className="auth-form">
+          <div className="auth-field">
+            <label htmlFor="auth-nickname">{t('auth.nickname')}</label>
+            <input id="auth-nickname" name="username" value={nickname} onChange={event => { setNickname(event.target.value); clearFieldError('nickname'); }} disabled={busy} required autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={mode === 'register' ? 20 : undefined} aria-invalid={Boolean(fieldError('nickname'))} aria-describedby="auth-nickname-hint" />
+            {hint('nickname', mode === 'register' ? 'auth.nicknameHint' : undefined)}
+          </div>
+          <div className="auth-field">
+            <label htmlFor="auth-password">{t('auth.password')}</label>
+            <input id="auth-password" name="password" type="password" value={password} onChange={event => { setPassword(event.target.value); clearFieldError('password'); clearFieldError('confirmPassword'); }} disabled={busy} required autoComplete={mode === 'register' ? 'new-password' : 'current-password'} aria-invalid={Boolean(fieldError('password'))} aria-describedby="auth-password-hint" />
+            {hint('password', mode === 'register' ? 'auth.passwordHint' : undefined)}
+          </div>
+          {mode === 'register' && <>
+            <div className="auth-field">
+              <label htmlFor="auth-confirmPassword">{t('auth.confirmPassword')}</label>
+              <input id="auth-confirmPassword" name="confirm-password" type="password" value={confirmPassword} onChange={event => { setConfirmPassword(event.target.value); clearFieldError('confirmPassword'); }} disabled={busy} required autoComplete="new-password" aria-invalid={Boolean(fieldError('confirmPassword'))} aria-describedby="auth-confirmPassword-hint" />
+              {hint('confirmPassword')}
             </div>
-
-            <div className="form-group">
-              <label htmlFor="password">Password</label>
-              <input
-                type="password"
-                id="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
-                disabled={isLoading}
-                autoComplete="current-password"
-              />
-            </div>
-
-            <button type="submit" className="submit-button" disabled={isLoading}>
-              {isLoading ? 'Logging in...' : 'Login'}
-            </button>
-          </form>
-        ) : (
-          <form onSubmit={handleRegister} className="login-form">
-            <div className="form-group">
-              <label htmlFor="reg-nickname">Nickname</label>
-              <input
-                type="text"
-                id="reg-nickname"
-                value={nickname}
-                onChange={(e) => setNickname(e.target.value)}
-                placeholder="Choose a nickname (3-20 chars)"
-                disabled={isLoading}
-                autoComplete="username"
-                minLength={3}
-                maxLength={20}
-                pattern="[A-Za-z0-9_]+"
-              />
-              <span className="hint">Letters, numbers, and underscores only</span>
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="reg-password">Password</label>
-              <input
-                type="password"
-                id="reg-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Choose a password (min 6 chars)"
-                disabled={isLoading}
-                autoComplete="new-password"
-              />
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="confirm-password">Confirm Password</label>
-              <input
-                type="password"
-                id="confirm-password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Confirm your password"
-                disabled={isLoading}
-                autoComplete="new-password"
-              />
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="referral-code">Referral Code</label>
-              <div className="referral-input-group">
-                <input
-                  type="text"
-                  id="referral-code"
-                  value={referralCode}
-                  onChange={(e) => {
-                    setReferralCode(e.target.value.toUpperCase());
-                    setReferralValid(false);
-                    setReferralError('');
-                  }}
-                  placeholder="Enter referral code"
-                  disabled={isLoading}
-                  className={referralValid ? 'valid' : referralError ? 'invalid' : ''}
-                />
-                <button
-                  type="button"
-                  onClick={validateReferralCode}
-                  disabled={isLoading || validatingCode || !referralCode.trim()}
-                  className="validate-button"
-                >
-                  {validatingCode ? '...' : 'Check'}
-                </button>
+            <div className="auth-field">
+              <label htmlFor="auth-referralCode">{t('auth.referralCode')}</label>
+              <div className="auth-referral">
+                <input id="auth-referralCode" name="referral-code" value={referralCode} onChange={event => {
+                  referralRequest.current++;
+                  setReferralCode(event.target.value.toUpperCase());
+                  setValidatedCode('');
+                  setValidatingCode(false);
+                  clearFieldError('referralCode');
+                }} disabled={busy} required maxLength={20} autoCapitalize="characters" autoComplete="off" spellCheck={false} aria-invalid={Boolean(fieldError('referralCode'))} aria-describedby="auth-referralCode-hint auth-referral-status" />
+                <button type="button" onClick={validateReferralCode} disabled={busy || validatingCode || !normalizedCode}>{t(validatingCode ? 'auth.checking' : 'auth.check')}</button>
               </div>
-              {referralError && <span className="error-hint">{referralError}</span>}
-              {referralValid && <span className="success-hint">Valid referral code!</span>}
-              <span className="hint">You need a referral code from an existing user to register</span>
+              {hint('referralCode', 'auth.referralHint')}
+              <span id="auth-referral-status" className="auth-field__success" role="status">{referralValid ? t('auth.referralValid') : ''}</span>
             </div>
-
-            <button type="submit" className="submit-button" disabled={isLoading || !referralValid}>
-              {isLoading ? 'Creating account...' : 'Create Account'}
-            </button>
-          </form>
-        )}
-
-        <div className="telegram-option">
-          <p>Use your Telegram account</p>
-          <button
-            type="button"
-            className="telegram-connect-button"
-            onClick={handleTelegramLogin}
-            disabled={isLoading || telegramLoading}
-          >
-            {telegramLoading ? 'Connecting...' : 'Connect with Telegram'}
+          </>}
+          <button type="submit" className="auth-submit" disabled={busy || (mode === 'register' && !referralValid)}>
+            {isLoading && <span className="auth-submit__pulse" aria-hidden="true" />}
+            {t(isLoading ? mode === 'login' ? 'auth.loggingIn' : 'auth.creatingAccount' : mode === 'login' ? 'auth.login' : 'auth.createAccount')}
           </button>
-          {telegramBotUrl ? (
-            <a
-              href={telegramBotUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="telegram-link"
-            >
-              Open in Telegram Mini App
-            </a>
-          ) : (
-            <span className="telegram-link">Bot username is not configured</span>
-          )}
-        </div>
-      </div>
-
-      <style>{`
-        .login-page {
-          min-height: var(--tg-viewport-height);
-          height: var(--tg-viewport-height);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          background: linear-gradient(135deg, #111b33 0%, #16213e 50%, #0f3460 100%);
-          overflow-y: auto;
-          padding: max(20px, var(--safe-top)) 20px max(20px, var(--safe-bottom));
-          font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        }
-
-        .login-container {
-          background: rgba(255, 255, 255, 0.05);
-          backdrop-filter: blur(10px);
-          border-radius: 16px;
-          padding: 32px;
-          width: 100%;
-          max-width: 400px;
-          box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-          border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .login-header {
-          text-align: center;
-          margin-bottom: 24px;
-        }
-
-        .login-header h1 {
-          color: #fff;
-          font-size: 28px;
-          margin: 0 0 8px;
-        }
-
-        .login-header p {
-          color: rgba(255, 255, 255, 0.7);
-          margin: 0;
-          font-size: 14px;
-        }
-
-        .login-tabs {
-          display: flex;
-          gap: 8px;
-          margin-bottom: 24px;
-        }
-
-        .tab {
-          flex: 1;
-          padding: 12px;
-          border: none;
-          background: rgba(255, 255, 255, 0.1);
-          color: rgba(255, 255, 255, 0.7);
-          border-radius: 8px;
-          cursor: pointer;
-          font-size: 14px;
-          font-weight: 600;
-          transition: all 0.2s;
-        }
-
-        .tab:hover {
-          background: rgba(255, 255, 255, 0.15);
-        }
-
-        .tab.active {
-          background: #e94560;
-          color: #fff;
-        }
-
-        .login-form {
-          display: flex;
-          flex-direction: column;
-          gap: 16px;
-        }
-
-        .form-group {
-          display: flex;
-          flex-direction: column;
-          gap: 6px;
-        }
-
-        .form-group label {
-          color: rgba(255, 255, 255, 0.9);
-          font-size: 13px;
-          font-weight: 500;
-        }
-
-        .form-group input {
-          padding: 12px 16px;
-          border: 1px solid rgba(255, 255, 255, 0.2);
-          border-radius: 8px;
-          background: rgba(255, 255, 255, 0.08);
-          color: #fff;
-          font-size: 15px;
-          transition: all 0.2s;
-        }
-
-        .form-group input::placeholder {
-          color: rgba(255, 255, 255, 0.4);
-        }
-
-        .form-group input:focus {
-          outline: none;
-          border-color: #e94560;
-          background: rgba(255, 255, 255, 0.12);
-        }
-
-        .form-group input.valid {
-          border-color: #4ade80;
-        }
-
-        .form-group input.invalid {
-          border-color: #ef4444;
-        }
-
-        .form-group input:disabled {
-          opacity: 0.6;
-          cursor: not-allowed;
-        }
-
-        .hint {
-          font-size: 11px;
-          color: rgba(255, 255, 255, 0.5);
-        }
-
-        .error-hint {
-          font-size: 12px;
-          color: #ef4444;
-        }
-
-        .success-hint {
-          font-size: 12px;
-          color: #4ade80;
-        }
-
-        .referral-input-group {
-          display: flex;
-          gap: 8px;
-        }
-
-        .referral-input-group input {
-          flex: 1;
-        }
-
-        .validate-button {
-          padding: 12px 16px;
-          border: none;
-          background: rgba(255, 255, 255, 0.15);
-          color: #fff;
-          border-radius: 8px;
-          cursor: pointer;
-          font-size: 13px;
-          font-weight: 500;
-          transition: all 0.2s;
-          white-space: nowrap;
-        }
-
-        .validate-button:hover:not(:disabled) {
-          background: rgba(255, 255, 255, 0.25);
-        }
-
-        .validate-button:disabled {
-          opacity: 0.5;
-          cursor: not-allowed;
-        }
-
-        .submit-button {
-          padding: 14px;
-          border: none;
-          background: #e94560;
-          color: #fff;
-          border-radius: 8px;
-          cursor: pointer;
-          font-size: 16px;
-          font-weight: 600;
-          transition: all 0.2s;
-          margin-top: 8px;
-        }
-
-        .submit-button:hover:not(:disabled) {
-          background: #d63850;
-        }
-
-        .submit-button:disabled {
-          opacity: 0.6;
-          cursor: not-allowed;
-        }
-
-        .error-message {
-          background: rgba(239, 68, 68, 0.2);
-          border: 1px solid rgba(239, 68, 68, 0.3);
-          color: #ef4444;
-          padding: 12px 16px;
-          border-radius: 8px;
-          font-size: 14px;
-          margin-bottom: 16px;
-          text-align: center;
-        }
-
-        .telegram-option {
-          margin-top: 24px;
-          padding-top: 24px;
-          border-top: 1px solid rgba(255, 255, 255, 0.1);
-          text-align: center;
-        }
-
-        .telegram-option p {
-          color: rgba(255, 255, 255, 0.6);
-          margin: 0 0 8px;
-          font-size: 13px;
-        }
-
-        .telegram-connect-button {
-          width: 100%;
-          padding: 12px 16px;
-          border: 1px solid rgba(255, 255, 255, 0.2);
-          background: rgba(0, 136, 204, 0.2);
-          color: #fff;
-          border-radius: 8px;
-          font-size: 14px;
-          font-weight: 600;
-          cursor: pointer;
-          transition: all 0.2s;
-          margin-bottom: 10px;
-        }
-
-        .telegram-connect-button:hover:not(:disabled) {
-          background: rgba(0, 136, 204, 0.35);
-          border-color: rgba(0, 136, 204, 0.6);
-        }
-
-        .telegram-connect-button:disabled {
-          opacity: 0.6;
-          cursor: not-allowed;
-        }
-
-        .telegram-link {
-          color: #0088cc;
-          text-decoration: none;
-          font-size: 14px;
-          font-weight: 500;
-        }
-
-        .telegram-link:hover {
-          text-decoration: underline;
-        }
-      `}</style>
-    </div>
+          <span className="sr-only" role="status">{isLoading ? t('auth.submitting') : ''}</span>
+        </form>
+        {(hasTelegramLogin || telegramBotUrl) && <div className="auth-telegram">
+          <p className="auth-telegram__divider">{t('auth.or')}</p>
+          {hasTelegramLogin && <button type="button" className="auth-telegram__login" onClick={handleTelegramLogin} disabled={busy}>{t(telegramLoading ? 'auth.telegramWaiting' : 'auth.telegramLogin')}</button>}
+          {telegramLoading && !isLoading && <button type="button" className="auth-telegram__link" onClick={() => { telegramRequest.current++; submitting.current = false; setTelegramLoading(false); }}>{t('auth.cancel')}</button>}
+          {telegramBotUrl && <a className="auth-telegram__link" href={telegramBotUrl} target="_blank" rel="noopener noreferrer">{t('auth.telegramOpen')}</a>}
+        </div>}
+      </section>
+    </AuthFrame>
   );
 }
 

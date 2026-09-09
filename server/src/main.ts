@@ -1,4 +1,10 @@
+import { beforeNativeChat, rpcListDirectChats, rpcGetDirectChat, rpcSendDirectMessage, rpcReadDirectChat, rpcMutateDirectMessage, rpcManageDirectChat, rpcDirectChatAlert } from './main/direct-chat';
+import { rpcSearchDirectMessages, rpcDirectChatContext } from './main/direct-chat-reading';
+import { rpcDirectChatStickers, rpcSetDirectMessageReaction } from './main/direct-chat-expressions';
+import { rpcGetReportReasons, rpcGetMyReports, rpcSubmitReport } from './main/reports';
+import { rpcAdminListReports, rpcAdminGetReport, rpcAdminReviewReport, rpcAdminListReportReasons, rpcAdminSaveReportReason } from './main/admin-reports';
 import { checkRateLimit, checkRateLimitByKey } from './rate-limiter';
+import { rpcGetMatchArchive, rpcGetMatchReview } from './main/match-history';
 import {
   createLeaderboards,
   rpcCronCommunityOnlineDetector,
@@ -12,7 +18,10 @@ import { getCategoriesFromDb } from './main/config';
 import { rpcGetCategories, rpcGetCategoryMmr, rpcGetDetailedProfile, rpcGetLeaderboard, rpcGetMatchHistory, rpcGetOnlineStats, rpcGetProfile, rpcGetQuestionStats, rpcGetQuestions, rpcHealthCheck, rpcOnlinePing, rpcServerStatus, rpcStartBotMatch, rpcStartPracticeMatch } from './main/rpc-core';
 import { afterAuthenticateCustom, beforeAuthenticateCustom, rpcTelegramAuth } from './main/auth-telegram';
 import { rpcAcceptFriendRequest, rpcChallengeFriend, rpcGetFriendActivity, rpcGetFriendRequests, rpcGetFriends, rpcRejectFriendRequest, rpcRemoveFriend, rpcSearchUsers, rpcSendFriendRequest } from './main/friends';
+import { rpcGetPlayerProfile } from './main/player-profile';
+import { rpcGetPlayerFollows, rpcListPlayerFollows, rpcSetPlayerFollow } from './main/player-follows';
 import { rpcUpdateProfile } from './main/profile';
+import { rpcGetTopicFollows, rpcSetTopicFollow } from './main/topic-follows';
 import { rpcAdminAuthenticate, rpcAdminBanUser, rpcAdminBulkDeleteQuestions, rpcAdminBulkImportQuestions, rpcAdminContinueRankedReset, rpcAdminCreateCategory, rpcAdminCreateQuestion, rpcAdminDeleteCategory, rpcAdminDeleteQuestion, rpcAdminDeleteSavedView, rpcAdminExportQuestions, rpcAdminGetActivityChart, rpcAdminGetDashboardSnapshot, rpcAdminGetDashboardStats, rpcAdminGetJobsSnapshot, rpcAdminGetMatch, rpcAdminGetPreferences, rpcAdminGetQuestion, rpcAdminGetRankedResetStatus, rpcAdminGetUser, rpcAdminListCategories, rpcAdminListMatches, rpcAdminListQuestions, rpcAdminListUsers, rpcAdminRefreshQuestionCache, rpcAdminReorderCategories, rpcAdminStartRankedReset, rpcAdminToggleQuestion, rpcAdminUnbanUser, rpcAdminUpdateCategory, rpcAdminUpdatePreferences, rpcAdminUpdateQuestion, rpcAdminUpdateUserMmr, rpcAdminUpsertSavedView, rpcAdminVerifySession } from './main/admin';
 import { rpcAdminApproveAiQuestion, rpcAdminCreateAiProviderProfile, rpcAdminCreateAiSourcePack, rpcAdminDeleteAiCategoryOverride, rpcAdminDeleteAiProviderProfile, rpcAdminDeleteAiSourcePack, rpcAdminGenerateAiQuestions, rpcAdminGetAiGenerationJob, rpcAdminGetAiSettings, rpcAdminListAiGenerationJobs, rpcAdminListAiProviderProfiles, rpcAdminListAiReviewQueue, rpcAdminListAiSourcePacks, rpcAdminRejectAiQuestion, rpcAdminRetryAiQuestion, rpcAdminSetAiProviderCredential, rpcAdminToggleAiKillSwitch, rpcAdminUpdateAiProviderProfile, rpcAdminUpdateAiSettings, rpcAdminUpdateAiSourcePack, rpcAdminUpsertAiCategoryOverride, rpcCronAiGenerationJobs } from './main/ai-questions';
 import { rpcAdminCreateRankTier, rpcAdminDeleteRankTier, rpcAdminListRankTiers, rpcAdminUpdateRankTier, rpcGetRankTiers } from './main/rank-tiers';
@@ -20,12 +29,12 @@ import { rpcAdminCreateBanner, rpcAdminDeleteBanner, rpcAdminGetHomeControlSnaps
 import { rpcAdminGetAuditLog, rpcAdminListAuditLogs, rpcAdminListBans } from './main/audit-logs';
 import { rpcAdminUpdateGameSettings, rpcGetGameSettings } from './main/game-settings';
 import { rpcTelegramWebLogin, rpcValidateReferralCode, rpcWebLogin, rpcWebLogout, rpcWebRegister, rpcGetMyReferralCode, rpcAdminCreateReferralCode, rpcAdminListReferralCodes, rpcAdminToggleReferralCode, rpcAdminGetReferralCodeUsage } from './main/web-auth';
-import { onMatchmakerMatched } from './main/matchmaker';
+import { beforeMatchmakerAdd, onMatchmakerMatched } from './main/matchmaker';
 import { matchInit, matchJoinAttempt, matchJoin, matchLeave, matchLoop, matchTerminate, matchSignal } from './main/match-handlers';
 import { refreshQuestionCache } from './main/match-helpers';
 import { ensureRuntimeLocksTable } from './main/runtime-locks';
 import { rpcAdminCreateSeason, rpcAdminEndSeason, rpcAdminListSeasons, rpcGetCurrentSeason, rpcGetSeasonLeaderboard } from './features/seasons';
-import { rpcAdminCancelTournament, rpcAdminDisqualifyParticipant, rpcAdminForfeitParticipant, rpcAdminPauseTournament, rpcAdminRepairTournamentBestOf, rpcAdminResumeTournament, rpcAdminUpdateParticipantSeed, rpcAdminUpdateTournament, rpcAdminCreateTournament, rpcAdminDeleteTournament, rpcAdminStartTournament, rpcAdminShuffleTournamentSeeds, rpcAdminGetTournamentProgressSnapshot, rpcGetMyTournaments, rpcGetTournamentDetails, rpcGetTournaments, rpcRegisterForTournament, rpcWithdrawFromTournament, rpcWithdrawFromWaitlist } from './features/tournaments';
+import { rpcAdminCancelTournament, rpcAdminDisqualifyParticipant, rpcAdminForfeitParticipant, rpcAdminPauseTournament, rpcAdminRepairTournamentBestOf, rpcAdminResumeTournament, rpcAdminUpdateParticipantSeed, rpcAdminUpdateTournament, rpcAdminCreateTournament, rpcAdminDeleteTournament, rpcAdminStartTournament, rpcAdminShuffleTournamentSeeds, rpcAdminGetTournamentProgressSnapshot, rpcAdminRecoverTournamentProgress, rpcGetMyTournaments, rpcGetTournamentDetails, rpcGetTournaments, rpcRegisterForTournament, rpcWithdrawFromTournament, rpcWithdrawFromWaitlist } from './features/tournaments';
 import { rpcReportTournamentMatchResult, rpcStartTournamentMatch } from './features/tournament-matches';
 import { rpcGetSpectatorMatches } from './features/spectator';
 import { rpcCheckActiveTournamentMatch, rpcGetCurrentTournamentAction, rpcTournamentReadyCheck } from './features/tournament-experience';
@@ -85,6 +94,11 @@ function rpcChallengeFriendRateLimited(
 ): string {
   checkRateLimit(ctx, logger, nk, 'challenge_friend');
   return rpcChallengeFriend(ctx, logger, nk, payload);
+}
+
+function rpcSetPlayerFollowRateLimited(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  checkRateLimit(ctx, logger, nk, 'set_player_follow');
+  return rpcSetPlayerFollow(ctx, logger, nk, payload);
 }
 
 function rpcBlockUserRateLimited(
@@ -177,6 +191,15 @@ export const InitModule: nkruntime.InitModule = function(
   }
 
   exposeGlobals({
+    beforeMatchmakerAdd: beforeMatchmakerAdd,
+    beforeNativeChat: beforeNativeChat,
+    rpcListDirectChats: rpcListDirectChats,
+    rpcGetDirectChat: rpcGetDirectChat,
+    rpcSendDirectMessage: rpcSendDirectMessage,
+    rpcReadDirectChat: rpcReadDirectChat,
+    rpcMutateDirectMessage: rpcMutateDirectMessage,
+    rpcManageDirectChat: rpcManageDirectChat,
+    rpcDirectChatAlert: rpcDirectChatAlert,
     afterAuthenticateCustom: afterAuthenticateCustom,
     beforeAuthenticateCustom: beforeAuthenticateCustom,
     matchInit: matchInit,
@@ -288,6 +311,8 @@ export const InitModule: nkruntime.InitModule = function(
     rpcDeclineChallenge: rpcDeclineChallenge,
     rpcGetBlockedUsers: rpcGetBlockedUsers,
     rpcGetCategories: rpcGetCategories,
+    rpcGetTopicFollows: rpcGetTopicFollows,
+    rpcSetTopicFollow: rpcSetTopicFollow,
     rpcGetCategoryMmr: rpcGetCategoryMmr,
     rpcGetCurrentSeason: rpcGetCurrentSeason,
     rpcGetDetailedProfile: rpcGetDetailedProfile,
@@ -333,6 +358,7 @@ export const InitModule: nkruntime.InitModule = function(
     rpcTournamentReadyCheck: rpcTournamentReadyCheck,
     rpcUnblockUser: rpcUnblockUser,
     rpcUpdateNotificationPreferences: rpcUpdateNotificationPreferences,
+    rpcGetPlayerProfile: rpcGetPlayerProfile,
     rpcUpdateProfile: rpcUpdateProfile,
     rpcValidateReferralCode: rpcValidateReferralCode,
     rpcWebLogin: rpcWebLogin,
@@ -581,13 +607,41 @@ export const InitModule: nkruntime.InitModule = function(
   initializer.registerRpc('get_profile', rpcGetProfile);
   initializer.registerRpc('get_detailed_profile', rpcGetDetailedProfile);
   initializer.registerRpc('get_match_history', rpcGetMatchHistory);
+  initializer.registerRpc('get_match_archive', rpcGetMatchArchive);
+  initializer.registerRpc('get_match_review', rpcGetMatchReview);
+  initializer.registerRpc('get_report_reasons', rpcGetReportReasons);
+  initializer.registerRpc('get_my_reports', rpcGetMyReports);
+  initializer.registerRpc('submit_report', rpcSubmitReport);
+  initializer.registerRpc('admin_list_reports', rpcAdminListReports);
+  initializer.registerRpc('admin_get_report', rpcAdminGetReport);
+  initializer.registerRpc('admin_review_report', rpcAdminReviewReport);
+  initializer.registerRpc('admin_list_report_reasons', rpcAdminListReportReasons);
+  initializer.registerRpc('admin_save_report_reason', rpcAdminSaveReportReason);
 
   // Register auth hooks
+  initializer.registerRpc('list_direct_chats', rpcListDirectChats);
+  initializer.registerRpc('get_direct_chat', rpcGetDirectChat);
+  initializer.registerRpc('send_direct_message', rpcSendDirectMessage);
+  initializer.registerRpc('read_direct_chat', rpcReadDirectChat);
+  initializer.registerRpc('mutate_direct_message', rpcMutateDirectMessage);
+  initializer.registerRpc('manage_direct_chat', rpcManageDirectChat);
+  initializer.registerRpc('direct_chat_alert', rpcDirectChatAlert);
+  initializer.registerRpc('search_direct_messages', rpcSearchDirectMessages);
+  initializer.registerRpc('get_direct_chat_context', rpcDirectChatContext);
+  initializer.registerRpc('get_direct_chat_stickers', rpcDirectChatStickers);
+  initializer.registerRpc('set_direct_message_reaction', rpcSetDirectMessageReaction);
+  initializer.registerRtBefore('ChannelJoin', beforeNativeChat);
+  initializer.registerRtBefore('ChannelMessageSend', beforeNativeChat);
+  initializer.registerRtBefore('ChannelMessageUpdate', beforeNativeChat);
+  initializer.registerRtBefore('ChannelMessageRemove', beforeNativeChat);
+  initializer.registerBeforeListChannelMessages(beforeNativeChat);
   initializer.registerBeforeAuthenticateCustom(beforeAuthenticateCustom);
   initializer.registerAfterAuthenticateCustom(afterAuthenticateCustom);
 
   // Register RPCs - Game Data
   initializer.registerRpc('get_categories', rpcGetCategories);
+  initializer.registerRpc('get_topic_follows', rpcGetTopicFollows);
+  initializer.registerRpc('set_topic_follow', rpcSetTopicFollow);
   initializer.registerRpc('get_leaderboard', rpcGetLeaderboard);
   initializer.registerRpc('get_category_mmr', rpcGetCategoryMmr);
   initializer.registerRpc('get_question_stats', rpcGetQuestionStats);
@@ -607,6 +661,10 @@ export const InitModule: nkruntime.InitModule = function(
   initializer.registerRpc('block_user', rpcBlockUserRateLimited);
 
   // Register RPCs - Profile Management
+  initializer.registerRpc('get_player_profile', rpcGetPlayerProfile);
+  initializer.registerRpc('get_player_follows', rpcGetPlayerFollows);
+  initializer.registerRpc('list_player_follows', rpcListPlayerFollows);
+  initializer.registerRpc('set_player_follow', rpcSetPlayerFollowRateLimited);
   initializer.registerRpc('update_profile', rpcUpdateProfile);
   if (ctx.env['ALLOW_QUESTION_PREVIEW'] === 'true') {
     initializer.registerRpc('get_questions', rpcGetQuestions);
@@ -732,6 +790,7 @@ export const InitModule: nkruntime.InitModule = function(
   initializer.registerRpc('admin_shuffle_tournament_seeds', rpcAdminShuffleTournamentSeeds);
   initializer.registerRpc('admin_repair_tournament_best_of', rpcAdminRepairTournamentBestOf);
   initializer.registerRpc('admin_get_tournament_progress_snapshot', rpcAdminGetTournamentProgressSnapshot);
+  initializer.registerRpc('admin_recover_tournament_progress', rpcAdminRecoverTournamentProgress);
 
   // Register RPCs - Spectator
   initializer.registerRpc('get_spectator_matches', rpcGetSpectatorMatches);
@@ -783,6 +842,7 @@ export const InitModule: nkruntime.InitModule = function(
   logger.info('Feature RPCs registered (config, seasons, tournaments, notifications, analytics, donations, payments, blocking, challenges, web-auth, referrals)');
 
   // Register matchmaker callback
+  initializer.registerRtBefore('MatchmakerAdd', beforeMatchmakerAdd);
   initializer.registerMatchmakerMatched(onMatchmakerMatched);
 
   // Register authoritative match handler

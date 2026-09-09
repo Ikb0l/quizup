@@ -101,7 +101,8 @@ function parseIntNumber(value: any, fallback: number, minValue: number, maxValue
 
 function parseJsonLike(value: any): any {
   if (value === null || value === undefined) return null;
-  if (typeof value === 'object') return value;
+  // Nakama can return PostgreSQL JSONB as bytes. Decode arrays before objects,
+  // otherwise per-tournament overrides silently fall back to the global policy.
   if (Array.isArray(value)) {
     try {
       var byteString = '';
@@ -113,6 +114,7 @@ function parseJsonLike(value: any): any {
       return null;
     }
   }
+  if (typeof value === 'object') return value;
   if (typeof value === 'string') {
     var trimmed = value.trim();
     if (!trimmed) return null;

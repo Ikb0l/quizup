@@ -2,6 +2,9 @@
 export type AdminRoleKey = 'admin' | 'super_admin';
 
 export type AdminCapability =
+  | 'reports.view'
+  | 'reports.review'
+  | 'reports.configure'
   | 'dashboard.view'
   | 'questions.view'
   | 'questions.create'

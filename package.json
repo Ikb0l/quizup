@@ -3,6 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "local:up": "bash scripts/local-wsl.sh up",
+    "local:down": "bash scripts/local-wsl.sh down",
+    "local:status": "bash scripts/local-wsl.sh status",
+    "test:local": "node scripts/local-wsl-smoke.mjs",
     "dev": "concurrently \"npm run dev:client\" \"npm run dev:server\"",
     "dev:client": "cd client && npm run dev",
     "dev:server": "docker-compose --env-file .env -f docker/docker-compose.dev.yml up",

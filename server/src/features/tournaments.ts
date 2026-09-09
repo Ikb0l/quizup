@@ -1,3 +1,4 @@
+import { RuntimeLeaseLock, tryAcquireRuntimeLock, releaseRuntimeLock } from '../main/runtime-locks';
 import {
   advanceDoubleElimination,
   autoReportTournamentResult,
@@ -1264,7 +1265,7 @@ export function rpcAdminUpdateTournament(
   nk: nkruntime.Nakama,
   payload: string
 ): string {
-  var txStarted = false;
+  var mutationLock: RuntimeLeaseLock | null = null;
   try {
     requireAdminForFeatures(ctx, nk, logger);
     var request = JSON.parse(payload || '{}');
@@ -1273,15 +1274,14 @@ export function rpcAdminUpdateTournament(
       throw new Error('tournamentId is required');
     }
 
-    nk.sqlExec('BEGIN', []);
-    txStarted = true;
+    mutationLock = tryAcquireRuntimeLock(nk, logger, 'tournament_mutation:' + request.tournamentId, 60000);
+    if (!mutationLock) throw new Error('Tournament is being updated. Please retry shortly.');
 
-    // Check tournament can be updated under lock so status cannot race with start/resume.
+    // The event lease coordinates edits with manual and scheduled starts.
     var checkResult = nk.sqlQuery(
       `SELECT status, bracket_size, format, seeding_mode, category
        FROM tournaments
-       WHERE id = $1
-       FOR UPDATE`,
+       WHERE id = $1`,
       [request.tournamentId]
     );
     var checkRows = Array.isArray(checkResult) ? checkResult : [];
@@ -1447,24 +1447,16 @@ export function rpcAdminUpdateTournament(
       );
     }
 
-    nk.sqlExec('COMMIT', []);
-    txStarted = false;
-
     return JSON.stringify({
       success: true,
       tournamentId: request.tournamentId,
       bestOfResync: bestOfResyncStats,
     });
   } catch (error) {
-    if (txStarted) {
-      try {
-        nk.sqlExec('ROLLBACK', []);
-      } catch (rollbackError) {
-        logger.warn('Update tournament rollback failed: ' + rollbackError);
-      }
-    }
     logger.error('Error updating tournament: ' + error);
     throw error;
+  } finally {
+    releaseRuntimeLock(nk, logger, mutationLock);
   }
 }
 
@@ -1571,13 +1563,7 @@ export function generateTournamentBracket(
     return (parseInt(a.seed_number) || 0) - (parseInt(b.seed_number) || 0);
   });
 
-  // Persist seeds and set active
-  for (var s = 0; s < allSeeded.length; s++) {
-    nk.sqlExec(
-      `UPDATE tournament_participants SET seed_number = $1, status = 'active' WHERE id = $2`,
-      [allSeeded[s].seed_number, allSeeded[s].id]
-    );
-  }
+  var matchPlan: any[] = [];
 
   // Create first round matches with proper tournament seeding
   // Standard bracket seeding: (1 vs bracketSize), (bracketSize/2+1 vs bracketSize/2), etc.
@@ -1643,13 +1629,11 @@ export function generateTournamentBracket(
     var completedAt = status === 'bye' ? new Date().toISOString() : null;
     var isOpeningRound = resolvedSeedingMode === 'random_opening_round';
     var bestOf = getBestOfForMatch(bestOfConfig, 'winners', 1, isOpeningRound);
-    nk.sqlExec(
-      `INSERT INTO tournament_matches (tournament_id, round_number, match_number, bracket_type,
-                                       player1_participant_id, player2_participant_id, status,
-                                       winner_participant_id, completed_at, best_of, ready_player1, ready_player2, ready_at)
-       VALUES ($1, 1, $2, 'winners', $3, $4, $5, $6, $7, $8, false, false, CASE WHEN $5::varchar = 'ready' THEN NOW() ELSE NULL END)`,
-      [tournamentId, matchNum, player1?.id || null, player2?.id || null, status, winnerParticipantId, completedAt, bestOf]
-    );
+    matchPlan.push({
+      round_number: 1, match_number: matchNum, bracket_type: 'winners',
+      player1_participant_id: player1?.id || null, player2_participant_id: player2?.id || null,
+      status: status, winner_participant_id: winnerParticipantId, completed_at: completedAt, best_of: bestOf,
+    });
   }
 
   // Create placeholder matches for subsequent rounds (winners bracket)
@@ -1660,11 +1644,7 @@ export function generateTournamentBracket(
     var matchesInRound = Math.max(1, Math.ceil(matchesInPreviousRound / 2));
     for (var m = 1; m <= matchesInRound; m++) {
       var roundBestOf = getBestOfForMatch(bestOfConfig, 'winners', round, false);
-      nk.sqlExec(
-        `INSERT INTO tournament_matches (tournament_id, round_number, match_number, bracket_type, status, best_of)
-         VALUES ($1, $2, $3, 'winners', 'pending', $4)`,
-        [tournamentId, round, m, roundBestOf]
-      );
+      matchPlan.push({ round_number: round, match_number: m, bracket_type: 'winners', status: 'pending', best_of: roundBestOf });
     }
     matchesInPreviousRound = matchesInRound;
   }
@@ -1683,22 +1663,23 @@ export function generateTournamentBracket(
       var losersMatches = getLosersRoundMatchCount(bracketSize, lRound);
       for (var lm = 1; lm <= losersMatches; lm++) {
         var losersBestOf = getBestOfForMatch(bestOfConfig, 'losers', lRound, false);
-        nk.sqlExec(
-          `INSERT INTO tournament_matches (tournament_id, round_number, match_number, bracket_type, status, best_of)
-           VALUES ($1, $2, $3, 'losers', 'pending', $4)`,
-          [tournamentId, lRound, lm, losersBestOf]
-        );
+        matchPlan.push({ round_number: lRound, match_number: lm, bracket_type: 'losers', status: 'pending', best_of: losersBestOf });
       }
     }
 
     // Grand final placeholder
     var grandFinalBestOf = getBestOfForMatch(bestOfConfig, 'grand_final', 1, false);
-    nk.sqlExec(
-      `INSERT INTO tournament_matches (tournament_id, round_number, match_number, bracket_type, status, best_of)
-       VALUES ($1, $2, 1, 'grand_final', 'pending', $3)`,
-      [tournamentId, totalRounds + totalLosersRounds + 1, grandFinalBestOf]
-    );
+    matchPlan.push({ round_number: totalRounds + totalLosersRounds + 1, match_number: 1, bracket_type: 'grand_final', status: 'pending', best_of: grandFinalBestOf });
   }
+
+  // One PostgreSQL statement owns the transaction and its rollback. Nakama
+  // must never issue BEGIN/COMMIT as separate calls on its shared SQL pool.
+  nk.sqlQuery(
+    'SELECT initialize_tournament_bracket($1::uuid, $2::jsonb, $3::jsonb) AS initialized',
+    [tournamentId, JSON.stringify(allSeeded.map(function(p: any) {
+      return { id: p.id, seed_number: p.seed_number };
+    })), JSON.stringify(matchPlan)]
+  );
 
   logger.info('Generated bracket for tournament ' + tournamentId + ' with ' + participants.length + ' participants');
 }
@@ -1709,7 +1690,7 @@ export function rpcAdminStartTournament(
   nk: nkruntime.Nakama,
   payload: string
 ): string {
-  var txStarted = false;
+  var mutationLock: RuntimeLeaseLock | null = null;
   try {
     requireSuperAdminForFeatures(ctx, nk, logger);
     // Prevent stale status from blocking valid admin starts.
@@ -1720,14 +1701,13 @@ export function rpcAdminStartTournament(
       throw new Error('tournamentId is required');
     }
 
-    nk.sqlExec(`BEGIN`, []);
-    txStarted = true;
+    mutationLock = tryAcquireRuntimeLock(nk, logger, 'tournament_mutation:' + request.tournamentId, 60000);
+    if (!mutationLock) throw new Error('Tournament is being updated. Please retry shortly.');
 
     var tourResult = nk.sqlQuery(
       `SELECT status, bracket_size, format, seeding_mode, best_of_by_round, bot_policy
        FROM tournaments
-       WHERE id = $1
-       FOR UPDATE`,
+       WHERE id = $1`,
       [request.tournamentId]
     );
     var tourRows = Array.isArray(tourResult) ? tourResult : [];
@@ -1741,8 +1721,6 @@ export function rpcAdminStartTournament(
     // already in_progress with a bracket generated.  Avoid rejecting the admin
     // action when the outcome they wanted has already been achieved.
     if (tourRows[0].status === 'in_progress') {
-      nk.sqlExec(`COMMIT`, []);
-      txStarted = false;
       return JSON.stringify({
         success: true,
         alreadyStarted: true,
@@ -1750,8 +1728,10 @@ export function rpcAdminStartTournament(
       });
     }
 
-    if (tourRows[0].status !== 'registration') {
-      throw new Error('Tournament must be in registration status to start (current status: ' + tourRows[0].status + ')');
+    // Registration can close before the scheduled start, returning the event to
+    // upcoming. A super admin may explicitly start either pre-start status.
+    if (tourRows[0].status !== 'registration' && tourRows[0].status !== 'upcoming') {
+      throw new Error('Tournament must be in registration or upcoming status to start (current status: ' + tourRows[0].status + ')');
     }
 
     var bracketSize = parseInt(tourRows[0].bracket_size) || 0;
@@ -1800,7 +1780,11 @@ export function rpcAdminStartTournament(
     );
     var matchesRows = Array.isArray(matchesResult) ? matchesResult : [];
 
-    // Generate bracket if not already created
+    if (matchesRows.length > 0) {
+      throw new Error('This pre-start tournament already has bracket rows. Inspect and recover its incomplete start before retrying.');
+    }
+
+    // Commit the complete bracket and start status in one database operation.
     if (matchesRows.length === 0) {
       try {
         generateTournamentBracket(
@@ -1828,23 +1812,6 @@ export function rpcAdminStartTournament(
       }
     }
 
-    // Update status under the same lock/transaction.
-    var updateRows = nk.sqlQuery(
-      `UPDATE tournaments
-       SET status = 'in_progress', current_round = 1,
-       last_progression_at = NOW(), updated_at = NOW()
-       WHERE id = $1 AND status = 'registration'
-       RETURNING id`,
-      [request.tournamentId]
-    );
-    var updated = Array.isArray(updateRows) ? updateRows : [];
-    if (updated.length === 0) {
-      throw new Error('Tournament status changed concurrently. Please retry.');
-    }
-
-    nk.sqlExec(`COMMIT`, []);
-    txStarted = false;
-
     runTournamentMaintenanceCycle(nk, logger, request.tournamentId);
     nk.sqlExec(
       `UPDATE tournaments SET last_progression_at = NOW() WHERE id = $1`,
@@ -1857,15 +1824,10 @@ export function rpcAdminStartTournament(
       participantCount: registeredCount,
     });
   } catch (error) {
-    if (txStarted) {
-      try {
-        nk.sqlExec(`ROLLBACK`, []);
-      } catch (rollbackError) {
-        logger.error('Failed to rollback tournament start transaction: ' + rollbackError);
-      }
-    }
     logger.error('Error starting tournament: ' + error);
     throw error;
+  } finally {
+    releaseRuntimeLock(nk, logger, mutationLock);
   }
 }
 
@@ -1983,32 +1945,18 @@ export function rpcAdminPauseTournament(
       throw new Error('Only tournaments that are in progress can be paused');
     }
 
-    // Atomic: only pause if no matches are in_progress right now.
-    // This prevents the race where a match starts between the check and the UPDATE.
+    // Existing runtimes may finish during a pause; readiness and match-start
+    // guards stop new games until resume. Preserve the conditional transition.
     var pauseResult = nk.sqlQuery(
       `UPDATE tournaments
        SET status = 'paused', updated_at = NOW()
        WHERE id = $1
          AND status = 'in_progress'
-         AND NOT EXISTS (
-           SELECT 1 FROM tournament_matches
-           WHERE tournament_id = $1 AND status = 'in_progress'
-         )
        RETURNING id`,
       [request.tournamentId]
     );
     var pauseRows = Array.isArray(pauseResult) ? pauseResult : [];
     if (pauseRows.length === 0) {
-      // Check why it failed
-      var hasActive = nk.sqlQuery(
-        `SELECT 1 FROM tournament_matches
-         WHERE tournament_id = $1 AND status = 'in_progress' LIMIT 1`,
-        [request.tournamentId]
-      );
-      var hasActiveRows = Array.isArray(hasActive) ? hasActive : [];
-      if (hasActiveRows.length > 0) {
-        throw new Error('Cannot pause tournament while matches are in progress');
-      }
       throw new Error('Only tournaments that are in progress can be paused');
     }
 
@@ -2060,10 +2008,16 @@ export function rpcAdminResumeTournament(
       throw new Error('Only paused tournaments can be resumed');
     }
 
-    nk.sqlExec(
-      `UPDATE tournaments SET status = 'in_progress', updated_at = NOW() WHERE id = $1`,
+    var resumeResult = nk.sqlQuery(
+      `UPDATE tournaments SET status = 'in_progress', updated_at = NOW()
+       WHERE id = $1 AND status = 'paused'
+       RETURNING id`,
       [request.tournamentId]
     );
+    var resumeRows = Array.isArray(resumeResult) ? resumeResult : [];
+    if (resumeRows.length === 0) {
+      throw new Error('Only paused tournaments can be resumed');
+    }
 
     var adminInfo = getAdminInfoForFeatures(ctx, nk, logger);
     logAdminActionFeatures(
@@ -2073,6 +2027,10 @@ export function rpcAdminResumeTournament(
     );
 
     logger.info('Tournament resumed: ' + request.tournamentId);
+
+    // Persisted results from existing games can have completed a round or final
+    // during pause. Reconcile now instead of waiting for the scheduled sweep.
+    runTournamentMaintenanceCycle(nk, logger, request.tournamentId);
 
     return JSON.stringify({
       success: true,
@@ -2464,6 +2422,7 @@ export function rpcAdminShuffleTournamentSeeds(
   nk: nkruntime.Nakama,
   payload: string
 ): string {
+  var mutationLock: RuntimeLeaseLock | null = null;
   try {
     requireSuperAdminForFeatures(ctx, nk, logger);
     var request = parseRpcPayload(payload || '{}');
@@ -2472,13 +2431,13 @@ export function rpcAdminShuffleTournamentSeeds(
       throw new Error('tournamentId is required');
     }
 
-    nk.sqlExec('BEGIN', []);
+    mutationLock = tryAcquireRuntimeLock(nk, logger, 'tournament_mutation:' + request.tournamentId, 60000);
+    if (!mutationLock) throw new Error('Tournament is being updated. Please retry shortly.');
 
     var tourResult = nk.sqlQuery(
       `SELECT status, seeding_mode
        FROM tournaments
-       WHERE id = $1
-       FOR UPDATE`,
+       WHERE id = $1`,
       [request.tournamentId]
     );
     var tourRows = Array.isArray(tourResult) ? tourResult : [];
@@ -2524,14 +2483,14 @@ export function rpcAdminShuffleTournamentSeeds(
       participants[j] = tmp;
     }
 
-    for (var s = 0; s < participants.length; s++) {
-      nk.sqlExec(
-        `UPDATE tournament_participants SET seed_number = $1 WHERE id = $2`,
-        [s + 1, participants[s].id]
-      );
-    }
-
-    nk.sqlExec('COMMIT', []);
+    nk.sqlExec(
+      `UPDATE tournament_participants p SET seed_number = plan.seed_number
+       FROM jsonb_to_recordset($2::jsonb) AS plan(id uuid, seed_number integer)
+       WHERE p.tournament_id = $1 AND p.id = plan.id AND p.status = 'registered'`,
+      [request.tournamentId, JSON.stringify(participants.map(function(p: any, index: number) {
+        return { id: p.id, seed_number: index + 1 };
+      }))]
+    );
 
     var adminInfo = getAdminInfoForFeatures(ctx, nk, logger);
     logAdminActionFeatures(
@@ -2548,13 +2507,10 @@ export function rpcAdminShuffleTournamentSeeds(
       shuffledCount: participants.length,
     });
   } catch (error) {
-    try {
-      nk.sqlExec('ROLLBACK', []);
-    } catch (rollbackError) {
-      logger.warn('Shuffle seeds rollback failed: ' + rollbackError);
-    }
     logger.error('Error shuffling tournament seeds: ' + error);
     throw error;
+  } finally {
+    releaseRuntimeLock(nk, logger, mutationLock);
   }
 }
 
@@ -2564,7 +2520,7 @@ export function rpcAdminRepairTournamentBestOf(
   nk: nkruntime.Nakama,
   payload: string
 ): string {
-  var txStarted = false;
+  var mutationLock: RuntimeLeaseLock | null = null;
   try {
     requireSuperAdminForFeatures(ctx, nk, logger);
     var request = parseRpcPayload(payload || '{}');
@@ -2575,14 +2531,13 @@ export function rpcAdminRepairTournamentBestOf(
 
     var dryRun = request.dryRun === true;
 
-    nk.sqlExec('BEGIN', []);
-    txStarted = true;
+    mutationLock = tryAcquireRuntimeLock(nk, logger, 'tournament_mutation:' + request.tournamentId, 60000);
+    if (!mutationLock) throw new Error('Tournament is being updated. Please retry shortly.');
 
     var tournamentResult = nk.sqlQuery(
       `SELECT id, status, bracket_size, format, seeding_mode, best_of_by_round
        FROM tournaments
-       WHERE id = $1
-       FOR UPDATE`,
+       WHERE id = $1`,
       [request.tournamentId]
     );
     var tournamentRows = Array.isArray(tournamentResult) ? tournamentResult : [];
@@ -2630,9 +2585,6 @@ export function rpcAdminRepairTournamentBestOf(
       null
     );
 
-    nk.sqlExec('COMMIT', []);
-    txStarted = false;
-
     return JSON.stringify({
       success: true,
       tournamentId: request.tournamentId,
@@ -2640,105 +2592,11 @@ export function rpcAdminRepairTournamentBestOf(
       bestOfResync: bestOfResync,
     });
   } catch (error) {
-    if (txStarted) {
-      try {
-        nk.sqlExec('ROLLBACK', []);
-      } catch (rollbackError) {
-        logger.warn('Repair tournament best-of rollback failed: ' + rollbackError);
-      }
-    }
     logger.error('Error repairing tournament best-of: ' + error);
     throw error;
+  } finally {
+    releaseRuntimeLock(nk, logger, mutationLock);
   }
 }
 
-export function rpcAdminGetTournamentProgressSnapshot(
-  ctx: nkruntime.Context,
-  logger: nkruntime.Logger,
-  nk: nkruntime.Nakama,
-  payload: string
-): string {
-  try {
-    requireAdminForFeatures(ctx, nk, logger);
-    var request = parseRpcPayload(payload || '{}');
-    if (!request.tournamentId) {
-      throw new Error('tournamentId is required');
-    }
-
-    var tournamentResult = nk.sqlQuery(
-      `SELECT id, name, status, format, current_round, total_rounds, bracket_size
-       FROM tournaments
-       WHERE id = $1`,
-      [request.tournamentId]
-    );
-    var tournamentRows = Array.isArray(tournamentResult) ? tournamentResult : [];
-    if (tournamentRows.length === 0) {
-      throw new Error('Tournament not found');
-    }
-    var tournament = tournamentRows[0];
-
-    var byRoundResult = nk.sqlQuery(
-      `SELECT bracket_type, round_number,
-              COUNT(*)::int as total_count,
-              COUNT(*) FILTER (WHERE status = 'pending')::int as pending_count,
-              COUNT(*) FILTER (WHERE status = 'ready')::int as ready_count,
-              COUNT(*) FILTER (WHERE status = 'in_progress')::int as in_progress_count,
-              COUNT(*) FILTER (WHERE status IN ('completed', 'bye'))::int as resolved_count
-       FROM tournament_matches
-       WHERE tournament_id = $1
-       GROUP BY bracket_type, round_number
-       ORDER BY
-         CASE bracket_type
-           WHEN 'winners' THEN 1
-           WHEN 'losers' THEN 2
-           WHEN 'grand_final' THEN 3
-           ELSE 9
-         END,
-         round_number ASC`,
-      [request.tournamentId]
-    );
-    var byRoundRows = Array.isArray(byRoundResult) ? byRoundResult : [];
-
-    var summaryResult = nk.sqlQuery(
-      `SELECT status, COUNT(*)::int as count
-       FROM tournament_matches
-       WHERE tournament_id = $1
-       GROUP BY status`,
-      [request.tournamentId]
-    );
-    var summaryRows = Array.isArray(summaryResult) ? summaryResult : [];
-    var summary: {[key: string]: number} = {};
-    for (var i = 0; i < summaryRows.length; i++) {
-      summary[String(summaryRows[i].status || 'unknown')] = Number(summaryRows[i].count) || 0;
-    }
-
-    var rounds = byRoundRows.map(function(row: any) {
-      return {
-        bracketType: row.bracket_type || 'winners',
-        roundNumber: parseInt(row.round_number) || 0,
-        totalCount: parseInt(row.total_count) || 0,
-        pendingCount: parseInt(row.pending_count) || 0,
-        readyCount: parseInt(row.ready_count) || 0,
-        inProgressCount: parseInt(row.in_progress_count) || 0,
-        resolvedCount: parseInt(row.resolved_count) || 0,
-      };
-    });
-
-    return JSON.stringify({
-      tournament: {
-        id: tournament.id,
-        name: tournament.name,
-        status: tournament.status,
-        format: tournament.format,
-        currentRound: parseInt(tournament.current_round) || 0,
-        totalRounds: parseInt(tournament.total_rounds) || 0,
-        bracketSize: parseInt(tournament.bracket_size) || 0,
-      },
-      summary: summary,
-      rounds: rounds,
-    });
-  } catch (error) {
-    logger.error('Error getting tournament progress snapshot: ' + error);
-    throw error;
-  }
-}
+export { rpcAdminGetTournamentProgressSnapshot, rpcAdminRecoverTournamentProgress } from './tournament-diagnostics';

@@ -46,6 +46,10 @@ export interface ProfileEdit {
 interface SettingsState {
   // Settings
   settings: UserSettings;
+  notificationSaving: boolean;
+  notificationError: boolean;
+  notificationRequestId: number;
+  saveNotificationPreferences: (preferences: Partial<UserSettings>) => Promise<void>;
 
   // Profile editing
   isEditingProfile: boolean;
@@ -55,7 +59,7 @@ interface SettingsState {
   // Actions
   updateSetting: <K extends keyof UserSettings>(key: K, value: UserSettings[K]) => void;
   syncNotificationPreferences: () => Promise<void>;
-  resetSettings: () => void;
+  resetSettings: () => Promise<void>;
 
   // Profile actions
   startEditingProfile: (currentProfile: ProfileEdit) => void;
@@ -103,16 +107,22 @@ export const useSettingsStore = create<SettingsState>()(
     (set, get) => ({
       // Initial state
       settings: DEFAULT_SETTINGS,
+      notificationSaving: false,
+      notificationError: false,
+      notificationRequestId: 0,
       isEditingProfile: false,
       profileDraft: null,
       isSavingProfile: false,
 
       syncNotificationPreferences: async () => {
+        const requestId = get().notificationRequestId;
+        const userId = useAuthStore.getState().user?.userId;
         try {
           const result = await nakama.rpc<{ preferences?: Partial<UserSettings>; stored?: boolean }>(
             'get_notification_preferences',
             {}
           );
+          if (get().notificationSaving || get().notificationRequestId !== requestId || useAuthStore.getState().user?.userId !== userId) return;
           if (result?.stored) {
             const serverPrefs = result.preferences || {};
             const updates: Partial<Record<NotificationSettingKey, boolean>> = {};
@@ -141,46 +151,35 @@ export const useSettingsStore = create<SettingsState>()(
         }
       },
 
-      // Actions
-      updateSetting: (key, value) => {
-        set({
-          settings: {
-            ...get().settings,
-            [key]: value,
-          },
-        });
-        // Sync language with i18n when changed
-        if (key === 'language') {
-          changeLanguage(value as LanguageCode);
-        }
-        if (
-          value === true
-          && (
-            key === 'matchFoundNotification'
-            || key === 'tournamentNotification'
-            || key === 'friendRequestNotification'
-            || key === 'challengeNotification'
-            || key === 'categoryNotification'
-            || key === 'onlineThresholdNotification'
-          )
-        ) {
-          requestNotificationPermission().catch(() => {});
-        }
-        if (NOTIFICATION_SETTING_KEYS.includes(key as NotificationSettingKey)) {
-          const notificationKey = key as NotificationSettingKey;
-          const notificationValue = value as boolean;
-          void (async () => {
-            try {
-              await nakama.rpc('update_notification_preferences', { [notificationKey]: notificationValue });
-            } catch (error) {
-              console.warn('Failed to persist notification preference:', error);
-            }
-          })();
+      saveNotificationPreferences: async (preferences) => {
+        if (get().notificationSaving) throw new Error('Save in progress');
+        const requestId = get().notificationRequestId + 1;
+        const userId = useAuthStore.getState().user?.userId;
+        set({ notificationSaving: true, notificationError: false, notificationRequestId: requestId });
+        try {
+          await nakama.rpc('update_notification_preferences', preferences);
+          if (useAuthStore.getState().user?.userId !== userId) throw new Error('Account changed');
+          set({ settings: { ...get().settings, ...preferences }, notificationSaving: false });
+        } catch (error) {
+          set({ notificationSaving: false, notificationError: true });
+          throw error;
         }
       },
-
-      resetSettings: () => {
-        set({ settings: DEFAULT_SETTINGS });
+      updateSetting: (key, value) => {
+        if (NOTIFICATION_SETTING_KEYS.includes(key as NotificationSettingKey)) {
+          if (get().notificationSaving) return;
+          if (value === true) requestNotificationPermission().catch(() => {});
+          void get().saveNotificationPreferences({ [key]: value }).catch(() => {});
+          return;
+        }
+        set({ settings: { ...get().settings, [key]: value } });
+        if (key === 'language') changeLanguage(value as LanguageCode);
+      },
+      resetSettings: async () => {
+        const preferences: Partial<UserSettings> = {};
+        for (const key of NOTIFICATION_SETTING_KEYS) preferences[key] = DEFAULT_SETTINGS[key];
+        await get().saveNotificationPreferences(preferences);
+        set({ settings: { ...DEFAULT_SETTINGS } });
         changeLanguage(DEFAULT_SETTINGS.language);
       },
 

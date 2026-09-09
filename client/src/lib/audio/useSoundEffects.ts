@@ -5,10 +5,11 @@ import { soundManager, type SoundEffect } from './SoundManager';
 
 // Hook for playing sounds in components
 export function useSoundEffects() {
+  const enabled = useSettingsStore(state => state.settings.soundEffectsEnabled);
   // Initialize sound manager on mount
   useEffect(() => {
-    soundManager.init();
-  }, []);
+    if (enabled) void soundManager.init();
+  }, [enabled]);
 
   const play = useCallback((effect: SoundEffect) => {
     soundManager.play(effect);

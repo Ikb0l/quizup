@@ -1,0 +1,272 @@
+/* The supplied QuizUp references: coral chrome, dark identities, white content and semantic action colors. No new cards. */
+:root {
+  --ui-canvas: #f3f5f8;
+  --ui-surface: #fff;
+  --ui-inset: #e9edf2;
+  --ui-ink: #202530;
+  --ui-muted: #626876;
+  --ui-border: #d4d9e2;
+  --ui-control-border: #778395;
+  --ui-brand: #d72f40;
+  --ui-brand-strong: #b32232;
+  --ui-brand-soft: #fbeaec;
+  --ui-coral: #ff5056;
+  --ui-night: #292a2c;
+  --ui-night-raised: #343942;
+  --ui-night-muted: #b8bec9;
+  --ui-gold: #a96a09;
+  --ui-silver: #7387a4;
+  --ui-bronze: #a96037;
+  --ui-follow: #00855f;
+  --ui-chat: #007fa4;
+  --ui-ranking: #7751bd;
+  --ui-people: #585171;
+  --ui-font-emoji: 'Apple Color Emoji', 'Segoe UI Emoji', 'BK Chat Emoji';
+  --ui-font-title: 'Montserrat', 'Plus Jakarta Sans', var(--ui-font-emoji), sans-serif;
+  --ui-font-body: 'Montserrat', 'Plus Jakarta Sans', var(--ui-font-emoji), sans-serif;
+  --ui-font-stat: 'Montserrat', 'Outfit', var(--ui-font-emoji), sans-serif;
+  --ui-ease: cubic-bezier(.2, .75, .25, 1);
+  --ui-motion-quick: 160ms;
+  --ui-motion-enter: 380ms;
+  --reference-paper: var(--ui-surface);
+  --reference-ink: var(--ui-ink);
+  --reference-muted: var(--ui-muted);
+  --reference-line: var(--ui-border);
+  --reference-red: var(--ui-brand);
+  --reference-green: var(--ui-follow);
+  --reference-blue: var(--ui-chat);
+  --reference-purple: var(--ui-ranking);
+}
+main.discovery:not(.messenger) { --font-display: var(--ui-font-title); --font-text: var(--ui-font-body); font-family: var(--ui-font-body); }
+.discovery:not(.messenger) :is(h1, h2, h3, .discovery-header__title) { font-family: var(--ui-font-title); font-weight: 750; letter-spacing: -.025em; }
+.discovery:not(.messenger) .discovery-header {
+  color: #fff; background: var(--ui-coral);
+  border-bottom: 0;
+}
+.discovery:not(.messenger) .discovery-header .discovery-icon-button { color: #fff; background: transparent; }
+.discovery:not(.messenger) .discovery-header__title { color: #fff; font-weight: 750; }
+.discovery:not(.messenger) .discovery-header :focus-visible { outline-color: #fff; }
+.discovery:not(.messenger) .discovery-text-button { font-weight: 700; font-size: .8125rem; }
+.discovery:not(.messenger) .discovery-section-title .discovery-text-button { text-transform: none; letter-spacing: 0; }
+
+/* Primary, secondary and destructive actions remain distinct in every state. */
+:is(.discovery:not(.messenger), .reference-paper.duel-dialog-backdrop) :is(.duel-button, .discovery-button) {
+  min-height: 48px; border: 1px solid var(--ui-brand); border-radius: 6px;
+  background: var(--ui-brand); color: var(--ui-surface); font-weight: 700; font-size: .9375rem;
+  box-shadow: 0 2px 0 var(--ui-brand-strong);
+  transition: background var(--ui-motion-quick), box-shadow var(--ui-motion-quick), transform var(--ui-motion-quick);
+}
+:is(.discovery:not(.messenger), .reference-paper.duel-dialog-backdrop) :is(.duel-button--secondary, .discovery-button--secondary) {
+  background: var(--ui-inset); color: var(--ui-ink); border-color: var(--ui-control-border); box-shadow: 0 2px 0 var(--ui-border);
+}
+:is(.discovery:not(.messenger), .reference-paper.duel-dialog-backdrop) :is(.duel-button--danger, .duel-button--destructive) {
+  background: #b82d42; color: #fff; border-color: #b82d42; box-shadow: 0 3px 0 #922337;
+}
+:is(.discovery:not(.messenger), .reference-paper.duel-dialog-backdrop) :is(.duel-button, .discovery-button):disabled { box-shadow: none; opacity: .5; }
+:is(.discovery:not(.messenger), .reference-paper.duel-dialog-backdrop) :is(.duel-button, .discovery-button):active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+.discovery:not(.messenger) :is(.social-search, .discovery-search) { background: var(--ui-canvas); border-color: var(--ui-control-border); }
+.discovery:not(.messenger) :is(.social-search, .discovery-search) input { font-size: 1rem; font-weight: 500; }
+.discovery:not(.messenger) :is(.social-tabs, .competition-periods, .settings-languages) button { font-weight: 600; }
+.discovery:not(.messenger) .topic-card__caption { font-size: .75rem; }
+.discovery:not(.messenger) .topic-card__name { font-weight: 750; }
+.discovery:not(.messenger) .topic-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px 12px; }
+.discovery:not(.messenger) .topic-shelf { grid-auto-columns: calc((100% - 48px) / 5); gap: 12px; }
+.discovery:not(.messenger) :is(.topic-grid, .topic-shelf) .topic-card__name { max-width: 100%; font-size: .8125rem; line-height: 1.2; overflow-wrap: anywhere; word-break: normal; hyphens: auto; }
+.discovery:not(.messenger) :is(.topic-grid, .topic-shelf) .topic-card__caption { max-width: 100%; overflow-wrap: anywhere; font-size: .6875rem; }
+.discovery:not(.messenger) .topic-card .topic-art { border-radius: 9px; }
+.discovery:not(.messenger) .topic-collection .discovery-text-button { border: 1.5px solid var(--ui-coral); border-radius: 5px; padding-inline: 10px; min-height: 36px; font-size: .75rem; font-weight: 750; text-transform: uppercase; }
+.discovery:not(.messenger) .topic-collection .discovery-text-button > svg { display: none; }
+.discovery:not(.messenger) .topic-collection .discovery-section-title h2 { min-width: 0; font-size: clamp(1.2rem, 5vw, 1.85rem); }
+.discovery:not(.messenger) .topics-browse-banner { min-height: 210px; text-align: center; background: #00b9d3; }
+.discovery:not(.messenger) .topics-browse-banner__mosaic { inset: -20% -5%; grid-template-columns: repeat(6, minmax(0, 1fr)); transform: none; gap: 4px; }
+.discovery:not(.messenger) .topics-browse-banner::before { background: #10233560; }
+.discovery:not(.messenger) .topics-browse-banner__copy { align-items: center; text-shadow: 0 2px 8px #0008; }
+.discovery:not(.messenger) .topics-browse-banner__copy > strong { font-size: clamp(2.25rem, 8vw, 3.5rem); font-weight: 800; max-width: 13ch; }
+@media (max-width: 359px) {
+  .discovery:not(.messenger) .topic-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 10px; }
+  .discovery:not(.messenger) .topic-shelf { grid-auto-columns: calc((100% - 30px) / 4); gap: 10px; }
+}
+@media (min-width: 768px) {
+  .discovery:not(.messenger) .topic-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 28px 24px; }
+  .discovery:not(.messenger) .topic-shelf { grid-auto-columns: calc((100% - 96px) / 5); gap: 24px; }
+  .discovery:not(.messenger) :is(.topic-grid, .topic-shelf) .topic-card__name { font-size: 1rem; }
+  .discovery:not(.messenger) :is(.topic-grid, .topic-shelf) .topic-card__caption { font-size: .8125rem; }
+}
+
+/* Decoration belongs to the existing open podium, not an enclosing card. */
+.discovery#rankings-screen .competition-periods { background: var(--ui-inset); border-color: transparent; }
+.discovery#rankings-screen .competition-periods button { min-height: 44px; font-size: .875rem; font-weight: 600; }
+.discovery#rankings-screen .competition-periods button[aria-pressed='true'] { background: var(--ui-brand); border-color: var(--ui-brand); color: var(--ui-surface); }
+.discovery#rankings-screen .rankings-stage { position: relative; isolation: isolate; }
+.discovery#rankings-screen .rankings-stage::before { content: ''; position: absolute; z-index: -1; inset: 30px -12px 150px; background: radial-gradient(ellipse at 50% 40%, #f1edf9, transparent 72%); pointer-events: none; }
+.discovery#rankings-screen .competition-podium__player { --podium-medal: var(--ui-silver); }
+.discovery#rankings-screen .competition-podium__player--0 { --podium-medal: var(--ui-gold); }
+.discovery#rankings-screen .competition-podium__player--2 { --podium-medal: var(--ui-bronze); }
+.discovery#rankings-screen .competition-podium .social-portrait { border: 3px solid var(--podium-medal); box-shadow: 0 0 0 5px color-mix(in srgb, var(--podium-medal) 9%, transparent); }
+.discovery#rankings-screen .competition-podium__crown { color: var(--ui-gold); width: 26px; height: 26px; top: -30px; }
+.discovery#rankings-screen .competition-podium__place { background: var(--podium-medal); border: 2px solid var(--ui-surface); color: var(--ui-surface); font-weight: 800; }
+.discovery#rankings-screen .competition-podium__player > strong { font-weight: 750; }
+.discovery#rankings-screen .competition-podium__rating { font: 800 1.375rem/1.3 var(--ui-font-stat); }
+.discovery#rankings-screen .competition-podium__rating > small { font: 600 .75rem/1.4 var(--ui-font-body); }
+.discovery#rankings-screen .competition-personal { border: 0; border-block: 1px solid var(--ui-border); border-radius: 0; background: var(--ui-canvas); }
+.discovery#rankings-screen .standing-row__score > strong { font-family: var(--ui-font-stat); font-weight: 750; font-size: 1.25rem; }
+.discovery#rankings-screen .standing-row__identity > strong { font-weight: 700; }
+
+/* R03: a full purple stage, a stacked photograph and white semantic actions. */
+.discovery#people-screen[data-browse='true'] { --arena-ink: #fff; --arena-muted: #e0dce9; background: var(--ui-people); color: #fff; }
+.discovery#people-screen[data-browse='true'] .social-tabs { background: #4d4665; border-color: #ffffff25; }
+.discovery#people-screen[data-browse='true'] .social-tabs button { color: #dfdae9; }
+.discovery#people-screen[data-browse='true'] .social-tabs button[aria-pressed='true'] { color: #fff; border-color: #fff; }
+.discovery#people-screen[data-browse='true'] .social-search { margin-block: 10px 16px; background: #ffffff12; border-color: #b5afc5; color: #fff; }
+.discovery#people-screen[data-browse='true'] .social-search input { color: #fff; }
+.discovery#people-screen[data-browse='true'] .social-search input::placeholder { color: #e0dce9; }
+.discovery#people-screen[data-browse='true'] .social-section { --arena-ink: var(--ui-ink); --arena-muted: var(--ui-muted); color: var(--ui-ink); background: #fff; margin: 0 calc(-1 * var(--discovery-gutter)); padding: 24px var(--discovery-gutter); }
+.discovery#people-screen .people-feature { position: relative; isolation: isolate; border: 0; border-radius: 0; max-width: 660px; padding: 10px 0 28px; margin-bottom: 0; }
+.discovery#people-screen .people-feature::before { content: ''; position: absolute; z-index: -1; inset: 0 -12px; background: radial-gradient(ellipse at center, #ffffff0c, transparent 75%); pointer-events: none; }
+.discovery#people-screen .people-feature__heading h2 { font-size: clamp(1.65rem, 6vw, 2.5rem); font-weight: 750; color: #fff; }
+.discovery#people-screen .people-feature__heading { max-width: calc(100% - 80px); }
+.discovery#people-screen .people-feature__heading p { font-size: 1rem; font-weight: 500; color: #e0dce9; }
+.discovery#people-screen .people-feature__portrait { max-width: 380px; grid-template-columns: 40px minmax(0, 1fr) 40px; gap: 18px; margin-block: 26px 22px; }
+.discovery#people-screen .people-feature__open::before, .discovery#people-screen .people-feature__open::after { content: ''; position: absolute; inset: 0; background: #e8e4ef; transform: rotate(-4deg); z-index: -1; }
+.discovery#people-screen .people-feature__open::after { transform: rotate(3deg); background: #f8f6fc; }
+.discovery#people-screen .people-feature__open .social-portrait { width: 100%; height: auto; aspect-ratio: 1; border: 7px solid #fff; border-radius: 0; outline: 0; box-shadow: 0 5px 14px #21193355; }
+.discovery#people-screen .people-feature__open .social-portrait > span { font-size: clamp(3.5rem, 17vw, 5rem); }
+.discovery#people-screen .people-feature__portrait .duel-icon-button { background: transparent; border: 0; color: #fff; }
+.discovery#people-screen .people-feature__portrait .duel-icon-button svg { fill: currentColor; stroke-width: 3; }
+.discovery#people-screen .people-feature__position { color: #ece8f4; font-weight: 500; font-size: .875rem; }
+.discovery#people-screen .social-action-note { color: #e0dce9; }
+.discovery#people-screen .people-feature > .duel-text-button { color: #fff; font-weight: 650; }
+.discovery#people-screen .people-feature .social-actions,
+.discovery#player-profile-screen .profile-cover .social-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.discovery#people-screen .people-feature .social-actions:has(.duel-button--chat),
+.discovery#player-profile-screen .profile-cover .social-actions:has(.duel-button--chat) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.discovery#people-screen .people-feature .social-actions .duel-button,
+.discovery#player-profile-screen .profile-cover .social-actions .duel-button { padding-inline: 8px; gap: 6px; }
+.discovery#people-screen .people-feature .social-action-note,
+.discovery#player-profile-screen .profile-cover .social-action-note { grid-column: 1 / -1; order: 4; }
+.discovery#people-screen .social-empty > svg { width: 48px; height: 48px; color: var(--ui-brand); }
+.discovery#people-screen .people-list > button { border-radius: 0; }
+
+/* The reference's action vocabulary applies to existing, working controls only. */
+.discovery:not(.messenger) .social-actions :is(.duel-button, .player-follow__button) { min-height: 48px; font-size: .9375rem; font-weight: 700; }
+.discovery:not(.messenger) .social-actions .duel-button--play { order: 0; }
+.discovery:not(.messenger) .social-actions > .player-follow { order: 1; }
+.discovery:not(.messenger) .social-actions .duel-button--chat { order: 2; }
+.discovery:not(.messenger) .social-actions .duel-button--secondary { --action-color: #595b64; order: 3; }
+.discovery:not(.messenger) :is(.duel-button--follow, .player-follow__button) { --action-color: var(--ui-follow); background: var(--ui-follow); border-color: var(--ui-follow); color: #fff; box-shadow: 0 2px 0 #005e43; }
+.discovery:not(.messenger) .duel-button--chat { --action-color: var(--ui-chat); background: var(--ui-chat); border-color: var(--ui-chat); color: #fff; box-shadow: 0 2px 0 #005d78; }
+.discovery:not(.messenger) .player-follow__button--following { --action-color: #595b64; background: var(--ui-inset); border-color: var(--ui-border); color: #505563; box-shadow: 0 2px 0 var(--ui-border); }
+.discovery#people-screen .people-feature .social-actions > .duel-button,
+.discovery#people-screen .people-feature .player-follow__button,
+.discovery#player-profile-screen .profile-cover .social-actions > .duel-button,
+.discovery#player-profile-screen .profile-cover .player-follow__button,
+.discovery#topic-detail .topic-hero__actions .discovery-button { background: #fff; border: 1px solid #e7e4eb; color: var(--action-color, var(--ui-brand)); box-shadow: 0 3px 0 #201b342b; }
+.discovery#people-screen .people-feature .duel-button--follow,
+.discovery#people-screen .people-feature .player-follow__button,
+.discovery#player-profile-screen .profile-cover .player-follow__button,
+.discovery#player-profile-screen .profile-cover .duel-button--follow,
+.discovery#topic-detail .topic-hero__actions .topic-action--follow { color: var(--ui-follow); }
+.discovery#people-screen .people-feature .duel-button--chat,
+.discovery#player-profile-screen .profile-cover .duel-button--chat { color: var(--ui-chat); }
+.discovery#people-screen .people-feature .duel-button--secondary,
+.discovery#people-screen .people-feature .player-follow__button--following,
+.discovery#player-profile-screen .profile-cover .duel-button--secondary,
+.discovery#player-profile-screen .profile-cover .player-follow__button--following { color: #595b64; }
+.discovery#topic-detail .topic-hero__actions .topic-action--rankings { color: var(--ui-ranking); }
+.discovery#player-profile-screen .profile-cover { border-radius: 0; min-height: 540px; }
+.discovery#player-profile-screen .profile-cover { position: relative; }
+.discovery#people-screen .people-feature .social-actions > .duel-button--more,
+.discovery#player-profile-screen .profile-cover .social-actions > .duel-button--more { position: absolute; inset: 12px 0 auto auto; min-height: 44px; width: 44px; border: 1px solid #ffffff90; border-radius: 50%; color: #fff; background: transparent; box-shadow: none; padding: 8px; }
+.discovery#player-profile-screen .profile-cover .social-actions > .duel-button--more { right: 16px; }
+.discovery#people-screen .people-feature .duel-button--more > span,
+.discovery#player-profile-screen .profile-cover .duel-button--more > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.discovery#player-profile-screen .profile-cover h1 { font-size: clamp(1.65rem, 7vw, 2.6rem); }
+.discovery#player-profile-screen .profile-cover .social-portrait { width: 150px; height: 150px; border: 5px solid #fff; box-shadow: 0 0 0 2px #222, 0 8px 24px #0004; }
+.discovery#player-profile-screen .profile-cover > p { font-size: 1rem; }
+.discovery#topic-detail .topic-hero h1 { font-size: clamp(1.9rem, 7vw, 3rem); }
+.discovery#topic-detail .topic-stats strong { font-family: var(--ui-font-stat); font-weight: 750; }
+.discovery#home-screen .home-stats strong span { color: inherit; font: inherit; }
+.discovery#my-profile-screen .social-stats strong span { color: inherit; font: inherit; }
+
+/* Consistent readable controls and numbers in the remaining existing layouts. */
+.discovery#settings-screen .settings-row label strong { font-size: 1rem; font-weight: 650; }
+.discovery#settings-screen .settings-row label span { font-size: .8125rem; }
+.discovery#settings-screen .settings-section h2 { font-size: .8125rem; }
+.discovery#settings-screen .settings-languages strong { font-weight: 700; }
+.discovery#settings-screen .settings-languages button[aria-pressed='true'] { background: var(--ui-brand); color: #fff; border-color: var(--ui-brand); }
+.discovery:not(.messenger) .social-stats strong { font-family: var(--ui-font-stat); font-weight: 750; }
+.discovery:not(.messenger) .social-stats > div > span { font-size: .8125rem; font-weight: 600; }
+.discovery#my-profile-screen .profile-home-identity { background: linear-gradient(145deg, #303238, #222428); }
+.discovery#my-profile-screen .profile-home-identity__row .social-portrait { border-color: #fff; outline: 2px solid var(--ui-brand); outline-offset: 4px; }
+.discovery#season-screen .season-rating p > strong { font-weight: 750; }
+.discovery#season-screen .season-stats dt { font-size: .8125rem; font-weight: 600; }
+.discovery#season-screen .season-stats dd { font-family: var(--ui-font-stat); font-weight: 750; }
+.discovery:not(.messenger) .competition-link { border-radius: 0; }
+.animated-number { display: inline-block; font-variant-numeric: tabular-nums; }
+.discovery:not(.messenger) :is(strong, dd) .animated-number,
+.discovery:not(.messenger) :is(strong, dd) .animated-number > span { color: inherit; font: inherit; }
+body .discovery-nav { font-family: var(--ui-font-body); }
+body .discovery-nav__item { font-size: .6875rem; font-weight: 650; }
+body .discovery-nav__item[aria-current='page'] { color: var(--ui-brand); }
+body .discovery-nav__play > span { background: var(--ui-coral); box-shadow: 0 0 0 6px #fff; }
+body .discovery-nav__play small { color: var(--ui-brand); font-weight: 700; }
+.reference-paper.duel-dialog-backdrop { background: #20253070; }
+.duel-dialog-backdrop:not(.chat-gesture-backdrop), .duel--results, .match-introduction, .opponent-search { --font-display: var(--ui-font-title); --font-text: var(--ui-font-body); font-family: var(--ui-font-body); }
+.duel--results { background: #090a0c; }
+.duel--results .duel-result-heading h1 { font-family: var(--ui-font-title); font-weight: 800; }
+.duel--results .duel-result-players:not(.duel-result-players--solo) { gap: 8px; grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr); }
+.duel--results .duel-result-players:not(.duel-result-players--solo) .duel-player { display: grid; grid-template-columns: minmax(32px, .6fr) minmax(0, 1fr); column-gap: 6px; align-items: center; justify-items: center; }
+.duel--results .duel-result-players:not(.duel-result-players--solo) .duel-player--opponent { grid-template-columns: minmax(0, 1fr) minmax(32px, .6fr); }
+.duel--results .duel-result-players:not(.duel-result-players--solo) .duel-avatar { width: clamp(66px, 21vw, 112px); height: clamp(66px, 21vw, 112px); grid-column: 2; grid-row: 1; border-width: 4px; }
+.duel--results .duel-result-players:not(.duel-result-players--solo) .duel-player--opponent .duel-avatar { grid-column: 1; }
+.duel--results .duel-result-players:not(.duel-result-players--solo) .duel-player__score { grid-column: 1; grid-row: 1; margin: 0; font: 800 clamp(.875rem, calc(22vw / var(--score-digits, 3)), 2.5rem)/1 var(--ui-font-title); }
+.duel--results .duel-result-players:not(.duel-result-players--solo) .duel-player--opponent .duel-player__score { grid-column: 2; }
+.duel--results .duel-result-players:not(.duel-result-players--solo) .duel-player__name { grid-column: 1 / -1; grid-row: 2; font-family: var(--ui-font-title); font-weight: 700; }
+.duel--results .duel-result-players:not(.duel-result-players--solo) .duel-player__detail { grid-column: 1 / -1; grid-row: 3; }
+.duel-result-actions .duel-button { min-height: 58px; border-radius: 6px; color: #fff; font: 700 clamp(1.2rem, 4.8vw, 1.3rem)/1.25 var(--ui-font-title); }
+.duel-result-actions .duel-button--rematch { background: #008660; }
+.duel-result-actions .duel-button--another { background: var(--ui-coral); }
+.duel-result-actions .duel-button--review { background: #009acb; }
+.duel-result-actions .duel-button:not(:disabled):hover { filter: brightness(1.12); }
+.duel-result-actions .duel-button--rematch:not(:disabled):hover { background: #008660; }
+.duel-result-actions .duel-button--another:not(:disabled):hover { background: var(--ui-coral); }
+.duel-result-actions .duel-button--review:not(:disabled):hover { background: #009acb; }
+
+/* R09: the existing topic/mode selection uses the reference's dark play overlay. */
+.play-picker-backdrop { background: #101012c9; }
+.play-picker-backdrop .play-picker {
+  --reference-ink: #fff; --reference-muted: #d1ced8; --reference-line: #ffffff30;
+  --reference-paper: #2a292f; --reference-red: #ff6870;
+  --font-display: var(--ui-font-title); font-family: var(--ui-font-body);
+  color: #fff; background: #202024; border: 0; border-radius: 0;
+}
+.play-picker-backdrop .play-picker__header h1 { font-family: var(--ui-font-title); font-weight: 700; }
+.play-picker-backdrop .play-picker__topic { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 16px; position: relative; padding-block: 12px 24px; }
+.play-picker-backdrop .play-picker__topic > .topic-art { width: 104px; height: 104px; border-radius: 10px; }
+.play-picker-backdrop .play-picker__topic > strong { text-align: center; font-size: 1.65rem; font-weight: 750; }
+.play-picker-backdrop .play-picker__change { position: absolute; top: 12px; right: 0; }
+.play-picker-backdrop .play-picker__modes { background: #3c3b42; }
+.play-picker-backdrop .play-picker__mode-selection { background: #fff; border-color: #fff; box-shadow: 0 2px 4px #0002; }
+.play-picker-backdrop .play-picker__mode { color: #ddd8e6; font-weight: 650; }
+.play-picker-backdrop .play-picker__mode[aria-pressed='true'] { color: var(--ui-brand); }
+.play-picker-backdrop .play-picker__footer { background: #202024; border-color: #ffffff24; }
+.play-picker-backdrop .play-picker__start { color: var(--ui-brand); background: #fff; border-radius: 6px; font-size: 1.2rem; font-weight: 750; box-shadow: 0 3px 0 #111; }
+.play-picker-backdrop .play-picker__start:not(:disabled):hover { background: #f6f3f7; color: var(--ui-brand); }
+.play-picker-backdrop .play-picker__topic-choice { border-radius: 0; border: 0; border-bottom: 1px solid #ffffff24; }
+.play-picker-backdrop .play-picker__topic-choice[aria-pressed='true'] { background: #ffffff0d; }
+.play-picker-backdrop .play-picker__topic-choice { color: #fff; }
+.play-picker-backdrop .play-picker__topic-choice > strong { font-size: 1rem; font-weight: 700; }
+.play-picker-backdrop .play-picker__topic-choice:is(:hover, :focus-visible) { background: #3b3b45; color: #fff; }
+.play-picker-backdrop .play-picker__topic-choice[aria-pressed='true']:is(:hover, :focus-visible) { background: #543442; }
+.play-picker-backdrop .play-picker__close:is(:hover, :focus-visible) { background: #3b3b45; color: #fff; }
+.play-picker-backdrop .play-picker__change { color: #ffabb5; font-size: .875rem; font-weight: 700; }
+.play-picker-backdrop .play-picker__mode:not([aria-pressed='true']):hover { color: #fff; }
+.play-picker-backdrop :is(.play-picker__subtopics summary, .play-picker__checks label) { font-size: .9375rem; font-weight: 600; }
+.play-picker-backdrop :is(.play-picker__mode-hint, .play-picker__subtopic-count) { font-size: .875rem; }
+.play-picker-backdrop .play-picker__rules > span { font-size: .8125rem; }
+@media (max-height: 640px) {
+  .play-picker-backdrop .play-picker__topic { gap: 12px; padding-block: 4px 16px; }
+  .play-picker-backdrop .play-picker__topic > .topic-art { width: 76px; height: 76px; }
+  .play-picker-backdrop .play-picker__topic > strong { font-size: 1.35rem; }
+}
+@media (max-width: 359px) { .discovery#rankings-screen .competition-periods button { font-size: .8125rem; } }

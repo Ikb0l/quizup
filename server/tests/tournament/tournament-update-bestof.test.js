@@ -167,18 +167,17 @@ class TournamentBestOfMockNakama {
   }
 
   sqlQuery(sql, params = []) {
+    if (sql.includes('INSERT INTO runtime_locks')) return [{ owner: params[1] }];
     const normalized = String(sql || '');
 
     if (
-      normalized.includes('SELECT status, bracket_size, format, seeding_mode, category') &&
-      normalized.includes('FOR UPDATE')
+      normalized.includes('SELECT status, bracket_size, format, seeding_mode, category')
     ) {
       return [{ ...this.tournament }];
     }
 
     if (
-      normalized.includes('SELECT id, status, bracket_size, format, seeding_mode, best_of_by_round') &&
-      normalized.includes('FOR UPDATE')
+      normalized.includes('SELECT id, status, bracket_size, format, seeding_mode, best_of_by_round')
     ) {
       return [{ ...this.tournament }];
     }
@@ -271,7 +270,7 @@ test('admin_update_tournament resyncs pending/ready match best-of values across 
   assert.equal(byId(nk.matches, 'm_w_live').best_of, 1);
   assert.equal(byId(nk.matches, 'm_l_done').best_of, 1);
 
-  assert.deepEqual(nk.txOps, ['BEGIN', 'COMMIT']);
+  assert.deepEqual(nk.txOps, []);
 });
 
 test('admin_repair_tournament_best_of dry-run reports deltas without mutating rows', () => {
@@ -313,7 +312,7 @@ test('admin_repair_tournament_best_of dry-run reports deltas without mutating ro
     nk.matches.map((m) => m.best_of),
     before
   );
-  assert.deepEqual(nk.txOps, ['BEGIN', 'COMMIT']);
+  assert.deepEqual(nk.txOps, []);
 });
 
 test('admin_repair_tournament_best_of updates eligible rows and logs repair action', () => {
@@ -356,5 +355,5 @@ test('admin_repair_tournament_best_of updates eligible rows and logs repair acti
   assert.equal(byId(nk.matches, 'm_gf').best_of, 5);
 
   assert.equal(nk.auditLogs.length, 1);
-  assert.deepEqual(nk.txOps, ['BEGIN', 'COMMIT']);
+  assert.deepEqual(nk.txOps, []);
 });

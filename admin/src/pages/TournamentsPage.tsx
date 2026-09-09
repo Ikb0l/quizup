@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useRBAC } from '../hooks/useRBAC';
 import { useCategories } from '../hooks/useCategories';
@@ -44,6 +44,7 @@ export default function TournamentsPage() {
     limit: 100,
   });
   const startTournamentMutation = useStartTournamentMutation();
+  const startRequested = useRef(false);
   const cancelTournamentMutation = useCancelTournamentMutation();
   const deleteTournamentMutation = useDeleteTournamentMutation();
 
@@ -61,17 +62,21 @@ export default function TournamentsPage() {
   };
 
   async function handleStartTournament(tournamentId: string) {
-    if (!(await confirmAction({
-      title: 'Start tournament?',
-      message: 'This will generate the bracket and begin the first round.',
-      confirmLabel: 'Start',
-    }))) return;
+    if (startRequested.current) return;
+    startRequested.current = true;
     try {
-      await startTournamentMutation.mutateAsync(tournamentId);
-      toastSuccess('Tournament started');
+      if (!(await confirmAction({
+        title: 'Start tournament now?',
+        message: 'This closes registration, generates the bracket and begins the first round immediately, ahead of the scheduled start if necessary.',
+        confirmLabel: 'Start now',
+      }))) return;
+      const result = await startTournamentMutation.mutateAsync(tournamentId);
+      toastSuccess(result.alreadyStarted ? 'Tournament is already running. Status refreshed.' : 'Tournament started');
     } catch (error: unknown) {
       console.error('Error starting tournament:', error);
-      toastError('Failed to start tournament: ' + getErrorMessage(error));
+      toastError('Could not confirm tournament start: ' + getErrorMessage(error));
+    } finally {
+      startRequested.current = false;
     }
   }
 
@@ -119,11 +124,19 @@ export default function TournamentsPage() {
 
   return (
     <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-slate-900">Tournaments</h1>
-        <Button onClick={() => setShowCreateModal(true)}>
-          Create Tournament
-        </Button>
+      <div className="flex flex-wrap justify-between items-center gap-4 mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Tournaments</h1>
+          <p className="mt-1 text-sm text-slate-600">Status updates automatically. Tournaments start on schedule, or you can start them early.</p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="secondary" onClick={() => void tournamentsQuery.refetch()} disabled={tournamentsQuery.isFetching}>
+            {tournamentsQuery.isFetching ? 'Refreshing…' : 'Refresh'}
+          </Button>
+          <Button onClick={() => setShowCreateModal(true)}>
+            Create Tournament
+          </Button>
+        </div>
       </div>
 
       <div className="mb-4 flex flex-wrap gap-4">
@@ -237,18 +250,20 @@ export default function TournamentsPage() {
                       >
                         View
                       </Link>
-                      {tournament.status === 'registration' && canPerform('start_tournament') && (
+                      {['upcoming', 'registration'].includes(tournament.status) && canPerform('start_tournament') && (
                         <button
                           onClick={() => handleStartTournament(tournament.id)}
-                          className="text-green-600 hover:text-green-800"
+                          disabled={startTournamentMutation.isPending}
+                          className="text-green-700 hover:text-green-800 disabled:opacity-50 disabled:cursor-wait whitespace-nowrap"
                         >
-                          Start
+                          {startTournamentMutation.isPending && startTournamentMutation.variables === tournament.id ? 'Starting…' : 'Start now'}
                         </button>
                       )}
                       {(tournament.status === 'upcoming' || tournament.status === 'registration') && canPerform('cancel_tournament') && (
                         <button
                           onClick={() => handleCancelTournament(tournament.id)}
-                          className="text-red-600 hover:text-red-800"
+                          disabled={startTournamentMutation.isPending && startTournamentMutation.variables === tournament.id}
+                          className="text-red-600 hover:text-red-800 disabled:opacity-50 disabled:cursor-wait"
                         >
                           Cancel
                         </button>
@@ -256,7 +271,8 @@ export default function TournamentsPage() {
                       {tournament.status !== 'in_progress' && canPerform('delete_tournament') && (
                         <button
                           onClick={() => setDeleteConfirm({ tournament, confirmName: '' })}
-                          className="text-red-600 hover:text-red-800"
+                          disabled={startTournamentMutation.isPending && startTournamentMutation.variables === tournament.id}
+                          className="text-red-600 hover:text-red-800 disabled:opacity-50 disabled:cursor-wait"
                         >
                           Delete
                         </button>

@@ -223,3 +223,54 @@ test('createTournamentNotification updates deduped ready-check event with runtim
   assert.equal(notificationSends.length, 1);
   assert.equal(notificationSends[0][2].nakamaMatchId, 'nakama_live_1');
 });
+
+for (const botOpponent of [false, true]) {
+  test(`ready check cancellation remains available during pause (${botOpponent ? 'bot' : 'human'} opponent)`, () => {
+    const nk = new ReadyCheckMockNakama();
+    nk.match.tournament_status = 'paused';
+    nk.match.p2_is_bot = botOpponent;
+    if (botOpponent) nk.match.player2_id = null;
+    const response = JSON.parse(tournamentExperience.rpcTournamentReadyCheck(
+      { userId: 'u1' }, createLogger(), nk,
+      JSON.stringify({ tournamentId: 't1', matchId: 'm1', ready: false })
+    ));
+    assert.equal(response.cancelled, true);
+    assert.equal(nk.match.ready_player1, false);
+    assert.equal(nk.match.ready_player2, false);
+  });
+
+  test(`ready check recovers an existing runtime during pause (${botOpponent ? 'bot' : 'human'} opponent)`, () => {
+    const nk = new ReadyCheckMockNakama();
+    nk.match.tournament_status = 'paused';
+    nk.match.status = 'in_progress';
+    nk.match.nakama_match_id = 'runtime-existing';
+    nk.match.p2_is_bot = botOpponent;
+    if (botOpponent) nk.match.player2_id = null;
+    const originalStart = tournamentMatchStart.startTournamentRuntimeMatch;
+    tournamentMatchStart.startTournamentRuntimeMatch = () => { throw new Error('Must not create another runtime'); };
+    try {
+      const response = JSON.parse(tournamentExperience.rpcTournamentReadyCheck(
+        { userId: 'u1' }, createLogger(), nk,
+        JSON.stringify({ tournamentId: 't1', matchId: 'm1', ready: true })
+      ));
+      assert.equal(response.nakamaMatchId, 'runtime-existing');
+      assert.equal(response.alreadyInProgress, true);
+    } finally {
+      tournamentMatchStart.startTournamentRuntimeMatch = originalStart;
+    }
+  });
+}
+
+test('ready check still refuses new readiness and initializing runtime during pause', () => {
+  for (const status of ['ready', 'in_progress']) {
+    const nk = new ReadyCheckMockNakama();
+    nk.match.tournament_status = 'paused';
+    nk.match.status = status;
+    nk.match.nakama_match_id = status === 'in_progress' ? '__starting__:pending' : null;
+    assert.throws(() => tournamentExperience.rpcTournamentReadyCheck(
+      { userId: 'u2' }, createLogger(), nk,
+      JSON.stringify({ tournamentId: 't1', matchId: 'm1', ready: true })
+    ), /paused/);
+    assert.equal(nk.match.ready_player2, false);
+  }
+});

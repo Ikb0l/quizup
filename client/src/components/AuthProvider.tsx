@@ -1,9 +1,12 @@
 // AuthProvider component - Handles authentication flow
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAuthStore } from '../stores/authStore';
 import { telegram } from '../shared/lib/telegram';
 import { nakama } from '../shared/lib/nakama';
 import { LoginPage } from '../pages/LoginPage';
+import { useTranslation } from 'react-i18next';
+import { AuthFrame } from './auth/AuthFrame';
+import { authErrorKey, loadTelegramMiniAppScript } from '../lib/auth-entry';
 
 interface AuthProviderProps {
   children: ReactNode;
@@ -48,56 +51,58 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const [initialized, setInitialized] = useState(false);
 
-  useEffect(() => {
-    const initAuth = async () => {
-      // Check if we're in Telegram
-      const isTelegram = telegram.isAvailable && telegram.initData;
+  const [startupError, setStartupError] = useState<string | null>(null);
+  const [startupAttempt, setStartupAttempt] = useState(0);
+  const initialization = useRef<Promise<void> | null>(null);
 
-      if (isTelegram) {
-        // Telegram flow - use existing authenticate()
-        const sessionValid = nakama.isAuthenticated();
-        if (!isAuthenticated || !sessionValid) {
-          telegram.expand();
-          authenticate();
+  useEffect(() => {
+    let active = true;
+    // Share the bootstrap across React StrictMode's effect replay.
+    if (!initialization.current) {
+      initialization.current = (async () => {
+        await loadTelegramMiniAppScript();
+        if (telegram.isAvailable && telegram.initData) {
+          if (!useAuthStore.getState().isAuthenticated || !nakama.isAuthenticated()) {
+            telegram.expand();
+            await authenticate();
+          }
+          return;
         }
-      } else {
         const { bridgeUserId, displayName } = getBridgeParamsFromUrl();
         if (bridgeUserId) {
           try {
             await bridgeLogin(bridgeUserId, displayName || undefined);
             clearBridgeParamsFromUrl();
-            setInitialized(true);
             return;
-          } catch (bridgeError) {
-            console.error('Bridge login failed:', bridgeError);
+          } catch {
             clearBridgeParamsFromUrl();
           }
         }
-
-        // Web flow - check for stored session first
-        const hasSession = await checkStoredSession();
-        if (!hasSession) {
-          // No stored session, show login page
-          setShowLoginPage(true);
-        }
-      }
-      setInitialized(true);
-    };
-
-    if (!initialized && !isLoading) {
-      initAuth();
+        if (!await checkStoredSession()) setShowLoginPage(true);
+      })().catch(failure => {
+        useAuthStore.setState({ isLoading: false });
+        setStartupError(failure instanceof Error ? failure.message : 'Connection failed');
+      });
     }
-  }, [initialized, isLoading, isAuthenticated, authenticate, checkStoredSession, setShowLoginPage, bridgeLogin]);
+    void initialization.current.then(() => { if (active) setInitialized(true); });
+    return () => { active = false; };
+  }, [authenticate, checkStoredSession, setShowLoginPage, bridgeLogin, startupAttempt]);
 
-  // Loading state (initial load)
-  if (!initialized || isLoading) {
-    return <LoadingScreen />;
-  }
+  if (!initialized) return <LoadingScreen />;
+  if (startupError) return <ErrorScreen error={startupError} onRetry={() => {
+    initialization.current = null;
+    setStartupError(null);
+    clearError();
+    setInitialized(false);
+    setStartupAttempt(attempt => attempt + 1);
+  }} />;
 
   // Show login page for web users without session
   if (showLoginPage && !isAuthenticated) {
     return <LoginPage />;
   }
+
+  if (isLoading) return <LoadingScreen />;
 
   // Error state (for Telegram auth errors)
   if (error && !showLoginPage) {
@@ -109,23 +114,36 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return <LoginPage />;
   }
 
-  // Not authenticated yet (initial load)
   if (!isAuthenticated) {
-    return <LoadingScreen />;
+    return telegram.initData ? <SignedOutScreen onSignIn={authenticate} /> : <LoginPage />;
   }
 
   return <>{children}</>;
 }
 
 function LoadingScreen() {
+  const { t } = useTranslation();
   return (
-    <div className="min-h-viewport bg-gradient-main flex items-center justify-center p-6" role="status" aria-live="polite">
-      <div className="text-center">
-        <div className="mx-auto h-12 w-12 rounded-full border-4 border-white/20 border-t-accent-teal animate-spin" />
-        <h2 className="mt-6 font-display text-xl font-bold text-white">Beneficial Knowledge</h2>
-        <p className="mt-1 text-sm text-text-secondary">Loading…</p>
-      </div>
-    </div>
+    <AuthFrame>
+      <section className="auth-recovery" role="status" aria-live="polite">
+        <div className="auth-loader" aria-hidden="true"><span /><span /><span /></div>
+        <h1>{t('auth.starting')}</h1>
+        <p>{t('auth.restoring')}</p>
+      </section>
+    </AuthFrame>
+  );
+}
+
+function SignedOutScreen({ onSignIn }: { onSignIn: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <AuthFrame>
+      <section className="auth-recovery">
+        <h1>{t('auth.signedOut')}</h1>
+        <button type="button" onClick={onSignIn} className="auth-submit">{t('auth.telegramLogin')}</button>
+        <button type="button" onClick={() => telegram.close()} className="auth-telegram__link">{t('auth.close')}</button>
+      </section>
+    </AuthFrame>
   );
 }
 
@@ -135,23 +153,16 @@ interface ErrorScreenProps {
 }
 
 function ErrorScreen({ error, onRetry }: ErrorScreenProps) {
+  const { t } = useTranslation();
   return (
-    <div className="min-h-viewport bg-gradient-main flex items-center justify-center p-6" role="alert" aria-live="assertive">
-      <div className="w-full max-w-sm text-center">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border-2 border-feedback-wrong/60 bg-feedback-wrong/15 text-feedback-wrong text-2xl font-black">
-          !
-        </div>
-        <h2 className="mt-5 font-display text-xl font-bold text-white">Connection Error</h2>
-        <p className="mt-2 text-sm text-text-secondary leading-relaxed">{error}</p>
-        <button
-          type="button"
-          onClick={onRetry}
-          className="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-feedback-wrong px-5 py-3 font-semibold text-white shadow-glow-wrong hover:bg-feedback-wrong/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-feedback-wrong/60"
-        >
-          Try Again
-        </button>
-      </div>
-    </div>
+    <AuthFrame>
+      <section className="auth-recovery" role="alert">
+        <span className="auth-recovery__error" aria-hidden="true">!</span>
+        <h1>{t('auth.connectionTitle')}</h1>
+        <p>{t(authErrorKey(error, 'auth.errors.startup'))}</p>
+        <button type="button" onClick={onRetry} className="auth-submit">{t('auth.retry')}</button>
+      </section>
+    </AuthFrame>
   );
 }
 

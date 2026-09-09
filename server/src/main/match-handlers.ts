@@ -10,6 +10,7 @@ import {
 import { GAME_CONFIG, QUESTION_HISTORY_MAX, normalizeCategory } from './constants';
 import { clearPlayerGameState, setPlayerGameState } from './friends';
 import {
+  canOfferRematch,
   endMatch,
   handleAnswer,
   maybeAnswerAsBot,
@@ -21,7 +22,9 @@ import {
   startQuestion,
 } from './match-helpers';
 import { getRankTierKeyForMmr } from './mmr';
-import { decodeData, getStorageValueByKey } from './utils';
+import { persistCompletedMatchArchive } from './match-history';
+import { getLeaderboardIdentities } from './leaderboard-identities';
+import { decodeData, getStorageValueByKey, resolveDisplayName } from './utils';
 
 var MIN_MATCH_QUESTIONS = 3;
 var SYSTEM_HARD_MATCH_QUESTIONS = 1000;
@@ -314,6 +317,7 @@ export function matchInit(
     questions: [] as unknown as any[],
     currentQuestionIndex: 0,
     questionsAsked: 0,
+    revealedQuestionCount: 0,
     questionStartTick: 0,
     phaseStartTick: 0,
     lastQuestion: null,
@@ -513,8 +517,21 @@ export function matchJoin(
   var spectatorChanged = state.spectatorCountDirty === true;
   state.spectatorCountDirty = false;
 
+  // Matches share the same public names and avatars as profiles and rankings.
+  var publicIdentities: { [id: string]: { name: string; avatarUrl: string } } = {};
+  try {
+    publicIdentities = getLeaderboardIdentities(nk, presences.map(function (presence) { return presence.userId; }));
+  } catch (error) {
+    logger.warn('Could not load public match identities: ' + error);
+  }
+
   for (var i = 0; i < presences.length; i++) {
     var presence = presences[i];
+    var cachedIdentity = state.players[presence.userId] || state.spectators[presence.userId];
+    var publicIdentity = publicIdentities[presence.userId] || {
+      name: cachedIdentity?.username || resolveDisplayName({ userId: presence.userId } as nkruntime.User, null, {}),
+      avatarUrl: cachedIdentity?.avatarUrl || '',
+    };
     var sessionId = getPresenceSessionId(presence);
     logger.info('Player joined: ' + presence.userId);
 
@@ -534,9 +551,7 @@ export function matchJoin(
       var wasSpectatorConnected = !!existingSpectator.connected;
       existingSpectator.connected = true;
       existingSpectator.lastDisconnectTick = null;
-      if (presence.username) {
-        existingSpectator.username = presence.username;
-      }
+      existingSpectator.username = publicIdentity.name;
       spectatorPresences.push(presence);
       if (!wasSpectatorConnected) {
         spectatorChanged = true;
@@ -554,7 +569,7 @@ export function matchJoin(
       }
       state.spectators[presence.userId] = {
         userId: presence.userId,
-        username: presence.username,
+        username: publicIdentity.name,
         connected: true,
         lastDisconnectTick: null,
       };
@@ -576,9 +591,8 @@ export function matchJoin(
       }
       existingPlayer.connected = true;
       existingPlayer.lastDisconnectTick = null;
-      if (presence.username) {
-        existingPlayer.username = presence.username;
-      }
+      existingPlayer.username = publicIdentity.name;
+      existingPlayer.avatarUrl = publicIdentity.avatarUrl;
       setPlayerGameState(nk, presence.userId, 'playing');
       rejoinPresences.push(presence);
       continue;
@@ -595,13 +609,11 @@ export function matchJoin(
       rd: GAME_CONFIG.STARTING_RD,
       volatility: GAME_CONFIG.STARTING_VOLATILITY,
     };
-    var playerAvatarUrl = '';
 
     try {
       var reads: nkruntime.StorageReadRequest[] = [
         { collection: 'player_data', key: 'global_mmr', userId: presence.userId },
         { collection: 'player_data', key: 'category_mmr', userId: presence.userId },
-        { collection: 'player_data', key: 'telegram', userId: presence.userId },
       ];
       var results = nk.storageRead(reads);
       var globalMmrValue = getStorageValueByKey(results, 'global_mmr');
@@ -618,30 +630,20 @@ export function matchJoin(
         playerCategoryMmr.volatility = categoryMmr[categoryId].volatility || GAME_CONFIG.STARTING_VOLATILITY;
       }
 
-      // Get avatar URL from telegram data with account fallback
-      var telegramData = getStorageValueByKey(results, 'telegram');
-      if (telegramData && telegramData.photoUrl) {
-        playerAvatarUrl = telegramData.photoUrl;
-      } else {
-        var account = nk.accountGetId(presence.userId);
-        if (account && account.user && account.user.avatarUrl) {
-          playerAvatarUrl = account.user.avatarUrl;
-        }
-      }
     } catch (error) {
       logger.warn('Could not load MMR for player ' + presence.userId + ': ' + error);
     }
 
     state.players[presence.userId] = {
       oderId: presence.userId,
-      username: presence.username,
+      username: publicIdentity.name,
       mmr: playerCategoryMmr.mmr,
       rd: playerCategoryMmr.rd,
       volatility: playerCategoryMmr.volatility,
       globalMmr: playerGlobalMmr.mmr,
       globalRd: playerGlobalMmr.rd,
       globalVolatility: playerGlobalMmr.volatility,
-      avatarUrl: playerAvatarUrl,
+      avatarUrl: publicIdentity.avatarUrl,
       score: 0,
       streak: 0,
       answers: [],
@@ -697,7 +699,7 @@ export function matchJoin(
       avatarUrl: p.avatarUrl || '',
     });
   }
-  dispatcher.broadcastMessage(1, JSON.stringify({ players: playerList }));
+  dispatcher.broadcastMessage(1, JSON.stringify({ players: playerList, mode: state.practiceMode ? 'practice' : 'ranked', category: state.category, parentCategory: state.parentCategory || null }));
 
   var realPlayerIds = getRealPlayerIds(state.players);
   var readyToStart = (state.botMatch || state.practiceMode)
@@ -865,8 +867,8 @@ export function matchLeave(
   }
   if (connectedCount === 0) {
     // Keep match alive so matchLoop can end it consistently (e.g. all_disconnected after grace).
-    // If the match already ended, allow it to terminate immediately.
-    if (state.phase === 'ended') {
+    // Pending archives retain the normal end grace even if everyone leaves.
+    if (state.phase === 'ended' && !state.archivePayload) {
       return null;
     }
     return { state: state };
@@ -1102,7 +1104,7 @@ export function matchLoop(
       try {
         var dataString = decodeData(message.data);
         var data = JSON.parse(dataString);
-        handleAnswer(state, message.sender.userId, data.answerIndex, tick, dispatcher, logger);
+        handleAnswer(state, message.sender.userId, data.answerIndex, tick, dispatcher, logger, data.questionNumber, data.questionId);
       } catch (error) {
         logger.error('Error processing answer: ' + error);
       }
@@ -1122,7 +1124,7 @@ export function matchLoop(
           break;
         }
       }
-      if (winnerId && state.phase !== 'ended') {
+      if ((winnerId || state.practiceMode) && state.players[surrenderingPlayerId] && state.phase !== 'ended') {
         endMatch(state, tick, dispatcher, nk, logger, winnerId, 'surrender');
         return { state: state };
       }
@@ -1135,6 +1137,12 @@ export function matchLoop(
       }
       if (state.phase === 'ended') {
         var requesterId = message.sender.userId;
+        if (!state.players[requesterId] || !canOfferRematch(state) ||
+            !state.lastMatchEnd || !state.lastMatchEnd.rematchAvailable ||
+            Date.now() >= state.lastMatchEnd.rematchExpiresAt) {
+          dispatcher.broadcastMessage(43, JSON.stringify({ reason: 'unavailable' }), [message.sender]);
+          continue;
+        }
         logger.info('Rematch requested by: ' + requesterId);
 
         // Initialize rematch tracking if not exists
@@ -1169,8 +1177,7 @@ export function matchLoop(
           }
         }
 
-        // If all humans requested or if playing with bot
-        if (allHumansRequested && humanPlayerIds.length >= 1) {
+        if (allHumansRequested && humanPlayerIds.length === 2) {
           if (state.rematchCreated && state.rematchId) {
             dispatcher.broadcastMessage(
               42,
@@ -1345,7 +1352,9 @@ export function matchLoop(
       }
     }
   } else if (state.phase === 'ended') {
+    persistCompletedMatchArchive(state, nk, logger, tick);
     if (ticksSincePhaseStart >= endGraceTicks) {
+      if (state.archivePayload) logger.error('Match archive could not be saved before expiry: ' + state.matchId);
       return null;
     }
   }
@@ -1393,6 +1402,11 @@ export function matchTerminate(
   graceSeconds: number
 ): {state: nkruntime.MatchState} | null {
   logger.info('Match terminated. graceSeconds=' + graceSeconds);
+  // One final attempt for a completed result when shutdown precedes its grace period.
+  if (state.lastMatchEnd) {
+    state.archiveNextRetryTick = 0;
+    persistCompletedMatchArchive(state, nk, logger, tick);
+  }
 
   var players = state.players || {};
   for (var userId in players) {
@@ -1497,6 +1511,10 @@ export function matchSignal(
   state: nkruntime.MatchState,
   data: string
 ): {state: nkruntime.MatchState, data?: string} | null {
+  if (data === 'discard_unjoined_challenge' && state.isChallenge && state.phase === 'waiting'
+      && Object.keys(state.players || {}).length === 0) {
+    return null;
+  }
   return { state: state, data: 'ok' };
 }
 

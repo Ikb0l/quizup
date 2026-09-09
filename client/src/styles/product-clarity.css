@@ -1,0 +1,120 @@
+/* Readable state labels and controls on the existing screens. */
+.messenger .chat-inbox__filters { gap: 5px; padding: 4px; border-radius: 12px; background: #edf0f4; }
+.messenger .chat-inbox__filters > button { color: #434a58; font-size: .8125rem; font-weight: 700; border-radius: 8px; }
+.messenger .chat-inbox__filters > button[aria-pressed='true'] { background: #c82d40; color: #fff; box-shadow: 0 2px 4px #8e20302a; }
+.messenger .chat-inbox__filters > button > span { font-size: .75rem; }
+.messenger .chat-inbox__filters > button[aria-pressed='true'] .chat-reminder { background: #fff; }
+.chat-menu h2 { font-size: 1rem; }
+.chat-menu__actions > button { font-size: .9375rem; font-weight: 700; border-radius: 8px; }
+.chat-menu__actions > button > svg { color: #6550ac; flex-shrink: 0; }
+.chat-menu__actions > .chat-menu__destructive { color: #b32238; }
+.chat-menu__actions > .chat-menu__destructive > svg { color: inherit; }
+.discovery:not(.messenger) :is(.social-tabs, .competition-periods) button { font-size: .875rem; font-weight: 700; }
+.discovery#topics-screen .discovery-chip { font-weight: 700; }
+.play-picker-backdrop .play-picker__mode-label > strong { font-size: .9375rem; font-weight: 700; }
+.reference-paper.duel-dialog-backdrop { background: #080b14b8; backdrop-filter: blur(4px); }
+.reference-paper .social-dialog { border: 1px solid #d4d9e2; box-shadow: 0 24px 80px #0005; }
+.reference-paper .social-dialog .duel-dialog__header { background: #f0f2f6; color: #202530; }
+.reference-paper .social-dialog .duel-dialog__header h2 { font: 750 1.2rem/1.3 var(--ui-font-title); }
+.reference-paper .social-dialog .duel-dialog__header .duel-icon-button { background: #e1e5ec; color: #303744; border: 1px solid #c1c8d3; }
+.reference-paper .social-menu { gap: 10px; }
+.reference-paper .social-menu button { border: 1px solid #c4cbd5; border-radius: 6px; background: #f2f4f7; color: #202530; font-size: .9375rem; font-weight: 650; }
+.reference-paper .social-menu button:hover { background: #e5e9ef; }
+.reference-paper .social-menu .social-menu__danger { color: #a92135; border-color: #cc6878; background: #ffebed; }
+.reference-paper .social-dialog .duel-dialog__footer { border-top: 1px solid #d4d9e2; background: #f5f6f8; }
+
+/* Challenges share the dark match presentation and use the actual topic picker. */
+.reference-paper .social-dialog--challenge { --arena-ink: #fff; --arena-muted: #c2c9d5; --arena-line: #48505d; --arena-surface: #242831; background: #13161d; color: #fff; border-color: #48505d; }
+.reference-paper .social-dialog--challenge .duel-dialog__header { background: #20242d; color: #fff; border-color: #48505d; }
+.reference-paper .social-dialog--challenge .duel-dialog__header .duel-icon-button { background: #343b48; border-color: #606b7c; color: #fff; }
+.reference-paper .social-dialog--challenge .duel-dialog__body { background: radial-gradient(ellipse at 95% 0, #65446630, transparent 50%), #13161d; color: #fff; }
+.reference-paper .social-dialog--challenge .social-challenge-target { padding-block: 4px 20px; border-color: #48505d; }
+.reference-paper .social-dialog--challenge .social-challenge-target .social-portrait { width: 80px; height: 80px; border: 3px solid #fff; box-shadow: 0 0 0 5px #ffffff08; }
+.reference-paper .social-dialog--challenge .social-challenge-target small { color: #c2c9d5; font-size: .875rem; }
+.reference-paper .social-dialog--challenge .social-challenge-target strong { font: 750 1.25rem/1.35 var(--ui-font-title); }
+.reference-paper .social-dialog--challenge .social-search { border-color: #778395; background: #242831; color: #fff; }
+.reference-paper .social-dialog--challenge .social-search input { color: #fff; font-size: 1rem; }
+.reference-paper .social-dialog--challenge .social-search input::placeholder { color: #c2c9d5; }
+.reference-paper .social-dialog--challenge .duel-text-button { color: #ffadb8; font-weight: 650; }
+.reference-paper .social-dialog--challenge :is(.social-challenge-groups, .social-challenge-topics) button { background: #242831; border-color: #596374; color: #fff; font-size: .9375rem; font-weight: 650; }
+.reference-paper .social-dialog--challenge :is(.social-challenge-groups, .social-challenge-topics) small { color: #c2c9d5; }
+.reference-paper .social-dialog--challenge .social-challenge-topics button[aria-pressed='true'] { background: #733346; border-color: #ffadb8; box-shadow: inset 4px 0 0 #ffadb8; }
+.reference-paper .social-dialog--challenge .social-challenge-topics button > svg { color: #fff; }
+.reference-paper .social-dialog--challenge .duel-dialog__footer { background: #20242d; border-color: #48505d; }
+.reference-paper.duel-dialog-backdrop .social-dialog--challenge .duel-button--accept { background: #008660; border-color: #008660; box-shadow: 0 2px 0 #005f43; color: #fff; }
+.reference-paper .social-dialog--challenge .social-incoming { padding-block: 12px 24px; gap: 12px; }
+.reference-paper .social-dialog--challenge .social-incoming .social-portrait { width: 112px; height: 112px; border: 4px solid #fff; }
+.reference-paper .social-dialog--challenge .social-incoming p { color: #c2c9d5; }
+.reference-paper .social-dialog--challenge .duel-topic-summary { background: #242831; color: #fff; border-color: #596374; }
+.reference-paper .social-dialog--challenge .duel-topic-summary span { color: #c2c9d5; }
+.reference-paper .social-dialog--challenge .duel-recovery-time { color: #d7deea; }
+.reference-paper .social-dialog--challenge .duel-recovery-time strong { color: #ffbfcc; font: 750 1.4rem/1 var(--ui-font-title); }
+.reference-paper .social-dialog--challenge .duel-recovery-time progress { accent-color: #ff8090; }
+
+.discovery .tournament-list-tabs > button, .tdetail-page .tdetail-tabs button { color: #424b5a; font-size: .8125rem; font-weight: 700; }
+.discovery .tournament-list-tabs > button[aria-selected='true'], .tdetail-page .tdetail-tabs button[aria-selected='true'] { color: #b32238; background: #fff0f0; border-bottom-color: #d72f40; font-weight: 800; }
+.discovery .tournament-list-tabs > button > span, .tdetail-page .tdetail-tabs button > span { color: #93304a; background: #f7dfe4; font-size: .75rem; font-weight: 750; }
+.tdetail-page .tdetail-round-picker button { border-color: #aab4c4; background: #f0f2f6; color: #303744; }
+.tdetail-page .tdetail-round-picker button > span { font-size: .8125rem; font-weight: 750; }
+.tdetail-page .tdetail-round-picker button small { color: #4f5b70; font-size: .75rem; font-weight: 550; }
+.tdetail-page .tdetail-round-picker button[aria-pressed='true'] { background: #6550ac; border-color: #6550ac; color: #fff; }
+.tdetail-page .tdetail-round-picker button[aria-pressed='true'] small { color: #fff; }
+.tdetail-page .tdetail-match { border: 1px solid #aab4c4; border-inline-start: 4px solid #8e9aaf; }
+.tdetail-page .tdetail-match[data-status='in_progress'] { border-color: #087d66; }
+.tdetail-page .tdetail-match[data-status='completed'] { border-inline-start-color: #008660; }
+.tdetail-page .tdetail-match[data-status='ready'] { border-inline-start-color: #6550ac; }
+.tdetail-page .tdetail-match[data-own] { border-color: #ce3d50; }
+.tdetail-page .tdetail-match > header { background: #e9edf3; color: #344052; font-size: .8rem; font-weight: 650; padding: 10px 12px; align-items: center; }
+.tdetail-page .tdetail-match[data-status='in_progress'] > header { background: #e2f3ed; }
+.tdetail-page .tdetail-match__status { color: #465269; font-size: .75rem; font-weight: 750; }
+.tdetail-page .tdetail-match__status[data-live] { background: #087d66; color: #fff; padding: 5px 9px; border-radius: 5px; }
+.tdetail-page .tdetail-match__player { padding: 14px 12px; }
+.tdetail-page .tdetail-match__player[data-winner] { background: #e3f5ec; color: #145b45; }
+.tdetail-page .tdetail-match__player[data-winner] .tdetail-match__score { color: #08704f; }
+.tdetail-page .tdetail-match__name strong { font-size: .9375rem; font-weight: 700; }
+.tdetail-page .tdetail-match__name small { font-size: .75rem; color: #526177; }
+.tdetail-page .tdetail-match__score { font: 800 1.25rem/1.2 var(--ui-font-stat); }
+.tdetail-page .tdetail-match__series { background: #f3f5f8; color: #49566d; font-size: .8rem; font-weight: 600; }
+.tdetail-page .tdetail-match > footer { background: #f3f5f8; }
+main#home-screen .home-lobby__shortcuts { display: grid; grid-template-columns: 1fr; gap: 0; padding: 0 0 24px; border-top: 0; }
+main#home-screen .home-lobby__shortcuts .home-lobby__action-row { color: var(--reference-ink); }
+main#home-screen .home-lobby__shortcuts .home-lobby__action-icon { color: #7751bd; background: #f0ebf8; }
+main#home-screen .home-lobby__action-icon > svg { width: 28px; height: 28px; }
+/* Follow lists use compact, aligned controls; a saved follow is a green state. */
+.reference-paper.follow-backdrop .follow-list { max-width: 580px; border: 1px solid #cbd2dd; background: #fff; color: #202530; font-family: var(--ui-font-body); overflow: hidden; box-shadow: 0 24px 80px #0005; }
+.reference-paper.follow-backdrop .follow-list .duel-dialog__header { padding: 16px 20px; background: #f0f2f6; border-bottom: 1px solid #d4d9e2; }
+.reference-paper.follow-backdrop .follow-list .duel-dialog__header h2 { margin: 0; font: 750 1.25rem/1.3 var(--ui-font-title); }
+.reference-paper.follow-backdrop .follow-list .duel-icon-button { background: #e1e5ec; color: #303744; border: 1px solid #c1c8d3; }
+.reference-paper.follow-backdrop .follow-list__tabs { flex-shrink: 0; gap: 8px; padding: 12px 16px; background: #fff; }
+.reference-paper.follow-backdrop .follow-list__tabs > button { min-height: 48px; padding: 8px; gap: 6px; border: 1px solid transparent; border-radius: 7px; color: #475166; background: #edf0f4; font-size: .9375rem; font-weight: 700; }
+.reference-paper.follow-backdrop .follow-list__tabs > button[aria-pressed='true'] { background: #c82d40; border-color: #c82d40; color: #fff; }
+.reference-paper.follow-backdrop .follow-list__tabs > button > span { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding-inline: 5px; border-radius: 5px; background: #ffffff2b; font-size: .8125rem; font-weight: 750; }
+.reference-paper.follow-backdrop .follow-list .duel-dialog__body { padding: 0 20px 20px; }
+.reference-paper.follow-backdrop .follow-list__toolbar { padding-block: 8px 0; color: #5e697b; font-size: .8125rem; }
+.reference-paper.follow-backdrop .follow-list__toolbar .duel-text-button { display: inline-flex; align-items: center; gap: 6px; color: #a8273d; font-size: .8125rem; font-weight: 700; }
+.reference-paper.follow-backdrop .follow-list__players > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding-block: 16px; }
+.reference-paper.follow-backdrop .follow-list__players > li:last-child { border-bottom: 0; }
+.reference-paper.follow-backdrop .follow-list__identity { min-width: 0; gap: 10px; }
+.reference-paper.follow-backdrop .follow-list__identity .social-portrait { width: 46px; height: 46px; color: #6550ac; background: #eeeaf6; border-color: #d1c8e5; }
+.reference-paper.follow-backdrop .follow-list__identity > span:last-child { flex: 1; }
+.reference-paper.follow-backdrop .follow-list__identity strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9375rem; font-weight: 750; color: #202530; }
+.reference-paper.follow-backdrop .follow-list__identity small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem; color: #626f83; }
+.reference-paper.follow-backdrop .follow-list__players .player-follow { width: 140px; min-width: 0; margin: 0; }
+.reference-paper.follow-backdrop .follow-list .player-follow__button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 0; width: 100%; padding: 8px; background: #087e59; color: #fff; border: 1px solid #087e59; border-radius: 6px; box-shadow: none; font-size: .8125rem; font-weight: 700; line-height: 1.25; }
+.reference-paper.follow-backdrop .follow-list .player-follow__button > svg { width: 17px; height: 17px; flex-shrink: 0; }
+.reference-paper.follow-backdrop .follow-list .player-follow__button { --plus-icon-cutout: #087e59; }
+.reference-paper.follow-backdrop .follow-list .player-follow__button--following { background: #e5f4ed; border-color: #85b99f; color: #185e45; }
+.reference-paper.follow-backdrop .follow-list .player-follow__button--following:hover { background: #d2ebde; }
+.reference-paper.follow-backdrop .follow-list .player-follow__error { color: #ad263c; }
+.reference-paper.follow-backdrop .follow-list__empty { font-size: .9375rem; color: #5e697b; }
+@media (max-width: 359px) {
+  .messenger .chat-inbox__filters > button { padding-inline: 4px; }
+  .tournament-list-tabs > button, .tdetail-page .tdetail-tabs button { font-size: .8125rem; gap: 4px; }
+  .reference-paper.follow-backdrop .follow-list__tabs { gap: 6px; padding-inline: 12px; }
+  .reference-paper.follow-backdrop .follow-list__tabs > button { font-size: .8125rem; padding-inline: 5px; }
+  .reference-paper.follow-backdrop .follow-list .duel-dialog__body { padding-inline: 16px; }
+  .reference-paper.follow-backdrop .follow-list__players > li { gap: 8px; }
+  .reference-paper.follow-backdrop .follow-list__identity .social-portrait { width: 40px; height: 40px; }
+  .reference-paper.follow-backdrop .follow-list__players .player-follow { width: 122px; }
+  .reference-paper.follow-backdrop .follow-list .player-follow__button { font-size: .75rem; gap: 4px; padding-inline: 6px; }
+}

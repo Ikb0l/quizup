@@ -20,6 +20,7 @@ export default function Sidebar() {
     '/matches': MatchesIcon,
     '/analytics': AnalyticsIcon,
     '/bans': BansIcon,
+    '/reports': BansIcon,
     '/categories': CategoriesIcon,
     '/rank-tiers': RankTierIcon,
     '/referral-codes': ReferralCodeIcon,

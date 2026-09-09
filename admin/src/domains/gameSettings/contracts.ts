@@ -37,6 +37,7 @@ const flowPacingProfilesSchema = z.object({
   rankedPreset: z.string(),
   practicePreset: z.string(),
   tournamentPreset: z.string(),
+  revealDelayMs: z.number().int().min(0).max(10000).nullable().optional(),
 });
 
 const flowPacingResolvedSchema = z.object({

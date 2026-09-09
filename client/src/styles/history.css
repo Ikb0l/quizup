@@ -1,0 +1,42 @@
+.history-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.history-filters label { display: grid; gap: 6px; min-width: 0; color: var(--reference-muted); font-size: .7rem; font-weight: 600; }
+.history-filters__topic { grid-column: 1 / -1; }
+.history-filters select { width: 100%; min-width: 0; min-height: 44px; padding: 8px 10px; border: 1px solid var(--reference-line); border-radius: 8px; background: var(--reference-paper); color: var(--reference-ink); font: inherit; font-size: .8rem; }
+.history-count { padding-block: 20px 4px; font-size: .75rem; color: var(--reference-muted); }
+.history-list { list-style: none; padding: 0; margin: 0; }
+.history-match { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; width: 100%; padding-block: 20px; border-bottom: 1px solid var(--reference-line); text-align: start; }
+.history-match__outcome { color: var(--reference-muted); font-size: .65rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; overflow-wrap: anywhere; }
+.history-match > .history-match__outcome { grid-column: 1 / -1; }
+.history-match--win .history-match__outcome, .history-match--completed .history-match__outcome { color: var(--reference-green); }
+.history-match--loss .history-match__outcome { color: var(--reference-red); }
+.history-match__identity { min-width: 0; }
+.history-match__identity strong { display: block; color: var(--reference-ink); font-size: .9rem; overflow-wrap: anywhere; }
+.history-match small { display: block; color: var(--reference-muted); font-size: .69rem; line-height: 1.6; margin-top: 4px; }
+.history-match__identity small { overflow-wrap: anywhere; }
+.history-match__score { text-align: end; }
+.history-match__score strong { font-family: var(--font-display); font-size: 1.2rem; font-weight: 600; }
+.history-match .history-match__link { color: var(--reference-red); }
+.history-more { display: block; min-height: 44px; margin: 20px auto 0; font-size: .8rem; }
+.history-review-backdrop { background: #080b10b8; }
+.history-review { max-width: 680px; background: var(--reference-paper); }
+.history-review .duel-dialog__header { align-items: flex-start; border-bottom: 1px solid var(--reference-line); }
+.history-review .duel-dialog__header h2 { margin-top: 4px; }
+.history-review .duel-dialog__header > div { min-width: 0; overflow-wrap: anywhere; }
+.history-review .duel-icon-button { flex-shrink: 0; }
+.history-review__summary { padding-block: 24px; border-bottom: 1px solid var(--reference-line); }
+.history-review__result { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 8px; }
+.history-review__result > strong { font-family: var(--font-display); font-size: 1.8rem; }
+.history-review__summary p { color: var(--reference-muted); font-size: .75rem; line-height: 1.6; margin-top: 6px; overflow-wrap: anywhere; }
+.history-review__summary > button { font-size: .85rem; min-height: 44px; text-align: start; overflow-wrap: anywhere; }
+.history-review__note { padding-block: 28px 12px; font-size: .85rem; line-height: 1.6; color: var(--reference-muted); }
+.history-review .duel-answer--default { background: var(--arena-surface); border-color: var(--reference-line); color: var(--reference-ink); box-shadow: none; }
+.history-review .duel-answer--correct { border-color: var(--reference-green); background: #eef9f4; color: var(--reference-green); }
+.history-review .duel-answer--wrong { border-color: var(--reference-red); background: #fff1f2; color: var(--reference-red); }
+.history-review .duel-button:not(.duel-button--secondary) { color: var(--reference-paper); }
+.history-panel :focus-visible, .history-review :focus-visible { outline: 3px solid var(--reference-red); outline-offset: 3px; }
+@media (min-width: 600px) {
+  .history-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .history-filters__topic { grid-column: auto; }
+  .history-match { grid-template-columns: 90px minmax(0, 1fr) auto; gap: 16px; }
+  .history-match > .history-match__outcome { grid-column: auto; }
+}

@@ -1,0 +1,16 @@
+.chat-inbox__item { position: relative; overflow: clip; isolation: isolate; background: var(--reference-paper); }
+.chat-inbox__item .chat-inbox__row { position: relative; z-index: 1; flex: 0 0 100%; width: 100%; touch-action: pan-y; user-select: none; -webkit-touch-callout: none; background: var(--reference-paper); }
+.chat-inbox__item .chat-inbox__row--selected { background: #fff0ec; }
+.chat-inbox__swipe-actions { position: absolute; inset: 0 0 0 auto; display: grid; grid-template-columns: repeat(2, 80px); width: 160px; visibility: hidden; }
+.chat-inbox__swipe-actions button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 8px 5px; min-height: 76px; color: #fff; font: 800 .8rem/1.2 'Nunito', sans-serif; overflow-wrap: anywhere; }
+.chat-inbox__swipe-actions button:disabled { opacity: 1; }
+.chat-inbox__swipe-actions[aria-hidden='true'] { pointer-events: none; }
+.chat-inbox__swipe-actions .chat-inbox__archive { background: #6550ac; }
+.chat-inbox__swipe-actions .chat-inbox__delete { background: #c5283e; }
+.chat-inbox__keyboard-options { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+.chat-inbox__keyboard-options:focus-visible { z-index: 2; inset: 8px; width: auto; height: auto; clip-path: none; padding: 8px; white-space: normal; background: #fff; color: #24262b; border: 2px solid #d72f40; border-radius: 8px; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.reduced-motion) .chat-inbox__item:not([data-dragging]) .chat-inbox__row { transition: transform 180ms cubic-bezier(.2,.75,.25,1); }
+}
+
+.chat-inbox__item:is([data-actions-open], [data-dragging]) .chat-inbox__swipe-actions { visibility: visible; }

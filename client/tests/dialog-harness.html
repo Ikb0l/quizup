@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><title>Dialog regression fixture</title></head><body><div id="fixture"></div>
+<script type="module">
+import React, { useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { createPortal } from 'react-dom';
+import { useDialog } from '../src/hooks/useDialog';
+const h = React.createElement;
+function Dialog({ name, children, onClose, busy = false }) {
+  const ref = useRef(null);
+  useDialog({ open: true, onClose, dialogRef: ref });
+  return createPortal(h('div', { ref, role: 'dialog', 'aria-modal': true, 'aria-label': name, tabIndex: -1,
+    style: { position: 'fixed', inset: '10%', padding: 24, background: 'white', border: '1px solid black' } },
+    h('h2', null, name), children, h('button', { onClick: onClose, disabled: busy }, 'Close ' + name)), document.body);
+}
+function Fixture() {
+  const [review, setReview] = useState(false), [report, setReport] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [removable, setRemovable] = useState(true);
+  return h(React.Fragment, null, h('button', { onClick: () => setReview(true) }, 'Open review'),
+    review && h(Dialog, { name: 'Review', onClose: () => setReview(false) }, h(React.Fragment, null,
+      h('button', { onClick: () => setReport(true) }, 'Report question'),
+      removable && h('button', { onClick: () => setRemovable(false) }, 'Remove row'))),
+    report && h(Dialog, { name: 'Report', busy, onClose: () => { if (!busy) setReport(false); } },
+      h('fieldset', { disabled: busy }, h('label', null, 'Note', h('textarea')), h('button', { onClick: () => setBusy(true) }, 'Send'))));
+}
+createRoot(document.getElementById('fixture')).render(h(Fixture));
+</script></body></html>

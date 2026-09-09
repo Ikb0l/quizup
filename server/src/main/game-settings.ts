@@ -10,6 +10,7 @@ import {
   normalizeFlowPacingProfiles,
   getTimePerQuestionMs,
   invalidateConfigCache,
+  isValidFlowRevealDelayMs,
   type FlowPacingProfiles,
 } from './config';
 import {
@@ -119,6 +120,11 @@ function validateFlowPacingPayload(payload: any): void {
     !(tournamentPreset === 'classic' || tournamentPreset === 'balanced' || tournamentPreset === 'fast' || tournamentPreset === 'turbo')
   ) {
     throw new Error('Tournament flow preset must be one of: classic, balanced, fast, turbo');
+  }
+  if (Object.prototype.hasOwnProperty.call(payload, 'revealDelayMs')
+    && payload.revealDelayMs !== null
+    && !isValidFlowRevealDelayMs(payload.revealDelayMs)) {
+    throw new Error('Reveal delay must be a whole number from 0 to 10000 milliseconds or null');
   }
 }
 

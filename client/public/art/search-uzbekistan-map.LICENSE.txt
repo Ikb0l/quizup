@@ -1,0 +1,16 @@
+Uzbekistan search map
+
+Original SVG derived from Natural Earth 1:50m country polygons.
+The local equirectangular projection corrects longitude at 41 degrees north.
+Country geometry source (downloaded September 6, 2026):
+https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_countries.geojson
+
+City coordinates used by the decorative overlay are Natural Earth 1:50m populated places:
+https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_populated_places_simple.geojson
+Downloaded September 6, 2026. Labels use Uzbek city names.
+
+Natural Earth data is public domain:
+https://www.naturalearthdata.com/about/terms-of-use/
+
+The map, city pulses and scanning effects are decorative search animation.
+They do not represent connected players, GPS positions or matchmaking geography.

@@ -28,7 +28,11 @@ class BracketGenerationMockNakama {
     }
   }
 
-  sqlQuery(sql) {
+  sqlQuery(sql, params = []) {
+    if (sql.includes('initialize_tournament_bracket')) {
+      this.matchRows = JSON.parse(params[2]).filter(m => m.bracket_type === 'winners');
+      return [{ initialized: true }];
+    }
     if (
       sql.includes('SELECT id, user_id, mmr_at_registration, seed_number') &&
       sql.includes("WHERE tournament_id = $1 AND status = 'registered'")

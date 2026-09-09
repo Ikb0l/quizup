@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { rpcStartBotMatch, rpcStartPracticeMatch } = require('../../build/main/rpc-core.js');
+const { rpcGetCategories, rpcStartBotMatch, rpcStartPracticeMatch } = require('../../build/main/rpc-core.js');
 const { CATEGORIES_CACHE_STORE, CONFIG_CACHE_STORE } = require('../../build/main/config.js');
 
 function createLogger() {
@@ -199,4 +199,19 @@ test('explicit underfilled subcategory is rejected before match creation', () =>
     );
   }, /No playable subcategories/);
   assert.equal(nk.lastMatchCreateParams, null);
+});
+
+
+test('public category timer matches the global admin timer and runtime upper bound', () => {
+  for (const [configured, expected] of [[56000, 56], [120000, 60]]) {
+    resetCategoryCache();
+    CONFIG_CACHE_STORE.cache = {};
+    const nk = new PracticeMatchMockNakama();
+    const query = nk.sqlQuery.bind(nk);
+    nk.sqlQuery = (sql, params = []) => params[0] === 'time_per_question_ms'
+      ? [{ config_value: configured }] : query(sql, params);
+    const response = JSON.parse(rpcGetCategories({ userId: 'user_1' }, createLogger(), nk, '{}'));
+    assert.ok(response.categories.length > 0);
+    assert.ok(response.categories.every(category => category.timePerQuestion === expected));
+  }
 });

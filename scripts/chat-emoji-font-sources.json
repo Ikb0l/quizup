@@ -1,0 +1,68 @@
+{
+  "fonts": [
+    {
+      "file": "emoji-0.woff2",
+      "url": "https://fonts.gstatic.com/s/notocoloremoji/v40/Yq6P-KqIXTD0t4D9z1ESnKM3-HpFabsE4tq3luCC7p-aXxcn.0.woff2",
+      "bytes": 709628,
+      "sha256": "1ea085e149cb9e5f1ac086f0580f7dc10d6cc06cb2e29caa8a7360064a7eadd6"
+    },
+    {
+      "file": "emoji-1.woff2",
+      "url": "https://fonts.gstatic.com/s/notocoloremoji/v40/Yq6P-KqIXTD0t4D9z1ESnKM3-HpFabsE4tq3luCC7p-aXxcn.1.woff2",
+      "bytes": 14812,
+      "sha256": "c87e948953bc90e38ba25d711f65377a62aef4e4a7cce272e1c6d8c315e4da41"
+    },
+    {
+      "file": "emoji-2.woff2",
+      "url": "https://fonts.gstatic.com/s/notocoloremoji/v40/Yq6P-KqIXTD0t4D9z1ESnKM3-HpFabsE4tq3luCC7p-aXxcn.2.woff2",
+      "bytes": 64244,
+      "sha256": "d500497beb107cb122df6b65452c8bd9699c9078b9ae5f35bb82696a8cce6f60"
+    },
+    {
+      "file": "emoji-3.woff2",
+      "url": "https://fonts.gstatic.com/s/notocoloremoji/v40/Yq6P-KqIXTD0t4D9z1ESnKM3-HpFabsE4tq3luCC7p-aXxcn.3.woff2",
+      "bytes": 164600,
+      "sha256": "33d863891fc666d3bcd03700f344ef50da89cf005b10d0022b5d196ac18b3596"
+    },
+    {
+      "file": "emoji-4.woff2",
+      "url": "https://fonts.gstatic.com/s/notocoloremoji/v40/Yq6P-KqIXTD0t4D9z1ESnKM3-HpFabsE4tq3luCC7p-aXxcn.4.woff2",
+      "bytes": 99672,
+      "sha256": "f7848ab453b11441c20792f91c202ee98bcdcc223609e8cda6930d5f947c3d68"
+    },
+    {
+      "file": "emoji-5.woff2",
+      "url": "https://fonts.gstatic.com/s/notocoloremoji/v40/Yq6P-KqIXTD0t4D9z1ESnKM3-HpFabsE4tq3luCC7p-aXxcn.5.woff2",
+      "bytes": 118504,
+      "sha256": "59ec028a34d2c3cb6e670d4fd231d7d61895b560738daa6ff4b956643ffe4aac"
+    },
+    {
+      "file": "emoji-6.woff2",
+      "url": "https://fonts.gstatic.com/s/notocoloremoji/v40/Yq6P-KqIXTD0t4D9z1ESnKM3-HpFabsE4tq3luCC7p-aXxcn.6.woff2",
+      "bytes": 123212,
+      "sha256": "732541f93fcf33bb4919aa42f865f242a1d3f3428fd68c659774ad8bdefd5c87"
+    },
+    {
+      "file": "emoji-7.woff2",
+      "url": "https://fonts.gstatic.com/s/notocoloremoji/v40/Yq6P-KqIXTD0t4D9z1ESnKM3-HpFabsE4tq3luCC7p-aXxcn.7.woff2",
+      "bytes": 210912,
+      "sha256": "d1f87d46c80af676a0099def081fffea41f85bc62dc0957405f2ff9a33f18c4d"
+    },
+    {
+      "file": "emoji-8.woff2",
+      "url": "https://fonts.gstatic.com/s/notocoloremoji/v40/Yq6P-KqIXTD0t4D9z1ESnKM3-HpFabsE4tq3luCC7p-aXxcn.8.woff2",
+      "bytes": 414684,
+      "sha256": "2583da22e236b9b53d85d7a9dcb3f18cb4bca92277ea26cf53ada69c63ac8278"
+    },
+    {
+      "file": "emoji-9.woff2",
+      "url": "https://fonts.gstatic.com/s/notocoloremoji/v40/Yq6P-KqIXTD0t4D9z1ESnKM3-HpFabsE4tq3luCC7p-aXxcn.9.woff2",
+      "bytes": 137732,
+      "sha256": "a50590a80ba6589388f4a51d463f853ef382dcbeb1e3b022dc6ed60147676ca2"
+    }
+  ],
+  "license": {
+    "url": "https://raw.githubusercontent.com/googlefonts/noto-emoji/main/LICENSE",
+    "sha256": "500bb1ccf43df7bbb522112f9133a52b16e1c35e809632f5d8609b179152de5b"
+  }
+}

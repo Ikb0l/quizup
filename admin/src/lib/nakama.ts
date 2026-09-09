@@ -331,7 +331,7 @@ class AdminNakamaClient {
 
       // Try to restore the session
       this.session = await this.client.sessionRefresh(
-        { token, refresh_token: refreshToken } as Session
+        Session.restore(token, refreshToken)
       );
 
       // Security: Re-verify admin status with server instead of using cached adminInfo

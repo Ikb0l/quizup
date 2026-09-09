@@ -1,0 +1,204 @@
+import { StrictMode } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import GameSettingsPage from './GameSettingsPage';
+import { GAME_SETTINGS_QUERY_KEY } from '../domains/gameSettings/api';
+import { gameSettingsResponseSchema } from '../domains/gameSettings/contracts';
+
+const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
+vi.mock('../lib/nakama', () => ({ default: { rpc } }));
+vi.mock('../hooks/useRBAC', () => ({ useRBAC: () => ({ canPerform: () => false }) }));
+vi.mock('../domains/jobs/api', () => ({
+  fetchRankedResetStatus: vi.fn(),
+  useContinueRankedResetMutation: () => ({ isPending: false, mutateAsync: vi.fn() }),
+  useStartRankedResetMutation: () => ({ isPending: false, mutateAsync: vi.fn() }),
+}));
+
+const profiles = { rankedPreset: 'balanced', practicePreset: 'fast', tournamentPreset: 'classic' };
+type SettingsPayload = Record<string, unknown> & {
+  flowPacingProfiles: typeof profiles & { revealDelayMs?: number | null };
+};
+let saved: SettingsPayload;
+let updates: SettingsPayload[];
+
+function response() {
+  const pacing = {
+    preset: 'classic',
+    countdownSeconds: 3,
+    revealDelayMs: saved.flowPacingProfiles.revealDelayMs ?? 3000,
+    revealSuspenseMs: 100,
+    revealRevealMs: 200,
+    revealEffectsMs: 200,
+    revealScoresMs: 200,
+    roundPulseEnabled: true,
+    roundPulseStartDelayMs: 0,
+    roundPulseCompleteDelayMs: 300,
+  };
+  return {
+    ...structuredClone(saved),
+    flowPacingResolved: { ranked: pacing, practice: pacing, tournament: pacing },
+  };
+}
+
+beforeEach(() => {
+  updates = [];
+  saved = {
+    questionsPerMatchNormal: 7,
+    questionsPerMatchVocabulary: 9,
+    timePerQuestion: 20,
+    communityOnlineThreshold: 14,
+    flowPacingProfiles: { ...profiles },
+  };
+  rpc.mockReset();
+  rpc.mockImplementation(async (name: string, payload: SettingsPayload) => {
+    if (name === 'get_game_settings') return response();
+    if (name === 'admin_update_game_settings') {
+      updates.push(structuredClone(payload));
+      saved = structuredClone(payload);
+      return { success: true };
+    }
+    throw new Error(`Unexpected RPC: ${name}`);
+  });
+});
+
+async function openPage() {
+  const client = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, gcTime: 0, refetchOnWindowFocus: false },
+      mutations: { retry: false },
+    },
+  });
+  const view = render(
+    <StrictMode>
+      <QueryClientProvider client={client}>
+        <GameSettingsPage />
+      </QueryClientProvider>
+    </StrictMode>
+  );
+  const input = await screen.findByRole<HTMLInputElement>('spinbutton', { name: /Time between rounds/ });
+  await waitFor(() =>
+    expect(input.value).toBe(
+      saved.flowPacingProfiles.revealDelayMs == null
+        ? ''
+        : String(saved.flowPacingProfiles.revealDelayMs / 1000)
+    )
+  );
+  return { client, view, input };
+}
+
+async function save() {
+  fireEvent.click(screen.getAllByRole('button', { name: 'Save Settings' })[0]);
+  await screen.findByText('Settings saved successfully!');
+}
+
+describe('Round reveal override contract', () => {
+  it.each([undefined, null, 0, 1000, 10000])('retains %s without coercing zero or null', (value) => {
+    const data = gameSettingsResponseSchema.parse({
+      flowPacingProfiles: { ...profiles, revealDelayMs: value },
+    });
+    expect(data.flowPacingProfiles?.revealDelayMs).toBe(value);
+  });
+
+  it.each([-1, 10001, 0.5, '1000', NaN])('rejects invalid API delay %s', (value) => {
+    expect(
+      gameSettingsResponseSchema.safeParse({ flowPacingProfiles: { ...profiles, revealDelayMs: value } })
+        .success
+    ).toBe(false);
+  });
+});
+
+describe('Time between rounds control', () => {
+  it.each([
+    ['0', 0],
+    ['1', 1000],
+    ['0.1', 100],
+    ['10', 10000],
+  ] as const)(
+    'saves %s seconds as %s milliseconds and retains it after reload',
+    async (seconds, milliseconds) => {
+      const page = await openPage();
+      expect(page.input.min).toBe('0');
+      expect(page.input.max).toBe('10');
+      expect(page.input.step).toBe('0.1');
+      fireEvent.change(page.input, { target: { value: seconds } });
+      await save();
+      expect(updates).toHaveLength(1);
+      expect(updates[0].flowPacingProfiles).toEqual({ ...profiles, revealDelayMs: milliseconds });
+      expect(updates[0]).toMatchObject({
+        questionsPerMatchNormal: 7,
+        questionsPerMatchVocabulary: 9,
+        timePerQuestion: 20,
+        communityOnlineThreshold: 14,
+      });
+      expect(screen.getByText(`Ranked countdown/reveal: 3s / ${milliseconds}ms`)).toBeTruthy();
+      page.view.unmount();
+      page.client.clear();
+      const reloaded = await openPage();
+      expect(reloaded.input.value).toBe(seconds);
+    }
+  );
+
+  it.each(['blank', 'Use preset'])(
+    'clears a saved override with %s and sends explicit null',
+    async (method) => {
+      saved.flowPacingProfiles.revealDelayMs = 1000;
+      const page = await openPage();
+      if (method === 'blank') fireEvent.change(page.input, { target: { value: '' } });
+      else fireEvent.click(screen.getByRole('button', { name: 'Use preset' }));
+      await save();
+      expect(updates[0].flowPacingProfiles.revealDelayMs).toBeNull();
+      expect(page.input.value).toBe('');
+      expect(screen.getByText('Ranked countdown/reveal: 3s / 3000ms')).toBeTruthy();
+      page.view.unmount();
+      page.client.clear();
+      expect((await openPage()).input.value).toBe('');
+    }
+  );
+
+  it.each(['-0.1', '10.1', '0.0001'])('blocks invalid seconds %s before sending an update', async (value) => {
+    const page = await openPage();
+    fireEvent.change(page.input, { target: { value } });
+    expect(page.input.getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByRole('alert').textContent).toContain('Enter 0–10 seconds');
+    for (const button of screen.getAllByRole<HTMLButtonElement>('button', { name: 'Save Settings' })) {
+      expect(button.disabled).toBe(true);
+      fireEvent.click(button);
+    }
+    expect(updates).toHaveLength(0);
+  });
+
+  it('retains the delay and preset draft during a server refresh, then saves both', async () => {
+    saved.flowPacingProfiles.revealDelayMs = 2500;
+    const page = await openPage();
+    fireEvent.change(page.input, { target: { value: '1' } });
+    const rankedPreset = document.querySelector<HTMLSelectElement>('#settings-flow select')!;
+    fireEvent.change(rankedPreset, { target: { value: 'turbo' } });
+    expect(page.input.value).toBe('1');
+    saved = { ...saved, communityOnlineThreshold: 15 };
+    await act(async () => {
+      await page.client.invalidateQueries({ queryKey: GAME_SETTINGS_QUERY_KEY });
+    });
+    expect(page.input.value).toBe('1');
+    expect(rankedPreset.value).toBe('turbo');
+    await save();
+    expect(updates[0].flowPacingProfiles).toEqual({
+      ...profiles,
+      rankedPreset: 'turbo',
+      revealDelayMs: 1000,
+    });
+  });
+
+  it('accepts a new server override when the draft is clean and Reset Changes restores it', async () => {
+    const page = await openPage();
+    saved.flowPacingProfiles.revealDelayMs = 0;
+    await act(async () => {
+      await page.client.invalidateQueries({ queryKey: GAME_SETTINGS_QUERY_KEY });
+    });
+    await waitFor(() => expect(page.input.value).toBe('0'));
+    fireEvent.change(page.input, { target: { value: '1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Changes' }));
+    expect(page.input.value).toBe('0');
+    expect((screen.getByRole('button', { name: 'Reset Changes' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});

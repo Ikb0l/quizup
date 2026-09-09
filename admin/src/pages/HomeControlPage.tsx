@@ -87,7 +87,7 @@ export default function HomeControlPage() {
     const previousLiveState = lastLiveStateRef.current;
     const draftStateKey = draft ? JSON.stringify(normalizeDraftState(draft)) : null;
 
-    if (!draft || draftStateKey === previousLiveState) {
+    if (!draft || (previousLiveState !== liveStateKey && draftStateKey === previousLiveState)) {
       setDraft(createHomeControlDraft(banners, featuredItems, sections));
     }
 

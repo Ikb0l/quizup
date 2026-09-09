@@ -36,23 +36,33 @@ export function rpcGetNotifications(
     var unreadOnly = request.unreadOnly === true;
     var limit = normalizeLimit(request.limit, 20, 50);
 
-    if (Math.random() < 0.02) {
-      cleanupOldNotifications(nk, logger);
+    var cursor: { createdAt: string; id: string } | null = null;
+    if (request.cursor !== undefined && request.cursor !== null) {
+      if (typeof request.cursor !== 'string' || request.cursor.length > 256) throw new Error('Invalid notification cursor');
+      try { cursor = JSON.parse(request.cursor); } catch (_invalidCursor) { throw new Error('Invalid notification cursor'); }
+      if (!cursor || typeof cursor.createdAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/.test(cursor.createdAt)
+          || !Number.isFinite(Date.parse(cursor.createdAt)) || typeof cursor.id !== 'string'
+          || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(cursor.id)) {
+        throw new Error('Invalid notification cursor');
+      }
     }
-
-    var query = `SELECT id, type, title, body, data, action_url, is_read, created_at
-                 FROM notifications
-                 WHERE user_id = $1`;
-
-    if (unreadOnly) {
-      query += ` AND is_read = false`;
+    // Keep microseconds in the cursor: millisecond rounding can omit rows.
+    // Cast JSONB/timestamps to text so Nakama's Goja values are serializable.
+    var query = `SELECT id, type, title, body, data::text AS data, action_url, is_read,
+                   to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at
+                 FROM notifications WHERE user_id = $1`;
+    var params: any[] = [ctx.userId, limit + 1];
+    if (unreadOnly) query += ' AND is_read = false';
+    query += ' AND (expires_at IS NULL OR expires_at > NOW())';
+    if (cursor) {
+      query += ' AND (created_at, id) < ($3::timestamptz, $4::uuid)';
+      params.push(cursor.createdAt, cursor.id);
     }
-
-    query += ` AND (expires_at IS NULL OR expires_at > NOW())
-               ORDER BY created_at DESC LIMIT $2`;
-
-    var result = nk.sqlQuery(query, [ctx.userId, limit]);
-    var rows = Array.isArray(result) ? result : [];
+    query += ' ORDER BY notifications.created_at DESC, id DESC LIMIT $2';
+    var result = nk.sqlQuery(query, params);
+    var allRows = Array.isArray(result) ? result : [];
+    var hasMore = allRows.length > limit;
+    var rows = allRows.slice(0, limit);
 
     var notifications = rows.map(function(row: any) {
       var parsedData = null;
@@ -94,6 +104,7 @@ export function rpcGetNotifications(
     return JSON.stringify({
       notifications: notifications,
       unreadCount: unreadCount,
+      nextCursor: hasMore && rows.length ? JSON.stringify({createdAt: rows[rows.length - 1].created_at, id: rows[rows.length - 1].id}) : null,
     });
   } catch (error) {
     logger.error('Error getting notifications: ' + error);
@@ -123,15 +134,20 @@ export function rpcMarkNotificationRead(
     } else if (typeof request.notificationId === 'string' && request.notificationId.length > 0) {
       nk.sqlExec(
         `UPDATE notifications SET is_read = true, read_at = NOW()
-         WHERE user_id = $1 AND id = $2`,
+         WHERE user_id = $1 AND id = $2 AND is_read = false`,
         [ctx.userId, request.notificationId]
       );
     } else {
       throw new Error('notificationId or all:true is required');
     }
 
+    var countResult = nk.sqlQuery(`SELECT COUNT(*) as count FROM notifications
+      WHERE user_id = $1 AND is_read = false AND (expires_at IS NULL OR expires_at > NOW())`, [ctx.userId]);
+    var countRows = Array.isArray(countResult) ? countResult : [];
+
     return JSON.stringify({
       success: true,
+      unreadCount: countRows.length ? Number(countRows[0].count) : 0,
     });
   } catch (error) {
     logger.error('Error marking notification read: ' + error);

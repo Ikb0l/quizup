@@ -1,0 +1,24 @@
+const test = require('node:test');
+const { chromium, expect } = require(process.env.PLAYWRIGHT_MODULE || 'playwright/test');
+test('long press survives finger release; horizontal reply, vertical movement and keyboard actions remain distinct', async t => {
+  const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  await page.goto((process.env.CLIENT_TEST_URL || 'http://localhost:5200') + '/tests/chat-gestures-harness.html');
+  const bubble = page.locator('.chat-message__bubble'); await expect(bubble).toBeVisible();
+  const box = await bubble.boundingBox(), x = box.x + 30, y = box.y + 20;
+  const touch = await page.context().newCDPSession(page);
+  const start = () => touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  const move = (dx, dy) => touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx, y: y + dy }] });
+  const end = () => touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await start(); await expect(page.getByRole('dialog', { name: 'Message actions', exact: true })).toBeVisible(); await end();
+  await expect(page.getByRole('dialog', { name: 'Message actions', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Reply', exact: true }).click(); await expect(page.getByRole('status')).toHaveText('1');
+  await start(); for (const dx of [20, 40, 65, 100]) await move(dx, 0); await end();
+  await expect(page.getByRole('status')).toHaveText('2');
+  await start(); for (const dy of [20, 40, 65]) await move(0, dy); await end();
+  await expect(page.getByRole('status')).toHaveText('2'); await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Message actions', exact: true }).focus(); await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Reply', exact: true })).toBeFocused();
+  await page.keyboard.press('Escape'); await expect(page.getByRole('button', { name: 'Message actions', exact: true })).toBeFocused();
+});

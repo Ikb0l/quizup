@@ -1,7 +1,7 @@
 // Authentication store using Zustand
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { nakama } from '../shared/lib/nakama';
+import { nakama, isAuthenticationRejected } from '../shared/lib/nakama';
 import { telegram } from '../shared/lib/telegram';
 import type { ReferralCodeInfo, TelegramLoginPayload } from '../shared/lib/nakama';
 
@@ -322,6 +322,7 @@ export const useAuthStore = create<AuthState>()(
 
       // Check for stored session (web or Telegram)
       checkStoredSession: async () => {
+        set({ user: null, isAuthenticated: false, isConnected: false, myReferralCode: null });
         const preferred = localStorage.getItem('auth_provider');
 
         const restoreTelegram = async (): Promise<boolean> => {
@@ -387,10 +388,12 @@ export const useAuthStore = create<AuthState>()(
             localStorage.setItem('auth_provider', 'telegram');
             return true;
           } catch (error) {
-            console.error('Failed to restore Telegram session:', error);
-            nakama.clearTelegramWebSession();
             set({ isLoading: false });
-            return false;
+            if (isAuthenticationRejected(error)) {
+              nakama.clearTelegramWebSession();
+              return false;
+            }
+            throw error;
           }
         };
 
@@ -456,10 +459,12 @@ export const useAuthStore = create<AuthState>()(
             localStorage.setItem('auth_provider', 'web');
             return true;
           } catch (error) {
-            console.error('Failed to restore web session:', error);
-            nakama.clearWebSession();
             set({ isLoading: false });
-            return false;
+            if (isAuthenticationRejected(error)) {
+              nakama.clearWebSession();
+              return false;
+            }
+            throw error;
           }
         };
 

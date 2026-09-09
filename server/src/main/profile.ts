@@ -1,4 +1,4 @@
-import { readProfileOverrides } from './utils';
+import { normalizeDisplayName, readProfileOverrides } from './utils';
 
 // PROFILE UPDATE RPC
 // ============================================================================
@@ -18,7 +18,7 @@ export function rpcUpdateProfile(
     var request = JSON.parse(payload || '{}');
     var hasDisplayName = Object.prototype.hasOwnProperty.call(request, 'displayName');
     var hasAvatarUrl = Object.prototype.hasOwnProperty.call(request, 'avatarUrl');
-    var displayName = hasDisplayName ? String(request.displayName || '').trim() : undefined;
+    var displayName = hasDisplayName ? normalizeDisplayName(request.displayName) : undefined;
     var avatarUrl = hasAvatarUrl ? String(request.avatarUrl || '').trim() : undefined;
 
     // Validate display name

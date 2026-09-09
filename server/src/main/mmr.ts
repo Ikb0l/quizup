@@ -355,7 +355,7 @@ export function saveMatchHistory(
           key: 'match_history',
           userId: playerId,
           value: history,
-          permissionRead: 2,
+          permissionRead: 0,
           permissionWrite: 0,
           version: version || undefined, // Only set version if we had an existing record
         },

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Chat gesture regression fixture</title></head><body style="margin:0"><div id="fixture"></div>
+<script type="module">
+import React, { useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import i18next from 'i18next';
+import { initReactI18next } from 'react-i18next';
+import { MessageBubble } from '../src/components/chat/MessageBubble';
+import { ChatMenu } from '../src/components/chat/ChatMenu';
+import '../src/styles/discovery.css';
+import '../src/styles/discovery-presentation.css';
+import '../src/styles/chat.css';
+await i18next.use(initReactI18next).init({ lng: 'en', resources: { en: { translation: { common: { close: 'Close' }, chat: { messageOptionsAt: 'Message actions', sent: 'Sent', you: 'You' } } } } });
+const h = React.createElement;
+function Fixture() {
+  const [menu, setMenu] = useState(null), [replies, setReplies] = useState(0);
+  const message = { id: 'message', body: 'A message that supports touch and keyboard actions.', sender: { userId: 'friend', displayName: 'Friend' }, createdAt: '2026-09-08T12:00:00Z' };
+  return h('main', { className: 'messenger reference-paper' },
+    h('output', { 'aria-label': 'Replies' }, replies),
+    h('ol', { className: 'chat-thread__messages', style: { padding: 24, height: 600 } },
+      h(MessageBubble, { message, own: false, grouped: false, onReply: () => setReplies(n => n + 1), onOptions: (_message, anchor) => setMenu(anchor) })),
+    menu && h(ChatMenu, { title: 'Message actions', anchor: menu, onClose: () => setMenu(null), actions: [{ label: 'Reply', icon: null, run: () => setReplies(n => n + 1) }] }));
+}
+createRoot(document.getElementById('fixture')).render(h(Fixture));
+</script></body></html>

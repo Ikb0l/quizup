@@ -2,6 +2,41 @@ import { getCategoriesFromDb, getDefaultCategoryKey, getMatchmakingMmrTolerance,
 import { GAME_CONFIG, normalizeCategory } from './constants';
 import { setPlayerGameState } from './friends';
 
+interface MatchmakerAddEnvelope {
+  matchmakerAdd?: {
+    query?: string;
+    stringProperties?: { [key: string]: string };
+    numericProperties?: { [key: string]: number };
+  };
+}
+
+export function beforeMatchmakerAdd(
+  ctx: nkruntime.Context,
+  _logger: nkruntime.Logger,
+  _nk: nkruntime.Nakama,
+  envelope: MatchmakerAddEnvelope
+): MatchmakerAddEnvelope {
+  if (!ctx.userId) {
+    throw { code: 16, message: 'Authentication required' };
+  }
+  var request = envelope && envelope.matchmakerAdd;
+  if (!request) {
+    throw { code: 3, message: 'Invalid matchmaking request' };
+  }
+
+  // Nakama excludes duplicate sessions, but separate devices can share one account.
+  // Filter before pairing: returning '' from the matched hook still issues a relayed token.
+  request.stringProperties = request.stringProperties || {};
+  request.stringProperties.account_id = ctx.userId;
+  if (request.numericProperties) {
+    // Nakama merges numeric properties last; they must not overwrite this identity.
+    delete request.numericProperties.account_id;
+  }
+  // UUIDs are safe query terms. Quotes invoke phrase analysis and do not match UUID keywords.
+  request.query = (request.query || '*') + ' -properties.account_id:' + ctx.userId;
+  return envelope;
+}
+
 // MATCHMAKER
 // ============================================================================
 

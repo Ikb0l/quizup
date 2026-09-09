@@ -15,13 +15,11 @@ export type SoundEffect =
   | 'streak'
   | 'timeWarning';
 
-// Sound file paths (will use placeholder data URLs initially)
-// Replace with actual sound files in /public/sounds/
+// Preserve the original gameplay sound set.
 const SOUND_SOURCES: Record<SoundEffect, string> = {
   click: '/sounds/click.mp3',
   matchFound: '/sounds/match-found.mp3',
-  countdown: '/sounds/' +
-      'countdown.mp3',
+  countdown: '/sounds/countdown.mp3',
   questionReveal: '/sounds/question-reveal.mp3',
   answerSelect: '/sounds/answer-select.mp3',
   answerCorrect: '/sounds/answer-correct.mp3',
@@ -75,15 +73,17 @@ class SoundManager {
   play(effect: SoundEffect): void {
     const { settings } = useSettingsStore.getState();
 
-    if (!settings.soundEffectsEnabled) return;
+    if (!settings.soundEffectsEnabled || document.hidden) return;
 
     const sound = this.sounds.get(effect);
     if (!sound) {
       // Try to init and play if not initialized
       this.init().then(() => {
+        const current = useSettingsStore.getState().settings;
+        if (!current.soundEffectsEnabled || document.hidden) return;
         const s = this.sounds.get(effect);
         if (s) {
-          s.volume(settings.soundEffectsVolume / 100);
+          s.volume(current.soundEffectsVolume / 100);
           s.play();
         }
       });

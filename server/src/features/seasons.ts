@@ -1,5 +1,19 @@
+import { getLeaderboardIdentities } from '../main/leaderboard-identities';
 import { requireAdminCapability } from '../main/admin';
 import { getAdminInfoForFeatures, logAdminActionFeatures, parseJsonb, requireAdminForFeatures, requireSuperAdminForFeatures } from './helpers';
+
+function seasonEntries(nk: nkruntime.Nakama, rows: any[]): any[] {
+  var identities = getLeaderboardIdentities(nk, rows.map(function(row) { return row.user_id; }));
+  return rows.map(function(row) {
+    return {
+      rank: Number(row.rank), userId: row.user_id,
+      displayName: identities[row.user_id]?.name || 'Player',
+      avatarUrl: identities[row.user_id]?.avatarUrl || '',
+      mmr: Number(row.mmr), peakMmr: Number(row.peak_mmr), gamesPlayed: Number(row.games_played),
+      wins: Number(row.wins), losses: Number(row.losses),
+    };
+  });
+}
 
 // SEASONS RPCs
 // ============================================================================
@@ -55,30 +69,15 @@ export function rpcGetCurrentSeason(
       }
     }
 
-    // Get top 10 players
     var topResult = nk.sqlQuery(
-      `SELECT sr.user_id, sr.mmr, sr.games_played, sr.wins,
-              s.value->>'firstName' as first_name,
-              s.value->>'lastName' as last_name
+      `SELECT sr.user_id, sr.mmr, sr.peak_mmr, sr.games_played, sr.wins, sr.losses,
+              RANK() OVER (ORDER BY sr.mmr DESC) as rank
        FROM season_rankings sr
-       LEFT JOIN storage s ON s.user_id = sr.user_id AND s.collection = 'player_data' AND s.key = 'telegram'
        WHERE sr.season_id = $1
-       ORDER BY sr.mmr DESC
-       LIMIT 10`,
-      [season.id]
+       ORDER BY sr.mmr DESC, sr.user_id ASC LIMIT 10`, [season.id]
     );
     var topRows = Array.isArray(topResult) ? topResult : [];
-
-    var topPlayers = topRows.map(function(row: any, index: number) {
-      return {
-        rank: index + 1,
-        userId: row.user_id,
-        displayName: (row.first_name || 'Player') + (row.last_name ? ' ' + row.last_name : ''),
-        mmr: parseInt(row.mmr),
-        gamesPlayed: parseInt(row.games_played),
-        wins: parseInt(row.wins),
-      };
-    });
+    var topPlayers = seasonEntries(nk, topRows);
 
     return JSON.stringify({
       season: {
@@ -158,7 +157,7 @@ export function rpcGetSeasonLeaderboard(
     // If no seasonId, get current season
     if (!seasonId) {
       var currentResult = nk.sqlQuery(
-        `SELECT id FROM seasons WHERE is_active = true LIMIT 1`
+        `SELECT id FROM seasons WHERE is_active = true AND NOW() BETWEEN start_date AND end_date LIMIT 1`
       );
       var currentRows = Array.isArray(currentResult) ? currentResult : [];
       if (currentRows.length > 0) {
@@ -182,29 +181,14 @@ export function rpcGetSeasonLeaderboard(
 
     var result = nk.sqlQuery(
       `SELECT sr.user_id, sr.mmr, sr.peak_mmr, sr.games_played, sr.wins, sr.losses,
-              s.value->>'firstName' as first_name,
-              s.value->>'lastName' as last_name
+              RANK() OVER (ORDER BY sr.mmr DESC) as rank
        FROM season_rankings sr
-       LEFT JOIN storage s ON s.user_id = sr.user_id AND s.collection = 'player_data' AND s.key = 'telegram'
        WHERE sr.season_id = $1
-       ORDER BY sr.mmr DESC
-       LIMIT $2 OFFSET $3`,
+       ORDER BY sr.mmr DESC, sr.user_id ASC LIMIT $2 OFFSET $3`,
       [seasonId, limit, offset]
     );
     var rows = Array.isArray(result) ? result : [];
-
-    var leaderboard = rows.map(function(row: any, index: number) {
-      return {
-        rank: offset + index + 1,
-        userId: row.user_id,
-        displayName: (row.first_name || 'Player') + (row.last_name ? ' ' + row.last_name : ''),
-        mmr: parseInt(row.mmr),
-        peakMmr: parseInt(row.peak_mmr),
-        gamesPlayed: parseInt(row.games_played),
-        wins: parseInt(row.wins),
-        losses: parseInt(row.losses),
-      };
-    });
+    var leaderboard = seasonEntries(nk, rows);
 
     return JSON.stringify({
       leaderboard: leaderboard,
@@ -280,88 +264,18 @@ export function rpcAdminEndSeason(
       throw new Error('seasonId is required');
     }
 
-    // Start transaction
-    nk.sqlExec(`BEGIN`, []);
-
-    try {
-      // Calculate final ranks
-      nk.sqlExec(
-        `UPDATE season_rankings sr
-         SET final_rank = ranked.rank
-         FROM (
-           SELECT id, ROW_NUMBER() OVER (ORDER BY mmr DESC) as rank
-           FROM season_rankings WHERE season_id = $1
-         ) ranked
-         WHERE sr.id = ranked.id AND sr.season_id = $1`,
-        [request.seasonId]
-      );
-
-      // Assign reward tiers
-      var seasonResult = nk.sqlQuery(
-        `SELECT reward_config, name FROM seasons WHERE id = $1`,
-        [request.seasonId]
-      );
-      var seasonRows = Array.isArray(seasonResult) ? seasonResult : [];
-
-      if (seasonRows.length > 0) {
-        var rewardConfig = parseJsonb<{[key: string]: any}>(seasonRows[0].reward_config, {});
-
-        for (var tier in rewardConfig) {
-          var config = rewardConfig[tier];
-          if (config.min_rank && config.max_rank) {
-            nk.sqlExec(
-              `UPDATE season_rankings SET reward_tier = $1
-               WHERE season_id = $2 AND final_rank >= $3 AND final_rank <= $4`,
-              [tier, request.seasonId, config.min_rank, config.max_rank]
-            );
-          } else if (config.min_games) {
-            nk.sqlExec(
-              `UPDATE season_rankings SET reward_tier = $1
-               WHERE season_id = $2 AND games_played >= $3 AND reward_tier IS NULL`,
-              [tier, request.seasonId, config.min_games]
-            );
-          }
-        }
-      }
-
-      // Mark season as ended and set rewards_distributed
-      nk.sqlExec(
-        `UPDATE seasons SET is_active = false, rewards_distributed = true WHERE id = $1`,
-        [request.seasonId]
-      );
-
-      // Get count of rankings updated
-      var countResult = nk.sqlQuery(
-        `SELECT COUNT(*) as count FROM season_rankings WHERE season_id = $1 AND final_rank IS NOT NULL`,
-        [request.seasonId]
-      );
-      var countRows = Array.isArray(countResult) ? countResult : [];
-      var playersRanked = countRows.length > 0 ? parseInt(countRows[0].count) : 0;
-
-      // Commit transaction
-      nk.sqlExec(`COMMIT`, []);
-
-      // Audit logging (after commit to ensure success)
+    // A single database call owns the entire transaction. Nakama SQL calls use a pool.
+    var result = nk.sqlQuery('SELECT * FROM finalize_quiz_season($1::uuid)', [request.seasonId]);
+    var rows = Array.isArray(result) ? result : [];
+    if (!rows.length) throw new Error('Could not confirm season finalization');
+    var finalized = rows[0];
+    if (!finalized.already_ended) {
       logAdminActionFeatures(nk, logger, adminInfo.adminId, adminInfo.telegramId,
         'end_season', 'season', request.seasonId, null,
-        { seasonName: seasonRows.length > 0 ? seasonRows[0].name : '', playersRanked: playersRanked });
-
-      logger.info('Season ' + request.seasonId + ' ended successfully, ' + playersRanked + ' players ranked');
-
-      return JSON.stringify({
-        success: true,
-        seasonId: request.seasonId,
-        playersRanked: playersRanked,
-      });
-    } catch (txError) {
-      // Rollback on any error
-      try {
-        nk.sqlExec(`ROLLBACK`, []);
-      } catch (rollbackError) {
-        logger.error('Rollback failed: ' + rollbackError);
-      }
-      throw txError;
+        { seasonName: finalized.season_name, playersRanked: Number(finalized.players_ranked) });
     }
+    return JSON.stringify({ success: true, seasonId: request.seasonId,
+      playersRanked: Number(finalized.players_ranked), alreadyEnded: finalized.already_ended });
   } catch (error) {
     logger.error('Error ending season: ' + error);
     throw error;

@@ -1,3 +1,5 @@
+import { confirmDonationAtomically } from './donation-confirmation';
+import { RuntimeLeaseLock, tryAcquireRuntimeLock, releaseRuntimeLock } from '../main/runtime-locks';
 // TELEGRAM STARS PAYMENT RPCs
 // ============================================================================
 
@@ -146,6 +148,7 @@ function verifyStarsPaymentWithTelegram(
   expectedTelegramId: number,
   expectedStars: number,
   donationId: string,
+  expectedUserId: string,
   donationCreatedAt: string | null
 ): { verified: boolean; paymentId?: string; reason?: string } {
   if (!botToken) {
@@ -204,11 +207,14 @@ function verifyStarsPaymentWithTelegram(
 
       if (!txId) continue;
       if (txAmount === null || txAmount !== expectedStars) continue;
-      if (txUserId !== null && txUserId !== expectedTelegramId) continue;
+      if (txUserId !== expectedTelegramId) continue;
       if (txDateMs !== null && (txDateMs < minAllowedTime || txDateMs > nowMs + 60000)) continue;
 
       // Strong check: invoice payload should include donation id.
-      if (txPayload && txPayload.indexOf(donationId) === -1) {
+      var invoice: any = null;
+      try { invoice = JSON.parse(txPayload); } catch (_invalidInvoice) { continue; }
+      if (tx?.source?.type !== 'user' || tx?.source?.transaction_type !== 'invoice_payment'
+          || invoice?.donation_id !== donationId || invoice?.user_id !== expectedUserId) {
         continue;
       }
 
@@ -315,6 +321,7 @@ export function rpcConfirmStarsPayment(
     throw new Error('Authentication required');
   }
 
+  var paymentLock: RuntimeLeaseLock | null = null;
   try {
     var request = JSON.parse(payload || '{}');
     var donationId = request.donationId;
@@ -323,9 +330,13 @@ export function rpcConfirmStarsPayment(
       throw new Error('donationId is required');
     }
 
+    paymentLock = tryAcquireRuntimeLock(nk, logger, 'donation_confirmation:' + donationId, 60000);
+    if (!paymentLock) throw new Error('Payment verification is in progress. Please retry shortly');
+
     // Get donation record and check authorization
     var donCheckResult = nk.sqlQuery(
-      `SELECT user_id, amount_cents, currency, payment_status, donor_message, created_at, payment_id
+      `SELECT user_id, amount_cents, currency, payment_status, payment_provider, donor_message,
+              to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at, payment_id
        FROM donations WHERE id = $1`,
       [donationId]
     );
@@ -340,26 +351,18 @@ export function rpcConfirmStarsPayment(
       throw new Error('Unauthorized');
     }
 
-    // Atomically claim the donation - prevents race conditions
-    // This UPDATE only succeeds if payment_status is not already 'completed'
-    var donResult = nk.sqlQuery(
-      `UPDATE donations SET payment_status = 'processing'
-       WHERE id = $1 AND payment_status = 'pending'
-       RETURNING user_id, amount_cents, currency, donor_message, created_at`,
-      [donationId]
-    );
-    var donRows = Array.isArray(donResult) ? donResult : [];
-
-    if (donRows.length === 0) {
-      // Either already processing or completed
-      return JSON.stringify({
-        success: true,
-        message: 'Payment already processed',
-        donationId: donationId,
-      });
+    var donation = donCheckRows[0];
+    if (donation.currency !== 'XTR' || donation.payment_provider !== 'telegram_stars') {
+      throw new Error('This donation is not a Telegram Stars invoice');
+    }
+    if (donation.payment_status === 'completed') {
+      return JSON.stringify({ success: true, donationId: donationId, alreadyConfirmed: true, rewardsDisabled: true });
+    }
+    // The lease permits safe retry of a legacy processing row after a crashed verifier.
+    if (donation.payment_status !== 'pending' && donation.payment_status !== 'processing') {
+      throw new Error('Cannot confirm donation with status ' + donation.payment_status);
     }
 
-    var donation = donRows[0];
     var stars = parseInt(donation.amount_cents) || 0;
 
     // Verify payment server-side with Telegram transactions.
@@ -372,20 +375,10 @@ export function rpcConfirmStarsPayment(
       telegramUserId || 0,
       stars,
       donationId,
+      ctx.userId,
       donation.created_at || null
     );
     if (!verification.verified || !verification.paymentId) {
-      // Move back to pending to allow a retry after eventual consistency delay.
-      try {
-        nk.sqlExec(
-          `UPDATE donations
-           SET payment_status = 'pending'
-           WHERE id = $1 AND payment_status = 'processing'`,
-          [donationId]
-        );
-      } catch (resetError) {
-        logger.warn('Failed to reset unverified stars payment to pending: ' + resetError);
-      }
       throw new Error(verification.reason || 'Telegram payment could not be verified');
     }
 
@@ -401,16 +394,6 @@ export function rpcConfirmStarsPayment(
     );
     var replayRows = Array.isArray(replayResult) ? replayResult : [];
     if (replayRows.length > 0) {
-      try {
-        nk.sqlExec(
-          `UPDATE donations
-           SET payment_status = 'failed'
-           WHERE id = $1 AND payment_status = 'processing'`,
-          [donationId]
-        );
-      } catch (markFailedError) {
-        logger.warn('Failed to mark replayed stars payment as failed: ' + markFailedError);
-      }
       throw new Error('Payment transaction has already been used');
     }
 
@@ -420,42 +403,9 @@ export function rpcConfirmStarsPayment(
       tier = donation.donor_message.replace('tier:', '');
     }
 
-    nk.sqlExec(`BEGIN`, []);
-    try {
-      // Update donation status
-      nk.sqlExec(
-        `UPDATE donations SET payment_status = 'completed', completed_at = NOW(),
-         payment_provider = 'telegram_stars', payment_id = $1, badge_awarded_id = $2, coins_bonus = $3
-         WHERE id = $4`,
-        [verification.paymentId, null, 0, donationId]
-      );
-
-      // Create notification
-      nk.sqlExec(
-        `INSERT INTO notifications (user_id, type, title, body)
-         VALUES ($1, 'system', 'Thank you for your donation!', $2)`,
-        [ctx.userId, 'Your donation of ' + stars + ' Stars has been received. Thank you for supporting us!']
-      );
-
-      nk.sqlExec(`COMMIT`, []);
-    } catch (txError) {
-      try {
-        nk.sqlExec(`ROLLBACK`, []);
-      } catch (rollbackError) {
-        logger.error('Telegram Stars rollback failed: ' + rollbackError);
-      }
-      try {
-        nk.sqlExec(
-          `UPDATE donations
-           SET payment_status = 'pending'
-           WHERE id = $1 AND payment_status = 'processing'`,
-          [donationId]
-        );
-      } catch (resetAfterTxError) {
-        logger.warn('Failed to reset stars payment after transaction failure: ' + resetAfterTxError);
-      }
-      throw txError;
-    }
+    var confirmed = confirmDonationAtomically(nk, donationId, ctx.userId, verification.paymentId,
+      'Your donation of ' + stars + ' Stars has been received. Thank you for supporting us!', paymentLock);
+    if (!confirmed) throw new Error('Could not confirm payment; please retry');
 
     logger.info('Telegram Stars payment confirmed: ' + donationId + ' for user ' + ctx.userId + ' - ' + stars + ' stars');
 
@@ -469,6 +419,8 @@ export function rpcConfirmStarsPayment(
   } catch (error) {
     logger.error('Error confirming stars payment: ' + error);
     throw error;
+  } finally {
+    releaseRuntimeLock(nk, logger, paymentLock);
   }
 }
 

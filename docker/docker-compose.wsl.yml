@@ -1,0 +1,47 @@
+# Local restored database; independent of the older dev/prod containers.
+# Start with scripts/local-wsl.sh so the database is restored before Nakama.
+name: beneficial-knowledge-wsl
+
+services:
+  postgres:
+    extends:
+      file: docker-compose.dev.yml
+      service: postgres
+    container_name: beneficial-knowledge-wsl-postgres
+    restart: unless-stopped
+    ports: !override
+      - "127.0.0.1:5433:5432"
+
+  redis:
+    extends:
+      file: docker-compose.dev.yml
+      service: redis
+    container_name: beneficial-knowledge-wsl-redis
+    restart: unless-stopped
+    ports: !reset []
+
+  nakama:
+    extends:
+      file: docker-compose.dev.yml
+      service: nakama
+    container_name: beneficial-knowledge-wsl-nakama
+    restart: unless-stopped
+    depends_on: !override
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports: !override
+      - "127.0.0.1:7349:7349"
+      - "127.0.0.1:7350:7350"
+      - "127.0.0.1:7351:7351"
+
+  tournament-cron:
+    extends:
+      file: docker-compose.dev.yml
+      service: tournament-cron
+    container_name: beneficial-knowledge-wsl-tournament-cron
+
+volumes:
+  postgres_data:
+  redis_data:

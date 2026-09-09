@@ -1,3 +1,4 @@
+import { RuntimeLeaseLock, tryAcquireRuntimeLock, releaseRuntimeLock } from '../main/runtime-locks';
 // Beneficial Knowledge - Feature RPCs
 // Game Config, Wallets, Badges, Seasons, Tournaments, Notifications, Analytics, Donations
 
@@ -284,34 +285,34 @@ export function autoStartTournament(
   bracketSize: number,
   format: string
 ): void {
+  var mutationLock: RuntimeLeaseLock | null = null;
   try {
-    nk.sqlExec(`BEGIN`, []);
+    mutationLock = tryAcquireRuntimeLock(nk, logger, 'tournament_mutation:' + tournamentId, 60000);
+    if (!mutationLock) return;
 
     var lockResult = nk.sqlQuery(
-      `SELECT status, seeding_mode, best_of_by_round, bot_policy FROM tournaments WHERE id = $1 FOR UPDATE`,
+      `SELECT status, seeding_mode, best_of_by_round, bot_policy FROM tournaments WHERE id = $1`,
       [tournamentId]
     );
     var lockRows = Array.isArray(lockResult) ? lockResult : [];
     if (lockRows.length === 0) {
-      nk.sqlExec(`ROLLBACK`, []);
       return;
     }
 
     if (lockRows[0].status !== 'registration' && lockRows[0].status !== 'upcoming') {
-      nk.sqlExec(`COMMIT`, []);
       return;
     }
 
     var tournamentBotPolicy = getTournamentBotPolicy(nk, logger, tournamentId, lockRows[0].bot_policy);
     fillTournamentWithBots(nk, logger, tournamentId, bracketSize, tournamentBotPolicy);
 
-    // Lock registered participants so start decision cannot race with registration updates.
+    // The atomic bracket commit revalidates and locks the complete roster.
     var lockedParticipantsResult = nk.sqlQuery(
       `SELECT id
        FROM tournament_participants
        WHERE tournament_id = $1
          AND status = 'registered'
-       FOR UPDATE`,
+      `,
       [tournamentId]
     );
     var lockedParticipantsRows = Array.isArray(lockedParticipantsResult) ? lockedParticipantsResult : [];
@@ -340,7 +341,6 @@ export function autoStartTournament(
          WHERE id = $1 AND status IN ('registration', 'upcoming')`,
         [tournamentId]
       );
-      nk.sqlExec(`COMMIT`, []);
       logger.warn('Auto-cancelled tournament ' + tournamentId + ' (not enough participants)');
       return;
     }
@@ -351,28 +351,18 @@ export function autoStartTournament(
     );
     var matchesRows = Array.isArray(matchesResult) ? matchesResult : [];
 
-    if (matchesRows.length === 0) {
+    if (matchesRows.length > 0) {
+      throw new Error('Pre-start tournament already has bracket rows; inspect its incomplete start');
+    }
     var seedingMode = lockRows[0].seeding_mode || 'mmr';
     var bestOfByRound = parseJsonb(lockRows[0].best_of_by_round, null);
     generateTournamentBracket(nk, logger, tournamentId, bracketSize, format, seedingMode, bestOfByRound);
-    }
 
-    nk.sqlExec(
-      `UPDATE tournaments SET status = 'in_progress', current_round = 1,
-       last_progression_at = NOW(), updated_at = NOW()
-       WHERE id = $1 AND status IN ('registration', 'upcoming')`,
-      [tournamentId]
-    );
-
-    nk.sqlExec(`COMMIT`, []);
     runTournamentMaintenanceCycle(nk, logger, tournamentId);
   } catch (error) {
-    try {
-      nk.sqlExec(`ROLLBACK`, []);
-    } catch (rollbackError) {
-      logger.error('Failed to rollback auto-start transaction: ' + rollbackError);
-    }
     logger.warn('Failed to auto-start tournament ' + tournamentId + ': ' + error);
+  } finally {
+    releaseRuntimeLock(nk, logger, mutationLock);
   }
 }
 

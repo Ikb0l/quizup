@@ -107,6 +107,7 @@ export const tournamentDetailSchema = z.object({
 
 export const tournamentMutationSuccessSchema = z.object({
   success: z.boolean(),
+  alreadyStarted: z.boolean().optional(),
   tournamentId: z.string().nullable().optional(),
   participantId: z.string().nullable().optional(),
   oldSeed: z.coerce.number().optional(),
@@ -123,3 +124,68 @@ export type TournamentMatch = z.infer<typeof tournamentMatchSchema>;
 export type TournamentDetail = z.infer<typeof tournamentDetailSchema>;
 export type TournamentsListResponse = z.infer<typeof tournamentsListResponseSchema>;
 export type TournamentMutationSuccess = z.infer<typeof tournamentMutationSuccessSchema>;
+
+const diagnosticPlayerSchema = z.object({
+  id: z.string(),
+  displayName: z.string(),
+  isBot: z.boolean(),
+  ready: z.boolean(),
+  status: z.string(),
+});
+
+export const tournamentProgressSnapshotSchema = z.object({
+  tournament: z.object({
+    id: z.string(),
+    name: z.string(),
+    status: z.string(),
+    format: z.string(),
+    currentRound: z.number(),
+    totalRounds: z.number(),
+    bracketSize: z.number(),
+  }),
+  summary: z.record(z.string(), z.number()),
+  rounds: z.array(z.object({
+    bracketType: z.string(),
+    roundNumber: z.number(),
+    totalCount: z.number(),
+    pendingCount: z.number(),
+    readyCount: z.number(),
+    inProgressCount: z.number(),
+    resolvedCount: z.number(),
+  })),
+  checkedAt: z.string(),
+  lastProgressionAt: z.string().nullable(),
+  readinessTimeoutMs: z.number(),
+  matches: z.array(z.object({
+    id: z.string(),
+    bracketType: z.string(),
+    roundNumber: z.number(),
+    matchNumber: z.number(),
+    status: z.string(),
+    bestOf: z.number(),
+    seriesGameCount: z.number(),
+    seriesWinsPlayer1: z.number(),
+    seriesWinsPlayer2: z.number(),
+    player1: diagnosticPlayerSchema.nullable(),
+    player2: diagnosticPlayerSchema.nullable(),
+    readyAt: z.string().nullable(),
+    startedAt: z.string().nullable(),
+    lastActivityAt: z.string().nullable(),
+    runtimeId: z.string().nullable(),
+    runtimeState: z.enum(['live', 'missing', 'unknown', 'starting', 'none']),
+    condition: z.string(),
+    severity: z.enum(['info', 'warning']),
+    explanation: z.string(),
+  })),
+  locks: z.array(z.object({ key: z.string(), expiresAt: z.string(), active: z.boolean() })),
+  recovery: z.object({ allowed: z.boolean(), explanation: z.string() }),
+});
+
+export const tournamentRecoveryResponseSchema = z.object({
+  success: z.literal(true),
+  message: z.string(),
+  snapshot: tournamentProgressSnapshotSchema,
+});
+
+export type TournamentProgressSnapshot = z.infer<typeof tournamentProgressSnapshotSchema>;
+export type TournamentRecoveryResponse = z.infer<typeof tournamentRecoveryResponseSchema>;

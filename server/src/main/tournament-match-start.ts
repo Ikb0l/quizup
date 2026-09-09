@@ -444,16 +444,33 @@ export function startTournamentRuntimeMatch(
   }
 
   try {
-    var lockedResult = nk.sqlQuery(
-      `SELECT status, nakama_match_id, ready_player1, ready_player2, started_at
-       FROM tournament_matches WHERE id = $1`,
-      [tournamentMatchId]
-    );
-    var lockedRows = Array.isArray(lockedResult) ? lockedResult : [];
-    if (lockedRows.length === 0) {
-      throw new Error('Tournament match not found');
+    // Validation before the lock can become stale while another request claims
+    // a no-show or replaces a participant. Re-read the full context under the
+    // same lock before creating a runtime for these exact assignments.
+    var lockedMatch = getTournamentMatchForStart(nk, tournamentMatchId);
+    if (opts.requireParticipantUser &&
+        (!actorUserId || (actorUserId !== lockedMatch.player1_id && actorUserId !== lockedMatch.player2_id))) {
+      throw new Error('You are no longer a participant in this match');
     }
-    var lockedMatch = lockedRows[0];
+    if (lockedMatch.tournament_status !== 'in_progress') {
+      if (lockedMatch.tournament_status === 'paused' && lockedMatch.status === 'in_progress' &&
+          lockedMatch.nakama_match_id && String(lockedMatch.nakama_match_id).indexOf('__starting__:') !== 0) {
+        return returnExistingMatch(tournamentMatchId, String(lockedMatch.nakama_match_id), lockedMatch.started_at);
+      }
+      throw new Error('Tournament is not in progress');
+    }
+    if (isInactiveTournamentParticipantStatus(lockedMatch.player1_status) ||
+        isInactiveTournamentParticipantStatus(lockedMatch.player2_status)) {
+      throw new Error('Match has an inactive tournament participant and will be resolved automatically');
+    }
+    if (lockedMatch.player1_participant_id !== tournamentMatch.player1_participant_id ||
+        lockedMatch.player2_participant_id !== tournamentMatch.player2_participant_id) {
+      throw new Error('Match participants changed. Please retry.');
+    }
+    tournamentMatch = lockedMatch;
+    player1IsBot = parsePgBoolean(tournamentMatch.player1_is_bot);
+    player2IsBot = parsePgBoolean(tournamentMatch.player2_is_bot);
+    isBotMatch = player1IsBot || player2IsBot;
 
     if (lockedMatch.status === 'in_progress' && lockedMatch.nakama_match_id) {
       var inProgressMatchId = String(lockedMatch.nakama_match_id);
@@ -525,8 +542,23 @@ export function startTournamentRuntimeMatch(
        last_activity_at = NOW()
        WHERE id = $2
          AND nakama_match_id IS NULL
-         AND status IN ('ready', 'in_progress')`,
-      [startToken, tournamentMatchId]
+         AND status IN ('ready', 'in_progress')
+         AND player1_participant_id = $3::uuid
+         AND player2_participant_id = $4::uuid
+         AND ($5::boolean OR (ready_player1 = true AND ready_player2 = true))
+         AND EXISTS (
+           SELECT 1 FROM tournaments t
+           WHERE t.id = tournament_matches.tournament_id AND t.status = 'in_progress'
+         )
+         AND EXISTS (
+           SELECT 1 FROM tournament_participants p1, tournament_participants p2
+           WHERE p1.id = tournament_matches.player1_participant_id
+             AND p2.id = tournament_matches.player2_participant_id
+             AND p1.status NOT IN ('forfeited', 'disqualified', 'eliminated')
+             AND p2.status NOT IN ('forfeited', 'disqualified', 'eliminated')
+         )`,
+      [startToken, tournamentMatchId, tournamentMatch.player1_participant_id,
+        tournamentMatch.player2_participant_id, isBotMatch]
     );
 
     var claimed = false;

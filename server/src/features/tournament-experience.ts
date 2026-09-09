@@ -3,6 +3,7 @@ import { replaceParticipantInPendingOrReadyMatchWithBot } from '../main/tourname
 import { startTournamentRuntimeMatch, MATCH_START_INITIALIZATION_GRACE_MS } from '../main/tournament-match-start';
 import { shouldSendRealtimeNotification, shouldStoreNotification } from './notifications';
 import { sendTournamentEventNotification } from '../telegram-bot';
+import { releaseRuntimeLock, tryAcquireRuntimeLock } from '../main/runtime-locks';
 
 // TOURNAMENT EXPERIENCE RPCs
 // ============================================================================
@@ -120,7 +121,7 @@ export function rpcTournamentReadyCheck(
       throw new Error('Bots cannot perform ready checks');
     }
 
-    if (match.tournament_status === 'completed' || match.tournament_status === 'paused' || match.tournament_status === 'cancelled') {
+    if (match.tournament_status === 'completed' || match.tournament_status === 'cancelled') {
       throw new Error('Tournament is ' + match.tournament_status);
     }
 
@@ -135,6 +136,25 @@ export function rpcTournamentReadyCheck(
     var opponentParticipantStatus = isPlayer1 ? match.p2_status : match.p1_status;
     if (opponentParticipantStatus && invalidStatuses.indexOf(opponentParticipantStatus) !== -1) {
       throw new Error('Opponent is no longer active in this tournament');
+    }
+
+    // Pause prevents new readiness, while an existing runtime and an explicit
+    // cancellation remain recoverable. This applies to human and bot opponents.
+    if (match.status === 'in_progress' && match.nakama_match_id && String(match.nakama_match_id).indexOf('__starting__:') !== 0) {
+      return JSON.stringify({
+        success: true,
+        ready: true,
+        bothReady: true,
+        nakamaMatchId: match.nakama_match_id,
+        matchId: matchId,
+        tournamentMatchId: matchId,
+        startedAt: match.started_at || null,
+        alreadyInProgress: true,
+      });
+    }
+
+    if (match.tournament_status === 'paused' && ready) {
+      throw new Error('Tournament is paused');
     }
 
     if (opponentIsBot) {
@@ -183,19 +203,6 @@ export function rpcTournamentReadyCheck(
         tournamentMatchId: matchId,
         startedAt: botStartResult ? botStartResult.startedAt : null,
         alreadyInProgress: botStartResult ? botStartResult.alreadyInProgress : false,
-      });
-    }
-
-    if (match.status === 'in_progress' && match.nakama_match_id && String(match.nakama_match_id).indexOf('__starting__:') !== 0) {
-      return JSON.stringify({
-        success: true,
-        ready: true,
-        bothReady: true,
-        nakamaMatchId: match.nakama_match_id,
-        matchId: matchId,
-        tournamentMatchId: matchId,
-        startedAt: match.started_at || null,
-        alreadyInProgress: true,
       });
     }
 
@@ -1048,7 +1055,7 @@ export function autoForfeitNoShowMatches(
 
     var result = nk.sqlQuery(
       `SELECT tm.id as match_id, tm.tournament_id, tm.ready_player1, tm.ready_player2,
-              tm.round_number, tm.match_number, tm.bracket_type,
+              tm.round_number, tm.match_number, tm.bracket_type, tm.ready_at, tm.series_game_count,
               tm.player1_participant_id, tm.player2_participant_id,
               p1.user_id as player1_user_id, p2.user_id as player2_user_id,
               p1.is_bot as player1_is_bot, p2.is_bot as player2_is_bot,
@@ -1081,225 +1088,226 @@ export function autoForfeitNoShowMatches(
       var player2IsBot = parsePgBoolean(match.player2_is_bot);
       var readyPlayer1 = parsePgBoolean(match.ready_player1);
       var readyPlayer2 = parsePgBoolean(match.ready_player2);
-      var sendNoShowLoss = function(userId: string | null | undefined, reason: string, bodyText: string): void {
-        if (!userId) return;
-        try {
-          createTournamentNotification(
+      var absentParticipant1 = !readyPlayer1 && !player1IsBot ? match.player1_participant_id : null;
+      var absentParticipant2 = !readyPlayer2 && !player2IsBot ? match.player2_participant_id : null;
+      if ((!absentParticipant1 && !absentParticipant2) ||
+          !match.player1_participant_id || !match.player2_participant_id) continue;
+
+      // Serialize with runtime creation. A scan is only a candidate: readiness,
+      // cancellation, participant replacement, or the next series game may have
+      // changed this row while earlier candidates were being processed.
+      var noShowLock = tryAcquireRuntimeLock(nk, logger, 'tournament_match_start:' + match.match_id, 30000);
+      if (!noShowLock) continue;
+      try {
+        var claimedNoShows = nk.sqlQuery(
+          `UPDATE tournament_participants tp
+           SET status = 'forfeited', eliminated_at = COALESCE(tp.eliminated_at, NOW())
+           FROM tournament_matches tm JOIN tournaments t ON t.id = tm.tournament_id
+           WHERE tm.id = $1 AND tm.tournament_id = $2
+             AND tm.status = 'ready' AND t.status = 'in_progress'
+             AND tm.ready_at = $3::timestamptz
+             AND COALESCE(tm.series_game_count, 0) = $4
+             AND tm.ready_player1 IS NOT DISTINCT FROM $5::boolean
+             AND tm.ready_player2 IS NOT DISTINCT FROM $6::boolean
+             AND tm.player1_participant_id = $7::uuid
+             AND tm.player2_participant_id = $8::uuid
+             AND tp.tournament_id = tm.tournament_id
+             AND tp.id IN ($9::uuid, $10::uuid)
+             AND COALESCE(tp.is_bot, false) = false
+             AND tp.status NOT IN ('forfeited', 'disqualified', 'eliminated')
+           RETURNING tp.id`,
+          [match.match_id, match.tournament_id, match.ready_at, Number(match.series_game_count) || 0,
+            match.ready_player1, match.ready_player2, match.player1_participant_id, match.player2_participant_id,
+            absentParticipant1, absentParticipant2]
+        );
+        if (!Array.isArray(claimedNoShows) || claimedNoShows.length === 0) continue;
+        var sendNoShowLoss = function(userId: string | null | undefined, reason: string, bodyText: string): void {
+          if (!userId) return;
+          try {
+            createTournamentNotification(
+              nk,
+              logger,
+              userId,
+              'tournament_match_forfeit_loss',
+              'Match Forfeited - No Show',
+              bodyText,
+              {
+                matchId: match.match_id,
+                tournamentId: match.tournament_id,
+                reason: reason,
+                roundNumber: match.round_number ? parseInt(match.round_number) : null,
+                matchNumber: match.match_number ? parseInt(match.match_number) : null,
+                bracketType: match.bracket_type || null,
+              },
+              '/tournament/' + match.tournament_id
+            );
+          } catch (notifyError) {
+            logger.warn('Failed to send no-show forfeit notification: ' + notifyError);
+          }
+        };
+
+        if (!readyPlayer1 && !readyPlayer2) {
+          logger.info('Double no-show detected in match ' + match.match_id);
+          var participant1 = match.player1_participant_id ? String(match.player1_participant_id) : '';
+          var participant2 = match.player2_participant_id ? String(match.player2_participant_id) : '';
+          if (!participant1 || !participant2) {
+            logger.warn('Double no-show skipped due to missing participants for match ' + match.match_id);
+            continue;
+          }
+
+          var replacedAny = false;
+          var replacementP1 = replaceParticipantInPendingOrReadyMatchWithBot(
             nk,
             logger,
-            userId,
-            'tournament_match_forfeit_loss',
-            'Match Forfeited - No Show',
-            bodyText,
-	            {
-	              matchId: match.match_id,
-	              tournamentId: match.tournament_id,
-	              reason: reason,
-	              roundNumber: match.round_number ? parseInt(match.round_number) : null,
-	              matchNumber: match.match_number ? parseInt(match.match_number) : null,
-	              bracketType: match.bracket_type || null,
-	            },
-            '/tournament/' + match.tournament_id
+            match.tournament_id,
+            participant1
           );
-        } catch (notifyError) {
-          logger.warn('Failed to send no-show forfeit notification: ' + notifyError);
-        }
-      };
+          if (replacementP1.replaced) {
+            replacedAny = true;
+          }
+          var replacementP2 = replaceParticipantInPendingOrReadyMatchWithBot(
+            nk,
+            logger,
+            match.tournament_id,
+            participant2
+          );
+          if (replacementP2.replaced) {
+            replacedAny = true;
+          }
 
-      if (!readyPlayer1 && !readyPlayer2) {
-        logger.info('Double no-show detected in match ' + match.match_id);
-        var participant1 = match.player1_participant_id ? String(match.player1_participant_id) : '';
-        var participant2 = match.player2_participant_id ? String(match.player2_participant_id) : '';
-        if (!participant1 || !participant2) {
-          logger.warn('Double no-show skipped due to missing participants for match ' + match.match_id);
+          sendNoShowLoss(
+            match.player1_user_id,
+            'double_no_show',
+            'You missed the ready-check window and were marked as a no-show.'
+          );
+          sendNoShowLoss(
+            match.player2_user_id,
+            'double_no_show',
+            'You missed the ready-check window and were marked as a no-show.'
+          );
+
+          if (replacedAny) {
+            nk.sqlExec(
+              `UPDATE tournament_matches
+               SET forfeit_reason = 'double_no_show_replaced'
+               WHERE id = $1`,
+              [match.match_id]
+            );
+            runTournamentMaintenanceCycle(nk, logger, match.tournament_id);
+            logger.info('Double no-show participants replaced by bots for match ' + match.match_id);
+            continue;
+          }
+
+          // When bots are disabled and both humans no-show, advance the higher seed
+          // (lower seed number) so the bracket doesn't get an empty slot.
+          var dnsWinnerUserId: string | null = null;
+          var dnsWinnerSeed = Number.MAX_SAFE_INTEGER;
+          if (match.player1_user_id && typeof match.player1_seed === 'number') {
+            dnsWinnerUserId = match.player1_user_id;
+            dnsWinnerSeed = Number(match.player1_seed);
+          }
+          if (match.player2_user_id && typeof match.player2_seed === 'number' && Number(match.player2_seed) < dnsWinnerSeed) {
+            dnsWinnerUserId = match.player2_user_id;
+          }
+          autoReportTournamentResult(nk, logger, match.match_id, dnsWinnerUserId, 1, 0, false, true);
+          nk.sqlExec(
+            `UPDATE tournament_matches
+             SET forfeit_reason = 'double_no_show'
+             WHERE id = $1 AND status = 'completed'`,
+            [match.match_id]
+          );
+          logger.info('Fallback double no-show resolved by seed for match ' + match.match_id);
           continue;
         }
 
-        if (!player1IsBot) {
-          nk.sqlExec(
-            `UPDATE tournament_participants
-             SET status = 'forfeited',
-                 eliminated_at = COALESCE(eliminated_at, NOW())
-             WHERE id = $1
-               AND status NOT IN ('forfeited', 'disqualified', 'eliminated')`,
-            [participant1]
-          );
-        }
-        if (!player2IsBot) {
-          nk.sqlExec(
-            `UPDATE tournament_participants
-             SET status = 'forfeited',
-                 eliminated_at = COALESCE(eliminated_at, NOW())
-             WHERE id = $1
-               AND status NOT IN ('forfeited', 'disqualified', 'eliminated')`,
-            [participant2]
-          );
+        var readyParticipantId: string | null = null;
+        var readyUserId: string | null = null;
+        var noShowParticipantId: string | null = null;
+        var noShowUserId: string | null = null;
+
+        // Determine winner (the one who was ready) and loser (no-show)
+        if (readyPlayer1 && !readyPlayer2) {
+          readyParticipantId = match.player1_participant_id;
+          readyUserId = match.player1_user_id;
+          noShowParticipantId = match.player2_participant_id;
+          noShowUserId = match.player2_user_id;
+          logger.info('No-show detected in match ' + match.match_id + ': player 2');
+        } else if (readyPlayer2 && !readyPlayer1) {
+          readyParticipantId = match.player2_participant_id;
+          readyUserId = match.player2_user_id;
+          noShowParticipantId = match.player1_participant_id;
+          noShowUserId = match.player1_user_id;
+          logger.info('No-show detected in match ' + match.match_id + ': player 1');
+        } else {
+          logger.warn('Unexpected ready flags during no-show evaluation for match ' + match.match_id);
+          continue;
         }
 
-        var replacedAny = false;
-        var replacementP1 = replaceParticipantInPendingOrReadyMatchWithBot(
+        if (!readyParticipantId || !noShowParticipantId) {
+          logger.warn('Auto-forfeit skipped: missing participants for match ' + match.match_id);
+          continue;
+        }
+
+        var replacementResult = replaceParticipantInPendingOrReadyMatchWithBot(
           nk,
           logger,
           match.tournament_id,
-          participant1
-        );
-        if (replacementP1.replaced) {
-          replacedAny = true;
-        }
-        var replacementP2 = replaceParticipantInPendingOrReadyMatchWithBot(
-          nk,
-          logger,
-          match.tournament_id,
-          participant2
-        );
-        if (replacementP2.replaced) {
-          replacedAny = true;
-        }
-
-        sendNoShowLoss(
-          match.player1_user_id,
-          'double_no_show',
-          'You missed the ready-check window and were marked as a no-show.'
-        );
-        sendNoShowLoss(
-          match.player2_user_id,
-          'double_no_show',
-          'You missed the ready-check window and were marked as a no-show.'
+          noShowParticipantId
         );
 
-        if (replacedAny) {
+        if (replacementResult.replaced) {
           nk.sqlExec(
             `UPDATE tournament_matches
-             SET forfeit_reason = 'double_no_show_replaced'
+             SET forfeit_reason = 'no_show_replaced'
              WHERE id = $1`,
             [match.match_id]
           );
+          try {
+            if (readyUserId) createTournamentNotification(
+              nk,
+              logger,
+              readyUserId,
+              'tournament_match_ready',
+              'Opponent Replaced By Bot',
+              'Your opponent no-showed. A tournament bot has been assigned. Start the match to continue.',
+              {
+                matchId: match.match_id,
+                tournamentId: match.tournament_id,
+                reason: 'opponent_no_show_replaced',
+                roundNumber: match.round_number ? parseInt(match.round_number) : null,
+                bracketType: match.bracket_type || null,
+              },
+              '/tournament/' + match.tournament_id
+            );
+          } catch (notifyError) {
+            logger.warn('Failed to send no-show replacement notification: ' + notifyError);
+          }
+
+          if (noShowUserId) {
+            sendNoShowLoss(
+              noShowUserId,
+              'no_show_replaced',
+              'You missed the match start time and were replaced by a bot.'
+            );
+          }
           runTournamentMaintenanceCycle(nk, logger, match.tournament_id);
-          logger.info('Double no-show participants replaced by bots for match ' + match.match_id);
+          logger.info('Replaced no-show participant with bot for match ' + match.match_id);
           continue;
         }
 
-        // When bots are disabled and both humans no-show, advance the higher seed
-        // (lower seed number) so the bracket doesn't get an empty slot.
-        var dnsWinnerUserId: string | null = null;
-        var dnsWinnerSeed = Number.MAX_SAFE_INTEGER;
-        if (match.player1_user_id && typeof match.player1_seed === 'number') {
-          dnsWinnerUserId = match.player1_user_id;
-          dnsWinnerSeed = Number(match.player1_seed);
-        }
-        if (match.player2_user_id && typeof match.player2_seed === 'number' && Number(match.player2_seed) < dnsWinnerSeed) {
-          dnsWinnerUserId = match.player2_user_id;
-        }
-        autoReportTournamentResult(nk, logger, match.match_id, dnsWinnerUserId, 1, 0, false, true);
+        // Fallback: if replacement could not be applied, keep legacy auto-forfeit advancement.
+        var winnerIsPlayer1 = readyParticipantId === match.player1_participant_id;
+        var player1Score = winnerIsPlayer1 ? 1 : 0;
+        var player2Score = winnerIsPlayer1 ? 0 : 1;
+        autoReportTournamentResult(nk, logger, match.match_id, readyUserId, player1Score, player2Score, false, true);
         nk.sqlExec(
-          `UPDATE tournament_matches
-           SET forfeit_reason = 'double_no_show'
-           WHERE id = $1 AND status = 'completed'`,
+          `UPDATE tournament_matches SET forfeit_reason = 'no_show' WHERE id = $1 AND status = 'completed'`,
           [match.match_id]
         );
-        logger.info('Fallback double no-show resolved by seed for match ' + match.match_id);
-        continue;
+        logger.info('Fallback no-show auto-forfeit applied for match ' + match.match_id);
+      } finally {
+        releaseRuntimeLock(nk, logger, noShowLock);
       }
-
-      var readyParticipantId: string | null = null;
-      var readyUserId: string | null = null;
-      var noShowParticipantId: string | null = null;
-      var noShowUserId: string | null = null;
-      var noShowWasBot = false;
-
-      // Determine winner (the one who was ready) and loser (no-show)
-      if (readyPlayer1 && !readyPlayer2) {
-        readyParticipantId = match.player1_participant_id;
-        readyUserId = match.player1_user_id;
-        noShowParticipantId = match.player2_participant_id;
-        noShowUserId = match.player2_user_id;
-        noShowWasBot = player2IsBot;
-        logger.info('No-show detected in match ' + match.match_id + ': player 2');
-      } else if (readyPlayer2 && !readyPlayer1) {
-        readyParticipantId = match.player2_participant_id;
-        readyUserId = match.player2_user_id;
-        noShowParticipantId = match.player1_participant_id;
-        noShowUserId = match.player1_user_id;
-        noShowWasBot = player1IsBot;
-        logger.info('No-show detected in match ' + match.match_id + ': player 1');
-      } else {
-        logger.warn('Unexpected ready flags during no-show evaluation for match ' + match.match_id);
-        continue;
-      }
-
-      if (!readyUserId || !readyParticipantId || !noShowParticipantId) {
-        logger.warn('Auto-forfeit skipped: missing winner user for match ' + match.match_id);
-        continue;
-      }
-
-      if (!noShowWasBot) {
-        nk.sqlExec(
-          `UPDATE tournament_participants
-           SET status = 'forfeited',
-               eliminated_at = COALESCE(eliminated_at, NOW())
-           WHERE id = $1
-             AND status NOT IN ('forfeited', 'disqualified', 'eliminated')`,
-          [noShowParticipantId]
-        );
-      }
-
-      var replacementResult = replaceParticipantInPendingOrReadyMatchWithBot(
-        nk,
-        logger,
-        match.tournament_id,
-        noShowParticipantId
-      );
-
-      if (replacementResult.replaced) {
-        nk.sqlExec(
-          `UPDATE tournament_matches
-           SET forfeit_reason = 'no_show_replaced'
-           WHERE id = $1`,
-          [match.match_id]
-        );
-        try {
-          createTournamentNotification(
-            nk,
-            logger,
-            readyUserId,
-            'tournament_match_ready',
-            'Opponent Replaced By Bot',
-            'Your opponent no-showed. A tournament bot has been assigned. Start the match to continue.',
-            {
-              matchId: match.match_id,
-              tournamentId: match.tournament_id,
-              reason: 'opponent_no_show_replaced',
-              roundNumber: match.round_number ? parseInt(match.round_number) : null,
-              bracketType: match.bracket_type || null,
-            },
-            '/tournament/' + match.tournament_id
-          );
-        } catch (notifyError) {
-          logger.warn('Failed to send no-show replacement notification: ' + notifyError);
-        }
-
-        if (noShowUserId) {
-          sendNoShowLoss(
-            noShowUserId,
-            'no_show_replaced',
-            'You missed the match start time and were replaced by a bot.'
-          );
-        }
-        runTournamentMaintenanceCycle(nk, logger, match.tournament_id);
-        logger.info('Replaced no-show participant with bot for match ' + match.match_id);
-        continue;
-      }
-
-      // Fallback: if replacement could not be applied, keep legacy auto-forfeit advancement.
-      var winnerIsPlayer1 = readyParticipantId === match.player1_participant_id;
-      var player1Score = winnerIsPlayer1 ? 1 : 0;
-      var player2Score = winnerIsPlayer1 ? 0 : 1;
-      autoReportTournamentResult(nk, logger, match.match_id, readyUserId, player1Score, player2Score, false, true);
-      nk.sqlExec(
-        `UPDATE tournament_matches SET forfeit_reason = 'no_show' WHERE id = $1 AND status = 'completed'`,
-        [match.match_id]
-      );
-      logger.info('Fallback no-show auto-forfeit applied for match ' + match.match_id);
     }
 
     resolvePlayableTournamentMatchesWithInactiveParticipants(nk, logger);

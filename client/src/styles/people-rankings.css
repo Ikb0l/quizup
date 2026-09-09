@@ -1,0 +1,514 @@
+/* Keep discovery screens on the same paper surface without changing match/profile themes. */
+body:has(#people-screen),
+body:has(#rankings-screen),
+#people-screen,
+#rankings-screen {
+  background: var(--reference-paper);
+}
+
+:is(#people-screen, #rankings-screen) .social-wrap {
+  max-width: 1120px;
+}
+
+:is(#people-screen, #rankings-screen) :is(h1, h2, h3) {
+  letter-spacing: -0.02em;
+}
+
+:is(#people-screen, #rankings-screen) .social-tabs {
+  gap: 0;
+  padding-block: 0;
+  margin-inline: calc(-1 * var(--discovery-gutter));
+  padding-inline: var(--discovery-gutter);
+  background: var(--reference-paper);
+  border-color: var(--reference-line);
+}
+
+:is(#people-screen, #rankings-screen) .social-tabs button {
+  min-height: 56px;
+  padding: var(--space-3) var(--space-1);
+  border-bottom-width: 3px;
+  color: var(--reference-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+:is(#people-screen, #rankings-screen) .social-tabs button[aria-pressed='true'] {
+  color: var(--reference-red);
+  border-color: var(--reference-red);
+  font-weight: 650;
+}
+
+#people-screen .social-tabs button > span {
+  min-width: 20px;
+  padding: 2px 5px;
+  background: color-mix(in srgb, var(--reference-red) 8%, var(--reference-paper));
+  color: var(--reference-red);
+  border-radius: 6px;
+  font-size: 0.75rem;
+}
+
+:is(#people-screen, #rankings-screen) .social-search {
+  min-height: 52px;
+  margin-block: var(--space-4) var(--space-6);
+  padding-inline-start: var(--space-4);
+  border: 1px solid var(--reference-line);
+  border-radius: 12px;
+  background: var(--arena-surface);
+  color: var(--reference-muted);
+}
+
+:is(#people-screen, #rankings-screen) .social-search input {
+  color: var(--reference-ink);
+  font-size: 1rem;
+}
+
+:is(#people-screen, #rankings-screen) .social-search input::placeholder {
+  color: var(--reference-muted);
+}
+
+:is(#people-screen, #rankings-screen) .social-portrait {
+  border-color: var(--reference-line);
+  box-shadow: none;
+}
+
+:is(#people-screen, #rankings-screen) .social-portrait[data-fallback='true'] {
+  color: var(--reference-red);
+  background: color-mix(in srgb, var(--reference-red) 7%, var(--reference-paper));
+}
+
+:is(#people-screen, #rankings-screen) .social-portrait[data-fallback='true']::before,
+:is(#people-screen, #rankings-screen) .social-portrait[data-fallback='true']::after {
+  content: none;
+}
+
+:is(#people-screen, #rankings-screen) .social-portrait[data-fallback='true'] > span {
+  text-shadow: none;
+}
+
+:is(#people-screen, #rankings-screen) .duel-button {
+  min-height: 48px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--reference-red);
+  background: var(--reference-red);
+  color: var(--reference-paper);
+  font-size: 0.9375rem;
+  transform: none;
+}
+
+:is(#people-screen, #rankings-screen) .duel-button--secondary {
+  border-color: var(--reference-line);
+  background: var(--reference-paper);
+  color: var(--reference-ink);
+}
+
+:is(#people-screen, #rankings-screen) .duel-text-button {
+  color: var(--reference-red);
+  gap: var(--space-1);
+  font-size: 0.875rem;
+}
+
+:is(#people-screen, #rankings-screen) .duel-notice {
+  color: var(--reference-ink);
+  background: color-mix(in srgb, var(--reference-red) 5%, var(--reference-paper));
+  border-color: var(--reference-line);
+}
+
+:is(#people-screen, #rankings-screen) .social-empty {
+  padding: var(--space-8) var(--space-4);
+  gap: var(--space-3);
+}
+
+:is(#people-screen, #rankings-screen) .social-empty h2,
+:is(#people-screen, #rankings-screen) .social-section .discovery-section-title h2 {
+  font-size: 1.25rem;
+  line-height: 1.35;
+}
+
+:is(#people-screen, #rankings-screen) .social-empty p {
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+#people-screen .people-feature {
+  max-width: 560px;
+  padding: 0 0 var(--space-6);
+  margin-bottom: var(--space-6);
+  border-bottom: 1px solid var(--reference-line);
+}
+
+#people-screen .people-feature__heading {
+  max-width: 100%;
+}
+
+#people-screen .people-feature__heading h2 {
+  font-size: clamp(1.375rem, 4vw, 1.75rem);
+  line-height: 1.25;
+  margin-block: var(--space-1);
+}
+
+#people-screen .people-feature__heading > p {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+#people-screen .people-feature__heading .duel-eyebrow {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+#people-screen .people-feature__portrait {
+  max-width: 264px;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: var(--space-4);
+  margin-block: var(--space-4) var(--space-3);
+}
+
+#people-screen .people-feature__open::before,
+#people-screen .people-feature__open::after {
+  content: none;
+}
+
+#people-screen .people-feature__open .social-portrait {
+  width: 128px;
+  height: 128px;
+  max-width: 100%;
+  border-width: 2px;
+  margin-inline: auto;
+}
+
+#people-screen .people-feature__open .social-portrait > span {
+  font-size: 2.5rem;
+}
+
+#people-screen .people-feature__portrait .duel-icon-button {
+  background: var(--reference-paper);
+  color: var(--reference-ink);
+  border: 1px solid var(--reference-line);
+}
+
+#people-screen .people-feature__position {
+  margin-bottom: var(--space-4);
+  font-size: 0.8125rem;
+}
+
+#people-screen .social-actions > .duel-button {
+  flex-basis: 120px;
+  background: var(--reference-red);
+  color: var(--reference-paper);
+  border: 1px solid var(--reference-red);
+}
+
+#people-screen .social-actions > .duel-button--secondary {
+  background: var(--reference-paper);
+  color: var(--reference-ink);
+  border-color: var(--reference-line);
+}
+
+#people-screen .social-section {
+  margin-block: var(--space-6);
+}
+
+#people-screen :is(.people-list, .social-activity) > button {
+  min-height: 88px;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-2);
+  border-color: var(--reference-line);
+}
+
+#people-screen .people-list > button[aria-pressed='true'] {
+  color: var(--reference-ink);
+  background: color-mix(in srgb, var(--reference-red) 5%, var(--reference-paper));
+  box-shadow: inset 3px 0 var(--reference-red);
+}
+
+#people-screen :is(.people-list, .social-activity, .social-person-link) .social-portrait {
+  width: 56px;
+  height: 56px;
+  border-width: 1px;
+}
+
+#people-screen :is(.people-list, .social-activity, .social-person-link) .social-portrait > span {
+  font-size: 1.125rem;
+}
+
+#people-screen :is(.people-list, .social-activity, .social-person-link) strong {
+  color: var(--reference-ink);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+#people-screen :is(.people-list, .social-activity, .social-person-link) small {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+#people-screen .social-segment {
+  margin-bottom: var(--space-4);
+}
+
+#people-screen .social-segment button {
+  font-size: 0.9375rem;
+}
+
+#people-screen .social-segment button[aria-pressed='true'] {
+  color: var(--reference-red);
+}
+
+#rankings-screen .competition-periods {
+  gap: var(--space-1);
+  margin-block: var(--space-4) var(--space-6);
+  padding: var(--space-1);
+  border: 1px solid var(--reference-line);
+  border-radius: 12px;
+  background: var(--arena-surface);
+}
+
+#rankings-screen .competition-periods button {
+  font-size: 0.8125rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+
+#rankings-screen .competition-periods button[aria-pressed='true'] {
+  color: var(--reference-red);
+  border-color: var(--reference-line);
+  background: var(--reference-paper);
+}
+
+#rankings-screen .competition-topic {
+  border-radius: 12px;
+  background: var(--reference-paper);
+}
+
+#rankings-screen .rankings-stage__heading {
+  margin-top: 0;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+#rankings-screen .rankings-stage__heading h2,
+#rankings-screen .competition-personal h2,
+#rankings-screen .competition-standings .discovery-section-title h2 {
+  font-size: 1.1875rem;
+  line-height: 1.35;
+}
+
+#rankings-screen .rankings-stage__heading > span,
+#rankings-screen .competition-caption {
+  font-size: 0.8125rem;
+}
+
+#rankings-screen .competition-podium {
+  gap: var(--space-2);
+  margin-block: var(--space-8) var(--space-6);
+  align-items: start;
+}
+
+#rankings-screen .competition-podium__player {
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-1);
+  border-radius: 12px;
+}
+
+#rankings-screen .competition-podium .social-portrait {
+  width: clamp(64px, 18vw, 88px);
+  border-width: 2px;
+  border-color: var(--reference-line);
+}
+
+#rankings-screen .competition-podium__player--0 .social-portrait {
+  border-color: var(--reference-red);
+}
+
+#rankings-screen .competition-podium__crown {
+  color: var(--reference-red);
+  width: 22px;
+  height: 22px;
+  top: -26px;
+}
+
+#rankings-screen .competition-podium__place {
+  background: var(--reference-paper);
+  color: var(--reference-ink);
+  border: 1px solid var(--reference-line);
+}
+
+#rankings-screen .competition-podium__player--0 .competition-podium__place {
+  background: var(--reference-red);
+  color: var(--reference-paper);
+  border-color: var(--reference-paper);
+}
+
+#rankings-screen .competition-podium__player > strong {
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  margin-top: var(--space-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#rankings-screen .competition-podium__rating {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 1.0625rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+#rankings-screen .competition-podium__rating > small,
+#rankings-screen .competition-podium__identity-mark {
+  font-size: 0.75rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+#rankings-screen .competition-podium__step {
+  display: none;
+}
+
+#rankings-screen .competition-you {
+  background: color-mix(in srgb, var(--reference-red) 8%, var(--reference-paper));
+  color: var(--reference-red);
+  font-size: 0.6875rem;
+  border-radius: 4px;
+}
+
+#rankings-screen .competition-personal {
+  padding: var(--space-4);
+  margin-block: 0 var(--space-6);
+  border-color: var(--reference-line);
+  background: var(--reference-paper);
+  border-radius: 12px;
+}
+
+#rankings-screen .competition-personal > p {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+#rankings-screen .rankings-content .competition-standings {
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+}
+
+#rankings-screen .standing-row {
+  gap: var(--space-3);
+  min-height: 88px;
+  padding: var(--space-4) var(--space-1);
+}
+
+#rankings-screen .standing-row--self {
+  background: color-mix(in srgb, var(--reference-red) 5%, var(--reference-paper));
+  box-shadow: inset 3px 0 var(--reference-red);
+}
+
+#rankings-screen .standing-row__rank {
+  min-width: 1.25em;
+  font-size: 0.9375rem;
+}
+
+#rankings-screen .standing-row .social-portrait {
+  width: 52px;
+  height: 52px;
+}
+
+#rankings-screen .standing-row .social-portrait > span {
+  font-size: 1.0625rem;
+}
+
+#rankings-screen .standing-row__identity > strong {
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+#rankings-screen .standing-row__identity > small {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+#rankings-screen .standing-row__score > strong {
+  font-size: 1.125rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+#rankings-screen .standing-row__score > small {
+  font-size: 0.6875rem;
+}
+
+#rankings-screen .competition-personal .standing-row {
+  padding-inline: 0;
+  gap: var(--space-2);
+  box-shadow: none;
+  background: transparent;
+}
+
+#rankings-screen .competition-link {
+  margin-top: var(--space-6);
+  padding-block: var(--space-4);
+}
+
+@media (min-width: 640px) {
+  #people-screen :is(.people-list, .social-activity, .social-person-link) .social-portrait,
+  #rankings-screen .standing-row .social-portrait {
+    width: 60px;
+    height: 60px;
+  }
+  #rankings-screen .standing-row__identity > strong {
+    font-size: 1rem;
+  }
+}
+
+@media (hover: hover) {
+  :is(#people-screen, #rankings-screen) .duel-button:not(:disabled):hover {
+    filter: brightness(0.96);
+    transform: none;
+  }
+  :is(#people-screen, #rankings-screen) .duel-button--secondary:not(:disabled):hover,
+  #people-screen .people-list > button:hover,
+  #rankings-screen .standing-row:hover,
+  #rankings-screen .competition-podium__player:hover {
+    background: var(--arena-surface);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.reduced-motion) :is(#people-screen, #rankings-screen) .social-tabs button,
+  :root:not(.reduced-motion) #rankings-screen .competition-periods button,
+  :root:not(.reduced-motion) #people-screen .people-list > button {
+    transition:
+      color 160ms ease,
+      background-color 160ms ease,
+      border-color 160ms ease,
+      box-shadow 160ms ease;
+  }
+  :root:not(.reduced-motion) #people-screen .people-feature,
+  :root:not(.reduced-motion) #people-screen :is(.people-list, .social-requests, .social-activity) > *,
+  :root:not(.reduced-motion) #rankings-screen .rankings-content {
+    animation: player-surface-enter 220ms ease-out both;
+  }
+  :root:not(.reduced-motion) :is(#people-screen, #rankings-screen) .duel-button:not(:disabled):active {
+    transform: scale(0.985);
+  }
+}
+
+:root.reduced-motion :is(#people-screen, #rankings-screen) .duel-button:active {
+  transform: none;
+}
+
+@keyframes player-surface-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

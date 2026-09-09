@@ -175,6 +175,8 @@ type AdminPreferencesRecord = {
 };
 
 var BASE_ADMIN_CAPABILITIES = [
+  'reports.view',
+  'reports.review',
   'dashboard.view',
   'questions.view',
   'questions.create',
@@ -204,6 +206,7 @@ var BASE_ADMIN_CAPABILITIES = [
 ];
 
 var SUPER_ADMIN_ONLY_CAPABILITIES = [
+  'reports.configure',
   'questions.delete',
   'users.adjust_mmr',
   'users.ban',

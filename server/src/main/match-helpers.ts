@@ -1,3 +1,5 @@
+import { buildParticipantReview } from './match-review';
+import { persistCompletedMatchArchive } from './match-history';
 import { getMmrCeiling, getMmrFloor, getQuestionCache, getQuestionsPerMatch, QUESTION_CACHE_MIN_SIZE, QUESTION_CACHE_TTL_MS } from './config';
 import { BOT_CONFIG, GAME_CONFIG, QUESTION_HISTORY_MAX, normalizeCategory } from './constants';
 import { clearPlayerGameState } from './friends';
@@ -287,12 +289,25 @@ export function maybeAnswerAsBot(
   }
 }
 
+// Only explicitly revealed rounds are safe to restore during a running match.
+// In particular, questionsAsked includes the current unanswered question.
+function sendCompletedMatchReview(state: any, dispatcher: nkruntime.MatchDispatcher, presence: nkruntime.Presence): void {
+  var questions = buildParticipantReview(state, presence.userId);
+  for (var index = 0; index < questions.length; index += 10) {
+    dispatcher.broadcastMessage(22, JSON.stringify({
+      matchId: state.matchId, userId: presence.userId, questions: questions.slice(index, index + 10),
+    }), [presence]);
+  }
+}
+
 export function sendMatchStateSnapshot(
   state: any,
   tick: number,
   dispatcher: nkruntime.MatchDispatcher,
   presence: nkruntime.Presence
 ): void {
+  sendCompletedMatchReview(state, dispatcher, presence);
+
   var ticksPerSecond = state.tickRate || 10;
 
   if (state.phase === 'countdown') {
@@ -850,7 +865,9 @@ export function handleAnswer(
   answerIndex: number,
   tick: number,
   dispatcher: nkruntime.MatchDispatcher,
-  logger: nkruntime.Logger
+  logger: nkruntime.Logger,
+  questionNumber?: number,
+  questionId?: string
 ): void {
   // Anti-cheat: Verify game phase
   if (state.phase !== 'question') {
@@ -873,6 +890,13 @@ export function handleAnswer(
   var question = state.questions[state.currentQuestionIndex];
   if (!question) {
     logger.error('No question found at index ' + state.currentQuestionIndex);
+    return;
+  }
+  // A delayed answer must never be applied to the following round. Optional
+  // fields preserve compatibility with existing clients and internal bot calls.
+  if ((questionNumber !== undefined && questionNumber !== state.currentQuestionIndex + 1) ||
+      (questionId !== undefined && questionId !== question.id)) {
+    logger.warn('Ignoring answer for a stale question from ' + playerId);
     return;
   }
   var optionsCount = Array.isArray(question.options) ? question.options.length : 0;
@@ -902,8 +926,7 @@ export function handleAnswer(
       scoreGained: 0,
       streakAfter: player.streak,
     });
-    // Include answerIndex for Beneficial Knowledge-style real-time opponent answer highlighting
-    dispatcher.broadcastMessage(11, JSON.stringify({ userId: playerId, answerIndex: answerIndex }));
+    dispatcher.broadcastMessage(11, JSON.stringify({ userId: playerId, questionNumber: state.currentQuestionIndex + 1 }));
     return;
   }
 
@@ -923,8 +946,7 @@ export function handleAnswer(
       scoreGained: 0,
       streakAfter: player.streak,
     });
-    // Include answerIndex for Beneficial Knowledge-style real-time opponent answer highlighting
-    dispatcher.broadcastMessage(11, JSON.stringify({ userId: playerId, answerIndex: answerIndex }));
+    dispatcher.broadcastMessage(11, JSON.stringify({ userId: playerId, questionNumber: state.currentQuestionIndex + 1 }));
     return;
   }
 
@@ -948,8 +970,13 @@ export function handleAnswer(
   });
 
   logger.info('Player ' + playerId + ' answered: ' + (correct ? 'correct' : 'wrong') + ', +' + totalScore + ' points (time: ' + Math.round(timeMs) + 'ms)');
-  // Include answerIndex for Beneficial Knowledge-style real-time opponent answer highlighting
-  dispatcher.broadcastMessage(11, JSON.stringify({ userId: playerId, answerIndex: answerIndex }));
+  dispatcher.broadcastMessage(11, JSON.stringify({ userId: playerId, questionNumber: state.currentQuestionIndex + 1 }));
+}
+
+export function canOfferRematch(state: any): boolean {
+  if (state.practiceMode || state.isTournament || state.botMatch || state.botId) return false;
+  var players = Object.keys(state.players || {}).map(function(id) { return state.players[id]; });
+  return players.length === 2 && players.every(function(player) { return !player.isBot && player.connected === true; });
 }
 
 export function calculateSpeedBonus(timeMs: number): number {
@@ -1010,6 +1037,7 @@ export function revealAnswer(
 
   var revealPayload = buildRevealPayload(state);
   state.lastReveal = revealPayload;
+  state.revealedQuestionCount = Math.max(state.revealedQuestionCount || 0, state.currentQuestionIndex + 1);
   dispatcher.broadcastMessage(21, JSON.stringify(revealPayload));
 }
 
@@ -1576,11 +1604,14 @@ export function endMatch(
     category: state.category,
     reason: endReason || 'completed',
     mode: state.practiceMode === true ? 'practice' : 'ranked',
+    rematchAvailable: canOfferRematch(state),
+    rematchExpiresAt: canOfferRematch(state) ? Date.now() + GAME_CONFIG.MATCH_END_GRACE_MS : undefined,
   };
   if (practiceSummary) {
     matchEndPayload.practiceSummary = practiceSummary;
   }
   state.lastMatchEnd = matchEndPayload;
+  persistCompletedMatchArchive(state, nk, logger, tick);
   dispatcher.broadcastMessage(30, JSON.stringify(matchEndPayload));
 
   // Auto-report tournament match result if this is a tournament match
@@ -1660,4 +1691,3 @@ export function endMatch(
     state.ending = false;
   }
 }
-

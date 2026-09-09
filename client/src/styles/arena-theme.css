@@ -1,0 +1,48 @@
+/* PAL-004 dark interpretation; coral follows the user's QuizUp references. */
+:root {
+  --font-display: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  --arena-bg: #141920;
+  --arena-surface: #202630;
+  --arena-raised: #2a323e;
+  --arena-line: #414b59;
+  --arena-ink: #f7f8fa;
+  --arena-muted: #b0bac7;
+  --arena-coral: #ff5058;
+  --arena-action-ink: #c72533;
+  --arena-blue: #9cc3ff;
+  --arena-green: #54d5ad;
+}
+.arena {
+  --color-bg: var(--arena-bg);
+  --color-surface: var(--arena-surface);
+  --color-ink: var(--arena-ink);
+  --color-primary: var(--arena-ink);
+  --color-primary-dark: var(--arena-bg);
+  --color-border: var(--arena-line);
+  --color-cta: var(--arena-coral);
+  --accent: var(--arena-coral);
+  --discovery-muted: var(--arena-muted);
+  --discovery-soft: var(--arena-raised);
+  --duel-correct: var(--arena-green);
+  --duel-correct-bg: #153b33;
+  --duel-wrong: #ff9298;
+  --duel-wrong-bg: #45272e;
+  --duel-blue-bg: #293c57;
+  --duel-coral-bg: #45272e;
+  color: var(--color-ink);
+  background-color: var(--color-bg);
+  background-image: radial-gradient(ellipse at 50% 0, #2a3039 0, transparent 70%);
+  font-family: var(--font-text);
+}
+.arena h1, .arena h2, .arena h3 { font-family: var(--font-display); }
+.arena :focus-visible { outline: 3px solid var(--arena-coral); outline-offset: 4px; }
+/* Covers are content artwork, independently colored from interface controls. */
+.topic-art--cover { --cover-face: #242831; color: #eee6d5; background: #ed7462; border-radius: 12px; aspect-ratio: 1; isolation: isolate; }
+.topic-art--cover.topic-art--0 { background: #ed7462; }
+.topic-art--cover.topic-art--1 { background: #238da2; }
+.topic-art--cover.topic-art--2 { background: #e4a83c; }
+.topic-art--cover.topic-art--3 { background: #7760ca; }
+.topic-art--cover.topic-art--4 { background: #18a594; }
+.topic-art--cover.topic-art--5 { background: #c55d97; }
+.topic-art--cover > .topic-cover { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.topic-art--cover > img { width: 100%; height: 100%; object-fit: cover; }

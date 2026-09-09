@@ -1,3 +1,4 @@
+import type { NotificationDestination } from './components/activity/notificationDestination';
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
@@ -6,6 +7,10 @@ import { ChallengeModal } from './components/ChallengeModal';
 import { PlayMatchModal } from './components/PlayMatchModal';
 import { TabBar } from './components/ui';
 import { HomeScreen } from './screens/HomeScreen';
+import { TopicsScreen } from './screens/TopicsScreen';
+import { TopicDetailScreen } from './screens/TopicDetailScreen';
+import { useAppNavigation } from './hooks/useAppNavigation';
+import { useLeaderboardStore } from './stores/leaderboardStore';
 import {
   ActiveMatchPopup,
   ReadyCheckOverlay,
@@ -19,19 +24,17 @@ import { useFriendsStore } from './stores/friendsStore';
 import { useGameStore } from './stores/gameStore';
 import { useNotificationStore } from './stores/notificationStore';
 import { useSettingsStore } from './stores/settingsStore';
-import { musicManager } from './lib/audio';
+import { musicManager, useSoundEffects } from './lib/audio';
 import { useViewportMetrics } from './hooks/useViewportMetrics';
 import nakama from './shared/lib/nakama';
 import { telegram } from './shared/lib/telegram';
+import { useReportStore } from './stores/reportStore';
+import { usePlayerFollowStore } from './stores/playerFollowStore';
+import { FollowListModal } from './components/social/FollowListModal';
+import { ReportDialog } from './components/reports/ReportDialog';
+import { useChatSync } from './hooks/useChatSync';
 
-type TabId = 'play' | 'leaderboard' | 'tournaments' | 'friends' | 'profile';
-type FeatureScreen =
-  | 'none'
-  | 'settings'
-  | 'tournament-detail'
-  | 'season'
-  | 'notifications'
-  | 'donate';
+type FeatureScreen = 'none' | 'settings' | 'season' | 'reports' | 'messages' | 'notifications' | 'donate';
 
 const DonateScreen = lazy(() => import('./components/DonateScreen'));
 const FriendsScreen = lazy(() =>
@@ -39,11 +42,16 @@ const FriendsScreen = lazy(() =>
 );
 const LeaderboardScreen = lazy(() => import('./components/LeaderboardScreen'));
 const NotificationsScreen = lazy(() => import('./components/NotificationsScreen'));
+const PlayerProfileScreen = lazy(() =>
+  import('./components/PlayerProfileScreen').then((module) => ({ default: module.PlayerProfileScreen }))
+);
 const ProfileScreen = lazy(() =>
   import('./components/ProfileScreen').then((module) => ({ default: module.ProfileScreen }))
 );
 const SeasonScreen = lazy(() => import('./components/SeasonScreen'));
 const SettingsScreen = lazy(() => import('./components/SettingsScreen'));
+const MyReportsScreen = lazy(() => import('./components/reports/MyReportsScreen'));
+const MessagesScreen = lazy(() => import('./components/chat/MessagesScreen'));
 const TournamentDetailScreen = lazy(() => import('./components/TournamentDetailScreen'));
 const TournamentsScreen = lazy(() => import('./components/TournamentsScreen'));
 const SearchingScreen = lazy(() => import('./components/game/SearchingScreen'));
@@ -67,6 +75,17 @@ const ErrorScreen = lazy(() =>
 function AppContent() {
   const { t } = useTranslation();
   const { user } = useAuthStore();
+  useChatSync(user?.userId || null);
+  const setReportOwner = useReportStore(state => state.setOwner);
+  const setFollowOwner = usePlayerFollowStore(state => state.setOwner);
+  useEffect(() => {
+    setReportOwner(user?.userId || null);
+    return () => setReportOwner(null);
+  }, [user?.userId, setReportOwner]);
+  useEffect(() => {
+    setFollowOwner(user?.userId || null);
+    return () => setFollowOwner(null);
+  }, [user?.userId, setFollowOwner]);
   const {
     phase,
     queueParentCategory,
@@ -89,14 +108,39 @@ function AppContent() {
     unsubscribeFromPresence,
     cleanup: cleanupFriendsStore,
   } = useFriendsStore();
-  const [activeTab, setActiveTab] = useState<TabId>('play');
-  const [activeFeatureScreen, setActiveFeatureScreen] = useState<FeatureScreen>('none');
-  const [selectedTournamentId, setSelectedTournamentId] = useState<string | null>(null);
+  const {
+    activeTab,
+    selectedTopicId,
+    selectedPlayerId,
+    selectedTournamentId,
+    openTournament,
+    feature,
+    openFeature,
+    openPlayer,
+    setActiveTab,
+    openTopic,
+    back: navigateBack,
+  } = useAppNavigation();
+  const unreadActivityCount = useNotificationStore((s) => s.unreadCount);
+  const [localFeatureScreen, setLocalFeatureScreen] = useState<FeatureScreen>('none');
+  const activeFeatureScreen = feature || localFeatureScreen;
+  const setActiveFeatureScreen = useCallback(
+    (screen: FeatureScreen) => {
+      if (screen === 'settings' || screen === 'season' || screen === 'reports' || screen === 'messages') {
+        setLocalFeatureScreen('none');
+        openFeature(screen);
+      } else {
+        setLocalFeatureScreen(screen);
+        if (feature) navigateBack();
+      }
+    },
+    [feature, openFeature, navigateBack]
+  );
   const [playModalOpen, setPlayModalOpen] = useState(false);
   const handledStartParamRef = useRef<string>('');
   const { syncNotificationPreferences } = useSettingsStore();
   const isInGamePhase = !['idle', 'selecting'].includes(phase);
-  const isTabBarVisible = activeFeatureScreen === 'none' && !isInGamePhase;
+  const isTabBarVisible = activeFeatureScreen === 'none' && !isInGamePhase && !selectedTournamentId;
 
   useEffect(() => {
     if (!user) return;
@@ -156,9 +200,9 @@ function AppContent() {
     }
 
     if (queueParentCategory && !queueAllInCategory) {
-      const validSubIds = queueSubcategories.filter((subId) => (
+      const validSubIds = queueSubcategories.filter((subId) =>
         categories.some((category) => category.id === subId && category.parentId === queueParentCategory)
-      ));
+      );
       if (validSubIds.length !== queueSubcategories.length || validSubIds.length === 0) {
         selectCategory(queueParentCategory, validSubIds, validSubIds.length === 0);
       }
@@ -171,25 +215,21 @@ function AppContent() {
     if (!startParam || handledStartParamRef.current === startParam) return;
     handledStartParamRef.current = startParam;
 
-    const extractPayload = (value: string, prefix: string): string => (
-      value.indexOf(prefix) === 0 ? value.substring(prefix.length).trim() : ''
-    );
+    const extractPayload = (value: string, prefix: string): string =>
+      value.indexOf(prefix) === 0 ? value.substring(prefix.length).trim() : '';
 
     const tournamentId = extractPayload(startParam, 't_') || extractPayload(startParam, 'tournament:');
     if (tournamentId) {
-      setActiveTab('tournaments');
-      setSelectedTournamentId(tournamentId);
-      setActiveFeatureScreen('tournament-detail');
+      setLocalFeatureScreen('none');
+      openTournament(tournamentId);
       telegram.clearStartParamFromUrl();
       return;
     }
 
     const categoryId = extractPayload(startParam, 'c_') || extractPayload(startParam, 'category:');
     if (categoryId) {
-      setActiveTab('play');
       setActiveFeatureScreen('none');
-      selectCategory(categoryId, [], true);
-      setPlayModalOpen(true);
+      openTopic(categoryId);
       telegram.clearStartParamFromUrl();
       return;
     }
@@ -200,15 +240,18 @@ function AppContent() {
       setPlayModalOpen(true);
       telegram.clearStartParamFromUrl();
     }
-  }, [user, selectCategory]);
+  }, [user, openTopic, openTournament, setActiveTab, setActiveFeatureScreen]);
 
   // Subscribe to real-time notifications
-  const { subscribeToNotifications, fetchNotifications } = useNotificationStore();
+  const { subscribeToNotifications, fetchNotifications, reset: resetNotifications } = useNotificationStore();
+  const notificationUserId = user?.userId;
   useEffect(() => {
-    if (!user) return;
-    subscribeToNotifications();
+    resetNotifications();
+    if (!notificationUserId) return;
+    const unsubscribe = subscribeToNotifications();
     void fetchNotifications();
-  }, [user, subscribeToNotifications, fetchNotifications]);
+    return () => { unsubscribe(); resetNotifications(); };
+  }, [notificationUserId, subscribeToNotifications, fetchNotifications, resetNotifications]);
 
   useEffect(() => {
     if (!user) return;
@@ -223,7 +266,12 @@ function AppContent() {
   }, [phase]);
 
   const handlePlayConfirm = useCallback(
-    (selection: { parentCategory: string; subcategories: string[]; allInCategory: boolean; mode: 'ranked' | 'practice' }) => {
+    (selection: {
+      parentCategory: string;
+      subcategories: string[];
+      allInCategory: boolean;
+      mode: 'ranked' | 'practice';
+    }) => {
       selectCategory(selection.parentCategory, selection.subcategories, selection.allInCategory);
       setQueueMode(selection.mode);
       setPlayModalOpen(false);
@@ -241,6 +289,14 @@ function AppContent() {
     void fetchCategories({ force: true });
   }, [fetchCategories]);
 
+  const openTopicPlay = (topicId: string, mode: 'ranked' | 'practice') => {
+    const topic = categories.find((category) => category.id === topicId);
+    if (!topic) return;
+    selectCategory(topic.parentId || topic.id, topic.parentId ? [topic.id] : [], !topic.parentId);
+    setQueueMode(mode);
+    void openPlayModal();
+  };
+
   const retryLoadCategories = useCallback(() => {
     void fetchCategories({ force: true });
   }, [fetchCategories]);
@@ -249,16 +305,8 @@ function AppContent() {
     const isMatchActive = ['matched', 'countdown', 'question', 'reveal'].includes(phase);
     if (isMatchActive && activeFeatureScreen !== 'none') {
       setActiveFeatureScreen('none');
-      setSelectedTournamentId(null);
     }
-  }, [phase, activeFeatureScreen]);
-
-  useEffect(() => {
-    if (activeFeatureScreen === 'tournament-detail' && !selectedTournamentId) {
-      setActiveFeatureScreen('none');
-      setActiveTab('tournaments');
-    }
-  }, [activeFeatureScreen, selectedTournamentId]);
+  }, [phase, activeFeatureScreen, setActiveFeatureScreen]);
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -268,6 +316,23 @@ function AppContent() {
     }
     document.documentElement.style.setProperty('--tabbar-offset', '0px');
   }, [isTabBarVisible]);
+
+  useEffect(() => {
+    if (isInGamePhase) telegram.hideBackButton();
+    else if (playModalOpen) telegram.showBackButton(() => setPlayModalOpen(false));
+    else if (activeFeatureScreen !== 'none') telegram.showBackButton(() => setActiveFeatureScreen('none'));
+    else if (activeTab !== 'play' || selectedTopicId) telegram.showBackButton(navigateBack);
+    else telegram.hideBackButton();
+    return () => telegram.hideBackButton();
+  }, [
+    isInGamePhase,
+    playModalOpen,
+    activeFeatureScreen,
+    activeTab,
+    selectedTopicId,
+    navigateBack,
+    setActiveFeatureScreen,
+  ]);
 
   // Handle challenge acceptance - join the match
   const handleChallengeAccepted = async (matchId: string): Promise<void> => {
@@ -292,36 +357,48 @@ function AppContent() {
 
   // Handle feature screen navigation
   const handleOpenTournamentDetail = (tournamentId: string) => {
-    setSelectedTournamentId(tournamentId);
-    setActiveFeatureScreen('tournament-detail');
+    setLocalFeatureScreen('none');
+    openTournament(tournamentId);
+  };
+
+  const handleActivityDestination = (destination: NotificationDestination) => {
+    setLocalFeatureScreen('none');
+    if (destination.kind === 'tournament') openTournament(destination.id);
+    else if (destination.kind === 'player') openPlayer(destination.id);
+    else if (destination.kind === 'topic') openTopic(destination.id);
+    else if (destination.kind === 'season') openFeature('season');
+    else setActiveTab(destination.kind === 'people' ? 'friends' : destination.kind === 'rankings' ? 'leaderboard' : 'profile');
   };
 
   const renderFeatureScreen = () => {
     switch (activeFeatureScreen) {
+      case 'messages':
+        return <Suspense fallback={<AppLoadingScreen label={t('common.loading')} />}><MessagesScreen
+          peerId={window.location.hash.replace(/^#\/messages\/?/, '').split('?')[0] || null}
+          onBack={navigateBack} onOpenPlayer={openPlayer} onFindFriends={() => {
+            useFriendsStore.getState().setTab('friends'); setActiveTab('friends');
+          }} /></Suspense>;
       case 'settings':
         return (
           <Suspense fallback={<AppLoadingScreen label={t('loading.settings')} />}>
-            <SettingsScreen onBack={() => setActiveFeatureScreen('none')} />
+            <SettingsScreen onBack={navigateBack} onOpenProfile={() => setActiveTab('profile')} onOpenReports={() => setActiveFeatureScreen('reports')} />
           </Suspense>
         );
-      case 'tournament-detail':
-        if (!selectedTournamentId) return null;
-        return (
-          <Suspense fallback={<AppLoadingScreen label={t('loading.tournamentDetail')} />}>
-            <TournamentDetailScreen
-              tournamentId={selectedTournamentId}
-              onBack={() => {
-                setActiveFeatureScreen('none');
-                setSelectedTournamentId(null);
-                setActiveTab('tournaments');
-              }}
-            />
-          </Suspense>
-        );
+      case 'reports':
+        return <Suspense fallback={<AppLoadingScreen label={t('common.loading')} />}><MyReportsScreen onBack={navigateBack} /></Suspense>;
       case 'season':
         return (
           <Suspense fallback={<AppLoadingScreen label={t('loading.season')} />}>
-            <SeasonScreen onBack={() => setActiveFeatureScreen('none')} />
+            <SeasonScreen
+              onBack={navigateBack}
+              onOpenPlayer={openPlayer}
+              onOpenRankings={() => setActiveTab('leaderboard')}
+              onOpenPlay={() => {
+                setQueueMode('ranked');
+                setActiveTab('play');
+                void openPlayModal();
+              }}
+            />
           </Suspense>
         );
       case 'notifications':
@@ -329,7 +406,8 @@ function AppContent() {
           <Suspense fallback={<AppLoadingScreen label={t('loading.notifications')} />}>
             <NotificationsScreen
               onBack={() => setActiveFeatureScreen('none')}
-              onOpenTournament={handleOpenTournamentDetail}
+              onNavigate={handleActivityDestination}
+              onOpenSettings={() => setActiveFeatureScreen('settings')}
             />
           </Suspense>
         );
@@ -345,10 +423,11 @@ function AppContent() {
   };
 
   // Render feature screens with global overlays
-  if (activeFeatureScreen !== 'none') {
+  if (activeFeatureScreen !== 'none' && !isInGamePhase) {
     return (
       <>
         {renderFeatureScreen()}
+        <ReportDialog onOpenReports={() => setActiveFeatureScreen('reports')} />
         <ReconnectLeaveOverlay />
         <ReadyCheckOverlay />
         <ActiveMatchPopup />
@@ -356,9 +435,7 @@ function AppContent() {
         <ToastContainer />
 
         {/* Challenge Modal - shows when friend sends a challenge */}
-        {pendingChallenge && (
-          <ChallengeModal onAccept={handleChallengeAccepted} />
-        )}
+        {pendingChallenge && <ChallengeModal onAccept={handleChallengeAccepted} />}
       </>
     );
   }
@@ -387,7 +464,7 @@ function AppContent() {
             </Suspense>
           ) : phase === 'ended' ? (
             <Suspense key="results" fallback={<AppLoadingScreen label={t('loading.results')} />}>
-              <ResultsScreen />
+              <ResultsScreen onOpenTopic={openTopic} onOpenTournament={handleOpenTournamentDetail} />
             </Suspense>
           ) : phase === 'error' ? (
             <Suspense key="error" fallback={<AppLoadingScreen label={t('common.loading')} />}>
@@ -413,28 +490,83 @@ function AppContent() {
             onOpenSettings={() => setActiveFeatureScreen('settings')}
             onOpenTournaments={() => setActiveTab('tournaments')}
             onOpenTournamentDetail={handleOpenTournamentDetail}
-            onOpenNotifications={() => setActiveFeatureScreen('notifications')}
+            onOpenNotifications={() => setActiveTab('activity')}
+            onOpenTopics={() => setActiveTab('topics')}
+            onOpenTopic={openTopic}
+            onOpenPlay={() => void openPlayModal()}
+            onOpenRankings={() => {
+              useLeaderboardStore.getState().setQuery({ scope: 'global', categoryId: null });
+              setActiveTab('leaderboard');
+            }}
+            onOpenSeason={() => setActiveFeatureScreen('season')}
+            onOpenFriends={() => setActiveTab('friends')}
+            onOpenProfile={() => setActiveTab('profile')}
           />
+        );
+      case 'topics':
+        return (
+          <>
+            <div hidden={!!selectedTopicId}>
+              <TopicsScreen onOpenTopic={openTopic} />
+            </div>
+            {selectedTopicId && (
+              <TopicDetailScreen
+                key={selectedTopicId}
+                topicId={selectedTopicId}
+                onBack={navigateBack}
+                onPlay={openTopicPlay}
+                onOpenTopic={openTopic}
+                onFriends={() => setActiveTab('friends')}
+                onRankings={(id) => {
+                  useLeaderboardStore.getState().setQuery({ scope: 'topic', categoryId: id });
+                  setActiveTab('leaderboard');
+                }}
+              />
+            )}
+          </>
         );
       case 'leaderboard':
         return (
           <Suspense key="leaderboard" fallback={<AppLoadingScreen label={t('loading.leaderboard')} />}>
-            <LeaderboardScreen onBack={() => setActiveTab('play')} />
+            <LeaderboardScreen
+              onBack={navigateBack}
+              onOpenPlayer={openPlayer}
+              onOpenSeason={() => openFeature('season')}
+              onOpenPlay={(topicId) => {
+                if (topicId) openTopicPlay(topicId, 'ranked');
+                else {
+                  setQueueMode('ranked');
+                  void openPlayModal();
+                }
+              }}
+            />
           </Suspense>
         );
       case 'tournaments':
         return (
           <Suspense key="tournaments" fallback={<AppLoadingScreen label={t('loading.tournaments')} />}>
-            <TournamentsScreen
-              onBack={() => setActiveTab('play')}
-              onViewTournament={handleOpenTournamentDetail}
-            />
+            {selectedTournamentId ? (
+              <TournamentDetailScreen
+                key={selectedTournamentId}
+                tournamentId={selectedTournamentId}
+                onBack={navigateBack}
+                onOpenPlayer={openPlayer}
+              />
+            ) : (
+              <TournamentsScreen
+                onBack={() => setActiveTab('play')}
+                onViewTournament={handleOpenTournamentDetail}
+              />
+            )}
           </Suspense>
         );
       case 'profile':
         return (
           <Suspense key="profile" fallback={<AppLoadingScreen label={t('loading.profile')} />}>
             <ProfileScreen
+              onOpenTopic={openTopic}
+              onOpenTopics={() => setActiveTab('topics')}
+              onOpenPlayer={openPlayer}
               onBack={() => setActiveTab('play')}
               onOpenSettings={() => setActiveFeatureScreen('settings')}
               onOpenPlay={() => {
@@ -444,10 +576,26 @@ function AppContent() {
             />
           </Suspense>
         );
+      case 'activity':
+        return (
+          <Suspense fallback={<AppLoadingScreen label={t('loading.notifications')} />}>
+            <NotificationsScreen onBack={navigateBack} onNavigate={handleActivityDestination} onOpenSettings={() => setActiveFeatureScreen('settings')} />
+          </Suspense>
+        );
       case 'friends':
         return (
           <Suspense key="friends" fallback={<AppLoadingScreen label={t('loading.friends')} />}>
-            <FriendsScreen onBack={() => setActiveTab('play')} />
+            {selectedPlayerId ? (
+              <PlayerProfileScreen
+                key={selectedPlayerId}
+                userId={selectedPlayerId}
+                onBack={navigateBack}
+                onOpenTopic={openTopic}
+                onOpenSelf={() => setActiveTab('profile')}
+              />
+            ) : (
+              <FriendsScreen onBack={() => setActiveTab('play')} onOpenPlayer={openPlayer} />
+            )}
           </Suspense>
         );
       default:
@@ -457,7 +605,17 @@ function AppContent() {
             onOpenSettings={() => setActiveFeatureScreen('settings')}
             onOpenTournaments={() => setActiveTab('tournaments')}
             onOpenTournamentDetail={handleOpenTournamentDetail}
-            onOpenNotifications={() => setActiveFeatureScreen('notifications')}
+            onOpenNotifications={() => setActiveTab('activity')}
+            onOpenTopics={() => setActiveTab('topics')}
+            onOpenTopic={openTopic}
+            onOpenPlay={() => void openPlayModal()}
+            onOpenRankings={() => {
+              useLeaderboardStore.getState().setQuery({ scope: 'global', categoryId: null });
+              setActiveTab('leaderboard');
+            }}
+            onOpenSeason={() => setActiveFeatureScreen('season')}
+            onOpenFriends={() => setActiveTab('friends')}
+            onOpenProfile={() => setActiveTab('profile')}
           />
         );
     }
@@ -465,19 +623,20 @@ function AppContent() {
 
   return (
     <>
-      <div className="app-container no-x-overflow">
-        {renderTabContent()}
-      </div>
-      <TabBar
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        playButtonEnabled
-        onPlayPress={() => {
-          setActiveTab('play');
-          void openPlayModal();
-        }}
-        showFloatingPlay
-      />
+      <div className="app-container no-x-overflow">{renderTabContent()}</div>
+      {isTabBarVisible && (
+        <TabBar
+          activeTab={activeTab}
+          badges={{ activity: unreadActivityCount }}
+          onTabChange={setActiveTab}
+          playButtonEnabled
+          onPlayPress={() => {
+            setActiveTab('play');
+            void openPlayModal();
+          }}
+          showFloatingPlay
+        />
+      )}
       <PlayMatchModal
         open={playModalOpen}
         categories={categories}
@@ -496,16 +655,33 @@ function AppContent() {
       <ActiveMatchPopup />
       <ResumeMatchPopup />
       <ToastContainer />
+      <ReportDialog onOpenReports={() => setActiveFeatureScreen('reports')} />
+      <FollowListModal onOpenPlayer={id => id === user?.userId ? setActiveTab('profile') : openPlayer(id)} />
 
       {/* Challenge Modal - shows when friend sends a challenge */}
-      {pendingChallenge && (
-        <ChallengeModal onAccept={handleChallengeAccepted} />
-      )}
+      {pendingChallenge && <ChallengeModal onAccept={handleChallengeAccepted} />}
     </>
   );
 }
 
 function App() {
+  const settings = useSettingsStore((state) => state.settings);
+  useViewportMetrics();
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
+    root.classList.toggle('reduced-motion', settings.reducedMotion);
+    root.classList.toggle('high-contrast', settings.highContrast);
+  }, [settings.reducedMotion, settings.highContrast]);
+
+  useEffect(() => {
+    const update = () => document.documentElement.classList.toggle('motion-paused', document.hidden);
+    update();
+    document.addEventListener('visibilitychange', update);
+    return () => document.removeEventListener('visibilitychange', update);
+  }, []);
+
   return (
     <AuthProvider>
       <AppShell />
@@ -517,14 +693,7 @@ export default App;
 
 function AppShell() {
   const settings = useSettingsStore((state) => state.settings);
-  useViewportMetrics();
-
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
-    const root = document.documentElement;
-    root.classList.toggle('reduced-motion', settings.reducedMotion);
-    root.classList.toggle('high-contrast', settings.highContrast);
-  }, [settings.reducedMotion, settings.highContrast]);
+  useSoundEffects();
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -550,7 +719,7 @@ function AppShell() {
   }, [settings.musicEnabled]);
 
   return (
-    <MotionConfig reducedMotion={settings.reducedMotion ? 'always' : 'never'}>
+    <MotionConfig reducedMotion={settings.reducedMotion ? 'always' : 'user'}>
       <AppContent />
     </MotionConfig>
   );
@@ -561,15 +730,14 @@ function AppLoadingScreen({ label }: { label?: string }) {
   const resolvedLabel = label || t('common.loading');
 
   return (
-    <div className="min-h-viewport bg-gradient-main flex items-center justify-center p-6" role="status" aria-live="polite">
-      <div className="text-center">
-        <div className="mx-auto h-10 w-10 rounded-full border-2 border-white/15 border-t-accent-teal animate-spin" />
-        <p className="mt-4 text-sm text-text-secondary">{resolvedLabel}</p>
-      </div>
+    <div
+      className="app-startup"
+      role="status"
+      aria-live="polite"
+    >
+      <span className="app-startup__mark" aria-hidden="true">bk.</span>
+      <span className="app-startup__spinner" aria-hidden="true" />
+      <p>{resolvedLabel}</p>
     </div>
   );
 }
-
-
-
-

@@ -1,0 +1,13 @@
+# Keep scripts and source portable between Windows, WSL and CI.
+* text=auto
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.png binary
+*.webp binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.woff2 binary
+*.mp3 binary
+*.ogg binary

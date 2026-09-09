@@ -70,7 +70,7 @@ export function rpcGetHomeConfig(
   try {
     // Get active banners
     var bannersResult = nk.sqlQuery(
-      `SELECT * FROM home_banners
+      `SELECT *, action_data::text AS action_data_json FROM home_banners
        WHERE is_active = true
        AND (start_date IS NULL OR start_date <= NOW())
        AND (end_date IS NULL OR end_date >= NOW())
@@ -84,18 +84,19 @@ export function rpcGetHomeConfig(
         imageUrl: row.image_url || '',
         actionUrl: row.action_url || '',
         actionType: row.action_type || 'url',
-        actionData: row.action_data,
+        actionData: row.action_data_json ? JSON.parse(row.action_data_json) : null,
       };
     });
 
+    // Cast JSONB to text: Nakama can expose raw JSONB values as byte arrays.
     // Get home sections
-    var sectionsResult = nk.sqlQuery('SELECT * FROM home_sections WHERE is_visible = true ORDER BY display_order ASC');
+    var sectionsResult = nk.sqlQuery('SELECT *, config::text AS config_json FROM home_sections WHERE is_visible = true ORDER BY display_order ASC');
     var sections = (Array.isArray(sectionsResult) ? sectionsResult : []).map(function(row: any) {
       return {
         sectionKey: row.section_key,
         name: row.name,
         displayOrder: row.display_order,
-        config: row.config,
+        config: JSON.parse(row.config_json || '{}'),
       };
     });
 
@@ -162,7 +163,7 @@ export function rpcAdminListBanners(
     var includeInactive = request.includeInactive || false;
 
     var whereClause = includeInactive ? '' : 'WHERE is_active = true';
-    var result = nk.sqlQuery(`SELECT * FROM home_banners ${whereClause} ORDER BY display_order ASC`);
+    var result = nk.sqlQuery(`SELECT *, action_data::text AS action_data_json FROM home_banners ${whereClause} ORDER BY display_order ASC`);
     var rows = Array.isArray(result) ? result : [];
 
     var banners = rows.map(function(row: any) {
@@ -173,7 +174,7 @@ export function rpcAdminListBanners(
         imageUrl: row.image_url || '',
         actionUrl: row.action_url || '',
         actionType: row.action_type || 'url',
-        actionData: row.action_data,
+        actionData: row.action_data_json ? JSON.parse(row.action_data_json) : null,
         startDate: row.start_date,
         endDate: row.end_date,
         displayOrder: row.display_order,
@@ -404,7 +405,7 @@ export function rpcAdminListHomeSections(
   try {
     requireAdminCapability(ctx, nk, logger, 'home_control.view');
 
-    var result = nk.sqlQuery('SELECT * FROM home_sections ORDER BY display_order ASC');
+    var result = nk.sqlQuery('SELECT *, config::text AS config_json FROM home_sections ORDER BY display_order ASC');
     var rows = Array.isArray(result) ? result : [];
 
     var sections = rows.map(function(row: any) {
@@ -414,7 +415,7 @@ export function rpcAdminListHomeSections(
         name: row.name,
         isVisible: row.is_visible,
         displayOrder: row.display_order,
-        config: row.config,
+        config: JSON.parse(row.config_json || '{}'),
         updatedAt: row.updated_at,
       };
     });

@@ -1,0 +1,51 @@
+// Exercises the shared dialog hook against Vite without accounts or API mutations.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { chromium, expect } = require(process.env.PLAYWRIGHT_MODULE || 'playwright/test');
+test('a nested portal dialog owns keyboard focus, Escape and scroll locking until it closes', async t => {
+  const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto((process.env.CLIENT_TEST_URL || 'http://localhost:5200') + '/tests/dialog-harness.html');
+  await page.getByRole('button', { name: 'Open review' }).click();
+  await page.getByRole('button', { name: 'Report question' }).click();
+  const report = page.getByRole('dialog', { name: 'Report', exact: true });
+  await expect(report).toBeFocused();
+  await expect(page.locator('[aria-label="Review"]')).toHaveAttribute('inert', '');
+  await page.getByRole('button', { name: 'Close Report' }).focus();
+  await page.keyboard.press('Tab'); await expect(page.getByLabel('Note')).toBeFocused();
+  await page.keyboard.press('Shift+Tab'); await expect(page.getByRole('button', { name: 'Close Report' })).toBeFocused();
+  await page.keyboard.press('Escape'); await expect(report).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Review', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Report question' })).toBeFocused();
+  assert.equal(await page.evaluate(() => document.body.style.overflow), 'hidden');
+  await page.keyboard.press('Escape'); await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Open review' })).toBeFocused();
+  assert.equal(await page.evaluate(() => document.body.style.overflow), '');
+});
+test('a busy dialog traps focus even when a disabled fieldset contains all of its controls', async t => {
+  const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto((process.env.CLIENT_TEST_URL || 'http://localhost:5200') + '/tests/dialog-harness.html');
+  await page.getByRole('button', { name: 'Open review' }).click();
+  await page.getByRole('button', { name: 'Report question' }).click();
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('dialog', { name: 'Report', exact: true })).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByRole('dialog', { name: 'Report', exact: true })).toBeFocused();
+});
+test('Tab stays inside a dialog after the focused row is removed', async t => {
+  const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto((process.env.CLIENT_TEST_URL || 'http://localhost:5200') + '/tests/dialog-harness.html');
+  await page.getByRole('button', { name: 'Open review' }).click();
+  await page.getByRole('button', { name: 'Remove row' }).click();
+  await expect(page.getByRole('button', { name: 'Remove row' })).toHaveCount(0);
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Report question' })).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByRole('button', { name: 'Close Review' })).toBeFocused();
+});

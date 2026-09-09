@@ -1,0 +1,181 @@
+import { useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { Category } from '../../shared/types/game';
+import { ArrowLeftIcon, BookIcon, ChevronRightIcon } from '../ui/Icons';
+
+function TopicSymbol({ topic }: { topic: Category }) {
+  const subject = `${topic.id} ${topic.name}`;
+  const page = topic.name.match(/(?:page|unit|lesson|level|lvl)\s*(\d+)/i)?.[1];
+  const reading = /read|els|vocab|word|page/i.test(subject) || topic.categoryType === 'vocabulary';
+  return (
+    <svg className="topic-cover" viewBox="0 0 320 320" fill="none">
+      <circle cx="258" cy="58" r="115" fill="#fff" opacity=".1" />
+      <circle cx="30" cy="298" r="122" fill="#001b43" opacity=".12" />
+      <path
+        d="m52 54 5 12 13 5-13 5-5 13-5-13-13-5 13-5 5-12ZM267 224l4 10 11 4-11 4-4 11-4-11-11-4 11-4 4-10Z"
+        fill="#fff"
+        opacity=".75"
+      />
+      {reading ? (
+        <g transform="rotate(-9 160 160)">
+          <rect x="76" y="73" width="178" height="202" rx="19" fill="#142443" opacity=".2" />
+          <path d="M78 75c0-10 8-18 18-18h141v193H96c-10 0-18-8-18-18V75Z" fill="#ffdc8e" />
+          <path d="M78 225c0-10 8-18 18-18h141v36H96c-10 0-18-8-18-18Z" fill="#fff7e7" />
+          <path d="M78 225V75c0-10 8-18 18-18h141v150H96c-10 0-18 8-18 18Z" fill="#fff6e4" />
+          <path d="M99 58v149M107 221h117M107 233h117" stroke="#d8cdb3" strokeWidth="3" />
+          <path d="M192 57h26v50l-13-9-13 9V57Z" fill="#ff635d" />
+          <text
+            x="163"
+            y="171"
+            textAnchor="middle"
+            fontFamily="Georgia,serif"
+            fontWeight="700"
+            fontSize="74"
+            fill="#293863"
+          >
+            {page || 'Aa'}
+          </text>
+        </g>
+      ) : (
+        <g>
+          <path d="M71 117h174v131H71z" fill="#001b43" opacity=".2" transform="rotate(-8 160 160)" />
+          <path
+            d="M72 107c28-16 59-16 88 0 29-16 60-16 88 0v131c-28-16-59-16-88 0-29-16-60-16-88 0V107Z"
+            fill="#fff6e4"
+          />
+          <path
+            d="M160 110v119M90 133h47M90 151h47M90 169h34M180 133h47M180 151h47M180 169h34"
+            stroke="#c7b997"
+            strokeWidth="5"
+            strokeLinecap="round"
+          />
+          <path d="m136 73 24-35 24 35-24 34-24-34Z" fill="#ffdc8e" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+export function TopicArtwork({ topic, className = '' }: { topic: Category; className?: string }) {
+  const [failedUrl, setFailedUrl] = useState<string | undefined>();
+  const tone = Array.from(topic.id).reduce((n, char) => n + char.charCodeAt(0), 0) % 6;
+  const subject = `${topic.id} ${topic.name}`;
+  const coverUrl =
+    topic.iconUrl ||
+    (/\btenses?\b/i.test(subject)
+      ? '/art/tenses-cover.webp'
+      : /\b(grammar|english)\b/i.test(subject)
+        ? '/art/grammar-cover.webp'
+        : undefined);
+  return (
+    <span className={'topic-art topic-art--' + tone + ' topic-art--cover ' + className} aria-hidden="true">
+      {coverUrl && failedUrl !== coverUrl ? (
+        <img src={coverUrl} alt="" loading="lazy" onError={() => setFailedUrl(coverUrl)} />
+      ) : (
+        <TopicSymbol topic={topic} />
+      )}
+    </span>
+  );
+}
+export function TopicCard({
+  topic,
+  onOpen,
+  following = false,
+  subtitle,
+}: {
+  topic: Category;
+  onOpen: (id: string) => void;
+  following?: boolean;
+  subtitle?: string;
+}) {
+  const { t } = useTranslation();
+  return (
+    <button className="topic-card" onClick={() => onOpen(topic.id)}>
+      <TopicArtwork topic={topic} />
+      <span className="topic-card__name">{topic.name}</span>
+      <span className="topic-card__caption">
+        {subtitle ||
+          (following ? t('discovery.following') : '') ||
+          t(topic.categoryType === 'vocabulary' ? 'discovery.vocabulary' : 'discovery.exploreTopic')}
+      </span>
+    </button>
+  );
+}
+export function SectionTitle({
+  title,
+  action,
+  onAction,
+}: {
+  title: string;
+  action?: string;
+  onAction?: () => void;
+}) {
+  return (
+    <div className="discovery-section-title">
+      <h2>{title}</h2>
+      {onAction && (
+        <button className="discovery-text-button" onClick={onAction}>
+          {action}
+          <ChevronRightIcon size={16} />
+        </button>
+      )}
+    </div>
+  );
+}
+export function DiscoveryHeader({
+  title,
+  onBack,
+  leading,
+  children,
+}: {
+  title: string;
+  onBack?: () => void;
+  leading?: ReactNode;
+  children?: ReactNode;
+}) {
+  const { t } = useTranslation();
+  return (
+    <header className="discovery-header">
+      <div className="discovery-header__identity">
+        {leading ||
+          (onBack ? (
+            <button className="discovery-icon-button" aria-label={t('common.back')} onClick={onBack}>
+              <ArrowLeftIcon size={22} />
+            </button>
+          ) : (
+            <span className="discovery-brand" aria-hidden="true" />
+          ))}
+        <span className="discovery-header__title">{title}</span>
+      </div>
+      <div className="discovery-header__actions">{children}</div>
+    </header>
+  );
+}
+export function DiscoveryState({
+  title,
+  description,
+  action,
+  onAction,
+  loading = false,
+}: {
+  title: string;
+  description?: string;
+  action?: string;
+  onAction?: () => void;
+  loading?: boolean;
+}) {
+  return (
+    <div className="discovery-state" role="status">
+      <span className={'discovery-state__icon ' + (loading ? 'discovery-state__icon--loading' : '')}>
+        <BookIcon size={28} />
+      </span>
+      <h2>{title}</h2>
+      {description && <p>{description}</p>}
+      {onAction && (
+        <button className="discovery-button discovery-button--secondary" onClick={onAction}>
+          {action}
+        </button>
+      )}
+    </div>
+  );
+}
