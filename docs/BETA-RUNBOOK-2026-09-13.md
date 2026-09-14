@@ -1,6 +1,6 @@
 # Small real-user beta and measurement — September 13, 2026
 
-Status: preparation and local automated rehearsal. No recruited human cohort has run as part of this work. Credential rotation, XP/progression, AI activation and the Nakama upgrade remain deferred. This runbook does not authorize contacting people or deploying changes.
+Status: human pilot preparation; no recruited human cohort has run as part of this work. September 14 update: progression is implemented and enabled in production; see [deployment evidence](VPS-DEPLOYMENT-2026-09-14.md). Credential rotation, AI activation and the Nakama upgrade remain deferred. This runbook does not authorize contacting people or deploying changes.
 
 ## Evidence available now
 
@@ -67,7 +67,7 @@ These are initial decision rules for this small pilot, not statistically establi
 | Recovery | All 10 planned short-interruption drills restore the correct state before the configured grace expires | Include each supported platform being claimed. Treat loss of score/history, duplicate outcomes or inability to return as a blocker. Report spontaneous incidents separately. |
 | Returning play | Observe at least 8 eligible people; investigate if exact UTC D1 is below 40% or D7 below 25% | These are exploratory product signals. Compare prompted versus voluntary follow-up using observer records; a small cohort or invited visit is not evidence of sustained retention. |
 
-Any unresolved wrong winner, score/history corruption or repeatable inability to finish should pause expansion. If queue wait is dominated by an empty topic, test coordinated play times/topic focus before interpreting it as server slowness. Use feedback and return behavior to choose the next feature; XP remains paused until resumed.
+Any unresolved wrong winner, score/history corruption or repeatable inability to finish should pause expansion. If queue wait is dominated by an empty topic, test coordinated play times/topic focus before interpreting it as server slowness. Use feedback and return behavior to choose the next feature. Progression is active; exclude the owner's maxed visual-test fixture from ordinary-player earning and return measurements.
 
 ## Read-only archive report
 

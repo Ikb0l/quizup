@@ -1,5 +1,7 @@
 # Next features — roadmap and delivery status
 
+**Historical plan:** Progression, profile customization, deployment and GitHub synchronization have since completed. Use [the current handoff](CONTINUE-HERE.md) and [September 14 next steps](NEXT-STEPS-2026-09-14.md); older pause/deployment statements below describe the earlier checkpoint.
+
 Planning request: September 8, after opening the local app for user testing. The user subsequently authorized the first feature. Direct chat and the subsequent chat/reporting refinement are now implemented and locally verified. The user paused XP to polish existing features; the remaining phases are proposals. Deployment remains deferred.
 
 **Latest status, September 9:** All seven phases of the [selected chat plan](TEXT-CHAT-IMPLEMENTATION-PLAN-2026-09-08.md) are delivered locally: personal deletion/clear/delete chat, inbox organization, search/reading, drafts/composer/emoji picker, reactions/curated stickers, interaction polish and integrated verification. See the [complete delivery](COMPLETE-CHAT-DELIVERY-2026-09-08.md) and subsequent [mobile/gameplay/picker fixes](MOBILE-POLISH-2026-09-09.md). Typing/receipts remain optional and unimplemented; general photo/video/file uploads, GIFs, custom/animated stickers and voice remain outside scope.

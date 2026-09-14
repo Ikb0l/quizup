@@ -2,7 +2,7 @@
 
 Version: 2.0 · 2026-09-06 · Status: discovery, core match journey, People/profiles, Rankings/Season, Settings and tournament journey delivered within the scopes below; remaining screen families in progress
 
-**Current handoff:** [Continue here](CONTINUE-HERE.md) records the deployed release, completed work, remaining priorities and verification limits. [Standalone VPS deployment](VPS-DEPLOYMENT-2026-09-06.md) records production and rollback. Older dated implementation paragraphs describe intermediate designs.
+**Current handoff:** [Continue here](CONTINUE-HERE.md) records the deployed release, completed work, remaining priorities and verification limits. [Standalone VPS deployment](VPS-DEPLOYMENT-2026-09-14.md) records production and rollback. Older dated implementation paragraphs describe intermediate designs.
 
 Latest correction: Plus Jakarta Sans is now the primary self-hosted font. People/Rankings use white/coral/ink; Home has a compact dark identity and prominent tournament action. The picker is compact, search uses the animated Uzbekistan simulation with Cancel only, and all modes use admin-configured 3-second preparation plus a 1000ms reveal override. Activity and account-entry/startup are now locally verified (September 8). Durable saved reviews, history filters, incorrect-only review and question/player reporting with administrative review are also locally verified. One-way player following is now locally verified. Mutual-friends-only direct chat is also locally verified, followed by the desktop/mobile messenger and reporting refinement, replies, gestures and 15-minute author edits/deletions; see the [polish record](PRODUCT-POLISH-2026-09-08.md). XP is paused for existing-feature polish. See the current handoff for evidence and limits.
 
