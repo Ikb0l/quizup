@@ -1,0 +1,76 @@
+/* An open gallery continues the profile's ivory surface below the identity. */
+.profile-progression,
+.progression-public-panel.progression-public-achievements { max-width: 744px; margin-inline: auto; color: #30342f; }
+.profile-layout-screen .profile-progression { max-width: 792px; padding-inline: 24px; }
+.profile-layout-screen .progression-public-panel.progression-public-achievements { max-width: 792px; }
+.profile-progression .profile-achievements { padding: 27px 0 20px; }
+.profile-progression .profile-achievements-heading h2,
+.progression-public-achievements .progression-public-heading h2 { color: #30342f; font: 750 20px/1.4 Montserrat, system-ui, sans-serif; letter-spacing: -.035em; }
+.profile-progression .profile-achievements-heading > div { align-items: baseline; gap: 11px; }
+.profile-progression .profile-achievements-heading > div > span,
+.progression-public-heading__count { color: #797165; font-size: 11px; line-height: 1.6; }
+.profile-awards-gallery,
+.progression-public-achievements .progression-public-medals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 16px; row-gap: 26px; padding: 25px 0 24px; border: 0; }
+.profile-awards-gallery .profile-achievement,
+.progression-public-medals > .profile-award { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 16px; min-width: 0; padding: 9px 3px; border: 0; border-radius: 0; background: transparent; color: #30342f; text-align: center; box-shadow: none; cursor: pointer; }
+.profile-awards-gallery .profile-achievement > span:last-child,
+.progression-public-medals .profile-award > span:last-child { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
+.profile-awards-gallery .profile-achievement strong,
+.progression-public-medals .profile-award strong { max-width: 180px; color: #464638; font: 650 12px/1.6 Montserrat, system-ui, sans-serif; overflow-wrap: anywhere; }
+.profile-awards-gallery .profile-achievement small,
+.progression-public-medals .profile-award small { color: #857867; font: 500 10px/1.6 Montserrat, system-ui, sans-serif; }
+.profile-awards-gallery .profile-achievement .profile-awards-featured,
+.progression-public-medals .profile-award .profile-awards-featured { color: #9c6743; }
+.profile-awards-gallery .progression-medal,
+.progression-public-medals .progression-medal { flex: none; transition: transform 180ms ease; }
+.profile-awards-visibility { display: flex; justify-content: space-between; align-items: center; gap: 15px; padding-top: 14px; border-top: 1px solid #e9e2d6; }
+.profile-awards-visibility > div { display: flex; flex-wrap: wrap; gap: 5px 22px; }
+.profile-awards-visibility p { margin: 0; color: #8a8072; font-size: 10px; line-height: 1.8; }
+.profile-awards-visibility p > span { display: block; color: #565a4f; font-weight: 600; }
+.profile-awards-visibility > button { flex: none; font-size: 10px; text-align: end; }
+.profile-progression .profile-progress-rail { padding: 23px 0 12px; border-bottom: 0; }
+.profile-progression .profile-first-achievement { padding: 26px 0 25px; }
+.progression-public-panel.progression-public-achievements { padding: 27px 24px 22px; background: transparent; font-family: Montserrat, system-ui, sans-serif; }
+.progression-public-heading > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+.progression-public-achievements .progression-public-heading h2 { margin: 0; }
+.progression-public-achievements .progression-public-heading > button { color: #a14634; font-size: 11px; }
+.progression-public-achievements .progression-public-links { display: flex; justify-content: flex-end; margin: 5px 0 0; padding-top: 10px; border-top: 1px solid #e9e2d6; }
+.progression-public-links > button { color: #a14634; font-size: 11px; }
+.profile-awards-empty { padding: 29px 0 26px; color: #766f62; font-size: 13px; line-height: 1.8; }
+.profile-awards-empty p { margin: 0; }
+.profile-awards-empty > button { margin-top: 8px; }
+.profile-awards-private-note { margin: 0 0 16px; color: #80776a; font-size: 11px; line-height: 1.7; }
+.profile-award:focus-visible { outline: 2px solid #a14634; outline-offset: 4px; }
+@media (hover: hover) {
+  .profile-awards-gallery .profile-achievement:hover .progression-medal,
+  .progression-public-medals .profile-award:hover .progression-medal { transform: translateY(-3px); }
+}
+@media (max-width: 480px) {
+  .profile-layout-screen .profile-progression { padding-inline: 16px; }
+  .profile-progression .profile-achievements-heading h2,
+  .progression-public-achievements .progression-public-heading h2 { font-size: 19px; }
+  .profile-progression .profile-achievements-heading > div,
+  .progression-public-heading > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .profile-awards-gallery,
+  .progression-public-achievements .progression-public-medals { gap: 21px 6px; padding-block: 23px; }
+  .profile-awards-gallery .progression-medal,
+  .progression-public-medals .progression-medal { width: 80px; height: 80px; }
+  .profile-awards-gallery .profile-achievement,
+  .progression-public-medals > .profile-award { gap: 12px; padding-inline: 0; }
+  .profile-awards-gallery .profile-achievement strong,
+  .progression-public-medals .profile-award strong { font-size: 11px; }
+  .progression-public-panel.progression-public-achievements { padding-inline: 16px; }
+}
+@media (max-width: 359px) {
+  .profile-awards-gallery .progression-medal,
+  .progression-public-medals .progression-medal { width: 69px; height: 69px; }
+  .profile-awards-visibility { gap: 9px; }
+  .profile-awards-visibility > div { gap: 5px 14px; }
+  .profile-awards-visibility > button { max-width: 94px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .profile-awards-gallery .progression-medal,
+  .progression-public-medals .progression-medal { transition: none; transform: none !important; }
+}
+.reduced-motion .profile-awards-gallery .progression-medal,
+.reduced-motion .progression-public-medals .progression-medal { transition: none; transform: none !important; }

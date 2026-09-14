@@ -2,6 +2,8 @@ import { isAdminTelegramId } from './admin';
 import { getTelegramBotToken } from './config';
 import { GAME_CONFIG } from './constants';
 import { getWebAuthPepper, hashWebSessionToken } from './web-auth';
+import { readProfileOverrides, resolveAvatarUrl, resolveDisplayName } from './utils';
+import { profilePublicFields } from './profile-policy';
 
 // ============================================================================
 // TELEGRAM AUTHENTICATION
@@ -1056,7 +1058,8 @@ export function afterAuthenticateCustom(
         updateTelegramData(nk, userId, pseudoTelegramUser as TelegramUser, logger);
       }
 
-      if (bridgeDisplayName) {
+      // Login providers initialize identity; only profile editing may replace a saved choice.
+      if (bridgeDisplayName && data?.created) {
         try {
           nk.accountUpdateId(
             userId,
@@ -1067,16 +1070,6 @@ export function afterAuthenticateCustom(
             undefined,
             undefined
           );
-          nk.storageWrite([
-            {
-              collection: 'player_data',
-              key: 'profile_overrides',
-              userId: userId,
-              value: { displayName: bridgeDisplayName },
-              permissionRead: 2,
-              permissionWrite: 0,
-            },
-          ]);
         } catch (bridgeProfileError) {
           logger.warn('Could not apply bridge display name: ' + bridgeProfileError);
         }
@@ -1205,13 +1198,17 @@ export function rpcTelegramAuth(
     logger.warn('Could not read profile data: ' + error);
   }
 
+  var loginOverrides = readProfileOverrides(nk, authResult.userId, logger);
+  var loginAccount = nk.accountGetId(authResult.userId);
+  var loginTelegram = { firstName: telegramUser.first_name, lastName: telegramUser.last_name || '', username: telegramUser.username || '', photoUrl: telegramUser.photo_url || '' };
   return JSON.stringify({
     userId: authResult.userId,
     username: authResult.username,
     created: authResult.created,
     telegramId: telegramUser.id,
-    displayName: telegramUser.first_name + (telegramUser.last_name ? ' ' + telegramUser.last_name : ''),
-    photoUrl: telegramUser.photo_url || '',
+    displayName: resolveDisplayName(loginAccount.user, loginTelegram, loginOverrides),
+    photoUrl: resolveAvatarUrl(loginAccount.user, loginTelegram, loginOverrides),
+    ...profilePublicFields(loginOverrides),
     profile: profileData,
   });
 }

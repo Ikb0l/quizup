@@ -58,6 +58,7 @@ export const OpCode = {
   QUESTION: 20,
   ANSWER_REVEAL: 21,
   MATCH_REVIEW: 22,
+  ROUND_INTRO: 23,
   MATCH_END: 30,
   OPPONENT_ANSWERED: 11,
   TIME_SYNC_RESPONSE: 13,
@@ -84,6 +85,27 @@ export interface MatchData {
   }>;
 }
 
+export interface MatchCountdownData {
+  countdown: number;
+  category: string;
+  parentCategory?: string | null;
+  matchPacing?: MatchPacingData | null;
+  serverTimeMs?: number;
+  startsAtMs?: number;
+  endsAtMs?: number;
+}
+
+export interface RoundIntroData {
+  questionNumber: number;
+  totalQuestions: number;
+  category: string;
+  matchPacing?: MatchPacingData | null;
+  serverTimeMs: number;
+  startsAtMs: number;
+  endsAtMs: number;
+  scores: Record<string, number>;
+}
+
 export interface QuestionData {
   questionNumber: number;
   totalQuestions: number;
@@ -100,6 +122,9 @@ export interface QuestionData {
   timeLimit: number;
   timeLimitMs: number;
   questionStartTimeMs: number;
+  questionShownAtMs?: number;
+  answersOpenAtMs?: number;
+  answersAvailable?: boolean;
   serverTimeMs: number;
   scores: Record<string, number>;
   answeredBy?: Record<string, boolean>;
@@ -153,6 +178,8 @@ export interface MatchPacingData {
   preset?: string;
   countdownSeconds?: number;
   revealDelayMs?: number;
+  questionReadMs?: number;
+  roundIntroMs?: number;
   revealSuspenseMs?: number;
   revealRevealMs?: number;
   revealEffectsMs?: number;
@@ -313,10 +340,11 @@ export interface MatchmakerMatched {
 }
 
 type MatchEventCallback = {
-  onPlayerJoined?: (data: { mode?: 'ranked' | 'practice'; category?: string; parentCategory?: string | null; players: Array<{ userId?: string; oderId?: string; username: string; mmr: number; rankTier: string; connected?: boolean }> }) => void;
-  onMatchStarting?: (data: { countdown: number; category: string; parentCategory?: string | null; matchPacing?: MatchPacingData | null }) => void;
+  onPlayerJoined?: (data: { mode?: 'ranked' | 'practice'; category?: string; parentCategory?: string | null; players: Array<{ userId?: string; oderId?: string; username: string; mmr: number; rankTier: string; connected?: boolean; avatarUrl?: string; customCoverUrl?: string; countryCode?: string | null; isBot?: boolean }> }) => void;
+  onMatchStarting?: (data: MatchCountdownData) => void;
   onPlayerLeft?: (data: { userId: string }) => void;
   onQuestion?: (data: QuestionData) => void;
+  onRoundIntro?: (data: RoundIntroData) => void;
   onOpponentAnswered?: (data: { userId: string; questionNumber?: number }) => void;
   onAnswerReveal?: (data: AnswerRevealData) => void;
   onMatchEnd?: (data: MatchEndData) => void;
@@ -693,6 +721,10 @@ class NakamaClient {
         content = {};
       }
 
+      if (notification.code === 130 && content.type === 'progression_changed') {
+        if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('progression:changed', { detail: content }));
+        return;
+      }
       // Handle friend challenge notification
       if (notification.code === 120 && content.type === 'chat_changed') {
         this.socialCallbacks.onChatChanged?.({ peerId: String(content.peerId || ''),
@@ -784,6 +816,9 @@ class NakamaClient {
           break;
         case OpCode.PLAYER_LEFT:
           this.eventCallbacks.onPlayerLeft?.(data);
+          break;
+        case OpCode.ROUND_INTRO:
+          this.eventCallbacks.onRoundIntro?.(data);
           break;
         case OpCode.QUESTION:
           this.eventCallbacks.onQuestion?.(data);
@@ -1107,12 +1142,13 @@ class NakamaClient {
       throw new Error('Socket not connected');
     }
 
+    const joinMetadata = { ...metadata, questionSequenceVersion: '2' };
     this.joiningMatchId = matchId;
     try {
-      await this.socket.joinMatch(matchId, token, metadata);
+      await this.socket.joinMatch(matchId, token, joinMetadata);
       this.currentMatchId = matchId;
       this.currentMatchToken = token || null;
-      this.currentMatchMetadata = metadata || null;
+      this.currentMatchMetadata = joinMetadata;
     } finally {
       this.joiningMatchId = null;
     }

@@ -24,6 +24,8 @@ const matchPacingProfileSchema = z.object({
   preset: z.string(),
   countdownSeconds: z.coerce.number(),
   revealDelayMs: z.coerce.number(),
+  questionReadMs: z.number().int().min(0).max(10000).optional(),
+  roundIntroMs: z.number().int().min(0).max(10000).optional(),
   revealSuspenseMs: z.coerce.number(),
   revealRevealMs: z.coerce.number(),
   revealEffectsMs: z.coerce.number(),
@@ -38,6 +40,8 @@ const flowPacingProfilesSchema = z.object({
   practicePreset: z.string(),
   tournamentPreset: z.string(),
   revealDelayMs: z.number().int().min(0).max(10000).nullable().optional(),
+  questionReadMs: z.number().int().min(0).max(10000).nullable().optional(),
+  roundIntroMs: z.number().int().min(0).max(10000).nullable().optional(),
 });
 
 const flowPacingResolvedSchema = z.object({

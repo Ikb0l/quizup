@@ -27,6 +27,7 @@ import './styles/reference-fonts.css';
 import './styles/product-system.css';
 import './styles/product-motion.css';
 import './styles/product-clarity.css';
+import './styles/progression.css';
 import App from './App.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { initSentry } from './lib/analytics/sentry'

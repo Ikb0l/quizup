@@ -39,12 +39,16 @@ interface FlowPacingProfiles {
   tournamentPreset: TournamentFlowPreset;
   practicePreset: PracticeFlowPreset;
   revealDelayMs?: number | null;
+  questionReadMs?: number | null;
+  roundIntroMs?: number | null;
 }
 
 interface MatchPacingProfile {
   preset: string;
   countdownSeconds: number;
   revealDelayMs: number;
+  questionReadMs?: number;
+  roundIntroMs?: number;
   revealSuspenseMs: number;
   revealRevealMs: number;
   revealEffectsMs: number;
@@ -72,6 +76,8 @@ interface GameSettingsResponse {
     rankedPreset: string;
     practicePreset: string;
     revealDelayMs?: number | null;
+  questionReadMs?: number | null;
+  roundIntroMs?: number | null;
   };
   flowPacingResolved?: FlowPacingResolved;
   communityAlertsEnabled?: boolean;
@@ -202,6 +208,8 @@ function normalizeFlowPacingProfiles(input: unknown): FlowPacingProfiles {
   const tournamentRaw = String(source.tournamentPreset || '').trim().toLowerCase();
   return {
     revealDelayMs: source.revealDelayMs ?? null,
+    ...(source.questionReadMs !== undefined ? { questionReadMs: source.questionReadMs } : {}),
+    ...(source.roundIntroMs !== undefined ? { roundIntroMs: source.roundIntroMs } : {}),
     rankedPreset:
       rankedRaw === 'classic' || rankedRaw === 'balanced' || rankedRaw === 'turbo'
         ? (rankedRaw as RankedFlowPreset)
@@ -870,6 +878,21 @@ export default function GameSettingsPage() {
               How long the correct answer stays visible. Match countdowns are separate.
             </p>
             {revealDelayInvalid && <p id="reveal-delay-error" role="alert" className="mt-2 text-sm text-red-700">Enter 0–10 seconds, or leave blank for preset timing.</p>}
+          </div>
+
+          <div className="mt-5 grid gap-5 sm:grid-cols-2">
+            {([
+              { key: 'questionReadMs', label: 'Question reading time', fallback: 2000, choices: [0, 1000, 1500, 2000, 3000, 5000], hint: 'The question appears before its options. The full answer timer starts when options open.' },
+              { key: 'roundIntroMs', label: 'Round introduction', fallback: 1200, choices: [0, 800, 1200, 1600, 2000], hint: 'Topic and round number shown before each question. Zero skips the introduction.' },
+            ] as const).map(({ key, label, fallback, choices, hint }) => {
+              const value = flowPacing[key] ?? fallback;
+              return <label key={key} className="block text-sm font-medium text-slate-700">{label}
+                <select value={value} disabled={updateGameSettingsMutation.isPending} onChange={event => setSettings(previous => ({ ...previous, flowPacingProfiles: { ...previous.flowPacingProfiles, [key]: Number(event.target.value) } }))} className="mt-2 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                  {!choices.some(choice => choice === value) && <option value={value}>{value / 1000} seconds</option>}
+                  {choices.map(choice => <option value={choice} key={choice}>{choice ? choice / 1000 + ' seconds' : 'Off'}</option>)}
+                </select><small className="mt-2 block font-normal text-slate-600">{hint}</small>
+              </label>;
+            })}
           </div>
 
           {flowPacingResolved && (

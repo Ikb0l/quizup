@@ -92,6 +92,7 @@ function QuestionEditorForm({
   const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>(initialQuestion?.difficulty || 'medium');
   const [questionType, setQuestionType] = useState<QuestionType>(initialQuestion?.questionType || 'mcq');
   const [questionText, setQuestionText] = useState(initialQuestion?.questionText || '');
+  const [passageText, setPassageText] = useState(initialQuestion?.passageText || '');
   const [options, setOptions] = useState<string[]>(
     initialQuestion?.options && initialQuestion.options.length >= 2
       ? initialQuestion.options.slice(0, 6)
@@ -171,6 +172,10 @@ function QuestionEditorForm({
       setError('All options are required');
       return;
     }
+    if (new Set(options.map((option) => option.trim().replace(/\s+/g, ' '))).size !== options.length) {
+      setError('Answer options must be distinct');
+      return;
+    }
     if (!explanation.trim()) {
       setError('Explanation is required');
       return;
@@ -182,6 +187,7 @@ function QuestionEditorForm({
       difficulty,
       questionType,
       questionText: questionText.trim(),
+      passageText,
       options: options.map((option) => option.trim()),
       correctIndex: Math.min(correctIndex, maxCorrectIndex),
       explanation: explanation.trim(),
@@ -276,6 +282,20 @@ function QuestionEditorForm({
               className="w-full px-3 py-2 border border-slate-300 rounded-lg"
               placeholder="Enter your question..."
             />
+          </div>
+
+          <div>
+            <label htmlFor="question-passage" className="block text-sm font-medium text-slate-700 mb-1">Reading passage</label>
+            <textarea
+              id="question-passage"
+              value={passageText}
+              onChange={(event) => setPassageText(event.target.value)}
+              rows={8}
+              aria-describedby="question-passage-help"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg"
+              placeholder="Include the text players need to answer this question..."
+            />
+            <p id="question-passage-help" className="mt-1 text-sm text-slate-500">Use this for reading questions. Preserve paragraph labels needed for heading matches.</p>
           </div>
 
           <div>

@@ -1,0 +1,107 @@
+# Isolated rehearsal for this checkout. Never shares the existing WSL stack.
+# Generate logs/beta-local.env and restore a local snapshot before starting Nakama.
+name: beneficial-knowledge-beta
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: beneficial-knowledge-beta-postgres
+    environment:
+      POSTGRES_DB: nakama
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Use the dedicated beta environment file}
+    command: ["postgres", "-c", "max_connections=100", "-c", "shared_buffers=128MB"]
+    ports:
+      - "127.0.0.1:5443:5432"
+    volumes:
+      - beta_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "nakama"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    mem_limit: 768m
+    cpus: 1
+
+  nakama:
+    image: registry.heroiclabs.com/heroiclabs/nakama:3.21.1
+    container_name: beneficial-knowledge-beta-nakama
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint: ["/nakama/nakama"]
+    command:
+      - --name
+      - bk-beta
+      - --config
+      - /nakama/data/local.yml
+      - --database.address
+      - postgres:${POSTGRES_PASSWORD}@postgres:5432/nakama
+      - --socket.server_key
+      - ${NAKAMA_SERVER_KEY:?Use the dedicated beta environment file}
+      - --runtime.http_key
+      - ${NAKAMA_HTTP_KEY:?Use the dedicated beta environment file}
+      - --session.encryption_key
+      - ${NAKAMA_SESSION_ENCRYPTION_KEY:?Use the dedicated beta environment file}
+      - --session.refresh_encryption_key
+      - ${NAKAMA_SESSION_REFRESH_ENCRYPTION_KEY:?Use the dedicated beta environment file}
+      - --runtime.env
+      - TELEGRAM_BOT_TOKEN=
+      - --runtime.env
+      - ALLOW_INSECURE_TELEGRAM_AUTH=false
+      - --runtime.env
+      - ADMIN_TELEGRAM_IDS=${ADMIN_TELEGRAM_IDS:?Use the dedicated beta environment file}
+      - --runtime.env
+      - ADMIN_LOGIN_TOKEN=${ADMIN_LOGIN_TOKEN:?Use the dedicated beta environment file}
+      - --runtime.env
+      - WEB_AUTH_PEPPER=${WEB_AUTH_PEPPER:?Use the dedicated beta environment file}
+      - --runtime.env
+      - AI_SECRETS_ENCRYPTION_KEY=${AI_SECRETS_ENCRYPTION_KEY:?Use the dedicated beta environment file}
+      - --socket.max_message_size_bytes
+      - "65536"
+      - --socket.max_request_size_bytes
+      - "262144"
+    ports:
+      - "127.0.0.1:7360:7350"
+    volumes:
+      - ../server/build:/nakama/data/modules/build:ro
+      - ../server/local.yml:/nakama/data/local.yml:ro
+    healthcheck:
+      test: ["CMD", "/nakama/nakama", "healthcheck"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    mem_limit: 1g
+    cpus: 2
+
+  progression-cron:
+    image: curlimages/curl:8.6.0
+    profiles: ["progression"]
+    restart: unless-stopped
+    depends_on:
+      nakama:
+        condition: service_healthy
+    environment:
+      NAKAMA_HOST: nakama
+      NAKAMA_PORT: 7350
+      NAKAMA_HTTP_KEY: ${NAKAMA_HTTP_KEY:?NAKAMA_HTTP_KEY is required}
+    volumes:
+      - ./progression-cron.sh:/scripts/progression-cron.sh:ro
+    entrypoint: ["/bin/sh", "/scripts/progression-cron.sh"]
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/progression-heartbeat && test $$(( $$(date +%s) - $$(cat /tmp/progression-heartbeat) )) -lt 60"]
+      interval: 20s
+      timeout: 3s
+      retries: 3
+    mem_limit: 64m
+    cpus: 0.1
+
+networks:
+  default:
+    # WSL needs a bridge network for host-to-container published ports.
+    # Restore with scripts/local-wsl.sql before starting this stack so copied
+    # Telegram/provider settings cannot contact external services. No cron runs.
+    driver: bridge
+
+volumes:
+  beta_postgres_data:

@@ -25,7 +25,7 @@ export function ReconnectLeaveOverlay() {
     leavePromptOpen, closeLeavePrompt, confirmLeaveMatch, isSpectator, matchMode } = useGameStore();
   const [now, setNow] = useState(Date.now);
   const dialogRef = useRef<HTMLDivElement>(null);
-  const active = ['matched', 'countdown', 'question', 'reveal'].includes(phase);
+  const active = ['matched', 'countdown', 'round_intro', 'question', 'reveal'].includes(phase);
   const disconnected = active && (connectionState !== 'connected' || manualReconnectInProgress);
   const open = disconnected || (active && leavePromptOpen);
   const practice = matchMode === 'practice';

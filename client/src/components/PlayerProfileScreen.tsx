@@ -1,3 +1,15 @@
+import { PublicProfileAwardsProvider, PublicProfileAwards } from './progression/PublicProfileAwards';
+import { useProfileImage } from '../hooks/useProfileImage';
+import { ProgressionPortrait } from './progression/ProgressionUI';
+import { safeCoverId } from './progression/presentation';
+import { progressionCoverSource, handleProgressionCoverError } from './progression/assets';
+import { countryName } from './profile/countries';
+import { ShieldIcon } from './ui/Icons';
+import { FollowCounts } from './social/FollowCounts';
+import '../styles/profile-public-hero.css';
+import { PublicProgressionPanel } from './progression/ProgressionSurfaces';
+import { localized } from './progression/presentation';
+import { useProgressionStore } from '../stores/progressionStore';
 import { useEffect } from 'react';
 import { getPlayerHandle } from '../lib/player-name';
 import { useTranslation } from 'react-i18next';
@@ -7,10 +19,8 @@ import { useFriendsStore } from '../stores/friendsStore';
 import { useRankStore } from '../stores/rankStore';
 import { useCategoryStore } from '../stores/categoryStore';
 import { DiscoveryHeader } from './discovery/DiscoveryUI';
-import { PlayerPortrait, ProfileStats, SocialEmpty, TopicRecords } from './social/SocialUI';
+import { ProfileStats, SocialEmpty, TopicRecords } from './social/SocialUI';
 import { PlayerActions } from './social/PlayerActions';
-import { ShieldIcon } from './ui/Icons';
-import { FollowCounts } from './social/FollowCounts';
 
 export function PlayerProfileScreen({
   userId,
@@ -23,7 +33,8 @@ export function PlayerProfileScreen({
   onOpenTopic: (id: string) => void;
   onOpenSelf: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const progression = useProgressionStore(state => state.publicPlayers[userId + ':identity']);
   const state = usePlayerProfileStore();
   const { fetch, clear } = state;
   const viewerId = useAuthStore((s) => s.user?.userId);
@@ -52,9 +63,11 @@ export function PlayerProfileScreen({
   const details = state.userId === userId ? state.details : null;
   const rank = player ? getRankByMmr(player.mmr) : null;
   const handle = player ? getPlayerHandle(player.username, player.displayName) : null;
+  const earnedCover = progression?.visible ? safeCoverId(progression.cover?.id) : null;
+  const { src: customCover } = useProfileImage(earnedCover ? undefined : player?.customCoverUrl);
   return (
-    <main className="discovery arena social-page content-scrollable" id="player-profile-screen">
-      <div className="discovery-wrap social-wrap">
+    <main className="discovery arena social-page public-profile-screen content-scrollable" id="player-profile-screen">
+      <div className="discovery-wrap social-wrap public-profile-wrap">
         <DiscoveryHeader title={player?.displayName || t('social.playerProfile')} onBack={onBack} />
         {state.error ? (
           <SocialEmpty
@@ -67,27 +80,19 @@ export function PlayerProfileScreen({
           <SocialEmpty title={t('social.loading')} />
         ) : (
           <>
-            <section className="profile-cover">
-              <PlayerPortrait name={player.displayName} src={player.avatarUrl} />
+            <PublicProfileAwardsProvider userId={userId}><section className="profile-cover profile-public-hero">
+              <img className="profile-public-hero__background" key={earnedCover || customCover || 'library'} src={earnedCover ? progressionCoverSource(earnedCover) : customCover || '/art/library-cover.webp'} alt="" onError={event => { if (earnedCover) handleProgressionCoverError(event, earnedCover); else if (event.currentTarget.src !== new URL('/art/library-cover.webp', location.origin).href) event.currentTarget.src = '/art/library-cover.webp'; }} />
+              <div className="profile-public-hero__portrait"><ProgressionPortrait name={player.displayName} src={player.avatarUrl} frameId={progression?.visible ? progression.frame?.id : null} /><PublicProfileAwards variant="portrait" /></div>
               <h1><bdi dir="auto">{player.displayName}</bdi></h1>
-              {handle && <p><bdi dir="auto">@{handle}</bdi></p>}
-              <span className="profile-rank">
-                <ShieldIcon size={18} />
-                {rank?.name} · {player.mmr} MMR
-              </span>
+              {progression?.visible && progression.overall && <div className="progression-identity">{progression.title && <span className="progression-title"><bdi dir="auto">{localized(progression.title.name, i18n.language, progression.title.topicName)}</bdi></span>}<span className="progression-level-chip">{t('progression.level', { level: progression.overall.level })}</span></div>}
+              <PublicProfileAwards variant="ribbons" />
+              <span className="profile-rank"><ShieldIcon size={19} />{rank?.name} · {player.mmr.toLocaleString(i18n.language)} MMR</span>
+              {(handle || player.countryCode) && <div className="profile-public-hero__metadata">{handle && <span><bdi dir="auto">@{handle}</bdi></span>}{player.countryCode && <span>{countryName(player.countryCode, i18n.language)}</span>}</div>}
+              {player.bio && <p className="profile-public-hero__bio"><bdi dir="auto">{player.bio}</bdi></p>}
               <FollowCounts userId={userId} name={player.displayName} />
-              {viewerId === userId ? (
-                <button className="duel-button" onClick={onOpenSelf}>
-                  {t('social.myProfile')}
-                </button>
-              ) : (
-                <PlayerActions
-                  referenceLayout
-                  player={{ id: player.userId, displayName: player.displayName, avatarUrl: player.avatarUrl }}
-                  onChanged={refresh}
-                />
-              )}
-            </section>
+              {viewerId === userId ? <button className="duel-button" onClick={onOpenSelf}>{t('social.myProfile')}</button> : <PlayerActions referenceLayout player={{ id: player.userId, displayName: player.displayName, avatarUrl: player.avatarUrl }} onChanged={refresh} />}
+            </section></PublicProfileAwardsProvider>
+            <PublicProgressionPanel userId={userId} onOpenTopic={onOpenTopic} />
             <div className="reference-paper profile-content">
               {friends.error && (
                 <p className="duel-notice" role="alert">

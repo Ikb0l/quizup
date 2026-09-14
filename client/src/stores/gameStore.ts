@@ -3,6 +3,8 @@ import { create } from 'zustand';
 import nakama, {
   type MatchmakerMatched,
   type QuestionData,
+  type RoundIntroData,
+  type MatchCountdownData,
   type AnswerRevealData,
   type MatchEndData,
   type MatchReviewData,
@@ -41,6 +43,8 @@ export interface GameMatchPacing {
   preset: string;
   countdownSeconds: number;
   revealDelayMs: number;
+  questionReadMs: number;
+  roundIntroMs: number;
   revealSuspenseMs: number;
   revealRevealMs: number;
   revealEffectsMs: number;
@@ -54,6 +58,8 @@ export const DEFAULT_MATCH_PACING: GameMatchPacing = {
   preset: 'classic',
   countdownSeconds: 3,
   revealDelayMs: 5000,
+  questionReadMs: 2000,
+  roundIntroMs: 1200,
   revealSuspenseMs: 500,
   revealRevealMs: 1300,
   revealEffectsMs: 2000,
@@ -83,6 +89,8 @@ const normalizeMatchPacing = (
       : fallback.preset,
     countdownSeconds: clampWhole(source.countdownSeconds, fallback.countdownSeconds, 0, 15),
     revealDelayMs: clampWhole(source.revealDelayMs, fallback.revealDelayMs, 0, 60000),
+    questionReadMs: clampWhole(source.questionReadMs, fallback.questionReadMs, 0, 10000),
+    roundIntroMs: clampWhole(source.roundIntroMs, fallback.roundIntroMs, 0, 10000),
     revealSuspenseMs: clampWhole(source.revealSuspenseMs, fallback.revealSuspenseMs, 0, 60000),
     revealRevealMs: clampWhole(source.revealRevealMs, fallback.revealRevealMs, 0, 60000),
     revealEffectsMs: clampWhole(source.revealEffectsMs, fallback.revealEffectsMs, 0, 60000),
@@ -325,7 +333,8 @@ export type GamePhase =
   | 'searching'      // In matchmaking queue
   | 'matched'        // Match found, joining
   | 'countdown'      // Match starting countdown
-  | 'question'       // Answering a question
+  | 'round_intro'    // Server-coordinated round slate
+  | 'question'       // Reading, then answering a question
   | 'reveal'         // Answer revealed
   | 'ended'          // Match ended
   | 'error';         // Error state
@@ -341,6 +350,9 @@ export interface Player {
   hasAnswered: boolean;
   connected: boolean;
   avatarUrl?: string;
+  customCoverUrl?: string;
+  countryCode?: string | null;
+  isBot?: boolean;
 }
 
 export interface MmrChange {
@@ -413,6 +425,9 @@ interface GameState {
   players: Player[];
   opponentId: string | null;
   countdown: number;
+  countdownStartedAtMs: number | null;
+  countdownEndsAtMs: number | null;
+  roundIntro: RoundIntroData | null;
   matchPacing: GameMatchPacing;
   isSpectator: boolean;
 
@@ -486,9 +501,10 @@ interface GameState {
 
   // Internal handlers (called by nakama event listeners)
   handleMatchFound: (data: MatchmakerMatched) => Promise<void>;
-  handlePlayersJoined: (data: { mode?: 'ranked' | 'practice'; category?: string; parentCategory?: string | null; players: Array<{ userId?: string; oderId?: string; username: string; mmr: number; rankTier: string; connected?: boolean; avatarUrl?: string }> }) => void;
-  handleCountdown: (data: { countdown: number; category: string; parentCategory?: string | null; matchPacing?: MatchPacingData | null }) => void;
+  handlePlayersJoined: (data: { mode?: 'ranked' | 'practice'; category?: string; parentCategory?: string | null; players: Array<{ userId?: string; oderId?: string; username: string; mmr: number; rankTier: string; connected?: boolean; avatarUrl?: string; customCoverUrl?: string; countryCode?: string | null; isBot?: boolean }> }) => void;
+  handleCountdown: (data: MatchCountdownData) => void;
   handleQuestion: (data: QuestionData) => void;
+  handleRoundIntro: (data: RoundIntroData) => void;
   handlePlayerLeft: (data: { userId: string }) => void;
   handleOpponentAnswered: (data: { userId: string; questionNumber?: number }) => void;
   handleReveal: (data: AnswerRevealData) => void;
@@ -528,6 +544,9 @@ export const useGameStore = create<GameState>((set, get) => ({
   isSpectator: false,
 
   currentQuestion: null,
+  roundIntro: null,
+  countdownStartedAtMs: null,
+  countdownEndsAtMs: null,
   selectedAnswer: null,
   answerSubmitted: false,
   questionTimeRemaining: 15,
@@ -596,6 +615,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       onMatchStarting: state.handleCountdown,
       onPlayerLeft: state.handlePlayerLeft,
       onQuestion: state.handleQuestion,
+      onRoundIntro: state.handleRoundIntro,
       onOpponentAnswered: state.handleOpponentAnswered,
       onAnswerReveal: state.handleReveal,
       onMatchEnd: state.handleMatchEnd,
@@ -1104,6 +1124,10 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (isSpectator) return;
     if (answerSubmitted || phase !== 'question' || !currentQuestion || state.connectionState !== 'connected') return;
 
+    const answerStart = currentQuestion.answersOpenAtMs ?? currentQuestion.questionStartTimeMs;
+    const serverNow = Date.now() - (state.serverTimeOffsetMs || 0);
+    if (currentQuestion.answersAvailable === false || (Number.isFinite(answerStart) && serverNow < answerStart)) return;
+    if (Number.isFinite(answerStart) && serverNow >= answerStart + state.timeLimitMs) return;
     const optionsCount = currentQuestion?.question.options?.length || 0;
     if (answerIndex < 0 || answerIndex >= optionsCount) {
       console.warn('Invalid answer index:', answerIndex);
@@ -1145,6 +1169,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       opponentId: null,
       countdown: 3,
       currentQuestion: null,
+      roundIntro: null,
+      countdownStartedAtMs: null,
+      countdownEndsAtMs: null,
       selectedAnswer: null,
       answerSubmitted: false,
       questionTimeRemaining: 15,
@@ -1200,6 +1227,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       opponentId: null,
       countdown: 3,
       currentQuestion: null,
+      roundIntro: null,
+      countdownStartedAtMs: null,
+      countdownEndsAtMs: null,
       selectedAnswer: null,
       answerSubmitted: false,
       questionTimeRemaining: 15,
@@ -1296,6 +1326,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       opponentId: null,
       countdown: 3,
       currentQuestion: null,
+      roundIntro: null,
+      countdownStartedAtMs: null,
+      countdownEndsAtMs: null,
       selectedAnswer: null,
       answerSubmitted: false,
       questionTimeRemaining: 15,
@@ -1601,6 +1634,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         rematchFailed: false,
         matchPacing: DEFAULT_MATCH_PACING,
         currentQuestion: null,
+        roundIntro: null,
+        countdownStartedAtMs: null,
+        countdownEndsAtMs: null,
         selectedAnswer: null,
         answerSubmitted: false,
         lastReveal: null,
@@ -1708,7 +1744,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
   },
 
-  handlePlayersJoined: (data: { mode?: 'ranked' | 'practice'; category?: string; parentCategory?: string | null; players: Array<{ userId?: string; oderId?: string; username: string; mmr: number; rankTier: string; connected?: boolean; avatarUrl?: string }> }) => {
+  handlePlayersJoined: (data: { mode?: 'ranked' | 'practice'; category?: string; parentCategory?: string | null; players: Array<{ userId?: string; oderId?: string; username: string; mmr: number; rankTier: string; connected?: boolean; avatarUrl?: string; customCoverUrl?: string; countryCode?: string | null; isBot?: boolean }> }) => {
     const session = nakama.getSession();
     const myUserId = session?.user_id;
     const existingPlayers = new Map(get().players.map(p => [p.userId, p]));
@@ -1725,7 +1761,10 @@ export const useGameStore = create<GameState>((set, get) => ({
         score: existing?.score ?? 0,
         hasAnswered: existing?.hasAnswered ?? false,
         connected: typeof p.connected === 'boolean' ? p.connected : (existing?.connected ?? true),
-        avatarUrl: p.avatarUrl || existing?.avatarUrl || '',
+        avatarUrl: typeof p.avatarUrl === 'string' ? p.avatarUrl : existing?.avatarUrl || '',
+        customCoverUrl: typeof p.customCoverUrl === 'string' ? p.customCoverUrl : existing?.customCoverUrl,
+        countryCode: p.countryCode !== undefined ? p.countryCode : existing?.countryCode,
+        isBot: p.isBot === true,
       };
     });
 
@@ -1757,13 +1796,17 @@ export const useGameStore = create<GameState>((set, get) => ({
     });
   },
 
-  handleCountdown: (data: { countdown: number; category: string; parentCategory?: string | null; matchPacing?: MatchPacingData | null }) => {
+  handleCountdown: (data: MatchCountdownData) => {
     void data.parentCategory;
+    if (['round_intro', 'question', 'reveal', 'ended'].includes(get().phase)) return;
     gameSounds.onCountdown();
     const previous = get().matchPacing;
     const resolvedPacing = normalizeMatchPacing(data.matchPacing, previous);
     set({
       phase: 'countdown',
+      countdownStartedAtMs: Number.isFinite(data.startsAtMs) ? data.startsAtMs! : null,
+      countdownEndsAtMs: Number.isFinite(data.endsAtMs) ? data.endsAtMs! : null,
+      ...(Number.isFinite(data.serverTimeMs) ? { serverTimeOffsetMs: Date.now() - data.serverTimeMs! } : {}),
       countdown: clampWhole(
         typeof data.countdown === 'number' ? data.countdown : resolvedPacing.countdownSeconds,
         resolvedPacing.countdownSeconds,
@@ -1775,6 +1818,18 @@ export const useGameStore = create<GameState>((set, get) => ({
     });
   },
 
+  handleRoundIntro: (data: RoundIntroData) => {
+    const state = get();
+    if (!Number.isInteger(data.questionNumber) || data.questionNumber < 1 || data.questionNumber > data.totalQuestions) return;
+    if (data.questionNumber <= (state.currentQuestion?.questionNumber || 0) || data.questionNumber < (state.roundIntro?.questionNumber || 0)) return;
+    if (state.phase === 'ended' || state.phase === 'error') return;
+    set({ phase: 'round_intro', roundIntro: data, pendingQuestion: null, selectedAnswer: null, answerSubmitted: false,
+      matchCategory: data.category || state.matchCategory, matchPacing: normalizeMatchPacing(data.matchPacing, state.matchPacing),
+      ...(Number.isFinite(data.serverTimeMs) ? { serverTimeOffsetMs: Date.now() - data.serverTimeMs - (state.estimatedRttMs || 0) / 2 } : {}),
+      players: state.players.map(player => ({ ...player, score: data.scores?.[player.userId] ?? player.score, hasAnswered: false })),
+    });
+  },
+
   handleQuestion: (data: QuestionData) => {
     const state = get();
     const resolvedPacing = normalizeMatchPacing(data.matchPacing, state.matchPacing);
@@ -1783,6 +1838,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       ? data.questionNumber
       : currentQuestionNumber + 1;
 
+    if (incomingQuestionNumber < (state.roundIntro?.questionNumber || 0)) return;
     if (currentQuestionNumber > 0 && incomingQuestionNumber < currentQuestionNumber) {
       return;
     }
@@ -1797,7 +1853,15 @@ export const useGameStore = create<GameState>((set, get) => ({
       return;
     }
 
-    if (state.phase === 'question' && incomingQuestionNumber === currentQuestionNumber) return;
+    if (state.phase === 'question' && incomingQuestionNumber === currentQuestionNumber) {
+      if (data.question.id !== state.currentQuestion?.question.id) return;
+      // The second packet opens this round's options. Replays must never reset a selection,
+      // replay sounds, move the clock or hide already released options.
+      if (state.currentQuestion.answersAvailable === false && data.answersAvailable === true) {
+        set({ currentQuestion: data });
+      }
+      return;
+    }
     // The server may advance early after both players answer. A missing reveal
     // must not hold the next question behind the previous question's timer.
 
@@ -1846,6 +1910,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     // Reset answer state for new question
     set({
       phase: 'question',
+      roundIntro: null,
       currentQuestion: data,
       matchCategory: typeof data.category === 'string' && data.category.length > 0 ? data.category : state.matchCategory,
       matchPacing: resolvedPacing,
@@ -2152,7 +2217,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   handleDisconnect: () => {
     const { phase } = get();
 
-    if (['searching', 'matched', 'countdown', 'question', 'reveal'].includes(phase)) {
+    if (['searching', 'matched', 'countdown', 'round_intro', 'question', 'reveal'].includes(phase)) {
       set({
         connectionState: 'reconnecting',
         reconnectAttempt: 0,
@@ -2227,6 +2292,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         countdown: 3,
         matchPacing: DEFAULT_MATCH_PACING,
         currentQuestion: null,
+        roundIntro: null,
+        countdownStartedAtMs: null,
+        countdownEndsAtMs: null,
         selectedAnswer: null,
         answerSubmitted: false,
         questionTimeRemaining: 15,
@@ -2287,7 +2355,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       return;
     }
 
-    if (['matched', 'countdown', 'question', 'reveal'].includes(phase)) {
+    if (['matched', 'countdown', 'round_intro', 'question', 'reveal'].includes(phase)) {
       set({
         connectionState: 'disconnected',
         reconnectAttempt: null,

@@ -471,6 +471,11 @@ export default function TournamentDetailPage() {
         onBusyChange={(busy) => setActionLoading((current) => busy ? 'progression_check' : current === 'progression_check' ? null : current)}
       />
 
+      <div className="rounded-lg border border-slate-200 bg-white p-4">
+        <h3 className="font-medium text-slate-900">Progression achievements</h3>
+        <p className="mt-1 text-sm">{tournament.progressionEligible ? 'Eligible event' : 'Ordinary game XP only'}</p>
+        <p className="mt-1 text-xs text-slate-500">Eligibility is frozen before registration opens. Tournament achievements require eight real checked-in participants; champion rewards require two played human games and no bot influence.</p>
+      </div>
       {/* Schedule Info */}
       <div className="bg-white rounded-lg shadow p-4">
         <h3 className="font-medium text-slate-900 mb-3">Schedule</h3>
@@ -904,6 +909,7 @@ function EditTournamentModal({
     registrationEnd: toDateTimeLocal(tournament.registrationEnd),
     tournamentStart: toDateTimeLocal(tournament.tournamentStart),
     allowSpectators: tournament.allowSpectators,
+    progressionEligible: tournament.progressionEligible,
     status: tournament.status,
     botPolicyJson: JSON.stringify(tournament.botPolicy || {}, null, 2),
   });
@@ -1030,6 +1036,7 @@ function EditTournamentModal({
         registrationEnd: registrationEndIso,
         tournamentStart: tournamentStartIso,
         allowSpectators: formData.allowSpectators,
+        progressionEligible: formData.progressionEligible,
         status: formData.status,
       };
 
@@ -1135,7 +1142,16 @@ function EditTournamentModal({
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Category</label>
+            <div className="rounded-lg border border-slate-200 p-3">
+            <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
+              <input type="checkbox" checked={formData.progressionEligible}
+                disabled={tournament.status !== 'upcoming' || new Date(tournament.registrationStart).getTime() <= Date.now() || tournament.participantCount > 0}
+                onChange={(e) => setFormData({ ...formData, progressionEligible: e.target.checked })} />
+              Eligible for tournament progression achievements
+            </label>
+            <p className="text-xs text-slate-500">Can change only before registration opens, with no registered participants. The server enforces this requirement.</p>
+          </div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Category</label>
               <select
                 value={currentCategory}
                 onChange={(e) => setFormData({ ...formData, category: e.target.value })}

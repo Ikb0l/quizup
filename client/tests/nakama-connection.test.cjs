@@ -28,12 +28,14 @@ function fixture() {
         reject,
         disconnects: 0,
         joins: [],
+        joinMetadata: [],
         connect: () => promise,
         disconnect() {
           this.disconnects++;
         },
-        async joinMatch(id) {
+        async joinMatch(id, token, metadata) {
           this.joins.push(id);
+          this.joinMetadata.push(metadata);
         },
       };
       sockets.push(socket);
@@ -132,4 +134,16 @@ test('a failed handshake releases the attempt so an explicit retry can succeed',
   await retry;
   assert.equal(api.getConnectionState(), 'connected');
   assert.equal(api.getSocket(), sockets[1]);
+});
+
+
+test('match joins advertise delayed-choice support while preserving role metadata for reconnects', async () => {
+  const { api, sockets } = fixture();
+  const connection = api.connect(); await flush(); sockets[0].resolve(); await connection;
+  const metadata = { role: 'spectator' };
+  await api.joinMatch('watched-match', undefined, metadata);
+  assert.equal(sockets[0].joinMetadata[0].questionSequenceVersion, '2');
+  assert.equal(sockets[0].joinMetadata[0].role, 'spectator');
+  assert.equal(api.currentMatchMetadata, sockets[0].joinMetadata[0]);
+  assert.deepEqual(metadata, { role: 'spectator' });
 });

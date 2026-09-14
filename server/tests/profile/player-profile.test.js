@@ -27,7 +27,7 @@ function setup() {
       reads.push(...req.map((r) => r.key));
       return [
         { key: 'telegram', value: { telegramId: 'private', firstName: 'Old name' } },
-        { key: 'profile_overrides', value: { displayName: 'Updated name' } },
+        { key: 'profile_overrides', value: { displayName: 'Updated name', bio: 'Learning together', countryCode: 'UZ', customCoverUrl: 'saved-public-cover', revision: 3, lastRequestHash: 'private-save-hash' } },
         { key: 'global_mmr', value: { mmr: 1234, gamesPlayed: 10 } },
       ];
     },
@@ -52,9 +52,14 @@ test('strangers receive only the public identity projection and current avatar/n
     p = f.get();
   assert.deepEqual(
     Object.keys(p).sort(),
-    ['avatarUrl', 'canViewDetails', 'displayName', 'mmr', 'userId', 'username'].sort()
+    ['avatarUrl', 'bio', 'canViewDetails', 'countryCode', 'customCoverUrl', 'displayName', 'mmr', 'profileRevision', 'userId', 'username'].sort()
   );
   assert.equal(p.displayName, 'Updated name');
+  assert.equal(p.bio, 'Learning together');
+  assert.equal(p.countryCode, 'UZ');
+  assert.equal(p.customCoverUrl, 'saved-public-cover');
+  assert.equal(p.profileRevision, 3);
+  assert.doesNotMatch(JSON.stringify(p), /private/);
   assert.equal(p.mmr, 1234);
   assert.equal(p.canViewDetails, false);
   assert.ok(!f.reads.includes('match_history'));

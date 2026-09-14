@@ -1,0 +1,29 @@
+/* Only actual featured achievements decorate the classic public profile. */
+.public-profile-awards--portrait { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.public-profile-awards__pin { position: absolute; display: grid; place-items: center; width: 54px; height: 54px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+.public-profile-awards__pin[data-slot="1"] { left: 0; top: 48%; transform: translate(-42%, -50%); }
+.public-profile-awards__pin[data-slot="2"] { right: 0; top: 48%; transform: translate(42%, -50%); }
+.public-profile-awards__pin[data-slot="3"] { left: 50%; bottom: 0; transform: translate(-50%, 35%); }
+.public-profile-awards__pin > .progression-medal { filter: drop-shadow(0 2px 3px #0006); transition: filter 160ms ease; }
+.public-profile-awards__pin[aria-pressed="true"] > .progression-medal { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 2px 3px #0006); }
+.profile-public-hero__portrait:has(.public-profile-awards--portrait) { margin-bottom: 23px; }
+.public-profile-awards--ribbons { width: 100%; max-width: 460px; padding: 9px 0 6px; align-self: center; }
+.public-profile-awards__ribbon { display: flex; flex-direction: column; align-items: center; gap: 7px; width: 100%; padding: 0; border: 0; background: transparent; color: #34280c; text-align: center; cursor: pointer; font-family: Montserrat, system-ui, sans-serif; filter: drop-shadow(0 3px 3px #0005); }
+.public-profile-awards__ribbon-name,
+.public-profile-awards__ribbon-date { display: block; position: relative; min-width: 0; border-block: 1px solid #fdf1a4; background: linear-gradient(100deg, #e3aa31 0%, #fff293 35%, #ffec69 64%, #e9b33f 100%); clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%, 9px 50%); text-shadow: 0 1px #fff6c685; overflow-wrap: anywhere; }
+.public-profile-awards__ribbon-name { width: 100%; padding: 10px 24px; font-size: 15px; line-height: 1.45; font-weight: 750; }
+.public-profile-awards__ribbon-date { max-width: 92%; min-width: 68%; padding: 6px 22px; font-size: 11px; line-height: 1.5; font-weight: 650; }
+.public-profile-awards__pin:focus-visible,
+.public-profile-awards__ribbon:focus-visible { outline: 3px solid #fff6b2; outline-offset: 5px; }
+@media (hover: hover) {
+  .public-profile-awards__pin:hover > .progression-medal { filter: brightness(1.1) drop-shadow(0 2px 3px #0007); }
+  .public-profile-awards__ribbon:hover { filter: brightness(1.05) drop-shadow(0 3px 3px #0005); }
+}
+@media (max-width: 359px) {
+  .public-profile-awards__ribbon-name { font-size: 13px; padding-inline: 20px; }
+  .public-profile-awards__ribbon-date { font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .public-profile-awards__pin > .progression-medal { transition: none; }
+}
+.reduced-motion .public-profile-awards__pin > .progression-medal { transition: none; }

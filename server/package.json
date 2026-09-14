@@ -10,7 +10,8 @@
     "test:tournament": "npm run build && node --test tests/tournament/*.test.js",
     "seed": "node scripts/seed-questions.js",
     "db:migrate": "powershell -ExecutionPolicy Bypass -File scripts/migrate.ps1",
-    "db:migrate:sh": "sh scripts/migrate.sh"
+    "db:migrate:sh": "sh scripts/migrate.sh",
+    "test:progression": "npm run build && node --test tests/progression/*.test.js tests/admin/progression-admin.test.js"
   },
   "dependencies": {
     "pg": "^8.11.0"

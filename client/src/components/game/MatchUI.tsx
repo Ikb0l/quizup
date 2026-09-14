@@ -8,6 +8,7 @@ import { ArrowLeftIcon, BoltIcon, BookIcon, CheckIcon, CrownIcon, XIcon } from '
 import type { ScoreAward } from './MatchEffects';
 import { LeaderFire } from './LeaderFire';
 import { getPlayerInitials } from '../../lib/player-name';
+import { useProfileImage } from '../../hooks/useProfileImage';
 
 export function MatchAvatar({
   name,
@@ -19,10 +20,11 @@ export function MatchAvatar({
   mystery?: boolean;
 }) {
   const [failed, setFailed] = useState<string>();
+  const resolved = useProfileImage(src);
   return (
     <span className={'duel-avatar' + (mystery ? ' duel-avatar--mystery' : '')} aria-hidden="true">
-      {src && failed !== src ? (
-        <img src={src} alt="" onError={() => setFailed(src)} />
+      {resolved.src && failed !== resolved.src ? (
+        <img src={resolved.src} alt="" onError={() => setFailed(resolved.src)} />
       ) : mystery ? (
         '?'
       ) : (
@@ -38,17 +40,19 @@ export function MatchShell({
   onBack,
   backLabel,
   className = '',
+  reading,
 }: {
   children: ReactNode;
   title: string;
   onBack?: () => void;
   backLabel?: string;
   className?: string;
+  reading?: boolean;
 }) {
   const { t } = useTranslation();
   const motionEnabled = useMotionEnabled();
   return (
-    <main className={'duel arena ' + className} data-motion={motionEnabled ? 'running' : 'reduced'}>
+    <main className={'duel arena ' + className} data-motion={motionEnabled ? 'running' : 'reduced'} data-reading={reading || undefined}>
       <div className="duel-wrap">
         <header className="duel-header">
           {onBack ? (
@@ -259,6 +263,7 @@ export function MatchAnswers({
   locked = false,
   waiting = false,
   showScores = false,
+  entering = false,
   onAnswer,
 }: {
   options: string[];
@@ -268,6 +273,7 @@ export function MatchAnswers({
   locked?: boolean;
   waiting?: boolean;
   showScores?: boolean;
+  entering?: boolean;
   onAnswer?: (index: number) => void;
 }) {
   const { t } = useTranslation();
@@ -286,7 +292,7 @@ export function MatchAnswers({
   return (
     <div className={showScores ? 'duel-answer-stage' : undefined}>
     {showScores && rail(left?.score || 0, left?.username || t('countdown.you'))}
-    <div className="duel-answers" role="group" aria-label={t('matchUi.answerChoices')} aria-busy={waiting} tabIndex={showScores ? 0 : undefined} style={{ '--answer-count': options.length } as CSSProperties}>
+    <div className="duel-answers" role="group" aria-label={t('matchUi.answerChoices')} aria-busy={waiting} data-entering={entering || undefined} tabIndex={showScores ? 0 : undefined} style={{ '--answer-count': options.length } as CSSProperties}>
       {options.map((option, index) => {
         const isCorrect = correct === index;
         const isSelected = selected === index;

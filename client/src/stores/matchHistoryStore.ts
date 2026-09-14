@@ -8,6 +8,7 @@ export interface ArchivedMatch extends Omit<MatchHistoryItem, 'result'> {
   mode: MatchMode;
   result: MatchOutcome;
   reason?: string;
+  ratingPending?: boolean;
   reviewAvailable: boolean;
 }
 export interface HistoryFilters { mode: MatchMode | ''; result: MatchOutcome | ''; category: string }

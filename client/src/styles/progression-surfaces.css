@@ -1,0 +1,48 @@
+/* Progress belongs to the surrounding profile and topic list. */
+.progression-topic-tracks { padding: 28px 0 8px; border-top: 1px solid #dfdcd5; }
+.progression-track-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+:is(#progression-screen, #my-profile-screen, .social-dialog) .progression-track-heading h2 { margin: 0; font-size: 20px; }
+.progression-track-sort { flex: none; max-width: 48%; }
+:is(#progression-screen, #my-profile-screen, .social-dialog) .progression-track-sort select { min-height: 44px; padding: 8px 22px 8px 5px; border: 0; border-radius: 0; background: transparent; width: 100%; font-size: 11px; color: #65645d; }
+.progression-track-archive { display: block; margin: 8px 0 0 auto; padding: 8px 0; min-height: 44px; font-size: 11px; color: #746b5c; background: transparent; border: 0; border-bottom: 1px solid transparent; }
+.progression-track-archive[aria-pressed=true] { color: #a14534; border-bottom-color: currentColor; }
+.progression-track-list { list-style: none; margin: 0; padding: 0; }
+.progression-track-list > li { padding: 23px 0; border-bottom: 1px solid #e7e3da; }
+.progression-track-name { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; }
+:is(#progression-screen, #my-profile-screen, .social-dialog) .progression-track-name h3 { margin: 0; font-size: 14px; max-width: 76%; overflow-wrap: anywhere; }
+.progression-track-name h3 > button { color: inherit; font: inherit; background: transparent; border: 0; padding: 6px 0; text-align: start; min-height: 44px; }
+.progression-track-name > strong { flex: none; font-size: 12px; color: #965640; }
+.progression-track-list .progression-level__labels:first-child { display: none; }
+.progression-track-list .progression-meter { height: 4px; }
+.progression-track-list .progression-level { margin: 7px 0 0; }
+.progression-topics-start { padding: 24px 0 10px; max-width: 530px; }
+.progression-topics-start > p { font-size: 17px; line-height: 1.5; font-weight: 600; color: #303239; margin: 0 0 9px; }
+.progression-topics-start > small { display: block; font-size: 12px; color: #6c6b69; line-height: 1.8; }
+.progression-topics-start > button { display: block; margin-top: 12px; }
+.progression-public-achievements { background: #faf9f6; padding: 28px 24px; color: #292b35; }
+.progression-public-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.progression-public-heading > h2 { margin: 0; font-size: 21px; color: #292b35; }
+.progression-public-heading > button { font-size: 12px; min-height: 44px; }
+.progression-public-medals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; padding: 18px 0 24px; border-bottom: 1px solid #e4dfd4; }
+.progression-public-medals > button { display: flex; flex-direction: column; align-items: center; gap: 15px; padding: 10px 0; border: 0; background: transparent; color: #38362e; }
+.progression-public-medals strong { font-size: 11px; line-height: 1.5; font-weight: 600; overflow-wrap: anywhere; }
+.progression-public-collection { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 18px; }
+.progression-public-collection > .progression-achievement-card { display: flex; align-items: center; text-align: center; background: transparent; border: 0; border-radius: 0; padding: 16px 0; border-bottom: 1px solid #e4dfd4; box-shadow: none; }
+.progression-public-collection > .progression-achievement-card > strong { font-size: 12px; }
+.progression-settings .settings-section__body { background: transparent; border-radius: 0; border: 0; padding: 0; box-shadow: none; }
+.progression-card.progression-topic-card { border: 0; border-top: 1px solid #ded9d0; border-radius: 0; background: transparent; padding: 24px 0; box-shadow: none; }
+#progression-screen .progression-receipt.progression-card { border: 0; border-radius: 0; background: transparent; padding: 16px 0; box-shadow: none; }
+.social-dialog .progression-settings { margin: 0; }
+.social-dialog .progression-settings > h2 { display: none; }
+.progression-public-achievements :focus-visible, .progression-topic-tracks :focus-visible { outline: 2px solid #a14534; outline-offset: 4px; }
+@media (max-width: 480px) {
+  .progression-track-heading { gap: 8px; }
+  :is(#progression-screen, #my-profile-screen, .social-dialog) .progression-track-heading h2 { font-size: 18px; }
+  .progression-track-name { gap: 12px; }
+  .progression-track-name > strong { font-size: 10px; }
+  .progression-public-achievements { padding: 24px 16px; }
+  .progression-public-medals { gap: 14px; }
+  .progression-public-heading > h2 { font-size: 19px; }
+  .progression-public-heading > button { font-size: 11px; }
+  .progression-public-collection { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -17,7 +17,7 @@ vi.mock('../domains/jobs/api', () => ({
 
 const profiles = { rankedPreset: 'balanced', practicePreset: 'fast', tournamentPreset: 'classic' };
 type SettingsPayload = Record<string, unknown> & {
-  flowPacingProfiles: typeof profiles & { revealDelayMs?: number | null };
+  flowPacingProfiles: typeof profiles & { revealDelayMs?: number | null; questionReadMs?: number | null; roundIntroMs?: number | null };
 };
 let saved: SettingsPayload;
 let updates: SettingsPayload[];
@@ -200,5 +200,28 @@ describe('Time between rounds control', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reset Changes' }));
     expect(page.input.value).toBe('0');
     expect((screen.getByRole('button', { name: 'Reset Changes' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+
+describe('Question reading and round introduction timing', () => {
+  it('shows the two-second default and saves distinct timings without changing the answer duration', async () => {
+    const page = await openPage();
+    const reading = screen.getByRole<HTMLSelectElement>('combobox', { name: /Question reading time/ });
+    const round = screen.getByRole<HTMLSelectElement>('combobox', { name: /Round introduction/ });
+    expect(reading.value).toBe('2000'); expect(round.value).toBe('1200');
+    fireEvent.change(reading, { target: { value: '3000' } });
+    fireEvent.change(round, { target: { value: '800' } });
+    await save();
+    expect(updates[0].flowPacingProfiles).toMatchObject({ questionReadMs: 3000, roundIntroMs: 800 });
+    expect(updates[0].timePerQuestion).toBe(20);
+    page.view.unmount(); page.client.clear(); await openPage();
+    expect(screen.getByRole<HTMLSelectElement>('combobox', { name: /Question reading time/ }).value).toBe('3000');
+  });
+  it('retains explicit zero and rejects malformed sequence timing in the API contract', () => {
+    const result = gameSettingsResponseSchema.parse({ flowPacingProfiles: { ...profiles, questionReadMs: 0, roundIntroMs: null } });
+    expect(result.flowPacingProfiles?.questionReadMs).toBe(0);
+    expect(result.flowPacingProfiles?.roundIntroMs).toBeNull();
+    expect(gameSettingsResponseSchema.safeParse({ flowPacingProfiles: { ...profiles, questionReadMs: -1 } }).success).toBe(false);
   });
 });

@@ -1,0 +1,144 @@
+.xp-awards { --awards-ink: #292b35; --awards-muted: #716f70; --awards-line: #ded8cf; color: var(--awards-ink); }
+.xp-awards-summary { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 20px 28px; padding: 8px 0 26px; }
+.xp-awards-summary__copy h2 { margin: 0; font-size: clamp(21px, 3vw, 28px); font-weight: 700; letter-spacing: -.045em; line-height: 1.2; }
+.xp-awards-summary__copy p { max-width: 35em; margin: 10px 0 0; color: var(--awards-muted); font-size: 13px; line-height: 1.6; }
+.xp-awards-summary__count { display: flex; align-items: baseline; gap: 7px; font-variant-numeric: tabular-nums; }
+.xp-awards-summary__count strong { font-size: clamp(43px, 7vw, 64px); line-height: 1; font-weight: 600; letter-spacing: -.065em; }
+.xp-awards-summary__count > span { color: var(--awards-muted); font-size: 16px; font-weight: 500; }
+.xp-awards-summary__track { display: flex; gap: 4px; grid-column: 1 / -1; }
+.xp-awards-summary__track > span { flex: 1; height: 12px; min-width: 0; border-radius: 2px; background: #e7e0d6; }
+.xp-awards-summary__track > .is-earned { background: #b84637; }
+.xp-awards-summary__caption { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: -10px 0 0; font-size: 11px; color: var(--awards-muted); }
+.xp-awards-summary__caption > span { display: inline-flex; align-items: center; gap: 5px; color: #4f6d58; }
+.xp-awards-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 17px 0; border-block: 1px solid var(--awards-line); margin-bottom: 24px; }
+.xp-awards-filters { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+.xp-awards-filters button { display: flex; gap: 7px; align-items: center; min-height: 40px; padding: 8px 12px; background: transparent; border: 1px solid transparent; border-radius: 7px; color: #69666a; font-size: 12px; font-weight: 600; transition: background .18s, color .18s; }
+.xp-awards-filters button[aria-pressed=true] { background: #292b35; color: #fff; }
+.xp-awards-filters button > span { font-size: 10px; color: inherit; opacity: .75; font-variant-numeric: tabular-nums; }
+.xp-awards-search { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 170px; margin-left: auto; color: #848080; }
+.xp-awards .xp-awards-search input { width: 100%; min-width: 0; height: 42px; padding: 8px 5px; color: #292b35; border: 0; border-bottom: 1px solid transparent; background: transparent; border-radius: 0; font: inherit; font-size: 12px; box-shadow: none; }
+.xp-awards .xp-awards-search input:focus-visible { outline: 0; border-bottom-color: #b84637; }
+.xp-awards .xp-awards-search input::placeholder { color: #787479; opacity: 1; }
+.xp-awards .xp-awards-family { display: block; flex: 0 1 175px; min-width: 0; }
+.xp-awards .xp-awards-family select { min-height: 42px; width: 100%; max-width: 100%; padding: 9px 26px 9px 12px; color: #5f5a5e; background: #fffdf9; border: 1px solid var(--awards-line); border-radius: 7px; font-family: inherit; font-size: 11px; }
+.xp-awards-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.xp-awards-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.progression-achievement-card.xp-medal-card { display: flex; flex-direction: column; gap: 0; min-width: 0; padding: 0; text-align: start; overflow: hidden; color: #292b35; background: transparent; border: 0; border-bottom: 1px solid #e0dacf; border-radius: 0; box-shadow: none; transition: border-color .2s; animation: xp-award-enter .45s backwards; animation-delay: var(--award-delay, 0ms); }
+.xp-medal-card .xp-medal-card__stage { position: relative; width: 100%; min-height: 179px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 13px; padding: 26px 18px 15px; background: transparent; border: 0; }
+.xp-medal-card.is-earned .xp-medal-card__stage { background: transparent; }
+.xp-medal-card .xp-medal-card__edition { position: absolute; top: 13px; left: 14px; font-size: 10px; color: #948b7d; font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: .06em; }
+.xp-medal-card .xp-medal-card__featured { position: absolute; top: 12px; right: 13px; display: grid; place-items: center; width: 21px; height: 21px; background: #4f6554; color: #fff; border-radius: 50%; }
+.xp-medal-card .progression-medal { transition: transform .35s cubic-bezier(.2, .75, .2, 1); }
+.xp-medal-card .xp-medal-card__tier { font-size: 9px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #797164; line-height: 1.4; }
+.xp-medal-card .xp-medal-card__body { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; width: 100%; padding: 17px 0 14px; }
+.xp-medal-card__body > strong { font-size: 14px; line-height: 1.4; font-weight: 700; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.xp-medal-card .xp-medal-card__description { font-size: 11px; line-height: 1.65; color: #737072; overflow-wrap: anywhere; }
+.xp-medal-card .xp-medal-card__footer { display: block; width: 100%; margin-top: auto; padding: 0 0 16px; }
+.xp-medal-card__progress { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11px; font-weight: 650; color: #655f5b; font-variant-numeric: tabular-nums; }
+.xp-medal-card.is-earned .xp-medal-card__progress { color: #4f6d58; }
+.xp-medal-card__arrow { display: none; }
+.xp-awards-meter { display: block; width: 100%; height: 3px; border-radius: 3px; overflow: hidden; margin-top: 10px; background: #e8e2d9; }
+.xp-awards-meter > span { display: block; height: 100%; border-radius: inherit; background: #ba7760; transition: width .6s cubic-bezier(.2, .7, .2, 1); }
+.xp-medal-card.is-earned .xp-awards-meter > span { background: #708770; }
+.xp-medal-card__tiers { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px; margin-top: 12px; }
+.xp-medal-card__tiers > span { display: flex; gap: 4px; }
+.xp-medal-card__tiers i { display: block; width: 6px; height: 6px; border: 1px solid #c7bfb2; transform: rotate(45deg); border-radius: 1px; }
+.xp-medal-card__tiers i.is-earned { background: #a88654; border-color: #a88654; }
+.xp-medal-card__tiers small { color: #80776d; font-size: 9px; font-weight: 400; line-height: 1.5; }
+.xp-awards-empty { padding: 48px 24px; border-bottom: 1px solid var(--awards-line); text-align: center; color: var(--awards-muted); font-size: 13px; line-height: 1.65; }
+.xp-awards-status:empty { display: none; }
+.xp-awards-status { margin-top: 20px; }
+.xp-awards button:focus-visible, .xp-awards select:focus-visible, .xp-award-tiers button:focus-visible { outline: 2px solid #b84637; outline-offset: 3px; }
+
+.xp-award-detail { text-align: center; padding-bottom: 24px; }
+.xp-award-detail__stage { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 25px 20px 22px; background: #f2ede5; border-radius: 9px; }
+.xp-award-detail.is-earned .xp-award-detail__stage { background: #f4ecde; }
+.xp-award-detail__family { color: #796f62; font-size: 10px; font-weight: 650; text-transform: uppercase; letter-spacing: .08em; }
+.xp-award-detail__tier { color: #7d7468; font-size: 11px; }
+.xp-award-detail__description { max-width: 30em; margin: 20px auto 14px; font-size: 15px; line-height: 1.65; font-weight: 500; color: #39373b; }
+.xp-award-detail__earned { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 5px; color: #53715b; font-size: 12px; }
+.xp-award-detail__earned > span { width: 100%; color: #797375; font-size: 11px; margin-top: 3px; }
+.xp-award-detail__featured { display: inline-block; padding: 6px 10px; border: 1px solid #cdd7cb; border-radius: 5px; color: #54715d; font-size: 10px; margin: 14px 0 0; }
+.xp-award-detail__progress { max-width: 290px; margin: 16px auto 0; }
+.xp-award-detail__progress > div:first-child { display: flex; justify-content: space-between; gap: 10px; color: #756e69; font-size: 11px; font-variant-numeric: tabular-nums; }
+.xp-award-detail__progress strong { color: #564a43; }
+.xp-award-detail__progress .xp-awards-meter { height: 5px; margin-top: 9px; }
+.xp-award-requirements { border-top: 1px solid #ded8cf; padding-top: 22px; }
+.xp-award-requirements h3, .xp-award-tiers h3, .xp-award-rewards h3 { font-size: 13px; line-height: 1.4; margin: 0 0 10px; letter-spacing: -.015em; }
+.xp-award-requirements p { color: #716b6c; font-size: 12px; line-height: 1.8; margin: 0; }
+.xp-award-tiers { padding: 24px 0; }
+.xp-award-tiers ol { list-style: none; padding: 0; margin: 14px 0 0; border-top: 1px solid #e6e0d7; }
+.xp-award-tiers li { border-bottom: 1px solid #e6e0d7; }
+.xp-award-tiers li > button, .xp-award-tiers li > div { display: flex; gap: 14px; align-items: center; width: 100%; padding: 16px 9px; background: transparent; border: 0; text-align: start; border-radius: 4px; color: #292b35; }
+.xp-award-tiers li.is-current { background: #f4efe8; }
+.xp-award-tiers__copy { flex: 1; min-width: 0; }
+.xp-award-tiers__number { display: block; margin-bottom: 4px; color: #887565; font-size: 9px; line-height: 1.4; letter-spacing: .06em; text-transform: uppercase; font-weight: 600; }
+.xp-award-tiers__copy strong { display: block; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.xp-award-tiers__copy small { display: block; color: #797276; font-size: 10px; line-height: 1.65; margin-top: 3px; }
+.xp-award-tiers__check { color: #5f7d60; flex: none; }
+.xp-award-rewards__item { display: flex; gap: 15px; align-items: center; padding: 12px 0; }
+.xp-award-rewards__item > span { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.xp-award-rewards__item small { color: #847567; font-size: 10px; }
+.xp-award-rewards__item strong { color: #4a403b; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.xp-award-rewards__item .progression-cover-art { width: 95px; height: 46px; object-fit: cover; flex: none; }
+.xp-award-disclosure { margin: 20px 0 0; color: #827b77; font-size: 10px; line-height: 1.7; }
+@keyframes xp-award-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@media (hover: hover) and (pointer: fine) {
+  .progression-achievement-card.xp-medal-card:hover { border-color: #bcb0a0; box-shadow: none; }
+  .xp-medal-card:hover .progression-medal { transform: translateY(-3px) rotate(-3deg); }
+  .xp-awards-filters button:not([aria-pressed=true]):hover { background: #ebe4da; color: #292b35; }
+  .xp-award-tiers button:hover { background: #f1ece5; }
+}
+@media (max-width: 900px) {
+  .xp-awards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .xp-awards-filters { flex-basis: 100%; }
+  .xp-awards-search { margin-left: 0; }
+}
+@media (max-width: 480px) {
+  .xp-awards-summary { gap: 18px; padding-top: 3px; padding-bottom: 22px; }
+  .xp-awards-summary__copy h2 { font-size: 22px; }
+  .xp-awards-summary__copy p { font-size: 11px; max-width: 22em; line-height: 1.6; }
+  .xp-awards-summary__count { gap: 4px; }
+  .xp-awards-summary__count strong { font-size: 46px; }
+  .xp-awards-summary__count > span { font-size: 13px; }
+  .xp-awards-summary__track { gap: 3px; }
+  .xp-awards-summary__track > span { height: 10px; }
+  .xp-awards-summary__caption { font-size: 10px; flex-wrap: wrap; }
+  .xp-awards-tools { gap: 9px; margin-bottom: 18px; padding: 13px 0; }
+  .xp-awards-filters { gap: 0; }
+  .xp-awards-filters button { font-size: 11px; min-height: 38px; padding: 7px 13px; }
+  .xp-awards-search { min-width: 135px; gap: 3px; }
+  .xp-awards .xp-awards-search input { font-size: 11px; }
+  .xp-awards .xp-awards-family { flex-basis: 125px; }
+  .xp-awards .xp-awards-family select { font-size: 10px; padding-left: 8px; }
+  .xp-awards-grid { gap: 10px; }
+  .xp-medal-card .xp-medal-card__stage { min-height: 156px; padding: 23px 9px 13px; gap: 12px; }
+  .xp-medal-card .progression-medal { width: 92px; height: 92px; }
+  .xp-medal-card .xp-medal-card__edition { top: 10px; left: 10px; font-size: 9px; }
+  .xp-medal-card .xp-medal-card__featured { top: 9px; right: 9px; width: 18px; height: 18px; }
+  .xp-medal-card .xp-medal-card__tier { font-size: 8px; }
+  .xp-medal-card .xp-medal-card__body { padding: 13px 0 12px; gap: 6px; }
+  .xp-medal-card__body > strong { font-size: 12px; }
+  .xp-medal-card .xp-medal-card__description { font-size: 10px; line-height: 1.6; }
+  .xp-medal-card .xp-medal-card__footer { padding: 0 0 13px; }
+  .xp-medal-card__progress { font-size: 10px; }
+  .xp-medal-card__tiers { gap: 7px; }
+  .xp-medal-card__tiers small { font-size: 8px; }
+  .xp-award-detail__description { font-size: 14px; }
+}
+@media (max-width: 359px) {
+  .xp-awards-summary { gap: 16px 9px; }
+  .xp-awards-summary__copy h2 { font-size: 20px; }
+  .xp-awards-summary__count strong { font-size: 39px; }
+  .xp-awards .xp-awards-family { flex-basis: 118px; }
+  .xp-awards-search { min-width: 120px; }
+  .xp-awards-filters button { padding-inline: 11px; }
+  .xp-medal-card .xp-medal-card__body { padding-inline: 0; }
+  .xp-medal-card .xp-medal-card__footer { padding-inline: 0; }
+  .xp-medal-card__tiers { flex-direction: column; align-items: flex-start; }
+  .xp-award-tiers li > button, .xp-award-tiers li > div { gap: 10px; padding-inline: 5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progression-achievement-card.xp-medal-card, .xp-medal-card .progression-medal, .xp-awards-meter > span, .xp-awards-filters button { animation: none; transition: none; }
+  .progression-achievement-card.xp-medal-card:hover, .xp-medal-card:hover .progression-medal { transform: none; }
+}

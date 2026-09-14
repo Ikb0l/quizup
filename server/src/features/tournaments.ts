@@ -341,7 +341,7 @@ export function rpcGetTournaments(
     var query = `SELECT t.id, t.name, t.description, t.format, t.bracket_size,
                         t.category, t.min_mmr, t.max_mmr, t.question_count,
                         t.registration_start, t.registration_end, t.tournament_start,
-                        t.status, t.current_round, t.rewards, t.allow_spectators,
+                        t.status, t.current_round, t.rewards, t.allow_spectators, t.progression_eligible,
                         t.seeding_mode, t.best_of_by_round, t.grand_final_reset,
                         t.bot_policy,
                         t.registered_count,
@@ -438,6 +438,7 @@ export function rpcGetTournaments(
         currentRound: parseInt(row.current_round) || 0,
         rewards: sanitizeTournamentRewards(parseJsonb(row.rewards, {})),
         allowSpectators: row.allow_spectators,
+        progressionEligible: row.progression_eligible === true,
         seedingMode: row.seeding_mode || 'mmr',
         bestOfByRound: parseJsonb(row.best_of_by_round, {}),
         grandFinalReset: row.grand_final_reset === true,
@@ -693,6 +694,7 @@ export function rpcGetTournamentDetails(
         completedAt: tour.completed_at || null,
         rewards: sanitizeTournamentRewards(parseJsonb(tour.rewards, {})),
         allowSpectators: tour.allow_spectators,
+        progressionEligible: tour.progression_eligible === true,
         seedingMode: tour.seeding_mode || 'mmr',
         bestOfByRound: parseJsonb(tour.best_of_by_round, {}),
         grandFinalReset: tour.grand_final_reset === true,
@@ -1074,7 +1076,7 @@ export function rpcGetMyTournaments(
       `SELECT t.id, t.name, t.description, t.format, t.bracket_size,
               t.category, t.min_mmr, t.max_mmr, t.question_count,
               t.registration_start, t.registration_end, t.tournament_start,
-              t.status, t.current_round, t.rewards, t.allow_spectators,
+              t.status, t.current_round, t.rewards, t.allow_spectators, t.progression_eligible,
               t.seeding_mode, t.best_of_by_round, t.grand_final_reset,
               t.bot_policy,
               t.registered_count,
@@ -1107,6 +1109,7 @@ export function rpcGetMyTournaments(
         currentRound: parseInt(row.current_round) || 0,
         rewards: sanitizeTournamentRewards(parseJsonb(row.rewards, {})),
         allowSpectators: row.allow_spectators,
+        progressionEligible: row.progression_eligible === true,
         seedingMode: row.seeding_mode || 'mmr',
         bestOfByRound: parseJsonb(row.best_of_by_round, {}),
         grandFinalReset: row.grand_final_reset === true,
@@ -1205,13 +1208,20 @@ export function rpcAdminCreateTournament(
       request.botPolicy !== undefined ? request.botPolicy : request.bot_policy
     );
 
+    if (request.progressionEligible !== undefined && typeof request.progressionEligible !== 'boolean') {
+      throw new Error('progressionEligible must be a boolean');
+    }
+    if (request.progressionEligible === true && !(Date.parse(request.registrationStart) > Date.now())) {
+      throw new Error('Progression eligibility must be chosen before registration opens');
+    }
+
     var result = nk.sqlQuery(
       `INSERT INTO tournaments (name, description, format, bracket_size, category,
                                 min_mmr, max_mmr, question_count, time_per_question_ms,
                                 registration_start, registration_end, tournament_start,
                                 total_rounds, rewards, allow_spectators, question_pool_ids, created_by,
-                                seeding_mode, best_of_by_round, grand_final_reset, bot_policy)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16::uuid[], $17, $18, $19, $20, $21)
+                                seeding_mode, best_of_by_round, grand_final_reset, bot_policy, progression_eligible)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16::uuid[], $17, $18, $19, $20, $21, $22)
        RETURNING id, name, registration_start, registration_end, tournament_start`,
       [
         request.name,
@@ -1235,6 +1245,7 @@ export function rpcAdminCreateTournament(
         JSON.stringify(bestOfByRound),
         grandFinalReset,
         JSON.stringify(botPolicyOverride),
+        request.progressionEligible === true,
       ]
     );
     var rows = Array.isArray(result) ? result : [];
@@ -1279,7 +1290,7 @@ export function rpcAdminUpdateTournament(
 
     // The event lease coordinates edits with manual and scheduled starts.
     var checkResult = nk.sqlQuery(
-      `SELECT status, bracket_size, format, seeding_mode, category
+      `SELECT status, bracket_size, format, seeding_mode, category, progression_eligible, registration_start
        FROM tournaments
        WHERE id = $1`,
       [request.tournamentId]
@@ -1297,6 +1308,14 @@ export function rpcAdminUpdateTournament(
     if (request.timePerQuestionMs !== undefined) {
       if (typeof request.timePerQuestionMs !== 'number' || request.timePerQuestionMs < 5000 || request.timePerQuestionMs > 200000) {
         throw new Error('timePerQuestionMs must be between 5000 and 200000');
+      }
+    }
+
+    if (request.progressionEligible !== undefined) {
+      if (typeof request.progressionEligible !== 'boolean') throw new Error('progressionEligible must be a boolean');
+      if (request.progressionEligible !== (checkRows[0].progression_eligible === true)
+        && (checkRows[0].status !== 'upcoming' || !(Date.parse(String(checkRows[0].registration_start)) > Date.now()))) {
+        throw new Error('Progression eligibility is fixed before registration opens');
       }
     }
 
@@ -1323,6 +1342,7 @@ export function rpcAdminUpdateTournament(
       registrationEnd: 'registration_end',
       tournamentStart: 'tournament_start',
       allowSpectators: 'allow_spectators',
+      progressionEligible: 'progression_eligible',
       status: 'status',
     };
 

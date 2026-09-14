@@ -1,3 +1,4 @@
+import { parseQuestionCorrectIndex, readQuestionPassage, validateQuestionOptions, validateQuestionText } from './question-content';
 import { RateLimiter } from '../rate-limiter';
 import { getTelegramUserFromInitData } from './auth-telegram';
 import {
@@ -203,6 +204,7 @@ var BASE_ADMIN_CAPABILITIES = [
   'ai_questions.view',
   'ai_questions.manage',
   'audit.view',
+  'progression.view',
 ];
 
 var SUPER_ADMIN_ONLY_CAPABILITIES = [
@@ -221,6 +223,9 @@ var SUPER_ADMIN_ONLY_CAPABILITIES = [
   'tournaments.repair',
   'seasons.end',
   'ranked.reset',
+  'progression.configure',
+  'progression.correct',
+  'progression.reconcile',
 ];
 
 function getAdminCapabilities(adminLevel: string): string[] {
@@ -1407,7 +1412,7 @@ export function rpcAdminListQuestions(
     params.push(limit);
     params.push(offset);
     var result = nk.sqlQuery(
-      `SELECT id, category, difficulty, question_text, options, correct_index, explanation, source_reference, question_type,
+      `SELECT id, category, difficulty, question_text, options, correct_index, explanation, source_reference, passage_text, question_type,
               times_shown, times_correct, average_answer_time_ms, created_at, updated_at, is_active
        FROM questions ${whereClause}
        ORDER BY ${orderBy} ${sortOrder}, created_at DESC
@@ -1441,6 +1446,7 @@ export function rpcAdminListQuestions(
         correctIndex: row.correct_index,
         explanation: row.explanation,
         sourceReference: row.source_reference,
+        passageText: row.passage_text || '',
         timesShown: row.times_shown || 0,
         timesCorrect: row.times_correct || 0,
         averageAnswerTimeMs: row.average_answer_time_ms || 0,
@@ -1480,7 +1486,7 @@ export function rpcAdminGetQuestion(
     }
 
     var result = nk.sqlQuery(
-      `SELECT id, category, difficulty, question_text, options, correct_index, explanation, source_reference, question_type,
+      `SELECT id, category, difficulty, question_text, options, correct_index, explanation, source_reference, passage_text, question_type,
               times_shown, times_correct, average_answer_time_ms, created_at, updated_at, is_active
        FROM questions WHERE id = $1`,
       [questionId]
@@ -1517,6 +1523,7 @@ export function rpcAdminGetQuestion(
         correctIndex: row.correct_index,
         explanation: row.explanation,
         sourceReference: row.source_reference,
+        passageText: row.passage_text || '',
         timesShown: row.times_shown || 0,
         timesCorrect: row.times_correct || 0,
         averageAnswerTimeMs: row.average_answer_time_ms || 0,
@@ -1554,9 +1561,8 @@ export function rpcAdminCreateQuestion(
     if (!question.difficulty || ['easy', 'medium', 'hard'].indexOf(question.difficulty) === -1) {
       throw new Error('Invalid difficulty');
     }
-    if (!question.questionText) {
-      throw new Error('Question text required');
-    }
+    var questionText = validateQuestionText(question.questionText);
+    var passageText = readQuestionPassage(question);
 
     var questionTypeRaw = (question.questionType !== undefined && question.questionType !== null)
       ? question.questionType
@@ -1583,6 +1589,8 @@ export function rpcAdminCreateQuestion(
       }
     }
 
+    validateQuestionOptions(options);
+
     if (typeof question.correctIndex !== 'number' || !Number.isInteger(question.correctIndex) ||
       question.correctIndex < 0 || question.correctIndex >= options.length) {
       throw new Error('Invalid correct index');
@@ -1590,11 +1598,11 @@ export function rpcAdminCreateQuestion(
 
     var questionId = nk.uuidv4();
     nk.sqlExec(
-      `INSERT INTO questions (id, category, difficulty, question_text, options, correct_index, explanation, source_reference, question_type, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-      [questionId, question.category, question.difficulty, question.questionText,
+      `INSERT INTO questions (id, category, difficulty, question_text, options, correct_index, explanation, source_reference, passage_text, question_type, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+      [questionId, question.category, question.difficulty, questionText,
        JSON.stringify(options), question.correctIndex, question.explanation || '',
-       question.sourceReference || '', questionType, ctx.userId]
+       question.sourceReference || '', passageText, questionType, ctx.userId]
     );
 
     // Refresh cache for this category
@@ -1679,9 +1687,13 @@ export function rpcAdminUpdateQuestion(
       setClauses.push('difficulty = $' + paramIndex++);
       params.push(updates.difficulty);
     }
-    if (updates.questionText) {
+    if (updates.questionText !== undefined) {
       setClauses.push('question_text = $' + paramIndex++);
-      params.push(updates.questionText);
+      params.push(validateQuestionText(updates.questionText));
+    }
+    if (updates.passageText !== undefined || updates.passage_text !== undefined) {
+      setClauses.push('passage_text = $' + paramIndex++);
+      params.push(readQuestionPassage(updates));
     }
 
     // Apply question type first (it may imply canonical options)
@@ -1722,17 +1734,10 @@ export function rpcAdminUpdateQuestion(
       }
     }
 
-    var correctIndexEffective: any = oldQuestion.correct_index;
-    if (typeof correctIndexEffective !== 'number') {
-      correctIndexEffective = parseInt(correctIndexEffective, 10);
-    }
-    if (typeof updates.correctIndex === 'number') {
-      correctIndexEffective = updates.correctIndex;
-    } else if (updates.correct_index !== undefined && updates.correct_index !== null) {
-      correctIndexEffective = typeof updates.correct_index === 'number'
-        ? updates.correct_index
-        : parseInt(updates.correct_index, 10);
-    }
+    validateQuestionOptions(optionsEffective);
+    var hasCorrectIndexUpdate = updates.correctIndex !== undefined || updates.correct_index !== undefined;
+    var correctIndexEffective = parseQuestionCorrectIndex(updates.correctIndex !== undefined
+      ? updates.correctIndex : updates.correct_index !== undefined ? updates.correct_index : oldQuestion.correct_index);
 
     if (!Number.isFinite(correctIndexEffective) || !Number.isInteger(correctIndexEffective)) {
       throw new Error('Invalid correct index');
@@ -1745,14 +1750,9 @@ export function rpcAdminUpdateQuestion(
       throw new Error('Invalid correct index');
     }
 
-    if (typeof updates.correctIndex === 'number') {
+    if (hasCorrectIndexUpdate) {
       setClauses.push('correct_index = $' + paramIndex++);
-      params.push(updates.correctIndex);
-    } else if (updates.correct_index !== undefined && updates.correct_index !== null) {
-      setClauses.push('correct_index = $' + paramIndex++);
-      params.push(typeof updates.correct_index === 'number'
-        ? updates.correct_index
-        : parseInt(updates.correct_index, 10));
+      params.push(correctIndexEffective);
     }
     if (updates.explanation !== undefined) {
       setClauses.push('explanation = $' + paramIndex++);
@@ -2074,12 +2074,13 @@ export function rpcAdminBulkImportQuestions(
           continue;
         }
 
+        validateQuestionOptions(options);
+        var passageText = readQuestionPassage(q);
+
         var correctIndexRaw = (q.correctIndex !== undefined && q.correctIndex !== null)
           ? q.correctIndex
           : q.correct_index;
-        var correctIndex = typeof correctIndexRaw === 'number'
-          ? correctIndexRaw
-          : parseInt(correctIndexRaw, 10);
+        var correctIndex = parseQuestionCorrectIndex(correctIndexRaw);
         if (!Number.isFinite(correctIndex) || !Number.isInteger(correctIndex) || correctIndex < 0 || correctIndex >= options.length) {
           errors.push('Question ' + i + ': Invalid correct index');
           continue;
@@ -2087,11 +2088,11 @@ export function rpcAdminBulkImportQuestions(
 
         var questionId = nk.uuidv4();
         nk.sqlExec(
-          `INSERT INTO questions (id, category, difficulty, question_text, options, correct_index, explanation, source_reference, question_type, created_by)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+          `INSERT INTO questions (id, category, difficulty, question_text, options, correct_index, explanation, source_reference, passage_text, question_type, created_by)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
           [questionId, qCategory, difficulty, questionText.trim(),
            JSON.stringify(options), correctIndex, q.explanation || '',
-           q.sourceReference || q.source_reference || '', questionType, ctx.userId]
+           q.sourceReference || q.source_reference || '', passageText, questionType, ctx.userId]
         );
         imported++;
       } catch (e) {
@@ -2128,7 +2129,7 @@ export function rpcAdminExportQuestions(
     var request = JSON.parse(payload || '{}');
     var category = request.category;
 
-    var query = `SELECT id, category, difficulty, question_text, options, correct_index, explanation, source_reference, question_type
+    var query = `SELECT id, category, difficulty, question_text, options, correct_index, explanation, source_reference, passage_text, question_type
                  FROM questions WHERE is_active = true`;
     var params: any[] = [];
 
@@ -2181,6 +2182,7 @@ export function rpcAdminExportQuestions(
         questionType: row.question_type || 'mcq',
         explanation: row.explanation,
         sourceReference: row.source_reference,
+        passageText: row.passage_text || '',
       });
     }
 

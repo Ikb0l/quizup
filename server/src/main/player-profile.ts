@@ -1,4 +1,5 @@
 import { GAME_CONFIG } from './constants';
+import { profilePublicFields } from './profile-policy';
 import { isMutualFriend } from './friends';
 import { getStorageValueByKey, resolveAvatarUrl, resolveDisplayName } from './utils';
 
@@ -39,6 +40,7 @@ export function rpcGetPlayerProfile(
     username: user.username,
     displayName: resolveDisplayName(user, telegram, overrides),
     avatarUrl: resolveAvatarUrl(user, telegram, overrides),
+    ...profilePublicFields(overrides),
     mmr: typeof rating.mmr === 'number' ? rating.mmr : GAME_CONFIG.STARTING_MMR,
     canViewDetails: userId === ctx.userId || isMutualFriend(nk, ctx.userId, userId),
   });

@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { adminNakama, type AdminAuthResponse } from '../lib/nakama';
 import { telegram } from '../lib/telegram';
+import { adminQueryClient } from '../lib/queryClient';
 
 interface AdminAuthState {
   // State
@@ -221,5 +222,13 @@ export const useAdminAuthStore = create<AdminAuthState>()(
     }
   )
 );
+
+// Progression inspection includes private player records. Discard them on session changes.
+useAdminAuthStore.subscribe((state, previous) => {
+  if (state.admin?.userId !== previous.admin?.userId || state.isAuthenticated !== previous.isAuthenticated) {
+    void adminQueryClient.cancelQueries({ queryKey: ['admin', 'progression'] });
+    adminQueryClient.removeQueries({ queryKey: ['admin', 'progression'] });
+  }
+});
 
 export default useAdminAuthStore;

@@ -1,145 +1,55 @@
 import { useTranslation } from 'react-i18next';
-import { useEffect, useState } from 'react';
-import { useMatchIdentity } from '../../hooks/useMatchPresentation';
+import type { CSSProperties } from 'react';
+import { useCountdownClock, useMatchIdentity, useMatchPublicIdentity } from '../../hooks/useMatchPresentation';
 import { useGameStore } from '../../stores/gameStore';
+import type { PublicProgression } from '../../shared/types/progression';
 import { XIcon } from '../ui/Icons';
-import { PlayerIdentity } from './MatchUI';
-import { AnimatedNumber } from '../ui/AnimatedNumber';
+import { MatchAvatar } from './MatchUI';
 import { useMotionEnabled } from '../../hooks/useMotionEnabled';
-import '../../styles/match-introduction.css';
+import { useProfileImage } from '../../hooks/useProfileImage';
+import { localized, safeFrameId } from '../progression/presentation';
+import { handleProgressionCoverError, progressionCoverSource } from '../progression/assets';
+import '../../styles/match-sequence.css';
 
-/** R08: a shared player composition for joining and the server countdown. */
+function IntroPlayer({ name, avatar, customCover, countryCode, isBot = false, mmr, identity, lower = false }: { name: string; avatar?: string; customCover?: string; countryCode?: string | null; isBot?: boolean; mmr?: number; identity?: PublicProgression; lower?: boolean }) {
+  const { t, i18n } = useTranslation();
+  const coverId = identity?.cover?.id;
+  const cover = useProfileImage(progressionCoverSource(coverId) || customCover);
+  const frame = safeFrameId(identity?.frame?.id);
+  const country = countryCode && /^[A-Z]{2}$/.test(countryCode) ? new Intl.DisplayNames([i18n.language.startsWith('uz') ? 'uz' : 'en'], { type: 'region' }).of(countryCode) : undefined;
+  return <section className={'match-sequence-player' + (lower ? ' match-sequence-player--lower' : '')} aria-label={name}>
+    {cover.src && <img key={cover.src} className="match-sequence-player__cover" src={cover.src} alt="" onError={event => handleProgressionCoverError(event, coverId)} />}
+    <div className="match-sequence-player__identity">
+      <span className="match-sequence-player__portrait"><MatchAvatar name={name} src={avatar} />{frame && <img key={frame} className="match-sequence-player__frame" src={'/assets/progression/' + frame + '.svg'} alt="" aria-hidden="true" onError={event => { event.currentTarget.hidden = true; }} />}</span>
+      <strong className="match-sequence-player__name"><bdi dir="auto">{name}</bdi></strong>
+      {identity?.title && <span className="match-sequence-player__title"><bdi dir="auto">{localized(identity.title.name, i18n.language, identity.title.topicName)}</bdi></span>}
+      {identity?.overall && <span className="match-sequence-player__level">{t('progression.level', { level: identity.overall.level })}</span>}
+      {country && <span className="match-sequence-player__rating">{country}</span>}
+      {isBot ? <span className="match-sequence-player__rating">{t('matchSequence.bot')}</span> : mmr != null && <span className="match-sequence-player__rating">{new Intl.NumberFormat(i18n.language).format(mmr)} {t('results.mmr')}</span>}
+    </div>
+  </section>;
+}
+
+/** The server countdown drives elapsed choreography; it never blocks a question. */
 export function MatchIntroduction({ countdown }: { countdown?: number }) {
   const { t } = useTranslation();
   const motionEnabled = useMotionEnabled();
-  const openLeavePrompt = useGameStore((state) => state.openLeavePrompt);
+  const openLeavePrompt = useGameStore(state => state.openLeavePrompt);
   const { user, left, right, topic, practice, isSpectator } = useMatchIdentity();
+  const leftId = left?.userId || (!isSpectator ? user?.userId : undefined);
+  const leftIdentity = useMatchPublicIdentity(leftId);
+  const rightIdentity = useMatchPublicIdentity(right?.userId);
   const hasPlayers = practice || Boolean(left && right);
-  const heading = t(
-    practice
-      ? 'search.modePractice'
-      : isSpectator
-        ? 'matchUi.spectating'
-        : hasPlayers
-          ? 'matchUi.opponentFound'
-          : 'matchUi.connectingPlayers'
-  );
-  const name = left?.username || (!isSpectator ? user?.displayName : undefined) || t('countdown.you');
-  const [clock, setClock] = useState({ seconds: countdown ?? 0, progress: 1 });
-  useEffect(() => {
-    if (countdown == null) return;
-    const duration = Math.max(0, countdown) * 1000;
-    const end = Date.now() + duration;
-    const update = () => {
-      const remaining = Math.max(0, end - Date.now());
-      setClock({ seconds: Math.ceil(remaining / 1000), progress: duration ? remaining / duration : 0 });
-    };
-    update();
-    const interval = window.setInterval(() => {
-      update();
-      if (Date.now() >= end) window.clearInterval(interval);
-    }, 100);
-    return () => window.clearInterval(interval);
-  }, [countdown]);
-  return (
-    <main
-      className={'duel arena match-introduction' + (practice ? ' match-introduction--solo' : '')}
-      aria-labelledby="match-introduction-title"
-      data-motion={motionEnabled ? 'running' : 'reduced'}
-    >
-      <div className="match-introduction__energy" aria-hidden="true"><i /><i /><i /></div>
-      <header className="match-introduction__header">
-        <span>{topic?.name || t('matchUi.liveMatch')}</span>
-        <button className="duel-icon-button" onClick={openLeavePrompt} aria-label={t('game.leave')}>
-          <XIcon size={20} />
-        </button>
-      </header>
-      <div className="match-introduction__body">
-        <h1 id="match-introduction-title">{heading}</h1>
-        {hasPlayers ? (
-          <div className="match-introduction__players">
-            <PlayerIdentity
-              name={name}
-              src={left?.avatarUrl || (!isSpectator ? user?.photoUrl : undefined)}
-              detail={
-                practice
-                  ? t('matchUi.yourOwnPace')
-                  : left?.mmr != null
-                    ? <><AnimatedNumber value={left.mmr} duration={650} /> {t('results.mmr')}</>
-                    : undefined
-              }
-            />
-            {!practice && right && (
-              <>
-                <div className="match-introduction__divider" aria-hidden="true">
-                  <svg viewBox="0 0 100 100" fill="none">
-                    <circle cx="50" cy="50" r="46" />
-                    <path d="M55 21 32 55h17l-4 24 25-36H53z" fill="white" />
-                  </svg>
-                </div>
-                <PlayerIdentity
-                  name={right.username}
-                  src={right.avatarUrl}
-                  tone="opponent"
-                  detail={right.mmr != null ? <><AnimatedNumber value={right.mmr} duration={800} /> {t('results.mmr')}</> : undefined}
-                />
-              </>
-            )}
-          </div>
-        ) : (
-          <div className="match-introduction__connecting" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </div>
-        )}
-        <div className="match-introduction__status" role="status">
-          {countdown != null ? (
-            <>
-              <div
-                className="match-introduction__clock"
-                role="timer"
-                aria-label={t('matchUi.secondsLeft', { count: clock.seconds })}
-              >
-                <svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
-                  <circle cx="40" cy="40" r="35" className="match-introduction__clock-track" />
-                  <circle
-                    cx="40"
-                    cy="40"
-                    r="35"
-                    className="match-introduction__clock-progress"
-                    pathLength="1"
-                    strokeDasharray="1"
-                    strokeDashoffset={1 - clock.progress}
-                  />
-                </svg>
-                <strong key={clock.seconds}>{clock.seconds > 0 ? clock.seconds : t('matchUi.go')}</strong>
-                <i key={'wave-' + clock.seconds} className="match-introduction__clock-wave" aria-hidden="true" />
-                <i key={'echo-' + clock.seconds} className="match-introduction__clock-wave match-introduction__clock-wave--echo" aria-hidden="true" />
-              </div>
-              <span>
-                {t(
-                  clock.seconds > 0
-                    ? 'matchMotion.startsIn'
-                    : practice
-                      ? 'matchUi.practiceStarting'
-                      : 'matchUi.startingTogether'
-                )}
-              </span>
-            </>
-          ) : (
-            <span>
-              {t(
-                practice
-                  ? 'matchUi.preparingPractice'
-                  : hasPlayers
-                    ? 'matchUi.connectingPlayers'
-                    : 'matchUi.getReady'
-              )}
-            </span>
-          )}
-        </div>
-      </div>
-    </main>
-  );
+  const { seconds, elapsedAtEntry } = useCountdownClock(countdown);
+  const name = left?.username || (!isSpectator ? user?.displayName : undefined) || t('game.playerOne');
+  return <main className={'duel arena match-introduction match-sequence-intro' + (practice ? ' match-sequence-intro--solo' : '')} aria-labelledby="match-introduction-title" data-motion={motionEnabled ? 'running' : 'reduced'} data-sequence={countdown != null && hasPlayers ? 'countdown' : 'waiting'} style={{ '--sequence-offset': -elapsedAtEntry + 'ms' } as CSSProperties}>
+    <header className="match-sequence-header"><span>{topic?.name || t('matchUi.liveMatch')}</span><button className="duel-icon-button" onClick={openLeavePrompt} aria-label={t('game.leave')}><XIcon size={20} /></button></header>
+    <h1 id="match-introduction-title" className="match-sequence-sr-only">{t(practice ? 'matchSequence.practiceTitle' : isSpectator ? 'matchUi.spectating' : 'matchSequence.introTitle')}</h1>
+    <div className="match-sequence-stage">
+      <IntroPlayer name={name} avatar={left?.avatarUrl || (!isSpectator ? user?.photoUrl : undefined)} customCover={left?.customCoverUrl} countryCode={left?.countryCode} isBot={left?.isBot} mmr={practice ? undefined : left?.mmr} identity={leftIdentity} />
+      {!practice && <IntroPlayer name={right?.username || t('game.playerTwo')} avatar={right?.avatarUrl} customCover={right?.customCoverUrl} countryCode={right?.countryCode} isBot={right?.isBot} mmr={right?.mmr} identity={rightIdentity} lower />}
+      <div className="match-sequence-divider" aria-hidden="true"><span className="match-sequence-divider__line" /><span className="match-sequence-divider__bolt"><svg viewBox="0 0 120 120" fill="none"><circle cx="60" cy="60" r="54" fill="#000" stroke="#fff" strokeWidth="8" /><path d="m63 30-23 35h19l-3 27 25-39H62z" fill="#fff" /></svg></span></div>
+    </div>
+    <div className="match-sequence-footer" role="status">{countdown != null ? <><span>{t(seconds > 0 ? 'matchSequence.startsIn' : practice ? 'matchUi.practiceStarting' : 'matchUi.startingTogether')}</span>{seconds > 0 && <strong aria-hidden="true">{seconds}</strong>}<span className="match-sequence-sr-only">{seconds > 0 ? t('matchUi.secondsLeft', { count: seconds }) : ''}</span></> : <span>{t(practice ? 'matchUi.preparingPractice' : 'matchUi.connectingPlayers')}</span>}</div>
+  </main>;
 }

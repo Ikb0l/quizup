@@ -177,6 +177,8 @@ function createMatchJourney(mode, revealDelayMs) {
     connected: true, answeredCurrent: false, isBot: false,
   });
   state.players = { u1: player('u1'), u2: player('u2') };
+  state.questionSequenceClients = { s1: { userId: 'u1', sessionId: 's1' }, s2: { userId: 'u2', sessionId: 's2' } };
+  state.playerSessions = { u1: { s1: true }, u2: { s2: true } };
   state.phase = 'countdown';
   const messages = [];
   const dispatcher = { broadcastMessage: (code, data) => messages.push({ code, data: JSON.parse(data) }) };
@@ -190,38 +192,49 @@ function createMatchJourney(mode, revealDelayMs) {
 }
 
 for (const mode of ['ranked', 'tournament']) {
-  test(`${mode} advances one second after both real answer messages, preserving the three-second countdown`, () => {
+  test(`${mode} keeps reveal delay separate from countdown, round slate and reading`, () => {
     const journey = createMatchJourney(mode, 1000);
-
-    journey.tick(29);
-    assert.equal(journey.state.phase, 'countdown');
-    journey.tick(30);
-    assert.equal(journey.state.phase, 'question');
-    journey.tick(35, [journey.answer('u1')]);
+    journey.tick(29); assert.equal(journey.state.phase, 'countdown');
+    journey.tick(30); assert.equal(journey.state.phase, 'round_intro');
+    journey.tick(42); assert.equal(journey.state.phase, 'question');
+    journey.tick(62);
+    journey.tick(67, [journey.answer('u1')]);
     assert.equal(journey.state.phase, 'question', 'One answer must not advance a two-player round');
-    journey.tick(37, [journey.answer('u2')]);
-    assert.equal(journey.state.phase, 'reveal');
-    journey.tick(46);
-    assert.equal(journey.state.phase, 'reveal', 'Wait until the configured delay elapses');
-    journey.tick(47);
-
-    assert.equal(journey.state.phase, 'question');
+    journey.tick(69, [journey.answer('u2')]); assert.equal(journey.state.phase, 'reveal');
+    journey.tick(78); assert.equal(journey.state.phase, 'reveal');
+    journey.tick(79); assert.equal(journey.state.phase, 'round_intro');
     assert.equal(journey.state.currentQuestionIndex, 1);
-    assert.equal(journey.state.questionStartTick, 47, 'Do not wait for the old five-second preset delay');
+    journey.tick(91); assert.equal(journey.state.phase, 'question');
+    assert.equal(journey.state.questionShownTick, 91);
+    assert.equal(journey.state.questionStartTick, 111);
     assert.equal(journey.messages.filter(message => message.code === 21).length, 1);
-    assert.equal(journey.messages.filter(message => message.code === 20).length, 2);
+    assert.equal(journey.messages.filter(message => message.code === 23).length, 2);
+    assert.equal(journey.messages.filter(message => message.code === 20).length, 3);
   });
 }
 
-test('zero reveal override advances on the next match loop without falling back to five seconds', () => {
+test('zero reveal override proceeds into the next round without falling back to five seconds', () => {
   const journey = createMatchJourney('ranked', 0);
-  journey.tick(30);
-  journey.tick(35, [journey.answer('u1'), journey.answer('u2')]);
+  journey.tick(30); journey.tick(42); journey.tick(62);
+  journey.tick(67, [journey.answer('u1'), journey.answer('u2')]);
   assert.equal(journey.state.phase, 'reveal');
-
-  journey.tick(36);
-
-  assert.equal(journey.state.phase, 'question');
+  journey.tick(68);
+  assert.equal(journey.state.phase, 'round_intro');
   assert.equal(journey.state.currentQuestionIndex, 1);
   assert.equal(journey.state.revealDelayMs, 0);
 });
+
+for (const field of ['questionReadMs', 'roundIntroMs']) {
+  test(`admin validates and audits ${field} while preserving the other pacing values`, () => {
+    const settings = createSettings({ ...classicPresets, questionReadMs: 2000, roundIntroMs: 1200 });
+    for (const value of [-1, 10001, 0.5, '1000', true]) {
+      assert.throws(() => settings.update({ flowPacingProfiles: { [field]: value } }), /whole number/);
+    }
+    assert.equal(settings.writes.length, 0);
+    settings.update({ flowPacingProfiles: { [field]: 0 } });
+    assert.equal(settings.get().flowPacingResolved.ranked[field], 0);
+    assert.equal(settings.audits.length, 1);
+    settings.update({ flowPacingProfiles: { [field]: null } });
+    assert.equal(settings.get().flowPacingResolved.ranked[field], field === 'questionReadMs' ? 2000 : 1200);
+  });
+}

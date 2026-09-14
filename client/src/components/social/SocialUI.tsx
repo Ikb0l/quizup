@@ -8,6 +8,7 @@ import { TopicArtwork, SectionTitle } from '../discovery/DiscoveryUI';
 import { useCategoryStore } from '../../stores/categoryStore';
 import type { CategoryStat, DetailedProfile } from '../../stores/profileStore';
 import { getPlayerInitials } from '../../lib/player-name';
+import { useProfileImage } from '../../hooks/useProfileImage';
 
 export function PlayerPortrait({
   name,
@@ -19,11 +20,12 @@ export function PlayerPortrait({
   framed?: boolean;
 }) {
   const [failed, setFailed] = useState<string>();
+  const { src: imageSrc } = useProfileImage(src);
   const tone = [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 5;
   return (
-    <span data-fallback={!src || src === failed ? 'true' : undefined} data-tone={tone} className={'social-portrait' + (framed ? ' social-portrait--framed' : '')} aria-hidden="true">
-      {src && src !== failed ? (
-        <img src={src} alt="" onError={() => setFailed(src)} />
+    <span data-fallback={!imageSrc || imageSrc === failed ? 'true' : undefined} data-tone={tone} className={'social-portrait' + (framed ? ' social-portrait--framed' : '')} aria-hidden="true">
+      {imageSrc && imageSrc !== failed ? (
+        <img src={imageSrc} alt="" onError={() => setFailed(imageSrc)} />
       ) : (
         <span>
           {getPlayerInitials(name)}

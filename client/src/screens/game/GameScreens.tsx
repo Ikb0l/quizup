@@ -1,3 +1,4 @@
+import { ProgressionReceiptCard } from '../../components/progression/ProgressionReceipt';
 import { MatchCelebration } from '../../components/game/MatchCelebration';
 import { MatchIntroduction } from '../../components/game/MatchIntroduction';
 import { ScoreAwards, type ScoreAward } from '../../components/game/MatchEffects';
@@ -9,6 +10,8 @@ import { useSettingsStore } from '../../stores/settingsStore';
 import { useAuthStore } from '../../stores/authStore';
 import { ReviewAnswersModal } from '../../components/ui/ReviewAnswersModal';
 import { BoltIcon, PlayIcon, XIcon } from '../../components/ui/Icons';
+import { TopicArtwork } from '../../components/discovery/DiscoveryUI';
+import '../../styles/match-sequence.css';
 import {
   MatchAnswers,
   MatchScoreboard,
@@ -33,6 +36,23 @@ export function CountdownScreen() {
   return <MatchIntroduction countdown={countdown} />;
 }
 
+export function RoundIntroScreen() {
+  const { t } = useTranslation();
+  const round = useGameStore(state => state.roundIntro);
+  const leave = useGameStore(state => state.openLeavePrompt);
+  const { topic } = useMatchIdentity();
+  if (!round) return <RoundLoadingScreen />;
+  return <MatchShell title={topic?.name || t('matchUi.liveMatch')} onBack={leave} backLabel={t('game.leave')} className="duel-live duel--round-intro">
+    <MatchScoreboard finalScores={round.scores} />
+    <div className="match-round-content" key={round.questionNumber} role="status">
+      {topic && <TopicArtwork topic={topic} className="match-round-topic-art" />}
+      {topic && <span className="match-round-content__topic">{topic.name}</span>}
+      <h1>{t('matchSequence.round', { number: round.questionNumber })}</h1>
+      <span className="match-round-content__count">{t('matchSequence.roundOf', { number: round.questionNumber, total: round.totalQuestions })}</span>
+    </div>
+  </MatchShell>;
+}
+
 export function QuestionScreen() {
   const { t } = useTranslation();
   const {
@@ -46,33 +66,35 @@ export function QuestionScreen() {
   } = useGameStore();
   const { isSpectator, topic } = useMatchIdentity();
   const settings = useSettingsStore((state) => state.settings);
-  const { seconds, progress } = useQuestionClock();
+  const { seconds, progress, reading, answersReady, readProgress } = useQuestionClock();
   if (!currentQuestion) return <RoundLoadingScreen />;
-  const locked = answerSubmitted || seconds <= 0 || connectionState !== 'connected' || isSpectator;
+  const locked = answerSubmitted || !answersReady || seconds <= 0 || connectionState !== 'connected' || isSpectator;
   return (
     <MatchShell
       title={topic?.name || t('matchUi.liveMatch')}
       onBack={openLeavePrompt}
       backLabel={t('game.leave')}
       className="duel-live duel--question"
+      reading={!answersReady}
     >
       <MatchScoreboard
-        seconds={settings.showTimer ? seconds : undefined}
-        progress={settings.showTimer ? progress : undefined}
+        seconds={settings.showTimer && answersReady ? seconds : undefined}
+        progress={settings.showTimer && answersReady ? progress : undefined}
       />
       <QuestionContent
         key={`${currentQuestion.questionNumber}:${currentQuestion.question.id}`}
         text={currentQuestion.question.text}
         passage={currentQuestion.question.passage}
       >
-        <MatchAnswers
+        {answersReady ? <MatchAnswers
           showScores
+          entering={currentQuestion.answersOpenAtMs != null}
           options={currentQuestion.question.options}
           selected={isSpectator ? null : selectedAnswer}
           locked={locked}
           waiting={answerSubmitted}
           onAnswer={(index) => void submitAnswer(index)}
-        />
+        /> : <div className="match-reading-space"><div className="match-reading-space__hint" role="status">{t(reading ? 'matchSequence.readQuestion' : 'matchSequence.preparingAnswers')}{reading && <span className="match-reading-space__track" aria-hidden="true"><span style={{ transform: `scaleX(${readProgress})` }} /></span>}</div></div>}
         {error && !answerSubmitted && (
           <p className="duel-answer-error" role="alert">
             {t('matchUi.answerFailed')}
@@ -302,6 +324,7 @@ export function ResultsScreen({
           )}
         </p>
       )}
+      {!isSpectator && <ProgressionReceiptCard matchId={matchId} onDetailsOpen={() => setAutoQueueCancelled(true)} deferCelebration={!!tournamentId || showReview || rematchRequested || opponentRematchRequested} />}
       <div className="duel-result-actions">
         {rematchOpen && (
           <button

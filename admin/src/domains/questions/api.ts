@@ -38,6 +38,7 @@ export interface QuestionInputPayload {
   category: string;
   difficulty: 'easy' | 'medium' | 'hard';
   questionText: string;
+  passageText?: string;
   options: string[];
   correctIndex: number;
   explanation: string;

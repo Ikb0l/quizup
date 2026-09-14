@@ -32,10 +32,12 @@ import { useReportStore } from './stores/reportStore';
 import { usePlayerFollowStore } from './stores/playerFollowStore';
 import { FollowListModal } from './components/social/FollowListModal';
 import { ReportDialog } from './components/reports/ReportDialog';
+import { useProgressionSync } from './hooks/useProgressionSync';
 import { useChatSync } from './hooks/useChatSync';
 
-type FeatureScreen = 'none' | 'settings' | 'season' | 'reports' | 'messages' | 'notifications' | 'donate';
+type FeatureScreen = 'profile-edit' | 'none' | 'settings' | 'season' | 'reports' | 'messages' | 'notifications' | 'donate' | 'progression';
 
+const ProgressionScreen = lazy(() => import('./components/progression/ProgressionScreen').then(module => ({ default: module.ProgressionScreen })));
 const DonateScreen = lazy(() => import('./components/DonateScreen'));
 const FriendsScreen = lazy(() =>
   import('./components/FriendsScreen').then((module) => ({ default: module.FriendsScreen }))
@@ -56,6 +58,8 @@ const TournamentDetailScreen = lazy(() => import('./components/TournamentDetailS
 const TournamentsScreen = lazy(() => import('./components/TournamentsScreen'));
 const SearchingScreen = lazy(() => import('./components/game/SearchingScreen'));
 
+const ProfileEditor = lazy(() => import('./components/profile/ProfileEditor').then(module => ({ default: module.ProfileEditor })));
+const RoundIntroScreen = lazy(() => import('./screens/game/GameScreens').then(module => ({ default: module.RoundIntroScreen })));
 const CountdownScreen = lazy(() =>
   import('./screens/game/GameScreens').then((module) => ({ default: module.CountdownScreen }))
 );
@@ -76,6 +80,7 @@ function AppContent() {
   const { t } = useTranslation();
   const { user } = useAuthStore();
   useChatSync(user?.userId || null);
+  useProgressionSync(user?.userId || null);
   const setReportOwner = useReportStore(state => state.setOwner);
   const setFollowOwner = usePlayerFollowStore(state => state.setOwner);
   useEffect(() => {
@@ -109,6 +114,7 @@ function AppContent() {
     cleanup: cleanupFriendsStore,
   } = useFriendsStore();
   const {
+    progressionSection, progressionSourceId, openProgression,
     activeTab,
     selectedTopicId,
     selectedPlayerId,
@@ -126,7 +132,7 @@ function AppContent() {
   const activeFeatureScreen = feature || localFeatureScreen;
   const setActiveFeatureScreen = useCallback(
     (screen: FeatureScreen) => {
-      if (screen === 'settings' || screen === 'season' || screen === 'reports' || screen === 'messages') {
+      if (screen === 'profile-edit' || screen === 'settings' || screen === 'season' || screen === 'reports' || screen === 'messages' || screen === 'progression') {
         setLocalFeatureScreen('none');
         openFeature(screen);
       } else {
@@ -140,7 +146,7 @@ function AppContent() {
   const handledStartParamRef = useRef<string>('');
   const { syncNotificationPreferences } = useSettingsStore();
   const isInGamePhase = !['idle', 'selecting'].includes(phase);
-  const isTabBarVisible = activeFeatureScreen === 'none' && !isInGamePhase && !selectedTournamentId;
+  const isTabBarVisible = (activeFeatureScreen === 'none' || activeFeatureScreen === 'progression') && !isInGamePhase && !selectedTournamentId;
 
   useEffect(() => {
     if (!user) return;
@@ -302,7 +308,7 @@ function AppContent() {
   }, [fetchCategories]);
 
   useEffect(() => {
-    const isMatchActive = ['matched', 'countdown', 'question', 'reveal'].includes(phase);
+    const isMatchActive = ['matched', 'countdown', 'round_intro', 'question', 'reveal'].includes(phase);
     if (isMatchActive && activeFeatureScreen !== 'none') {
       setActiveFeatureScreen('none');
     }
@@ -363,7 +369,8 @@ function AppContent() {
 
   const handleActivityDestination = (destination: NotificationDestination) => {
     setLocalFeatureScreen('none');
-    if (destination.kind === 'tournament') openTournament(destination.id);
+    if (destination.kind === 'progression') openProgression(destination.id ? 'receipt' : 'journey', destination.id);
+    else if (destination.kind === 'tournament') openTournament(destination.id);
     else if (destination.kind === 'player') openPlayer(destination.id);
     else if (destination.kind === 'topic') openTopic(destination.id);
     else if (destination.kind === 'season') openFeature('season');
@@ -372,6 +379,10 @@ function AppContent() {
 
   const renderFeatureScreen = () => {
     switch (activeFeatureScreen) {
+      case 'profile-edit':
+        return <Suspense fallback={<AppLoadingScreen label={t('common.loading')} />}><ProfileEditor onClose={navigateBack} onOpenProgression={openProgression} /></Suspense>;
+      case 'progression':
+        return <Suspense fallback={<AppLoadingScreen label={t('common.loading')} />}><ProgressionScreen section={progressionSection} sourceId={progressionSourceId} onBack={navigateBack} onNavigate={openProgression} onOpenTopics={() => setActiveTab('topics')} onOpenTopic={openTopic} onPlay={() => { setActiveTab('play'); void openPlayModal(); }} /></Suspense>;
       case 'messages':
         return <Suspense fallback={<AppLoadingScreen label={t('common.loading')} />}><MessagesScreen
           peerId={window.location.hash.replace(/^#\/messages\/?/, '').split('?')[0] || null}
@@ -422,11 +433,26 @@ function AppContent() {
     }
   };
 
+  const mainNavigation = isTabBarVisible && (
+    <TabBar
+      activeTab={activeTab}
+      badges={{ activity: unreadActivityCount }}
+      onTabChange={setActiveTab}
+      playButtonEnabled
+      onPlayPress={() => {
+        setActiveTab('play');
+        void openPlayModal();
+      }}
+      showFloatingPlay
+    />
+  );
+
   // Render feature screens with global overlays
   if (activeFeatureScreen !== 'none' && !isInGamePhase) {
     return (
       <>
         {renderFeatureScreen()}
+        {mainNavigation}
         <ReportDialog onOpenReports={() => setActiveFeatureScreen('reports')} />
         <ReconnectLeaveOverlay />
         <ReadyCheckOverlay />
@@ -453,6 +479,10 @@ function AppContent() {
           ) : phase === 'countdown' ? (
             <Suspense key="countdown" fallback={<AppLoadingScreen label={t('loading.match')} />}>
               <CountdownScreen />
+            </Suspense>
+          ) : phase === 'round_intro' ? (
+            <Suspense key="round-intro" fallback={<AppLoadingScreen label={t('loading.question')} />}>
+              <RoundIntroScreen />
             </Suspense>
           ) : phase === 'question' ? (
             <Suspense key="question" fallback={<AppLoadingScreen label={t('loading.question')} />}>
@@ -563,7 +593,8 @@ function AppContent() {
       case 'profile':
         return (
           <Suspense key="profile" fallback={<AppLoadingScreen label={t('loading.profile')} />}>
-            <ProfileScreen
+            <ProfileScreen onEditProfile={() => openFeature('profile-edit')}
+              onOpenProgression={openProgression}
               onOpenTopic={openTopic}
               onOpenTopics={() => setActiveTab('topics')}
               onOpenPlayer={openPlayer}
@@ -624,19 +655,7 @@ function AppContent() {
   return (
     <>
       <div className="app-container no-x-overflow">{renderTabContent()}</div>
-      {isTabBarVisible && (
-        <TabBar
-          activeTab={activeTab}
-          badges={{ activity: unreadActivityCount }}
-          onTabChange={setActiveTab}
-          playButtonEnabled
-          onPlayPress={() => {
-            setActiveTab('play');
-            void openPlayModal();
-          }}
-          showFloatingPlay
-        />
-      )}
+      {mainNavigation}
       <PlayMatchModal
         open={playModalOpen}
         categories={categories}

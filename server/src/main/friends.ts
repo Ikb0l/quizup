@@ -217,6 +217,7 @@ export function rpcGetFriends(
     for (var j = 0; j < friendUserIds.length; j++) {
       storageReads.push({ collection: 'player_data', key: 'global_mmr', userId: friendUserIds[j] });
       storageReads.push({ collection: 'player_data', key: 'telegram', userId: friendUserIds[j] });
+      storageReads.push({ collection: 'player_data', key: 'profile_overrides', userId: friendUserIds[j] });
     }
 
     var storageResults: nkruntime.StorageObject[] = [];
@@ -226,6 +227,7 @@ export function rpcGetFriends(
 
     // Build lookup maps from storage results
     var mmrByUserId: { [key: string]: any } = {};
+    var overridesByUserId: { [key: string]: any } = {};
     var telegramByUserId: { [key: string]: any } = {};
     for (var k = 0; k < storageResults.length; k++) {
       var result = storageResults[k];
@@ -234,6 +236,8 @@ export function rpcGetFriends(
           mmrByUserId[result.userId] = result.value;
         } else if (result.key === 'telegram') {
           telegramByUserId[result.userId] = result.value;
+        } else if (result.key === 'profile_overrides') {
+          overridesByUserId[result.userId] = result.value;
         }
       }
     }
@@ -249,23 +253,9 @@ export function rpcGetFriends(
       // Get online status from user object (Nakama provides this)
       var isOnline = friendUserObj.online === true;
 
-      // Resolve avatar URL from telegram data first, then fall back to user object
-      var avatarUrl = '';
-      if (telegramData && telegramData.photoUrl) {
-        avatarUrl = telegramData.photoUrl;
-      } else if (friendUserObj.avatarUrl || friendUserObj.avatar_url || friendUserObj.AvatarUrl) {
-        avatarUrl = friendUserObj.avatarUrl || friendUserObj.avatar_url || friendUserObj.AvatarUrl;
-      }
-
-      // Resolve display name from telegram data or user object
-      var displayName = friendUserObj.displayName || friendUserObj.display_name || friendUserObj.DisplayName || friendUserObj.username;
-      if (telegramData) {
-        if (telegramData.firstName) {
-          displayName = telegramData.firstName + (telegramData.lastName ? ' ' + telegramData.lastName : '');
-        } else if (telegramData.username) {
-          displayName = telegramData.username;
-        }
-      }
+      var overrides = overridesByUserId[fUserId] || {};
+      var avatarUrl = resolveAvatarUrl(friendUserObj, telegramData, overrides);
+      var displayName = resolveDisplayName(friendUserObj, telegramData, overrides);
 
       friends.push({
         userId: fUserId,
@@ -331,18 +321,21 @@ export function rpcGetFriendRequests(
       }
     }
 
-    // Batch read telegram data for all request users
+    // Batch read public identity overrides with provider data for all request users
+    var overridesByUserId: { [key: string]: any } = {};
     var telegramByUserId: { [key: string]: any } = {};
     if (requestUserIds.length > 0) {
       var telegramReads: nkruntime.StorageReadRequest[] = [];
       for (var j = 0; j < requestUserIds.length; j++) {
         telegramReads.push({ collection: 'player_data', key: 'telegram', userId: requestUserIds[j] });
+        telegramReads.push({ collection: 'player_data', key: 'profile_overrides', userId: requestUserIds[j] });
       }
       var telegramResults = nk.storageRead(telegramReads);
       for (var k = 0; k < telegramResults.length; k++) {
         var result = telegramResults[k];
         if (result && result.userId && result.value) {
-          telegramByUserId[result.userId] = result.value;
+          if (result.key === 'telegram') telegramByUserId[result.userId] = result.value;
+          else if (result.key === 'profile_overrides') overridesByUserId[result.userId] = result.value;
         }
       }
     }
@@ -358,23 +351,9 @@ export function rpcGetFriendRequests(
       var friendUsername = friendUser?.username || friendUser?.Username;
       var friendUpdateTime = friendObj.updateTime || friendObj.update_time || friendObj.UpdateTime;
 
-      // Resolve avatar URL from telegram data first
-      var avatarUrl = '';
-      if (telegramData && telegramData.photoUrl) {
-        avatarUrl = telegramData.photoUrl;
-      } else if (friendUser?.avatarUrl || friendUser?.avatar_url || friendUser?.AvatarUrl) {
-        avatarUrl = friendUser.avatarUrl || friendUser.avatar_url || friendUser.AvatarUrl;
-      }
-
-      // Resolve display name from telegram data or user object
-      var displayName = friendUser?.displayName || friendUser?.display_name || friendUser?.DisplayName || friendUsername;
-      if (telegramData) {
-        if (telegramData.firstName) {
-          displayName = telegramData.firstName + (telegramData.lastName ? ' ' + telegramData.lastName : '');
-        } else if (telegramData.username) {
-          displayName = telegramData.username;
-        }
-      }
+      var overrides = overridesByUserId[reqUserId] || {};
+      var avatarUrl = resolveAvatarUrl(friendUser, telegramData, overrides);
+      var displayName = resolveDisplayName(friendUser, telegramData, overrides);
 
       var friendData = {
         userId: reqUserId,

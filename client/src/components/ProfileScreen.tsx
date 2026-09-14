@@ -1,22 +1,23 @@
-import { useEffect, useState } from 'react';
+import { OwnerProgressionIdentity, ProgressionTopics } from './progression/ProgressionSurfaces';
+import { ProfileProgression } from './progression/ProfileProgression';
+import type { ProgressionSection } from '../shared/types/progression';
+import { useProgressionStore } from '../stores/progressionStore';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useProfileStore } from '../stores/profileStore';
 import { useAuthStore } from '../stores/authStore';
 import { useRankStore } from '../stores/rankStore';
 import { useCategoryStore } from '../stores/categoryStore';
 import { useTopicFollowStore } from '../stores/topicFollowStore';
-import nakama from '../shared/lib/nakama';
+import { ProfileHero } from './profile/ProfileHero';
+const ProfileEditor = lazy(() => import('./profile/ProfileEditor').then(module => ({ default: module.ProfileEditor })));
 import { DiscoveryHeader, SectionTitle, TopicCard } from './discovery/DiscoveryUI';
 import {
-  PlayerPortrait,
-  ProfileStats,
-  SocialDialog,
   SocialEmpty,
   TopicRecords,
 } from './social/SocialUI';
-import { SearchIcon, SettingsIcon, ShieldIcon } from './ui/Icons';
+import { SearchIcon, SettingsIcon, PlayIcon } from './ui/Icons';
 import { MatchHistoryPanel } from './social/MatchHistoryPanel';
-import { FollowCounts } from './social/FollowCounts';
 import { getPlayerHandle } from '../lib/player-name';
 
 interface ProfileScreenProps {
@@ -26,6 +27,8 @@ interface ProfileScreenProps {
   onOpenTopic: (id: string) => void;
   onOpenTopics: () => void;
   onOpenPlayer: (id: string) => void;
+  onOpenProgression?: (section: ProgressionSection) => void;
+  onEditProfile?: () => void;
 }
 export function ProfileScreen({
   onBack,
@@ -34,6 +37,8 @@ export function ProfileScreen({
   onOpenTopic,
   onOpenTopics,
   onOpenPlayer,
+  onOpenProgression,
+  onEditProfile,
 }: ProfileScreenProps) {
   const { t, i18n } = useTranslation();
   const state = useProfileStore();
@@ -43,6 +48,10 @@ export function ProfileScreen({
   const { categories, fetchCategories } = useCategoryStore();
   const follows = useTopicFollowStore();
   const fetchFollows = follows.fetch;
+  const progressionSnapshot = useProgressionStore(state => state.snapshot);
+  const progressionOwner = useProgressionStore(state => state.ownerId);
+  const progression = progressionOwner === user?.userId ? progressionSnapshot : null;
+  const [topicView, setTopicView] = useState<'followed' | 'progress'>('followed');
   const [tab, setTab] = useState<'overview' | 'topics' | 'history'>('topics');
   const [editing, setEditing] = useState(false);
   useEffect(() => {
@@ -63,9 +72,12 @@ export function ProfileScreen({
   const rank = mmr != null ? getRankByMmr(mmr) : null;
   const next = mmr != null ? getNextRank(mmr) : null;
   const followed = categories.filter((c) => follows.topicIds.includes(c.id));
+  const bio = profile?.bio ?? user?.bio;
+  const country = profile?.countryCode !== undefined ? profile.countryCode : user?.countryCode;
+  if (editing) return <Suspense fallback={<p role="status">{t('common.loading')}</p>}><ProfileEditor onClose={() => setEditing(false)} onOpenProgression={onOpenProgression} /></Suspense>;
   return (
-    <main className="discovery arena social-page content-scrollable" id="my-profile-screen">
-      <div className="discovery-wrap social-wrap">
+    <main className="discovery arena social-page profile-layout-screen content-scrollable" id="my-profile-screen">
+      <div className="discovery-wrap social-wrap profile-layout-wrap">
         <DiscoveryHeader
           title={t('social.myProfile')}
           onBack={onOpenSettings ? undefined : onBack}
@@ -89,34 +101,29 @@ export function ProfileScreen({
             <SearchIcon size={22} />
           </button>
         </DiscoveryHeader>
-        <section className="profile-home-identity">
-          <div className="profile-home-identity__row">
-            <PlayerPortrait name={name} src={avatar} />
-            <div className="profile-home-identity__name">
-              <h1><bdi dir="auto">{name}</bdi></h1>
-              {rank && (
-                <span className="profile-rank">
-                  <ShieldIcon size={18} />
-                  {rank.name} · {mmr} MMR
-                </span>
-              )}
-              {handle && <p><bdi dir="auto">@{handle}</bdi></p>}
-            </div>
-          </div>
-          <div className="profile-home-identity__actions">
-            <button className="duel-text-button" onClick={() => setEditing(true)}>
+        {user?.userId && <ProfileHero
+          userId={user.userId}
+          name={name}
+          avatar={avatar}
+          frameId={progression?.enabled ? progression.selections.frameId : null}
+          earnedCoverId={progression?.enabled ? progression.selections.coverId : null}
+          customCoverUrl={profile?.customCoverUrl ?? user.customCoverUrl}
+          identity={progression?.enabled ? <OwnerProgressionIdentity /> : null}
+          rank={rank}
+          mmr={mmr}
+          handle={handle}
+          countryCode={country}
+          bio={bio}
+          stats={profile?.globalStats}
+          actions={<>
+            <button className="profile-hero__action" onClick={() => onEditProfile ? onEditProfile() : setEditing(true)}>
               {t(/^Player [A-Z0-9]{5}$/.test(name) ? 'profile.chooseGameName' : 'social.editProfile')}
             </button>
-            {onOpenPlay && (
-              <button className="duel-text-button" onClick={onOpenPlay}>
-                {t('social.play')} <span aria-hidden="true">↗</span>
-              </button>
-            )}
-          </div>
-          {user?.userId && <FollowCounts userId={user.userId} name={name} />}
-          {profile && <ProfileStats profile={profile} />}
-        </section>
+            {onOpenPlay && <button className="profile-hero__action profile-hero__action--primary" onClick={onOpenPlay}><PlayIcon size={17} />{t('social.play')}</button>}
+          </>}
+        />}
         <div className="reference-paper profile-content">
+          <ProfileProgression onOpen={onOpenProgression} onOpenPlay={onOpenPlay} />
           <div className="social-tabs" role="group" aria-label={t('social.profileSections')}>
             {(['topics', 'overview', 'history'] as const).map((value) => (
               <button key={value} aria-pressed={tab === value} onClick={() => setTab(value)}>
@@ -216,6 +223,8 @@ export function ProfileScreen({
               )}
               {tab === 'topics' && (
                 <>
+                  {progression?.enabled && <div className="progression-pills progression-topic-toggle" role="group" aria-label={t('progression.topicProgress')}>{(['followed', 'progress'] as const).map(value => <button key={value} aria-pressed={topicView === value} onClick={() => setTopicView(value)}>{t(value === 'followed' ? 'progression.topicFilterFollowed' : 'progression.topicFilterProgress')}</button>)}</div>}
+                  {topicView === 'progress' && progression?.enabled ? <ProgressionTopics onOpenTopic={onOpenTopic} onExploreTopics={onOpenTopics} /> : <>
                   <section className="social-section">
                     <SectionTitle
                       title={t('reference.followedTopics')}
@@ -229,12 +238,7 @@ export function ProfileScreen({
                         ))}
                       </div>
                     ) : (
-                      <SocialEmpty
-                        title={t('discovery.noFollowing')}
-                        description={t('discovery.followHint')}
-                        action={t('discovery.exploreTopics')}
-                        onAction={onOpenTopics}
-                      />
+                      <div className="profile-followed-empty"><p>{t('discovery.noFollowing')}</p><p>{t('discovery.followHint')}</p><button type="button" className="profile-progress-link" onClick={onOpenTopics}>{t('discovery.exploreTopics')}</button></div>
                     )}
                     {follows.error && (
                       <p className="duel-notice" role="alert">
@@ -246,6 +250,7 @@ export function ProfileScreen({
                     )}
                   </section>
                   <TopicRecords records={profile.categoryStats} onOpenTopic={onOpenTopic} />
+                  </>}
                 </>
               )}
               {tab === 'history' && (
@@ -257,98 +262,8 @@ export function ProfileScreen({
             </>
           )}
         </div>
-        {editing && (
-          <EditProfile
-            name={name}
-            avatar={avatar || ''}
-            onClose={() => setEditing(false)}
-            onSaved={() => {
-              setEditing(false);
-              void fetchProfile(user?.userId);
-            }}
-          />
-        )}
+
       </div>
     </main>
-  );
-}
-function EditProfile({
-  name,
-  avatar,
-  onClose,
-  onSaved,
-}: {
-  name: string;
-  avatar: string;
-  onClose: () => void;
-  onSaved: () => void;
-}) {
-  const { t } = useTranslation();
-  const [displayName, setDisplayName] = useState(name);
-  const [avatarUrl, setAvatarUrl] = useState(avatar);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<'name' | 'save' | null>(null);
-  const previewName = displayName.replace(/\s+/g, ' ').trim() || t('profile.defaultPlayerName');
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await nakama.rpc('update_profile', { displayName: displayName.trim(), avatarUrl: avatarUrl.trim() });
-      await useAuthStore.getState().refreshProfile();
-      onSaved();
-    } catch (error) {
-      setError(/display name/i.test(error instanceof Error ? error.message : String(error)) ? 'name' : 'save');
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <SocialDialog title={t('social.editProfile')} onClose={onClose} busy={busy}>
-      <form className="social-edit" onSubmit={(e) => void submit(e)}>
-        <div className="social-name-preview" role="group" aria-label={t('profile.matchNamePreview')}>
-          <PlayerPortrait name={previewName} src={avatarUrl} />
-          <div>
-            <small>{t('profile.matchNamePreview')}</small>
-            <bdi dir="auto" title={previewName}>{previewName}</bdi>
-          </div>
-        </div>
-        <label>
-          {t('profile.displayName')}
-          <input
-            value={displayName}
-            onChange={(e) => { setDisplayName(e.target.value); setError(null); }}
-            minLength={2}
-            maxLength={50}
-            required
-            autoComplete="nickname"
-            aria-describedby={error === 'name' ? 'profile-display-name-help profile-display-name-error' : 'profile-display-name-help'}
-            aria-invalid={error === 'name' || undefined}
-          />
-          <small className="social-muted" id="profile-display-name-help">{t('profile.shortNameHint')}</small>
-          {error === 'name' && <span className="duel-notice" id="profile-display-name-error" role="alert">{t('profile.invalidName')}</span>}
-        </label>
-        <label>
-          {t('social.photoUrl')}
-          <input
-            type="url"
-            value={avatarUrl}
-            onChange={(e) => setAvatarUrl(e.target.value)}
-            maxLength={2048}
-            placeholder="https://"
-          />
-        </label>
-        <p className="social-muted">{t('social.photoHint')}</p>
-        {error === 'save' && (
-          <p className="duel-notice" role="alert">
-            {t('social.saveError')}
-          </p>
-        )}
-        <button className="duel-button duel-button--wide" disabled={busy || displayName.trim().length < 2}>
-          {t(busy ? 'social.saving' : 'social.save')}
-        </button>
-      </form>
-    </SocialDialog>
   );
 }

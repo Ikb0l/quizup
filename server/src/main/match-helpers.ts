@@ -1,3 +1,5 @@
+import { prepareProgressionCompletion } from './progression/sources';
+import { parseQuestionCorrectIndex, validateQuestionOptions, validateQuestionText } from './question-content';
 import { buildParticipantReview } from './match-review';
 import { persistCompletedMatchArchive } from './match-history';
 import { getMmrCeiling, getMmrFloor, getQuestionCache, getQuestionsPerMatch, QUESTION_CACHE_MIN_SIZE, QUESTION_CACHE_TTL_MS } from './config';
@@ -16,8 +18,9 @@ export function buildQuestionPayload(state: any, tick: number): any {
   var ticksPerSecond = state.tickRate || 10;
   var questionStartTick = typeof state.questionStartTick === 'number' ? state.questionStartTick : tick;
   var serverTimeMs = Date.now();
-  var elapsedMs = Math.max(0, (tick - questionStartTick) * 1000 / ticksPerSecond);
-  var questionStartTimeMs = serverTimeMs - elapsedMs;
+  var questionStartTimeMs = serverTimeMs + (questionStartTick - tick) * 1000 / ticksPerSecond;
+  var questionShownTick = typeof state.questionShownTick === 'number' ? state.questionShownTick : questionStartTick;
+  var answersAvailable = tick >= questionStartTick;
   var timeLimitMs = state.timePerQuestionMs || GAME_CONFIG.TIME_PER_QUESTION_MS;
   var questionType = question && (question.questionType || question.question_type) ? (question.questionType || question.question_type) : 'mcq';
 
@@ -34,7 +37,7 @@ export function buildQuestionPayload(state: any, tick: number): any {
     question: {
       id: question.id,
       text: question.questionText,
-      options: question.options,
+      options: answersAvailable ? question.options : [],
       difficulty: question.difficulty,
       type: questionType,
       passage: question.passageText || question.passage_text || '',
@@ -42,6 +45,9 @@ export function buildQuestionPayload(state: any, tick: number): any {
     timeLimit: Math.ceil(timeLimitMs / 1000),
     timeLimitMs: timeLimitMs,
     questionStartTimeMs: questionStartTimeMs,
+    questionShownAtMs: serverTimeMs + (questionShownTick - tick) * 1000 / ticksPerSecond,
+    answersOpenAtMs: questionStartTimeMs,
+    answersAvailable: answersAvailable,
     serverTimeMs: serverTimeMs,
     scores: scores,
     answeredBy: answeredBy,
@@ -321,6 +327,9 @@ export function sendMatchStateSnapshot(
       2,
       JSON.stringify({
         countdown: countdownRemaining,
+        serverTimeMs: Date.now(),
+        startsAtMs: Date.now() - elapsedCountdown * 1000,
+        endsAtMs: Date.now() + (configuredCountdown - elapsedCountdown) * 1000,
         category: state.category,
         parentCategory: state.parentCategory || null,
         matchPacing: state.matchPacing || null,
@@ -330,9 +339,16 @@ export function sendMatchStateSnapshot(
     return;
   }
 
+  if (state.phase === 'round_intro') {
+    dispatcher.broadcastMessage(23, JSON.stringify(buildRoundIntroPayload(state, tick)), [presence]);
+    return;
+  }
+
   if (state.phase === 'question') {
     var questionPayload = buildQuestionPayload(state, tick);
-    dispatcher.broadcastMessage(20, JSON.stringify(questionPayload), [presence]);
+    if (questionPayload.answersAvailable || !state.questionSequenceClients || state.questionSequenceClients[presence.sessionId]) {
+      dispatcher.broadcastMessage(20, JSON.stringify(questionPayload), [presence]);
+    }
     return;
   }
 
@@ -397,7 +413,14 @@ export function refreshQuestionCache(
         continue;
       }
 
-      var correctIndex = typeof row.correct_index === 'number' ? row.correct_index : parseInt(row.correct_index, 10);
+      try {
+        validateQuestionText(row.question_text);
+        validateQuestionOptions(options);
+      } catch (contentError) {
+        logger.warn('Skipping invalid question content for id ' + row.id);
+        continue;
+      }
+      var correctIndex = parseQuestionCorrectIndex(row.correct_index);
       if (!Number.isFinite(correctIndex) || correctIndex < 0 || correctIndex >= options.length) {
         logger.warn('Skipping question with invalid correct_index for id ' + row.id + ' (category ' + category + '): ' + row.correct_index);
         continue;
@@ -908,10 +931,15 @@ export function handleAnswer(
     return;
   }
 
+  // Reading is outside the answer window and never consumes an answer or score.
+  if (tick < state.questionStartTick) return;
   var timeMs = ((tick - state.questionStartTick) / state.tickRate) * 1000;
 
-  // Anti-cheat: Answer too fast (inhuman speed)
-  if (timeMs < GAME_CONFIG.MIN_ANSWER_TIME_MS) {
+  // Reading already exposes the question. A quick choice after the options arrive
+  // is legitimate; the minimum exposure guard still applies to legacy instant rounds.
+  var shownTick = typeof state.questionShownTick === 'number' ? state.questionShownTick : state.questionStartTick;
+  var exposureMs = ((tick - shownTick) / state.tickRate) * 1000;
+  if (exposureMs < GAME_CONFIG.MIN_ANSWER_TIME_MS) {
     logger.warn('ANTICHEAT: Player ' + playerId + ' answered too quickly (' + timeMs + 'ms)');
     player.suspiciousActions = (player.suspiciousActions || 0) + 1;
     // Still mark as answered but with no score
@@ -996,6 +1024,31 @@ export function calculateStreakBonus(streak: number): number {
   return 0;
 }
 
+export function buildRoundIntroPayload(state: any, tick: number): any {
+  var now = Date.now(), rate = state.tickRate || 10;
+  var startsAt = now + ((state.phaseStartTick || 0) - tick) * 1000 / rate;
+  var scores: {[id: string]: number} = {};
+  for (var id in state.players) scores[id] = state.players[id].score;
+  return { questionNumber: state.currentQuestionIndex + 1, totalQuestions: state.questions.length,
+    category: state.category, matchPacing: state.matchPacing || null, serverTimeMs: now,
+    startsAtMs: startsAt, endsAtMs: startsAt + (state.roundIntroMs || 0), scores: scores };
+}
+
+export function startRoundIntro(state: any, tick: number, dispatcher: nkruntime.MatchDispatcher, logger: nkruntime.Logger): void {
+  // States created before this protocol keep their existing zero-intro pacing.
+  if (!state.roundIntroMs || state.roundIntroMs <= 0) { startQuestion(state, tick, dispatcher, logger); return; }
+  state.phase = 'round_intro';
+  state.phaseStartTick = tick;
+  dispatcher.broadcastMessage(23, JSON.stringify(buildRoundIntroPayload(state, tick)));
+}
+
+export function publishQuestionOptions(state: any, tick: number, dispatcher: nkruntime.MatchDispatcher): void {
+  if (state.phase !== 'question' || state.optionsBroadcast || tick < state.questionStartTick) return;
+  state.optionsBroadcast = true;
+  state.lastQuestion = buildQuestionPayload(state, tick);
+  dispatcher.broadcastMessage(20, JSON.stringify(state.lastQuestion));
+}
+
 export function startQuestion(
   state: any,
   tick: number,
@@ -1006,7 +1059,10 @@ export function startQuestion(
     state.matchStartTick = tick;
   }
   state.phase = 'question';
-  state.questionStartTick = tick;
+  var readMs = Number.isFinite(state.questionReadMs) ? Math.max(0, state.questionReadMs) : 0;
+  state.questionShownTick = tick;
+  state.questionStartTick = tick + Math.ceil(readMs * (state.tickRate || 10) / 1000);
+  state.optionsBroadcast = readMs === 0;
   state.phaseStartTick = tick;
   state.questionsAsked = Math.max(state.questionsAsked || 0, state.currentQuestionIndex + 1);
 
@@ -1019,8 +1075,20 @@ export function startQuestion(
   var questionPayload = buildQuestionPayload(state, tick);
   state.lastQuestion = questionPayload;
   state.lastReveal = null;
-  scheduleBotAnswer(state, tick, logger);
-  dispatcher.broadcastMessage(20, JSON.stringify(questionPayload));
+  scheduleBotAnswer(state, state.questionStartTick, logger);
+  if (!questionPayload.answersAvailable && state.questionSequenceClients) {
+    var recipients: nkruntime.Presence[] = [];
+    for (var sessionId in state.questionSequenceClients) {
+      var presence = state.questionSequenceClients[sessionId];
+      var playerSessions = state.playerSessions && state.playerSessions[presence.userId];
+      var spectatorSessions = state.spectatorSessions && state.spectatorSessions[presence.userId];
+      if ((playerSessions && playerSessions[sessionId]) || (spectatorSessions && spectatorSessions[sessionId])) recipients.push(presence);
+    }
+    // An empty recipient list means broadcast to everyone in Nakama.
+    if (recipients.length) dispatcher.broadcastMessage(20, JSON.stringify(questionPayload), recipients);
+  } else {
+    dispatcher.broadcastMessage(20, JSON.stringify(questionPayload));
+  }
 }
 
 export function revealAnswer(
@@ -1157,6 +1225,11 @@ export function endMatch(
     updateFailed?: boolean;
   }} = {};
   var practiceSummary: any = null;
+
+  // Capture authoritative learning facts before independent rating/stat side effects.
+  prepareProgressionCompletion(state, { winnerId: winnerId, finalScores: finalScores,
+    playerStats: playerStats, mmrChanges: {}, reason: endReason || 'completed',
+    category: state.category }, nk, logger);
 
   if (players.length === 2 && !hasBot) {
     var player1 = players[0];
@@ -1680,7 +1753,15 @@ export function endMatch(
       }
     }
 
-    autoReportTournamentResult(nk, logger, state.tournamentMatchId, reportWinnerId, player1Score, player2Score);
+    if (state.progressionContext) {
+      state.pendingProgressionTournamentResult = {
+        winnerId: reportWinnerId, player1Score: player1Score, player2Score: player2Score,
+        ordinal: state.progressionContext.tournamentGameOrdinal,
+      };
+      flushProgressionTournamentResult(state, nk, logger);
+    } else {
+      autoReportTournamentResult(nk, logger, state.tournamentMatchId, reportWinnerId, player1Score, player2Score);
+    }
   }
 
     // Clear game state for real players so they can challenge again
@@ -1689,5 +1770,28 @@ export function endMatch(
     }
   } finally {
     state.ending = false;
+  }
+}
+
+// Advancement must not overtake a retrying progression capture. Otherwise a
+// tournament could freeze its achievement decision before its last game exists.
+export function flushProgressionTournamentResult(state: any, nk: nkruntime.Nakama,
+  logger: nkruntime.Logger): void {
+  var pending = state.pendingProgressionTournamentResult;
+  if (!pending || !state.progressionCaptured || Date.now() < (state.progressionReportRetryAt || 0)) return;
+  state.progressionReportRetryAt = Date.now() + 1000;
+  try {
+    var result: any = nk.sqlQuery('SELECT status,series_game_count FROM tournament_matches WHERE id=$1', [state.tournamentMatchId]);
+    if (!Array.isArray(result) || !result.length) return;
+    // A prior call may have committed before its acknowledgement was lost.
+    if (Number(result[0].series_game_count) >= pending.ordinal || result[0].status === 'completed' || result[0].status === 'bye') {
+      state.pendingProgressionTournamentResult = null;
+      return;
+    }
+    autoReportTournamentResult(nk, logger, state.tournamentMatchId, pending.winnerId,
+      pending.player1Score, pending.player2Score, true, false, false, pending.ordinal);
+    state.pendingProgressionTournamentResult = null;
+  } catch (error) {
+    logger.warn('Tournament result waiting for durable completion: ' + state.tournamentMatchId);
   }
 }

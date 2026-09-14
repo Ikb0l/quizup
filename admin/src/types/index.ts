@@ -2,6 +2,10 @@
 export type AdminRoleKey = 'admin' | 'super_admin';
 
 export type AdminCapability =
+  | 'progression.view'
+  | 'progression.configure'
+  | 'progression.correct'
+  | 'progression.reconcile'
   | 'reports.view'
   | 'reports.review'
   | 'reports.configure'
@@ -80,6 +84,7 @@ export interface Question {
   category: string;
   difficulty: 'easy' | 'medium' | 'hard';
   questionText: string;
+  passageText?: string;
   options: string[];
   questionType?: QuestionType;
   correctIndex: number;
@@ -97,6 +102,7 @@ export interface QuestionInput {
   category: string;
   difficulty: 'easy' | 'medium' | 'hard';
   questionText: string;
+  passageText?: string;
   options: string[];
   questionType?: QuestionType;
   correctIndex: number;

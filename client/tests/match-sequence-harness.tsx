@@ -1,0 +1,67 @@
+import { createRoot } from 'react-dom/client';
+import '../src/lib/i18n';
+import i18n from '../src/lib/i18n';
+import '../src/index.css';
+import '../src/styles/discovery-fonts.css';
+import '../src/styles/discovery.css';
+import '../src/styles/arena-theme.css';
+import '../src/styles/match.css';
+import '../src/styles/match-entry.css';
+import '../src/styles/match-play.css';
+import '../src/styles/match-motion.css';
+import '../src/styles/match-experience.css';
+import '../src/styles/expressive-fonts.css';
+import '../src/styles/match-live.css';
+import '../src/styles/match-sequence.css';
+import { CountdownScreen, QuestionScreen, RevealScreen, RoundIntroScreen } from '../src/screens/game/GameScreens';
+import { useAuthStore } from '../src/stores/authStore';
+import { useCategoryStore } from '../src/stores/categoryStore';
+import { useGameStore } from '../src/stores/gameStore';
+import { useProgressionStore } from '../src/stores/progressionStore';
+import { useSettingsStore } from '../src/stores/settingsStore';
+import { useViewportMetrics } from '../src/hooks/useViewportMetrics';
+import nakama, { type QuestionData } from '../src/shared/lib/nakama';
+import type { PublicProgression } from '../src/shared/types/progression';
+
+const params = new URLSearchParams(location.search);
+await i18n.changeLanguage(params.get('lang') || 'en');
+const userId = '11111111-1111-4111-8111-111111111111', opponentId = '22222222-2222-4222-8222-222222222222';
+const avatar = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="#72848a"/><circle cx="50" cy="38" r="18" fill="#ebdfc5"/><path d="M15 100V90a35 35 0 0 1 70 0v10" fill="#ebdfc5"/></svg>');
+useAuthStore.setState({ user: { userId, username: 'learner', displayName: 'A learner with a long display name', telegramId: 0, photoUrl: avatar, profile: { mmr: 1200, peakMmr: 1200, gamesPlayed: 5, wins: 3, losses: 2, draws: 0, rankTier: 'silver' } } });
+useSettingsStore.setState({ settings: { ...useSettingsStore.getState().settings, reducedMotion: false, showTimer: true, soundEffectsEnabled: false } });
+useCategoryStore.setState({ categories: [{ id: 'english', databaseId: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', name: 'English vocabulary', icon: 'book', iconUrl: '/art/grammar-cover.webp' }] });
+useGameStore.setState({ matchId: 'sequence-fixture', phase: 'countdown', connectionState: 'connected', serverTimeOffsetMs: 0, estimatedRttMs: 0, matchCategory: 'english', matchMode: params.has('practice') ? 'practice' : 'ranked', queueMode: params.has('practice') ? 'practice' : 'ranked', isSpectator: params.has('spectator'), players: [{ userId, username: 'A learner with a long display name', avatarUrl: avatar, mmr: 1200, rankTier: 'silver', score: 230, hasAnswered: false, connected: true }, { userId: opponentId, username: 'Another learner', avatarUrl: avatar, mmr: 1180, rankTier: 'silver', score: 190, hasAnswered: false, connected: true }], countdown: 20, countdownStartedAtMs: Date.now(), countdownEndsAtMs: Date.now() + 20000 });
+const identity = (id: string, coverId: string): PublicProgression => ({ enabled: true, visible: true, userId: id, revision: 1, overall: { xp: 1200, level: 7, levelStartXp: 900, nextLevelXp: 1350, xpIntoLevel: 300, xpRemaining: 150, maxLevel: 100 }, title: { id: 'curious_mind', instanceId: 'curious_mind', kind: 'title', name: { en: 'Curious Mind', uz: 'Qiziquvchan ong' }, description: { en: '', uz: '' }, requirement: { en: '', uz: '' }, asset: null, owned: true, equipped: true, topicId: null, topicName: null }, frame: { id: 'coral_outline', instanceId: 'coral_outline', kind: 'frame', name: { en: '', uz: '' }, description: { en: '', uz: '' }, requirement: { en: '', uz: '' }, asset: null, owned: true, equipped: true, topicId: null, topicName: null }, cover: { id: coverId, instanceId: coverId, kind: 'cover', name: { en: '', uz: '' }, description: { en: '', uz: '' }, requirement: { en: '', uz: '' }, asset: null, owned: true, equipped: true, topicId: null, topicName: null }, featured: [], canViewTopics: false, canViewAchievements: false });
+useProgressionStore.setState({ ownerId: userId, publicPlayers: { [userId + ':identity']: identity(userId, 'open_library'), [opponentId + ':identity']: identity(opponentId, 'constellation') }, publicPlayer: async () => {} });
+let submitted = 0;
+nakama.submitAnswer = async () => { submitted++; };
+const scores = { [userId]: 230, [opponentId]: 190 };
+const question = (number = 5, now = Date.now()): QuestionData => ({ questionNumber: number, totalQuestions: 7, question: { id: 'fixture-' + number, text: 'Which word best completes this sentence?', options: [], difficulty: 'easy' }, timeLimit: 10, timeLimitMs: 10000, questionShownAtMs: now, answersOpenAtMs: now + 2000, questionStartTimeMs: now + 2000, serverTimeMs: now, answersAvailable: false, scores });
+let pending: QuestionData | null = null;
+const fixture = {
+  get submitted() { return submitted; },
+  round(number = 5) { useGameStore.getState().handleRoundIntro({ questionNumber: number, totalQuestions: 7, category: 'english', startsAtMs: Date.now(), endsAtMs: Date.now() + 1200, serverTimeMs: Date.now(), scores }); },
+  read(autoRelease = false, number = 5) { pending = question(number); useGameStore.getState().handleQuestion(pending); if (autoRelease) window.setTimeout(() => fixture.release(), 2000); },
+  release() { if (pending) useGameStore.getState().handleQuestion({ ...pending, serverTimeMs: Date.now(), answersAvailable: true, question: { ...pending.question, options: ['A first choice', 'A second choice', 'A third choice', 'A fourth choice'] } }); },
+  reconnect() { const now = Date.now() - 5000; pending = question(6, now); fixture.release(); },
+  legacy() { const value = question(7); const { questionShownAtMs, answersOpenAtMs, answersAvailable, ...legacy } = value; void questionShownAtMs; void answersOpenAtMs; void answersAvailable; useGameStore.getState().handleQuestion({ ...legacy, questionStartTimeMs: Date.now(), question: { ...legacy.question, options: ['One', 'Two', 'Three', 'Four'] } }); },
+  hideIdentity() { useProgressionStore.setState(state => ({ publicPlayers: Object.fromEntries(Object.entries(state.publicPlayers).map(([key, value]) => [key, { ...value, visible: false }])) })); },
+  media() {
+    const canvas = document.createElement('canvas'); canvas.width = 8; canvas.height = 8;
+    const context = canvas.getContext('2d')!; context.fillStyle = '#587b94'; context.fillRect(0, 0, 8, 8);
+    const dataUrl = canvas.toDataURL('image/jpeg');
+    nakama.rpc = async <T,>(_id: string, payload?: object) => ({ ref: (payload as { ref: string }).ref, dataUrl, width: 8, height: 8 }) as T;
+    useProgressionStore.setState(state => ({ publicPlayers: Object.fromEntries(Object.entries(state.publicPlayers).map(([key, value]) => [key, { ...value, cover: null }])) }));
+    useGameStore.setState(state => ({ players: state.players.map(player => ({ ...player, avatarUrl: 'profile-media:' + player.userId + ':avatar:33333333-3333-4333-8333-333333333333', customCoverUrl: 'profile-media:' + player.userId + ':cover:44444444-4444-4444-8444-444444444444' })) }));
+  },
+  game: useGameStore,
+};
+Object.assign(window, { matchSequenceFixture: fixture });
+if (params.has('round')) fixture.round();
+if (params.has('read')) fixture.read(params.has('auto'));
+export function Fixture() {
+  useViewportMetrics();
+  const phase = useGameStore(state => state.phase);
+  return phase === 'countdown' ? <CountdownScreen /> : phase === 'round_intro' ? <RoundIntroScreen /> : phase === 'reveal' ? <RevealScreen /> : <QuestionScreen />;
+}
+createRoot(document.getElementById('root')!).render(<Fixture />);

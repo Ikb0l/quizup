@@ -1,3 +1,4 @@
+import { persistProgressionArchive } from './progression/sources';
 import { buildCompletedMatchArchive } from './match-review';
 
 function normalizeMatchHistoryRecord(item: any): any | null {
@@ -111,18 +112,20 @@ const WRITE_ARCHIVE_SQL = `INSERT INTO player_match_archive
   ON CONFLICT (user_id, match_id) DO UPDATE SET
     completed_at_ms = EXCLUDED.completed_at_ms, category = EXCLUDED.category,
     mode = EXCLUDED.mode, result = EXCLUDED.result, summary = EXCLUDED.summary, review = EXCLUDED.review
-  WHERE player_match_archive.review IS NULL`;
+  WHERE player_match_archive.review IS NULL OR player_match_archive.review->>'progressionProvisional'='true'`;
 
 export function persistCompletedMatchArchive(state: any, nk: nkruntime.Nakama, logger: nkruntime.Logger, tick: number): void {
   if (state.archiveSaved || state.phase !== 'ended' || !state.lastMatchEnd) return;
   if (state.archiveNextRetryTick && tick < state.archiveNextRetryTick) return;
   if (!state.archivePayload) {
-    var records = buildCompletedMatchArchive(state, Date.now());
-    if (!records.length) { state.archiveSaved = true; return; }
+    var records = buildCompletedMatchArchive(state, state.progressionCompletedAtMs || Date.now());
+    if (!records.length && !state.progressionContext) { state.archiveSaved = true; return; }
     state.archivePayload = JSON.stringify(records);
   }
   try {
-    nk.sqlExec(WRITE_ARCHIVE_SQL, [state.archivePayload]);
+    if (!persistProgressionArchive(state, JSON.parse(state.archivePayload), nk, logger)) {
+      nk.sqlExec(WRITE_ARCHIVE_SQL, [state.archivePayload]);
+    }
     state.archiveSaved = true;
     state.archivePayload = null;
   } catch (error) {

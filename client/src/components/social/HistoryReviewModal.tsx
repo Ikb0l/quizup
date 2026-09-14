@@ -1,3 +1,4 @@
+import { ProgressionReceiptCard } from '../progression/ProgressionReceipt';
 import { useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -34,11 +35,12 @@ export function HistoryReviewModal({ topicName, onOpenPlayer }: { topicName: str
           {match.mode !== 'practice' && (canOpenPlayer ? <button className="duel-text-button" onClick={() => { state.closeReview(); onOpenPlayer(match.opponentId); }}>
             {t('history.against', { name: match.opponentName })} <span aria-hidden="true">↗</span>
           </button> : <p>{t('history.against', { name: match.opponentName })}</p>)}
-          <p>{date}{match.mode === 'ranked' && ' · ' + (match.mmrChange >= 0 ? '+' : '') + match.mmrChange + ' MMR'}</p>
+          <p>{date}{match.mode === 'ranked' && ' · ' + (match.ratingPending ? t('progression.ratingPending') : (match.mmrChange >= 0 ? '+' : '') + match.mmrChange + ' MMR')}</p>
           {canOpenPlayer && <button className="duel-text-button review-report" onClick={() => void useReportStore.getState().open({ kind: 'player', targetUserId: match.opponentId, matchId: match.matchId, subject: match.opponentName })}>{t('reports.reportPlayer')}</button>}
           {match.reviewAvailable && !state.reviewLoading && state.reviewError !== 'initial' && <p>{t('history.reviewCount', { correct: match.correctAnswers, count: state.reviewRevealedTotal })}</p>}
           {!match.reviewAvailable && <p>{t('social.correctSummary', { correct: match.correctAnswers, total: match.totalQuestions })}</p>}
         </section>
+        <ProgressionReceiptCard matchId={match.matchId} timestamp={match.timestamp} deferCelebration />
         {match.reviewAvailable && <label className="review-filter"><input type="checkbox" checked={state.incorrectOnly} onChange={event => void state.setIncorrectOnly(event.target.checked)} />{t('history.incorrectOnly')}</label>}
         {!match.reviewAvailable ? <p className="history-review__note">{t('history.legacyNotice')}</p>
           : state.reviewLoading ? <p className="history-review__note" role="status">{t('social.loading')}</p>

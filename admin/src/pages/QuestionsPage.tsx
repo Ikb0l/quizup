@@ -35,6 +35,7 @@ interface QuestionPreview {
   category: string;
   difficulty: 'easy' | 'medium' | 'hard';
   questionText: string;
+  passageText?: string;
   options: string[];
   correctIndex: number;
   explanation?: string;
@@ -195,6 +196,7 @@ const randomizePreviewQuestion = (question: QuestionContract): QuestionPreview =
     category: question.category,
     difficulty: question.difficulty,
     questionText: question.questionText,
+    passageText: question.passageText,
     options: shuffledOptions.length > 0 ? shuffledOptions : options,
     correctIndex: newCorrectIndex >= 0 ? newCorrectIndex : question.correctIndex,
     explanation: question.explanation || undefined,
@@ -1081,6 +1083,7 @@ export default function QuestionsPage() {
                   <li><code className="rounded bg-slate-200 px-1">options</code>: Array of 2 to 6 answer options (required for mcq and heading_match)</li>
                   <li><code className="rounded bg-slate-200 px-1">correctIndex</code>: Index of correct answer 0..(options.length-1)</li>
                   <li><code className="rounded bg-slate-200 px-1">explanation</code>: Explanation shown after answer (optional)</li>
+                  <li><code className="rounded bg-slate-200 px-1">passageText</code>: Reading text, including any paragraph labels needed to answer (optional)</li>
                   <li><code className="rounded bg-slate-200 px-1">sourceReference</code>: Source reference (optional)</li>
                 </ul>
 
@@ -1197,6 +1200,7 @@ export default function QuestionsPage() {
                   {previewQuestions.map((question, index) => (
                     <div key={question.id || index} className="rounded-lg border border-slate-200 p-4">
                       <div className="mb-2 flex items-center justify-between">
+                        {question.passageText && <p className="mb-3 whitespace-pre-wrap text-sm text-slate-600">{question.passageText}</p>}
                         <p className="font-medium text-slate-800">{question.questionText}</p>
                         <span className={`badge ${
                           question.difficulty === 'easy'

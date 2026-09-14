@@ -1,3 +1,4 @@
+import { TopicProgressionCard } from '../components/progression/ProgressionSurfaces';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import nakama from '../shared/lib/nakama';
@@ -126,6 +127,7 @@ export function TopicDetailScreen({
                 </p>
               )}
             </section>
+            <TopicProgressionCard topicId={topicId} childIds={children.map(child => child.id)} onOpenTopic={onOpenTopic} />
             <section className="topic-record">
               <h2>{t('reference.yourRecord')}</h2>
               {statsError ? (

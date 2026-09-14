@@ -1,0 +1,40 @@
+/* Public player profiles retain the classic full-background identity. */
+.discovery#player-profile-screen.public-profile-screen { background: #fffcf7; }
+.discovery#player-profile-screen .public-profile-wrap { max-width: 900px; width: 100%; margin-inline: auto; padding: 0; background: #fffcf7; }
+.discovery#player-profile-screen .profile-cover.profile-public-hero {
+  position: relative;
+  isolation: isolate;
+  margin: 0;
+  padding: 56px 24px 30px;
+  gap: 12px;
+  min-height: 570px;
+  border-radius: 0;
+  color: #fff;
+  background: #19202a url('/art/library-cover.webp') center / cover;
+  justify-content: center;
+}
+.discovery#player-profile-screen .profile-public-hero > .profile-public-hero__background { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.profile-public-hero::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(180deg, #101a2c36 0%, #151d2b9c 45%, #101720f0 100%); }
+.profile-public-hero__portrait { position: relative; width: 150px; height: 150px; flex-shrink: 0; margin: 0 25px 4px; }
+.profile-public-hero__portrait > .progression-portrait { width: 100%; height: 100%; }
+.discovery#player-profile-screen .profile-public-hero__portrait .social-portrait { width: 150px; height: 150px; border: 5px solid #fff; background: #efe4d0; color: #6c665c; box-shadow: 0 0 0 2px #1b23335c, 0 8px 24px #0004; }
+.profile-public-hero__portrait .social-portrait > span { font: 500 47px/1 Georgia, serif; }
+.profile-public-hero__portrait .progression-portrait__frame { width: 127%; height: 127%; max-width: none; inset: -13.5%; }
+.discovery#player-profile-screen .profile-public-hero h1 { color: #fff; margin: 8px 0 0; font-size: clamp(27px, 7vw, 40px); font-weight: 750; line-height: 1.2; letter-spacing: -.035em; overflow-wrap: anywhere; text-wrap: balance; text-shadow: 0 2px 9px #08132345; }
+.profile-public-hero .progression-identity { display: flex; flex-direction: column; align-items: center; max-width: 100%; gap: 8px; margin: 0; }
+.profile-public-hero .progression-title { color: #f1d4a0; font: italic 500 19px/1.4 Georgia, serif; overflow-wrap: anywhere; }
+.profile-public-hero .progression-level-chip { border: 0; border-radius: 5px; padding: 4px 9px; background: #f1d6ba; color: #775b3f; font-size: 10px; line-height: 1.4; font-weight: 650; }
+.discovery#player-profile-screen .profile-public-hero .profile-rank { margin: 3px 0; color: #322c16; font-size: 13px; background: linear-gradient(95deg, #f8ce68, #ffecad, #f2c35f); }
+.profile-public-hero__metadata { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px 15px; max-width: 100%; color: #e2e1df; font-size: 12px; line-height: 1.5; }
+.profile-public-hero__metadata > span { overflow-wrap: anywhere; }
+.discovery#player-profile-screen .profile-public-hero .profile-public-hero__bio { max-width: 420px; margin: 0; color: #eeedeb; font-size: 12px; line-height: 1.65; white-space: pre-line; overflow-wrap: anywhere; }
+.discovery#player-profile-screen .profile-public-hero .follow-counts { margin: 1px 0 0; color: #fff; }
+.discovery#player-profile-screen .profile-public-hero .follow-counts > button > span { color: #eee9e2; }
+.discovery#player-profile-screen .profile-public-hero > .social-actions { position: static; margin-top: 8px; }
+.discovery#player-profile-screen .profile-public-hero .social-action-note { color: #e1dace; }
+.discovery#player-profile-screen .profile-public-hero :focus-visible { outline: 3px solid #ffdf93; outline-offset: 4px; }
+.discovery#player-profile-screen.public-profile-screen .progression-public-panel { color: #30342f; background: #fffcf7; }
+@media (max-width: 360px) {
+  .discovery#player-profile-screen .profile-cover.profile-public-hero { padding-inline: 20px; }
+  .discovery#player-profile-screen .profile-public-hero h1 { font-size: 26px; }
+}

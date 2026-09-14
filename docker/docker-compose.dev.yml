@@ -183,6 +183,27 @@ services:
       - ./tournament-cron.sh:/scripts/tournament-cron.sh:ro
     entrypoint: ["/bin/sh", "/scripts/tournament-cron.sh"]
 
+  progression-cron:
+    image: curlimages/curl:8.6.0
+    restart: unless-stopped
+    depends_on:
+      nakama:
+        condition: service_healthy
+    environment:
+      NAKAMA_HOST: nakama
+      NAKAMA_PORT: 7350
+      NAKAMA_HTTP_KEY: ${NAKAMA_HTTP_KEY:?NAKAMA_HTTP_KEY is required}
+    volumes:
+      - ./progression-cron.sh:/scripts/progression-cron.sh:ro
+    entrypoint: ["/bin/sh", "/scripts/progression-cron.sh"]
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/progression-heartbeat && test $$(( $$(date +%s) - $$(cat /tmp/progression-heartbeat) )) -lt 60"]
+      interval: 20s
+      timeout: 3s
+      retries: 3
+    mem_limit: 64m
+    cpus: 0.1
+
 volumes:
   postgres_data:
   redis_data:

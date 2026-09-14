@@ -7,6 +7,10 @@ export interface PlayerProfile {
   username: string;
   displayName: string;
   avatarUrl: string;
+  bio?: string;
+  countryCode?: string | null;
+  customCoverUrl?: string;
+  profileRevision?: number;
   mmr: number;
   canViewDetails: boolean;
 }

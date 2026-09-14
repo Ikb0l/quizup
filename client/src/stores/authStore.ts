@@ -13,6 +13,10 @@ export interface AuthUser {
   telegramId: number;
   displayName: string;
   photoUrl: string;
+  bio?: string;
+  countryCode?: string | null;
+  customCoverUrl?: string;
+  profileRevision?: number;
   profile: {
     mmr: number;
     gamesPlayed: number;
@@ -548,6 +552,10 @@ export const useAuthStore = create<AuthState>()(
             username: string;
             displayName: string;
             avatarUrl: string;
+            bio?: string;
+            countryCode?: string | null;
+            customCoverUrl?: string;
+            profileRevision?: number;
             globalMmr: {
               mmr: number;
               gamesPlayed: number;
@@ -568,6 +576,10 @@ export const useAuthStore = create<AuthState>()(
                 ...state.user,
                 displayName: profile.displayName || state.user.displayName,
                 photoUrl: typeof profile.avatarUrl === 'string' ? profile.avatarUrl : state.user.photoUrl,
+                bio: profile.bio || '',
+                countryCode: profile.countryCode || null,
+                customCoverUrl: profile.customCoverUrl || '',
+                profileRevision: profile.profileRevision || 0,
                 profile: {
                   mmr: profile.globalMmr.mmr,
                   gamesPlayed: profile.globalMmr.gamesPlayed,

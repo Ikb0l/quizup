@@ -48,6 +48,7 @@ const INBOX_NOTIFICATION_TYPES = [
   'tournament_match_ready',
   'tournament_result',
   'match_result',
+  'progression_reward',
   'tournament_reminder_1h',
   'tournament_reminder_15m',
   'tournament_ready_check',

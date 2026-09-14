@@ -6,6 +6,7 @@ import { profileSectionVariants } from '../../lib/animations/variants';
 import { Avatar } from '../ui/Avatar';
 import { ShieldIcon } from '../ui/Icons';
 import type { DefaultRankTier } from '../../shared/types/game';
+import { useProfileImage } from '../../hooks/useProfileImage';
 
 interface ProfileSectionProps {
   photoUrl?: string | null;
@@ -35,6 +36,7 @@ export const ProfileSection = memo(forwardRef<HTMLDivElement, ProfileSectionProp
     ref
   ) => {
     const { t } = useTranslation();
+    const { src: profileImage } = useProfileImage(photoUrl);
     const progressValue = Math.min(Math.max(rankProgress, 0), 100);
     const progressLabel = isMaxRank || !nextRankName
       ? t('profile.maxRankReached')
@@ -64,7 +66,7 @@ export const ProfileSection = memo(forwardRef<HTMLDivElement, ProfileSectionProp
             <div className="relative">
               <div className="rounded-full p-[3px] bg-gradient-to-br from-[#2acbff] via-[#47d8ff] to-[#7c78ff] shadow-[0_0_24px_rgba(42,203,255,0.4)]">
                 <Avatar
-                  src={photoUrl}
+                  src={profileImage}
                   name={displayName}
                   size="profile"
                   showRankBorder={false}

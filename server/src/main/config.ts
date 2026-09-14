@@ -65,6 +65,8 @@ export interface FlowPacingProfiles {
   practicePreset: PracticeFlowPreset;
   tournamentPreset: TournamentFlowPreset;
   revealDelayMs?: number | null;
+  questionReadMs?: number | null;
+  roundIntroMs?: number | null;
 }
 
 export function isValidFlowRevealDelayMs(value: any): value is number {
@@ -76,6 +78,8 @@ export interface MatchPacingProfile {
   preset: string;
   countdownSeconds: number;
   revealDelayMs: number;
+  questionReadMs?: number;
+  roundIntroMs?: number;
   revealSuspenseMs: number;
   revealRevealMs: number;
   revealEffectsMs: number;
@@ -231,6 +235,8 @@ function cloneFlowPacingProfiles(value: FlowPacingProfiles): FlowPacingProfiles 
   if (value.revealDelayMs !== undefined) {
     cloned.revealDelayMs = value.revealDelayMs;
   }
+  if (value.questionReadMs !== undefined) cloned.questionReadMs = value.questionReadMs;
+  if (value.roundIntroMs !== undefined) cloned.roundIntroMs = value.roundIntroMs;
   return cloned;
 }
 
@@ -244,6 +250,11 @@ export function normalizeFlowPacingProfiles(value: any, fallback?: FlowPacingPro
   // Null explicitly restores preset timing; malformed stored values use the fallback.
   if (source.revealDelayMs === null || isValidFlowRevealDelayMs(source.revealDelayMs)) {
     base.revealDelayMs = source.revealDelayMs;
+  }
+  for (var field of ['questionReadMs', 'roundIntroMs']) {
+    if (source[field] === null || isValidFlowRevealDelayMs(source[field])) {
+      (base as any)[field] = source[field];
+    }
   }
   return base;
 }
@@ -328,6 +339,8 @@ function cloneMatchPacingProfile(profile: MatchPacingProfile): MatchPacingProfil
     preset: profile.preset,
     countdownSeconds: profile.countdownSeconds,
     revealDelayMs: profile.revealDelayMs,
+    questionReadMs: profile.questionReadMs,
+    roundIntroMs: profile.roundIntroMs,
     revealSuspenseMs: profile.revealSuspenseMs,
     revealRevealMs: profile.revealRevealMs,
     revealEffectsMs: profile.revealEffectsMs,
@@ -379,6 +392,8 @@ export function getResolvedMatchPacingForMode(
   if (typeof profiles.revealDelayMs === 'number') {
     resolved.revealDelayMs = profiles.revealDelayMs;
   }
+  resolved.questionReadMs = typeof profiles.questionReadMs === 'number' ? profiles.questionReadMs : 2000;
+  resolved.roundIntroMs = typeof profiles.roundIntroMs === 'number' ? profiles.roundIntroMs : 1200;
   return resolved;
 }
 

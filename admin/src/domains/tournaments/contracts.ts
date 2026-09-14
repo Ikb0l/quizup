@@ -28,6 +28,7 @@ export const tournamentSummarySchema = z.object({
   currentRound: z.coerce.number().optional().default(0),
   rewards: z.record(z.string(), rewardEntrySchema).optional().default({}),
   allowSpectators: z.boolean().optional().default(true),
+  progressionEligible: z.boolean().optional().default(false),
   seedingMode: z.string().optional().default('mmr'),
   bestOfByRound: z.record(z.string(), z.unknown()).optional().default({}),
   grandFinalReset: z.boolean().optional().default(false),

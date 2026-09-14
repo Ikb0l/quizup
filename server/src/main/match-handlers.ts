@@ -1,3 +1,4 @@
+import { freezeProgressionContext, freezeProgressionQuestions } from './progression/sources';
 import {
   getCategoryTypeByKey,
   getDefaultCategoryKey,
@@ -12,6 +13,7 @@ import { clearPlayerGameState, setPlayerGameState } from './friends';
 import {
   canOfferRematch,
   endMatch,
+  flushProgressionTournamentResult,
   handleAnswer,
   maybeAnswerAsBot,
   randomizeOptionsForQuestions,
@@ -20,6 +22,8 @@ import {
   selectQuestionsFromList,
   sendMatchStateSnapshot,
   startQuestion,
+  startRoundIntro,
+  publishQuestionOptions,
 } from './match-helpers';
 import { getRankTierKeyForMmr } from './mmr';
 import { persistCompletedMatchArchive } from './match-history';
@@ -311,6 +315,7 @@ export function matchInit(
   var state = {
     phase: 'waiting',
     players: {} as {[key: string]: any},
+    questionSequenceClients: {} as {[sessionId: string]: nkruntime.Presence},
     category: category,
     parentCategory: parentCategory || null,
     matchId: matchId,
@@ -323,6 +328,7 @@ export function matchInit(
     lastQuestion: null,
     lastReveal: null,
     lastMatchEnd: null,
+    progressionContext: freezeProgressionContext(nk, logger, tournamentMatchId),
     botMatch: botMatch,
     practiceMode: practiceMode,
     botId: botMatch ? 'bot_' + matchId : null,
@@ -352,6 +358,8 @@ export function matchInit(
     timePerQuestionMs: timePerQuestionMs,
     countdownSeconds: countdownSeconds,
     revealDelayMs: revealDelayMs,
+    questionReadMs: matchPacing.questionReadMs ?? 2000,
+    roundIntroMs: matchPacing.roundIntroMs ?? 1200,
     matchPacing: matchPacing,
     // Optional tournament question pool (preloaded at match init)
     questionPoolQuestions: questionPoolQuestions,
@@ -384,6 +392,19 @@ export function matchJoinAttempt(
   logger.info('matchJoinAttempt: userId=' + presence.userId + ', phase=' + state.phase +
     ', isChallenge=' + state.isChallenge + ', isTournament=' + state.isTournament);
 
+  // Old clients discard a second QUESTION for the same ordinal. Only opted-in
+  // sessions receive the reading packet; every session receives released choices.
+  var acceptJoin = function () {
+    if (!state.questionSequenceClients) state.questionSequenceClients = {};
+    var sessionId = getPresenceSessionId(presence);
+    if (sessionId && metadata && metadata.questionSequenceVersion === '2') {
+      state.questionSequenceClients[sessionId] = presence;
+    } else if (sessionId) {
+      delete state.questionSequenceClients[sessionId];
+    }
+    return { state: state, accept: true };
+  };
+
   var expectedPlayers = Array.isArray(state.expectedPlayers) ? state.expectedPlayers : [];
   var isExpectedPlayer = expectedPlayers.indexOf(presence.userId) !== -1;
 
@@ -412,7 +433,7 @@ export function matchJoinAttempt(
       }
     }
     logger.info('Player ' + presence.userId + ' rejoining match');
-    return { state: state, accept: true };
+    return acceptJoin();
   }
 
   if (isExpectedPlayer && clearSpectatorStateForUser(state, presence.userId)) {
@@ -422,7 +443,7 @@ export function matchJoinAttempt(
   // Allow rejoin if spectator already in match
   if (state.spectators && state.spectators[presence.userId]) {
     logger.info('Spectator ' + presence.userId + ' rejoining match');
-    return { state: state, accept: true };
+    return acceptJoin();
   }
 
   var wantsSpectator = metadata &&
@@ -455,7 +476,7 @@ export function matchJoinAttempt(
       state.pendingSpectators = {};
     }
     state.pendingSpectators[presence.userId] = true;
-    return { state: state, accept: true };
+    return acceptJoin();
   }
 
   var playerCount = Object.keys(state.players || {}).length;
@@ -476,13 +497,13 @@ export function matchJoinAttempt(
   if (state.phase !== 'waiting') {
     if (isExpectedPlayer) {
       logger.info('Allowing expected player to join: ' + presence.userId);
-      return { state: state, accept: true };
+      return acceptJoin();
     }
     logger.warn('Match already started, rejecting ' + presence.userId);
     return { state: state, accept: false, rejectMessage: 'Match already started' };
   }
 
-  return { state: state, accept: true };
+  return acceptJoin();
 }
 
 export function matchJoin(
@@ -518,7 +539,7 @@ export function matchJoin(
   state.spectatorCountDirty = false;
 
   // Matches share the same public names and avatars as profiles and rankings.
-  var publicIdentities: { [id: string]: { name: string; avatarUrl: string } } = {};
+  var publicIdentities: { [id: string]: { name: string; avatarUrl: string; customCoverUrl?: string; countryCode?: string | null } } = {};
   try {
     publicIdentities = getLeaderboardIdentities(nk, presences.map(function (presence) { return presence.userId; }));
   } catch (error) {
@@ -578,6 +599,14 @@ export function matchJoin(
       continue;
     }
 
+    // Participation is recorded only after an authenticated real player joins.
+    if (state.progressionContext && state.isTournament && state.tournamentId) {
+      try {
+        nk.sqlExec(`UPDATE tournament_participants SET checked_in_at=COALESCE(checked_in_at,NOW())
+          WHERE tournament_id=$1 AND user_id=$2 AND is_bot=false`, [state.tournamentId, presence.userId]);
+      } catch (_) { logger.warn('Tournament progression check-in could not be recorded'); }
+    }
+
     var existingPlayer = state.players[presence.userId];
     if (existingPlayer) {
       if (!state.playerSessions[presence.userId]) {
@@ -593,6 +622,8 @@ export function matchJoin(
       existingPlayer.lastDisconnectTick = null;
       existingPlayer.username = publicIdentity.name;
       existingPlayer.avatarUrl = publicIdentity.avatarUrl;
+      existingPlayer.customCoverUrl = publicIdentity.customCoverUrl || '';
+      existingPlayer.countryCode = publicIdentity.countryCode || null;
       setPlayerGameState(nk, presence.userId, 'playing');
       rejoinPresences.push(presence);
       continue;
@@ -644,6 +675,8 @@ export function matchJoin(
       globalRd: playerGlobalMmr.rd,
       globalVolatility: playerGlobalMmr.volatility,
       avatarUrl: publicIdentity.avatarUrl,
+      customCoverUrl: publicIdentity.customCoverUrl || '',
+      countryCode: publicIdentity.countryCode || null,
       score: 0,
       streak: 0,
       answers: [],
@@ -697,6 +730,9 @@ export function matchJoin(
       rankTier: getRankTierKeyForMmr(nk, logger, p.mmr),
       connected: p.connected,
       avatarUrl: p.avatarUrl || '',
+      customCoverUrl: p.customCoverUrl || '',
+      countryCode: p.countryCode || null,
+      isBot: p.isBot === true,
     });
   }
   dispatcher.broadcastMessage(1, JSON.stringify({ players: playerList, mode: state.practiceMode ? 'practice' : 'ranked', category: state.category, parentCategory: state.parentCategory || null }));
@@ -736,10 +772,11 @@ export function matchJoin(
       state.questionsPerMatch = selectedQuestions.length;
     }
     state.questions = randomizeOptionsForQuestions(selectedQuestions);
+    freezeProgressionQuestions(state, nk, logger);
     var countdownSeconds = clampInt(state.countdownSeconds, 0, 15);
     if (countdownSeconds <= 0) {
       logger.info('Match ready, starting immediately (no countdown)');
-      startQuestion(state, tick, dispatcher, logger);
+      startRoundIntro(state, tick, dispatcher, logger);
     } else {
       state.phase = 'countdown';
       state.phaseStartTick = tick;
@@ -748,6 +785,9 @@ export function matchJoin(
         2,
         JSON.stringify({
           countdown: countdownSeconds,
+          serverTimeMs: Date.now(),
+          startsAtMs: Date.now(),
+          endsAtMs: Date.now() + countdownSeconds * 1000,
           category: state.category,
           parentCategory: state.parentCategory || null,
           matchPacing: state.matchPacing || null,
@@ -801,6 +841,7 @@ export function matchLeave(
   for (var i = 0; i < presences.length; i++) {
     var presence = presences[i];
     var sessionId = getPresenceSessionId(presence);
+    if (state.questionSequenceClients && sessionId) delete state.questionSequenceClients[sessionId];
     logger.info('Player left: ' + presence.userId);
     if (state.spectators && state.spectators[presence.userId]) {
       var spectatorSessionMap = state.spectatorSessions[presence.userId] || {};
@@ -868,7 +909,7 @@ export function matchLeave(
   if (connectedCount === 0) {
     // Keep match alive so matchLoop can end it consistently (e.g. all_disconnected after grace).
     // Pending archives retain the normal end grace even if everyone leaves.
-    if (state.phase === 'ended' && !state.archivePayload) {
+    if (state.phase === 'ended' && !state.archivePayload && !state.pendingProgressionTournamentResult) {
       return null;
     }
     return { state: state };
@@ -1237,6 +1278,7 @@ export function matchLoop(
   }
 
   if (state.phase === 'question') {
+    publishQuestionOptions(state, tick, dispatcher);
     maybeAnswerAsBot(state, tick, dispatcher, logger);
   }
 
@@ -1320,6 +1362,10 @@ export function matchLoop(
       countdownSeconds = 3;
     }
     if (ticksSincePhaseStart >= ticksPerSecond * countdownSeconds) {
+      startRoundIntro(state, tick, dispatcher, logger);
+    }
+  } else if (state.phase === 'round_intro') {
+    if (ticksSincePhaseStart >= Math.ceil((state.roundIntroMs || 0) * ticksPerSecond / 1000)) {
       startQuestion(state, tick, dispatcher, logger);
     }
   } else if (state.phase === 'question') {
@@ -1348,12 +1394,15 @@ export function matchLoop(
       if (state.currentQuestionIndex >= state.questions.length) {
         endMatch(state, tick, dispatcher, nk, logger);
       } else {
-        startQuestion(state, tick, dispatcher, logger);
+        startRoundIntro(state, tick, dispatcher, logger);
       }
     }
   } else if (state.phase === 'ended') {
     persistCompletedMatchArchive(state, nk, logger, tick);
-    if (ticksSincePhaseStart >= endGraceTicks) {
+    flushProgressionTournamentResult(state, nk, logger);
+    var pendingProgression = state.progressionContext && (state.archivePayload || state.pendingProgressionTournamentResult);
+    var recoveryGraceTicks = pendingProgression ? Math.max(endGraceTicks, state.tickRate * 300) : endGraceTicks;
+    if (ticksSincePhaseStart >= recoveryGraceTicks) {
       if (state.archivePayload) logger.error('Match archive could not be saved before expiry: ' + state.matchId);
       return null;
     }
@@ -1406,6 +1455,8 @@ export function matchTerminate(
   if (state.lastMatchEnd) {
     state.archiveNextRetryTick = 0;
     persistCompletedMatchArchive(state, nk, logger, tick);
+    state.progressionReportRetryAt = 0;
+    flushProgressionTournamentResult(state, nk, logger);
   }
 
   var players = state.players || {};
@@ -1416,7 +1467,7 @@ export function matchTerminate(
     }
   }
 
-  if (state.isTournament && state.tournamentMatchId) {
+  if (state.isTournament && state.tournamentMatchId && !(state.progressionContext && state.progressionCaptured)) {
     // If this is a tournament bot match killed by idle timeout and no human
     // ever joined (state.players is empty or only contains bots), don't reset
     // the match to 'ready'.  Resetting creates an infinite cycle:

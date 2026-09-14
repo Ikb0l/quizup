@@ -1,11 +1,12 @@
 import { resolveAvatarUrl, resolveDisplayName } from './utils';
+import { profilePublicFields } from './profile-policy';
 
 // Share the profile's public identity resolution; never return private storage metadata.
 export function getLeaderboardIdentities(
   nk: nkruntime.Nakama,
   userIds: string[]
-): { [id: string]: { name: string; avatarUrl: string } } {
-  var result: { [id: string]: { name: string; avatarUrl: string } } = {};
+): { [id: string]: { name: string; avatarUrl: string; customCoverUrl?: string; countryCode?: string | null } } {
+  var result: { [id: string]: { name: string; avatarUrl: string; customCoverUrl?: string; countryCode?: string | null } } = {};
   for (var start = 0; start < userIds.length; start += 50) {
     var ids = userIds.slice(start, start + 50);
     var users = nk.usersGetId(ids);
@@ -27,6 +28,8 @@ export function getLeaderboardIdentities(
       result[id] = {
         name: resolveDisplayName(user, telegram, overrides),
         avatarUrl: resolveAvatarUrl(user, telegram, overrides),
+        customCoverUrl: profilePublicFields(overrides).customCoverUrl,
+        countryCode: profilePublicFields(overrides).countryCode,
       };
     });
   }

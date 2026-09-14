@@ -360,6 +360,7 @@ function CreateTournamentModal({ onClose, onCreated }: { onClose: () => void; on
     tournamentStart: '',
     allowSpectators: true,
     enableBots: true,
+    progressionEligible: false,
     botPolicyJson: '',
   });
   const selectedCategory = categories.find((cat) => cat.categoryKey === formData.category);
@@ -806,6 +807,13 @@ function CreateTournamentModal({ onClose, onCreated }: { onClose: () => void; on
               className="rounded border-slate-300"
             />
             <span className="text-sm text-slate-700">Allow spectators</span>
+          </div>
+          <div className="rounded-lg border border-slate-200 p-3">
+            <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
+              <input type="checkbox" checked={formData.progressionEligible} onChange={(e) => setFormData({ ...formData, progressionEligible: e.target.checked })} />
+              Eligible for tournament progression achievements
+            </label>
+            <p className="text-xs text-slate-500">Choose before registration opens. Requires at least eight real checked-in players; champion awards require two played human games and a bracket unaffected by bots. Ordinary game XP remains available in other events.</p>
           </div>
           <div className="flex items-center gap-2">
             <input

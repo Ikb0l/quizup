@@ -1,0 +1,20 @@
+import type { AchievementDefinition, LocalizedText, TopicProgress } from '../../shared/types/progression';
+export function localized(value: LocalizedText | undefined, language: string, topicName?: string | null) {
+  const text = value?.[language.startsWith('uz') ? 'uz' : 'en'] || value?.en || '';
+  return text.replace(/\{\{?\s*(?:topic|Topic|topicName)\s*\}?\}/g, topicName || '');
+}
+export function number(value: number, language: string) { return new Intl.NumberFormat(language.startsWith('uz') ? 'uz-UZ' : 'en-US').format(value); }
+export const safeFrameId = (id?: string | null) => ['coral_outline', 'laurel', 'scholar', 'centennial'].includes(id || '') ? id! : null;
+export const safeCoverId = (id?: string | null) => ['constellation', 'open_library', 'night_library'].includes(id || '') ? id! : null;
+
+/** Catalogue names are shared by tiers; the exact threshold distinguishes saved awards. */
+export function achievementLabel(item: AchievementDefinition, language: string) {
+  const name = localized(item.name, language);
+  return item.family === 'first_completion' || item.family === 'tournament_debut' ? name : name + ' · ' + number(item.threshold, language);
+}
+
+/** A recreated route key must never inherit the archived topic's experience. */
+export function resolveTopicProgress(items: TopicProgress[], topicId: string, databaseId?: string) {
+  if (databaseId) return items.find(item => item.topicId === databaseId);
+  return items.find(item => item.topicId === topicId) || items.find(item => !item.archived && item.categoryKey === topicId);
+}

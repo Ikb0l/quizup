@@ -1,0 +1,163 @@
+/* Open progression pages: artwork, typography and ruled sections. */
+#progression-screen .progression-journey--open .progression-hero { grid-template-columns: 1fr 1.15fr; align-items: center; gap: 52px; overflow: visible; border: 0; border-radius: 0; box-shadow: none; background: transparent; margin: 0 0 30px; }
+#progression-screen .progression-journey--open .progression-hero-copy { padding: 26px 0; }
+#progression-screen .progression-journey--open .progression-hero h1 { font-size: clamp(40px, 5vw, 64px); font-weight: 650; line-height: 1.05; letter-spacing: -.065em; margin: 0 0 28px; }
+#progression-screen .progression-journey--open .progression-hero-art { min-height: 320px; border: 0; border-radius: 0; }
+#progression-screen .progression-journey--open .progression-hero-art > img { object-position: 50% 50%; }
+#progression-screen .progression-journey--open .progression-play { border-radius: 5px; min-width: 160px; justify-content: center; }
+#progression-screen .progression-journey--open .progression-daily-strip { padding: 14px 0 19px; border-top: 1px solid var(--xp-line); }
+#progression-screen .progression-journey--open .progression-inbox-link { padding: 14px 0; margin: 0; border: 0; border-bottom: 1px solid var(--xp-line); border-radius: 0; background: transparent; color: #a14736; text-align: start; justify-content: flex-start; }
+#progression-screen .progression-journey--open .progression-next-unlock { display: flex; align-items: center; justify-content: space-between; gap: 32px; padding: 30px 0; margin: 0 0 28px; border: 0; border-bottom: 1px solid var(--xp-line); border-radius: 0; background: transparent; }
+#progression-screen .progression-journey--open .progression-next-unlock > div:first-child { flex: 1; min-width: 0; }
+#progression-screen .progression-journey--open .progression-next-label { font-size: 11px; color: #736e65; }
+#progression-screen .progression-journey--open .progression-next-unlock h2 { font: 500 clamp(24px, 3vw, 34px)/1.3 Georgia, 'Times New Roman', serif; letter-spacing: -.03em; color: #3e4238; margin: 8px 0 10px; }
+#progression-screen .progression-journey--open .progression-next-art { flex: 0 1 250px; }
+#progression-screen .progression-journey--open .progression-next-art .progression-cover-art { max-width: 250px; height: 135px; border: 0; border-radius: 0; transform: none; box-shadow: none; }
+#progression-screen .progression-journey--open .progression-goal-section { margin: 34px 0 46px; }
+#progression-screen .progression-journey--open .progression-goals { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+#progression-screen .progression-journey--open .progression-goal { flex-direction: column; align-items: flex-start; gap: 18px; padding: 22px 0; background: transparent; border: 0; border-bottom: 1px solid var(--xp-line); border-radius: 0; box-shadow: none; }
+#progression-screen .progression-journey--open .progression-goal-copy { width: 100%; }
+#progression-screen .progression-journey--open .progression-goal-copy > strong { font-size: 13px; color: #292b35; }
+#progression-screen .progression-journey--open .progression-goal-copy > small { font-size: 11px; margin-block: 8px; }
+#progression-screen .progression-journey--open .progression-milestones { margin-block: 42px; }
+#progression-screen .progression-journey--open .progression-milestones > ol { column-gap: 48px; }
+#progression-screen .progression-journey--open .progression-milestones > ol > li { padding: 20px 0; border-bottom: 1px solid var(--xp-line); }
+#progression-screen .progression-journey--open .progression-milestone-number { width: 38px; height: 42px; border: 0; border-radius: 0; box-shadow: none; background: transparent; font: 500 28px/1 Georgia, serif; color: #8a8477; }
+#progression-screen .progression-journey--open .is-earned .progression-milestone-number { color: #526955; background: transparent; }
+#progression-screen .progression-journey--open .is-next .progression-milestone-number { color: #b84637; background: transparent; box-shadow: none; }
+#progression-screen .progression-journey--open .progression-milestone-reward--title > span { font: 500 17px/1.4 Georgia, serif; color: #705c42; }
+#progression-screen .progression-journey--open .progression-milestone-reward--title small { font-family: var(--font-family, 'Montserrat', sans-serif); font-size: 10px; }
+#progression-screen .progression-journey--open .progression-milestones .progression-cover-art { width: 88px; height: 48px; border-radius: 0; }
+#progression-screen .progression-journey--open .progression-pills { border-bottom: 1px solid var(--xp-line); gap: 22px; padding: 0; }
+#progression-screen .progression-journey--open .progression-pills button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; padding: 10px 0; color: #706b63; }
+#progression-screen .progression-journey--open .progression-pills button[aria-pressed=true] { border-bottom-color: #b84637; color: #9d4334; background: transparent; }
+#progression-screen .progression-journey-settings { border-top: 1px solid var(--xp-line); padding-top: 12px; margin-top: 34px; }
+
+#progression-screen .progression-identity-editor--open .progression-editor-layout { display: block; }
+#progression-screen .progression-identity-editor--open .progression-editor-preview { position: static; margin-bottom: 26px; scroll-margin-top: 16px; }
+#progression-screen .progression-identity-editor--open .progression-preview { width: 100%; max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; overflow: visible; text-align: start; }
+#progression-screen .progression-identity-editor--open .progression-identity-preview__banner { height: clamp(200px, 22vw, 290px); border: 0; border-radius: 0; background: transparent; }
+#progression-screen .progression-identity-editor--open .progression-identity-preview__banner.is-empty { display: none; }
+#progression-screen .progression-identity-editor--open .progression-identity-preview__body { display: grid; grid-template-columns: 122px minmax(0, 1fr) auto; align-items: start; column-gap: 26px; row-gap: 5px; min-height: 0; padding: 24px 0 28px; border: 0; background: transparent; }
+#progression-screen .progression-identity-editor--open .progression-identity-preview__portrait { grid-column: 1; grid-row: 1 / 4; justify-self: start; align-self: center; margin-top: -54px; margin-bottom: 0; }
+#progression-screen .progression-identity-editor--open .progression-identity-preview__portrait .social-portrait { width: 112px; height: 112px; border-width: 5px; border-color: #faf9f6; box-shadow: none; }
+#progression-screen .progression-identity-editor--open .progression-identity-preview__portrait .social-portrait > span { font-size: 38px; }
+#progression-screen .progression-identity-editor--open .progression-preview:has(.progression-identity-preview__banner.is-empty) .progression-identity-preview__portrait { margin-top: 0; }
+#progression-screen .progression-identity-editor--open .progression-identity-preview__level { grid-column: 2; grid-row: 1; justify-self: start; border: 0; background: transparent; padding: 0; margin: 0; border-radius: 0; font-size: 11px; line-height: 1.5; letter-spacing: 0; text-transform: none; font-weight: 500; color: #77736c; }
+#progression-screen .progression-identity-editor--open .progression-identity-preview__name { grid-column: 2; grid-row: 2; font-size: clamp(22px, 3vw, 30px); line-height: 1.2; font-weight: 650; letter-spacing: -.04em; }
+#progression-screen .progression-identity-editor--open .progression-identity-preview__title { grid-column: 2; grid-row: 3; font-size: 20px; line-height: 1.45; margin-top: 0; }
+#progression-screen .progression-identity-editor--open .progression-identity-preview__showcase { grid-column: 3; grid-row: 1 / 4; align-self: center; border: 0; padding: 0; margin: 0; width: auto; gap: 16px; }
+#progression-screen .progression-identity-editor--open .progression-identity-preview__showcase .progression-medal { width: 48px; height: 48px; }
+#progression-screen .progression-identity-editor--open .progression-try-on { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; border-top: 1px solid var(--xp-line); padding: 15px 0; }
+#progression-screen .progression-identity-editor--open .progression-try-on > p { flex: 1; margin: 0; }
+#progression-screen .progression-identity-editor--open .progression-reward-tabs { justify-content: flex-start; gap: 28px; padding: 0; background: transparent; border: 0; border-bottom: 1px solid var(--xp-line); border-radius: 0; }
+#progression-screen .progression-identity-editor--open .progression-reward-tabs button { flex: 0 1 auto; padding: 15px 0; background: transparent; border: 0; border-bottom: 2px solid transparent; border-radius: 0; box-shadow: none; font-size: 14px; }
+#progression-screen .progression-identity-editor--open .progression-reward-tabs button[aria-pressed=true] { color: #9f4435; border-bottom-color: #b84637; background: transparent; box-shadow: none; }
+#progression-screen .progression-identity-editor--open .progression-reward-toolbar { margin: 20px 0 8px; }
+#progression-screen .progression-identity-editor--open .progression-reward-toolbar > p { font-size: 12px; }
+#progression-screen .progression-identity-editor--open .progression-reward-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; }
+#progression-screen .progression-identity-editor--open .progression-reward-card { border: 0; border-bottom: 1px solid var(--xp-line); border-radius: 0; padding: 25px 0 22px; background: transparent; box-shadow: none; gap: 25px; overflow: visible; }
+#progression-screen .progression-identity-editor--open .progression-reward-card.is-selected { border: 0; border-bottom: 2px solid #b84637; padding-bottom: 21px; box-shadow: none; background: transparent; }
+#progression-screen .progression-identity-editor--open .progression-reward-card.is-locked { background: transparent; }
+#progression-screen .progression-identity-editor--open .progression-reward-card .progression-reward-copy { padding: 0; }
+#progression-screen .progression-identity-editor--open .progression-reward-copy > strong { font-size: 14px; }
+#progression-screen .progression-identity-editor--open .progression-reward-copy > span { font-size: 11px; }
+#progression-screen .progression-identity-editor--open .progression-reward-copy > small { font-size: 10px; }
+#progression-screen .progression-identity-editor--open .progression-selection-mark { right: 0; top: 14px; width: 22px; height: 22px; background: transparent; border-radius: 0; color: #857b6b; }
+#progression-screen .progression-identity-editor--open .is-selected .progression-selection-mark { background: transparent; color: #a64c39; }
+#progression-screen .progression-identity-editor--open .progression-reward-default { display: flex; flex-direction: row; justify-content: space-between; align-items: center; width: 100%; gap: 20px; padding: 13px 0; min-height: 48px; color: #766e64; background: transparent; margin: 0 0 12px; }
+#progression-screen .progression-identity-editor--open .progression-reward-default.is-selected { padding-bottom: 12px; }
+#progression-screen .progression-identity-editor--open .progression-reward-default > strong { font-size: 12px; font-weight: 500; }
+#progression-screen .progression-identity-editor--open .progression-reward-grid--title { grid-template-columns: 1fr 1fr; column-gap: 56px; row-gap: 0; }
+#progression-screen .progression-identity-editor--open .progression-reward-grid--title .progression-reward-card { padding: 22px 30px 22px 0; }
+#progression-screen .progression-identity-editor--open .progression-reward-grid--title .progression-reward-card.is-selected { padding-bottom: 21px; }
+#progression-screen .progression-identity-editor--open .progression-reward-grid--title .progression-reward-copy > strong { font-size: 26px; line-height: 1.4; color: #695033; }
+#progression-screen .progression-identity-editor--open .progression-reward-grid--title .progression-selection-mark { top: 26px; }
+#progression-screen .progression-identity-editor--open .progression-reward-grid--cover { grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 24px; }
+#progression-screen .progression-identity-editor--open .progression-reward-grid--cover .progression-reward-card { padding: 0 0 22px; gap: 16px; }
+#progression-screen .progression-identity-editor--open .progression-reward-grid--cover .progression-reward-card.is-selected { padding-bottom: 21px; }
+#progression-screen .progression-identity-editor--open .progression-reward-grid--cover .progression-cover-art { width: 100%; height: auto; aspect-ratio: 1.8; object-fit: cover; border-radius: 0; }
+#progression-screen .progression-identity-editor--open .progression-reward-grid--cover .progression-selection-mark { top: auto; bottom: 24px; }
+#progression-screen .progression-identity-editor--open .progression-reward-grid--cover .progression-reward-copy { padding-right: 28px; }
+#progression-screen .progression-identity-editor--open .progression-showcase-editor { margin-top: 40px; padding-top: 28px; }
+#progression-screen .progression-identity-editor--open .progression-showcase-editor ol { grid-template-columns: 1fr; gap: 0; }
+#progression-screen .progression-identity-editor--open .progression-showcase-editor li { flex-wrap: nowrap; padding: 16px 0; gap: 20px; border: 0; border-bottom: 1px solid var(--xp-line); border-radius: 0; background: transparent; }
+#progression-screen .progression-identity-editor--open .progression-slot-number { width: 48px; height: 48px; flex: none; border: 0; border-radius: 0; background: transparent; font: 500 25px Georgia, serif; color: #a99f90; }
+#progression-screen .progression-identity-editor--open .progression-showcase-editor li > span:nth-child(2) { font-size: 12px; }
+#progression-screen .progression-identity-editor--open .progression-showcase-editor li > div { width: auto; border: 0; padding: 0; flex: none; }
+#progression-screen .progression-identity-editor--open .progression-showcase-editor li button { display: inline-grid; place-items: center; width: 40px; height: 40px; }
+#progression-screen .progression-identity-editor--open .progression-save-bar { bottom: 12px; border: 0; border-top: 1px solid var(--xp-line); border-radius: 0; box-shadow: none; padding: 14px 0; background: #faf9f6f5; }
+#progression-screen .progression-identity-editor--open .progression-save-bar .duel-button { border-radius: 5px; }
+@media (hover: hover) and (pointer: fine) {
+  #progression-screen .progression-identity-editor--open .progression-reward-card:hover { background: transparent; border-color: #b8a48c; box-shadow: none; transform: none; }
+  #progression-screen .progression-identity-editor--open .progression-reward-card:hover .progression-frame-art { transform: translateY(-3px); }
+  #progression-screen .progression-journey--open .progression-goal:hover { transform: none; border-color: #b8a48c; }
+}
+@media (max-width: 900px) {
+  #progression-screen .progression-journey--open .progression-hero { gap: 28px; }
+  #progression-screen .progression-journey--open .progression-goals { gap: 20px; }
+  #progression-screen .progression-identity-editor--open .progression-reward-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  #progression-screen .progression-identity-editor--open .progression-reward-grid--title, #progression-screen .progression-identity-editor--open .progression-reward-grid--cover { grid-template-columns: 1fr 1fr; }
+  #progression-screen .progression-identity-editor--open .progression-identity-preview__showcase { grid-column: 2; grid-row: 4; justify-self: start; margin-top: 10px; }
+  #progression-screen .progression-identity-editor--open .progression-identity-preview__body { grid-template-columns: 122px minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  #progression-screen .progression-journey--open .progression-hero { grid-template-columns: 1fr; gap: 0; margin-bottom: 24px; }
+  #progression-screen .progression-journey--open .progression-hero-art { order: -1; min-height: 215px; margin-inline: calc(-1 * clamp(1rem, 4vw, 3rem)); }
+  #progression-screen .progression-journey--open .progression-hero-copy { padding: 27px 0 0; }
+  #progression-screen .progression-journey--open .progression-hero h1 { font-size: 44px; margin-bottom: 20px; }
+  #progression-screen .progression-journey--open .progression-hero-copy > p { max-width: none; font-size: 12px; }
+  #progression-screen .progression-journey--open .progression-hero .progression-level { margin-bottom: 21px; }
+  #progression-screen .progression-journey--open .progression-play { width: 100%; }
+  #progression-screen .progression-journey--open .progression-next-unlock { gap: 20px; padding: 27px 0; }
+  #progression-screen .progression-journey--open .progression-next-art { flex-basis: 32%; min-width: 84px; }
+  #progression-screen .progression-journey--open .progression-next-art .progression-cover-art { height: 105px; }
+  #progression-screen .progression-journey--open .progression-next-unlock h2 { font-size: 24px; }
+  #progression-screen .progression-journey--open .progression-next-unlock p { font-size: 11px; line-height: 1.7; }
+  #progression-screen .progression-journey--open .progression-goals { grid-template-columns: 1fr; gap: 0; }
+  #progression-screen .progression-journey--open .progression-goal { flex-direction: row; align-items: center; gap: 25px; padding-block: 20px; }
+  #progression-screen .progression-journey--open .progression-goal-copy { width: auto; }
+  #progression-screen .progression-journey--open .progression-milestones > ol { grid-template-columns: 1fr; margin-top: 8px; }
+  #progression-screen .progression-journey--open .progression-milestones > ol > li { gap: 17px; }
+  #progression-screen .progression-journey--open .progression-section-line { align-items: baseline; }
+  #progression-screen .progression-journey--open .progression-section-line h2 { font-size: 20px; }
+  #progression-screen .progression-journey--open .progression-section-line > .duel-text-button { text-align: end; flex-shrink: 0; }
+  #progression-screen .progression-identity-editor--open .progression-editor-preview { margin-bottom: 17px; margin-inline: calc(-1 * clamp(1rem, 4vw, 3rem)); }
+  #progression-screen .progression-identity-editor--open .progression-identity-preview__banner { height: 190px; margin-inline: 0; }
+  #progression-screen .progression-identity-editor--open .progression-identity-preview__body { grid-template-columns: 86px minmax(0, 1fr); column-gap: 18px; row-gap: 4px; padding: 17px clamp(1rem, 4vw, 3rem) 22px; }
+  #progression-screen .progression-identity-editor--open .progression-try-on { margin-inline: clamp(1rem, 4vw, 3rem); }
+  #progression-screen .progression-identity-editor--open .progression-identity-preview__portrait { margin-top: -43px; }
+  #progression-screen .progression-identity-editor--open .progression-identity-preview__portrait .social-portrait { width: 80px; height: 80px; border-width: 4px; }
+  #progression-screen .progression-identity-editor--open .progression-identity-preview__portrait .social-portrait > span { font-size: 29px; }
+  #progression-screen .progression-identity-editor--open .progression-identity-preview__name { font-size: 23px; }
+  #progression-screen .progression-identity-editor--open .progression-identity-preview__title { font-size: 17px; }
+  #progression-screen .progression-identity-editor--open .progression-identity-preview__showcase { gap: 12px; margin-top: 9px; }
+  #progression-screen .progression-identity-editor--open .progression-identity-preview__showcase .progression-medal { width: 36px; height: 36px; }
+  #progression-screen .progression-identity-editor--open .progression-reward-tabs { gap: 28px; }
+  #progression-screen .progression-identity-editor--open .progression-reward-tabs button { font-size: 13px; }
+  #progression-screen .progression-identity-editor--open .progression-reward-toolbar > p { font-size: 11px; }
+  #progression-screen .progression-identity-editor--open .progression-reward-grid { grid-template-columns: 1fr 1fr; gap: 22px; }
+  #progression-screen .progression-identity-editor--open .progression-reward-grid--title, #progression-screen .progression-identity-editor--open .progression-reward-grid--cover { grid-template-columns: 1fr; gap: 0; }
+  #progression-screen .progression-identity-editor--open .progression-reward-grid--cover { gap: 28px; }
+  #progression-screen .progression-identity-editor--open .progression-reward-grid--cover .progression-cover-art { aspect-ratio: 1.7; }
+  #progression-screen .progression-identity-editor--open .progression-reward-card { gap: 22px; }
+  #progression-screen .progression-identity-editor--open .progression-reward-grid--title .progression-reward-copy > strong { font-size: 25px; }
+  #progression-screen .progression-identity-editor--open .progression-reward-copy > strong { font-size: 13px; }
+  #progression-screen .progression-identity-editor--open .progression-showcase-editor li { gap: 13px; flex-wrap: wrap; }
+  #progression-screen .progression-identity-editor--open .progression-showcase-editor li > div { width: auto; margin-left: auto; }
+  #progression-screen .progression-identity-editor--open .progression-showcase-editor li > span:nth-child(2) { min-width: 110px; }
+  #progression-screen .progression-identity-editor--open .progression-showcase-editor li button { width: 38px; }
+  #progression-screen .progression-identity-editor--open .progression-save-bar { gap: 9px; padding: 12px 0; }
+}
+@media (max-width: 359px) {
+  #progression-screen .progression-journey--open .progression-next-unlock { flex-wrap: wrap; }
+  #progression-screen .progression-journey--open .progression-next-art { flex: none; width: 100%; justify-content: flex-start; }
+  #progression-screen .progression-journey--open .progression-next-art .progression-cover-art { width: 100%; max-width: none; height: 140px; }
+  #progression-screen .progression-identity-editor--open .progression-reward-grid--frame .progression-frame-art { width: 92px; height: 92px; }
+  #progression-screen .progression-identity-editor--open .progression-reward-grid--frame .progression-frame-art .social-portrait { width: 86px; height: 86px; }
+  #progression-screen .progression-identity-editor--open .progression-reward-tabs { gap: 23px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #progression-screen .progression-identity-editor--open .progression-reward-card:hover .progression-frame-art { transform: none; }
+}
+:is(.reduced-motion, [data-reduced-motion=true]) #progression-screen .progression-identity-editor--open .progression-reward-card:hover .progression-frame-art { transform: none; }

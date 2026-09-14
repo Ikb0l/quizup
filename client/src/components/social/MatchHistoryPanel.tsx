@@ -1,3 +1,5 @@
+import { ProgressionHistoryLabel } from '../progression/ProgressionSurfaces';
+import { useProgressionStore } from '../../stores/progressionStore';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCategoryStore } from '../../stores/categoryStore';
@@ -11,6 +13,9 @@ const outcomes: MatchOutcome[] = ['win', 'loss', 'draw', 'completed', 'cancelled
 export function MatchHistoryPanel({ userId, onOpenPlayer }: { userId: string; onOpenPlayer: (id: string) => void }) {
   const { t, i18n } = useTranslation();
   const state = useMatchHistoryStore();
+  const progressionEnabled = useProgressionStore(state => state.snapshot?.enabled);
+  const loadProgression = useProgressionStore(state => state.loadCollection);
+  useEffect(() => { if (progressionEnabled) void loadProgression('history'); }, [progressionEnabled, loadProgression]);
   const { setOwner, fetchMatches } = state;
   const categories = useCategoryStore((s) => s.categories);
   useEffect(() => {
@@ -49,7 +54,8 @@ export function MatchHistoryPanel({ userId, onOpenPlayer }: { userId: string; on
           </span>
           <span className="history-match__score">
             <strong>{match.mode === 'practice' ? match.playerScore : match.playerScore + ' : ' + match.opponentScore}</strong>
-            {match.mode === 'ranked' && <small>{match.mmrChange >= 0 ? '+' : ''}{match.mmrChange} MMR</small>}
+            {match.mode === 'ranked' && <small>{match.ratingPending ? t('progression.ratingPending') : (match.mmrChange >= 0 ? '+' : '') + match.mmrChange + ' MMR'}</small>}
+            <ProgressionHistoryLabel matchId={match.matchId} timestamp={match.timestamp} />
             <small className="history-match__link">{t(match.reviewAvailable ? 'history.review' : 'history.summary')} <span aria-hidden="true">↗</span></small>
           </span>
         </button>

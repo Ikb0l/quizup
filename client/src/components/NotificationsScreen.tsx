@@ -81,13 +81,16 @@ export function NotificationsScreen({ onBack, onNavigate, onOpenSettings }: Noti
                   {items.map(notification => {
                     const target = notificationDestination(notification);
                     const date = new Date(notification.createdAt);
+                    const progressionEvent = notification.type === 'progression_reward';
+                    const displayTitle = progressionEvent ? t(notification.data?.titleKey === 'progression.correctionNotificationTitle' ? 'progression.correctionNotificationTitle' : 'progression.notificationTitle') : notification.title;
+                    const displayBody = progressionEvent ? t(notification.data?.bodyKey === 'progression.correctionNotificationBody' ? 'progression.correctionNotificationBody' : 'progression.notificationBody') : notification.body;
                     return <motion.li key={notification.id} className="activity-item" data-unread={!notification.isRead}
                       initial={{ opacity: 0, y: reduceMotion ? 0 : 6 }} animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, x: reduceMotion ? 0 : 8 }} transition={{ duration: reduceMotion ? 0 : .18 }}>
                       <span className="activity-item__icon" aria-hidden="true"><ActivityIcon type={notification.type} /></span>
                       <div className="activity-item__body">
-                        <h3>{notification.title}</h3>
-                        {notification.body && <p>{notification.body}</p>}
+                        <h3>{displayTitle}</h3>
+                        {displayBody && <p>{displayBody}</p>}
                         <div className="activity-item__meta">
                           {!Number.isNaN(date.getTime()) && <time dateTime={date.toISOString()} title={date.toLocaleString(i18n.language)}>
                             {date.toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' })}
@@ -99,7 +102,7 @@ export function NotificationsScreen({ onBack, onNavigate, onOpenSettings }: Noti
                         </div>
                       </div>
                       <button className="activity-item__read" disabled={notification.isRead || !!pendingRead}
-                        aria-label={t(notification.isRead ? 'activity.readLabel' : 'activity.markReadLabel', { title: notification.title })}
+                        aria-label={t(notification.isRead ? 'activity.readLabel' : 'activity.markReadLabel', { title: displayTitle })}
                         onClick={() => void mark(notification.id)}>
                         {notification.isRead ? <CheckIcon size={17} /> : <span className="activity-item__unread" />}
                       </button>

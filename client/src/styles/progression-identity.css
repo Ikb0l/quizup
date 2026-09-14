@@ -1,0 +1,272 @@
+/* Collectible identity materials. All artwork remains decorative; ownership is server controlled. */
+.progression-medal {
+  --medal-metal-light: #f9dbc0;
+  --medal-metal: #bd8764;
+  --medal-metal-dark: #80553c;
+  --medal-enamel: #a44738;
+  --medal-enamel-deep: #733328;
+  --medal-engraving: #f7debd;
+  display: inline-grid;
+  position: relative;
+  width: var(--medal-size, 88px);
+  height: var(--medal-size, 88px);
+  flex: none;
+  place-items: center;
+  vertical-align: middle;
+  isolation: isolate;
+  filter: drop-shadow(0 3px 2px #5c3a211c) drop-shadow(0 9px 9px #5c3a2110);
+  transition: transform .25s ease, filter .25s ease;
+}
+.progression-medal--tier-2 {
+  --medal-metal-light: #eee2be;
+  --medal-metal: #b6a174;
+  --medal-metal-dark: #756241;
+  --medal-enamel: #4e7362;
+  --medal-enamel-deep: #2d493f;
+  --medal-engraving: #efe8ca;
+}
+.progression-medal--tier-3 {
+  --medal-metal-light: #e5e7f0;
+  --medal-metal: #b4b9ca;
+  --medal-metal-dark: #6c728a;
+  --medal-enamel: #46516c;
+  --medal-enamel-deep: #283345;
+  --medal-engraving: #e7dcba;
+}
+.progression-medal--tier-4 {
+  --medal-metal-light: #fff0bf;
+  --medal-metal: #d1af5b;
+  --medal-metal-dark: #8b692c;
+  --medal-enamel: #bd9241;
+  --medal-enamel-deep: #846127;
+  --medal-engraving: #fff1c8;
+}
+.progression-medal__edge {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(145deg, var(--medal-metal-light) 4%, var(--medal-metal) 34%, var(--medal-metal-dark) 58%, var(--medal-metal-light) 85%, var(--medal-metal) 100%);
+  clip-path: polygon(50% 0,59% 3%,68% 3%,75% 10%,84% 14%,88% 22%,95% 28%,96% 38%,100% 47%,97% 56%,97% 66%,90% 73%,86% 82%,78% 87%,71% 94%,61% 95%,52% 100%,43% 97%,33% 97%,26% 90%,17% 86%,13% 78%,6% 71%,5% 61%,0 52%,3% 43%,3% 33%,10% 26%,14% 17%,22% 13%,29% 6%,39% 5%);
+}
+.progression-medal__face {
+  position: absolute;
+  inset: 7%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--medal-metal-dark);
+  background: radial-gradient(ellipse at 34% 16%, #ffffff1f, transparent 56%), linear-gradient(145deg, var(--medal-enamel), var(--medal-enamel-deep));
+  box-shadow: inset 0 1px 1px #fff7, inset 0 -2px 3px #0003, 0 0 0 2px var(--medal-metal-light);
+  overflow: hidden;
+}
+.progression-medal__face > .progression-icon {
+  position: relative;
+  color: var(--medal-engraving);
+  width: 50%;
+  height: 50%;
+  transform: translateY(-3%);
+  filter: drop-shadow(0 1px 0 #0005);
+  stroke-width: 1.55px;
+}
+.progression-medal__engraving { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--medal-engraving); opacity: .62; }
+.progression-medal__tier { position: absolute; bottom: 7%; color: var(--medal-engraving); font: 600 calc(var(--medal-size) * .09)/1 Georgia, serif; letter-spacing: .12em; }
+.progression-medal.is-locked {
+  --medal-metal-light: #f3f0e9;
+  --medal-metal: #d7d0c5;
+  --medal-metal-dark: #b5ac9d;
+  --medal-enamel: #e9e4db;
+  --medal-enamel-deep: #dcd5c9;
+  --medal-engraving: #9d9283;
+  filter: drop-shadow(0 2px 1px #5c3a210e);
+}
+.progression-medal.is-locked .progression-icon { filter: drop-shadow(0 1px 0 #fff); }
+.progression-medal--compact .progression-medal__face > .progression-icon { width: 57%; height: 57%; transform: none; }
+.progression-medal--compact .progression-medal__engraving { opacity: .32; }
+.progression-medal--compact .progression-medal__face { box-shadow: inset 0 1px 1px #fff5, inset 0 -1px 1px #0002, 0 0 0 1px var(--medal-metal-light); }
+
+.progression-frame-art {
+  display: inline-grid;
+  width: var(--reward-size, 48px);
+  height: var(--reward-size, 48px);
+  place-items: center;
+  flex: none;
+  isolation: isolate;
+}
+.progression-frame-art .progression-portrait { width: 80%; height: 80%; }
+.progression-frame-art .progression-portrait > .social-portrait { width: 100%; height: 100%; border: 0; background: #e9e1d6; color: #645343; box-shadow: inset 0 0 0 1px #c5b8a640; }
+.progression-frame-art .social-portrait > span { font: 500 calc(var(--reward-size) * .27)/1 Georgia, serif; }
+.progression-frame-art .progression-portrait > .progression-portrait__frame { width: 125%; height: 125%; left: -12.5%; top: -12.5%; }
+.progression-portrait > .progression-portrait__frame { width: calc(100% + 24px); height: calc(100% + 24px); left: -12px; top: -12px; filter: drop-shadow(0 2px 1px #33271520); }
+.progression-title-art {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: max(var(--reward-size, 48px), 52px);
+  height: var(--reward-size, 48px);
+  color: #8b6540;
+  flex: none;
+}
+.progression-title-art > span { font: italic 500 calc(var(--reward-size) * .67)/.95 Georgia, 'Times New Roman', serif; letter-spacing: -.055em; }
+.progression-title-art > svg { width: 75%; height: 10px; margin-top: 4px; opacity: .8; }
+.progression-title-art--compact { width: var(--reward-size); }
+.progression-title-art--compact > svg { display: none; }
+
+.progression-preview.progression-identity-preview {
+  display: block;
+  position: relative;
+  border: 1px solid #ded7cc;
+  border-radius: 18px;
+  overflow: hidden;
+  padding: 0;
+  background: #fffcf7;
+  color: #2c302e;
+  text-align: center;
+  box-shadow: 0 2px 5px #30231405, 0 18px 36px -24px #473f3259;
+}
+.progression-identity-preview__banner { position: relative; height: 156px; overflow: hidden; background: #d3c7b3; }
+.progression-identity-preview__banner.is-empty { background: #dad4c5; }
+.progression-identity-preview__cover { width: 100%; height: 100%; display: block; object-fit: cover; object-position: 50% 48%; animation: progression-cover-reveal .4s ease both; }
+.progression-identity-preview__lines { width: 100%; height: 100%; stroke: #fdfbf1; stroke-width: .65px; opacity: .48; }
+.progression-identity-preview__body { position: relative; display: flex; flex-direction: column; align-items: center; min-height: 140px; padding: 0 24px 25px; }
+.progression-identity-preview__portrait { margin-top: -42px; position: relative; margin-bottom: 15px; }
+.progression-identity-preview__portrait .social-portrait { width: 80px; height: 80px; border: 4px solid #fffcf7; background: #ebe3d5; color: #4f5148; box-shadow: 0 1px 4px #302b2420; }
+.progression-identity-preview__portrait .social-portrait > span { font: 500 30px/1 Georgia, serif; }
+.progression-identity-preview__portrait .progression-portrait__frame { width: calc(100% + 22px); height: calc(100% + 22px); top: -11px; left: -11px; }
+.progression-identity-preview__level { display: inline-flex; align-items: center; justify-content: center; margin-bottom: 9px; border: 1px solid #d5cebc; border-radius: 4px; padding: 3px 7px; color: #71603e; background: #f6efde; font-size: 9px; line-height: 1.4; font-weight: 750; text-transform: uppercase; letter-spacing: .08em; }
+.progression-identity-preview__name { display: block; max-width: 100%; font-family: inherit; font-size: 18px; font-weight: 750; line-height: 1.45; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.progression-identity-preview__title { max-width: 100%; margin-top: 5px; color: #896846; font: italic 500 16px/1.45 Georgia, 'Times New Roman', serif; overflow-wrap: anywhere; animation: progression-title-reveal .3s ease both; }
+.progression-identity-preview__showcase { display: flex; align-items: center; justify-content: center; gap: 15px; padding-top: 17px; margin-top: 17px; width: 100%; border-top: 1px solid #e8e0d6; }
+.progression-preview--dark.progression-identity-preview { background: #293732; border-color: #3e4b44; color: #f7f3e9; }
+.progression-preview--dark .progression-identity-preview__title { color: #e0c898; }
+.progression-preview--dark .progression-identity-preview__portrait .social-portrait { border-color: #293732; }
+.progression-preview--dark .progression-identity-preview__showcase { border-color: #526058; }
+
+/* Equipped covers use the same artwork and solid reading surface on real profiles. */
+.discovery#my-profile-screen .profile-home-identity.progression-profile-with-cover,
+.discovery#player-profile-screen .profile-cover.progression-profile-with-cover {
+  --profile-cover-height: clamp(156px, 23vw, 220px);
+  --profile-portrait-size: 96px;
+  --profile-portrait-overlap: 40px;
+  --arena-ink: #30342f;
+  --arena-muted: #74746c;
+  --arena-line: #e5ded2;
+  --color-text-primary: #30342f;
+  --color-text-secondary: #74746c;
+  position: relative;
+  isolation: isolate;
+  background: #fffcf7;
+  color: #30342f;
+  border-bottom: 1px solid #e5ded2;
+}
+.discovery#my-profile-screen .profile-home-identity.progression-profile-with-cover > .progression-profile-cover,
+.discovery#player-profile-screen .profile-cover.progression-profile-with-cover > .progression-profile-cover {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--profile-cover-height);
+  width: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: center 48%;
+  border-radius: 0;
+  opacity: 1;
+  pointer-events: none;
+}
+.discovery#my-profile-screen .profile-home-identity.progression-profile-with-cover {
+  padding: var(--profile-cover-height) max(var(--discovery-gutter), 24px) 0;
+}
+.discovery#my-profile-screen .progression-profile-with-cover .profile-home-identity__row {
+  position: relative;
+  align-items: flex-start;
+  gap: 24px;
+  margin-top: calc(-1 * var(--profile-portrait-overlap));
+}
+.discovery#my-profile-screen .progression-profile-with-cover .profile-home-identity__name {
+  padding-top: calc(var(--profile-portrait-overlap) + 16px);
+}
+.discovery#my-profile-screen .progression-profile-with-cover .profile-home-identity__name h1 {
+  margin: 0;
+  color: #30342f;
+  font-family: inherit;
+  font-size: clamp(21px, 3.5vw, 30px);
+  font-weight: 750;
+  line-height: 1.25;
+  letter-spacing: -.035em;
+}
+.discovery#my-profile-screen .profile-home-identity.progression-profile-with-cover .social-portrait,
+.discovery#player-profile-screen .profile-cover.progression-profile-with-cover .social-portrait {
+  width: var(--profile-portrait-size);
+  height: var(--profile-portrait-size);
+  border: 4px solid #fffcf7;
+  outline: 0;
+  background: #e9e1d4;
+  color: #55574c;
+  box-shadow: 0 2px 5px #302b2420;
+}
+.discovery#my-profile-screen .profile-home-identity.progression-profile-with-cover .social-portrait > span,
+.discovery#player-profile-screen .profile-cover.progression-profile-with-cover .social-portrait > span {
+  font: 500 36px/1 Georgia, serif;
+}
+.discovery#my-profile-screen .progression-profile-with-cover .profile-home-identity__name > p { margin-top: 9px; color: #74746c; font-size: 12px; }
+.discovery#my-profile-screen .progression-profile-with-cover .profile-home-identity__actions { margin-top: 16px; border-bottom: 1px solid #e5ded2; padding-bottom: 10px; }
+.discovery#my-profile-screen .progression-profile-with-cover .profile-home-identity__actions .duel-text-button { color: #a24937; min-height: 44px; font-size: 12px; }
+.discovery#my-profile-screen .progression-profile-with-cover .social-stats { margin-top: 18px; padding-bottom: 25px; }
+.discovery#my-profile-screen .progression-profile-with-cover .social-stats strong { color: #30342f; font-size: clamp(25px, 5vw, 36px); }
+.discovery#my-profile-screen .progression-profile-with-cover .social-stats > div > span { color: #74746c; font-size: 11px; }
+.discovery#my-profile-screen .progression-profile-with-cover .follow-counts { margin-block: 9px; }
+.discovery#my-profile-screen .progression-profile-with-cover .profile-rank,
+.discovery#player-profile-screen .progression-profile-with-cover .profile-rank {
+  padding: 4px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: #74746c;
+  font-size: 11px;
+  font-weight: 550;
+}
+.discovery#my-profile-screen .progression-profile-with-cover .profile-rank > svg,
+.discovery#player-profile-screen .progression-profile-with-cover .profile-rank > svg { color: #9a814d; width: 15px; height: 15px; }
+.discovery#my-profile-screen .profile-home-identity .progression-title,
+.discovery#player-profile-screen .profile-cover .progression-title { color: #d7bc8b; font: italic 500 16px/1.45 Georgia, 'Times New Roman', serif; }
+.discovery#my-profile-screen .progression-profile-with-cover .progression-title,
+.discovery#player-profile-screen .progression-profile-with-cover .progression-title { color: #896846; }
+.discovery#my-profile-screen .progression-profile-with-cover .progression-level-chip,
+.discovery#player-profile-screen .progression-profile-with-cover .progression-level-chip { border: 1px solid #d5cebc; border-radius: 4px; padding: 3px 6px; color: #71603e; background: #f6efde; font-size: 10px; }
+.discovery#player-profile-screen .profile-cover.progression-profile-with-cover {
+  min-height: 0;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: calc(var(--profile-cover-height) - var(--profile-portrait-overlap)) 24px 28px;
+}
+.discovery#player-profile-screen .profile-cover.progression-profile-with-cover h1 { margin: 13px 0 0; color: #30342f; font-family: inherit; font-size: clamp(23px, 4vw, 32px); font-weight: 750; line-height: 1.3; }
+.discovery#player-profile-screen .profile-cover.progression-profile-with-cover > p { margin: 0; color: #74746c; font-size: 12px; }
+.discovery#player-profile-screen .profile-cover.progression-profile-with-cover > .progression-identity { justify-content: center; max-width: 100%; gap: 7px 10px; margin: 0; }
+.discovery#player-profile-screen .profile-cover.progression-profile-with-cover > .follow-counts { margin: 2px 0 0; }
+.discovery#player-profile-screen .profile-cover.progression-profile-with-cover > .social-actions { position: static; margin-top: 10px; }
+.discovery#player-profile-screen .profile-cover.progression-profile-with-cover .social-actions > .duel-button--more { inset: 14px 14px auto auto; color: #363d35; background: #fffcf7f0; border-color: #fff9; box-shadow: 0 2px 8px #13201c1f; }
+.discovery#player-profile-screen .profile-cover.progression-profile-with-cover .social-action-note { color: #74746c; }
+.discovery#my-profile-screen .progression-profile-with-cover :focus-visible,
+.discovery#player-profile-screen .progression-profile-with-cover :focus-visible { outline: 3px solid #a24937; outline-offset: 4px; }
+
+@media (hover: hover) and (pointer: fine) {
+  button:hover > .progression-medal, button:hover .progression-medal:first-child { transform: translateY(-3px) rotate(-3deg); filter: drop-shadow(0 5px 3px #5c3a211f) drop-shadow(0 12px 10px #5c3a2118); }
+  button:hover > .progression-medal.is-locked { transform: translateY(-2px); filter: drop-shadow(0 3px 2px #5c3a2112); }
+}
+@keyframes progression-cover-reveal { from { opacity: .5; transform: scale(1.035); } to { opacity: 1; transform: scale(1); } }
+@keyframes progression-title-reveal { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 700px) {
+  .progression-identity-preview__banner { height: 148px; }
+  .progression-identity-preview__body { padding-right: 18px; padding-left: 18px; }
+  .discovery#my-profile-screen .profile-home-identity.progression-profile-with-cover { --profile-portrait-size: 80px; --profile-portrait-overlap: 32px; padding-inline: 20px; }
+  .discovery#my-profile-screen .progression-profile-with-cover .profile-home-identity__row { gap: 17px; }
+  .discovery#my-profile-screen .progression-profile-with-cover .profile-home-identity__name { padding-top: calc(var(--profile-portrait-overlap) + 13px); }
+  .discovery#my-profile-screen .profile-home-identity.progression-profile-with-cover .social-portrait > span { font-size: 29px; }
+  .discovery#my-profile-screen .progression-profile-with-cover .progression-identity { flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 9px; }
+  .discovery#my-profile-screen .progression-profile-with-cover .progression-title { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progression-medal, .progression-identity-preview__cover, .progression-identity-preview__title { transition: none !important; animation: none !important; transform: none !important; }
+}
+:is(.reduced-motion, [data-reduced-motion=true]) .progression-medal,
+:is(.reduced-motion, [data-reduced-motion=true]) .progression-identity-preview__cover,
+:is(.reduced-motion, [data-reduced-motion=true]) .progression-identity-preview__title { transition: none !important; animation: none !important; transform: none !important; }

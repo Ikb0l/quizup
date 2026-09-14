@@ -1,0 +1,166 @@
+/* The owner profile is one continuous reading surface, including new accounts. */
+.discovery#my-profile-screen {
+  --arena-bg: #fffcf7;
+  --arena-surface: #f3eee6;
+  --arena-ink: #30342f;
+  --arena-muted: #74746c;
+  --arena-line: #e6dfd3;
+  background: #fffcf7;
+  color: #30342f;
+}
+body:has(#my-profile-screen) { background: #fffcf7; }
+.discovery#my-profile-screen .discovery-header { background: #fffcf7; color: #30342f; border-bottom: 1px solid #e6dfd3; box-shadow: none; }
+.discovery#my-profile-screen .discovery-header__title { color: #30342f; font-size: 17px; }
+.discovery#my-profile-screen .discovery-header .discovery-icon-button { color: #30342f; background: transparent; box-shadow: none; }
+.discovery#my-profile-screen .discovery-header .discovery-icon-button:hover { background: #e9e1d440; }
+.discovery#my-profile-screen .discovery-header :focus-visible { outline-color: #a14634; outline-offset: 3px; }
+.discovery#my-profile-screen .profile-content { background: #fffcf7; color: #30342f; }
+.discovery#my-profile-screen .profile-home-identity:not(.progression-profile-with-cover) { background: #fffcf7; padding-top: 30px; }
+.discovery#my-profile-screen .profile-home-identity:not(.progression-profile-with-cover) .profile-home-identity__row { gap: 23px; align-items: center; }
+.discovery#my-profile-screen .profile-home-identity:not(.progression-profile-with-cover) .profile-home-identity__name h1 { margin: 0; color: #30342f; font: 750 clamp(22px, 4vw, 32px)/1.25 Montserrat, system-ui, sans-serif; letter-spacing: -.035em; }
+.discovery#my-profile-screen .profile-home-identity:not(.progression-profile-with-cover) .social-portrait { width: 94px; height: 94px; border: 4px solid #fffcf7; outline: none; background: #e9e2d6; color: #57594e; box-shadow: 0 0 0 1px #dfd7c8; }
+.discovery#my-profile-screen .profile-home-identity:not(.progression-profile-with-cover) .social-portrait > span { font: 500 34px/1 Georgia, serif; }
+.discovery#my-profile-screen .profile-home-identity .progression-title { color: #896846; }
+.discovery#my-profile-screen .profile-home-identity .profile-rank { color: #74746c; background: none; border: 0; box-shadow: none; font-size: 11px; font-weight: 550; }
+.discovery#my-profile-screen .profile-home-identity .profile-rank svg { color: #9a814d; width: 15px; height: 15px; }
+.discovery#my-profile-screen .profile-home-identity__name > p { color: #74746c; font-size: 12px; }
+.discovery#my-profile-screen .profile-home-identity__actions { justify-content: flex-start; gap: 12px; margin-top: 24px; padding-bottom: 0; border: 0; }
+.discovery#my-profile-screen .profile-identity-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 108px;
+  padding: 10px 20px;
+  border: 1px solid #d8cfc0;
+  border-radius: 4px;
+  background: transparent;
+  color: #474b43;
+  font: 650 12px/1.4 Montserrat, system-ui, sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.discovery#my-profile-screen .profile-identity-action--play { background: #ad4b39; border-color: #ad4b39; color: #fff; }
+.discovery#my-profile-screen .profile-home-identity .follow-counts { margin-block: 12px 4px; gap: 10px 22px; }
+.discovery#my-profile-screen .profile-home-identity .social-stats { margin-top: 10px; padding-bottom: 23px; }
+.discovery#my-profile-screen .profile-home-identity .social-stats strong { color: #30342f; font-size: clamp(26px, 5vw, 36px); }
+.discovery#my-profile-screen .profile-home-identity .social-stats > div > span { color: #74746c; font-size: 11px; }
+.discovery#my-profile-screen .profile-home-identity .social-stats > div { gap: 5px; }
+
+.profile-progression {
+  --xp-ink: #30342f;
+  --xp-muted: #74746c;
+  --xp-coral: #ad4b39;
+  --xp-line: #e6dfd3;
+  max-width: 744px;
+  margin: 0 auto;
+  padding: 0;
+  color: #30342f;
+  font-family: Montserrat, system-ui, sans-serif;
+}
+.profile-progress-rail { border-top: 1px solid #e6dfd3; border-bottom: 1px solid #e6dfd3; padding: 20px 0 5px; }
+.profile-progress-rail .progression-level { margin: 0; }
+.profile-progress-rail .progression-level__labels { font-size: 12px; gap: 16px; }
+.profile-progress-rail .progression-level__labels strong { color: #30342f; font-family: inherit; font-size: 14px; }
+.profile-progress-rail .progression-level__labels small { font-size: 10px; color: #74746c; }
+.profile-progress-rail .progression-meter { height: 4px; border-radius: 0; margin: 11px 0; background: #e7dfd2; }
+.profile-progress-rail .progression-meter > span { border-radius: 0; background: #ad4b39; }
+.profile-progress-actions { display: flex; align-items: center; gap: 32px; flex-wrap: wrap; padding-top: 6px; }
+.profile-progress-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 44px;
+  padding: 5px 0;
+  border: 0;
+  background: transparent;
+  color: #a14634;
+  font: 650 12px/1.5 Montserrat, system-ui, sans-serif;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.profile-progress-link:disabled { cursor: default; color: #9a9285; }
+.profile-progress-status { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 15px; margin: 12px 0; color: #716c61; font-size: 12px; line-height: 1.6; }
+.profile-progression--status { padding-block: 18px; border-block: 1px solid #e6dfd3; }
+.profile-achievements { padding: 22px 0 23px; }
+.profile-achievements-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 20px; }
+.profile-achievements-heading > div { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.profile-achievements-heading h2 { margin: 0; font: 750 17px/1.4 Montserrat, system-ui, sans-serif; letter-spacing: -.025em; color: #30342f; }
+.profile-achievements-heading > div > span { color: #776d5f; font-size: 11px; }
+.profile-achievements-heading > .profile-progress-link { font-size: 11px; }
+.profile-achievements-showcase { margin-top: 19px; }
+.profile-achievements-recent { margin-top: 21px; }
+.profile-achievements-showcase > h3, .profile-achievements-recent > h3 { margin: 0 0 12px; font: 600 10px/1.5 Montserrat, system-ui, sans-serif; text-transform: uppercase; letter-spacing: .085em; color: #766b5b; }
+.profile-achievement-display { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 12px; }
+.profile-achievements-recent .profile-achievement-display { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.profile-achievement {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 4px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  color: #45493f;
+  cursor: pointer;
+  text-align: center;
+  touch-action: manipulation;
+}
+.profile-achievement > span:last-child { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.profile-achievement strong { font: 650 11px/1.6 Montserrat, system-ui, sans-serif; overflow-wrap: anywhere; }
+.profile-achievement small { color: #756d61; font-size: 10px; }
+.profile-achievement--recent { flex-direction: row; gap: 13px; text-align: start; padding: 6px 0; }
+.profile-achievement--recent > span:last-child { align-items: flex-start; }
+.profile-achievement-display.profile-achievement-display--recent { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; }
+.profile-showcase-hint { margin: 17px 0 0; font-size: 11px; line-height: 1.7; color: #74746c; }
+.profile-showcase-hint .profile-progress-link { display: inline; min-height: auto; margin-inline-start: 5px; font-size: 11px; }
+.profile-first-achievement { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 24px; padding: 23px 0 17px; align-items: center; }
+.profile-first-achievement__medal { display: block; padding: 0; border: 0; background: none; cursor: pointer; }
+.profile-first-achievement__caption { display: block; font-size: 10px; color: #776d5f; margin-bottom: 5px; }
+.profile-first-achievement h3 { margin: 0; color: #41483c; font: 700 15px/1.45 Montserrat, system-ui, sans-serif; letter-spacing: -.015em; }
+.profile-first-achievement p { margin: 6px 0 0; color: #74746c; font-size: 12px; line-height: 1.6; }
+.profile-first-achievement__actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0 23px; }
+.profile-first-achievement__actions .profile-progress-link { font-size: 11px; }
+.profile-progression-privacy { margin: 14px 0 0; color: #746d61; font-size: 10px; line-height: 1.7; }
+.profile-award-detail { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 15px 0 20px; }
+.profile-award-detail > strong { font-size: 13px; color: #71654f; }
+.profile-award-detail > p { font-size: 12px; color: #7b7267; margin: 0; }
+.profile-award-requirements { padding-top: 18px; border-top: 1px solid #e5ded3; }
+.profile-award-requirements h3 { font-size: 15px; margin-bottom: 10px; }
+.profile-award-requirements p { font-size: 13px; line-height: 1.8; color: #676a60; }
+.profile-award-detail__actions { padding-top: 12px; }
+.profile-followed-empty { padding: 10px 0 20px; }
+.profile-followed-empty p { margin: 0; font-size: 13px; line-height: 1.7; color: #74746c; }
+.profile-followed-empty p + p { margin-top: 6px; }
+.profile-progress-link:focus-visible, .profile-achievement:focus-visible, .profile-first-achievement__medal:focus-visible,
+.discovery#my-profile-screen .profile-identity-action:focus-visible { outline: 3px solid #a14634; outline-offset: 4px; }
+@media (hover: hover) {
+  .profile-progress-link:hover { color: #723322; text-decoration: underline; text-underline-offset: 4px; }
+  .discovery#my-profile-screen .profile-identity-action:hover { border-color: #a14634; }
+  .discovery#my-profile-screen .profile-identity-action--play:hover { background: #963d2d; }
+}
+@media (max-width: 700px) {
+  .discovery#my-profile-screen .profile-home-identity:not(.progression-profile-with-cover) .social-portrait { width: 76px; height: 76px; }
+  .discovery#my-profile-screen .profile-home-identity:not(.progression-profile-with-cover) .social-portrait > span { font-size: 28px; }
+  .discovery#my-profile-screen .profile-home-identity:not(.progression-profile-with-cover) .profile-home-identity__row { gap: 19px; }
+  .discovery#my-profile-screen .profile-home-identity__actions { margin-top: 21px; }
+  .profile-achievements-heading { align-items: flex-start; }
+  .profile-achievements-heading > div { gap: 5px; flex-direction: column; }
+  .profile-achievement-display { gap: 15px 8px; }
+  .profile-achievements-recent .profile-achievement-display { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .profile-achievement-display.profile-achievement-display--recent { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 15px; }
+  .profile-achievement--recent { flex-direction: column; text-align: center; }
+  .profile-achievement--recent > span:last-child { align-items: center; }
+  .profile-first-achievement { gap: 18px; }
+}
+@media (max-width: 359px) {
+  .profile-first-achievement { grid-template-columns: 62px minmax(0, 1fr); gap: 17px; }
+  .profile-first-achievement .progression-medal { width: 62px; height: 62px; }
+  .profile-achievement .progression-medal { width: 65px; height: 65px; }
+  .profile-achievement--recent .progression-medal { width: 48px; height: 48px; }
+  .profile-progress-actions { gap: 26px; }
+}

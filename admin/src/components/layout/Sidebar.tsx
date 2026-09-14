@@ -12,6 +12,7 @@ export default function Sidebar() {
 
   const iconByPath: Record<string, ({ className }: { className?: string }) => JSX.Element> = {
     '/dashboard': DashboardIcon,
+    '/progression': TournamentIcon,
     '/jobs': JobsIcon,
     '/tournaments': TournamentIcon,
     '/seasons': SeasonIcon,

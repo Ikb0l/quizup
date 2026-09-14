@@ -1,0 +1,3260 @@
+{
+  "date": "2026-09-13",
+  "scope": "Restored local content snapshot; not a fresh production export",
+  "snapshotSha256": "4d2e1d15466f0ac4bad3856c1caae8ab7cab0d6c822768195b706229e641dd00",
+  "database": {
+    "totals": {
+      "input": 27520,
+      "audited": 26170,
+      "inactiveExcluded": 1350,
+      "questionsWithErrors": 31,
+      "errors": 31,
+      "warnings": 18634
+    },
+    "issueCounts": {
+      "placeholder_explanation": 13587,
+      "duplicate_question": 4745,
+      "inactive_category": 300,
+      "duplicate_options": 25,
+      "drafting_notes_in_explanation": 2,
+      "conflicting_answers": 6
+    },
+    "distribution": [
+      {
+        "category": "adj_adv_comparisons",
+        "count": 1489,
+        "easy": 510,
+        "medium": 488,
+        "hard": 491,
+        "invalidDifficulty": 0,
+        "explanations": 1489,
+        "sourceReferences": 1489,
+        "passages": 0,
+        "types": {
+          "mcq": 1489
+        }
+      },
+      {
+        "category": "conditionals",
+        "count": 1234,
+        "easy": 377,
+        "medium": 415,
+        "hard": 442,
+        "invalidDifficulty": 0,
+        "explanations": 1234,
+        "sourceReferences": 1234,
+        "passages": 0,
+        "types": {
+          "true_false": 367,
+          "mcq": 867
+        }
+      },
+      {
+        "category": "conjunctions",
+        "count": 1302,
+        "easy": 440,
+        "medium": 443,
+        "hard": 419,
+        "invalidDifficulty": 0,
+        "explanations": 1302,
+        "sourceReferences": 1302,
+        "passages": 0,
+        "types": {
+          "mcq": 1092,
+          "true_false": 210
+        }
+      },
+      {
+        "category": "els",
+        "count": 0,
+        "easy": 0,
+        "medium": 0,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 0,
+        "sourceReferences": 0,
+        "passages": 0,
+        "types": {}
+      },
+      {
+        "category": "elspage10",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "elspage100",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "elspage110",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "elspage120",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "elspage130",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "elspage140",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "elspage150",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "elspage170",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "elspage180",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "elspage190",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "elspage20",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "elspage200",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "elspage210",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "elspage220",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "elspage230",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "elspage240",
+        "count": 350,
+        "easy": 0,
+        "medium": 350,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 350,
+        "sourceReferences": 350,
+        "passages": 0,
+        "types": {
+          "mcq": 350
+        }
+      },
+      {
+        "category": "elspage250",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "elspage260",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "elspage270",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "elspage280",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "elspage290",
+        "count": 350,
+        "easy": 0,
+        "medium": 350,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 350,
+        "sourceReferences": 350,
+        "passages": 0,
+        "types": {
+          "mcq": 350
+        }
+      },
+      {
+        "category": "elspage30",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "elspage300",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "elspage40",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "elspage50",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "elspage60",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "elspage70",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "elspage80",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "elspage90",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "gerund",
+        "count": 1410,
+        "easy": 469,
+        "medium": 475,
+        "hard": 466,
+        "invalidDifficulty": 0,
+        "explanations": 1410,
+        "sourceReferences": 1410,
+        "passages": 0,
+        "types": {
+          "mcq": 1222,
+          "true_false": 188
+        }
+      },
+      {
+        "category": "grammar",
+        "count": 0,
+        "easy": 0,
+        "medium": 0,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 0,
+        "sourceReferences": 0,
+        "passages": 0,
+        "types": {}
+      },
+      {
+        "category": "irregularverbs",
+        "count": 272,
+        "easy": 133,
+        "medium": 101,
+        "hard": 38,
+        "invalidDifficulty": 0,
+        "explanations": 272,
+        "sourceReferences": 272,
+        "passages": 0,
+        "types": {
+          "mcq": 272
+        }
+      },
+      {
+        "category": "modal_verbs",
+        "count": 1314,
+        "easy": 447,
+        "medium": 434,
+        "hard": 433,
+        "invalidDifficulty": 0,
+        "explanations": 1314,
+        "sourceReferences": 1314,
+        "passages": 0,
+        "types": {
+          "mcq": 848,
+          "true_false": 466
+        }
+      },
+      {
+        "category": "page10",
+        "count": 288,
+        "easy": 0,
+        "medium": 288,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 288,
+        "sourceReferences": 288,
+        "passages": 0,
+        "types": {
+          "mcq": 288
+        }
+      },
+      {
+        "category": "page100",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "page110",
+        "count": 300,
+        "easy": 91,
+        "medium": 153,
+        "hard": 56,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "page120",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "page130",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "page140",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "page150",
+        "count": 300,
+        "easy": 134,
+        "medium": 122,
+        "hard": 44,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "page160",
+        "count": 300,
+        "easy": 209,
+        "medium": 77,
+        "hard": 14,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "page20",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "page30",
+        "count": 300,
+        "easy": 87,
+        "medium": 137,
+        "hard": 76,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "page40",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "page50",
+        "count": 300,
+        "easy": 28,
+        "medium": 241,
+        "hard": 31,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "page60",
+        "count": 300,
+        "easy": 134,
+        "medium": 122,
+        "hard": 44,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "page70",
+        "count": 300,
+        "easy": 209,
+        "medium": 77,
+        "hard": 14,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "page80",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "page90",
+        "count": 300,
+        "easy": 0,
+        "medium": 300,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 300,
+        "sourceReferences": 300,
+        "passages": 0,
+        "types": {
+          "mcq": 300
+        }
+      },
+      {
+        "category": "passive_voice",
+        "count": 988,
+        "easy": 340,
+        "medium": 322,
+        "hard": 326,
+        "invalidDifficulty": 0,
+        "explanations": 988,
+        "sourceReferences": 988,
+        "passages": 0,
+        "types": {
+          "mcq": 988
+        }
+      },
+      {
+        "category": "prepositions",
+        "count": 1018,
+        "easy": 337,
+        "medium": 349,
+        "hard": 332,
+        "invalidDifficulty": 0,
+        "explanations": 1018,
+        "sourceReferences": 1018,
+        "passages": 0,
+        "types": {
+          "true_false": 142,
+          "mcq": 876
+        }
+      },
+      {
+        "category": "presenttensesquiz",
+        "count": 160,
+        "easy": 66,
+        "medium": 60,
+        "hard": 34,
+        "invalidDifficulty": 0,
+        "explanations": 160,
+        "sourceReferences": 160,
+        "passages": 0,
+        "types": {
+          "mcq": 160
+        }
+      },
+      {
+        "category": "relative",
+        "count": 999,
+        "easy": 328,
+        "medium": 344,
+        "hard": 327,
+        "invalidDifficulty": 0,
+        "explanations": 999,
+        "sourceReferences": 999,
+        "passages": 0,
+        "types": {
+          "mcq": 845,
+          "true_false": 154
+        }
+      },
+      {
+        "category": "reported",
+        "count": 1300,
+        "easy": 411,
+        "medium": 468,
+        "hard": 421,
+        "invalidDifficulty": 0,
+        "explanations": 1300,
+        "sourceReferences": 1300,
+        "passages": 0,
+        "types": {
+          "mcq": 906,
+          "true_false": 394
+        }
+      },
+      {
+        "category": "tenses",
+        "count": 1096,
+        "easy": 383,
+        "medium": 400,
+        "hard": 313,
+        "invalidDifficulty": 0,
+        "explanations": 1096,
+        "sourceReferences": 1096,
+        "passages": 0,
+        "types": {
+          "mcq": 1096
+        }
+      },
+      {
+        "category": "vocabularylevelthree",
+        "count": 0,
+        "easy": 0,
+        "medium": 0,
+        "hard": 0,
+        "invalidDifficulty": 0,
+        "explanations": 0,
+        "sourceReferences": 0,
+        "passages": 0,
+        "types": {}
+      }
+    ],
+    "coverageGaps": [
+      {
+        "category": "els",
+        "difficulty": "easy"
+      },
+      {
+        "category": "els",
+        "difficulty": "medium"
+      },
+      {
+        "category": "els",
+        "difficulty": "hard"
+      },
+      {
+        "category": "elspage10",
+        "difficulty": "easy"
+      },
+      {
+        "category": "elspage10",
+        "difficulty": "hard"
+      },
+      {
+        "category": "elspage100",
+        "difficulty": "easy"
+      },
+      {
+        "category": "elspage100",
+        "difficulty": "hard"
+      },
+      {
+        "category": "elspage110",
+        "difficulty": "easy"
+      },
+      {
+        "category": "elspage110",
+        "difficulty": "hard"
+      },
+      {
+        "category": "elspage120",
+        "difficulty": "easy"
+      },
+      {
+        "category": "elspage120",
+        "difficulty": "hard"
+      },
+      {
+        "category": "elspage130",
+        "difficulty": "easy"
+      },
+      {
+        "category": "elspage130",
+        "difficulty": "hard"
+      },
+      {
+        "category": "elspage140",
+        "difficulty": "easy"
+      },
+      {
+        "category": "elspage140",
+        "difficulty": "hard"
+      },
+      {
+        "category": "elspage150",
+        "difficulty": "easy"
+      },
+      {
+        "category": "elspage150",
+        "difficulty": "hard"
+      },
+      {
+        "category": "elspage170",
+        "difficulty": "easy"
+      },
+      {
+        "category": "elspage170",
+        "difficulty": "hard"
+      },
+      {
+        "category": "elspage180",
+        "difficulty": "easy"
+      },
+      {
+        "category": "elspage180",
+        "difficulty": "hard"
+      },
+      {
+        "category": "elspage190",
+        "difficulty": "easy"
+      },
+      {
+        "category": "elspage190",
+        "difficulty": "hard"
+      },
+      {
+        "category": "elspage20",
+        "difficulty": "easy"
+      },
+      {
+        "category": "elspage20",
+        "difficulty": "hard"
+      },
+      {
+        "category": "elspage200",
+        "difficulty": "easy"
+      },
+      {
+        "category": "elspage200",
+        "difficulty": "hard"
+      },
+      {
+        "category": "elspage210",
+        "difficulty": "easy"
+      },
+      {
+        "category": "elspage210",
+        "difficulty": "hard"
+      },
+      {
+        "category": "elspage220",
+        "difficulty": "easy"
+      },
+      {
+        "category": "elspage220",
+        "difficulty": "hard"
+      },
+      {
+        "category": "elspage230",
+        "difficulty": "easy"
+      },
+      {
+        "category": "elspage230",
+        "difficulty": "hard"
+      },
+      {
+        "category": "elspage240",
+        "difficulty": "easy"
+      },
+      {
+        "category": "elspage240",
+        "difficulty": "hard"
+      },
+      {
+        "category": "elspage250",
+        "difficulty": "easy"
+      },
+      {
+        "category": "elspage250",
+        "difficulty": "hard"
+      },
+      {
+        "category": "elspage260",
+        "difficulty": "easy"
+      },
+      {
+        "category": "elspage260",
+        "difficulty": "hard"
+      },
+      {
+        "category": "elspage270",
+        "difficulty": "easy"
+      },
+      {
+        "category": "elspage270",
+        "difficulty": "hard"
+      },
+      {
+        "category": "elspage280",
+        "difficulty": "easy"
+      },
+      {
+        "category": "elspage280",
+        "difficulty": "hard"
+      },
+      {
+        "category": "elspage290",
+        "difficulty": "easy"
+      },
+      {
+        "category": "elspage290",
+        "difficulty": "hard"
+      },
+      {
+        "category": "elspage30",
+        "difficulty": "easy"
+      },
+      {
+        "category": "elspage30",
+        "difficulty": "hard"
+      },
+      {
+        "category": "elspage300",
+        "difficulty": "easy"
+      },
+      {
+        "category": "elspage300",
+        "difficulty": "hard"
+      },
+      {
+        "category": "elspage40",
+        "difficulty": "easy"
+      },
+      {
+        "category": "elspage40",
+        "difficulty": "hard"
+      },
+      {
+        "category": "elspage50",
+        "difficulty": "easy"
+      },
+      {
+        "category": "elspage50",
+        "difficulty": "hard"
+      },
+      {
+        "category": "elspage60",
+        "difficulty": "easy"
+      },
+      {
+        "category": "elspage60",
+        "difficulty": "hard"
+      },
+      {
+        "category": "elspage70",
+        "difficulty": "easy"
+      },
+      {
+        "category": "elspage70",
+        "difficulty": "hard"
+      },
+      {
+        "category": "elspage80",
+        "difficulty": "easy"
+      },
+      {
+        "category": "elspage80",
+        "difficulty": "hard"
+      },
+      {
+        "category": "elspage90",
+        "difficulty": "easy"
+      },
+      {
+        "category": "elspage90",
+        "difficulty": "hard"
+      },
+      {
+        "category": "grammar",
+        "difficulty": "easy"
+      },
+      {
+        "category": "grammar",
+        "difficulty": "medium"
+      },
+      {
+        "category": "grammar",
+        "difficulty": "hard"
+      },
+      {
+        "category": "page10",
+        "difficulty": "easy"
+      },
+      {
+        "category": "page10",
+        "difficulty": "hard"
+      },
+      {
+        "category": "page100",
+        "difficulty": "easy"
+      },
+      {
+        "category": "page100",
+        "difficulty": "hard"
+      },
+      {
+        "category": "page120",
+        "difficulty": "easy"
+      },
+      {
+        "category": "page120",
+        "difficulty": "hard"
+      },
+      {
+        "category": "page130",
+        "difficulty": "easy"
+      },
+      {
+        "category": "page130",
+        "difficulty": "hard"
+      },
+      {
+        "category": "page140",
+        "difficulty": "easy"
+      },
+      {
+        "category": "page140",
+        "difficulty": "hard"
+      },
+      {
+        "category": "page20",
+        "difficulty": "easy"
+      },
+      {
+        "category": "page20",
+        "difficulty": "hard"
+      },
+      {
+        "category": "page40",
+        "difficulty": "easy"
+      },
+      {
+        "category": "page40",
+        "difficulty": "hard"
+      },
+      {
+        "category": "page80",
+        "difficulty": "easy"
+      },
+      {
+        "category": "page80",
+        "difficulty": "hard"
+      },
+      {
+        "category": "page90",
+        "difficulty": "easy"
+      },
+      {
+        "category": "page90",
+        "difficulty": "hard"
+      },
+      {
+        "category": "vocabularylevelthree",
+        "difficulty": "easy"
+      },
+      {
+        "category": "vocabularylevelthree",
+        "difficulty": "medium"
+      },
+      {
+        "category": "vocabularylevelthree",
+        "difficulty": "hard"
+      }
+    ]
+  },
+  "seeds": {
+    "totals": {
+      "input": 1119,
+      "audited": 1119,
+      "inactiveExcluded": 0,
+      "questionsWithErrors": 0,
+      "errors": 0,
+      "warnings": 1484
+    },
+    "issueCounts": {
+      "instruction_only_explanation": 182,
+      "shared_short_heading_excerpt": 186,
+      "missing_explanation": 930,
+      "mixed_seed_category": 186
+    },
+    "distribution": [
+      {
+        "category": "ielts_headings",
+        "count": 189,
+        "easy": 0,
+        "medium": 27,
+        "hard": 162,
+        "invalidDifficulty": 0,
+        "explanations": 189,
+        "sourceReferences": 189,
+        "passages": 189,
+        "types": {
+          "heading_match": 189
+        }
+      },
+      {
+        "category": "ielts_mcq",
+        "count": 226,
+        "easy": 0,
+        "medium": 19,
+        "hard": 207,
+        "invalidDifficulty": 0,
+        "explanations": 0,
+        "sourceReferences": 226,
+        "passages": 226,
+        "types": {
+          "mcq": 226
+        }
+      },
+      {
+        "category": "ielts_tfng",
+        "count": 663,
+        "easy": 0,
+        "medium": 79,
+        "hard": 584,
+        "invalidDifficulty": 0,
+        "explanations": 0,
+        "sourceReferences": 663,
+        "passages": 663,
+        "types": {
+          "true_false_not_given": 663
+        }
+      },
+      {
+        "category": "ielts_ynng",
+        "count": 41,
+        "easy": 0,
+        "medium": 0,
+        "hard": 41,
+        "invalidDifficulty": 0,
+        "explanations": 0,
+        "sourceReferences": 41,
+        "passages": 41,
+        "types": {
+          "true_false_not_given": 41
+        }
+      }
+    ],
+    "coverageGaps": [
+      {
+        "category": "ielts_headings",
+        "difficulty": "easy"
+      },
+      {
+        "category": "ielts_mcq",
+        "difficulty": "easy"
+      },
+      {
+        "category": "ielts_tfng",
+        "difficulty": "easy"
+      },
+      {
+        "category": "ielts_ynng",
+        "difficulty": "easy"
+      },
+      {
+        "category": "ielts_ynng",
+        "difficulty": "medium"
+      }
+    ]
+  },
+  "automaticErrorIds": [
+    {
+      "id": "00b0dbb0-f0b1-4731-937f-9f15493c4f47",
+      "category": "elspage240",
+      "severity": "error",
+      "code": "duplicate_options",
+      "detail": "Two or more options have the same visible text after whitespace normalization."
+    },
+    {
+      "id": "072149a0-c644-43f8-9651-bd93973711b2",
+      "category": "elspage170",
+      "severity": "error",
+      "code": "duplicate_options",
+      "detail": "Two or more options have the same visible text after whitespace normalization."
+    },
+    {
+      "id": "22412bfc-c984-4264-8746-176aff4f3f42",
+      "category": "elspage170",
+      "severity": "error",
+      "code": "duplicate_options",
+      "detail": "Two or more options have the same visible text after whitespace normalization."
+    },
+    {
+      "id": "236d440a-2935-47f8-a450-a75b86623539",
+      "category": "elspage190",
+      "severity": "error",
+      "code": "duplicate_options",
+      "detail": "Two or more options have the same visible text after whitespace normalization."
+    },
+    {
+      "id": "2d45855b-1e58-400d-b061-3ed1089044a1",
+      "category": "irregularverbs",
+      "severity": "error",
+      "code": "duplicate_options",
+      "detail": "Two or more options have the same visible text after whitespace normalization."
+    },
+    {
+      "id": "2ef19dc0-f686-41ba-b3a4-6217f265e4e4",
+      "category": "elspage140",
+      "severity": "error",
+      "code": "duplicate_options",
+      "detail": "Two or more options have the same visible text after whitespace normalization."
+    },
+    {
+      "id": "300d1c16-413c-4b64-ad0c-8e27ce141bd9",
+      "category": "elspage190",
+      "severity": "error",
+      "code": "duplicate_options",
+      "detail": "Two or more options have the same visible text after whitespace normalization."
+    },
+    {
+      "id": "31692260-6861-4174-af94-6b9df515437a",
+      "category": "elspage250",
+      "severity": "error",
+      "code": "duplicate_options",
+      "detail": "Two or more options have the same visible text after whitespace normalization."
+    },
+    {
+      "id": "39b8c51f-fa75-4c04-97c7-7bd36559fb66",
+      "category": "elspage100",
+      "severity": "error",
+      "code": "conflicting_answers",
+      "detail": "Same type, language, prompt, passage, and option set has different stored answers; editorial review required."
+    },
+    {
+      "id": "549275cf-3283-45e3-b131-d409cb71bea2",
+      "category": "elspage190",
+      "severity": "error",
+      "code": "duplicate_options",
+      "detail": "Two or more options have the same visible text after whitespace normalization."
+    },
+    {
+      "id": "5c6f839b-25fd-4d63-a658-9b367ae09441",
+      "category": "elspage100",
+      "severity": "error",
+      "code": "conflicting_answers",
+      "detail": "Same type, language, prompt, passage, and option set has different stored answers; editorial review required."
+    },
+    {
+      "id": "6c3c30e6-8626-4d25-80c8-1842610b65f5",
+      "category": "passive_voice",
+      "severity": "error",
+      "code": "duplicate_options",
+      "detail": "Two or more options have the same visible text after whitespace normalization."
+    },
+    {
+      "id": "6f16123c-11f9-480d-9498-03b95fb9a28d",
+      "category": "elspage240",
+      "severity": "error",
+      "code": "duplicate_options",
+      "detail": "Two or more options have the same visible text after whitespace normalization."
+    },
+    {
+      "id": "6f1ece28-fb1e-4c62-b50c-6f60bee0fcb4",
+      "category": "prepositions",
+      "severity": "error",
+      "code": "conflicting_answers",
+      "detail": "Same type, language, prompt, passage, and option set has different stored answers; editorial review required."
+    },
+    {
+      "id": "7a40d0d5-3969-47f3-9a8a-2a4970ddc61c",
+      "category": "tenses",
+      "severity": "error",
+      "code": "duplicate_options",
+      "detail": "Two or more options have the same visible text after whitespace normalization."
+    },
+    {
+      "id": "813306c9-bea6-4372-b785-3a28b084587b",
+      "category": "elspage170",
+      "severity": "error",
+      "code": "duplicate_options",
+      "detail": "Two or more options have the same visible text after whitespace normalization."
+    },
+    {
+      "id": "84efaa03-6b1a-4efa-bf6b-d95f7cf5e20c",
+      "category": "prepositions",
+      "severity": "error",
+      "code": "conflicting_answers",
+      "detail": "Same type, language, prompt, passage, and option set has different stored answers; editorial review required."
+    },
+    {
+      "id": "85ca4bb0-4bda-43cf-bf1c-073b09671f41",
+      "category": "elspage300",
+      "severity": "error",
+      "code": "duplicate_options",
+      "detail": "Two or more options have the same visible text after whitespace normalization."
+    },
+    {
+      "id": "8d80faa1-f2f5-42cf-9f0a-2c654a246e12",
+      "category": "tenses",
+      "severity": "error",
+      "code": "duplicate_options",
+      "detail": "Two or more options have the same visible text after whitespace normalization."
+    },
+    {
+      "id": "9151f0ef-d325-4558-8a5d-bbc071529b34",
+      "category": "tenses",
+      "severity": "error",
+      "code": "duplicate_options",
+      "detail": "Two or more options have the same visible text after whitespace normalization."
+    },
+    {
+      "id": "9a6e3486-f298-4e04-80aa-3ba81c048509",
+      "category": "elspage280",
+      "severity": "error",
+      "code": "duplicate_options",
+      "detail": "Two or more options have the same visible text after whitespace normalization."
+    },
+    {
+      "id": "9fff9170-41c2-4f7e-b4df-1c342110df5f",
+      "category": "irregularverbs",
+      "severity": "error",
+      "code": "duplicate_options",
+      "detail": "Two or more options have the same visible text after whitespace normalization."
+    },
+    {
+      "id": "a0651078-d794-4011-a9a8-dd17b5075961",
+      "category": "elspage110",
+      "severity": "error",
+      "code": "duplicate_options",
+      "detail": "Two or more options have the same visible text after whitespace normalization."
+    },
+    {
+      "id": "a4ec5f5b-2ff1-452e-927b-75efc79e1cb8",
+      "category": "irregularverbs",
+      "severity": "error",
+      "code": "duplicate_options",
+      "detail": "Two or more options have the same visible text after whitespace normalization."
+    },
+    {
+      "id": "b56ad33d-dd01-4a2d-89ec-f9a2340a1f31",
+      "category": "irregularverbs",
+      "severity": "error",
+      "code": "duplicate_options",
+      "detail": "Two or more options have the same visible text after whitespace normalization."
+    },
+    {
+      "id": "bcd0d3f1-bf9f-4b48-b4c1-10b8f7ab32a3",
+      "category": "adj_adv_comparisons",
+      "severity": "error",
+      "code": "duplicate_options",
+      "detail": "Two or more options have the same visible text after whitespace normalization."
+    },
+    {
+      "id": "d6f649dc-0470-45b2-a0bb-f41b9774bccf",
+      "category": "modal_verbs",
+      "severity": "error",
+      "code": "conflicting_answers",
+      "detail": "Same type, language, prompt, passage, and option set has different stored answers; editorial review required."
+    },
+    {
+      "id": "d7b4f696-24d8-4244-9e02-9344e8d040c1",
+      "category": "modal_verbs",
+      "severity": "error",
+      "code": "conflicting_answers",
+      "detail": "Same type, language, prompt, passage, and option set has different stored answers; editorial review required."
+    },
+    {
+      "id": "dfad9ee9-967c-42b1-9434-35f789f90f8b",
+      "category": "elspage40",
+      "severity": "error",
+      "code": "duplicate_options",
+      "detail": "Two or more options have the same visible text after whitespace normalization."
+    },
+    {
+      "id": "e801fe35-f0fb-4ecd-83e7-c8be7d4e031b",
+      "category": "elspage90",
+      "severity": "error",
+      "code": "duplicate_options",
+      "detail": "Two or more options have the same visible text after whitespace normalization."
+    },
+    {
+      "id": "efa6bd79-a93e-43ab-aa8e-13c02032c056",
+      "category": "elspage190",
+      "severity": "error",
+      "code": "duplicate_options",
+      "detail": "Two or more options have the same visible text after whitespace normalization."
+    }
+  ],
+  "conflictingGroups": [
+    {
+      "kind": "conflicting_answers",
+      "ids": [
+        "39b8c51f-fa75-4c04-97c7-7bd36559fb66",
+        "5c6f839b-25fd-4d63-a658-9b367ae09441"
+      ],
+      "categories": [
+        "elspage100"
+      ],
+      "answers": [
+        "Contract",
+        "Treaty"
+      ],
+      "activeCount": 2
+    },
+    {
+      "kind": "conflicting_answers",
+      "ids": [
+        "6f1ece28-fb1e-4c62-b50c-6f60bee0fcb4",
+        "84efaa03-6b1a-4efa-bf6b-d95f7cf5e20c"
+      ],
+      "categories": [
+        "prepositions"
+      ],
+      "answers": [
+        "from",
+        "of"
+      ],
+      "activeCount": 2
+    },
+    {
+      "kind": "conflicting_answers",
+      "ids": [
+        "d6f649dc-0470-45b2-a0bb-f41b9774bccf",
+        "d7b4f696-24d8-4244-9e02-9344e8d040c1"
+      ],
+      "categories": [
+        "modal_verbs"
+      ],
+      "answers": [
+        "is going to",
+        "must"
+      ],
+      "activeCount": 2
+    }
+  ],
+  "fullProposal": {
+    "input": 27520,
+    "active": 26170,
+    "quarantine": 31,
+    "duplicateDeactivations": 1913,
+    "plannedDeactivations": 1944,
+    "remainingActive": 24226,
+    "difficultyLabelsDiffer": 72,
+    "applied": false
+  },
+  "fullProposalPoolProjection": [
+    {
+      "category": "adj_adv_comparisons",
+      "before": 1489,
+      "after": 1258
+    },
+    {
+      "category": "conditionals",
+      "before": 1234,
+      "after": 1175
+    },
+    {
+      "category": "conjunctions",
+      "before": 1302,
+      "after": 934
+    },
+    {
+      "category": "els",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "category": "elspage10",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "elspage100",
+      "before": 300,
+      "after": 298
+    },
+    {
+      "category": "elspage110",
+      "before": 300,
+      "after": 299
+    },
+    {
+      "category": "elspage120",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "elspage130",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "elspage140",
+      "before": 300,
+      "after": 299
+    },
+    {
+      "category": "elspage150",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "elspage170",
+      "before": 300,
+      "after": 297
+    },
+    {
+      "category": "elspage180",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "elspage190",
+      "before": 300,
+      "after": 296
+    },
+    {
+      "category": "elspage20",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "elspage200",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "elspage210",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "elspage220",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "elspage230",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "elspage240",
+      "before": 350,
+      "after": 299
+    },
+    {
+      "category": "elspage250",
+      "before": 300,
+      "after": 299
+    },
+    {
+      "category": "elspage260",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "elspage270",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "elspage280",
+      "before": 300,
+      "after": 299
+    },
+    {
+      "category": "elspage290",
+      "before": 350,
+      "after": 300
+    },
+    {
+      "category": "elspage30",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "elspage300",
+      "before": 300,
+      "after": 299
+    },
+    {
+      "category": "elspage40",
+      "before": 300,
+      "after": 299
+    },
+    {
+      "category": "elspage50",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "elspage60",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "elspage70",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "elspage80",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "elspage90",
+      "before": 300,
+      "after": 299
+    },
+    {
+      "category": "gerund",
+      "before": 1410,
+      "after": 1003
+    },
+    {
+      "category": "grammar",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "category": "irregularverbs",
+      "before": 272,
+      "after": 268
+    },
+    {
+      "category": "modal_verbs",
+      "before": 1314,
+      "after": 1188
+    },
+    {
+      "category": "page10",
+      "before": 288,
+      "after": 288
+    },
+    {
+      "category": "page100",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "page110",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "page120",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "page130",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "page140",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "page150",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "page160",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "page20",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "page30",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "page40",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "page50",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "page60",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "page70",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "page80",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "page90",
+      "before": 300,
+      "after": 300
+    },
+    {
+      "category": "passive_voice",
+      "before": 988,
+      "after": 879
+    },
+    {
+      "category": "prepositions",
+      "before": 1018,
+      "after": 915
+    },
+    {
+      "category": "presenttensesquiz",
+      "before": 160,
+      "after": 160
+    },
+    {
+      "category": "relative",
+      "before": 999,
+      "after": 964
+    },
+    {
+      "category": "reported",
+      "before": 1300,
+      "after": 993
+    },
+    {
+      "category": "tenses",
+      "before": 1096,
+      "after": 1018
+    },
+    {
+      "category": "vocabularylevelthree",
+      "before": 0,
+      "after": 0
+    }
+  ],
+  "editorialSample": {
+    "method": "Lowest lexical active ID in each named category/difficulty stratum",
+    "count": 24,
+    "notRepresentative": true,
+    "rows": [
+      {
+        "id": "000f6ac0-5237-4159-b130-663c1a7403ae",
+        "category": "tenses",
+        "difficulty": "easy",
+        "observation": "Past simple fits explicit past time."
+      },
+      {
+        "id": "00423a47-26e8-4b0a-a636-87bea6e46a0b",
+        "category": "tenses",
+        "difficulty": "medium",
+        "observation": "Expected current-result reading; tighten context to exclude alternate causal readings."
+      },
+      {
+        "id": "00a9c6a9-11dd-49eb-8245-e3a49e906fcf",
+        "category": "tenses",
+        "difficulty": "hard",
+        "observation": "Consistent on desk review."
+      },
+      {
+        "id": "008f7f6d-8033-4e7f-b3b7-e5ffee663bb0",
+        "category": "prepositions",
+        "difficulty": "easy",
+        "observation": "Consistent on desk review."
+      },
+      {
+        "id": "0006a392-6b69-4df6-8ea7-7c9f380be6c5",
+        "category": "prepositions",
+        "difficulty": "medium",
+        "observation": "Consistent on desk review."
+      },
+      {
+        "id": "003c1757-179e-451f-8965-ccd8f81092ac",
+        "category": "prepositions",
+        "difficulty": "hard",
+        "observation": "Consistent on desk review; calibrate hard label."
+      },
+      {
+        "id": "00f8a83a-375e-4eae-9ad0-e75a81b3004f",
+        "category": "modal_verbs",
+        "difficulty": "easy",
+        "observation": "Permission rule consistent; specify permission context."
+      },
+      {
+        "id": "00ce496e-5610-4daa-bf26-9cfa0458affc",
+        "category": "modal_verbs",
+        "difficulty": "medium",
+        "observation": "Consistent on desk review."
+      },
+      {
+        "id": "01509dd7-d272-44ee-9501-10f1cb62c8de",
+        "category": "modal_verbs",
+        "difficulty": "hard",
+        "observation": "Consistent on desk review."
+      },
+      {
+        "id": "007cf92d-e288-4fed-8339-d2ebd4dc5796",
+        "category": "relative",
+        "difficulty": "easy",
+        "observation": "Consistent on desk review."
+      },
+      {
+        "id": "007e72c1-d5e3-45f8-b427-9f1a3ae4214e",
+        "category": "relative",
+        "difficulty": "medium",
+        "observation": "Consistent on desk review."
+      },
+      {
+        "id": "0011e3f9-c715-449c-b724-26eabed2c977",
+        "category": "relative",
+        "difficulty": "hard",
+        "observation": "Basic possessive item; review hard label."
+      },
+      {
+        "id": "00414365-652e-4553-9d95-dce32c134bab",
+        "category": "conditionals",
+        "difficulty": "easy",
+        "observation": "Narrow if/when statement to factual zero-conditionals."
+      },
+      {
+        "id": "022fdc49-6bf3-40c8-8893-6a16b13f5555",
+        "category": "conditionals",
+        "difficulty": "medium",
+        "observation": "Specify formal unreal register; multiple contextual readings currently possible."
+      },
+      {
+        "id": "017dd454-ff95-4555-95b6-102bc313e6f1",
+        "category": "conditionals",
+        "difficulty": "hard",
+        "observation": "Consistent on desk review."
+      },
+      {
+        "id": "00c2e22c-516e-484b-b93a-cccfc4549f87",
+        "category": "irregularverbs",
+        "difficulty": "easy",
+        "observation": "Consistent on desk review."
+      },
+      {
+        "id": "0024a93c-6705-41b5-b0b0-0e31e9f978ac",
+        "category": "irregularverbs",
+        "difficulty": "medium",
+        "observation": "Consistent on desk review."
+      },
+      {
+        "id": "066adb0a-9109-43c9-b18e-2aea12b97817",
+        "category": "irregularverbs",
+        "difficulty": "hard",
+        "observation": "Both variants valid; prompt should request all accepted forms."
+      },
+      {
+        "id": "00d4caa7-db12-4e81-9399-b06986ed6a35",
+        "category": "elspage10",
+        "difficulty": "medium",
+        "observation": "Placeholder explanation; bilingual verification pending."
+      },
+      {
+        "id": "0037230b-fec1-4719-acbf-d5271896d6c7",
+        "category": "elspage100",
+        "difficulty": "medium",
+        "observation": "Placeholder explanation; bilingual verification pending."
+      },
+      {
+        "id": "00b0dbb0-f0b1-4731-937f-9f15493c4f47",
+        "category": "elspage240",
+        "difficulty": "medium",
+        "observation": "Placeholder explanation and identical distractors; bilingual verification pending."
+      },
+      {
+        "id": "01b6d1c5-ee4b-4e14-b8c4-41ca31f3b6eb",
+        "category": "page10",
+        "difficulty": "medium",
+        "observation": "Placeholder explanation; bilingual verification pending."
+      },
+      {
+        "id": "00b2ae7a-9ceb-477c-b4f8-b959bcb37396",
+        "category": "page110",
+        "difficulty": "medium",
+        "observation": "Placeholder explanation; bilingual verification pending."
+      },
+      {
+        "id": "0689fc6b-3a6a-4ec7-929d-a488942d41b4",
+        "category": "page160",
+        "difficulty": "medium",
+        "observation": "Placeholder explanation; bilingual verification pending."
+      }
+    ]
+  },
+  "manualQuarantine": {
+    "id": "0108c38d-0610-4732-8e1f-bedd56d441ef",
+    "reason": "Despite and In spite of are both valid for the noun phrase; unresolved authoring notes in explanation",
+    "source": "https://dictionary.cambridge.org/grammar/british-grammar/in-spite-of-and-despite"
+  },
+  "betaRehearsalActual": {
+    "applied": true,
+    "target": "isolated local beta database (5443)",
+    "totalRows": 27520,
+    "deactivated": 1873,
+    "duplicates": 1841,
+    "quarantined": 32,
+    "activeAfter": 24297,
+    "structuralErrorsAfter": 0,
+    "deferredDifficultyActions": 72,
+    "minimumPopulatedCategory": 160,
+    "productionChanged": false,
+    "fingerprintsVerifiedUnderTransactionRowLocks": true,
+    "factualAnswerCertification": false,
+    "postCleanupAudit": {
+      "totals": {
+        "input": 27520,
+        "audited": 24297,
+        "inactiveExcluded": 3223,
+        "questionsWithErrors": 0,
+        "errors": 0,
+        "warnings": 15211
+      },
+      "issueCounts": {
+        "placeholder_explanation": 13470,
+        "duplicate_question": 1441,
+        "inactive_category": 300
+      },
+      "distribution": [
+        {
+          "category": "adj_adv_comparisons",
+          "count": 1258,
+          "easy": 417,
+          "medium": 419,
+          "hard": 422,
+          "invalidDifficulty": 0,
+          "explanations": 1258,
+          "sourceReferences": 1258,
+          "passages": 0,
+          "types": {
+            "mcq": 1258
+          }
+        },
+        {
+          "category": "conditionals",
+          "count": 1182,
+          "easy": 347,
+          "medium": 404,
+          "hard": 431,
+          "invalidDifficulty": 0,
+          "explanations": 1182,
+          "sourceReferences": 1182,
+          "passages": 0,
+          "types": {
+            "true_false": 360,
+            "mcq": 822
+          }
+        },
+        {
+          "category": "conjunctions",
+          "count": 939,
+          "easy": 298,
+          "medium": 328,
+          "hard": 313,
+          "invalidDifficulty": 0,
+          "explanations": 939,
+          "sourceReferences": 939,
+          "passages": 0,
+          "types": {
+            "mcq": 797,
+            "true_false": 142
+          }
+        },
+        {
+          "category": "els",
+          "count": 0,
+          "easy": 0,
+          "medium": 0,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 0,
+          "sourceReferences": 0,
+          "passages": 0,
+          "types": {}
+        },
+        {
+          "category": "elspage10",
+          "count": 300,
+          "easy": 0,
+          "medium": 300,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "elspage100",
+          "count": 298,
+          "easy": 0,
+          "medium": 298,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 298,
+          "sourceReferences": 298,
+          "passages": 0,
+          "types": {
+            "mcq": 298
+          }
+        },
+        {
+          "category": "elspage110",
+          "count": 299,
+          "easy": 0,
+          "medium": 299,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 299,
+          "sourceReferences": 299,
+          "passages": 0,
+          "types": {
+            "mcq": 299
+          }
+        },
+        {
+          "category": "elspage120",
+          "count": 300,
+          "easy": 0,
+          "medium": 300,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "elspage130",
+          "count": 300,
+          "easy": 0,
+          "medium": 300,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "elspage140",
+          "count": 299,
+          "easy": 0,
+          "medium": 299,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 299,
+          "sourceReferences": 299,
+          "passages": 0,
+          "types": {
+            "mcq": 299
+          }
+        },
+        {
+          "category": "elspage150",
+          "count": 300,
+          "easy": 0,
+          "medium": 300,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "elspage170",
+          "count": 297,
+          "easy": 0,
+          "medium": 297,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 297,
+          "sourceReferences": 297,
+          "passages": 0,
+          "types": {
+            "mcq": 297
+          }
+        },
+        {
+          "category": "elspage180",
+          "count": 300,
+          "easy": 0,
+          "medium": 300,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "elspage190",
+          "count": 296,
+          "easy": 0,
+          "medium": 296,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 296,
+          "sourceReferences": 296,
+          "passages": 0,
+          "types": {
+            "mcq": 296
+          }
+        },
+        {
+          "category": "elspage20",
+          "count": 300,
+          "easy": 0,
+          "medium": 300,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "elspage200",
+          "count": 300,
+          "easy": 0,
+          "medium": 300,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "elspage210",
+          "count": 300,
+          "easy": 0,
+          "medium": 300,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "elspage220",
+          "count": 300,
+          "easy": 0,
+          "medium": 300,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "elspage230",
+          "count": 300,
+          "easy": 0,
+          "medium": 300,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "elspage240",
+          "count": 299,
+          "easy": 0,
+          "medium": 299,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 299,
+          "sourceReferences": 299,
+          "passages": 0,
+          "types": {
+            "mcq": 299
+          }
+        },
+        {
+          "category": "elspage250",
+          "count": 299,
+          "easy": 0,
+          "medium": 299,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 299,
+          "sourceReferences": 299,
+          "passages": 0,
+          "types": {
+            "mcq": 299
+          }
+        },
+        {
+          "category": "elspage260",
+          "count": 300,
+          "easy": 0,
+          "medium": 300,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "elspage270",
+          "count": 300,
+          "easy": 0,
+          "medium": 300,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "elspage280",
+          "count": 299,
+          "easy": 0,
+          "medium": 299,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 299,
+          "sourceReferences": 299,
+          "passages": 0,
+          "types": {
+            "mcq": 299
+          }
+        },
+        {
+          "category": "elspage290",
+          "count": 300,
+          "easy": 0,
+          "medium": 300,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "elspage30",
+          "count": 300,
+          "easy": 0,
+          "medium": 300,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "elspage300",
+          "count": 299,
+          "easy": 0,
+          "medium": 299,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 299,
+          "sourceReferences": 299,
+          "passages": 0,
+          "types": {
+            "mcq": 299
+          }
+        },
+        {
+          "category": "elspage40",
+          "count": 299,
+          "easy": 0,
+          "medium": 299,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 299,
+          "sourceReferences": 299,
+          "passages": 0,
+          "types": {
+            "mcq": 299
+          }
+        },
+        {
+          "category": "elspage50",
+          "count": 300,
+          "easy": 0,
+          "medium": 300,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "elspage60",
+          "count": 300,
+          "easy": 0,
+          "medium": 300,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "elspage70",
+          "count": 300,
+          "easy": 0,
+          "medium": 300,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "elspage80",
+          "count": 300,
+          "easy": 0,
+          "medium": 300,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "elspage90",
+          "count": 299,
+          "easy": 0,
+          "medium": 299,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 299,
+          "sourceReferences": 299,
+          "passages": 0,
+          "types": {
+            "mcq": 299
+          }
+        },
+        {
+          "category": "gerund",
+          "count": 1044,
+          "easy": 341,
+          "medium": 346,
+          "hard": 357,
+          "invalidDifficulty": 0,
+          "explanations": 1044,
+          "sourceReferences": 1044,
+          "passages": 0,
+          "types": {
+            "mcq": 917,
+            "true_false": 127
+          }
+        },
+        {
+          "category": "grammar",
+          "count": 0,
+          "easy": 0,
+          "medium": 0,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 0,
+          "sourceReferences": 0,
+          "passages": 0,
+          "types": {}
+        },
+        {
+          "category": "irregularverbs",
+          "count": 268,
+          "easy": 132,
+          "medium": 98,
+          "hard": 38,
+          "invalidDifficulty": 0,
+          "explanations": 268,
+          "sourceReferences": 268,
+          "passages": 0,
+          "types": {
+            "mcq": 268
+          }
+        },
+        {
+          "category": "modal_verbs",
+          "count": 1194,
+          "easy": 403,
+          "medium": 395,
+          "hard": 396,
+          "invalidDifficulty": 0,
+          "explanations": 1194,
+          "sourceReferences": 1194,
+          "passages": 0,
+          "types": {
+            "mcq": 772,
+            "true_false": 422
+          }
+        },
+        {
+          "category": "page10",
+          "count": 288,
+          "easy": 0,
+          "medium": 288,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 288,
+          "sourceReferences": 288,
+          "passages": 0,
+          "types": {
+            "mcq": 288
+          }
+        },
+        {
+          "category": "page100",
+          "count": 300,
+          "easy": 0,
+          "medium": 300,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "page110",
+          "count": 300,
+          "easy": 91,
+          "medium": 153,
+          "hard": 56,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "page120",
+          "count": 300,
+          "easy": 0,
+          "medium": 300,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "page130",
+          "count": 300,
+          "easy": 0,
+          "medium": 300,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "page140",
+          "count": 300,
+          "easy": 0,
+          "medium": 300,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "page150",
+          "count": 300,
+          "easy": 134,
+          "medium": 122,
+          "hard": 44,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "page160",
+          "count": 300,
+          "easy": 209,
+          "medium": 77,
+          "hard": 14,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "page20",
+          "count": 300,
+          "easy": 0,
+          "medium": 300,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "page30",
+          "count": 300,
+          "easy": 87,
+          "medium": 137,
+          "hard": 76,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "page40",
+          "count": 300,
+          "easy": 0,
+          "medium": 300,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "page50",
+          "count": 300,
+          "easy": 28,
+          "medium": 241,
+          "hard": 31,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "page60",
+          "count": 300,
+          "easy": 134,
+          "medium": 122,
+          "hard": 44,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "page70",
+          "count": 300,
+          "easy": 209,
+          "medium": 77,
+          "hard": 14,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "page80",
+          "count": 300,
+          "easy": 0,
+          "medium": 300,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "page90",
+          "count": 300,
+          "easy": 0,
+          "medium": 300,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 300,
+          "sourceReferences": 300,
+          "passages": 0,
+          "types": {
+            "mcq": 300
+          }
+        },
+        {
+          "category": "passive_voice",
+          "count": 879,
+          "easy": 299,
+          "medium": 289,
+          "hard": 291,
+          "invalidDifficulty": 0,
+          "explanations": 879,
+          "sourceReferences": 879,
+          "passages": 0,
+          "types": {
+            "mcq": 879
+          }
+        },
+        {
+          "category": "prepositions",
+          "count": 919,
+          "easy": 290,
+          "medium": 318,
+          "hard": 311,
+          "invalidDifficulty": 0,
+          "explanations": 919,
+          "sourceReferences": 919,
+          "passages": 0,
+          "types": {
+            "true_false": 133,
+            "mcq": 786
+          }
+        },
+        {
+          "category": "presenttensesquiz",
+          "count": 160,
+          "easy": 66,
+          "medium": 60,
+          "hard": 34,
+          "invalidDifficulty": 0,
+          "explanations": 160,
+          "sourceReferences": 160,
+          "passages": 0,
+          "types": {
+            "mcq": 160
+          }
+        },
+        {
+          "category": "relative",
+          "count": 971,
+          "easy": 316,
+          "medium": 334,
+          "hard": 321,
+          "invalidDifficulty": 0,
+          "explanations": 971,
+          "sourceReferences": 971,
+          "passages": 0,
+          "types": {
+            "mcq": 829,
+            "true_false": 142
+          }
+        },
+        {
+          "category": "reported",
+          "count": 993,
+          "easy": 309,
+          "medium": 364,
+          "hard": 320,
+          "invalidDifficulty": 0,
+          "explanations": 993,
+          "sourceReferences": 993,
+          "passages": 0,
+          "types": {
+            "mcq": 703,
+            "true_false": 290
+          }
+        },
+        {
+          "category": "tenses",
+          "count": 1019,
+          "easy": 342,
+          "medium": 366,
+          "hard": 311,
+          "invalidDifficulty": 0,
+          "explanations": 1019,
+          "sourceReferences": 1019,
+          "passages": 0,
+          "types": {
+            "mcq": 1019
+          }
+        },
+        {
+          "category": "vocabularylevelthree",
+          "count": 0,
+          "easy": 0,
+          "medium": 0,
+          "hard": 0,
+          "invalidDifficulty": 0,
+          "explanations": 0,
+          "sourceReferences": 0,
+          "passages": 0,
+          "types": {}
+        }
+      ],
+      "coverageGaps": [
+        {
+          "category": "els",
+          "difficulty": "easy"
+        },
+        {
+          "category": "els",
+          "difficulty": "medium"
+        },
+        {
+          "category": "els",
+          "difficulty": "hard"
+        },
+        {
+          "category": "elspage10",
+          "difficulty": "easy"
+        },
+        {
+          "category": "elspage10",
+          "difficulty": "hard"
+        },
+        {
+          "category": "elspage100",
+          "difficulty": "easy"
+        },
+        {
+          "category": "elspage100",
+          "difficulty": "hard"
+        },
+        {
+          "category": "elspage110",
+          "difficulty": "easy"
+        },
+        {
+          "category": "elspage110",
+          "difficulty": "hard"
+        },
+        {
+          "category": "elspage120",
+          "difficulty": "easy"
+        },
+        {
+          "category": "elspage120",
+          "difficulty": "hard"
+        },
+        {
+          "category": "elspage130",
+          "difficulty": "easy"
+        },
+        {
+          "category": "elspage130",
+          "difficulty": "hard"
+        },
+        {
+          "category": "elspage140",
+          "difficulty": "easy"
+        },
+        {
+          "category": "elspage140",
+          "difficulty": "hard"
+        },
+        {
+          "category": "elspage150",
+          "difficulty": "easy"
+        },
+        {
+          "category": "elspage150",
+          "difficulty": "hard"
+        },
+        {
+          "category": "elspage170",
+          "difficulty": "easy"
+        },
+        {
+          "category": "elspage170",
+          "difficulty": "hard"
+        },
+        {
+          "category": "elspage180",
+          "difficulty": "easy"
+        },
+        {
+          "category": "elspage180",
+          "difficulty": "hard"
+        },
+        {
+          "category": "elspage190",
+          "difficulty": "easy"
+        },
+        {
+          "category": "elspage190",
+          "difficulty": "hard"
+        },
+        {
+          "category": "elspage20",
+          "difficulty": "easy"
+        },
+        {
+          "category": "elspage20",
+          "difficulty": "hard"
+        },
+        {
+          "category": "elspage200",
+          "difficulty": "easy"
+        },
+        {
+          "category": "elspage200",
+          "difficulty": "hard"
+        },
+        {
+          "category": "elspage210",
+          "difficulty": "easy"
+        },
+        {
+          "category": "elspage210",
+          "difficulty": "hard"
+        },
+        {
+          "category": "elspage220",
+          "difficulty": "easy"
+        },
+        {
+          "category": "elspage220",
+          "difficulty": "hard"
+        },
+        {
+          "category": "elspage230",
+          "difficulty": "easy"
+        },
+        {
+          "category": "elspage230",
+          "difficulty": "hard"
+        },
+        {
+          "category": "elspage240",
+          "difficulty": "easy"
+        },
+        {
+          "category": "elspage240",
+          "difficulty": "hard"
+        },
+        {
+          "category": "elspage250",
+          "difficulty": "easy"
+        },
+        {
+          "category": "elspage250",
+          "difficulty": "hard"
+        },
+        {
+          "category": "elspage260",
+          "difficulty": "easy"
+        },
+        {
+          "category": "elspage260",
+          "difficulty": "hard"
+        },
+        {
+          "category": "elspage270",
+          "difficulty": "easy"
+        },
+        {
+          "category": "elspage270",
+          "difficulty": "hard"
+        },
+        {
+          "category": "elspage280",
+          "difficulty": "easy"
+        },
+        {
+          "category": "elspage280",
+          "difficulty": "hard"
+        },
+        {
+          "category": "elspage290",
+          "difficulty": "easy"
+        },
+        {
+          "category": "elspage290",
+          "difficulty": "hard"
+        },
+        {
+          "category": "elspage30",
+          "difficulty": "easy"
+        },
+        {
+          "category": "elspage30",
+          "difficulty": "hard"
+        },
+        {
+          "category": "elspage300",
+          "difficulty": "easy"
+        },
+        {
+          "category": "elspage300",
+          "difficulty": "hard"
+        },
+        {
+          "category": "elspage40",
+          "difficulty": "easy"
+        },
+        {
+          "category": "elspage40",
+          "difficulty": "hard"
+        },
+        {
+          "category": "elspage50",
+          "difficulty": "easy"
+        },
+        {
+          "category": "elspage50",
+          "difficulty": "hard"
+        },
+        {
+          "category": "elspage60",
+          "difficulty": "easy"
+        },
+        {
+          "category": "elspage60",
+          "difficulty": "hard"
+        },
+        {
+          "category": "elspage70",
+          "difficulty": "easy"
+        },
+        {
+          "category": "elspage70",
+          "difficulty": "hard"
+        },
+        {
+          "category": "elspage80",
+          "difficulty": "easy"
+        },
+        {
+          "category": "elspage80",
+          "difficulty": "hard"
+        },
+        {
+          "category": "elspage90",
+          "difficulty": "easy"
+        },
+        {
+          "category": "elspage90",
+          "difficulty": "hard"
+        },
+        {
+          "category": "grammar",
+          "difficulty": "easy"
+        },
+        {
+          "category": "grammar",
+          "difficulty": "medium"
+        },
+        {
+          "category": "grammar",
+          "difficulty": "hard"
+        },
+        {
+          "category": "page10",
+          "difficulty": "easy"
+        },
+        {
+          "category": "page10",
+          "difficulty": "hard"
+        },
+        {
+          "category": "page100",
+          "difficulty": "easy"
+        },
+        {
+          "category": "page100",
+          "difficulty": "hard"
+        },
+        {
+          "category": "page120",
+          "difficulty": "easy"
+        },
+        {
+          "category": "page120",
+          "difficulty": "hard"
+        },
+        {
+          "category": "page130",
+          "difficulty": "easy"
+        },
+        {
+          "category": "page130",
+          "difficulty": "hard"
+        },
+        {
+          "category": "page140",
+          "difficulty": "easy"
+        },
+        {
+          "category": "page140",
+          "difficulty": "hard"
+        },
+        {
+          "category": "page20",
+          "difficulty": "easy"
+        },
+        {
+          "category": "page20",
+          "difficulty": "hard"
+        },
+        {
+          "category": "page40",
+          "difficulty": "easy"
+        },
+        {
+          "category": "page40",
+          "difficulty": "hard"
+        },
+        {
+          "category": "page80",
+          "difficulty": "easy"
+        },
+        {
+          "category": "page80",
+          "difficulty": "hard"
+        },
+        {
+          "category": "page90",
+          "difficulty": "easy"
+        },
+        {
+          "category": "page90",
+          "difficulty": "hard"
+        },
+        {
+          "category": "vocabularylevelthree",
+          "difficulty": "easy"
+        },
+        {
+          "category": "vocabularylevelthree",
+          "difficulty": "medium"
+        },
+        {
+          "category": "vocabularylevelthree",
+          "difficulty": "hard"
+        }
+      ]
+    },
+    "evidence": {
+      "result": "logs/beta-question-cleanup-result.json",
+      "appliedSelection": "logs/beta-question-cleanup-plan.json",
+      "beforeImages": "logs/beta-question-cleanup-before.json",
+      "postChangeExport": "logs/beta-question-bank-after.json",
+      "postChangeAudit": "logs/beta-question-audit-after.json"
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import type { ProfileOverrides } from './profile-policy';
 // UTILITY FUNCTIONS
 // ============================================================================
 
@@ -33,16 +34,19 @@ export function readProfileOverrides(
   nk: nkruntime.Nakama,
   userId: string,
   logger?: nkruntime.Logger
-): { displayName?: string; avatarUrl?: string } {
+): ProfileOverrides {
   try {
     var results = nk.storageRead([{ collection: 'player_data', key: 'profile_overrides', userId: userId }]);
     var value = results[0]?.value;
     if (value && typeof value === 'object') {
       return {
         displayName: typeof value.displayName === 'string' ? value.displayName : undefined,
-        avatarUrl: (typeof value.avatarUrl === 'string' && value.avatarUrl.trim())
-          ? value.avatarUrl.trim()
-          : undefined,
+        avatarUrl: typeof value.avatarUrl === 'string' ? value.avatarUrl.trim() : undefined,
+        avatarMode: value.avatarMode,
+        bio: typeof value.bio === 'string' ? value.bio : '',
+        countryCode: typeof value.countryCode === 'string' ? value.countryCode : null,
+        customCoverUrl: typeof value.customCoverUrl === 'string' ? value.customCoverUrl : '',
+        revision: typeof value.revision === 'number' ? value.revision : 0,
       };
     }
   } catch (e) {
@@ -90,9 +94,10 @@ export function resolveDisplayName(
 export function resolveAvatarUrl(
   accountUser: nkruntime.User | null | undefined,
   telegramData: any,
-  overrides: { avatarUrl?: string }
+  overrides: { avatarUrl?: string; avatarMode?: string }
 ): string {
-  if (overrides && typeof overrides.avatarUrl === 'string' && overrides.avatarUrl.trim()) {
+  if (overrides?.avatarMode === 'telegram') return telegramData?.photoUrl || telegramData?.photo_url || '';
+  if (overrides && typeof overrides.avatarUrl === 'string') {
     return overrides.avatarUrl.trim();
   }
   if (accountUser && accountUser.avatarUrl) {

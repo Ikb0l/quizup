@@ -31,6 +31,8 @@ const GameSettingsPage = lazy(() => import('./pages/GameSettingsPage'));
 const ReferralCodesPage = lazy(() => import('./pages/ReferralCodesPage'));
 const AiQuestionGenerationPage = lazy(() => import('./pages/AiQuestionGenerationPage'));
 
+const ProgressionPage = lazy(() => import('./pages/ProgressionPage'));
+
 // Layout
 import AdminLayout from './components/layout/AdminLayout';
 
@@ -172,6 +174,7 @@ function App() {
           <Route path="tournaments" element={<TournamentsPage />} />
           <Route path="tournaments/:id" element={<TournamentDetailPage />} />
           <Route path="seasons" element={<SeasonsPage />} />
+          <Route path="progression" element={<ProgressionPage />} />
           <Route path="analytics" element={<AnalyticsPage />} />
           <Route path="rank-tiers" element={<RankTiersPage />} />
           <Route path="home-control" element={<HomeControlPage />} />

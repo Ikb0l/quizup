@@ -1,3 +1,4 @@
+import { captureTournamentProgression } from './progression/sources';
 import { tournamentExperienceHelpers } from '../features/tournament-experience';
 import { clampMmr } from './config';
 import { getLeaderboardDisplayName } from './constants';
@@ -367,7 +368,8 @@ export function autoReportTournamentResult(
   player2Score: number,
   strict?: boolean,
   forceSeriesComplete?: boolean,
-  skipBotAutoResolve?: boolean
+  skipBotAutoResolve?: boolean,
+  expectedGameOrdinal?: number
 ): void {
   var isStrict = !!strict;
   try {
@@ -405,6 +407,12 @@ export function autoReportTournamentResult(
     }
 
     var match = matchRows[0];
+
+    if (expectedGameOrdinal !== undefined) {
+      var persistedGameCount = Number(match.series_game_count) || 0;
+      if (persistedGameCount >= expectedGameOrdinal) return;
+      if (persistedGameCount + 1 !== expectedGameOrdinal) throw new Error('Earlier tournament game has not been reported');
+    }
 
     // Pausing stops new games; a runtime already playing must still persist its
     // result. Advancement waits for the maintenance pass after admin resume.
@@ -2150,6 +2158,8 @@ export function completeTournament(
 
     // Assign final placements
     assignFinalPlacements(nk, logger, tournamentId);
+
+    captureTournamentProgression(nk, logger, tournamentId);
 
     // Distribute rewards safely (idempotent per user/reward type).
     distributeTournamentRewards(nk, logger, tournamentId, rewards);

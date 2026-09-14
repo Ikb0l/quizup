@@ -25,7 +25,7 @@ function identityNakama() {
 }
 test('standings use current public identity, with no private metadata in the projection', () => {
   const identities = getLeaderboardIdentities(identityNakama(), ['player']);
-  assert.deepEqual(identities.player, { name: 'Current name', avatarUrl: 'https://example.com/photo.webp' });
+  assert.deepEqual(identities.player, { name: 'Current name', avatarUrl: 'https://example.com/photo.webp', customCoverUrl: '', countryCode: null });
   assert.doesNotMatch(JSON.stringify(identities), /private/);
 });
 test('global standings resolve saved identity instead of a stale record username', () => {

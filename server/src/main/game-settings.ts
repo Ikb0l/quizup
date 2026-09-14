@@ -126,6 +126,11 @@ function validateFlowPacingPayload(payload: any): void {
     && !isValidFlowRevealDelayMs(payload.revealDelayMs)) {
     throw new Error('Reveal delay must be a whole number from 0 to 10000 milliseconds or null');
   }
+  for (var field of ['questionReadMs', 'roundIntroMs']) {
+    if (Object.prototype.hasOwnProperty.call(payload, field) && payload[field] !== null && !isValidFlowRevealDelayMs(payload[field])) {
+      throw new Error(field + ' must be a whole number from 0 to 10000 milliseconds or null');
+    }
+  }
 }
 
 function applyFlowPacingProfilesFromRequest(request: any, currentProfiles: FlowPacingProfiles): FlowPacingProfiles {

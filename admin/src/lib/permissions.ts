@@ -74,6 +74,7 @@ export const BASE_ADMIN_CAPABILITIES: AdminCapability[] = [
   'ai_questions.view',
   'ai_questions.manage',
   'audit.view',
+  'progression.view',
 ];
 
 export const SUPER_ADMIN_ONLY_CAPABILITIES: AdminCapability[] = [
@@ -92,6 +93,9 @@ export const SUPER_ADMIN_ONLY_CAPABILITIES: AdminCapability[] = [
   'tournaments.repair',
   'seasons.end',
   'ranked.reset',
+  'progression.configure',
+  'progression.correct',
+  'progression.reconcile',
 ];
 
 export function getCapabilitiesForRole(roleKey: AdminRoleKey): AdminCapability[] {

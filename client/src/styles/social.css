@@ -212,6 +212,19 @@ body:has(.social-page) { background: var(--arena-bg); }
   .profile-cover { border-radius: 0; }
 }
 
+/* The current profile wrappers are full width; their content needs its own gutters. */
+.profile-layout-wrap > .profile-content,
+.public-profile-wrap > .profile-content {
+  width: 100%;
+  max-width: 792px;
+  margin-inline: auto;
+  padding: 0 clamp(20px, 4vw, 24px) 32px;
+}
+.profile-layout-wrap > .profile-content .profile-progression { padding-inline: 0; }
+.profile-content .discovery-section-title { flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; }
+.profile-content .discovery-section-title h2 { flex: 1 1 200px; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
+.profile-content .discovery-section-title .discovery-text-button { max-width: 100%; text-align: start; white-space: normal; }
+
 .social-portrait:not([data-fallback="true"]) { background: #e6e9ef; }
 
 #player-profile-screen .discovery-header__title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

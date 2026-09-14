@@ -42,6 +42,12 @@ services:
       service: tournament-cron
     container_name: beneficial-knowledge-wsl-tournament-cron
 
+  progression-cron:
+    extends:
+      file: docker-compose.dev.yml
+      service: progression-cron
+    container_name: beneficial-knowledge-wsl-progression-cron
+
 volumes:
   postgres_data:
   redis_data:

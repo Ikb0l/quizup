@@ -44,7 +44,14 @@
     "prod:deploy:telegram": "powershell -ExecutionPolicy Bypass -File scripts/deploy-with-telegram-tunnel.ps1",
     "prod:check:linux": "node scripts/check-env-security.mjs --env-file .env.production.ready",
     "prod:deploy:linux": "bash scripts/deploy-production.sh",
-    "prod:deploy:vps": "bash scripts/deploy-vps-remote.sh"
+    "prod:deploy:vps": "bash scripts/deploy-vps-remote.sh",
+    "questions:audit": "node scripts/audit-questions.mjs",
+    "beta:rehearse": "node scripts/beta-rehearsal-local.cjs",
+    "beta:metrics": "node server/scripts/beta-metrics.mjs",
+    "test:progression": "npm --prefix server run test:progression",
+    "progression:smoke": "node server/scripts/progression-smoke-local.cjs --run --restart",
+    "progression:migrations": "node server/scripts/progression-migrations-local.cjs --run",
+    "progression:admin-smoke": "node server/scripts/progression-admin-smoke.cjs --run"
   },
   "devDependencies": {
     "concurrently": "^8.2.2"

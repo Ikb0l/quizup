@@ -1,3 +1,4 @@
+import { ProgressionPreferencesPanel } from './progression/ProgressionSurfaces';
 import { useScreenScroll } from '../hooks/useScreenScroll';
 import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -216,6 +217,7 @@ export function SettingsScreen({ onBack, onOpenProfile, onOpenReports }: { onBac
               </a>
             )}
           </Section>
+          <ProgressionPreferencesPanel />
           <Section title={t('settings.account')}>
             <button className="settings-account-action" onClick={onOpenReports}>
               <span><strong>{t('reports.myReports')}</strong><small>{t('reports.settingsHint')}</small></span>

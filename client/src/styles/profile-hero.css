@@ -1,0 +1,134 @@
+/* Shared player identity. Hero layout is independent of the old profile cards. */
+.discovery.profile-layout-screen {
+  --arena-bg: #fffcf7;
+  --arena-ink: #30342f;
+  --arena-muted: #7b7b71;
+  background: #fffcf7;
+  color: #30342f;
+}
+.discovery.profile-layout-screen .profile-layout-wrap {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0;
+  background: #fffcf7;
+}
+.discovery.profile-layout-screen#my-profile-screen .profile-layout-wrap > .discovery-header {
+  min-height: 70px;
+  padding: 14px 24px;
+  background: #fffcf7;
+  color: #30342f;
+  border: 0;
+  box-shadow: none;
+}
+.discovery.profile-layout-screen#my-profile-screen .profile-layout-wrap > .discovery-header .discovery-header__title {
+  color: #30342f;
+  font-size: 20px;
+  letter-spacing: -.025em;
+}
+.discovery.profile-layout-screen#my-profile-screen .profile-layout-wrap > .discovery-header .discovery-icon-button {
+  width: 38px;
+  height: 38px;
+  color: #55594f;
+  background: #f2eee5;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: none;
+}
+.profile-hero {
+  --hero-ink: #30342f;
+  --hero-muted: #817f73;
+  --hero-line: #e8e0d3;
+  --hero-paper: #fffcf7;
+  --hero-accent: #b65440;
+  --hero-avatar: 148px;
+  --hero-overlap: 82px;
+  position: relative;
+  padding: 0 24px;
+  color: var(--hero-ink);
+  background: var(--hero-paper);
+  font-family: Montserrat, system-ui, sans-serif;
+  text-align: center;
+}
+.profile-hero__cover {
+  position: relative;
+  height: clamp(170px, 24vw, 235px);
+  overflow: hidden;
+  border-radius: 22px;
+  background: #d1c5ad;
+  isolation: isolate;
+}
+.profile-hero__cover > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.profile-hero__cover--default { background: radial-gradient(ellipse at 75% 90%, #acb5a2 0%, transparent 65%), linear-gradient(125deg, #e9d9bd, #cbd1ba); }
+.profile-hero__cover-lines { width: 100%; height: 100%; stroke: #fffaf3; stroke-width: 1; opacity: .48; }
+.profile-hero__body { position: relative; display: flex; flex-direction: column; align-items: center; padding: 0 20px; }
+.profile-hero__portrait { flex-shrink: 0; width: var(--hero-avatar); height: var(--hero-avatar); margin-top: calc(-1 * var(--hero-overlap)); margin-bottom: 12px; border-radius: 50%; box-shadow: 0 6px 14px #57473414; background: var(--hero-paper); }
+.profile-hero__portrait .progression-portrait { width: 100%; height: 100%; display: block; }
+.profile-hero__portrait .social-portrait { width: 100%; height: 100%; min-width: 0; border: 6px solid var(--hero-paper); box-shadow: none; outline: none; background: #e5ddd0; color: #656959; }
+.profile-hero__portrait .social-portrait > span { font: 500 44px/1 Georgia, serif; }
+.profile-hero__portrait .progression-portrait__frame { width: 127%; height: 127%; max-width: none; inset: -13.5%; }
+.discovery.profile-layout-screen .profile-hero__name { max-width: 100%; margin: 0; color: var(--hero-ink); font-size: clamp(25px, 3.7vw, 34px); font-weight: 780; letter-spacing: -.045em; line-height: 1.2; overflow-wrap: anywhere; text-wrap: balance; }
+.profile-hero__identity { max-width: 100%; margin-top: 10px; }
+.profile-hero__identity .progression-identity { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 5px 10px; margin: 0; }
+.profile-hero__identity .progression-level-chip { display: inline-flex; min-height: 24px; align-items: center; border: 1px solid #e5d7bd; border-radius: 20px; padding: 3px 9px; background: #f6edda; color: #8b6939; font-size: 10px; font-weight: 650; line-height: 1.5; }
+.profile-hero__identity .progression-title { max-width: 100%; color: #956c45; font: italic 500 16px/1.4 Georgia, serif; overflow-wrap: anywhere; }
+.profile-hero__metadata { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px 16px; max-width: 100%; margin-top: 12px; color: var(--hero-muted); font-size: 11px; line-height: 1.6; }
+.profile-hero__handle { overflow-wrap: anywhere; max-width: 100%; }
+.profile-hero__country { display: inline-flex; align-items: center; gap: 4px; }
+.profile-hero__country svg { flex-shrink: 0; color: #a18a69; }
+.profile-hero__rank { display: inline-flex; align-items: center; justify-content: center; gap: 9px; max-width: 100%; min-height: 40px; margin-top: 12px; padding: 3px 16px 3px 10px; border: 1px solid #e9ddc9; border-radius: 30px; background: #f4ebdc; color: #826541; }
+.profile-hero__rank-emblem { width: 29px; height: 33px; flex-shrink: 0; filter: drop-shadow(0 2px 2px #84684117); }
+.profile-hero__rank > strong { font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+.profile-hero__rating { display: inline-flex; align-items: baseline; gap: 5px; padding-left: 12px; margin-left: 4px; border-left: 1px solid #d7c9ad; font-size: 10px; color: #95836a; }
+.profile-hero__rating b { font-size: 14px; font-weight: 650; color: #5b5d50; font-variant-numeric: tabular-nums; }
+.profile-hero__bio { max-width: 440px; margin: 12px 0 0; color: #7d7b70; font-size: 12px; line-height: 1.7; white-space: pre-line; overflow-wrap: anywhere; }
+.profile-hero__actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; width: 100%; max-width: 340px; margin-top: 20px; }
+.profile-hero__action { display: inline-flex; align-items: center; justify-content: center; gap: 9px; flex: 1 1 130px; min-height: 49px; padding: 12px 16px; border: 1px solid #ddd2bf; border-radius: 10px; background: #fffefa; color: #625c4d; font: 650 12px/1.4 Montserrat, system-ui, sans-serif; cursor: pointer; transition: background .16s ease, transform .16s ease; }
+.profile-hero__action--primary { color: #fffaf3; background: var(--hero-accent); border-color: var(--hero-accent); box-shadow: 0 3px 7px #ac4b361a; }
+.profile-hero__action:hover { background: #f4ecdf; }
+.profile-hero__action--primary:hover { background: #a84b39; }
+.profile-hero__action:active { transform: translateY(1px); }
+.profile-hero__action svg { flex-shrink: 0; }
+.profile-hero__follows { width: 100%; max-width: 430px; margin-top: 12px; }
+.profile-hero__follows .follow-counts { justify-content: center; gap: 6px 24px; margin: 0; color: #555d50; }
+.profile-hero__follows .follow-counts > button { gap: 5px; min-height: 36px; padding: 6px 0; font: 400 11px/1.5 Montserrat, system-ui, sans-serif; }
+.profile-hero__follows .follow-counts strong { font-weight: 650; }
+.profile-hero__follows .follow-counts > button > span { color: #8a887d; }
+.profile-hero__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; max-width: 540px; margin: 15px 0 0; padding: 20px 0 24px; border-top: 1px solid var(--hero-line); border-bottom: 1px solid var(--hero-line); }
+.profile-hero__stats > div { display: flex; flex-direction: column-reverse; align-items: center; gap: 5px; padding: 0 10px; }
+.profile-hero__stats > div + div { border-left: 1px solid var(--hero-line); }
+.profile-hero__stats dt { color: #898477; font-size: 10px; line-height: 1.5; }
+.profile-hero__stats dd { margin: 0; color: #4d554a; font-size: 25px; font-weight: 650; letter-spacing: -.05em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.profile-hero :focus-visible,.discovery.profile-layout-screen#my-profile-screen .profile-layout-wrap > .discovery-header :focus-visible { outline: 3px solid #b65440; outline-offset: 4px; }
+@media (max-width: 600px) {
+  .discovery.profile-layout-screen#my-profile-screen .profile-layout-wrap > .discovery-header { min-height: 64px; padding: 12px 18px; }
+  .profile-hero { --hero-avatar: 132px; --hero-overlap: 76px; padding: 0 14px; }
+  .profile-hero__cover { height: clamp(195px,60vw,250px); border-radius: 19px; }
+  .profile-hero__body { padding: 0 12px; }
+  .profile-hero__portrait { margin-bottom: 11px; }
+  .profile-hero__portrait .social-portrait { border-width: 5px; }
+  .profile-hero__portrait .social-portrait > span { font-size: 39px; }
+  .discovery.profile-layout-screen .profile-hero__name { font-size: 30px; }
+  .profile-hero__identity { margin-top: 8px; }
+  .profile-hero__metadata { margin-top: 9px; }
+  .profile-hero__rank { margin-top: 7px; }
+  .profile-hero__actions { margin-top: 15px; gap: 11px; }
+  .profile-hero__follows { margin-top: 8px; }
+  .profile-hero__stats { margin-top: 10px; padding: 16px 0 20px; }
+  .profile-hero__stats dd { font-size: 23px; }
+}
+@media (max-width: 360px) {
+  .profile-hero { --hero-avatar: 120px; --hero-overlap: 68px; }
+  .profile-hero__cover { height: 195px; }
+  .discovery.profile-layout-screen .profile-hero__name { font-size: 28px; }
+  .profile-hero__action { flex-basis: 110px; padding-inline: 10px; font-size: 11px; }
+  .profile-hero__metadata { gap: 3px 12px; font-size: 10px; }
+  .profile-hero__follows .follow-counts { gap: 6px 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .profile-hero__action { transition: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .profile-hero__portrait { animation: profile-portrait-arrive .32s ease-out both; }
+}
+@keyframes profile-portrait-arrive { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }

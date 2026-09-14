@@ -1,3 +1,6 @@
+import { rpcExportMyProgression, rpcGetProgressionCatalog, rpcGetMyProgression, rpcGetMyTopicProgression, rpcListMyAchievements, rpcListMyRewards, rpcGetProgressionReceipt, rpcListProgressionReceipts, rpcGetPlayerProgression, rpcUpdateProgressionProfile, rpcAckProgressionCelebrations } from './main/progression/rpc';
+import { rpcAdminProgressionOverview, rpcAdminProgressionPlayer, rpcAdminProgressionSources, rpcAdminProgressionDraftSave, rpcAdminProgressionPreview, rpcAdminProgressionPublish, rpcAdminProgressionRetry, rpcAdminProgressionCorrect, rpcAdminProgressionReconcile } from './main/progression/admin';
+import { rpcCronProgressionReconcile } from './main/progression/recovery';
 import { beforeNativeChat, rpcListDirectChats, rpcGetDirectChat, rpcSendDirectMessage, rpcReadDirectChat, rpcMutateDirectMessage, rpcManageDirectChat, rpcDirectChatAlert } from './main/direct-chat';
 import { rpcSearchDirectMessages, rpcDirectChatContext } from './main/direct-chat-reading';
 import { rpcDirectChatStickers, rpcSetDirectMessageReaction } from './main/direct-chat-expressions';
@@ -20,7 +23,7 @@ import { afterAuthenticateCustom, beforeAuthenticateCustom, rpcTelegramAuth } fr
 import { rpcAcceptFriendRequest, rpcChallengeFriend, rpcGetFriendActivity, rpcGetFriendRequests, rpcGetFriends, rpcRejectFriendRequest, rpcRemoveFriend, rpcSearchUsers, rpcSendFriendRequest } from './main/friends';
 import { rpcGetPlayerProfile } from './main/player-profile';
 import { rpcGetPlayerFollows, rpcListPlayerFollows, rpcSetPlayerFollow } from './main/player-follows';
-import { rpcUpdateProfile } from './main/profile';
+import { rpcUpdateProfile, rpcGetProfileEditor, rpcGetProfileMedia } from './main/profile';
 import { rpcGetTopicFollows, rpcSetTopicFollow } from './main/topic-follows';
 import { rpcAdminAuthenticate, rpcAdminBanUser, rpcAdminBulkDeleteQuestions, rpcAdminBulkImportQuestions, rpcAdminContinueRankedReset, rpcAdminCreateCategory, rpcAdminCreateQuestion, rpcAdminDeleteCategory, rpcAdminDeleteQuestion, rpcAdminDeleteSavedView, rpcAdminExportQuestions, rpcAdminGetActivityChart, rpcAdminGetDashboardSnapshot, rpcAdminGetDashboardStats, rpcAdminGetJobsSnapshot, rpcAdminGetMatch, rpcAdminGetPreferences, rpcAdminGetQuestion, rpcAdminGetRankedResetStatus, rpcAdminGetUser, rpcAdminListCategories, rpcAdminListMatches, rpcAdminListQuestions, rpcAdminListUsers, rpcAdminRefreshQuestionCache, rpcAdminReorderCategories, rpcAdminStartRankedReset, rpcAdminToggleQuestion, rpcAdminUnbanUser, rpcAdminUpdateCategory, rpcAdminUpdatePreferences, rpcAdminUpdateQuestion, rpcAdminUpdateUserMmr, rpcAdminUpsertSavedView, rpcAdminVerifySession } from './main/admin';
 import { rpcAdminApproveAiQuestion, rpcAdminCreateAiProviderProfile, rpcAdminCreateAiSourcePack, rpcAdminDeleteAiCategoryOverride, rpcAdminDeleteAiProviderProfile, rpcAdminDeleteAiSourcePack, rpcAdminGenerateAiQuestions, rpcAdminGetAiGenerationJob, rpcAdminGetAiSettings, rpcAdminListAiGenerationJobs, rpcAdminListAiProviderProfiles, rpcAdminListAiReviewQueue, rpcAdminListAiSourcePacks, rpcAdminRejectAiQuestion, rpcAdminRetryAiQuestion, rpcAdminSetAiProviderCredential, rpcAdminToggleAiKillSwitch, rpcAdminUpdateAiProviderProfile, rpcAdminUpdateAiSettings, rpcAdminUpdateAiSourcePack, rpcAdminUpsertAiCategoryOverride, rpcCronAiGenerationJobs } from './main/ai-questions';
@@ -191,6 +194,27 @@ export const InitModule: nkruntime.InitModule = function(
   }
 
   exposeGlobals({
+    rpcExportMyProgression: rpcExportMyProgression,
+    rpcGetProgressionCatalog: rpcGetProgressionCatalog,
+    rpcGetMyProgression: rpcGetMyProgression,
+    rpcGetMyTopicProgression: rpcGetMyTopicProgression,
+    rpcListMyAchievements: rpcListMyAchievements,
+    rpcListMyRewards: rpcListMyRewards,
+    rpcGetProgressionReceipt: rpcGetProgressionReceipt,
+    rpcListProgressionReceipts: rpcListProgressionReceipts,
+    rpcGetPlayerProgression: rpcGetPlayerProgression,
+    rpcUpdateProgressionProfile: rpcUpdateProgressionProfile,
+    rpcAckProgressionCelebrations: rpcAckProgressionCelebrations,
+    rpcAdminProgressionOverview: rpcAdminProgressionOverview,
+    rpcAdminProgressionPlayer: rpcAdminProgressionPlayer,
+    rpcAdminProgressionSources: rpcAdminProgressionSources,
+    rpcAdminProgressionDraftSave: rpcAdminProgressionDraftSave,
+    rpcAdminProgressionPreview: rpcAdminProgressionPreview,
+    rpcAdminProgressionPublish: rpcAdminProgressionPublish,
+    rpcAdminProgressionRetry: rpcAdminProgressionRetry,
+    rpcAdminProgressionCorrect: rpcAdminProgressionCorrect,
+    rpcAdminProgressionReconcile: rpcAdminProgressionReconcile,
+    rpcCronProgressionReconcile: rpcCronProgressionReconcile,
     beforeMatchmakerAdd: beforeMatchmakerAdd,
     beforeNativeChat: beforeNativeChat,
     rpcListDirectChats: rpcListDirectChats,
@@ -360,6 +384,8 @@ export const InitModule: nkruntime.InitModule = function(
     rpcUpdateNotificationPreferences: rpcUpdateNotificationPreferences,
     rpcGetPlayerProfile: rpcGetPlayerProfile,
     rpcUpdateProfile: rpcUpdateProfile,
+    rpcGetProfileEditor: rpcGetProfileEditor,
+    rpcGetProfileMedia: rpcGetProfileMedia,
     rpcValidateReferralCode: rpcValidateReferralCode,
     rpcWebLogin: rpcWebLogin,
     rpcWebLogout: rpcWebLogout,
@@ -538,63 +564,33 @@ export const InitModule: nkruntime.InitModule = function(
     logger.warn('Failed to reset player game states on startup: ' + error);
   }
 
-  // Remove deprecated achievement data from storage and normalize related records.
-  try {
-    nk.sqlExec(`
-      DELETE FROM storage
-      WHERE collection = 'player_data'
-        AND key IN ('achievements', 'achievement_unlocks')
-    `);
-    nk.sqlExec(`
-      UPDATE storage
-      SET value = jsonb_set(
-        value,
-        '{activities}',
-        COALESCE(
-          (
-            SELECT jsonb_agg(activity)
-            FROM jsonb_array_elements(COALESCE(value->'activities', '[]'::jsonb)) AS activity
-            WHERE COALESCE(activity->>'type', '') <> 'achievement'
-          ),
-          '[]'::jsonb
-        ),
-        true
-      )
-      WHERE collection = 'player_data'
-        AND key = 'recent_activity'
-        AND jsonb_typeof(value) = 'object'
-        AND jsonb_typeof(value->'activities') = 'array'
-        AND EXISTS (
-          SELECT 1
-          FROM jsonb_array_elements(COALESCE(value->'activities', '[]'::jsonb)) AS activity
-          WHERE COALESCE(activity->>'type', '') = 'achievement'
-        )
-    `);
-    nk.sqlExec(`
-      UPDATE storage
-      SET value = value - 'achievementNotification'
-      WHERE collection = 'settings'
-        AND key = 'preferences'
-        AND jsonb_typeof(value) = 'object'
-        AND (value ? 'achievementNotification')
-    `);
-    nk.sqlExec(`
-      DO $$
-      BEGIN
-        IF to_regclass('public.badges') IS NOT NULL THEN
-          UPDATE badges
-          SET category = 'special'
-          WHERE category = 'achievement';
-        END IF;
-      END $$;
-    `);
-    logger.info('Deprecated achievement data cleanup completed');
-  } catch (error) {
-    logger.warn('Failed to clean deprecated achievement data: ' + error);
-  }
+  // Legacy achievement cleanup was retired: progression state survives every startup.
 
   // Start rate limit cleanup every 5 minutes
   // Note: Nakama doesn't have setInterval, cleanup happens on check
+
+  // Progression RPCs use authoritative SQL accounting and owner-scoped projections.
+  initializer.registerRpc('export_my_progression', rpcExportMyProgression);
+  initializer.registerRpc('get_progression_catalog', rpcGetProgressionCatalog);
+  initializer.registerRpc('get_my_progression', rpcGetMyProgression);
+  initializer.registerRpc('get_my_topic_progression', rpcGetMyTopicProgression);
+  initializer.registerRpc('list_my_achievements', rpcListMyAchievements);
+  initializer.registerRpc('list_my_rewards', rpcListMyRewards);
+  initializer.registerRpc('get_progression_receipt', rpcGetProgressionReceipt);
+  initializer.registerRpc('list_progression_receipts', rpcListProgressionReceipts);
+  initializer.registerRpc('get_player_progression', rpcGetPlayerProgression);
+  initializer.registerRpc('update_progression_profile', rpcUpdateProgressionProfile);
+  initializer.registerRpc('ack_progression_celebrations', rpcAckProgressionCelebrations);
+  initializer.registerRpc('admin_progression_overview', rpcAdminProgressionOverview);
+  initializer.registerRpc('admin_progression_player', rpcAdminProgressionPlayer);
+  initializer.registerRpc('admin_progression_sources', rpcAdminProgressionSources);
+  initializer.registerRpc('admin_progression_draft_save', rpcAdminProgressionDraftSave);
+  initializer.registerRpc('admin_progression_preview', rpcAdminProgressionPreview);
+  initializer.registerRpc('admin_progression_publish', rpcAdminProgressionPublish);
+  initializer.registerRpc('admin_progression_retry', rpcAdminProgressionRetry);
+  initializer.registerRpc('admin_progression_correct', rpcAdminProgressionCorrect);
+  initializer.registerRpc('admin_progression_reconcile', rpcAdminProgressionReconcile);
+  initializer.registerRpc('_cron_progression_reconcile', rpcCronProgressionReconcile);
 
   // Register RPCs - Health & Monitoring
   initializer.registerRpc('health_check', rpcHealthCheck);
@@ -666,6 +662,8 @@ export const InitModule: nkruntime.InitModule = function(
   initializer.registerRpc('list_player_follows', rpcListPlayerFollows);
   initializer.registerRpc('set_player_follow', rpcSetPlayerFollowRateLimited);
   initializer.registerRpc('update_profile', rpcUpdateProfile);
+  initializer.registerRpc('get_profile_editor', rpcGetProfileEditor);
+  initializer.registerRpc('get_profile_media', rpcGetProfileMedia);
   if (ctx.env['ALLOW_QUESTION_PREVIEW'] === 'true') {
     initializer.registerRpc('get_questions', rpcGetQuestions);
     logger.info('Question preview RPC enabled');

@@ -1,4 +1,5 @@
 import { normalizeMatchHistoryRecords } from './match-history';
+import { profilePublicFields } from './profile-policy';
 import { getLeaderboardIdentities } from './leaderboard-identities';
 import { requireAdmin } from './admin';
 import { getCategoriesFromDb, getPlayableCategoryKeys, getQuestionsPerMatch, getTimePerQuestionMs, isValidCategoryFromDb } from './config';
@@ -240,6 +241,7 @@ export function rpcGetProfile(
       username: accountUsername,
       displayName: displayName,
       avatarUrl: avatarUrl,
+      ...profilePublicFields(overrides),
       globalMmr: globalMmr,
     });
   } catch (error) {
@@ -395,6 +397,7 @@ export function rpcGetDetailedProfile(
       username: accountUsername,
       displayName: responseDisplayName,
       avatarUrl: responseAvatarUrl,
+      ...profilePublicFields(overrides),
       createdAt: createdAt,
       lastActiveAt: lastActiveAt,
 

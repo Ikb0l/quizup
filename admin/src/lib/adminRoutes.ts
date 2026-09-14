@@ -15,6 +15,11 @@ export interface AdminRouteDefinition {
 }
 
 export const ADMIN_ROUTES: AdminRouteDefinition[] = [
+  {
+    path: '/progression', label: 'Progression', subtitle: 'Player growth, rewards and reliable accounting',
+    section: 'main', keywords: ['xp', 'levels', 'achievements', 'rewards', 'recovery'],
+    requiredCapabilities: ['progression.view'],
+  },
 
   {
     path: '/dashboard',

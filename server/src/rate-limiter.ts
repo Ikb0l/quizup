@@ -21,6 +21,12 @@ export var DEFAULT_RATE_LIMIT = {
 
 // RPC-specific rate limits (stricter for expensive operations)
 export var RPC_RATE_LIMITS: {[key: string]: { windowMs: number; maxRequests: number }} = {
+  'profile_edit': { windowMs: 60000, maxRequests: 10 },
+  'profile_media': { windowMs: 60000, maxRequests: 120 },
+  'profile_read': { windowMs: 60000, maxRequests: 60 },
+  'progression_read': { windowMs: 60000, maxRequests: 60 },
+  'progression_receipt': { windowMs: 60000, maxRequests: 30 },
+  'progression_profile': { windowMs: 60000, maxRequests: 10 },
   // Matchmaking
   'find_match': { windowMs: 10000, maxRequests: 3 },          // 3 per 10 seconds
   'cancel_matchmaking': { windowMs: 5000, maxRequests: 5 },   // 5 per 5 seconds
