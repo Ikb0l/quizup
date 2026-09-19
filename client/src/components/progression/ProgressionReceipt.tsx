@@ -4,6 +4,7 @@ import { receiptKey, useProgressionStore } from '../../stores/progressionStore';
 import type { Receipt } from '../../shared/types/progression';
 import { SocialDialog } from '../social/SocialUI';
 import { achievementLabel, localized, number } from './presentation';
+import { ChevronRightIcon, XIcon } from '../ui/Icons';
 import { ProgressionIcon } from './ProgressionUI';
 
 function useReceipt(query: { matchId?: string; sourceId?: string }, enabled: boolean) {
@@ -53,7 +54,7 @@ export function ReceiptBody({ receipt }: { receipt: Receipt }) {
     <p className="progression-muted">{t('progression.receiptVersion', { rules: receipt.rulesVersion, catalogue: receipt.catalogueVersion })}{receipt.completedAt && <><br />{new Date(receipt.completedAt).toLocaleString(i18n.language)}</>}</p>
   </div>;
 }
-export function ProgressionReceiptCard({ matchId, sourceId, onDetailsOpen, full = false, timestamp, deferCelebration = false }: { matchId?: string | null; sourceId?: string; onDetailsOpen?: () => void; full?: boolean; timestamp?: number; deferCelebration?: boolean }) {
+export function ProgressionReceiptCard({ matchId, sourceId, onDetailsOpen, full = false, timestamp, deferCelebration = false, variant = 'default' }: { variant?: 'default' | 'match'; matchId?: string | null; sourceId?: string; onDetailsOpen?: () => void; full?: boolean; timestamp?: number; deferCelebration?: boolean }) {
   const { t, i18n } = useTranslation();
   const snapshot = useProgressionStore(state => state.snapshot);
   const catalogue = useProgressionStore(state => state.catalogue);
@@ -72,6 +73,27 @@ export function ProgressionReceiptCard({ matchId, sourceId, onDetailsOpen, full 
   if (receipt?.status === 'disabled') return full ? <p className="progression-muted">{t('progression.beforeStart')}</p> : null;
   const applied = receipt?.status === 'applied' && receipt.overall;
   const open = () => { onDetailsOpen?.(); setDetails(true); if (receipt?.sourceId) void acknowledge([receipt.sourceId]); };
+  const detailsDialog = details && receipt && <SocialDialog title={t('progression.receiptTitle')} onClose={() => setDetails(false)}><ReceiptBody receipt={receipt} />{catalogue && <p className="progression-muted">{t('progression.receiptIsHistoric')}</p>}</SocialDialog>;
+  if (variant === 'match' && !full) {
+    const overall = receipt?.status === 'applied' ? receipt.overall : undefined;
+    const ineligible = receipt?.status === 'ineligible';
+    const progress = overall ? overall.nextLevelXp === null ? 100 : Math.max(0, Math.min(100, (overall.xpAfter - overall.levelStartXp) / Math.max(1, overall.nextLevelXp - overall.levelStartXp) * 100)) : 0;
+    return <section className="progression-receipt match-xp" data-state={receipt?.status || 'loading'} aria-label={t('progression.matchProgress')}>
+      <div className="match-xp__heading"><div><span className="match-xp__label">{t('progression.matchProgress')}</span>
+        {(overall || ineligible) && <strong className="match-xp__earned">{overall && overall.delta > 0 ? '+' : ''}{number(overall?.delta || 0, i18n.language)} <span>XP</span></strong>}
+      </div>{(overall || ineligible) && <button type="button" className="match-xp__details" onClick={open}>{t(ineligible ? 'progression.why' : 'progression.viewBreakdown')}<ChevronRightIcon size={16} /></button>}</div>
+      {error && <p className="match-xp__note" role="alert">{t('progression.loadError')}</p>}
+      {!receipt && !error && <p className="match-xp__note" role="status">{t('common.loading')}</p>}
+      {receipt && !overall && <p className="match-xp__note" role="status">{ineligible && receipt.reason ? t('progression.reasons.' + receipt.reason, { defaultValue: t('progression.receiptStates.ineligible') }) : t('progression.receiptStates.' + receipt.status)}</p>}
+      {overall && <><div className="match-xp__level"><strong>{t(overall.levelAfter > overall.levelBefore ? 'progression.levelReached' : 'progression.level', { level: overall.levelAfter })}</strong><span>{overall.nextLevelXp === null ? t('progression.maxLevel') : t('progression.remaining', { xp: number(overall.xpRemaining, i18n.language) })}</span></div>
+        <div className="match-xp__track" role="progressbar" aria-label={t('progression.level', { level: overall.levelAfter })} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)}><span style={{ width: progress + '%' }} /></div>
+        {!!receipt?.limitations?.length && <p className="match-xp__note">{t('progression.limitApplied')}</p>}
+      </>}
+      {showCelebration && receipt && <div className="match-xp__unlocks" role="status"><span>{t('progression.rewardsUnlocked', { count: receipt.unlocks!.length })}</span><button type="button" aria-label={t('progression.dismissCelebration')} onClick={() => { setDismissed(true); if (receipt.sourceId) void acknowledge([receipt.sourceId]); }}><XIcon size={18} /></button></div>}
+      {(error || (receipt && ['pending', 'unconfirmed', 'review_required'].includes(receipt.status))) && <button type="button" className="match-xp__retry" onClick={retry}>{t('common.retry')}</button>}
+      {detailsDialog}
+    </section>;
+  }
   return <section className="progression-receipt progression-card" aria-label={t('progression.matchProgress')}>
     <div className="progression-card__heading"><span className="progression-eyebrow">{t('progression.matchProgress')}</span>{applied && <strong className="progression-xp">{receipt.overall!.delta > 0 ? '+' : ''}{number(receipt.overall!.delta, i18n.language)} XP</strong>}</div>
     {error && <p className="progression-notice" role="alert">{t('progression.loadError')}</p>}
@@ -86,6 +108,6 @@ export function ProgressionReceiptCard({ matchId, sourceId, onDetailsOpen, full 
     {(error || (receipt && ['pending', 'unconfirmed', 'review_required'].includes(receipt.status))) && <button className="duel-text-button" onClick={retry}>{t('common.retry')}</button>}
     {receipt?.status === 'ineligible' && !full && <button className="duel-text-button" onClick={open}>{t('progression.why')}</button>}
     {full && receipt && <ReceiptBody receipt={receipt} />}
-    {details && receipt && <SocialDialog title={t('progression.receiptTitle')} onClose={() => setDetails(false)}><ReceiptBody receipt={receipt} />{catalogue && <p className="progression-muted">{t('progression.receiptIsHistoric')}</p>}</SocialDialog>}
+    {detailsDialog}
   </section>;
 }

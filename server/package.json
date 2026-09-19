@@ -3,15 +3,16 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "node ./node_modules/typescript/bin/tsc && node scripts/bundle.js",
-    "build:watch": "node ./node_modules/typescript/bin/tsc -w",
-    "type-check": "node ./node_modules/typescript/bin/tsc --noEmit",
+    "build": "node scripts/generate-schema-manifest.cjs && node ./node_modules/typescript/bin/tsc && node scripts/bundle.js",
+    "build:watch": "node scripts/generate-schema-manifest.cjs && node ./node_modules/typescript/bin/tsc -w",
+    "type-check": "node scripts/generate-schema-manifest.cjs && node ./node_modules/typescript/bin/tsc --noEmit",
     "test": "npm run build && node --test tests/**/*.test.js",
     "test:tournament": "npm run build && node --test tests/tournament/*.test.js",
     "seed": "node scripts/seed-questions.js",
-    "db:migrate": "powershell -ExecutionPolicy Bypass -File scripts/migrate.ps1",
+    "db:migrate": "node scripts/migrate.cjs",
     "db:migrate:sh": "sh scripts/migrate.sh",
-    "test:progression": "npm run build && node --test tests/progression/*.test.js tests/admin/progression-admin.test.js"
+    "test:progression": "npm run build && node --test tests/progression/*.test.js tests/admin/progression-admin.test.js",
+    "db:check": "node scripts/migrate.cjs --check"
   },
   "dependencies": {
     "pg": "^8.11.0"

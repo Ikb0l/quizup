@@ -15,6 +15,13 @@ export interface AdminRouteDefinition {
 }
 
 export const ADMIN_ROUTES: AdminRouteDefinition[] = [
+  {path:'/questions/drafts',navPath:'/questions',label:'My drafts',subtitle:'Private question drafts',section:'main',keywords:['drafts'],requiredCapabilities:['questions.view']},
+  {path:'/tournaments/new',navPath:'/tournaments',label:'Tournament setup',subtitle:'Prepare and review an event',section:'main',keywords:['create'],requiredCapabilities:['tournaments.create']},
+  {path:'/categories/new',navPath:'/categories',label:'Create topic',subtitle:'Topic identity, content and readiness',section:'main',keywords:['topics'],requiredCapabilities:['categories.manage']},
+  {path:'/categories/:id',navPath:'/categories',label:'Topic workspace',subtitle:'Topic identity, content and readiness',section:'main',keywords:['topics'],requiredCapabilities:['categories.view']},
+  {path:'/questions/import',navPath:'/questions',label:'Import questions',subtitle:'Validate and publish question collections',section:'main',keywords:['upload','import'],requiredCapabilities:['questions.import']},
+  { path: '/community', label: 'Community', subtitle: 'Content moderation and community policy', section: 'main', keywords: ['posts', 'comments', 'moderation', 'community'], requiredCapabilities: ['community.view'] },
+  { path: '/community/:targetType/:targetId', navPath: '/community', label: 'Community Review', shortLabel: 'Review', subtitle: 'Review content, revisions and moderation history', section: 'main', keywords: ['community review'], requiredCapabilities: ['community.view'] },
   {
     path: '/progression', label: 'Progression', subtitle: 'Player growth, rewards and reliable accounting',
     section: 'main', keywords: ['xp', 'levels', 'achievements', 'rewards', 'recovery'],
@@ -148,8 +155,8 @@ export const ADMIN_ROUTES: AdminRouteDefinition[] = [
   },
   {
     path: '/categories',
-    label: 'Categories',
-    subtitle: 'Manage topic taxonomy and match settings',
+    label: 'Topics',
+    subtitle: 'Your topics, groups and artwork',
     section: 'settings',
     keywords: ['taxonomy', 'topics'],
     requiredCapabilities: ['categories.view'],

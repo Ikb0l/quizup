@@ -1,3 +1,5 @@
+export interface QuestionImage { id: string; alt: string; width: number; height: number }
+
 // Game-related type definitions
 
 // CategoryId is now dynamic - any category created by admin
@@ -20,6 +22,7 @@ export interface Category {
   icon: string;
   description?: string;
   iconUrl?: string;
+  artworkId?: string | null;
   parentId?: CategoryId | null;
   categoryType?: 'normal' | 'vocabulary';
   questionsPerMatch?: number;
@@ -47,6 +50,7 @@ export interface Question {
   correctIndex: number;
   explanation: string;
   passage?: string;
+  image?: QuestionImage | null;
 }
 
 export interface Answer {

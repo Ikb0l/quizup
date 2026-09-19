@@ -10,7 +10,7 @@ export function rpcAdminListReportReasons(ctx: nkruntime.Context, logger: nkrunt
 export function rpcAdminSaveReportReason(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   var admin = requireAdminCapability(ctx, nk, logger, 'reports.configure');
   var request = reportRequest(ctx, payload);
-  if (request.kind !== 'question' && request.kind !== 'player') throw new Error('Invalid report kind');
+  if (['question', 'player', 'community_post', 'community_comment'].indexOf(request.kind) < 0) throw new Error('Invalid report kind');
   if (typeof request.code !== 'string' || !/^[a-z][a-z0-9_]{0,39}$/.test(request.code)) throw new Error('Invalid reason code');
   if (typeof request.labelEn !== 'string' || !request.labelEn.trim() || request.labelEn.length > 100
     || typeof request.labelUz !== 'string' || !request.labelUz.trim() || request.labelUz.length > 100) throw new Error('Invalid reason label');

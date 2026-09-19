@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAdminAuthStore } from '../../stores/authStore';
 import rpcWithSchema from '../../lib/rpc';
 import {
   adminPreferencesResponseSchema,
@@ -43,8 +44,10 @@ export async function deleteAdminSavedView(
 }
 
 export function useAdminPreferencesQuery() {
+  const owner = useAdminAuthStore((state) => state.admin?.userId);
   return useQuery<AdminPreferencesContract, Error>({
-    queryKey: ADMIN_PREFERENCES_QUERY_KEY,
+    queryKey: [...ADMIN_PREFERENCES_QUERY_KEY, owner],
+    enabled: Boolean(owner),
     queryFn: fetchAdminPreferences,
   });
 }
@@ -52,10 +55,12 @@ export function useAdminPreferencesQuery() {
 export function useUpsertAdminSavedViewMutation() {
   const queryClient = useQueryClient();
   return useMutation({
+    onMutate: () => ({ admin: useAdminAuthStore.getState().admin }),
     mutationFn: ({ storageKey, label, query }: { storageKey: string; label: string; query: string }) =>
       upsertAdminSavedView(storageKey, label, query),
-    onSuccess: async (preferences) => {
-      queryClient.setQueryData(ADMIN_PREFERENCES_QUERY_KEY, preferences);
+    onSuccess: async (preferences, _variables, context) => {
+      if (!context?.admin || context.admin !== useAdminAuthStore.getState().admin) return;
+      queryClient.setQueryData([...ADMIN_PREFERENCES_QUERY_KEY, context.admin.userId], preferences);
       await queryClient.invalidateQueries({ queryKey: ADMIN_PREFERENCES_QUERY_KEY });
     },
   });
@@ -64,10 +69,12 @@ export function useUpsertAdminSavedViewMutation() {
 export function useDeleteAdminSavedViewMutation() {
   const queryClient = useQueryClient();
   return useMutation({
+    onMutate: () => ({ admin: useAdminAuthStore.getState().admin }),
     mutationFn: ({ storageKey, viewId }: { storageKey: string; viewId: string }) =>
       deleteAdminSavedView(storageKey, viewId),
-    onSuccess: async (preferences) => {
-      queryClient.setQueryData(ADMIN_PREFERENCES_QUERY_KEY, preferences);
+    onSuccess: async (preferences, _variables, context) => {
+      if (!context?.admin || context.admin !== useAdminAuthStore.getState().admin) return;
+      queryClient.setQueryData([...ADMIN_PREFERENCES_QUERY_KEY, context.admin.userId], preferences);
       await queryClient.invalidateQueries({ queryKey: ADMIN_PREFERENCES_QUERY_KEY });
     },
   });

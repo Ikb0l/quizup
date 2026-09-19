@@ -64,7 +64,7 @@ test('bot answer schedule begins after options release', () => {
  assert.ok(state.players.u2.botAnswerTick > state.questionStartTick);
  assert.equal(state.questionStartTick,120);
 });
-test('configuration resolves two-second reading by default and retains valid partial overrides', () => {
+test('configuration resolves fixed two-second reading and retains other valid partial overrides', () => {
  CONFIG_CACHE_STORE.cache={};
  const nk={sqlQuery(){return[];}};
  for(const mode of ['ranked','practice','tournament']) {
@@ -73,7 +73,23 @@ test('configuration resolves two-second reading by default and retains valid par
  const original={rankedPreset:'classic',practicePreset:'classic',tournamentPreset:'classic',questionReadMs:2000,roundIntroMs:1200};
  assert.equal(normalizeFlowPacingProfiles({revealDelayMs:1000},original).questionReadMs,2000);
  assert.equal(normalizeFlowPacingProfiles({questionReadMs:-1,roundIntroMs:'999'},original).roundIntroMs,1200);
- assert.equal(normalizeFlowPacingProfiles({questionReadMs:0,roundIntroMs:null},original).questionReadMs,0);
+ assert.equal(normalizeFlowPacingProfiles({questionReadMs:0,roundIntroMs:null},original).questionReadMs,2000);
+});
+
+test('stored reading overrides cannot extend or remove the authoritative two-second phase in any mode', () => {
+ for (const questionReadMs of [0, 3500, 10000, null, '9000']) {
+  CONFIG_CACHE_STORE.cache={};
+  const nk={sqlQuery(sql,params){return params[0]==='flow_pacing_profiles' ? [{config_value:{questionReadMs,roundIntroMs:800,revealDelayMs:650}}] : [];}};
+  for (const mode of ['ranked','practice','tournament']) {
+   const pacing=getResolvedMatchPacingForMode(nk,logger,mode);
+   assert.equal(pacing.questionReadMs,2000);
+   assert.equal(pacing.roundIntroMs,800);
+   assert.equal(pacing.revealDelayMs,650);
+   const {state,dispatcher,messages}=fixture({questionReadMs:pacing.questionReadMs});
+   startQuestion(state,100,dispatcher,logger);
+   assert.equal(messages.at(-1).data.answersOpenAtMs-messages.at(-1).data.questionShownAtMs,2000);
+  }
+ }
 });
 
 test('reading time permits a prompt legitimate choice without subtracting from speed scoring', () => {
@@ -127,8 +143,26 @@ test('only accepted sessions register reading support and leaving removes it', (
  const modern={userId:'u1',sessionId:'modern'}, outsider={userId:'outsider',sessionId:'outsider'};
  assert.equal(matchJoinAttempt({},logger,{},dispatcher,0,state,outsider,{questionSequenceVersion:'2'}).accept,false);
  assert.equal(state.questionSequenceClients.outsider,undefined);
- assert.equal(matchJoinAttempt({},logger,{},dispatcher,0,state,modern,{questionSequenceVersion:'2'}).accept,true);
+ assert.equal(matchJoinAttempt({},logger,{storageRead:()=>[{key:'provisioning',value:{status:'complete',schemaVersion:1}}]},dispatcher,0,state,modern,{questionSequenceVersion:'2'}).accept,true);
  assert.deepEqual(state.questionSequenceClients.modern,modern);
  matchLeave({},logger,{},dispatcher,1,state,[modern]);
  assert.equal(state.questionSequenceClients.modern,undefined);
+});
+
+test('image rounds preserve the two-second gate and image identity through shuffling, reconnect, and archived review', () => {
+  const image = { id: '11111111-1111-4111-8111-111111111111', width: 800, height: 500, alt: 'A stone arch' };
+  const { state, dispatcher, messages } = fixture(); state.questions[0].image = image;
+  const { randomizeOptionsForQuestions } = require('../../build/main/match-helpers.js');
+  state.questions = randomizeOptionsForQuestions(state.questions);
+  startQuestion(state, 42, dispatcher, logger);
+  assert.deepEqual(buildQuestionPayload(state, 42).question.image, image);
+  assert.deepEqual(buildQuestionPayload(state, 42).question.options, []);
+  assert.equal(buildQuestionPayload(state, 42).answersOpenAtMs - buildQuestionPayload(state, 42).questionShownAtMs, 2000);
+  assert.deepEqual(buildQuestionPayload(state, 62).question.image, image);
+  assert.equal(buildQuestionPayload(state, 62).question.options.length, 2);
+  assert.equal(JSON.stringify(messages).includes('data:image/'), false, 'image bytes never bloat realtime state');
+  const { buildParticipantReview } = require('../../build/main/match-review.js');
+  state.revealedQuestionCount = 1;
+  assert.deepEqual(buildParticipantReview(state, 'u1')[0].image, image);
+  assert.equal(buildParticipantReview(state, 'spectator').length, 0);
 });

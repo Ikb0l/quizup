@@ -5,6 +5,7 @@ import { useGameStore } from '../../stores/gameStore';
 import type { PublicProgression } from '../../shared/types/progression';
 import { XIcon } from '../ui/Icons';
 import { MatchAvatar } from './MatchUI';
+import { MatchMedallion } from './MatchMedallion';
 import { useMotionEnabled } from '../../hooks/useMotionEnabled';
 import { useProfileImage } from '../../hooks/useProfileImage';
 import { localized, safeFrameId } from '../progression/presentation';
@@ -48,7 +49,7 @@ export function MatchIntroduction({ countdown }: { countdown?: number }) {
     <div className="match-sequence-stage">
       <IntroPlayer name={name} avatar={left?.avatarUrl || (!isSpectator ? user?.photoUrl : undefined)} customCover={left?.customCoverUrl} countryCode={left?.countryCode} isBot={left?.isBot} mmr={practice ? undefined : left?.mmr} identity={leftIdentity} />
       {!practice && <IntroPlayer name={right?.username || t('game.playerTwo')} avatar={right?.avatarUrl} customCover={right?.customCoverUrl} countryCode={right?.countryCode} isBot={right?.isBot} mmr={right?.mmr} identity={rightIdentity} lower />}
-      <div className="match-sequence-divider" aria-hidden="true"><span className="match-sequence-divider__line" /><span className="match-sequence-divider__bolt"><svg viewBox="0 0 120 120" fill="none"><circle cx="60" cy="60" r="54" fill="#000" stroke="#fff" strokeWidth="8" /><path d="m63 30-23 35h19l-3 27 25-39H62z" fill="#fff" /></svg></span></div>
+      <div className="match-sequence-divider" aria-hidden="true"><span className="match-sequence-divider__line" /><span className="match-sequence-divider__bolt"><MatchMedallion /></span></div>
     </div>
     <div className="match-sequence-footer" role="status">{countdown != null ? <><span>{t(seconds > 0 ? 'matchSequence.startsIn' : practice ? 'matchUi.practiceStarting' : 'matchUi.startingTogether')}</span>{seconds > 0 && <strong aria-hidden="true">{seconds}</strong>}<span className="match-sequence-sr-only">{seconds > 0 ? t('matchUi.secondsLeft', { count: seconds }) : ''}</span></> : <span>{t(practice ? 'matchUi.preparingPractice' : 'matchUi.connectingPlayers')}</span>}</div>
   </main>;

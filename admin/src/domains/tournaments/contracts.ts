@@ -13,6 +13,8 @@ const bestOfResyncSchema = z.object({
 
 export const tournamentSummarySchema = z.object({
   id: z.string(),
+  revision: z.coerce.number().default(1),
+  contentFrozenAt: z.string().nullable().optional(),
   name: z.string(),
   description: z.string().nullable().optional().default(''),
   format: z.string(),
@@ -33,6 +35,7 @@ export const tournamentSummarySchema = z.object({
   bestOfByRound: z.record(z.string(), z.unknown()).optional().default({}),
   grandFinalReset: z.boolean().optional().default(false),
   botPolicy: z.record(z.string(), z.unknown()).optional().default({}),
+  botPolicyOverride: z.record(z.string(), z.unknown()).optional().default({}),
   registeredCount: z.coerce.number().optional().default(0),
   participantCount: z.coerce.number(),
   isRegistered: z.boolean().optional(),
@@ -43,6 +46,7 @@ export const tournamentSummarySchema = z.object({
 
 export const tournamentsListResponseSchema = z.object({
   tournaments: z.array(tournamentSummarySchema),
+  hasMore: z.boolean().default(false),
   limit: z.coerce.number().optional(),
   offset: z.coerce.number().optional(),
 });

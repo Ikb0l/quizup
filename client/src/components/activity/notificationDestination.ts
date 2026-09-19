@@ -3,12 +3,14 @@ import type { Notification } from '../../stores/notificationStore';
 export type NotificationDestination =
   | { kind: 'tournament' | 'player' | 'topic'; id: string }
   | { kind: 'progression'; id?: string }
+  | { kind: 'community'; id: string; commentId?: string }
   | { kind: 'people' | 'rankings' | 'season' | 'profile' };
 const uuid = (value: unknown): value is string => typeof value === 'string'
   && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
 
 export function notificationDestination(notification: Notification): NotificationDestination | null {
   const data = notification.data || {};
+  if ((notification.type === 'community' || notification.type.startsWith('community_'))) return uuid(data.postId) ? { kind: 'community', id: data.postId, ...(uuid(data.commentId) ? { commentId: data.commentId } : {}) } : null;
   if (notification.type === 'progression_reward') return uuid(data.sourceId) ? { kind: 'progression', id: data.sourceId } : { kind: 'progression' };
   if (uuid(data.tournamentId)) return { kind: 'tournament', id: data.tournamentId };
   // Support both current and legacy internal event links. Never execute arbitrary URLs.

@@ -95,7 +95,7 @@ export function rpcAdminProgressionPlayer(ctx: Context, logger: Logger, nk: NK, 
 }
 export function rpcAdminProgressionSources(ctx: Context, logger: Logger, nk: NK, payload: string): string {
   auth(ctx, nk, logger, 'progression.view'); var p = request(payload); var c = control(nk);
-  var limit = p.limit === undefined ? 25 : integer(p.limit,'limit',1,100);
+  var limit = p.limit === undefined ? 25 : integer(p.limit,'limit',1,50);
   var status = p.status || 'pending'; if (['all','pending','review_required','applied','ineligible'].indexOf(status) === -1) throw new Error('Invalid source status');
   var cursor = p.cursor ? JSON.parse(text(p.cursor,'cursor',200)) : null;
   if (cursor) { integer(cursor.completedAtMs,'cursor time',0,Number.MAX_SAFE_INTEGER); id(cursor.id,'cursor ID'); }
@@ -169,7 +169,7 @@ export function rpcAdminProgressionRetry(ctx: Context, logger: Logger, nk: NK, p
 }
 export function rpcAdminProgressionReconcile(ctx: Context, logger: Logger, nk: NK, payload: string): string {
   auth(ctx,nk,logger,'progression.reconcile'); var p=request(payload); mutation(p); text(p.reason,'reconciliation reason',1000);
-  var limit=p.limit===undefined?25:integer(p.limit,'limit',1,100);
+  var limit=p.limit===undefined?25:integer(p.limit,'limit',1,50);
   var claim=scalar(nk,'SELECT progression_begin_admin_reconcile($1::uuid,$2::jsonb) AS result',[ctx.userId,JSON.stringify(p)]);
   if(!claim.execute) return JSON.stringify(claim.result);
   var outcome=reconcileProgression(nk,limit); var result=Object.assign({success:true,status:'complete'},outcome);

@@ -23,6 +23,7 @@ export interface LeaderboardEntry extends SeasonRanking {
   avatarUrl?: string;
 }
 interface SeasonState {
+  available: boolean;
   currentSeason: Season | null;
   userRanking: SeasonRanking | null;
   leaderboard: LeaderboardEntry[];
@@ -39,6 +40,7 @@ interface SeasonState {
   reset: () => void;
 }
 export const useSeasonStore = create<SeasonState>((set, get) => ({
+  available: false,
   currentSeason: null,
   userRanking: null,
   leaderboard: [],
@@ -67,12 +69,14 @@ export const useSeasonStore = create<SeasonState>((set, get) => ({
     });
     try {
       const data = await nakama.rpc<{
+        available?: boolean;
         season: Season | null;
         userRanking: SeasonRanking | null;
         topPlayers: LeaderboardEntry[];
       }>('get_current_season', {});
       if (get().requestId !== requestId) return;
       set({
+        available: data.available !== false,
         currentSeason: data.season,
         userRanking: data.userRanking,
         topPlayers: data.topPlayers || [],

@@ -1,0 +1,23 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const {Client}=require('pg');const {randomUUID}=require('node:crypto');
+const url=process.env.ADMIN_WORKSPACE_DATABASE_URL;
+test('topic artwork has referential integrity and survives immutable exports and backup restoration',{skip:!url},async t=>{
+ const db=new Client({connectionString:url});await db.connect();t.after(()=>db.end());
+ assert.match((await db.query('SELECT current_database() name')).rows[0].name,/admin_test|admin_verify/);
+ const actor=randomUUID(),asset=randomUUID(),key='media_'+randomUUID().slice(0,8),exportId=randomUUID();
+ await db.query('INSERT INTO users(id,username) VALUES($1,$2)',[actor,'media'+actor]);
+ await db.query("INSERT INTO category_images(id,content_hash,jpeg,width,height,name,created_by) VALUES($1,$2,decode(repeat('AB',128),'hex'),256,256,'Library image',$3)",[asset,asset.replaceAll('-','').repeat(2),actor]);
+ const topic=(await db.query('INSERT INTO categories(category_key,name,artwork_id) VALUES($1,$1,$2) RETURNING *',[key,asset])).rows[0];
+ await assert.rejects(db.query('DELETE FROM category_images WHERE id=$1',[asset]),/foreign key/);
+ await assert.rejects(db.query('UPDATE categories SET artwork_id=$1 WHERE id=$2',[randomUUID(),topic.id]),/foreign key/);
+ await db.query('SELECT create_question_export($1,$2,$3)',[exportId,actor,{scope:'backup'}]);
+ await db.query('UPDATE categories SET artwork_id=NULL WHERE id=$1',[topic.id]);
+ const updated=(await db.query('SELECT revision FROM categories WHERE id=$1',[topic.id])).rows[0];assert.equal(updated.revision,topic.revision+1);
+ const saved=(await db.query('SELECT categories FROM admin_question_exports WHERE id=$1',[exportId])).rows[0].categories.find(c=>c.categoryKey===key);
+ assert.equal(saved.artworkId,asset);assert.ok(saved.artwork.dataUrl.startsWith('data:image/jpeg;base64,'));
+ const restored=key+'_restored',job=randomUUID(),question=randomUUID();
+ await db.query(`INSERT INTO admin_question_imports(id,owner_id,name,source_hash,expected_rows,received_rows,valid_rows,status,metadata) VALUES($1,$2,'Media backup',$3,1,1,1,'ready',$4)`,[job,actor,'f'.repeat(64),{restoreBackup:true,categories:[{...saved,categoryKey:restored,parentKey:null}]}]);
+ await db.query('INSERT INTO admin_question_import_rows(import_id,row_number,question_id,content) VALUES($1,1,$2,$3)',[job,question,{category:restored,difficulty:'easy',questionText:'Media restore?',options:['A','B'],correctIndex:0,explanation:'',sourceReference:'',passageText:'',questionType:'mcq',isActive:true}]);
+ await db.query('SELECT commit_question_import($1,$2,1,false)',[actor,job]);
+ assert.equal((await db.query('SELECT artwork_id FROM categories WHERE category_key=$1',[restored])).rows[0].artwork_id,asset);
+});

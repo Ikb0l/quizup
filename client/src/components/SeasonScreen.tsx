@@ -92,8 +92,8 @@ export function SeasonScreen({
           <>
             <div className="competition-heading">
               <span className="duel-eyebrow">{t('competition.newSeason')}</span>
-              <h1>{t('competition.noSeason')}</h1>
-              <p>{t('competition.noSeasonHint')}</p>
+              <h1>{state.available ? t('competition.noSeason') : t('competition.seasonUnavailable', { defaultValue: 'Seasons are not available yet' })}</h1>
+              <p>{state.available ? t('competition.noSeasonHint') : t('competition.seasonUnavailableHint', { defaultValue: 'You can still play ranked matches and explore the regular rankings.' })}</p>
             </div>
           </>
         ) : (

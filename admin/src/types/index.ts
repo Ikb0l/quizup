@@ -2,6 +2,10 @@
 export type AdminRoleKey = 'admin' | 'super_admin';
 
 export type AdminCapability =
+  | 'community.view'
+  | 'community.moderate'
+  | 'community.configure'
+  | 'community.restrict'
   | 'progression.view'
   | 'progression.configure'
   | 'progression.correct'
@@ -178,13 +182,15 @@ export interface MatchDetail extends MatchSummary {
 export type CategoryType = 'normal' | 'vocabulary';
 
 export interface Category {
+  revision?: number;
   id: string;
   categoryKey: string;
   name: string;
   icon: string;
   iconUrl?: string;
+  artworkId?: string | null;
   description?: string;
-  parentId?: string;
+  parentId?: string | null;
   categoryType: CategoryType;
   isActive: boolean;
   minQuestionsRequired: number;
@@ -192,6 +198,7 @@ export interface Category {
   questionsPerMatchOverride?: number | null;
   useGlobalQuestionCount: boolean;
   timePerQuestion: number;
+  useGlobalAnswerTime?: boolean;
   displayOrder: number;
   questionCount: number;
   easyCount: number;
@@ -202,17 +209,20 @@ export interface Category {
 }
 
 export interface CategoryInput {
+  expectedRevision?: number;
   categoryKey: string;
   name: string;
   description?: string;
   icon?: string;
   iconUrl?: string;
-  parentId?: string;
+  artworkId?: string | null;
+  parentId?: string | null;
   categoryType?: CategoryType;
   minQuestionsRequired?: number;
   questionsPerMatch?: number;
   useGlobalQuestionCount?: boolean;
   timePerQuestion?: number;
+  useGlobalAnswerTime?: boolean;
   isActive?: boolean;
   displayOrder?: number;
 }

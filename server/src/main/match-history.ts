@@ -115,10 +115,10 @@ const WRITE_ARCHIVE_SQL = `INSERT INTO player_match_archive
   WHERE player_match_archive.review IS NULL OR player_match_archive.review->>'progressionProvisional'='true'`;
 
 export function persistCompletedMatchArchive(state: any, nk: nkruntime.Nakama, logger: nkruntime.Logger, tick: number): void {
-  if (state.archiveSaved || state.phase !== 'ended' || !state.lastMatchEnd) return;
+  if (state.archiveSaved || state.phase !== 'ended' || !state.lastMatchEnd || state.lastMatchEnd.ratingPending || state.lastMatchEnd.resultRevision === 0) return;
   if (state.archiveNextRetryTick && tick < state.archiveNextRetryTick) return;
   if (!state.archivePayload) {
-    var records = buildCompletedMatchArchive(state, state.progressionCompletedAtMs || Date.now());
+    var records = buildCompletedMatchArchive(state, state.progressionCompletedAtMs || state.completedAtMs || Date.now());
     if (!records.length && !state.progressionContext) { state.archiveSaved = true; return; }
     state.archivePayload = JSON.stringify(records);
   }

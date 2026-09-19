@@ -1,386 +1,638 @@
-import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { useCategories, type Category } from '../hooks/useCategories';
-import { Spinner } from '../components/ui';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  useCreateQuestionMutation,
+  Link,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
+import { useCategories } from '../hooks/useCategories';
+import { useRBAC } from '../hooks/useRBAC';
+import { useAdminAuthStore } from '../stores/authStore';
+import { Button, Input, PageHeader, Select, Spinner } from '../components/ui';
+import {
   useQuestionDetailQuery,
-  useUpdateQuestionMutation,
-  type QuestionInputPayload,
+  fetchQuestionDetail,
 } from '../domains/questions/api';
-import type { QuestionContract } from '../domains/questions/contracts';
-import type { QuestionType } from '../types';
+import {
+  getDraft,
+  getQuestionHistory,
+  saveDraft,
+  publishDraft,
+  type QuestionDraft,
+} from '../domains/questions/workspaceApi';
+import type {
+  QuestionImage,
+  QuestionContract,
+} from '../domains/questions/contracts';
+import { QuestionImageEditor } from '../domains/questions/QuestionImageEditor';
+import { PlayerQuestionPreview } from '../domains/questions/PlayerQuestionPreview';
 
-function buildDefaultOptions(questionType: QuestionType): string[] {
-  if (questionType === 'true_false') return ['True', 'False'];
-  if (questionType === 'true_false_not_given') return ['True', 'False', 'Not Given'];
-  return ['', '', '', ''];
+type Content = {
+  category: string;
+  difficulty: string;
+  questionType: string;
+  questionText: string;
+  passageText: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+  sourceReference: string;
+  image: QuestionImage | null;
+  isActive: boolean;
+};
+function contentFrom(value: Record<string, unknown>): Content {
+  return {
+    category: String(value.category || ''),
+    difficulty: String(value.difficulty || 'medium'),
+    questionType: String(value.questionType || value.question_type || 'mcq'),
+    questionText: String(value.questionText || value.question_text || ''),
+    passageText: String(value.passageText || value.passage_text || ''),
+    options: Array.isArray(value.options)
+      ? value.options.map(String)
+      : ['', '', '', ''],
+    correctIndex: Number(value.correctIndex ?? value.correct_index ?? 0),
+    explanation: String(value.explanation || ''),
+    sourceReference: String(
+      value.sourceReference || value.source_reference || ''
+    ),
+    image: (value.image as QuestionImage | null) || null,
+    isActive:
+      typeof value.isActive === 'boolean'
+        ? value.isActive
+        : value.is_active !== false,
+  };
 }
-
 export default function QuestionEditPage() {
-  const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
-  const isEditing = Boolean(id);
-  const { categories, isLoading: categoriesLoading } = useCategories();
-  const questionQuery = useQuestionDetailQuery(id);
-  const createQuestionMutation = useCreateQuestionMutation();
-  const updateQuestionMutation = useUpdateQuestionMutation();
-
-  if (isEditing && questionQuery.isLoading) {
+  const { id } = useParams();
+  const [params] = useSearchParams();
+  const [initialDraftId] = useState(params.get('draft'));
+  const question = useQuestionDetailQuery(id);
+  const draft = useQuery({
+    queryKey: ['admin', 'questionDraft', initialDraftId],
+    queryFn: () => getDraft(initialDraftId!),
+    enabled: !!initialDraftId,
+    retry: false,
+  });
+  if ((id && question.isLoading) || (initialDraftId && draft.isLoading))
+    return <Spinner />;
+  if (question.error || draft.error)
     return (
-      <div className="flex items-center justify-center h-64">
-        <Spinner />
+      <div role="alert" className="workspace-alert">
+        {question.error?.message || draft.error?.message}
+        <Link className="block underline mt-3" to="/questions">
+          Return to library
+        </Link>
       </div>
     );
-  }
-
-  if (isEditing && questionQuery.error && !questionQuery.data?.question) {
-    return (
-      <div className="max-w-3xl mx-auto page-shell">
-        <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
-          <p className="text-sm text-red-700">{questionQuery.error.message}</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <QuestionEditorForm
-      key={id || 'new-question'}
-      questionId={id}
-      initialQuestion={questionQuery.data?.question || null}
-      categories={categories}
-      categoriesLoading={categoriesLoading}
-      isEditing={isEditing}
-      onCreate={async (input) => {
-        await createQuestionMutation.mutateAsync(input);
-        navigate('/questions');
-      }}
-      onUpdate={async (questionId, input) => {
-        await updateQuestionMutation.mutateAsync({ questionId, updates: input });
-        navigate('/questions');
-      }}
-      isSaving={createQuestionMutation.isPending || updateQuestionMutation.isPending}
-      loadError={questionQuery.error?.message || null}
+    <QuestionEditor
+      key={id || initialDraftId || 'new'}
+      question={question.data?.question}
+      draft={draft.data}
     />
   );
 }
-
-function QuestionEditorForm({
-  questionId,
-  initialQuestion,
-  categories,
-  categoriesLoading,
-  isEditing,
-  onCreate,
-  onUpdate,
-  isSaving,
-  loadError,
+function QuestionEditor({
+  question,
+  draft,
 }: {
-  questionId?: string;
-  initialQuestion: QuestionContract | null;
-  categories: Category[];
-  categoriesLoading: boolean;
-  isEditing: boolean;
-  onCreate: (input: QuestionInputPayload) => Promise<void>;
-  onUpdate: (questionId: string, input: QuestionInputPayload) => Promise<void>;
-  isSaving: boolean;
-  loadError: string | null;
+  question?: QuestionContract;
+  draft?: QuestionDraft;
 }) {
-  const [error, setError] = useState<string | null>(null);
-  const [category, setCategory] = useState(initialQuestion?.category || '');
-  const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>(initialQuestion?.difficulty || 'medium');
-  const [questionType, setQuestionType] = useState<QuestionType>(initialQuestion?.questionType || 'mcq');
-  const [questionText, setQuestionText] = useState(initialQuestion?.questionText || '');
-  const [passageText, setPassageText] = useState(initialQuestion?.passageText || '');
-  const [options, setOptions] = useState<string[]>(
-    initialQuestion?.options && initialQuestion.options.length >= 2
-      ? initialQuestion.options.slice(0, 6)
-      : buildDefaultOptions(initialQuestion?.questionType || 'mcq'),
-  );
-  const [correctIndex, setCorrectIndex] = useState(initialQuestion?.correctIndex ?? 0);
-  const [explanation, setExplanation] = useState(initialQuestion?.explanation || '');
-  const [sourceReference, setSourceReference] = useState(initialQuestion?.sourceReference || '');
-
-  const selectedCategory = category || categories[0]?.categoryKey || '';
-
-  const handleQuestionTypeChange = (nextType: QuestionType) => {
-    setQuestionType(nextType);
-
-    if (nextType === 'true_false') {
-      setOptions(['True', 'False']);
-      setCorrectIndex((prev) => Math.min(prev, 1));
-      return;
-    }
-
-    if (nextType === 'true_false_not_given') {
-      setOptions(['True', 'False', 'Not Given']);
-      setCorrectIndex((prev) => Math.min(prev, 2));
-      return;
-    }
-
-    if (questionType === 'true_false' || questionType === 'true_false_not_given') {
-      setOptions(['', '', '', '']);
-      setCorrectIndex(0);
-      return;
-    }
-
-    setOptions((prev) => {
-      if (prev.length < 2) {
-        return ['', '', '', ''];
-      }
-      return prev.slice(0, 6);
-    });
-    setCorrectIndex((prev) => Math.min(prev, Math.max(0, options.length - 1)));
-  };
-
-  const handleOptionChange = (index: number, value: string) => {
-    setOptions((prev) => {
-      const next = [...prev];
-      next[index] = value;
-      return next;
-    });
-  };
-
-  const handleAddOption = () => {
-    if (questionType === 'true_false' || questionType === 'true_false_not_given') return;
-    if (options.length >= 6) return;
-    setOptions((prev) => [...prev, '']);
-  };
-
-  const handleRemoveOption = (index: number) => {
-    if (questionType === 'true_false' || questionType === 'true_false_not_given') return;
-    if (options.length <= 2) return;
-
-    setOptions((prev) => prev.filter((_, optionIndex) => optionIndex !== index));
-    setCorrectIndex((prev) => {
-      if (prev === index) return 0;
-      if (prev > index) return prev - 1;
-      return prev;
-    });
-  };
-
-  const handleSubmit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setError(null);
-
-    if (!questionText.trim()) {
-      setError('Question text is required');
-      return;
-    }
-    if (options.some((option) => !option.trim())) {
-      setError('All options are required');
-      return;
-    }
-    if (new Set(options.map((option) => option.trim().replace(/\s+/g, ' '))).size !== options.length) {
-      setError('Answer options must be distinct');
-      return;
-    }
-    if (!explanation.trim()) {
-      setError('Explanation is required');
-      return;
-    }
-
-    const maxCorrectIndex = Math.max(0, options.length - 1);
-    const questionData: QuestionInputPayload = {
-      category: selectedCategory,
-      difficulty,
-      questionType,
-      questionText: questionText.trim(),
-      passageText,
-      options: options.map((option) => option.trim()),
-      correctIndex: Math.min(correctIndex, maxCorrectIndex),
-      explanation: explanation.trim(),
-      sourceReference: sourceReference.trim() || undefined,
-    };
-
+  const { categories } = useCategories();
+  const { can } = useRBAC();
+  const auth = useAdminAuthStore();
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const queries = useQueryClient();
+  const questionId = question?.id || draft?.question_id || undefined;
+  const canEdit = can(questionId ? 'questions.update' : 'questions.create');
+  const backupKey =
+    'question-draft:' +
+    auth.admin?.telegramId +
+    ':' +
+    (questionId || params.get('draft') || 'new');
+  const [recovered] = useState(() => {
     try {
-      if (isEditing && questionId) {
-        await onUpdate(questionId, questionData);
-      } else {
-        await onCreate(questionData);
-      }
-    } catch (saveError) {
-      const message = saveError instanceof Error ? saveError.message : 'Failed to save question';
-      setError(message);
+      return JSON.parse(sessionStorage.getItem(backupKey) || 'null') as {
+        content: Content;
+        baseRevision: number;
+      } | null;
+    } catch {
+      return null;
     }
-  };
-
+  });
+  const [content, setContent] = useState<Content>(
+    () =>
+      recovered?.content ||
+      contentFrom(
+        draft?.content || (question as unknown as Record<string, unknown>) || {}
+      )
+  );
+  const [baseRevision, setBaseRevision] = useState(
+    recovered?.baseRevision || draft?.base_revision || question?.revision || 1
+  );
+  const [draftId] = useState(draft?.id || crypto.randomUUID());
+  const draftRef = useRef<QuestionDraft | undefined>(draft);
+  const [saved, setSaved] = useState(
+    JSON.stringify(
+      contentFrom(
+        draft?.content || (question as unknown as Record<string, unknown>) || {}
+      )
+    )
+  );
+  const [status, setStatus] = useState(draft ? 'Saved draft' : '');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [imageBusy, setImageBusy] = useState(false);
+  const [latest, setLatest] = useState<QuestionContract | null>(null);
+  const [choices, setChoices] = useState<Record<string, 'mine' | 'latest'>>({});
+  const [showHistory, setShowHistory] = useState(false);
+  const history = useQuery({
+    queryKey: ['admin', 'questionHistory', questionId],
+    queryFn: () => getQuestionHistory(questionId!),
+    enabled: !!questionId && showHistory,
+  });
+  const chain = useRef<Promise<unknown>>(Promise.resolve());
+  const active = useRef(true);
+  const serialized = JSON.stringify(content);
+  const dirty =
+    serialized !== saved ||
+    baseRevision !==
+      (draftRef.current?.base_revision || question?.revision || 1);
+  const preview = useMemo(() => ({ ...content }), [content]);
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    try {
+      if (dirty)
+        sessionStorage.setItem(
+          backupKey,
+          JSON.stringify({ content, baseRevision })
+        );
+      else sessionStorage.removeItem(backupKey);
+    } catch {
+      /* Server drafts remain available when browser storage is full. */
+    }
+    const prevent = (event: BeforeUnloadEvent) => {
+      if (dirty) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', prevent);
+    return () => window.removeEventListener('beforeunload', prevent);
+  }, [dirty, content, baseRevision, backupKey]);
+  async function persist(
+    snapshot = content,
+    base = baseRevision
+  ): Promise<QuestionDraft> {
+    const run = async () => {
+      const next = await saveDraft({
+        id: draftId,
+        questionId,
+        expectedRevision: draftRef.current?.revision || 0,
+        baseRevision: base,
+        content: snapshot,
+      });
+      draftRef.current = next;
+      if (active.current) {
+        setSaved(JSON.stringify(snapshot));
+        setStatus('Draft saved');
+        const nextParams = new URLSearchParams(params);
+        nextParams.set('draft', draftId);
+        setParams(nextParams, { replace: true });
+      }
+      void queries.invalidateQueries({ queryKey: ['admin', 'questionDrafts'] });
+      return next;
+    };
+    const pending = chain.current.then(run, run);
+    chain.current = pending;
+    return pending;
+  }
+  // Serialize saves so slow requests never race a newer draft revision.
+  useEffect(() => {
+    if (!dirty || !canEdit || busy || imageBusy) return;
+    const timer = setTimeout(() => {
+      setStatus('Saving draft…');
+      void persist(content, baseRevision).catch((e) => {
+        if (active.current) {
+          setStatus('Draft not synced');
+          setError(e instanceof Error ? e.message : String(e));
+        }
+      });
+    }, 1000);
+    return () => clearTimeout(timer);
+    // persist deliberately uses refs for its revision and queue.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [serialized, baseRevision, dirty, canEdit, busy, imageBusy]);
+  function update<K extends keyof Content>(key: K, value: Content[K]) {
+    setContent((previous) => ({ ...previous, [key]: value }));
+    setError('');
+  }
+  function changeType(type: string) {
+    setContent((previous) => ({
+      ...previous,
+      questionType: type,
+      options:
+        type === 'true_false'
+          ? ['True', 'False']
+          : type === 'true_false_not_given'
+            ? ['True', 'False', 'Not Given']
+            : previous.questionType.startsWith('true_false')
+              ? ['', '', '', '']
+              : previous.options,
+      correctIndex: 0,
+    }));
+  }
+  async function save(publish: boolean) {
+    setBusy(true);
+    setError('');
+    try {
+      const next = await persist();
+      if (publish) {
+        const result = await publishDraft(next);
+        draftRef.current = result;
+        try {
+          sessionStorage.removeItem(backupKey);
+        } catch {
+          /* Optional recovery storage. */
+        }
+        await queries.invalidateQueries({ queryKey: ['admin', 'questions'] });
+        navigate('/questions' + (params.get('return') || ''));
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      if (active.current) setBusy(false);
+    }
+  }
+  async function compare() {
+    if (!questionId) return;
+    setBusy(true);
+    setError('');
+    try {
+      const response = await fetchQuestionDetail(questionId);
+      setLatest(response.question);
+      setChoices({});
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const differences = latest
+    ? (Object.keys(content) as Array<keyof Content>).filter(
+        (key) =>
+          JSON.stringify(content[key]) !==
+          JSON.stringify(
+            contentFrom(latest as unknown as Record<string, unknown>)[key]
+          )
+      )
+    : [];
+  function resolveConflict() {
+    if (!latest) return;
+    const remote = contentFrom(latest as unknown as Record<string, unknown>);
+    const merged = { ...content };
+    for (const key of differences) {
+      if (choices[key] === 'latest')
+        Object.assign(merged, { [key]: remote[key] });
+    }
+    setContent(merged);
+    setBaseRevision(latest.revision);
+    setLatest(null);
+    setError('');
+  }
   return (
-    <div className="max-w-3xl mx-auto page-shell">
-      <div className="flex items-center gap-4">
-        <Link to="/questions" className="text-slate-600 hover:text-slate-800">
-          <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-          </svg>
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold text-slate-800">
-            {isEditing ? 'Edit Question' : 'New Question'}
-          </h1>
-          <p className="text-slate-600">
-            {isEditing ? 'Update question details' : 'Create a new quiz question'}
-          </p>
-        </div>
-      </div>
-
-      {(error || loadError) && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
-          <p className="text-sm text-red-700">{error || loadError}</p>
+    <div className="page-shell">
+      <PageHeader
+        title={questionId ? 'Edit question' : 'New question'}
+        subtitle={
+          questionId
+            ? `Published revision ${question?.revision || baseRevision} · Changes stay in your draft until publication`
+            : 'Write, preview and publish a new question.'
+        }
+        actions={
+          <Link
+            className="btn btn-secondary"
+            to={'/questions' + (params.get('return') || '')}
+          >
+            Question library
+          </Link>
+        }
+      />
+      {recovered && (
+        <p className="text-sm text-amber-800">
+          Recovered your unsaved changes from this tab.
+        </p>
+      )}
+      {error && (
+        <div role="alert" className="workspace-alert">
+          {error}
+          {questionId && (
+            <Button
+              type="button"
+              variant="secondary"
+              className="mt-3"
+              onClick={() => void compare()}
+            >
+              Compare with latest
+            </Button>
+          )}
         </div>
       )}
-
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="panel-card space-y-6">
-          <div className="grid grid-cols-3 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Category</label>
-              <select
-                value={selectedCategory}
-                onChange={(event) => setCategory(event.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg"
-                disabled={categoriesLoading}
-              >
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.categoryKey}>{cat.name}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Difficulty</label>
-              <select
-                value={difficulty}
-                onChange={(event) => setDifficulty(event.target.value as 'easy' | 'medium' | 'hard')}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg"
-              >
-                <option value="easy">Easy</option>
-                <option value="medium">Medium</option>
-                <option value="hard">Hard</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Question Type</label>
-              <select
-                value={questionType}
-                onChange={(event) => handleQuestionTypeChange(event.target.value as QuestionType)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg"
-              >
-                <option value="mcq">Multiple choice</option>
-                <option value="true_false">True / False</option>
-                <option value="true_false_not_given">True / False / Not Given</option>
-                <option value="heading_match">Match heading (choose)</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Question</label>
-            <textarea
-              value={questionText}
-              onChange={(event) => setQuestionText(event.target.value)}
-              rows={3}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg"
-              placeholder="Enter your question..."
-            />
-          </div>
-
-          <div>
-            <label htmlFor="question-passage" className="block text-sm font-medium text-slate-700 mb-1">Reading passage</label>
-            <textarea
-              id="question-passage"
-              value={passageText}
-              onChange={(event) => setPassageText(event.target.value)}
-              rows={8}
-              aria-describedby="question-passage-help"
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg"
-              placeholder="Include the text players need to answer this question..."
-            />
-            <p id="question-passage-help" className="mt-1 text-sm text-slate-500">Use this for reading questions. Preserve paragraph labels needed for heading matches.</p>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">Answer Options</label>
-            <div className="space-y-3">
-              {options.map((option, index) => (
-                <div key={index} className="flex items-center gap-3">
+      {latest && (
+        <section className="workspace-section">
+          <h2>Review changes against revision {latest.revision}</h2>
+          <p className="text-sm text-slate-600 mb-4">
+            Choose which value to keep for each difference. Your draft remains
+            safe until you publish.
+          </p>
+          {differences.map((key) => (
+            <div
+              key={key}
+              className="grid sm:grid-cols-3 gap-3 border-b py-3 text-sm"
+            >
+              <strong>{key}</strong>
+              <div>
+                <p className="whitespace-pre-wrap break-words">
+                  {JSON.stringify(content[key])}
+                </p>
+                <label>
                   <input
                     type="radio"
-                    name="correctIndex"
-                    checked={correctIndex === index}
-                    onChange={() => setCorrectIndex(index)}
-                    className="h-4 w-4 text-primary-600"
-                  />
-                  <input
-                    type="text"
-                    value={option}
-                    onChange={(event) => handleOptionChange(index, event.target.value)}
-                    className="flex-1 px-3 py-2 border border-slate-300 rounded-lg"
-                    placeholder={`Option ${index + 1}`}
-                    disabled={questionType === 'true_false' || questionType === 'true_false_not_given'}
-                  />
-                  {questionType !== 'true_false' && questionType !== 'true_false_not_given' && options.length > 2 && (
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveOption(index)}
-                      className="text-red-600 hover:text-red-700"
-                    >
-                      Remove
-                    </button>
+                    name={'resolve-' + key}
+                    checked={choices[key] === 'mine'}
+                    onChange={() => setChoices({ ...choices, [key]: 'mine' })}
+                  />{' '}
+                  Keep my draft
+                </label>
+              </div>
+              <div>
+                <p className="whitespace-pre-wrap break-words">
+                  {JSON.stringify(
+                    contentFrom(latest as unknown as Record<string, unknown>)[
+                      key
+                    ]
                   )}
+                </p>
+                <label>
+                  <input
+                    type="radio"
+                    name={'resolve-' + key}
+                    checked={choices[key] === 'latest'}
+                    onChange={() => setChoices({ ...choices, [key]: 'latest' })}
+                  />{' '}
+                  Use latest
+                </label>
+              </div>
+            </div>
+          ))}
+          <Button
+            type="button"
+            className="mt-4"
+            disabled={differences.some((key) => !choices[key])}
+            onClick={resolveConflict}
+          >
+            Apply reviewed choices
+          </Button>
+        </section>
+      )}
+      <div className="workspace-split">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save(true);
+          }}
+        >
+          <fieldset disabled={!canEdit || busy}>
+            <section className="workspace-section">
+              <h2>Question</h2>
+              <div className="grid sm:grid-cols-3 gap-4">
+                <label className="workspace-field">
+                  <span>Topic</span>
+                  <Select
+                    aria-label="Topic"
+                    value={content.category}
+                    onChange={(e) => update('category', e.target.value)}
+                  >
+                    <option value="">Select a topic</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.categoryKey}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+                <label className="workspace-field">
+                  <span>Difficulty</span>
+                  <Select
+                    aria-label="Difficulty"
+                    value={content.difficulty}
+                    onChange={(e) => update('difficulty', e.target.value)}
+                  >
+                    {['easy', 'medium', 'hard'].map((value) => (
+                      <option key={value}>{value}</option>
+                    ))}
+                  </Select>
+                </label>
+                <label className="workspace-field">
+                  <span>Question type</span>
+                  <Select
+                    aria-label="Question type"
+                    value={content.questionType}
+                    onChange={(e) => changeType(e.target.value)}
+                  >
+                    <option value="mcq">Multiple choice</option>
+                    <option value="true_false">True / False</option>
+                    <option value="true_false_not_given">
+                      True / False / Not Given
+                    </option>
+                    <option value="heading_match">Heading match</option>
+                  </Select>
+                </label>
+              </div>
+              <label className="workspace-field">
+                <span>Question text</span>
+                <textarea
+                  className="input"
+                  rows={4}
+                  maxLength={12000}
+                  value={content.questionText}
+                  onChange={(e) => update('questionText', e.target.value)}
+                />
+              </label>
+              <label className="workspace-field">
+                <span>Reading passage</span>
+                <textarea
+                  aria-label="Reading passage"
+                  aria-describedby="passage-help"
+                  className="input"
+                  rows={5}
+                  maxLength={60000}
+                  value={content.passageText}
+                  onChange={(e) => update('passageText', e.target.value)}
+                />
+                <small id="passage-help">
+                  Optional. Paragraphs and line breaks are preserved.
+                </small>
+              </label>
+              <QuestionImageEditor
+                value={content.image}
+                onChange={(value) => update('image', value)}
+                onBusy={setImageBusy}
+              />
+            </section>
+            <section className="workspace-section">
+              <h2>Answers</h2>
+              <p className="text-sm text-slate-500 mb-4">
+                Select the correct answer. Players see the options after two
+                seconds.
+              </p>
+              {content.options.map((option, index) => (
+                <div className="flex gap-3 items-center mb-3" key={index}>
+                  <input
+                    aria-label={'Correct answer ' + (index + 1)}
+                    type="radio"
+                    name="correct-answer"
+                    checked={content.correctIndex === index}
+                    onChange={() => update('correctIndex', index)}
+                  />
+                  <Input
+                    aria-label={'Answer ' + (index + 1)}
+                    value={option}
+                    readOnly={content.questionType.startsWith('true_false')}
+                    onChange={(e) =>
+                      update(
+                        'options',
+                        content.options.map((v, i) =>
+                          i === index ? e.target.value : v
+                        )
+                      )
+                    }
+                  />
+                  {!content.questionType.startsWith('true_false') &&
+                    content.options.length > 2 && (
+                      <button
+                        type="button"
+                        aria-label={'Remove answer ' + (index + 1)}
+                        className="p-2 text-slate-500"
+                        onClick={() =>
+                          setContent((previous) => ({
+                            ...previous,
+                            options: previous.options.filter(
+                              (_, i) => i !== index
+                            ),
+                            correctIndex:
+                              previous.correctIndex === index
+                                ? 0
+                                : previous.correctIndex > index
+                                  ? previous.correctIndex - 1
+                                  : previous.correctIndex,
+                          }))
+                        }
+                      >
+                        ×
+                      </button>
+                    )}
                 </div>
               ))}
-            </div>
-
-            {questionType !== 'true_false' && questionType !== 'true_false_not_given' && options.length < 6 && (
-              <button
+              {!content.questionType.startsWith('true_false') &&
+                content.options.length < 6 && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => update('options', [...content.options, ''])}
+                  >
+                    Add answer
+                  </Button>
+                )}
+            </section>
+            <section className="workspace-section">
+              <h2>Explanation and source</h2>
+              <label className="workspace-field">
+                <span>Explanation</span>
+                <textarea
+                  className="input"
+                  rows={3}
+                  value={content.explanation}
+                  onChange={(e) => update('explanation', e.target.value)}
+                />
+              </label>
+              <label className="workspace-field">
+                <span>Source reference</span>
+                <Input
+                  placeholder="Optional source or citation..."
+                  value={content.sourceReference}
+                  onChange={(e) => update('sourceReference', e.target.value)}
+                />
+              </label>
+              <label className="flex gap-2 items-center text-sm">
+                <input
+                  type="checkbox"
+                  checked={content.isActive}
+                  onChange={(e) => update('isActive', e.target.checked)}
+                />
+                Available in games after publication
+              </label>
+            </section>
+            <div className="workspace-actions">
+              <Button type="submit" disabled={imageBusy || !!latest}>
+                {questionId ? 'Publish changes' : 'Publish question'}
+              </Button>
+              <Button
                 type="button"
-                onClick={handleAddOption}
-                className="mt-3 text-sm text-primary-600 hover:text-primary-700"
+                variant="secondary"
+                disabled={imageBusy}
+                onClick={() => void save(false)}
               >
-                + Add Option
-              </button>
-            )}
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Explanation</label>
-            <textarea
-              value={explanation}
-              onChange={(event) => setExplanation(event.target.value)}
-              rows={4}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg"
-              placeholder="Explain why the answer is correct..."
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Source Reference</label>
-            <input
-              type="text"
-              value={sourceReference}
-              onChange={(event) => setSourceReference(event.target.value)}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg"
-              placeholder="Optional source or citation..."
-            />
-          </div>
-        </div>
-
-        <div className="flex justify-end gap-3">
-          <Link
-            to="/questions"
-            className="px-4 py-2 border border-slate-300 rounded-lg hover:bg-slate-50"
-          >
-            Cancel
-          </Link>
+                Save draft
+              </Button>
+              <span role="status" className="text-sm text-slate-500">
+                {busy ? 'Saving…' : status}
+              </span>
+            </div>
+          </fieldset>
+        </form>
+        <PlayerQuestionPreview question={preview} />
+      </div>
+      {questionId && (
+        <section className="workspace-section">
           <button
-            type="submit"
-            disabled={isSaving}
-            className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50"
+            type="button"
+            className="text-sm font-semibold text-primary-700"
+            onClick={() => setShowHistory((v) => !v)}
           >
-            {isSaving ? 'Saving...' : isEditing ? 'Update Question' : 'Create Question'}
+            {showHistory ? 'Hide' : 'View'} revision history
           </button>
-        </div>
-      </form>
+          {history.error && <p role="alert">{history.error.message}</p>}
+          {showHistory &&
+            history.data?.map((revision) => (
+              <details key={revision.revision} className="py-4 border-b">
+                <summary className="cursor-pointer">
+                  Revision {revision.revision} ·{' '}
+                  {new Date(revision.createdAt).toLocaleString()}
+                </summary>
+                <p className="my-3 whitespace-pre-wrap">
+                  {String(revision.content.question_text || '')}
+                </p>
+                <Button
+                  type="button"
+                  disabled={!canEdit || busy}
+                  variant="secondary"
+                  onClick={() => setContent(contentFrom(revision.content))}
+                >
+                  Restore into draft
+                </Button>
+              </details>
+            ))}
+        </section>
+      )}
     </div>
   );
 }

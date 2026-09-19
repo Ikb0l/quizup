@@ -77,7 +77,7 @@ function shouldCountUnread(type: string, content: Record<string, unknown>): bool
   const inboxFlag = content?.inbox as boolean | undefined;
   if (inboxFlag === true) return true;
   if (inboxFlag === false) return false;
-  return INBOX_NOTIFICATION_TYPES.includes(type) || type.startsWith('tournament_');
+  return INBOX_NOTIFICATION_TYPES.includes(type) || type.startsWith('tournament_') || type === 'community' || type.startsWith('community_');
 }
 
 function isTournamentNotificationType(type: string): boolean {

@@ -27,10 +27,10 @@ export async function fetchDonors(limit = 20): Promise<DonorContract[]> {
   return response.donors || [];
 }
 
-export async function confirmDonation(donationId: string): Promise<void> {
+export async function confirmDonation(input: { donationId: string; reference: string; method: string }): Promise<void> {
   await rpcWithSchema(
     'confirm_donation',
-    { donationId },
+    input,
     donationConfirmResponseSchema,
   );
 }

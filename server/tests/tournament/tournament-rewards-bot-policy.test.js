@@ -36,6 +36,9 @@ class RewardBotPolicyMockNakama {
   }
 
   sqlQuery(sql, params = []) {
+    if (sql.includes('grant_tournament_sql_reward')) {
+      this.coinTransactions.push({ userId: params[1], amount: params[4] }); return [{ granted: true }];
+    }
     if (sql.includes('SELECT config_value FROM game_config WHERE config_key = $1')) {
       if (params[0] === 'bot_tournament_default_policy') {
         return [{ config_value: this.globalPolicy }];
@@ -83,8 +86,9 @@ class RewardBotPolicyMockNakama {
     if (userId) this.storageReadCalls.push(userId);
     return [{
       key: 'global_mmr',
-      user_id: userId,
+      userId: userId,
       collection: 'player_data',
+      version: "v1",
       value: {
         mmr: 1200,
         rd: 350,
@@ -130,4 +134,32 @@ test('distributeTournamentRewards skips bots, re-ranks humans, scales bot-influe
   // MMR bonus should run only for u3 (u2 is skipped by policy).
   assert.equal(nk.storageReadCalls.includes('u2'), false);
   assert.equal(nk.storageReadCalls.includes('u3'), true);
+});
+
+test('claimed MMR reward retries failed storage and never grants its bonus twice', () => {
+  const nk = new RewardBotPolicyMockNakama();
+  nk.participants = [{ id: 'p3', user_id: 'u3', final_placement: 1, is_bot: false, bot_influenced: false }];
+  const records = new Map([['player_data/global_mmr', { mmr: 1200, peakMmr: 1200 }]]);
+  let offline = true;
+  let granted = false;
+  const query = nk.sqlQuery.bind(nk);
+  nk.sqlQuery = (sql, params) => sql.includes('INSERT INTO tournament_reward_claims')
+    ? (granted ? [] : [{ id: 'pending-reward' }]) : query(sql, params);
+  nk.sqlExec = sql => { if (sql.includes("grant_status = 'granted'")) granted = true; return { rowsAffected: 1 }; };
+  nk.storageRead = reads => reads.filter(r => records.has(`${r.collection}/${r.key}`))
+    .map(r => ({ ...r, version: 'v1', value: records.get(`${r.collection}/${r.key}`) }));
+  nk.storageWrite = writes => {
+    if (offline) throw new Error('storage unavailable');
+    for (const write of writes) records.set(`${write.collection}/${write.key}`, write.value);
+    return [];
+  };
+  const rewards = { '1st': { mmr_bonus: 40 } };
+  assert.throws(() => distributeTournamentRewards(nk, createLogger(), 't1', rewards), /pending retry/);
+  assert.equal(granted, false);
+  assert.equal(records.get('player_data/global_mmr').mmr, 1200);
+  offline = false;
+  distributeTournamentRewards(nk, createLogger(), 't1', rewards);
+  distributeTournamentRewards(nk, createLogger(), 't1', rewards);
+  assert.equal(granted, true);
+  assert.equal(records.get('player_data/global_mmr').mmr, 1240);
 });

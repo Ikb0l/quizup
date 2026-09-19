@@ -130,7 +130,7 @@ test('a lost capture acknowledgement retries identical immutable source facts an
   assert.equal(state.archiveSaved, true);
   assert.deepEqual(writes[1].sources, writes[0].sources, 'The source hash and frozen facts must survive an ambiguous write');
   assert.deepEqual(writes[1].sources[0].facts.tournamentReport,
-    { winnerId: owner, player1Score: 120, player2Score: 80, ordinal: 2 });
+    { winnerId: owner, winnerSlot: 1, player1Score: 120, player2Score: 80, ordinal: 2, runtimeId: 'progression-recovery-runtime' });
   assert.deepEqual(writes[1].sources[1].facts.tournamentReport, writes[1].sources[0].facts.tournamentReport);
   assert.equal(writes[1].archives[0].completedAt, writes[0].archives[0].completedAt);
 });
@@ -210,7 +210,7 @@ test('the ended loop retains a delayed capture, then reports the tournament resu
   replace(t, tournament, 'autoReportTournamentResult', (...args) => {
     events.push('report');
     assert.ok(state.progressionCaptured.length > 0);
-    assert.deepEqual(args.slice(2), ['series', owner, 120, 80, true, false, false, 2]);
+    assert.deepEqual(args.slice(2), ['series', owner, 120, 80, true, false, false, 2, undefined, undefined]);
   });
   assert.deepEqual(handlers.matchLoop({}, logger, nk, dispatcher, 2990, state, []), { state });
   assert.equal(state.archiveSaved, undefined);
@@ -296,8 +296,8 @@ test('durable tournament reports recover authoritative scores and ordinal indepe
   });
   assert.equal(recovery.recoverProgressionTournamentReports(nk, logger), 1);
   assert.deepEqual(calls, [
-    ['failed-series', owner, 45, 10, true, false, false, 1],
-    ['healthy-series', peer, 80, 120, true, false, false, 2],
+    ['failed-series', owner, 45, 10, true, false, false, 1, undefined, undefined],
+    ['healthy-series', peer, 80, 120, true, false, false, 2, undefined, undefined],
   ]);
 });
 

@@ -1,10 +1,105 @@
-import { clampMmr, getRankTierForMmr, getRankTiersFromDb } from './config';
+import { clampMmr, getRankTierForMmr } from './config';
 import { GAME_CONFIG, getLeaderboardDisplayName } from './constants';
 import { Glicko2Rating } from './glicko';
-import { updateCategoryTimeLeaderboards, updateTimeBasedLeaderboards } from './tournament-advance';
 import { getStorageValueByKey } from './utils';
+import { applyStorageEffects, StorageEffect } from './storage-effects';
 
 const MAX_MATCH_HISTORY = 500;
+
+export interface RankedResultInput {
+  userId: string;
+  score: number;
+  delta: number;
+  categoryMmr: number;
+  globalMmr: number;
+}
+
+// Both participants and both rating scopes commit together. Never overwrite a
+// rating with the snapshot taken when the player joined the match.
+export function applyRankedResult(nk: nkruntime.Nakama, logger: nkruntime.Logger,
+  matchId: string, category: string, participants: RankedResultInput[]): { [id: string]: any } {
+  var effects: StorageEffect[] = participants.map(function(participant) {
+    return { userId: participant.userId, key: 'ranked:' + matchId,
+      reads: ['global_mmr', 'category_mmr', 'recent_activity', 'telegram'], apply: function(values: { [key: string]: any }) {
+        var global = values.global_mmr || { mmr: participant.globalMmr,
+          rd: GAME_CONFIG.STARTING_RD, volatility: GAME_CONFIG.STARTING_VOLATILITY };
+        var categories = values.category_mmr || {};
+        var topic = categories[category] || { mmr: participant.categoryMmr,
+          rd: GAME_CONFIG.STARTING_RD, volatility: GAME_CONFIG.STARTING_VOLATILITY };
+        var oldGlobal = Number(global.mmr), oldTopic = Number(topic.mmr);
+        if (!Number.isFinite(oldGlobal) || !Number.isFinite(oldTopic)) throw new Error('Stored rating is invalid');
+        var delta = participant.score === 1 ? participant.delta : participant.score === 0 ? -participant.delta : 0;
+        global.mmr = clampMmr(nk, logger, oldGlobal + delta);
+        topic.mmr = clampMmr(nk, logger, oldTopic + delta);
+        [global, topic].forEach(function(value) {
+          value.gamesPlayed = (value.gamesPlayed || 0) + 1;
+          var counter = participant.score === 1 ? 'wins' : participant.score === 0 ? 'losses' : 'draws';
+          value[counter] = (value[counter] || 0) + 1;
+          value.peakMmr = Math.max(value.peakMmr || 0, value.mmr);
+        });
+        global.rankTier = getRankTierKeyForMmr(nk, logger, global.mmr);
+        categories[category] = topic;
+        var receipt = { oldMmr: oldTopic, newMmr: topic.mmr, change: topic.mmr - oldTopic,
+          globalOldMmr: oldGlobal, globalNewMmr: global.mmr, globalChange: global.mmr - oldGlobal,
+          newRankTier: global.rankTier, oldRankTier: getRankTierKeyForMmr(nk, logger, oldGlobal),
+          appliedAt: Date.now(), updateFailed: false };
+        var updated: { [key: string]: any } = { global_mmr: global, category_mmr: categories };
+        if (global.mmr > oldGlobal && receipt.oldRankTier !== global.rankTier) {
+          appendActivity(values, participant.userId, 'rank_up', receipt.appliedAt,
+            { oldRank: receipt.oldRankTier, newRank: global.rankTier, mmr: global.mmr });
+          updated.recent_activity = values.recent_activity;
+        }
+        return { values: updated, receipt: receipt };
+      } };
+  });
+  var receipts = applyStorageEffects(nk, effects), changes: { [id: string]: any } = {};
+  participants.forEach(function(participant, index) { changes[participant.userId] = receipts[index]; });
+  return changes;
+}
+
+export function refreshPlayerRatingLeaderboards(nk: nkruntime.Nakama, logger: nkruntime.Logger,
+  userId: string, category?: string): void {
+  var reads = [{ collection: 'player_data', key: 'global_mmr', userId: userId },
+    { collection: 'player_data', key: 'category_mmr', userId: userId }];
+  // Recheck after projection: a concurrent rating writer must never leave an
+  // older score behind. Interrupted attempts remain pending in their receipt owner.
+  for (var attempt = 0; attempt < 4; attempt++) {
+    var values = nk.storageRead(reads);
+    var global = getStorageValueByKey(values, 'global_mmr');
+    if (!global) throw new Error('Rating unavailable for leaderboard projection');
+    var name = getLeaderboardDisplayName(nk, logger, userId, '');
+    ['global_mmr','daily_mmr','weekly_mmr','monthly_mmr'].forEach(function(board) {
+      nk.leaderboardRecordWrite(board, userId, name, Math.round(global.mmr));
+    });
+    var topics = getStorageValueByKey(values, 'category_mmr') || {};
+    if (category && topics[category]) {
+      ['', '_daily', '_weekly', '_monthly'].forEach(function(suffix) {
+        nk.leaderboardRecordWrite('category_' + category + suffix, userId, name, Math.round(topics[category].mmr));
+      });
+    }
+    if (JSON.stringify(values) === JSON.stringify(nk.storageRead(reads))) return;
+  }
+  throw new Error('Concurrent rating changes require projection retry');
+}
+
+export function applyMmrBonusDelta(nk: nkruntime.Nakama, logger: nkruntime.Logger,
+  userId: string, bonus: number, receiptKey: string): boolean {
+  if (!Number.isFinite(bonus) || bonus < 0 || !receiptKey) throw new Error('Invalid rating bonus');
+  try {
+    applyStorageEffects(nk, [{ userId: userId, key: receiptKey, reads: ['global_mmr'],
+      apply: function(values) {
+        var global = values.global_mmr;
+        if (!global || !Number.isFinite(global.mmr)) throw new Error('Rating unavailable for bonus');
+        var before = global.mmr;
+        global.mmr = clampMmr(nk, logger, before + Math.floor(bonus));
+        global.peakMmr = Math.max(global.peakMmr || 0, global.mmr);
+        global.rankTier = getRankTierKeyForMmr(nk, logger, global.mmr);
+        return { values: { global_mmr: global }, receipt: { before: before, after: global.mmr, appliedAt: Date.now() } };
+      } }]);
+    refreshPlayerRatingLeaderboards(nk, logger, userId);
+    return true;
+  } catch (error) { logger.warn('Rating bonus will retry: ' + receiptKey + ': ' + error); return false; }
+}
 
 export function calculateFixedMmrRating(
   player: Glicko2Rating,
@@ -54,155 +149,6 @@ export function calculateFixedMmrRating(
   };
 }
 
-// Update player MMR in storage and leaderboards
-// Returns true if storage update succeeded, false otherwise
-export function updatePlayerMmr(
-  nk: nkruntime.Nakama,
-  logger: nkruntime.Logger,
-  userId: string,
-  category: string,
-  categoryRating: Glicko2Rating,
-  globalRating: Glicko2Rating,
-  isWin: boolean,
-  isDraw: boolean
-): boolean {
-  try {
-    // Read current data
-    var reads: nkruntime.StorageReadRequest[] = [
-      { collection: 'player_data', key: 'global_mmr', userId: userId },
-      { collection: 'player_data', key: 'category_mmr', userId: userId },
-    ];
-    var results = nk.storageRead(reads);
-
-    // Update global MMR
-    var globalMmr = getStorageValueByKey(results, 'global_mmr') || {
-      mmr: GAME_CONFIG.STARTING_MMR,
-      rd: GAME_CONFIG.STARTING_RD,
-      volatility: GAME_CONFIG.STARTING_VOLATILITY,
-      gamesPlayed: 0,
-      wins: 0,
-      losses: 0,
-      draws: 0,
-      rankTier: 'bronze',
-      peakMmr: GAME_CONFIG.STARTING_MMR,
-    };
-
-    var appliedGlobal = globalRating || categoryRating;
-    var oldRankTier = globalMmr.rankTier || 'bronze';
-    globalMmr.mmr = clampMmr(nk, logger, appliedGlobal.rating);
-    globalMmr.rd = appliedGlobal.rd;
-    globalMmr.volatility = appliedGlobal.volatility;
-    globalMmr.gamesPlayed = (globalMmr.gamesPlayed || 0) + 1;
-    if (isWin) globalMmr.wins = (globalMmr.wins || 0) + 1;
-    else if (isDraw) globalMmr.draws = (globalMmr.draws || 0) + 1;
-    else globalMmr.losses = (globalMmr.losses || 0) + 1;
-    var newRankTier = getRankTierKeyForMmr(nk, logger, globalMmr.mmr);
-    globalMmr.rankTier = newRankTier;
-    if (globalMmr.mmr > (globalMmr.peakMmr || 0)) {
-      globalMmr.peakMmr = globalMmr.mmr;
-    }
-
-    // Record rank-up activity if rank changed to higher tier
-    var tiers = getRankTiersFromDb(nk, logger);
-    var rankTierOrder: { [key: string]: number } = {};
-    for (var t = 0; t < tiers.length; t++) {
-      rankTierOrder[tiers[t].tierKey] = tiers[t].displayOrder || t;
-    }
-    if (oldRankTier !== newRankTier && (rankTierOrder[newRankTier] || 0) > (rankTierOrder[oldRankTier] || 0)) {
-      recordActivity(nk, logger, userId, {
-        type: 'rank_up',
-        timestamp: Date.now(),
-        data: {
-          oldRank: oldRankTier,
-          newRank: newRankTier,
-          mmr: globalMmr.mmr,
-        },
-      });
-    }
-
-    // Update category MMR
-    var categoryMmr = getStorageValueByKey(results, 'category_mmr') || {};
-    if (!categoryMmr[category]) {
-      categoryMmr[category] = {
-        mmr: GAME_CONFIG.STARTING_MMR,
-        rd: GAME_CONFIG.STARTING_RD,
-        volatility: GAME_CONFIG.STARTING_VOLATILITY,
-        gamesPlayed: 0,
-        wins: 0,
-        losses: 0,
-        draws: 0,
-      };
-    }
-    categoryMmr[category].mmr = clampMmr(nk, logger, categoryRating.rating);
-    categoryMmr[category].rd = categoryRating.rd;
-    categoryMmr[category].volatility = categoryRating.volatility;
-    categoryMmr[category].gamesPlayed = (categoryMmr[category].gamesPlayed || 0) + 1;
-    if (isWin) categoryMmr[category].wins = (categoryMmr[category].wins || 0) + 1;
-    else if (isDraw) categoryMmr[category].draws = (categoryMmr[category].draws || 0) + 1;
-    else categoryMmr[category].losses = (categoryMmr[category].losses || 0) + 1;
-
-    // Write updated data
-    var writes: nkruntime.StorageWriteRequest[] = [
-      {
-        collection: 'player_data',
-        key: 'global_mmr',
-        userId: userId,
-        value: globalMmr,
-        permissionRead: 2,
-        permissionWrite: 0,
-      },
-      {
-        collection: 'player_data',
-        key: 'category_mmr',
-        userId: userId,
-        value: categoryMmr,
-        permissionRead: 2,
-        permissionWrite: 0,
-      },
-    ];
-
-    // Write to storage with error handling
-    try {
-      nk.storageWrite(writes);
-      logger.debug('Successfully wrote MMR to storage for user ' + userId);
-    } catch (storageError) {
-      logger.error('Failed to write MMR to storage for user ' + userId + ': ' + storageError);
-      // Don't proceed with leaderboard writes if storage failed
-      throw storageError;
-    }
-
-    // Get user's display name for leaderboard
-    var displayName = getLeaderboardDisplayName(nk, logger, userId, '');
-
-    // Update global leaderboard with error handling
-    // Use Math.round to ensure integer values for leaderboard scores
-    var globalMmrInt = Math.round(globalMmr.mmr);
-    var categoryMmrInt = Math.round(categoryMmr[category].mmr);
-
-    try {
-      nk.leaderboardRecordWrite('global_mmr', userId, displayName, globalMmrInt, undefined, undefined);
-    } catch (leaderboardError) {
-      logger.error('Failed to write global leaderboard for user ' + userId + ': ' + leaderboardError);
-    }
-
-    // Update category leaderboards with error handling
-    try {
-      updateCategoryTimeLeaderboards(nk, logger, userId, displayName, category, categoryMmrInt);
-    } catch (leaderboardError) {
-      logger.error('Failed to write category leaderboards (' + category + ') for user ' + userId + ': ' + leaderboardError);
-    }
-
-    // Update time-based global leaderboards to reflect current MMR
-    updateTimeBasedLeaderboards(nk, logger, userId, displayName, appliedGlobal.rating);
-
-    logger.info('Updated MMR for user ' + userId + ': ' + appliedGlobal.rating + ' (rank: ' + globalMmr.rankTier + ')');
-    return true;
-  } catch (error) {
-    logger.error('Error updating player MMR: ' + error);
-    return false;
-  }
-}
-
 export function getRankTierKeyForMmr(nk: nkruntime.Nakama, logger: nkruntime.Logger, mmr: number): string {
   var tier = getRankTierForMmr(nk, logger, mmr);
   return tier?.tierKey || 'bronze';
@@ -231,78 +177,14 @@ export function buildActivityDescription(activityType: string, data?: any): stri
   }
 }
 
-// Helper function to record activity for friend activity feed
-export function recordActivity(
-  nk: nkruntime.Nakama,
-  logger: nkruntime.Logger,
-  userId: string,
-  activity: {
-    type: 'match_win' | 'match_loss' | 'win_streak' | 'rank_up' | 'perfect_game';
-    timestamp: number;
-    data?: any;
-    description?: string;
-  }
-): void {
-  try {
-    // Get user info for the activity
-    var userInfoReads: nkruntime.StorageReadRequest[] = [
-      { collection: 'player_data', key: 'telegram', userId: userId },
-      { collection: 'player_data', key: 'global_mmr', userId: userId },
-    ];
-    var userInfoResults = nk.storageRead(userInfoReads);
-    var telegramData = getStorageValueByKey(userInfoResults, 'telegram');
-    var mmrData = getStorageValueByKey(userInfoResults, 'global_mmr') || { mmr: GAME_CONFIG.STARTING_MMR, rankTier: 'bronze' };
-
-    var displayName = 'Player';
-    var avatarUrl = '';
-    if (telegramData) {
-      displayName = telegramData.firstName || telegramData.username || displayName;
-      avatarUrl = telegramData.photoUrl || '';
-    }
-
-    // Read existing activities
-    var reads: nkruntime.StorageReadRequest[] = [
-      { collection: 'player_data', key: 'recent_activity', userId: userId },
-    ];
-    var results = nk.storageRead(reads);
-    var activityData = results[0]?.value || { activities: [] };
-
-    var description = activity.description || buildActivityDescription(activity.type, activity.data);
-
-    // Add new activity with user info
-    var newActivity = {
-      userId: userId,
-      displayName: displayName,
-      avatarUrl: avatarUrl,
-      type: activity.type,
-      timestamp: activity.timestamp,
-      description: description,
-      data: activity.data || {},
-    };
-
-    activityData.activities.unshift(newActivity);
-
-    // Keep only last 20 activities per user
-    if (activityData.activities.length > 20) {
-      activityData.activities = activityData.activities.slice(0, 20);
-    }
-
-    // Write back
-    var writes: nkruntime.StorageWriteRequest[] = [
-      {
-        collection: 'player_data',
-        key: 'recent_activity',
-        userId: userId,
-        value: activityData,
-        permissionRead: 2,  // Public read so friends can see
-        permissionWrite: 0,
-      },
-    ];
-    nk.storageWrite(writes);
-  } catch (error) {
-    logger.warn('Error recording activity: ' + error);
-    // Non-critical, don't throw
-  }
+function appendActivity(values: { [key: string]: any }, userId: string, type: string, timestamp: number, data: any): void {
+  var activity = values.recent_activity || { activities: [] };
+  var telegram = values.telegram || {};
+  activity.activities.unshift({ userId: userId, displayName: telegram.firstName || telegram.username || 'Player',
+    avatarUrl: telegram.photoUrl || '', type: type, timestamp: timestamp, data: data,
+    description: buildActivityDescription(type, data) });
+  activity.activities = activity.activities.sort(function(a: any, b: any) { return b.timestamp - a.timestamp; }).slice(0, 20);
+  values.recent_activity = activity;
 }
 
 // Save match to player's history
@@ -327,190 +209,52 @@ export function saveMatchHistory(
     isBotMatch?: boolean;
   }
 ): void {
-  // Retry loop for optimistic concurrency control
-  var maxRetries = 3;
-  for (var attempt = 0; attempt < maxRetries; attempt++) {
-    try {
-      // Read existing history with version
-      var reads: nkruntime.StorageReadRequest[] = [
-        { collection: 'player_data', key: 'match_history', userId: playerId },
-      ];
-      var results = nk.storageRead(reads);
-      var existingRecord = results[0];
-      var history = existingRecord?.value || { matches: [] };
-      var version = existingRecord?.version || '';
-
-      // Add new match at the beginning
+  applyStorageEffects(nk, [{ userId: playerId, key: 'history:' + matchData.matchId,
+    reads: ['match_history', 'recent_activity', 'telegram'], apply: function(values) {
+      var history = values.match_history || { matches: [] };
+      history.matches = (history.matches || []).filter(function(match: any) { return match.matchId !== matchData.matchId; });
       history.matches.unshift(matchData);
-
-      // Keep only most recent matches
-      if (history.matches.length > MAX_MATCH_HISTORY) {
-        history.matches = history.matches.slice(0, MAX_MATCH_HISTORY);
+      history.matches.sort(function(a: any, b: any) { return b.timestamp - a.timestamp; });
+      history.matches = history.matches.slice(0, MAX_MATCH_HISTORY);
+      var updated: { [key: string]: any } = { match_history: history };
+      if (matchData.result === 'win') {
+        appendActivity(values, playerId, 'match_win', matchData.timestamp, { category: matchData.category, matchId: matchData.matchId });
+        if (matchData.totalQuestions > 0 && matchData.correctAnswers === matchData.totalQuestions) {
+          appendActivity(values, playerId, 'perfect_game', matchData.timestamp, { category: matchData.category, matchId: matchData.matchId });
+        }
+        updated.recent_activity = values.recent_activity;
       }
-
-      // Write back with version for optimistic locking
-      var writes: nkruntime.StorageWriteRequest[] = [
-        {
-          collection: 'player_data',
-          key: 'match_history',
-          userId: playerId,
-          value: history,
-          permissionRead: 0,
-          permissionWrite: 0,
-          version: version || undefined, // Only set version if we had an existing record
-        },
-      ];
-      nk.storageWrite(writes);
-      logger.debug('Saved match history for player ' + playerId);
-      break; // Success, exit retry loop
-    } catch (e: any) {
-      if (e.message && e.message.indexOf('version') !== -1 && attempt < maxRetries - 1) {
-        logger.warn('Match history version conflict for ' + playerId + ', retrying (attempt ' + (attempt + 2) + '/' + maxRetries + ')');
-        continue; // Retry
-      }
-      throw e; // Non-version error or max retries reached
-    }
-  }
-
-  // Record activity for friend feed (only for wins to reduce noise)
-  try {
-    if (matchData.result === 'win') {
-      recordActivity(nk, logger, playerId, {
-        type: 'match_win',
-        timestamp: matchData.timestamp,
-        data: {
-          category: matchData.category,
-          score: matchData.playerScore,
-          opponentScore: matchData.opponentScore,
-          mmrChange: matchData.mmrChange,
-        },
-      });
-
-      // Check for perfect game
-      if (matchData.correctAnswers === matchData.totalQuestions && matchData.totalQuestions > 0) {
-        recordActivity(nk, logger, playerId, {
-          type: 'perfect_game',
-          timestamp: matchData.timestamp,
-          data: {
-            category: matchData.category,
-            questions: matchData.totalQuestions,
-          },
-        });
-      }
-    }
-  } catch (error) {
-    logger.error('Error recording activity: ' + error);
-  }
+      return { values: updated, permissions: { match_history: 0 },
+        receipt: { matchId: matchData.matchId, recordedAt: matchData.timestamp } };
+    } }]);
 }
 
 export function updatePracticeStats(
-  nk: nkruntime.Nakama,
-  logger: nkruntime.Logger,
-  userId: string,
-  category: string,
-  sessionScore: number,
-  sessionCorrectAnswers: number,
-  sessionTotalQuestions: number
-): {
-  overallSessionsPlayed: number;
-  overallAverageAccuracy: number;
-  categorySessionsPlayed: number;
-  categoryAverageAccuracy: number;
-  categoryBestScore: number;
-} {
-  var safeCategory = String(category || '').trim() || 'unknown';
-  var safeScore = Math.max(0, Math.floor(Number(sessionScore) || 0));
-  var safeCorrectAnswers = Math.max(0, Math.floor(Number(sessionCorrectAnswers) || 0));
-  var safeTotalQuestions = Math.max(0, Math.floor(Number(sessionTotalQuestions) || 0));
-  var now = Date.now();
-
-  var maxRetries = 3;
-  for (var attempt = 0; attempt < maxRetries; attempt++) {
-    try {
-      var reads: nkruntime.StorageReadRequest[] = [
-        { collection: 'player_data', key: 'practice_stats', userId: userId },
-      ];
-      var results = nk.storageRead(reads);
-      var existingRecord = results[0];
-      var version = existingRecord?.version || '';
-      var current = existingRecord?.value || {};
-
-      var categories = current.categories && typeof current.categories === 'object'
-        ? current.categories
-        : {};
-      var currentCategory = categories[safeCategory] && typeof categories[safeCategory] === 'object'
-        ? categories[safeCategory]
-        : {};
-
-      var nextStats: any = {
-        sessionsPlayed: Math.max(0, Math.floor(Number(current.sessionsPlayed) || 0)) + 1,
-        totalQuestions: Math.max(0, Math.floor(Number(current.totalQuestions) || 0)) + safeTotalQuestions,
-        totalCorrect: Math.max(0, Math.floor(Number(current.totalCorrect) || 0)) + safeCorrectAnswers,
-        categories: categories,
-        updatedAt: now,
-      };
-
-      categories[safeCategory] = {
-        sessionsPlayed: Math.max(0, Math.floor(Number(currentCategory.sessionsPlayed) || 0)) + 1,
-        totalQuestions: Math.max(0, Math.floor(Number(currentCategory.totalQuestions) || 0)) + safeTotalQuestions,
-        totalCorrect: Math.max(0, Math.floor(Number(currentCategory.totalCorrect) || 0)) + safeCorrectAnswers,
-        bestScore: Math.max(
-          Math.max(0, Math.floor(Number(currentCategory.bestScore) || 0)),
-          safeScore
-        ),
-        lastPlayedAt: now,
-      };
-
-      var writes: nkruntime.StorageWriteRequest[] = [
-        {
-          collection: 'player_data',
-          key: 'practice_stats',
-          userId: userId,
-          value: nextStats,
-          permissionRead: 0,
-          permissionWrite: 0,
-          version: version || undefined,
-        },
-      ];
-      nk.storageWrite(writes);
-
-      var overallAverageAccuracy = nextStats.totalQuestions > 0
-        ? Math.round((nextStats.totalCorrect / nextStats.totalQuestions) * 100)
-        : 0;
-      var categoryAverageAccuracy = categories[safeCategory].totalQuestions > 0
-        ? Math.round((categories[safeCategory].totalCorrect / categories[safeCategory].totalQuestions) * 100)
-        : 0;
-
-      return {
-        overallSessionsPlayed: nextStats.sessionsPlayed,
-        overallAverageAccuracy: overallAverageAccuracy,
-        categorySessionsPlayed: categories[safeCategory].sessionsPlayed,
-        categoryAverageAccuracy: categoryAverageAccuracy,
-        categoryBestScore: categories[safeCategory].bestScore,
-      };
-    } catch (error: any) {
-      if (error && error.message && error.message.indexOf('version') !== -1 && attempt < maxRetries - 1) {
-        logger.warn(
-          'Practice stats version conflict for user ' + userId
-          + ', retrying (attempt ' + (attempt + 2) + '/' + maxRetries + ')'
-        );
-        continue;
-      }
-      logger.error('Failed to update practice stats for user ' + userId + ': ' + error);
-      break;
-    }
-  }
-
-  var fallbackAccuracy = safeTotalQuestions > 0
-    ? Math.round((safeCorrectAnswers / safeTotalQuestions) * 100)
-    : 0;
-  return {
-    overallSessionsPlayed: 1,
-    overallAverageAccuracy: fallbackAccuracy,
-    categorySessionsPlayed: 1,
-    categoryAverageAccuracy: fallbackAccuracy,
-    categoryBestScore: safeScore,
-  };
+  nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: string, category: string,
+  sessionScore: number, sessionCorrectAnswers: number, sessionTotalQuestions: number,
+  matchId: string
+): any {
+  return applyStorageEffects(nk, [{ userId: userId, key: 'practice:' + matchId,
+    reads: ['practice_stats'], apply: function(values) {
+      var stats = values.practice_stats || { sessionsPlayed: 0, totalQuestions: 0, totalCorrect: 0, categories: {} };
+      stats.categories = stats.categories || {};
+      var topic = stats.categories[category] || { sessionsPlayed: 0, totalQuestions: 0, totalCorrect: 0, bestScore: 0 };
+      [stats, topic].forEach(function(value) {
+        value.sessionsPlayed = (value.sessionsPlayed || 0) + 1;
+        value.totalQuestions = (value.totalQuestions || 0) + sessionTotalQuestions;
+        value.totalCorrect = (value.totalCorrect || 0) + sessionCorrectAnswers;
+      });
+      topic.bestScore = Math.max(topic.bestScore || 0, sessionScore);
+      topic.lastPlayedAt = Date.now(); stats.updatedAt = topic.lastPlayedAt;
+      stats.categories[category] = topic;
+      return { values: { practice_stats: stats }, permissions: { practice_stats: 0 }, receipt: {
+        overallSessionsPlayed: stats.sessionsPlayed,
+        overallAverageAccuracy: stats.totalQuestions ? Math.round(stats.totalCorrect / stats.totalQuestions * 100) : 0,
+        categorySessionsPlayed: topic.sessionsPlayed,
+        categoryAverageAccuracy: topic.totalQuestions ? Math.round(topic.totalCorrect / topic.totalQuestions * 100) : 0,
+        categoryBestScore: topic.bestScore,
+      } };
+    } }])[0];
 }
 
 export function buildMatchQuestionsData(state: any, player1: any, player2: any): any[] {
@@ -574,10 +318,13 @@ export function recordMatchHistorySql(
 ): void {
   try {
     nk.sqlExec(
-      `INSERT INTO match_history
+      `WITH accepted AS (
+         INSERT INTO match_history_receipts(match_id) VALUES($1)
+         ON CONFLICT DO NOTHING RETURNING match_id
+       ) INSERT INTO match_history
        (match_id, category, player1_id, player2_id, player1_score, player2_score, winner_id,
         player1_mmr_before, player2_mmr_before, player1_mmr_after, player2_mmr_after, questions_data, duration_seconds)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, $13)`,
+       SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, $13 FROM accepted`,
       [
         data.matchId,
         data.category,
@@ -595,81 +342,30 @@ export function recordMatchHistorySql(
       ]
     );
   } catch (error) {
-    logger.warn('Failed to write match_history: ' + error);
+    throw error;
   }
 }
 
 // Update player performance stats
 export function updatePlayerStats(
-  nk: nkruntime.Nakama,
-  logger: nkruntime.Logger,
-  playerId: string,
-  correctAnswers: number,
-  totalAnswers: number,
-  averageTime: number,
-  currentStreak: number,
-  isPerfectGame: boolean,
-  isChallengeWin: boolean
+  nk: nkruntime.Nakama, logger: nkruntime.Logger, playerId: string,
+  correctAnswers: number, totalAnswers: number, averageTime: number,
+  currentStreak: number, isPerfectGame: boolean, isChallengeWin: boolean,
+  matchId: string, peakStreak: number = currentStreak
 ): void {
-  try {
-    // Read existing stats
-    var reads: nkruntime.StorageReadRequest[] = [
-      { collection: 'player_data', key: 'stats', userId: playerId },
-    ];
-    var results = nk.storageRead(reads);
-    var stats = results[0]?.value || {
-      totalQuestions: 0,
-      correctAnswers: 0,
-      averageResponseTime: 0,
-      longestStreak: 0,
-      currentStreak: 0,
-      perfectGames: 0,
-      challengeWins: 0,
-    };
-
-    // Update stats
-    var oldTotal = stats.totalQuestions || 0;
-    var oldAvg = stats.averageResponseTime || 0;
-
-    stats.totalQuestions = oldTotal + totalAnswers;
-    stats.correctAnswers = (stats.correctAnswers || 0) + correctAnswers;
-
-    // Calculate rolling average response time
-    if (stats.totalQuestions > 0) {
-      stats.averageResponseTime = ((oldAvg * oldTotal) + (averageTime * totalAnswers)) / stats.totalQuestions;
-    }
-
-    // Update streak
-    if (currentStreak > (stats.longestStreak || 0)) {
-      stats.longestStreak = currentStreak;
-    }
-    stats.currentStreak = currentStreak;
-
-    // Update perfect games
-    if (isPerfectGame) {
-      stats.perfectGames = (stats.perfectGames || 0) + 1;
-    }
-
-    if (isChallengeWin) {
-      stats.challengeWins = (stats.challengeWins || 0) + 1;
-    }
-
-    // Write back
-    var writes: nkruntime.StorageWriteRequest[] = [
-      {
-        collection: 'player_data',
-        key: 'stats',
-        userId: playerId,
-        value: stats,
-        permissionRead: 2,
-        permissionWrite: 0,
-      },
-    ];
-    nk.storageWrite(writes);
-    logger.debug('Updated stats for player ' + playerId);
-  } catch (error) {
-    logger.error('Error updating player stats: ' + error);
-  }
+  applyStorageEffects(nk, [{ userId: playerId, key: 'performance:' + matchId,
+    reads: ['stats'], apply: function(values) {
+      var stats = values.stats || { totalQuestions: 0, correctAnswers: 0,
+        averageResponseTime: 0, longestStreak: 0, currentStreak: 0, perfectGames: 0, challengeWins: 0 };
+      var oldTotal = stats.totalQuestions || 0;
+      stats.totalQuestions = oldTotal + totalAnswers;
+      stats.correctAnswers = (stats.correctAnswers || 0) + correctAnswers;
+      if (stats.totalQuestions > 0) stats.averageResponseTime =
+        ((stats.averageResponseTime || 0) * oldTotal + averageTime * totalAnswers) / stats.totalQuestions;
+      stats.longestStreak = Math.max(stats.longestStreak || 0, peakStreak);
+      stats.currentStreak = currentStreak;
+      if (isPerfectGame && totalAnswers > 0) stats.perfectGames = (stats.perfectGames || 0) + 1;
+      if (isChallengeWin) stats.challengeWins = (stats.challengeWins || 0) + 1;
+      return { values: { stats: stats }, receipt: { appliedAt: Date.now() } };
+    } }]);
 }
-
-// ============================================================================

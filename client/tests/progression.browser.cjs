@@ -129,7 +129,7 @@ test('equipped topic title missing from the first reward page is recovered throu
 
 test('the integrated result screen keeps play actions usable and reward details cancel optional automatic queueing', async t => {
   const page = await fixture(t, '?game');
-  await expect(page.locator('.progression-xp')).toHaveText('+112 XP');
+  await expect(page.locator('.match-xp__earned')).toHaveText('+112 XP');
   await page.getByRole('button', { name: 'View XP breakdown', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.waitForTimeout(5200);
@@ -293,4 +293,26 @@ test('saving remains reachable above the persistent main navigation on a narrow 
   }), true, 'Save is not covered by the bottom navigation');
   await save.click();
   await expect(page.getByText('Your identity is saved.', { exact: true })).toBeVisible();
+});
+
+
+test('match XP is an inline receipt for earned, pending and ineligible results, with a full-size return action', async t => {
+  const page = await fixture(t, '?game&pending', '#/home', 320);
+  await expect(page.locator('.match-xp')).toHaveAttribute('data-state', 'pending');
+  await expect(page.locator('.match-xp__earned')).toHaveCount(0);
+  await page.evaluate(() => window.progressionFixture.setReceiptStatus('applied'));
+  await expect(page.locator('.match-xp__earned')).toHaveText('+112 XP');
+  await expect(page.locator('.match-xp [role=progressbar]')).toHaveAttribute('aria-valuenow', '10');
+  await expect(page.locator('.duel--results .progression-card')).toHaveCount(0);
+  const back = page.locator('.duel-button--back');
+  await back.scrollIntoViewIfNeeded();
+  assert.ok((await back.boundingBox()).height >= 48);
+  assert.ok((await back.boundingBox()).width >= 250);
+  await page.evaluate(() => { window.progressionFixture.receipt.overall = undefined; window.progressionFixture.receipt.unlocks = []; window.progressionFixture.setReceiptStatus('ineligible'); });
+  await expect(page.locator('.match-xp__earned')).toHaveText('0 XP');
+  await expect(page.locator('.match-xp [role=progressbar]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Why no XP?', exact: true }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
 });

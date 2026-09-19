@@ -4,12 +4,11 @@ import { useAuthStore } from '../stores/authStore';
 import { useCategoryStore } from '../stores/categoryStore';
 import { useHomeStore, type HomeBanner } from '../stores/homeStore';
 import { useTopicFollowStore } from '../stores/topicFollowStore';
-import { useNotificationStore } from '../stores/notificationStore';
+import { NotificationsButton } from '../components/activity/NotificationsButton';
 import { useTournamentStore } from '../stores/tournamentStore';
 import { useGameStore } from '../stores/gameStore';
 import { MessagesButton } from '../components/chat/MessagesButton';
 import {
-  BellIcon,
   SearchIcon,
   SettingsIcon,
   SeasonIcon,
@@ -52,7 +51,6 @@ export function HomeScreen(props: HomeScreenProps) {
   const follows = useTopicFollowStore();
   const fetchFollows = follows.fetch;
   const fetchHomeConfig = home.fetchHomeConfig;
-  const unreadCount = useNotificationStore((state) => state.unreadCount);
   const { currentTournamentAction, fetchCurrentTournamentAction, initiateReadyCheck } = useTournamentStore();
   const joinDirectMatch = useGameStore((state) => state.joinDirectMatch);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -277,16 +275,7 @@ export function HomeScreen(props: HomeScreenProps) {
             <SearchIcon size={21} />
           </button>
           <MessagesButton />
-          <button
-            className="discovery-icon-button"
-            aria-label={t('notifications.title')}
-            onClick={props.onOpenNotifications}
-          >
-            <BellIcon size={21} />
-            {unreadCount > 0 && (
-              <span className="discovery-unread">{unreadCount > 9 ? '9+' : unreadCount}</span>
-            )}
-          </button>
+          <NotificationsButton onClick={props.onOpenNotifications} />
         </DiscoveryHeader>
         <div className="home-lobby__stage arena">
           <section className="home-identity">

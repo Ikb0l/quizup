@@ -6,6 +6,8 @@ import QuestionEditPage from './QuestionEditPage';
 import { questionsExportResponseSchema } from '../domains/questions/contracts';
 
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
+vi.mock('../hooks/useRBAC', () => ({useRBAC: () => ({can: () => true})}));
+vi.mock('../domains/questions/PlayerQuestionPreview', () => ({PlayerQuestionPreview: () => null}));
 vi.mock('../lib/nakama', () => ({ default: { rpc } }));
 vi.mock('../hooks/useCategories', () => ({ useCategories: () => ({
   categories: [{ id: 'reading', categoryKey: 'reading', name: 'Reading' }], isLoading: false,
@@ -18,11 +20,17 @@ const question = {
   timesShown: 0, timesCorrect: 0, averageAnswerTimeMs: 0,
   createdAt: '2026-09-13T00:00:00Z', updatedAt: '2026-09-13T00:00:00Z', isActive: true,
 };
+let lastDraft: Record<string, unknown>;
+function workspaceReply(payload: Record<string, unknown>) {
+  if(payload.action==='save')lastDraft={id:payload.id,question_id:payload.questionId||null,base_revision:payload.baseRevision,revision:Number(payload.expectedRevision)+1,content:payload.content,published_revision:null,updated_at:'2026-09-19T00:00:00Z'};
+  return {data:lastDraft};
+}
 beforeEach(() => {
+  sessionStorage.clear();
   rpc.mockReset();
-  rpc.mockImplementation(async (name: string) => {
+  rpc.mockImplementation(async (name: string, payload: Record<string, unknown>) => {
     if (name === 'admin_get_question') return { question };
-    if (name === 'admin_update_question') return { success: true };
+    if (name === 'admin_question_workspace') return workspaceReply(payload);
     throw new Error(`Unexpected RPC: ${name}`);
   });
 });
@@ -39,21 +47,40 @@ it('loads the full reading passage and preserves it when saving an existing ques
   openEditor();
   const field = await screen.findByRole<HTMLTextAreaElement>('textbox', { name: 'Reading passage' });
   expect(field.value).toBe(passage);
-  fireEvent.click(screen.getByRole('button', { name: 'Update Question' }));
-  await waitFor(() => expect(rpc).toHaveBeenCalledWith('admin_update_question', expect.objectContaining({
-    questionId: 'q1', updates: expect.objectContaining({ passageText: passage }),
+  fireEvent.click(screen.getByRole('button', { name: 'Publish changes' }));
+  await waitFor(() => expect(rpc).toHaveBeenCalledWith('admin_question_workspace', expect.objectContaining({ action: 'save',
+    questionId: 'q1', content: expect.objectContaining({ passageText: passage }),
   })));
 });
 it('allows an editor to replace or explicitly clear the passage', async () => {
   openEditor();
   const field = await screen.findByRole<HTMLTextAreaElement>('textbox', { name: 'Reading passage' });
   fireEvent.change(field, { target: { value: '' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Update Question' }));
-  await waitFor(() => expect(rpc).toHaveBeenCalledWith('admin_update_question', expect.objectContaining({
-    updates: expect.objectContaining({ passageText: '' }),
+  fireEvent.click(screen.getByRole('button', { name: 'Publish changes' }));
+  await waitFor(() => expect(rpc).toHaveBeenCalledWith('admin_question_workspace', expect.objectContaining({ action: 'save',
+    content: expect.objectContaining({ passageText: '' }),
   })));
 });
 it('the export contract retains passage text for reimport', () => {
   const result = questionsExportResponseSchema.parse({ questions: [question], total: 1 });
   expect(result.questions[0].passageText).toBe(passage);
+});
+
+const image = { id: '11111111-1111-4111-8111-111111111111', width: 800, height: 500, alt: 'A stone arch' };
+it('loads an image question and explicitly removes its image without losing text', async () => {
+  rpc.mockImplementation(async (name: string, payload: Record<string, unknown>) => {
+    if (name === 'admin_get_question') return { question: { ...question, image } };
+    if (name === 'question_image') return { dataUrl: 'data:image/jpeg;base64,AAAA' };
+    if (name === 'admin_question_workspace') return workspaceReply(payload);
+    throw new Error(name);
+  });
+  openEditor();
+  expect((await screen.findByLabelText<HTMLInputElement>('Image description')).value).toBe(image.alt);
+  fireEvent.click(screen.getByRole('button', { name: 'Remove image' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Publish changes' }));
+  await waitFor(() => expect(rpc).toHaveBeenCalledWith('admin_question_workspace', expect.objectContaining({ action: 'save', content: expect.objectContaining({ image: null, questionText: question.questionText }) })));
+});
+it('portable question exports retain image bytes and accessibility text', () => {
+  const result = questionsExportResponseSchema.parse({ questions: [{ ...question, image: { ...image, dataUrl: 'data:image/jpeg;base64,AAAA' } }], total: 1 });
+  expect(result.questions[0].image).toEqual({ ...image, dataUrl: 'data:image/jpeg;base64,AAAA' });
 });

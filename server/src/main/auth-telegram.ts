@@ -465,6 +465,33 @@ export function buildTelegramUsername(telegramUser: TelegramUser): string {
 }
 
 // Initialize new player data
+export function readRequiredPlayerMmr(nk: nkruntime.Nakama, userId: string): any {
+  var rows = nk.storageRead([{ collection: 'player_data', key: 'global_mmr', userId: userId }]);
+  if (!rows.length || !rows[0].value || !Number.isFinite(rows[0].value.mmr)) {
+    throw new Error('ACCOUNT_PROVISIONING_PENDING: Player rating is unavailable. Please sign in again.');
+  }
+  return rows[0].value;
+}
+
+// Legacy accounts without a marker remain usable only when required records exist.
+export function assertPlayerProvisioningReady(nk: nkruntime.Nakama, userId: string): void {
+  var keys = ['provisioning', 'global_mmr', 'category_mmr', 'stats', 'recent_questions', 'telegram'];
+  var records = nk.storageRead(keys.map(function(key) {
+    return { collection: 'player_data', key: key, userId: userId };
+  }));
+  var present: { [key: string]: boolean } = {};
+  for (var i = 0; i < records.length; i++) {
+    if (records[i].key === 'provisioning') {
+      if (records[i].value.status === 'complete' && records[i].value.schemaVersion === 1) return;
+      throw new Error('ACCOUNT_PROVISIONING_PENDING: Account setup is incomplete. Please sign in again.');
+    }
+    present[records[i].key] = true;
+  }
+  for (var j = 1; j < keys.length; j++) {
+    if (!present[keys[j]]) throw new Error('ACCOUNT_PROVISIONING_PENDING: Account setup is incomplete. Please sign in again.');
+  }
+}
+
 export function initializePlayerData(
   nk: nkruntime.Nakama,
   userId: string,
@@ -560,8 +587,44 @@ export function initializePlayerData(
     },
   ];
 
-  nk.storageWrite(writes);
-  logger.info('Player data initialized successfully');
+  var requests = writes.map(function(write) {
+    return { collection: write.collection, key: write.key, userId: userId };
+  });
+  requests.push({ collection: 'player_data', key: 'provisioning', userId: userId });
+  for (var attempt = 0; attempt < 4; attempt++) {
+    try {
+      var stored = nk.storageRead(requests);
+      var byKey: { [key: string]: nkruntime.StorageObject } = {};
+      for (var row = 0; row < stored.length; row++) byKey[stored[row].key] = stored[row];
+      var marker = byKey.provisioning;
+      var missing = writes.filter(function(write) { return !byKey[write.key]; });
+      if (missing.length === 0) {
+        if (!marker || marker.value.status !== 'complete' || marker.value.schemaVersion !== 1) {
+          nk.storageWrite([{
+            collection: 'player_data', key: 'provisioning', userId: userId,
+            value: { status: 'complete', schemaVersion: 1, completedAt: Date.now() },
+            version: marker ? marker.version : '*', permissionRead: 1, permissionWrite: 0,
+          }]);
+        }
+        return;
+      }
+      // A failed bootstrap remains visible and the next login fills only missing records.
+      if (!marker || marker.value.status !== 'pending') {
+        nk.storageWrite([{
+          collection: 'player_data', key: 'provisioning', userId: userId,
+          value: { status: 'pending', schemaVersion: 1, updatedAt: Date.now() },
+          version: marker ? marker.version : '*', permissionRead: 1, permissionWrite: 0,
+        }]);
+      }
+      nk.storageWrite(missing.map(function(write) {
+        write.version = '*';
+        return write;
+      }));
+    } catch (error) {
+      logger.warn('Player provisioning attempt failed: ' + error);
+    }
+  }
+  throw new Error('ACCOUNT_PROVISIONING_PENDING: Account setup is incomplete. Please sign in again.');
 }
 
 export function updateTelegramData(
@@ -1028,12 +1091,15 @@ export function afterAuthenticateCustom(
           last_name: '',
           username: 'admin_' + adminTelegramId.toString(),
         };
-        if (data?.created) {
-          initializePlayerData(nk, userId, adminUser, logger);
-        } else {
-          updateTelegramData(nk, userId, adminUser, logger);
-        }
+        initializePlayerData(nk, userId, adminUser, logger);
+        if (!data?.created) updateTelegramData(nk, userId, adminUser, logger);
       }
+      return;
+    }
+
+    if (customId.indexOf('web_') === 0) {
+      var webNickname = customId.slice(4);
+      initializePlayerData(nk, userId, { id: 0, first_name: webNickname, username: webNickname } as TelegramUser, logger);
       return;
     }
 
@@ -1052,11 +1118,8 @@ export function afterAuthenticateCustom(
         username: bridgeUsername,
       };
 
-      if (data?.created) {
-        initializePlayerData(nk, userId, pseudoTelegramUser as TelegramUser, logger);
-      } else {
-        updateTelegramData(nk, userId, pseudoTelegramUser as TelegramUser, logger);
-      }
+      initializePlayerData(nk, userId, pseudoTelegramUser as TelegramUser, logger);
+      if (!data?.created) updateTelegramData(nk, userId, pseudoTelegramUser as TelegramUser, logger);
 
       // Login providers initialize identity; only profile editing may replace a saved choice.
       if (bridgeDisplayName && data?.created) {
@@ -1091,11 +1154,8 @@ export function afterAuthenticateCustom(
       }
 
       if (telegramLogin && telegramLogin.id) {
-        if (data?.created) {
-          initializePlayerData(nk, userId, telegramLogin, logger);
-        } else {
-          updateTelegramData(nk, userId, telegramLogin, logger);
-        }
+        initializePlayerData(nk, userId, telegramLogin, logger);
+        if (!data?.created) updateTelegramData(nk, userId, telegramLogin, logger);
       }
       return;
     }
@@ -1108,13 +1168,11 @@ export function afterAuthenticateCustom(
     var botToken = getTelegramBotToken(ctx, nk, logger);
     var telegramUser = getTelegramUserFromInitData(initData, botToken, allowInsecure, nk, logger);
 
-    if (data?.created) {
-      initializePlayerData(nk, userId, telegramUser, logger);
-    } else {
-      updateTelegramData(nk, userId, telegramUser, logger);
-    }
+    initializePlayerData(nk, userId, telegramUser, logger);
+    if (!data?.created) updateTelegramData(nk, userId, telegramUser, logger);
   } catch (error) {
     logger.error('afterAuthenticateCustom error: ' + error);
+    throw error;
   }
 }
 
@@ -1160,10 +1218,11 @@ export function rpcTelegramAuth(
     throw new Error('Authentication failed');
   }
 
-  // If this is a new user, initialize their data
+  initializePlayerData(nk, authResult.userId, telegramUser, logger);
+
+  // If this is a new user, initialize their optional profile details
   if (authResult.created) {
     logger.info('New user created: ' + authResult.userId);
-    initializePlayerData(nk, authResult.userId, telegramUser, logger);
 
     // Update account with display name and avatar
     try {
@@ -1178,25 +1237,7 @@ export function rpcTelegramAuth(
     updateTelegramData(nk, authResult.userId, telegramUser, logger);
   }
 
-  // Get player profile data
-  var profileData: any = {
-    mmr: GAME_CONFIG.STARTING_MMR,
-    gamesPlayed: 0,
-    wins: 0,
-    rankTier: 'bronze',
-  };
-
-  try {
-    var reads: nkruntime.StorageReadRequest[] = [
-      { collection: 'player_data', key: 'global_mmr', userId: authResult.userId },
-    ];
-    var results = nk.storageRead(reads);
-    if (results.length > 0) {
-      profileData = results[0].value;
-    }
-  } catch (error) {
-    logger.warn('Could not read profile data: ' + error);
-  }
+  var profileData = readRequiredPlayerMmr(nk, authResult.userId);
 
   var loginOverrides = readProfileOverrides(nk, authResult.userId, logger);
   var loginAccount = nk.accountGetId(authResult.userId);
@@ -1204,6 +1245,7 @@ export function rpcTelegramAuth(
   return JSON.stringify({
     userId: authResult.userId,
     username: authResult.username,
+    provisioningStatus: 'complete',
     created: authResult.created,
     telegramId: telegramUser.id,
     displayName: resolveDisplayName(loginAccount.user, loginTelegram, loginOverrides),

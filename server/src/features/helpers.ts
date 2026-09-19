@@ -1,3 +1,5 @@
+import { decodeData } from '../main/utils';
+import { getPlayerGameState } from '../main/friends';
 import { RuntimeLeaseLock, tryAcquireRuntimeLock, releaseRuntimeLock } from '../main/runtime-locks';
 // Beneficial Knowledge - Feature RPCs
 // Game Config, Wallets, Badges, Seasons, Tournaments, Notifications, Analytics, Donations
@@ -107,18 +109,18 @@ function parseJsonFromByteArray(value: any): any {
     return null;
   }
 
-  var text = '';
+  var validatedBytes: number[] = [];
   for (var i = 0; i < bytes.length; i++) {
     var nextRaw = coerceFiniteNumber(bytes[i]);
     if (nextRaw === null || nextRaw < 0 || nextRaw > 255) {
       return null;
     }
     var next = nextRaw;
-    text += String.fromCharCode(Math.floor(next));
+    validatedBytes.push(Math.floor(next));
   }
 
   try {
-    return JSON.parse(text);
+    return JSON.parse(decodeData(new Uint8Array(validatedBytes)));
   } catch (_err) {
     return null;
   }
@@ -419,22 +421,7 @@ export function syncTournamentStatuses(nk: nkruntime.Nakama, logger: nkruntime.L
 
 // Helper function to get player's current game state (for challenge safety checks)
 export function getPlayerGameStateFeatures(nk: nkruntime.Nakama, userId: string): string | null {
-  try {
-    var result = nk.storageRead([
-      { collection: 'player_state', key: 'game_state', userId: userId }
-    ]);
-    if (result.length > 0 && result[0].value) {
-      // Check if state is stale (older than 5 minutes = probably crashed)
-      var updatedAt = result[0].value.updatedAt || 0;
-      if (Date.now() - updatedAt > 5 * 60 * 1000) {
-        return null; // Treat stale state as idle
-      }
-      return result[0].value.phase || null;
-    }
-  } catch (e) {
-    // No state stored
-  }
-  return null;
+  return getPlayerGameState(nk, userId);
 }
 
 // Helper function to get admin telegram IDs from environment

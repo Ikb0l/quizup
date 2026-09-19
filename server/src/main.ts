@@ -1,3 +1,9 @@
+import { rpcAdminCategoryImpact, rpcAdminTournamentPreflight, rpcAdminBeginQuestionExport } from './main/admin-readiness';
+import { rpcAdminQuestionWorkspace, rpcAdminQuestionImports } from './main/question-workspace';
+import { rpcCategoryImage } from './main/category-images';
+import { rpcQuestionImage } from './main/question-images';
+import { rpcCommunityRead, rpcCommunityWrite, rpcAdminCommunityRead, rpcAdminCommunityWrite, rpcCronCommunityDispatch, rpcCommunityMedia, rpcAdminCommunityMedia } from './main/community';
+import { rpcGetMatchResult } from './main/match-completion';
 import { rpcExportMyProgression, rpcGetProgressionCatalog, rpcGetMyProgression, rpcGetMyTopicProgression, rpcListMyAchievements, rpcListMyRewards, rpcGetProgressionReceipt, rpcListProgressionReceipts, rpcGetPlayerProgression, rpcUpdateProgressionProfile, rpcAckProgressionCelebrations } from './main/progression/rpc';
 import { rpcAdminProgressionOverview, rpcAdminProgressionPlayer, rpcAdminProgressionSources, rpcAdminProgressionDraftSave, rpcAdminProgressionPreview, rpcAdminProgressionPublish, rpcAdminProgressionRetry, rpcAdminProgressionCorrect, rpcAdminProgressionReconcile } from './main/progression/admin';
 import { rpcCronProgressionReconcile } from './main/progression/recovery';
@@ -28,14 +34,14 @@ import { rpcGetTopicFollows, rpcSetTopicFollow } from './main/topic-follows';
 import { rpcAdminAuthenticate, rpcAdminBanUser, rpcAdminBulkDeleteQuestions, rpcAdminBulkImportQuestions, rpcAdminContinueRankedReset, rpcAdminCreateCategory, rpcAdminCreateQuestion, rpcAdminDeleteCategory, rpcAdminDeleteQuestion, rpcAdminDeleteSavedView, rpcAdminExportQuestions, rpcAdminGetActivityChart, rpcAdminGetDashboardSnapshot, rpcAdminGetDashboardStats, rpcAdminGetJobsSnapshot, rpcAdminGetMatch, rpcAdminGetPreferences, rpcAdminGetQuestion, rpcAdminGetRankedResetStatus, rpcAdminGetUser, rpcAdminListCategories, rpcAdminListMatches, rpcAdminListQuestions, rpcAdminListUsers, rpcAdminRefreshQuestionCache, rpcAdminReorderCategories, rpcAdminStartRankedReset, rpcAdminToggleQuestion, rpcAdminUnbanUser, rpcAdminUpdateCategory, rpcAdminUpdatePreferences, rpcAdminUpdateQuestion, rpcAdminUpdateUserMmr, rpcAdminUpsertSavedView, rpcAdminVerifySession } from './main/admin';
 import { rpcAdminApproveAiQuestion, rpcAdminCreateAiProviderProfile, rpcAdminCreateAiSourcePack, rpcAdminDeleteAiCategoryOverride, rpcAdminDeleteAiProviderProfile, rpcAdminDeleteAiSourcePack, rpcAdminGenerateAiQuestions, rpcAdminGetAiGenerationJob, rpcAdminGetAiSettings, rpcAdminListAiGenerationJobs, rpcAdminListAiProviderProfiles, rpcAdminListAiReviewQueue, rpcAdminListAiSourcePacks, rpcAdminRejectAiQuestion, rpcAdminRetryAiQuestion, rpcAdminSetAiProviderCredential, rpcAdminToggleAiKillSwitch, rpcAdminUpdateAiProviderProfile, rpcAdminUpdateAiSettings, rpcAdminUpdateAiSourcePack, rpcAdminUpsertAiCategoryOverride, rpcCronAiGenerationJobs } from './main/ai-questions';
 import { rpcAdminCreateRankTier, rpcAdminDeleteRankTier, rpcAdminListRankTiers, rpcAdminUpdateRankTier, rpcGetRankTiers } from './main/rank-tiers';
-import { rpcAdminCreateBanner, rpcAdminDeleteBanner, rpcAdminGetHomeControlSnapshot, rpcAdminListBanners, rpcAdminListFeaturedItems, rpcAdminListHomeSections, rpcAdminSetFeaturedItems, rpcAdminUpdateBanner, rpcAdminUpdateHomeSections, rpcGetHomeConfig } from './main/home-page';
+import { rpcAdminPublishHome, rpcAdminCreateBanner, rpcAdminDeleteBanner, rpcAdminGetHomeControlSnapshot, rpcAdminListBanners, rpcAdminListFeaturedItems, rpcAdminListHomeSections, rpcAdminSetFeaturedItems, rpcAdminUpdateBanner, rpcAdminUpdateHomeSections, rpcGetHomeConfig } from './main/home-page';
 import { rpcAdminGetAuditLog, rpcAdminListAuditLogs, rpcAdminListBans } from './main/audit-logs';
 import { rpcAdminUpdateGameSettings, rpcGetGameSettings } from './main/game-settings';
 import { rpcTelegramWebLogin, rpcValidateReferralCode, rpcWebLogin, rpcWebLogout, rpcWebRegister, rpcGetMyReferralCode, rpcAdminCreateReferralCode, rpcAdminListReferralCodes, rpcAdminToggleReferralCode, rpcAdminGetReferralCodeUsage } from './main/web-auth';
 import { beforeMatchmakerAdd, onMatchmakerMatched } from './main/matchmaker';
 import { matchInit, matchJoinAttempt, matchJoin, matchLeave, matchLoop, matchTerminate, matchSignal } from './main/match-handlers';
 import { refreshQuestionCache } from './main/match-helpers';
-import { ensureRuntimeLocksTable } from './main/runtime-locks';
+import { assertApplicationSchema } from './main/schema-readiness';
 import { rpcAdminCreateSeason, rpcAdminEndSeason, rpcAdminListSeasons, rpcGetCurrentSeason, rpcGetSeasonLeaderboard } from './features/seasons';
 import { rpcAdminCancelTournament, rpcAdminDisqualifyParticipant, rpcAdminForfeitParticipant, rpcAdminPauseTournament, rpcAdminRepairTournamentBestOf, rpcAdminResumeTournament, rpcAdminUpdateParticipantSeed, rpcAdminUpdateTournament, rpcAdminCreateTournament, rpcAdminDeleteTournament, rpcAdminStartTournament, rpcAdminShuffleTournamentSeeds, rpcAdminGetTournamentProgressSnapshot, rpcAdminRecoverTournamentProgress, rpcGetMyTournaments, rpcGetTournamentDetails, rpcGetTournaments, rpcRegisterForTournament, rpcWithdrawFromTournament, rpcWithdrawFromWaitlist } from './features/tournaments';
 import { rpcReportTournamentMatchResult, rpcStartTournamentMatch } from './features/tournament-matches';
@@ -43,7 +49,7 @@ import { rpcGetSpectatorMatches } from './features/spectator';
 import { rpcCheckActiveTournamentMatch, rpcGetCurrentTournamentAction, rpcTournamentReadyCheck } from './features/tournament-experience';
 import { rpcGetNotificationPreferences, rpcGetNotifications, rpcMarkNotificationRead, rpcRegisterPushToken, rpcUpdateNotificationPreferences } from './features/notifications';
 import { rpcAdminGetAnalyticsDashboard, rpcAdminGetQuestionAnalytics, rpcAdminGetRetentionCohorts, rpcAdminGetTournamentAnalytics, rpcAdminGetUserEngagement } from './features/analytics';
-import { rpcAdminGetDonationStats, rpcConfirmDonation, rpcGetDonorLeaderboard, rpcInitiateDonation } from './features/donations';
+import { rpcGetDonationAvailability, rpcAdminGetDonationStats, rpcConfirmDonation, rpcGetDonorLeaderboard, rpcInitiateDonation } from './features/donations';
 import { rpcConfirmStarsPayment, rpcCreateStarsInvoice } from './features/telegram-stars';
 import { rpcAcceptChallenge, rpcDeclineChallenge } from './features/challenges';
 import { rpcBlockUser, rpcGetBlockedUsers, rpcUnblockUser } from './features/block';
@@ -184,6 +190,7 @@ export const InitModule: nkruntime.InitModule = function(
   initializer: nkruntime.Initializer
 ) {
   logger.info('Beneficial Knowledge server starting...');
+  assertApplicationSchema(nk);
   var botToken = String(ctx.env['TELEGRAM_BOT_TOKEN'] || '');
   setTelegramBotToken(botToken);
   if (!botToken) {
@@ -194,6 +201,7 @@ export const InitModule: nkruntime.InitModule = function(
   }
 
   exposeGlobals({
+    rpcCategoryImage, rpcQuestionImage, rpcCommunityRead, rpcCommunityWrite, rpcAdminCommunityRead, rpcAdminCommunityWrite, rpcCronCommunityDispatch, rpcCommunityMedia, rpcAdminCommunityMedia,
     rpcExportMyProgression: rpcExportMyProgression,
     rpcGetProgressionCatalog: rpcGetProgressionCatalog,
     rpcGetMyProgression: rpcGetMyProgression,
@@ -396,7 +404,6 @@ export const InitModule: nkruntime.InitModule = function(
   // Create leaderboards
   createLeaderboards(nk, logger);
 
-  ensureRuntimeLocksTable(nk, logger);
 
   // Pre-warm question cache for all categories (reduces DB load on first matches)
   logger.info('Pre-warming question cache...');
@@ -406,163 +413,8 @@ export const InitModule: nkruntime.InitModule = function(
   }
   logger.info('Question cache pre-warmed for ' + Object.keys(allCategoriesForCache).length + ' categories');
 
-  // Ensure block system tables exist (runtime migration)
-  try {
-    nk.sqlExec(`
-      CREATE TABLE IF NOT EXISTS blocked_users (
-        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-        user_id UUID NOT NULL,
-        blocked_user_id UUID NOT NULL,
-        blocked_at TIMESTAMPTZ DEFAULT NOW(),
-        reason VARCHAR(255),
-        UNIQUE(user_id, blocked_user_id)
-      )
-    `);
-    nk.sqlExec(`
-      CREATE TABLE IF NOT EXISTS pending_challenges (
-        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-        challenger_id UUID NOT NULL,
-        challenged_id UUID NOT NULL,
-        category VARCHAR(100),
-        created_at TIMESTAMPTZ DEFAULT NOW(),
-        expires_at TIMESTAMPTZ NOT NULL,
-        status VARCHAR(30) DEFAULT 'pending'
-          CHECK (status IN ('pending', 'accepted', 'declined', 'expired', 'auto_declined', 'expired_challenger_busy')),
-        match_id UUID
-      )
-    `);
-    nk.sqlExec(`ALTER TABLE pending_challenges ALTER COLUMN status TYPE VARCHAR(30)`);
-    nk.sqlExec(`
-      DO $$
-      BEGIN
-        IF EXISTS (
-          SELECT 1 FROM pg_constraint
-          WHERE conrelid = 'pending_challenges'::regclass
-            AND contype = 'u'
-            AND conname = 'pending_challenges_challenger_id_challenged_id_status_key'
-        ) THEN
-          ALTER TABLE pending_challenges
-          DROP CONSTRAINT pending_challenges_challenger_id_challenged_id_status_key;
-        END IF;
-      END $$;
-    `);
-    nk.sqlExec(`CREATE INDEX IF NOT EXISTS idx_blocked_users_user ON blocked_users(user_id)`);
-    nk.sqlExec(`CREATE INDEX IF NOT EXISTS idx_blocked_users_blocked ON blocked_users(blocked_user_id)`);
-    nk.sqlExec(`CREATE INDEX IF NOT EXISTS idx_pending_challenges_challenged ON pending_challenges(challenged_id, status)`);
-    nk.sqlExec(`CREATE INDEX IF NOT EXISTS idx_pending_challenges_expires ON pending_challenges(expires_at) WHERE status = 'pending'`);
-    // Normalize existing pending challenges before enforcing one-active-outgoing and one-active-incoming rules.
-    nk.sqlExec(`
-      WITH ranked AS (
-        SELECT id,
-               ROW_NUMBER() OVER (PARTITION BY challenger_id ORDER BY created_at DESC, id DESC) AS rn
-        FROM pending_challenges
-        WHERE status = 'pending'
-      )
-      UPDATE pending_challenges p
-      SET status = 'auto_declined'
-      FROM ranked r
-      WHERE p.id = r.id AND r.rn > 1
-    `);
-    nk.sqlExec(`
-      WITH ranked AS (
-        SELECT id,
-               ROW_NUMBER() OVER (PARTITION BY challenged_id ORDER BY created_at DESC, id DESC) AS rn
-        FROM pending_challenges
-        WHERE status = 'pending'
-      )
-      UPDATE pending_challenges p
-      SET status = 'auto_declined'
-      FROM ranked r
-      WHERE p.id = r.id AND r.rn > 1
-    `);
-    nk.sqlExec(`
-      CREATE UNIQUE INDEX IF NOT EXISTS idx_pending_challenges_challenger_single_pending
-      ON pending_challenges (challenger_id)
-      WHERE status = 'pending'
-    `);
-    nk.sqlExec(`
-      CREATE UNIQUE INDEX IF NOT EXISTS idx_pending_challenges_challenged_single_pending
-      ON pending_challenges (challenged_id)
-      WHERE status = 'pending'
-    `);
-    nk.sqlExec(`
-      CREATE UNIQUE INDEX IF NOT EXISTS idx_pending_challenges_pair_pending
-      ON pending_challenges (
-        LEAST(challenger_id::text, challenged_id::text),
-        GREATEST(challenger_id::text, challenged_id::text)
-      )
-      WHERE status = 'pending'
-    `);
-    logger.info('Block system tables initialized');
-  } catch (error) {
-    logger.warn('Block system tables may already exist: ' + error);
-  }
-
-  // Ensure tournament_matches has last_activity_at for disconnect/cleanup tracking
-  try {
-    nk.sqlExec(`ALTER TABLE tournament_matches ADD COLUMN IF NOT EXISTS last_activity_at TIMESTAMPTZ`);
-    nk.sqlExec(`
-      UPDATE tournament_matches
-      SET last_activity_at = COALESCE(last_activity_at, started_at, created_at)
-      WHERE last_activity_at IS NULL
-    `);
-    logger.info('Tournament match activity tracking ensured');
-  } catch (error) {
-    logger.warn('Failed to ensure tournament match activity tracking: ' + error);
-  }
-
-  // Ensure tournament_matches has category for "mixed" tournaments (per-match category selection)
-  try {
-    nk.sqlExec(`ALTER TABLE tournament_matches ADD COLUMN IF NOT EXISTS category VARCHAR(50)`);
-    logger.info('Tournament match category ensured');
-  } catch (error) {
-    logger.warn('Failed to ensure tournament match category: ' + error);
-  }
-
-  // Ensure tournament config + series tracking columns exist
-  try {
-    nk.sqlExec(`ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS seeding_mode VARCHAR(50) DEFAULT 'mmr'`);
-    nk.sqlExec(`ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS best_of_by_round JSONB DEFAULT '{}'::jsonb`);
-    nk.sqlExec(`ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS grand_final_reset BOOLEAN DEFAULT false`);
-    nk.sqlExec(`ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS registered_count INTEGER DEFAULT 0`);
-    nk.sqlExec(`ALTER TABLE tournament_matches ADD COLUMN IF NOT EXISTS best_of INTEGER DEFAULT 1`);
-    nk.sqlExec(`ALTER TABLE tournament_matches ADD COLUMN IF NOT EXISTS series_wins_player1 INTEGER DEFAULT 0`);
-    nk.sqlExec(`ALTER TABLE tournament_matches ADD COLUMN IF NOT EXISTS series_wins_player2 INTEGER DEFAULT 0`);
-    nk.sqlExec(`ALTER TABLE tournament_matches ADD COLUMN IF NOT EXISTS series_game_count INTEGER DEFAULT 0`);
-    nk.sqlExec(`
-      UPDATE tournaments t
-      SET registered_count = COALESCE(sub.cnt, 0)
-      FROM (
-        SELECT tournament_id, COUNT(*)::int as cnt
-        FROM tournament_participants
-        GROUP BY tournament_id
-      ) sub
-      WHERE t.id = sub.tournament_id
-    `);
-    nk.sqlExec(`UPDATE tournaments SET registered_count = 0 WHERE registered_count IS NULL`);
-    logger.info('Tournament series config ensured');
-  } catch (error) {
-    logger.warn('Failed to ensure tournament series config: ' + error);
-  }
-
-  // Clear stale player game states on server restart (matches do not survive restarts)
-  try {
-    nk.sqlExec(`
-      UPDATE storage
-      SET value = jsonb_set(
-        jsonb_set(value, '{phase}', '"idle"', true),
-        '{updatedAt}',
-        to_jsonb((EXTRACT(EPOCH FROM NOW()) * 1000)::bigint),
-        true
-      )
-      WHERE collection = 'player_state'
-        AND key = 'game_state'
-        AND COALESCE(value->>'phase', '') <> 'idle'
-    `);
-    logger.info('Player game states reset to idle on startup');
-  } catch (error) {
-    logger.warn('Failed to reset player game states on startup: ' + error);
-  }
+  // Participation records identify their runtime. Reads reconcile a missing
+  // runtime; startup must never clear another node's active ownership.
 
   // Legacy achievement cleanup was retired: progression state survives every startup.
 
@@ -593,6 +445,16 @@ export const InitModule: nkruntime.InitModule = function(
   initializer.registerRpc('_cron_progression_reconcile', rpcCronProgressionReconcile);
 
   // Register RPCs - Health & Monitoring
+  initializer.registerRpc('question_image', rpcQuestionImage);
+  initializer.registerRpc('category_image', rpcCategoryImage);
+  initializer.registerRpc('community_read', rpcCommunityRead);
+  initializer.registerRpc('community_write', rpcCommunityWrite);
+  initializer.registerRpc('community_media', rpcCommunityMedia);
+  initializer.registerRpc('admin_community_media', rpcAdminCommunityMedia);
+  initializer.registerRpc('admin_community_read', rpcAdminCommunityRead);
+  initializer.registerRpc('admin_community_write', rpcAdminCommunityWrite);
+  initializer.registerRpc('_cron_community_dispatch', rpcCronCommunityDispatch);
+
   initializer.registerRpc('health_check', rpcHealthCheck);
   initializer.registerRpc('server_status', rpcServerStatus);
   initializer.registerRpc('online_stats', rpcGetOnlineStats);
@@ -603,6 +465,7 @@ export const InitModule: nkruntime.InitModule = function(
   initializer.registerRpc('get_profile', rpcGetProfile);
   initializer.registerRpc('get_detailed_profile', rpcGetDetailedProfile);
   initializer.registerRpc('get_match_history', rpcGetMatchHistory);
+  initializer.registerRpc('get_match_result', rpcGetMatchResult);
   initializer.registerRpc('get_match_archive', rpcGetMatchArchive);
   initializer.registerRpc('get_match_review', rpcGetMatchReview);
   initializer.registerRpc('get_report_reasons', rpcGetReportReasons);
@@ -682,6 +545,8 @@ export const InitModule: nkruntime.InitModule = function(
   initializer.registerRpc('admin_get_jobs_snapshot', rpcAdminGetJobsSnapshot);
   initializer.registerRpc('admin_get_dashboard_stats', rpcAdminGetDashboardStats);
   initializer.registerRpc('admin_get_activity_chart', rpcAdminGetActivityChart);
+  initializer.registerRpc('admin_question_workspace', rpcAdminQuestionWorkspace);
+  initializer.registerRpc('admin_question_imports', rpcAdminQuestionImports);
   initializer.registerRpc('admin_list_questions', rpcAdminListQuestions);
   initializer.registerRpc('admin_get_question', rpcAdminGetQuestion);
   initializer.registerRpc('admin_create_question', rpcAdminCreateQuestion);
@@ -702,6 +567,9 @@ export const InitModule: nkruntime.InitModule = function(
   initializer.registerRpc('admin_unban_user', rpcAdminUnbanUser);
   initializer.registerRpc('admin_list_matches', rpcAdminListMatches);
   initializer.registerRpc('admin_get_match', rpcAdminGetMatch);
+  initializer.registerRpc('admin_begin_question_export', rpcAdminBeginQuestionExport);
+  initializer.registerRpc('admin_category_impact', rpcAdminCategoryImpact);
+  initializer.registerRpc('admin_tournament_preflight', rpcAdminTournamentPreflight);
   initializer.registerRpc('admin_list_categories', rpcAdminListCategories);
   initializer.registerRpc('admin_create_category', rpcAdminCreateCategory);
   initializer.registerRpc('admin_update_category', rpcAdminUpdateCategory);
@@ -740,6 +608,7 @@ export const InitModule: nkruntime.InitModule = function(
   initializer.registerRpc('get_home_config', rpcGetHomeConfig);
   initializer.registerRpc('admin_list_banners', rpcAdminListBanners);
   initializer.registerRpc('admin_get_home_control_snapshot', rpcAdminGetHomeControlSnapshot);
+  initializer.registerRpc('admin_publish_home', rpcAdminPublishHome);
   initializer.registerRpc('admin_create_banner', rpcAdminCreateBanner);
   initializer.registerRpc('admin_update_banner', rpcAdminUpdateBanner);
   initializer.registerRpc('admin_delete_banner', rpcAdminDeleteBanner);
@@ -810,6 +679,7 @@ export const InitModule: nkruntime.InitModule = function(
   // Register RPCs - Donations
   initializer.registerRpc('initiate_donation', rpcInitiateDonation);
   initializer.registerRpc('confirm_donation', rpcConfirmDonation);
+  initializer.registerRpc('get_donation_availability', rpcGetDonationAvailability);
   initializer.registerRpc('get_donor_leaderboard', rpcGetDonorLeaderboard);
   initializer.registerRpc('admin_get_donation_stats', rpcAdminGetDonationStats);
 

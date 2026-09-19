@@ -1,3 +1,9 @@
+import type { Category } from '../shared/types/game';
+import { useScreenScroll } from '../hooks/useScreenScroll';
+import { CommunityFeed } from '../components/community/CommunityFeed';
+import { useCommunityRead } from '../hooks/useCommunity';
+import type { CommunityConfig } from '../shared/types/community';
+import '../styles/community.css';
 import { TopicProgressionCard } from '../components/progression/ProgressionSurfaces';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -22,6 +28,7 @@ export function TopicDetailScreen({
   onRankings,
   onOpenTopic,
   onFriends,
+  onOpenPlayer,
 }: {
   topicId: string;
   onBack: () => void;
@@ -29,12 +36,20 @@ export function TopicDetailScreen({
   onRankings: (id: string) => void;
   onOpenTopic: (id: string) => void;
   onFriends: () => void;
+  onOpenPlayer: (id: string) => void;
 }) {
   const { t } = useTranslation();
+  const community = useCommunityRead<CommunityConfig>({ view: 'config' });
+  const [section, setSection] = useState(() => window.location.hash.split('?')[0].endsWith('/community') ? 'community' : 'overview');
+  const setTopicSection = (value: string) => { setSection(value); window.history.replaceState(window.history.state, '', '#/topics/' + encodeURIComponent(topicId) + (value === 'community' ? '/community' : '')); };
+  useEffect(() => { const sync = () => setSection(window.location.hash.split('?')[0].endsWith('/community') ? 'community' : 'overview'); window.addEventListener('hashchange', sync); return () => window.removeEventListener('hashchange', sync); }, []);
   const { categories, fetchCategories, isLoading, error } = useCategoryStore();
   const follows = useTopicFollowStore();
   const fetchFollows = follows.fetch;
-  const topic = categories.find((c) => c.id === topicId);
+  const playableTopic = categories.find((c) => c.id === topicId);
+  const discussionTopic = community.data?.enabled ? community.data.topics.find(item => (item.key === topicId || item.id === topicId) && item.active && item.communityEnabled) : undefined;
+  const topic: Category | undefined = playableTopic || (discussionTopic ? { id: discussionTopic.key, databaseId: discussionTopic.id, name: discussionTopic.name, icon: '📚', parentId: null } : undefined);
+  const scrollRef = useScreenScroll('topic:' + topicId + ':' + section, !!topic && (section !== 'community' || !!community.data));
   const children = categories.filter((c) => c.parentId === topicId);
   const [result, setResult] = useState<{
     topicId: string;
@@ -67,7 +82,7 @@ export function TopicDetailScreen({
   const following = follows.topicIds.includes(topicId);
   const pending = follows.pending.includes(topicId);
   return (
-    <main className="discovery arena topic-page content-scrollable" id="topic-detail">
+    <main ref={scrollRef} className="discovery arena topic-page content-scrollable" id="topic-detail">
       <div className="discovery-wrap">
         <DiscoveryHeader title={topic?.name || t('discovery.topicDetails')} onBack={onBack} />
         {!topic ? (
@@ -99,7 +114,7 @@ export function TopicDetailScreen({
                 <TopicArtwork topic={topic} />
               </div>
               <div className="topic-hero__actions">
-                <button className="discovery-button" onClick={() => onPlay(topic.id, 'ranked')}>
+                <button className="discovery-button" disabled={!playableTopic} onClick={() => onPlay(topic.id, 'ranked')}>
                   <BoltIcon size={24} />
                   {t('reference.play')}
                 </button>
@@ -120,6 +135,7 @@ export function TopicDetailScreen({
                   {t('discovery.rankings')}
                 </button>
               </div>
+              {!playableTopic && <p className="discovery-notice topic-hero__notice">{t('community.noQuizYet')}</p>}
               {follows.error && (
                 <p className="discovery-notice topic-hero__notice" role="alert">
                   {t('discovery.followError')}{' '}
@@ -127,6 +143,8 @@ export function TopicDetailScreen({
                 </p>
               )}
             </section>
+            <nav className="community-tabs topic-community-tabs" aria-label={t('community.sections')}><button aria-current={section === 'overview' ? 'page' : undefined} onClick={() => setTopicSection('overview')}>{t('community.overview')}</button>{community.data?.enabled && <button aria-current={section === 'community' ? 'page' : undefined} onClick={() => setTopicSection('community')}>{t('community.title')}</button>}<button onClick={() => onRankings(topicId)}>{t('discovery.rankings')}</button></nav>
+            {section === 'community' ? <div className="topic-community-content">{community.data?.enabled ? <CommunityFeed scope="topic" topicId={topicId} onOpenPlayer={onOpenPlayer} onOpenTopic={onOpenTopic} /> : <p className="community-notice">{t('community.disabled')}</p>}</div> : <>
             <TopicProgressionCard topicId={topicId} childIds={children.map(child => child.id)} onOpenTopic={onOpenTopic} />
             <section className="topic-record">
               <h2>{t('reference.yourRecord')}</h2>
@@ -169,7 +187,7 @@ export function TopicDetailScreen({
                 </div>
               </section>
               <section className="topic-options">
-                <button onClick={() => onPlay(topic.id, 'practice')}>
+                <button disabled={!playableTopic} onClick={() => onPlay(topic.id, 'practice')}>
                   <span className="topic-option-icon">
                     <BookIcon size={24} />
                   </span>
@@ -206,6 +224,7 @@ export function TopicDetailScreen({
                 </section>
               )}
             </div>
+            </>}
           </>
         )}
       </div>

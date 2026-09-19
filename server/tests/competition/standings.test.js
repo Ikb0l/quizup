@@ -70,50 +70,9 @@ test('season pages preserve equal server ranks and use stable pagination and cur
   assert.equal(result.leaderboard[0].mmr, 0);
   assert.equal(result.leaderboard[0].displayName, 'Current name');
 });
-test('default season leaderboard excludes expired or not-yet-started active flags', () => {
-  const nk = {
-    sqlQuery: (sql) => {
-      assert.match(sql, /NOW\(\) BETWEEN start_date AND end_date/);
-      return [];
-    },
-  };
-  assert.deepEqual(JSON.parse(rpcGetSeasonLeaderboard({}, logger, nk, '{}')), { leaderboard: [], total: 0 });
-  assert.equal(JSON.parse(rpcGetCurrentSeason({}, logger, nk, '{}')).season, null);
-});
-test('current season keeps configured dates and user stats, and uses the same public identity for leaders', () => {
-  const nk = {
-    ...identityNakama(),
-    sqlQuery: (sql) => {
-      if (sql.includes('FROM seasons'))
-        return [
-          {
-            id: 'season',
-            season_number: '7',
-            name: 'Admin season',
-            start_date: '2026-09-01T00:00:00Z',
-            end_date: '2026-09-30T00:00:00Z',
-            reward_config: { participant: { min_games: 3 } },
-          },
-        ];
-      if (sql.includes('sr.user_id = $2'))
-        return [{ mmr: '1111', peak_mmr: '1200', games_played: '4', wins: '3', losses: '1', rank: '2' }];
-      return [
-        {
-          user_id: 'player',
-          rank: '1',
-          mmr: '1300',
-          peak_mmr: '1400',
-          games_played: '5',
-          wins: '4',
-          losses: '1',
-        },
-      ];
-    },
-  };
-  const result = JSON.parse(rpcGetCurrentSeason({ userId: 'player' }, logger, nk, '{}'));
-  assert.equal(result.season.name, 'Admin season');
-  assert.equal(result.season.endDate, '2026-09-30T00:00:00Z');
-  assert.equal(result.userRanking.rank, 2);
-  assert.equal(result.topPlayers[0].displayName, 'Current name');
-  assert.equal(result.topPlayers[0].peakMmr, 1400);
+test('unfinished season competition is unavailable even when a legacy row was activated', () => {
+  const nk = { sqlQuery() { throw new Error('An unfinished competition must not be offered'); } };
+  assert.deepEqual(JSON.parse(rpcGetSeasonLeaderboard({}, logger, nk, '{}')), { available:false, leaderboard:[], total:0 });
+  assert.deepEqual(JSON.parse(rpcGetCurrentSeason({userId:'player'}, logger, nk, '{}')),
+    { available:false, season:null, userRanking:null, topPlayers:[] });
 });

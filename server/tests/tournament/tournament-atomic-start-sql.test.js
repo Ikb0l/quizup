@@ -10,12 +10,15 @@ const { generateTournamentBracket } = require('../../build/features/tournaments.
 // the application's tables and users are never written.
 test('PostgreSQL atomic start: concurrent starts, rollback, retries and pooled connection health',
   { skip: process.env.TOURNAMENT_SQL_TESTS !== '1' }, async (t) => {
-  const [container] = JSON.parse(execFileSync('docker', ['inspect', 'beneficial-knowledge-wsl-postgres'], { encoding: 'utf8' }));
-  const env = Object.fromEntries(container.Config.Env.map(v => [v.slice(0, v.indexOf('=')), v.slice(v.indexOf('=') + 1)]));
+  let connection;
+  if(process.env.ADMIN_WORKSPACE_DATABASE_URL) connection={connectionString:process.env.ADMIN_WORKSPACE_DATABASE_URL};
+  else {
+    const [container] = JSON.parse(execFileSync('docker', ['inspect', 'beneficial-knowledge-wsl-postgres'], { encoding: 'utf8' }));
+    const env=Object.fromEntries(container.Config.Env.map(v=>[v.slice(0,v.indexOf('=')),v.slice(v.indexOf('=')+1)]));
+    connection={host:'127.0.0.1',port:5433,database:env.POSTGRES_DB,user:env.POSTGRES_USER,password:env.POSTGRES_PASSWORD};
+  }
   const schema = 'tournament_atomic_qa_' + randomUUID().replaceAll('-', '');
-  const pool = new Pool({ host: '127.0.0.1', port: 5433, database: env.POSTGRES_DB,
-    user: env.POSTGRES_USER, password: env.POSTGRES_PASSWORD, max: 4,
-    options: '-c search_path=' + schema + ',public' });
+  const pool=new Pool({...connection,max:4,options:'-c search_path='+schema+',public'});
   try {
     await pool.query('CREATE SCHEMA ' + schema);
     await pool.query(`
@@ -42,14 +45,16 @@ test('PostgreSQL atomic start: concurrent starts, rollback, retries and pooled c
       const nk = { sqlQuery(sql, values) {
         if (sql.includes('SELECT id, user_id, mmr_at_registration')) return players;
         if (sql.includes('initialize_tournament_bracket')) { params = values; return [{ initialized: true }]; }
+        if (sql.includes('config_value FROM game_config')) return [];
+        if (sql.includes('AS bot_policy FROM tournaments')) return [{bot_policy:{enabled:false}}];
         throw new Error('Unexpected query: ' + sql);
       }, sqlExec() { throw new Error('Bracket planning must not make incremental writes'); } };
-      generateTournamentBracket(nk, { info() {} }, id, size, 'double_elimination', 'random_opening_round',
+      generateTournamentBracket(nk, { info() {}, warn() {}, error() {}, debug() {} }, id, size, 'double_elimination', 'random_opening_round',
         { default: 3, opening: 3, winners: [3], losers: [3], grand_final: 5 });
       assert.ok(params);
       return { id, params, size };
     }
-    const start = f => pool.query('SELECT initialize_tournament_bracket($1::uuid,$2::jsonb,$3::jsonb) AS initialized', f.params);
+    const start = f => pool.query('SELECT initialize_tournament_bracket($1::uuid,$2::jsonb,$3::jsonb) AS initialized', f.params.slice(0,3));
     const state = async f => (await pool.query(`SELECT status,
       (SELECT count(*)::int FROM tournament_matches WHERE tournament_id=$1) AS matches,
       (SELECT count(*)::int FROM tournament_participants WHERE tournament_id=$1 AND status='active') AS active

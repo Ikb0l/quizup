@@ -2,7 +2,8 @@ import { create } from 'zustand';
 import nakama from '../shared/lib/nakama';
 
 export type ReportTarget = { kind: 'question'; matchId: string; questionNumber: number; questionId: string; subject: string }
-  | { kind: 'player'; targetUserId: string; matchId?: string; messageId?: string; subject: string };
+  | { kind: 'player'; targetUserId: string; matchId?: string; messageId?: string; subject: string }
+  | { kind: 'community_post' | 'community_comment'; targetId: string; subject: string };
 export type ReportStatus = 'pending' | 'reviewing' | 'resolved' | 'dismissed';
 export interface ReportReason { code: string; labelEn: string; labelUz: string }
 export interface PlayerReport {
@@ -81,17 +82,19 @@ export const useReportStore = create<ReportState>((set, get) => ({
     const target = state.target;
     const context = target.kind === 'question'
       ? { kind: target.kind, matchId: target.matchId, questionNumber: target.questionNumber, questionId: target.questionId }
-      : { kind: target.kind, targetUserId: target.targetUserId, matchId: target.matchId, messageId: target.messageId };
+      : target.kind === 'player' ? { kind: target.kind, targetUserId: target.targetUserId, matchId: target.matchId, messageId: target.messageId } : { kind: target.kind, targetId: target.targetId };
     set({ sending: true, sendError: null });
     try {
-      const receipt = await nakama.rpc<Receipt>('submit_report', { ...context, requestId: state.requestId, reasonCode: state.reasonCode, note: state.note.trim() });
+      const receipt = target.kind === 'community_post' || target.kind === 'community_comment'
+        ? await nakama.rpc<Receipt>('community_write', { operation: 'report', targetType: target.kind === 'community_post' ? 'post' : 'comment', targetId: target.targetId, requestId: state.requestId, reasonCode: state.reasonCode, note: state.note.trim() })
+        : await nakama.rpc<Receipt>('submit_report', { ...context, requestId: state.requestId, reasonCode: state.reasonCode, note: state.note.trim() });
       if (epoch === formEpoch) set({ receipt, sending: false });
     } catch (error) {
       if (epoch !== formEpoch) return;
       const message = String((error as Error)?.message || '');
-      const sendError = message.includes('Report limit reached') ? 'limitReached'
+      const sendError = (message.includes('Report limit reached') || message.includes('COMMUNITY_RATE_LIMIT')) ? 'limitReached'
         : message.includes('Report reason unavailable') ? 'reasonUnavailable'
-        : message.includes('Report target unavailable') ? 'targetUnavailable'
+        : (message.includes('Report target unavailable') || message.includes('COMMUNITY_UNAVAILABLE')) ? 'targetUnavailable'
         : message.includes('Report context unavailable') ? 'contextUnavailable' : 'sendFailed';
       set({ sending: false, sendError });
     }

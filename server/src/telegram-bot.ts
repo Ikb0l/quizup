@@ -1,3 +1,4 @@
+import { getUserNotificationPreferences, isWithinQuietHours } from './features/notifications';
 // Telegram Bot API Helper for Push Notifications
 // Used to send messages to users via Telegram
 
@@ -99,10 +100,10 @@ export function getBotToken(nk: nkruntime.Nakama, logger: nkruntime.Logger): str
     const rows = Array.isArray(result) ? result : [];
     if (rows.length > 0) {
       const parsed = parseJsonValue(rows[0].config_value);
-      if (typeof parsed === 'string') {
+      if (typeof parsed === 'string' && parsed.trim()) {
         return parsed.trim();
       }
-      if (parsed !== null && parsed !== undefined) {
+      if (typeof parsed !== 'string' && parsed !== null && parsed !== undefined) {
         return String(parsed).trim();
       }
     }
@@ -193,55 +194,13 @@ export function getUserLocale(nk: nkruntime.Nakama, userId: string): string {
 // Check if user has push notifications enabled and not in quiet hours
 export function canSendPushNotification(nk: nkruntime.Nakama, userId: string, preferenceKey?: string): boolean {
   try {
-    const storageRead: nkruntime.StorageReadRequest[] = [
-      { collection: 'settings', key: 'preferences', userId: userId },
-    ];
-    const results = nk.storageRead(storageRead);
-    if (results[0]?.value) {
-      const prefs = results[0].value;
-
-      // Check if push notifications are enabled
-      if (prefs.pushNotifications === false || prefs.push_enabled === false) {
-        return false;
-      }
-
-      if (preferenceKey && prefs[preferenceKey] === false) {
-        return false;
-      }
-
-      // Check quiet hours
-      if (prefs.quietHoursEnabled
-        && prefs.quietHoursStart !== undefined
-        && prefs.quietHoursStart !== null
-        && prefs.quietHoursEnd !== undefined
-        && prefs.quietHoursEnd !== null) {
-        const now = new Date();
-        const currentHour = now.getUTCHours();
-        const start = parseInt(prefs.quietHoursStart, 10);
-        const end = parseInt(prefs.quietHoursEnd, 10);
-        if (Number.isNaN(start) || Number.isNaN(end)) {
-          return true;
-        }
-
-        // Handle cases where quiet hours span midnight
-        if (start <= end) {
-          // Simple case: 22:00 - 08:00 doesn't span midnight (start < end is wrong for this)
-          // Actually for 22-08, start=22, end=8, so start > end
-          if (currentHour >= start && currentHour < end) {
-            return false;
-          }
-        } else {
-          // Spans midnight: e.g., start=22, end=8
-          if (currentHour >= start || currentHour < end) {
-            return false;
-          }
-        }
-      }
-    }
-  } catch (e) {
-    // Default to allowing notifications
+    const prefs = getUserNotificationPreferences(nk, userId);
+    return prefs.pushNotifications !== false && prefs.push_enabled !== false &&
+      (!preferenceKey || prefs[preferenceKey] !== false) && !isWithinQuietHours(prefs);
+  } catch (_error) {
+    // Unavailable preferences never imply consent for optional delivery.
+    return false;
   }
-  return true;
 }
 
 // Send push notification to a user

@@ -223,11 +223,12 @@ export const useAdminAuthStore = create<AdminAuthState>()(
   )
 );
 
-// Progression inspection includes private player records. Discard them on session changes.
+// Every admin cache belongs to the authenticated session. Cancel before removal
+// so pending queries cannot repopulate another account's cache.
 useAdminAuthStore.subscribe((state, previous) => {
   if (state.admin?.userId !== previous.admin?.userId || state.isAuthenticated !== previous.isAuthenticated) {
-    void adminQueryClient.cancelQueries({ queryKey: ['admin', 'progression'] });
-    adminQueryClient.removeQueries({ queryKey: ['admin', 'progression'] });
+    void adminQueryClient.cancelQueries({ queryKey: ['admin'] });
+    adminQueryClient.removeQueries({ queryKey: ['admin'] });
   }
 });
 

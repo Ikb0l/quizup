@@ -1,3 +1,5 @@
+import { QuestionImage } from './QuestionImage';
+import type { QuestionImage as ImageDescriptor } from '../../shared/types/game';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMatchIdentity } from '../../hooks/useMatchPresentation';
@@ -349,16 +351,18 @@ export function MatchAnswers({
 export function QuestionContent({
   text,
   passage,
+  image,
   children,
 }: {
   text: string;
   passage?: string;
+  image?: ImageDescriptor | null;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
   return (
     <div className={'duel-question-layout' + (passage ? ' duel-question-layout--passage' : '')}>
-      <section className="duel-question">
+      <section className={'duel-question' + (image ? ' duel-question--image' : '')}>
         <div className="duel-question-copy" role="region" aria-label={t('game.question')} tabIndex={0}>
           <h1>{text}</h1>
           {passage && (
@@ -368,6 +372,7 @@ export function QuestionContent({
             </details>
           )}
         </div>
+        {image && <QuestionImage key={image.id} image={image} />}
         {children}
       </section>
     </div>

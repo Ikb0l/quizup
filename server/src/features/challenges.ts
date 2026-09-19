@@ -1,3 +1,5 @@
+import { clearPlayerGameState, setPlayerGameState } from '../main/friends';
+import { assertPlayerProvisioningReady } from '../main/auth-telegram';
 import { RuntimeLeaseLock, tryAcquireRuntimeLock, releaseRuntimeLock } from '../main/runtime-locks';
 import { getPlayerGameStateFeatures } from './helpers';
 import { shouldSendRealtimeNotification } from './notifications';
@@ -15,13 +17,18 @@ export function rpcAcceptChallenge(
     throw new Error('Authentication required');
   }
 
+  assertPlayerProvisioningReady(nk, ctx.userId);
   var lock: RuntimeLeaseLock | null = null;
   var createdMatchId: string | null = null;
   var accepted = false;
+  var acceptanceAttempted = false;
+  var claimedPlayers: string[] = [];
+  var activeChallengeId: string | null = null;
 
   try {
     var request = JSON.parse(payload || '{}');
     var challengeId = request.challengeId;
+    activeChallengeId = challengeId || null;
 
     if (!challengeId) {
       throw new Error('challengeId is required');
@@ -32,7 +39,7 @@ export function rpcAcceptChallenge(
 
     // Both accept and decline share this lease, including runtime creation.
     var result = nk.sqlQuery(
-      `SELECT id, challenger_id, challenged_id, category, expires_at <= NOW() AS expired, status, match_id
+      `SELECT id, challenger_id, challenged_id, category, expires_at <= NOW() AS expired, status, match_id, runtime_match_id
        FROM pending_challenges
        WHERE id = $1`,
       [challengeId]
@@ -51,10 +58,8 @@ export function rpcAcceptChallenge(
 
     if (challenge.status !== 'pending') {
       if (challenge.status === 'accepted' && challenge.match_id) {
-        var existingMatchId = String(challenge.match_id);
-        if (existingMatchId.indexOf('.') === -1) {
-          existingMatchId = existingMatchId + '.nakama';
-        }
+        var existingMatchId = challenge.runtime_match_id;
+        if (!existingMatchId || !nk.matchGet(existingMatchId)) throw new Error('Accepted challenge match is no longer available');
         return JSON.stringify({
           success: true,
           matchId: existingMatchId,
@@ -87,19 +92,27 @@ export function rpcAcceptChallenge(
       throw new Error('Challenge has expired');
     }
 
+    assertPlayerProvisioningReady(nk, challenge.challenger_id);
+
+    var ownsPendingRuntime = function(userId: string): boolean {
+      if (!challenge.runtime_match_id) return false;
+      var records = nk.storageRead([{ collection: 'player_state', key: 'game_state', userId: userId }]);
+      return records.length > 0 && records[0].value.matchId === challenge.runtime_match_id;
+    };
+
     // Safety Check: Check if acceptor is busy (in a game)
     var acceptorState = getPlayerGameStateFeatures(nk, ctx.userId);
-    if (acceptorState && !['idle', 'selecting', 'ended'].includes(acceptorState)) {
+    if (acceptorState && !['idle', 'selecting', 'ended'].includes(acceptorState) && !ownsPendingRuntime(ctx.userId)) {
       // Keep the challenge pending so the user can retry after they finish the match.
       logger.info('Challenge ' + challengeId + ' not accepted - acceptor busy (state: ' + acceptorState + ')');
-      return JSON.stringify({ success: false, reason: 'auto_declined_busy' });
+      return JSON.stringify({ success: false, reason: 'acceptor_busy', retryable: true });
     }
 
     // Safety Check: Check if challenger is still online (check their session or recent activity)
     // Note: We check if challenger has an active game state which indicates they're online
     var challengerState = getPlayerGameStateFeatures(nk, challenge.challenger_id);
     // If challenger is in a game already, they can't join this challenge match
-    if (challengerState && !['idle', 'selecting', 'ended'].includes(challengerState)) {
+    if (challengerState && !['idle', 'selecting', 'ended'].includes(challengerState) && !ownsPendingRuntime(challenge.challenger_id)) {
       nk.sqlExec(
         `UPDATE pending_challenges SET status = 'expired_challenger_busy' WHERE id = $1 AND status = 'pending'`,
         [challengeId]
@@ -107,12 +120,22 @@ export function rpcAcceptChallenge(
       throw new Error('Challenger is currently in another match');
     }
 
-    // Create a match for the two players
-    var matchId = nk.matchCreate('quiz_match', {
-      category: challenge.category || 'general',
-      isChallenge: 'true',
-      player1: challenge.challenger_id,
-      player2: challenge.challenged_id,
+    var blocked = nk.sqlQuery(`SELECT 1 FROM blocked_users WHERE
+      (user_id=$1 AND blocked_user_id=$2) OR (user_id=$2 AND blocked_user_id=$1)`,
+      [challenge.challenger_id, challenge.challenged_id]);
+    if (Array.isArray(blocked) && blocked.length) throw new Error('Challenge is no longer available');
+    // matchInit stores its identity while the lease is held. A caller dying
+    // after runtime creation can adopt that same live runtime on retry.
+    var matchId = challenge.runtime_match_id;
+    if (matchId && !nk.matchGet(matchId)) {
+      nk.sqlExec(`UPDATE pending_challenges SET runtime_match_id=NULL WHERE id=$1 AND status='pending' AND runtime_match_id=$2`,
+        [challengeId, matchId]);
+      matchId = null;
+    }
+    if (!matchId) matchId = nk.matchCreate('quiz_match', {
+      category: challenge.category || 'general', isChallenge: 'true',
+      player1: challenge.challenger_id, player2: challenge.challenged_id,
+      challengeId: challengeId, challengeLeaseKey: lock.key, challengeLeaseOwner: lock.owner,
     });
 
     // Extract UUID from matchId (format is "uuid.nakama")
@@ -120,16 +143,29 @@ export function rpcAcceptChallenge(
     createdMatchId = matchId;
     var matchIdUuid = matchId.split('.')[0];
 
+    // Both users own this runtime before acceptance becomes visible. CAS rejects
+    // any concurrent queue/bot/challenge admission, including across nodes.
+    var participants = [challenge.challenger_id, challenge.challenged_id].sort();
+    for (var participant of participants) {
+      claimedPlayers.push(participant);
+      setPlayerGameState(nk, participant, 'matched', matchId);
+    }
+
+    acceptanceAttempted = true;
     var updateResult = nk.sqlQuery(`WITH accepted AS (
-      UPDATE pending_challenges SET status = 'accepted', match_id = $1
+      UPDATE pending_challenges SET status = 'accepted', match_id = $1, runtime_match_id=$6
       WHERE id = $2 AND challenged_id = $3 AND status = 'pending' AND expires_at > NOW()
         AND EXISTS (SELECT 1 FROM runtime_locks WHERE lock_key = $4 AND owner = $5 AND expires_at > NOW())
+        AND (runtime_match_id IS NULL OR runtime_match_id=$6)
+        AND NOT EXISTS(SELECT 1 FROM blocked_users b WHERE
+          (b.user_id=challenger_id AND b.blocked_user_id=challenged_id)
+          OR (b.user_id=challenged_id AND b.blocked_user_id=challenger_id))
       RETURNING id
     ), marked AS (
       UPDATE notifications SET is_read = true, read_at = NOW()
       WHERE user_id = $3 AND type = 'friend_challenge' AND data::jsonb->>'challengeId' = $2::text
         AND EXISTS (SELECT 1 FROM accepted) RETURNING id
-    ) SELECT id FROM accepted`, [matchIdUuid, challengeId, ctx.userId, lock.key, lock.owner]);
+    ) SELECT id FROM accepted`, [matchIdUuid, challengeId, ctx.userId, lock.key, lock.owner, matchId]);
     if (!Array.isArray(updateResult) || !updateResult.length) throw new Error('Challenge is no longer pending');
     accepted = true;
 
@@ -169,9 +205,19 @@ export function rpcAcceptChallenge(
     logger.error('Error accepting challenge: ' + error);
     throw error;
   } finally {
-    if (createdMatchId && !accepted) {
+    var safeToDiscard = !acceptanceAttempted;
+    if (createdMatchId && !accepted && acceptanceAttempted) {
+      try {
+        var receipts = nk.sqlQuery('SELECT status,runtime_match_id FROM pending_challenges WHERE id=$1', [activeChallengeId]);
+        var receipt = Array.isArray(receipts) ? receipts[0] : null;
+        accepted = !!(receipt && receipt.status === 'accepted' && receipt.runtime_match_id === createdMatchId);
+        safeToDiscard = !accepted;
+      } catch (_) { /* Ambiguous commit: preserve owned runtime for receipt-based retry. */ }
+    }
+    if (createdMatchId && !accepted && safeToDiscard) {
       try { nk.matchSignal(createdMatchId, 'discard_unjoined_challenge'); }
       catch (cleanupError) { logger.warn('Could not discard unused challenge runtime: ' + cleanupError); }
+      for (var claimed of claimedPlayers) clearPlayerGameState(nk, claimed, createdMatchId);
     }
     releaseRuntimeLock(nk, logger, lock);
   }

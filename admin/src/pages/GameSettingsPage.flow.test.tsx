@@ -205,18 +205,18 @@ describe('Time between rounds control', () => {
 
 
 describe('Question reading and round introduction timing', () => {
-  it('shows the two-second default and saves distinct timings without changing the answer duration', async () => {
+  it('shows fixed two-second reading and saves round timing without changing the answer duration', async () => {
     const page = await openPage();
-    const reading = screen.getByRole<HTMLSelectElement>('combobox', { name: /Question reading time/ });
+    const reading = screen.getByLabelText('Question reading time');
     const round = screen.getByRole<HTMLSelectElement>('combobox', { name: /Round introduction/ });
-    expect(reading.value).toBe('2000'); expect(round.value).toBe('1200');
-    fireEvent.change(reading, { target: { value: '3000' } });
+    expect(reading.textContent).toBe('2 seconds'); expect(round.value).toBe('1200');
+    expect(screen.queryByRole('combobox', { name: /Question reading time/ })).toBeNull();
     fireEvent.change(round, { target: { value: '800' } });
     await save();
-    expect(updates[0].flowPacingProfiles).toMatchObject({ questionReadMs: 3000, roundIntroMs: 800 });
+    expect(updates[0].flowPacingProfiles).toMatchObject({ roundIntroMs: 800 });
     expect(updates[0].timePerQuestion).toBe(20);
     page.view.unmount(); page.client.clear(); await openPage();
-    expect(screen.getByRole<HTMLSelectElement>('combobox', { name: /Question reading time/ }).value).toBe('3000');
+    expect(screen.getByLabelText('Question reading time').textContent).toBe('2 seconds');
   });
   it('retains explicit zero and rejects malformed sequence timing in the API contract', () => {
     const result = gameSettingsResponseSchema.parse({ flowPacingProfiles: { ...profiles, questionReadMs: 0, roundIntroMs: null } });

@@ -3,12 +3,20 @@ import { z } from 'zod';
 export const questionDifficultySchema = z.enum(['easy', 'medium', 'hard']);
 export const questionTypeSchema = z.enum(['mcq', 'true_false', 'true_false_not_given', 'heading_match']);
 
+export const questionImageSchema = z.object({
+  id: z.string().uuid(), width: z.number().int(), height: z.number().int(), alt: z.string(),
+  dataUrl: z.string().optional(), // Portable JSON exports include the asset bytes.
+});
+export type QuestionImage = z.infer<typeof questionImageSchema>;
+
 export const questionSchema = z.object({
   id: z.string(),
+  revision: z.coerce.number().int().optional().default(1),
   category: z.string(),
   difficulty: questionDifficultySchema,
   questionText: z.string(),
   passageText: z.string().optional().default(''),
+  image: questionImageSchema.nullable().optional(),
   options: z.array(z.string()),
   questionType: questionTypeSchema.optional().default('mcq'),
   correctIndex: z.coerce.number(),
@@ -44,14 +52,17 @@ export const questionDetailResponseSchema = z.object({
 
 export const questionImportResultSchema = z.object({
   imported: z.coerce.number(),
+  skipped: z.coerce.number().optional(),
   errors: z.array(z.string()),
 });
 
 export const questionExportItemSchema = z.object({
+  id: z.string().optional(), revision: z.coerce.number().optional(), isActive: z.boolean().optional().default(true),
   category: z.string(),
   difficulty: questionDifficultySchema,
   questionText: z.string(),
   passageText: z.string().optional().default(''),
+  image: questionImageSchema.nullable().optional(),
   options: z.array(z.string()),
   correctIndex: z.coerce.number(),
   questionType: questionTypeSchema.optional().default('mcq'),
@@ -60,6 +71,7 @@ export const questionExportItemSchema = z.object({
 });
 
 export const questionsExportResponseSchema = z.object({
+  hasMore: z.boolean().optional().default(false), nextOffset: z.coerce.number().optional().default(0), categories: z.array(z.record(z.string(),z.unknown())).optional().default([]),
   questions: z.array(questionExportItemSchema),
   total: z.coerce.number(),
   errors: z.array(z.string()).optional().default([]),

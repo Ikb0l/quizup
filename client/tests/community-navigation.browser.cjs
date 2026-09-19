@@ -1,0 +1,91 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { chromium, expect } = require(process.env.PLAYWRIGHT_MODULE || 'playwright/test');
+const base = process.env.CLIENT_TEST_URL || 'http://localhost:5301';
+
+async function setup(t, hash = '#/home', lang = 'en') {
+  const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 320, height: 800 }, reducedMotion: 'reduce' });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  t.after(() => assert.deepEqual(errors, []));
+  await page.goto(base + '/tests/community-harness.html?navigation&lang=' + lang + hash);
+  return page;
+}
+
+test('Activity owns the community feed; the top bell owns unread counts and restores feed position', async t => {
+  const page = await setup(t);
+  const activity = page.locator('.discovery-nav').getByRole('button', { name: 'Activity', exact: true });
+  await activity.click();
+  await expect(page).toHaveURL(/#\/activity$/);
+  await expect(activity).toHaveAttribute('aria-current', 'page');
+  await expect(activity.locator('small')).toHaveCount(0);
+  await expect(page.locator('.community-post')).toHaveCount(20);
+  await page.getByRole('button', { name: 'Discover', exact: true }).click();
+  await expect(page).toHaveURL(/#\/activity\/discover$/);
+  const historyLength = await page.evaluate(() => history.length);
+  await page.getByRole('button', { name: 'Following', exact: true }).click();
+  assert.equal(await page.evaluate(() => history.length), historyLength);
+  await page.evaluate(() => document.fonts.ready);
+  await page.locator('.community-post').nth(4).scrollIntoViewIfNeeded();
+  const scroll = await page.locator('.community-page').evaluate(el => el.scrollTop);
+  await expect.poll(() => page.evaluate(() => history.state?.screenScroll?.['community:/activity'])).toBe(scroll);
+  // Activate without scrolling the non-sticky header into view.
+  await page.getByRole('button', { name: 'Notifications, 2 unread', exact: true }).evaluate(el => el.click());
+  await expect(page).toHaveURL(/#\/notifications$/);
+  await expect(page.getByRole('heading', { name: 'Notifications', exact: true })).toBeVisible();
+  await expect(page.locator('.activity-item')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page.locator('.community-post')).toHaveCount(20);
+  await expect.poll(() => page.locator('.community-page').evaluate(el => el.scrollTop)).toBe(scroll);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+});
+
+test('notification destinations return to the inbox and marking read updates only the bell', async t => {
+  const page = await setup(t, '#/activity');
+  await page.getByRole('button', { name: 'Notifications, 2 unread' }).click();
+  await page.locator('.activity-item__destination').click();
+  await expect(page.locator('.community-post--detail')).toBeVisible();
+  await expect(page).toHaveURL(/#\/activity\/posts\/44444444-/);
+  await expect(page.locator('.discovery-nav [aria-current="page"]')).toHaveText('Activity');
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page).toHaveURL(/#\/notifications$/);
+  await page.getByRole('button', { name: 'Mark all as read', exact: true }).click();
+  await expect(page.locator('.activity-item[data-unread="true"]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Notifications', exact: true })).toBeVisible();
+  await expect(page.locator('.discovery-unread')).toHaveCount(0);
+});
+
+test('home bell, inbox settings and reload retain their return destination', async t => {
+  const page = await setup(t);
+  await page.getByRole('button', { name: 'Notifications, 2 unread' }).click();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Notifications', exact: true })).toBeVisible();
+  await page.locator('.activity-footer button').click();
+  await expect(page).toHaveURL(/#\/settings$/);
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page).toHaveURL(/#\/notifications$/);
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page).toHaveURL(/#\/home$/);
+});
+
+test('a direct inbox link has a safe Activity fallback in Uzbek at 320px', async t => {
+  const page = await setup(t, '#/notifications', 'uz');
+  await expect(page.locator('.activity-item')).toHaveCount(2);
+  await page.locator('.discovery-header__identity button').click();
+  await expect(page).toHaveURL(/#\/activity$/);
+  await expect(page.locator('.community-post')).toHaveCount(20);
+  await expect(page.locator('.discovery-nav [aria-current="page"]')).toHaveText('Faollik');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+});
+
+test('legacy community links remain valid, select Activity and fall back to its feed', async t => {
+  const page = await setup(t, '#/community/posts/44444444-4444-4444-8444-444444444444');
+  await expect(page.locator('.community-post--detail')).toBeVisible();
+  await expect(page.locator('.discovery-nav [aria-current="page"]')).toHaveText('Activity');
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page).toHaveURL(/#\/activity$/);
+  await expect(page.locator('.community-post')).toHaveCount(20);
+});

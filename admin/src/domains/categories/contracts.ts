@@ -5,11 +5,13 @@ const nullableStringSchema = z.string().nullable().optional().transform((value) 
 
 export const categorySchema = z.object({
   id: z.string(),
+  revision: z.coerce.number().int().optional().default(1),
   categoryKey: z.string(),
   name: z.string(),
   description: stringValueSchema.optional(),
   icon: stringValueSchema.optional(),
   iconUrl: stringValueSchema.optional(),
+  artworkId: z.string().uuid().nullable().optional(),
   parentId: nullableStringSchema.optional(),
   categoryType: z.enum(['normal', 'vocabulary']).optional().default('normal'),
   isActive: z.boolean().optional().default(true),
@@ -17,6 +19,7 @@ export const categorySchema = z.object({
   questionsPerMatch: z.coerce.number().optional().default(7),
   questionsPerMatchOverride: z.coerce.number().nullable().optional().default(null),
   useGlobalQuestionCount: z.boolean().optional().default(true),
+  useGlobalAnswerTime: z.boolean().optional().default(true),
   timePerQuestion: z.coerce.number().optional().default(15),
   displayOrder: z.coerce.number().optional().default(0),
   questionCount: z.coerce.number().optional().default(0),

@@ -59,7 +59,7 @@ export function rpcAdminGetAnalyticsDashboard(
 
     // Total donations
     var donationsResult = nk.sqlQuery(
-      `SELECT COALESCE(SUM(amount_cents), 0) as total FROM donations WHERE payment_status = 'completed'`
+      `SELECT COALESCE(SUM(amount_cents), 0) as total FROM donations WHERE payment_status = 'completed' AND currency='USD'`
     );
     var donationsRows = Array.isArray(donationsResult) ? donationsResult : [];
     var totalDonations = donationsRows.length > 0 ? parseInt(donationsRows[0].total) || 0 : 0;
@@ -77,6 +77,7 @@ export function rpcAdminGetAnalyticsDashboard(
       mau: mau,
       totalUsers: totalUsers,
       matchesToday: matchesToday,
+      donationCurrency: 'USD',
       totalDonationsCents: totalDonations,
       activeTournaments: activeTournaments,
       timestamp: Date.now(),
@@ -97,7 +98,8 @@ export function rpcAdminGetUserEngagement(
     requireAdminCapability(ctx, nk, logger, 'analytics.view');
     var request = JSON.parse(payload || '{}');
 
-    var days = request.days || 30;
+    var days = request.days === undefined ? 30 : request.days;
+    if (!Number.isInteger(days) || days < 1 || days > 365) throw new Error('days must be an integer from 1 to 365');
     var startDate = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
     var result = nk.sqlQuery(

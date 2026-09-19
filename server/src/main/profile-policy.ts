@@ -28,6 +28,29 @@ export function parseProfileMediaRef(value: unknown): { userId: string; slot: 'a
 /** Canonical JPEG only. Image dimensions, scan structure and metadata are bounded before storage. */
 export function validateProfileJpeg(value: unknown, slot: 'avatar' | 'cover') {
   var maxBytes = slot === 'avatar' ? PROFILE_AVATAR_BYTES : PROFILE_COVER_BYTES;
+  return validateBoundedJpeg(value, maxBytes, function(width, height) {
+    return slot === 'avatar' ? width === 256 && height === 256 : width === 960 && height === 320;
+  });
+}
+
+/** Shared strict JPEG parser; community photos use bounded, variable dimensions. */
+export function validateCommunityJpeg(value: unknown) {
+  try {
+    return validateBoundedJpeg(value, 196608, function(width, height) {
+      return width >= 32 && height >= 32 && width <= 1280 && height <= 1280;
+    });
+  } catch (_) { throw new Error('COMMUNITY_IMAGE_INVALID'); }
+}
+
+export function validateQuestionJpeg(value: unknown) {
+  try {
+    return validateBoundedJpeg(value, 98304, function(width, height) {
+      return width >= 32 && height >= 32 && width <= 1280 && height <= 1280;
+    });
+  } catch (_) { throw new Error('Use a valid JPEG question image, up to 96 KB and 1280 pixels.'); }
+}
+
+function validateBoundedJpeg(value: unknown, maxBytes: number, dimensions: (width: number, height: number) => boolean) {
   if (typeof value !== 'string' || value.length > Math.ceil(maxBytes / 3) * 4 + 23 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)) throw new Error('PROFILE_IMAGE_INVALID');
   var encoded = value.slice(23);
   if (encoded.length % 4 !== 0) throw new Error('PROFILE_IMAGE_INVALID');
@@ -54,7 +77,7 @@ export function validateProfileJpeg(value: unknown, slot: 'avatar' | 'cover') {
     if (marker === 192 || marker === 194) {
       if (width || length < 11 || bytes[position + 2] !== 8 || bytes[position + 7] !== 3) throw new Error('PROFILE_IMAGE_INVALID');
       height = (bytes[position + 3] << 8) | bytes[position + 4]; width = (bytes[position + 5] << 8) | bytes[position + 6];
-      if ((slot === 'avatar' && (width !== 256 || height !== 256)) || (slot === 'cover' && (width !== 960 || height !== 320))) throw new Error('PROFILE_IMAGE_DIMENSIONS');
+      if (!dimensions(width, height)) throw new Error('PROFILE_IMAGE_DIMENSIONS');
     } else if (marker >= 193 && marker <= 207 && marker !== 196) throw new Error('PROFILE_IMAGE_INVALID');
     if (marker === 219) quantization = true;
     if (marker === 196) huffman = true;

@@ -58,10 +58,16 @@ test('question gets two reading seconds before all options appear with the full 
   await page.evaluate(() => window.matchSequenceFixture.read(true, 6));
   await expect(page.getByRole('heading', { name: 'Which word best completes this sentence?' })).toBeVisible();
   await expect(page.locator('.duel-answer')).toHaveCount(0);
-  await page.clock.runFor(1900);
+  await expect(page.locator('.match-reading-space__clock > strong')).toHaveText('2');
+  await expect(page.getByText('Answers in 2s')).toBeVisible();
+  assert.ok(await page.locator('.match-reading-space__clock').evaluate(element => element.getBoundingClientRect().width >= 54));
+  await page.clock.runFor(1000);
+  await expect(page.locator('.match-reading-space__clock > strong')).toHaveText('1');
+  await page.clock.runFor(900);
   await expect(page.locator('.duel-answer')).toHaveCount(0);
   await page.clock.runFor(100);
   await expect(page.locator('.duel-answer')).toHaveCount(4);
+  await expect(page.locator('.match-reading-space')).toHaveCount(0);
   await expect(page.locator('.duel-timer strong')).toHaveText('10');
   await expect(page.locator('.duel-answer').first()).toBeEnabled();
   await page.locator('.duel-answer').first().click();
@@ -79,12 +85,61 @@ test('an early options packet remains unavailable until the authoritative bounda
   await expect(page.locator('.duel-timer strong')).toHaveText('10');
 });
 test('reconnect and legacy packets never add another local reading delay', async t => {
-  const page = await setup(t, '?round');
+  const page = await setup(t, '?round', 'no-preference');
   await page.evaluate(() => window.matchSequenceFixture.reconnect());
   await expect(page.locator('.duel-answer')).toHaveCount(4);
+  await expect(page.locator('.duel-answers')).not.toHaveAttribute('data-entering', 'true');
+  await expect(page.locator('.duel-answer').first()).toHaveCSS('animation-name', 'none');
   await expect(page.locator('.duel-timer strong')).toHaveText('7');
   await page.evaluate(() => window.matchSequenceFixture.legacy());
   await expect(page.getByRole('button', { name: 'One', exact: true })).toBeEnabled();
+});
+
+test('black stage draws the medallion, extends the seam, then opens both player curtains', async t => {
+  const page = await setup(t, '', 'no-preference');
+  const pose = async time => page.evaluate(time => {
+    for (const animation of document.getAnimations()) { animation.pause(); animation.currentTime = time; }
+    return {
+      players: [...document.querySelectorAll('.match-sequence-player')].map(node => ({ opacity: getComputedStyle(node).opacity, clip: getComputedStyle(node).clipPath })),
+      seamScale: getComputedStyle(document.querySelector('.match-sequence-divider__line')).scale,
+      ring: getComputedStyle(document.querySelector('.match-medallion__ring')).strokeDashoffset,
+    };
+  }, time);
+  const initial = await pose(250);
+  assert.ok(initial.players.every(player => player.opacity === '0'));
+  assert.equal(initial.seamScale, '0 1');
+  const seam = await pose(680);
+  assert.notEqual(seam.seamScale, '0 1');
+  assert.ok(seam.players.every(player => player.opacity === '0'));
+  const revealed = await pose(1700);
+  assert.ok(revealed.players.every(player => player.opacity === '1' && /^inset\((?:0(?:px|%)?\s*)+\)$/.test(player.clip)));
+  assert.equal(revealed.ring, '0px');
+  await page.evaluate(() => window.matchSequenceFixture.read());
+  await expect(page.locator('.match-sequence-intro')).toHaveCount(0);
+  await expect(page.locator('.match-reading-space__clock')).toBeVisible();
+});
+
+test('intro reconnect resumes revealed identities instead of covering them again', async t => {
+  const page = await setup(t, '?reconnectIntro', 'no-preference');
+  await expect(page.locator('.match-sequence-player').first()).toHaveCSS('opacity', '1');
+  await expect(page.locator('.match-sequence-player__identity').last()).toHaveCSS('opacity', '1');
+});
+
+test('results coordinate title, players and actions while preserving scores and reduced-motion preferences', async t => {
+  const page = await setup(t, '?results', 'no-preference');
+  await expect(page.locator('.match-result-medallion')).toBeVisible();
+  await expect(page.locator('.duel-result-heading h1')).toHaveCSS('animation-name', 'match-result-title');
+  await expect(page.locator('.duel-result-players .duel-player').first()).toHaveCSS('animation-name', 'match-result-player');
+  await expect(page.locator('.duel-result-players .duel-player__score').first()).toHaveText('230');
+  await expect(page.locator('.duel-result-actions button').first()).toBeEnabled();
+  await page.evaluate(() => window.matchSequenceFixture.reducedMotion());
+  for (const selector of ['.match-result-medallion', '.duel-result-heading h1', '.duel-result-players .duel-player', '.duel-result-actions']) {
+    await expect(page.locator(selector).first()).toHaveCSS('animation-name', 'none');
+  }
+  await expect(page.locator('.duel-celebration')).toBeHidden();
+  await page.evaluate(() => window.matchSequenceFixture.results('draw'));
+  await expect(page.locator('.duel--draw')).toBeVisible();
+  await expect(page.locator('.duel-result-players .duel-player').first()).toHaveAttribute('data-outcome', 'draw');
 });
 test('sequence motion follows preferences and responsive screens keep identities readable', async t => {
   const page = await setup(t, '?lang=uz', 'no-preference');

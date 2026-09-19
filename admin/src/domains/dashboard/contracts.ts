@@ -53,7 +53,10 @@ const serverStatusSchema = z.object({
   version: z.string(),
   metrics: z.object({
     activeMatches: z.number(),
+    activeMatchesSampleLimit: z.number().optional(),
+    activeMatchesIsLowerBound: z.boolean().optional(),
     registeredPlayers: z.number(),
+    registeredPlayersExact: z.boolean().optional(),
     registeredPlayersSampleLimit: z.number(),
     categories: z.number(),
   }),
@@ -67,6 +70,9 @@ const serverStatusSchema = z.object({
 const onlineStatsSchema = z.object({
   playersOnline: z.number(),
   activeMatches: z.number(),
+  activeMatchesSampleLimit: z.number().optional(),
+  activeMatchesIsLowerBound: z.boolean().optional(),
+  onlineWindowSeconds: z.number().optional(),
   timestamp: z.number(),
 });
 

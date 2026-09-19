@@ -1,3 +1,4 @@
+import { CommunityEntry } from './community/CommunityUI';
 import { PublicProfileAwardsProvider, PublicProfileAwards } from './progression/PublicProfileAwards';
 import { useProfileImage } from '../hooks/useProfileImage';
 import { ProgressionPortrait } from './progression/ProgressionUI';
@@ -94,6 +95,7 @@ export function PlayerProfileScreen({
             </section></PublicProfileAwardsProvider>
             <PublicProgressionPanel userId={userId} onOpenTopic={onOpenTopic} />
             <div className="reference-paper profile-content">
+              <CommunityEntry path={'profile/' + encodeURIComponent(userId)} label="posts" />
               {friends.error && (
                 <p className="duel-notice" role="alert">
                   {friends.error}

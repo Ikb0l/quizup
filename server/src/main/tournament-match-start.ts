@@ -1,3 +1,4 @@
+import { tournamentRuntimeMayExist } from './tournament-runtime';
 import { getCategoriesFromDb, getDefaultCategoryKey, isValidCategoryFromDb } from './config';
 import { normalizeCategory } from './constants';
 import { releaseRuntimeLock, tryAcquireRuntimeLockWithRetry, RuntimeLeaseLock } from './runtime-locks';
@@ -163,7 +164,7 @@ function getTournamentMatchForStart(
   var matchResult = nk.sqlQuery(
     `SELECT tm.id, tm.tournament_id, tm.round_number, tm.status, tm.nakama_match_id,
             tm.ready_player1, tm.ready_player2,
-            tm.started_at, tm.last_activity_at,
+            tm.started_at, tm.last_activity_at, tm.series_game_count,
             CASE
               WHEN tm.last_activity_at IS NOT NULL THEN EXTRACT(EPOCH FROM (NOW() - tm.last_activity_at))::int
               ELSE NULL
@@ -178,7 +179,7 @@ function getTournamentMatchForStart(
             t.category as tournament_category,
             t.question_count,
             t.status as tournament_status, t.allow_spectators,
-            t.bot_policy
+            COALESCE(t.frozen_bot_policy,t.bot_policy) AS bot_policy, t.content_frozen_at
      FROM tournament_matches tm
      JOIN tournaments t ON t.id = tm.tournament_id
      LEFT JOIN tournament_participants p1 ON p1.id = tm.player1_participant_id
@@ -227,7 +228,7 @@ export function startTournamentRuntimeMatch(
   if (tournamentMatch.tournament_status === 'paused') {
     if (tournamentMatch.status === 'in_progress' && tournamentMatch.nakama_match_id) {
       var pausedMatchId = String(tournamentMatch.nakama_match_id);
-      if (pausedMatchId.indexOf('__starting__:') !== 0) {
+      if (pausedMatchId.indexOf('__starting__:') !== 0 && tournamentRuntimeMayExist(nk, logger, pausedMatchId)) {
         return returnExistingMatch(tournamentMatchId, pausedMatchId, tournamentMatch.started_at);
       }
     }
@@ -278,38 +279,19 @@ export function startTournamentRuntimeMatch(
   if (tournamentMatch.status === 'in_progress' && tournamentMatch.nakama_match_id) {
     var topLevelMatchId = String(tournamentMatch.nakama_match_id);
     if (topLevelMatchId.indexOf('__starting__:') !== 0) {
-      // If the Nakama match is likely dead (no DB activity for > 3 min),
-      // reset and start fresh instead of returning a dead match ID.
-      // Nakama's idle-empty-match killer may stop the Go handler without
-      // calling the JS matchTerminate callback, leaving the DB row stuck.
-      var idleSeconds = Number(tournamentMatch.match_idle_seconds);
-      if (Number.isFinite(idleSeconds)) {
-        if (idleSeconds > 90) {
-          logger.info(
-            'Existing tournament match appears dead (idle ' +
-            Math.floor(idleSeconds) + 's), restarting: ' + tournamentMatchId
-          );
-          nk.sqlExec(
-            `UPDATE tournament_matches
-             SET status = 'ready',
-                 nakama_match_id = NULL,
-                 started_at = NULL,
-                 ready_at = NOW(),
-                 ready_player1 = false,
-                 ready_player2 = false,
-                 spectator_count = 0,
-                 last_activity_at = NOW()
-             WHERE id = $1 AND status = 'in_progress'`,
-            [tournamentMatchId]
-          );
-          // Re-fetch so we fall through to the normal start path below.
-          tournamentMatch = getTournamentMatchForStart(nk, tournamentMatchId);
-        } else {
-          return returnExistingMatch(tournamentMatchId, topLevelMatchId, tournamentMatch.started_at);
-        }
-      } else {
-        throw new Error('Match activity timestamp is unavailable; it will be repaired automatically');
+      if (tournamentRuntimeMayExist(nk, logger, topLevelMatchId)) {
+        return returnExistingMatch(tournamentMatchId, topLevelMatchId, tournamentMatch.started_at);
       }
+      nk.sqlExec(
+        `UPDATE tournament_matches tm
+         SET status = 'ready', nakama_match_id = NULL, started_at = NULL,
+             ready_at = NOW(), ready_player1 = false, ready_player2 = false,
+             spectator_count = 0, last_activity_at = NOW()
+         WHERE id = $1 AND status = 'in_progress' AND nakama_match_id = $2
+           AND EXISTS (SELECT 1 FROM tournaments t WHERE t.id = tm.tournament_id AND t.status = 'in_progress')`,
+        [tournamentMatchId, topLevelMatchId]
+      );
+      tournamentMatch = getTournamentMatchForStart(nk, tournamentMatchId);
     }
   }
 
@@ -342,9 +324,20 @@ export function startTournamentRuntimeMatch(
     matchCategory = normalizeCategory(existingMatchCategoryRaw);
   }
 
+  var frozenContent = !!tournamentMatch.content_frozen_at;
+  if (frozenContent) {
+    var frozenRows = nk.sqlQuery('SELECT category FROM tournament_question_snapshots WHERE tournament_id=$1 GROUP BY category HAVING count(*) >= $2 ORDER BY category', [tournamentMatch.tournament_id, questionsNeeded]);
+    var frozenCategories = (Array.isArray(frozenRows) ? frozenRows : []).map(function(row: any) { return String(row.category); });
+    if (!frozenCategories.length) throw new Error('Frozen tournament content is unavailable');
+    resolvedCategory = frozenCategories.indexOf(matchCategory) >= 0 ? matchCategory : frozenCategories[Math.floor(Math.random() * frozenCategories.length)];
+    var persisted = nk.sqlQuery(`UPDATE tournament_matches SET category=CASE
+      WHEN category IN (SELECT category FROM tournament_question_snapshots WHERE tournament_id=$3 GROUP BY category HAVING count(*) >= $4)
+      THEN category ELSE $1 END WHERE id=$2 RETURNING category`, [resolvedCategory,tournamentMatchId,tournamentMatch.tournament_id,questionsNeeded]);
+    if (Array.isArray(persisted) && persisted.length) resolvedCategory=String(persisted[0].category);
+  }
   var allowedChildCategories: string[] | null = null;
   var shouldPersistMatchCategory = false;
-  if (tournamentCategory) {
+  if (!frozenContent && tournamentCategory) {
     var childCategories = getChildCategoryKeysForParent(nk, logger, tournamentCategory);
     if (childCategories.length > 0) {
       allowedChildCategories = childCategories;
@@ -360,7 +353,7 @@ export function startTournamentRuntimeMatch(
     } else {
       resolvedCategory = tournamentCategory;
     }
-  } else if (matchCategory && isValidCategoryFromDb(nk, logger, matchCategory)) {
+  } else if (!frozenContent && matchCategory && isValidCategoryFromDb(nk, logger, matchCategory)) {
     resolvedCategory = matchCategory;
   } else {
     shouldPersistMatchCategory = true;
@@ -405,7 +398,7 @@ export function startTournamentRuntimeMatch(
     }
   }
 
-  if (!resolvedCategory || !isValidCategoryFromDb(nk, logger, resolvedCategory)) {
+  if (!frozenContent && (!resolvedCategory || !isValidCategoryFromDb(nk, logger, resolvedCategory))) {
     var fallbackCategory = getDefaultCategoryKey(nk, logger);
     if (!fallbackCategory) {
       throw new Error('No valid categories available for tournament match');
@@ -625,6 +618,8 @@ export function startTournamentRuntimeMatch(
         allowSpectators: tournamentMatch.allow_spectators ? 'true' : 'false',
         tournamentId: tournamentMatch.tournament_id,
         tournamentMatchId: tournamentMatchId,
+        tournamentStartToken: startToken,
+        tournamentGameOrdinal: String((Number(tournamentMatch.series_game_count) || 0) + 1),
         tournamentRound: String(parseInt(tournamentMatch.round_number, 10) || 1),
         tournamentPlayer1UserId: tournamentMatch.player1_id || '',
         tournamentPlayer2UserId: tournamentMatch.player2_id || '',
@@ -654,7 +649,7 @@ export function startTournamentRuntimeMatch(
       `UPDATE tournament_matches
        SET nakama_match_id = $1,
            last_activity_at = NOW()
-       WHERE id = $2 AND nakama_match_id = $3`,
+       WHERE id = $2 AND status = 'in_progress' AND nakama_match_id IN ($3, $1)`,
       [nakamaMatchId, tournamentMatchId, startToken]
     );
     var finalized = false;
@@ -680,6 +675,7 @@ export function startTournamentRuntimeMatch(
          WHERE id = $1 AND nakama_match_id = $2`,
         [tournamentMatchId, startToken]
       );
+      try { nk.matchSignal(nakamaMatchId, 'discard_unjoined_tournament'); } catch (_discardError) {}
       logger.warn(
         'Orphaned Nakama match on finalize failure: ' + nakamaMatchId +
         ' for tournament match ' + tournamentMatchId +

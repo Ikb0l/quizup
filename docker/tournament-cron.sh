@@ -24,10 +24,10 @@ call_rpc() {
 
 tick=0
 while true; do
-  call_rpc "_cron_ai_generation_jobs"
   call_rpc "_cron_notification_campaign_dispatch"
+  call_rpc "_cron_community_dispatch"
 
-  # Keep tournament maintenance cadence at 20s while AI jobs can be near real-time.
+  # Keep tournament maintenance cadence at 20s independently of AI provider requests.
   if [ $((tick % 2)) -eq 0 ]; then
     call_rpc "_cron_tournament_status_sync"
     call_rpc "_cron_tournament_noshow_check"

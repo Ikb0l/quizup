@@ -53,3 +53,54 @@ jobs:
       - name: Test admin
         if: matrix.package == 'admin'
         run: npm test
+
+  runtime-integration:
+    name: PostgreSQL and pinned Nakama integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: runtime_ci
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: integration-only
+          POSTGRES_INITDB_ARGS: --encoding=UTF8
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d runtime_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:integration-only@127.0.0.1:5432/runtime_ci
+      MIGRATION_TEST_DATABASE_URL: postgresql://postgres:integration-only@127.0.0.1:5432/runtime_ci
+      TOURNAMENT_TEST_DATABASE_URL: postgresql://postgres:integration-only@127.0.0.1:5432/runtime_ci
+      LIVE_NAKAMA_BINARY: /tmp/nakama
+      LIVE_RUNTIME_TESTS: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci --prefix server --no-audit --no-fund
+      - name: Extract pinned runtime and initialize core schema
+        run: |
+          docker create --name nakama-extract registry.heroiclabs.com/heroiclabs/nakama:3.21.1
+          docker cp nakama-extract:/nakama/nakama /tmp/nakama
+          docker rm nakama-extract
+          chmod +x /tmp/nakama
+          /tmp/nakama migrate up --database.address postgres:integration-only@127.0.0.1:5432/runtime_ci
+      - name: Apply and verify application migrations
+        run: |
+          node server/scripts/migrate.cjs
+          node server/scripts/migrate.cjs
+          node server/scripts/migrate.cjs --check
+          npm --prefix server run build
+      - name: Exercise real SQL and runtime behavior
+        run: node --test server/tests/reliability/migration-runner.test.js server/tests/reliability/ai-execution.test.js server/tests/reliability/atomic-writes-sql.test.js server/tests/reliability/account-provisioning.test.js server/tests/tournament/tournament-reliability-sql.test.js server/tests/reliability/live-runtime.test.js
+      - name: Exercise topic community transactions and realtime delivery
+        run: node server/scripts/community-integration.cjs

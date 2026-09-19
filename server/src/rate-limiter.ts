@@ -21,6 +21,14 @@ export var DEFAULT_RATE_LIMIT = {
 
 // RPC-specific rate limits (stricter for expensive operations)
 export var RPC_RATE_LIMITS: {[key: string]: { windowMs: number; maxRequests: number }} = {
+  'category_image_read': { windowMs: 60000, maxRequests: 240 },
+  'category_image_upload': { windowMs: 60000, maxRequests: 60 },
+  'category_image_list': { windowMs: 60000, maxRequests: 60 },
+  'question_image_read': { windowMs: 60000, maxRequests: 180 },
+  'question_image_upload': { windowMs: 60000, maxRequests: 30 },
+  'community_read': { windowMs: 60000, maxRequests: 120 },
+  'community_media_read': { windowMs: 60000, maxRequests: 240 },
+  'community_admin_read': { windowMs: 60000, maxRequests: 120 },
   'profile_edit': { windowMs: 60000, maxRequests: 10 },
   'profile_media': { windowMs: 60000, maxRequests: 120 },
   'profile_read': { windowMs: 60000, maxRequests: 60 },

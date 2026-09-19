@@ -1,3 +1,4 @@
+import { AdminMutationIdentity } from './adminMutationIdentity';
 // Nakama client for Admin Panel
 import { Client, Session } from '@heroiclabs/nakama-js';
 import type { AdminAuthResponse } from '../types';
@@ -22,6 +23,7 @@ class AdminNakamaClient {
   private session: Session | null = null;
   private adminInfo: AdminAuthResponse | null = null;
   private anonSession: Session | null = null;
+  private readonly mutationIdentity = new AdminMutationIdentity();
 
   private constructor() {
     this.client = new Client(
@@ -181,6 +183,7 @@ class AdminNakamaClient {
       }
     }
 
+    const operation = this.mutationIdentity.prepare(this.session.user_id || this.session.token, rpcId, payload);
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
     const timeoutPromise = new Promise<never>((_, reject) => {
       timeoutId = setTimeout(() => {
@@ -191,23 +194,28 @@ class AdminNakamaClient {
     try {
       // Race between RPC call and timeout
       const response = await Promise.race([
-        this.client.rpc(this.session, rpcId, payload || {}),
+        this.client.rpc(this.session, rpcId, operation.payload),
         timeoutPromise,
       ]);
 
       if (typeof response.payload === 'string') {
         if (!response.payload) {
+          this.mutationIdentity.complete(operation.key);
           return {} as T;
         }
         try {
-          return JSON.parse(response.payload) as T;
+          const result = JSON.parse(response.payload) as T;
+          this.mutationIdentity.complete(operation.key);
+          return result;
         } catch {
           throw new Error(`RPC ${rpcId}: Invalid JSON response`);
         }
       }
       if (response.payload && typeof response.payload === 'object') {
+        this.mutationIdentity.complete(operation.key);
         return response.payload as T;
       }
+      this.mutationIdentity.complete(operation.key);
       return {} as T;
     } catch (error: unknown) {
       if (error instanceof Response) {
@@ -282,6 +290,7 @@ class AdminNakamaClient {
 
   // Logout
   logout(): void {
+    this.mutationIdentity.clear();
     this.session = null;
     this.adminInfo = null;
     this.safeRemove(sessionStorage, this.sessionKey);

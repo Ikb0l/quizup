@@ -76,6 +76,23 @@ class DiagnosticsNakama {
   notificationSend(...args) { this.recordMutation('notificationSend', args); }
 
   sqlQuery(sql, params = []) {
+    if (sql.includes("to_regclass('progression_control')")) return [{ present: false }];
+    if (sql.includes("grant_status = 'legacy_unknown'")) return [];
+
+    if (sql.includes('begin_tournament_finalization')) {
+      const event = this.tournament || this.events.find(e => e.id === params[0]);
+      if (!event || !['in_progress', 'paused', 'completed'].includes(event.status)) return [];
+      if (this.statusTransitionCount !== undefined && event.status !== 'completed') this.statusTransitionCount++;
+      event.status = 'completed';
+      const winner = this.participants.find(p => p.id === params[1]);
+      if (winner) { winner.status = 'winner'; event.winner_id = winner.user_id; }
+      this.participants.filter(p => !['winner','eliminated','forfeited','disqualified'].includes(p.status))
+        .forEach(p => { p.status = 'eliminated'; });
+      this.participants.slice().sort((a,b) => Number(b.status === 'winner')-Number(a.status === 'winner') ||
+        (b.elimination_round ?? -Infinity)-(a.elimination_round ?? -Infinity) || b.total_score-a.total_score || a.id.localeCompare(b.id))
+        .forEach((p,i) => { p.final_placement=i+1; });
+      return [{ winner_id: event.winner_id }];
+    }
     const query = sql.replace(/\s+/g, ' ').trim();
     this.queries.push({ query, params });
     if (!query.startsWith('SELECT')) this.recordMutation(query, params);
@@ -161,6 +178,7 @@ class DiagnosticsNakama {
   }
 
   sqlExec(sql, params = []) {
+    if (sql.includes("finalization_completed_at")) return { rowsAffected: 1 };
     const query = sql.replace(/\s+/g, ' ').trim();
     this.recordMutation(query, params);
     if (query.startsWith('INSERT INTO admin_audit_log')) {

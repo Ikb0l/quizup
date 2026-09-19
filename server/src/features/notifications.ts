@@ -6,11 +6,9 @@ export function parseRpcPayload(payload: string): any {
   if (!payload || payload === '<nil>') {
     return {};
   }
-  try {
-    return JSON.parse(payload);
-  } catch (_e) {
-    return {};
-  }
+  var request = JSON.parse(payload);
+  if (!request || typeof request !== 'object' || Array.isArray(request)) throw new Error('Invalid notification request');
+  return request;
 }
 
 export function normalizeLimit(value: any, defaultValue: number, maxValue: number): number {
@@ -50,7 +48,7 @@ export function rpcGetNotifications(
     // Cast JSONB/timestamps to text so Nakama's Goja values are serializable.
     var query = `SELECT id, type, title, body, data::text AS data, action_url, is_read,
                    to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at
-                 FROM notifications WHERE user_id = $1`;
+                 FROM notifications WHERE user_id = $1 AND (type<>'community' OR community_notification_visible(user_id,data))`;
     var params: any[] = [ctx.userId, limit + 1];
     if (unreadOnly) query += ' AND is_read = false';
     query += ' AND (expires_at IS NULL OR expires_at > NOW())';
@@ -95,7 +93,8 @@ export function rpcGetNotifications(
     var countResult = nk.sqlQuery(
       `SELECT COUNT(*) as count FROM notifications
        WHERE user_id = $1 AND is_read = false
-         AND (expires_at IS NULL OR expires_at > NOW())`,
+         AND (expires_at IS NULL OR expires_at > NOW())
+         AND (type<>'community' OR community_notification_visible(user_id,data))`,
       [ctx.userId]
     );
     var countRows = Array.isArray(countResult) ? countResult : [];
@@ -142,7 +141,8 @@ export function rpcMarkNotificationRead(
     }
 
     var countResult = nk.sqlQuery(`SELECT COUNT(*) as count FROM notifications
-      WHERE user_id = $1 AND is_read = false AND (expires_at IS NULL OR expires_at > NOW())`, [ctx.userId]);
+      WHERE user_id = $1 AND is_read = false AND (expires_at IS NULL OR expires_at > NOW())
+      AND (type<>'community' OR community_notification_visible(user_id,data))`, [ctx.userId]);
     var countRows = Array.isArray(countResult) ? countResult : [];
 
     return JSON.stringify({
@@ -193,34 +193,7 @@ export function rpcRegisterPushToken(
     throw new Error('Authentication required');
   }
 
-  try {
-    var request = JSON.parse(payload || '{}');
-
-    if (!request.token || !request.platform) {
-      throw new Error('token and platform are required');
-    }
-
-    var platform = String(request.platform).toLowerCase();
-    var validPlatforms = ['ios', 'android', 'web', 'telegram'];
-    if (validPlatforms.indexOf(platform) === -1) {
-      throw new Error('Invalid platform');
-    }
-
-    nk.sqlExec(
-      `INSERT INTO push_tokens (user_id, token, platform, device_info, last_used_at)
-       VALUES ($1, $2, $3, $4, NOW())
-       ON CONFLICT (user_id, token) DO UPDATE SET
-       is_active = true, last_used_at = NOW(), device_info = $4`,
-      [ctx.userId, request.token, platform, JSON.stringify(request.deviceInfo || {})]
-    );
-
-    return JSON.stringify({
-      success: true,
-    });
-  } catch (error) {
-    logger.error('Error registering push token: ' + error);
-    throw error;
-  }
+  throw new Error('Device push delivery is not supported. Use in-app or Telegram notifications.');
 }
 
 // Notification preferences RPCs
@@ -280,34 +253,30 @@ export function getUserNotificationPreferences(
   nk: nkruntime.Nakama,
   userId: string
 ): any {
-  try {
-    var read = nk.storageRead([
-      { collection: 'settings', key: 'preferences', userId: userId },
-    ]);
-    var stored = read.length > 0 && read[0].value ? read[0].value : {};
-    var tournamentPreference = stored.tournamentNotification;
-    if (tournamentPreference === undefined) {
-      if (stored.matchFoundNotification !== undefined) {
-        tournamentPreference = stored.matchFoundNotification;
-      } else {
-        tournamentPreference = DEFAULT_NOTIFICATION_PREFERENCES.tournamentNotification;
-      }
+  var read = nk.storageRead([
+    { collection: 'settings', key: 'preferences', userId: userId },
+  ]);
+  var stored = read.length > 0 && read[0].value ? read[0].value : {};
+  var tournamentPreference = stored.tournamentNotification;
+  if (tournamentPreference === undefined) {
+    if (stored.matchFoundNotification !== undefined) {
+      tournamentPreference = stored.matchFoundNotification;
+    } else {
+      tournamentPreference = DEFAULT_NOTIFICATION_PREFERENCES.tournamentNotification;
     }
-    return {
-      pushNotifications: stored.pushNotifications !== undefined ? stored.pushNotifications : DEFAULT_NOTIFICATION_PREFERENCES.pushNotifications,
-      quietHoursEnabled: stored.quietHoursEnabled !== undefined ? stored.quietHoursEnabled : DEFAULT_NOTIFICATION_PREFERENCES.quietHoursEnabled,
-      quietHoursStart: stored.quietHoursStart !== undefined ? stored.quietHoursStart : DEFAULT_NOTIFICATION_PREFERENCES.quietHoursStart,
-      quietHoursEnd: stored.quietHoursEnd !== undefined ? stored.quietHoursEnd : DEFAULT_NOTIFICATION_PREFERENCES.quietHoursEnd,
-      matchFoundNotification: stored.matchFoundNotification !== undefined ? stored.matchFoundNotification : DEFAULT_NOTIFICATION_PREFERENCES.matchFoundNotification,
-      tournamentNotification: tournamentPreference,
-      friendRequestNotification: stored.friendRequestNotification !== undefined ? stored.friendRequestNotification : DEFAULT_NOTIFICATION_PREFERENCES.friendRequestNotification,
-      challengeNotification: stored.challengeNotification !== undefined ? stored.challengeNotification : DEFAULT_NOTIFICATION_PREFERENCES.challengeNotification,
-      categoryNotification: stored.categoryNotification !== undefined ? stored.categoryNotification : DEFAULT_NOTIFICATION_PREFERENCES.categoryNotification,
-      onlineThresholdNotification: stored.onlineThresholdNotification !== undefined ? stored.onlineThresholdNotification : DEFAULT_NOTIFICATION_PREFERENCES.onlineThresholdNotification,
-    };
-  } catch {
-    return { ...DEFAULT_NOTIFICATION_PREFERENCES };
   }
+  return {
+    pushNotifications: stored.pushNotifications !== undefined ? stored.pushNotifications : stored.push_enabled !== undefined ? stored.push_enabled : DEFAULT_NOTIFICATION_PREFERENCES.pushNotifications,
+    quietHoursEnabled: stored.quietHoursEnabled !== undefined ? stored.quietHoursEnabled : DEFAULT_NOTIFICATION_PREFERENCES.quietHoursEnabled,
+    quietHoursStart: stored.quietHoursStart !== undefined ? stored.quietHoursStart : DEFAULT_NOTIFICATION_PREFERENCES.quietHoursStart,
+    quietHoursEnd: stored.quietHoursEnd !== undefined ? stored.quietHoursEnd : DEFAULT_NOTIFICATION_PREFERENCES.quietHoursEnd,
+    matchFoundNotification: stored.matchFoundNotification !== undefined ? stored.matchFoundNotification : DEFAULT_NOTIFICATION_PREFERENCES.matchFoundNotification,
+    tournamentNotification: tournamentPreference,
+    friendRequestNotification: stored.friendRequestNotification !== undefined ? stored.friendRequestNotification : DEFAULT_NOTIFICATION_PREFERENCES.friendRequestNotification,
+    challengeNotification: stored.challengeNotification !== undefined ? stored.challengeNotification : DEFAULT_NOTIFICATION_PREFERENCES.challengeNotification,
+    categoryNotification: stored.categoryNotification !== undefined ? stored.categoryNotification : DEFAULT_NOTIFICATION_PREFERENCES.categoryNotification,
+    onlineThresholdNotification: stored.onlineThresholdNotification !== undefined ? stored.onlineThresholdNotification : DEFAULT_NOTIFICATION_PREFERENCES.onlineThresholdNotification,
+  };
 }
 
 export function shouldStoreNotification(
@@ -315,7 +284,8 @@ export function shouldStoreNotification(
   userId: string,
   type: string
 ): boolean {
-  var prefs = getUserNotificationPreferences(nk, userId);
+  var prefs: any;
+  try { prefs = getUserNotificationPreferences(nk, userId); } catch (_error) { return false; }
   var preferenceKey = getNotificationPreferenceKey(type);
   if (preferenceKey && prefs[preferenceKey] === false) {
     return false;
@@ -328,7 +298,8 @@ export function shouldSendRealtimeNotification(
   userId: string,
   type: string
 ): boolean {
-  var prefs = getUserNotificationPreferences(nk, userId);
+  var prefs: any;
+  try { prefs = getUserNotificationPreferences(nk, userId); } catch (_error) { return false; }
 
   if (prefs.pushNotifications === false) {
     return false;
@@ -339,25 +310,20 @@ export function shouldSendRealtimeNotification(
     return false;
   }
 
-  if (prefs.quietHoursEnabled === true) {
-    var quietStart = normalizeQuietHour(prefs.quietHoursStart);
-    var quietEnd = normalizeQuietHour(prefs.quietHoursEnd);
-    if (quietStart !== null && quietEnd !== null) {
-      var nowHourUtc = new Date().getUTCHours();
-      if (quietStart === quietEnd) {
-        return false;
-      }
-      if (quietStart < quietEnd) {
-        if (nowHourUtc >= quietStart && nowHourUtc < quietEnd) {
-          return false;
-        }
-      } else if (nowHourUtc >= quietStart || nowHourUtc < quietEnd) {
-        return false;
-      }
-    }
-  }
+  if (isWithinQuietHours(prefs)) return false;
 
   return true;
+}
+
+// API contract: quiet-hours numbers are UTC; equal boundaries disable the window.
+// This runtime does not promise IANA timezone/DST conversion.
+export function isWithinQuietHours(prefs: any, now: Date = new Date()): boolean {
+  if (prefs.quietHoursEnabled !== true) return false;
+  var start = normalizeQuietHour(prefs.quietHoursStart);
+  var end = normalizeQuietHour(prefs.quietHoursEnd);
+  if (start === null || end === null || start === end) return false;
+  var hour = now.getUTCHours();
+  return start < end ? hour >= start && hour < end : hour >= start || hour < end;
 }
 
 export function normalizeQuietHour(value: any): number | null {
@@ -400,7 +366,7 @@ export function rpcGetNotificationPreferences(
       }
     }
     var prefs = {
-      pushNotifications: stored.pushNotifications !== undefined ? stored.pushNotifications : DEFAULT_NOTIFICATION_PREFERENCES.pushNotifications,
+      pushNotifications: stored.pushNotifications !== undefined ? stored.pushNotifications : stored.push_enabled !== undefined ? stored.push_enabled : DEFAULT_NOTIFICATION_PREFERENCES.pushNotifications,
       quietHoursEnabled: stored.quietHoursEnabled !== undefined ? stored.quietHoursEnabled : DEFAULT_NOTIFICATION_PREFERENCES.quietHoursEnabled,
       quietHoursStart: stored.quietHoursStart !== undefined ? stored.quietHoursStart : DEFAULT_NOTIFICATION_PREFERENCES.quietHoursStart,
       quietHoursEnd: stored.quietHoursEnd !== undefined ? stored.quietHoursEnd : DEFAULT_NOTIFICATION_PREFERENCES.quietHoursEnd,
@@ -412,7 +378,7 @@ export function rpcGetNotificationPreferences(
       onlineThresholdNotification: stored.onlineThresholdNotification !== undefined ? stored.onlineThresholdNotification : DEFAULT_NOTIFICATION_PREFERENCES.onlineThresholdNotification,
     };
 
-    return JSON.stringify({ preferences: prefs, stored: !!hasStored });
+    return JSON.stringify({ preferences: { ...prefs, quietHoursTimezone: 'UTC' }, stored: !!hasStored });
   } catch (error) {
     logger.error('Error getting notification preferences: ' + error);
     throw error;
@@ -431,57 +397,68 @@ export function rpcUpdateNotificationPreferences(
 
   try {
     var request = parseRpcPayload(payload || '{}');
+    if (request.quietHoursTimezone !== undefined && request.quietHoursTimezone !== 'UTC') {
+      throw new Error('Quiet hours currently support UTC only');
+    }
+    for (var attempt = 0; attempt < 3; attempt++) {
 
-    var read = nk.storageRead([
-      { collection: 'settings', key: 'preferences', userId: ctx.userId },
-    ]);
-    var stored = read.length > 0 && read[0].value ? read[0].value : {};
+      var read = nk.storageRead([
+        { collection: 'settings', key: 'preferences', userId: ctx.userId },
+      ]);
+      var stored = read.length > 0 && read[0].value ? read[0].value : {};
 
-    var prefs: any = {
-      ...DEFAULT_NOTIFICATION_PREFERENCES,
-      ...stored,
-    };
-    if (stored.tournamentNotification === undefined) {
-      if (stored.matchFoundNotification !== undefined) {
-        prefs.tournamentNotification = stored.matchFoundNotification;
+      var prefs: any = {
+        ...DEFAULT_NOTIFICATION_PREFERENCES,
+        ...stored,
+      };
+      if (stored.tournamentNotification === undefined) {
+        if (stored.matchFoundNotification !== undefined) {
+          prefs.tournamentNotification = stored.matchFoundNotification;
+        }
+      }
+
+      var boolKeys = [
+        'pushNotifications',
+        'quietHoursEnabled',
+        'matchFoundNotification',
+        'tournamentNotification',
+        'friendRequestNotification',
+        'challengeNotification',
+        'categoryNotification',
+        'onlineThresholdNotification',
+      ];
+
+      for (var i = 0; i < boolKeys.length; i++) {
+        var key = boolKeys[i];
+        if (typeof request[key] === 'boolean') {
+          prefs[key] = request[key];
+        }
+      }
+
+      if (request.quietHoursStart !== undefined) {
+        prefs.quietHoursStart = normalizeQuietHour(request.quietHoursStart);
+      }
+      if (request.quietHoursEnd !== undefined) {
+        prefs.quietHoursEnd = normalizeQuietHour(request.quietHoursEnd);
+      }
+
+      try {
+        nk.storageWrite([{
+          collection: 'settings',
+          key: 'preferences',
+          userId: ctx.userId,
+          value: prefs,
+          version: read[0]?.version || '*',
+          permissionRead: 1,
+          permissionWrite: 0,
+        }]);
+
+        return JSON.stringify({ success: true, preferences: { ...prefs, quietHoursTimezone: 'UTC' } });
+      } catch (writeError) {
+        if (attempt === 2) throw writeError;
       }
     }
-
-    var boolKeys = [
-      'pushNotifications',
-      'quietHoursEnabled',
-      'matchFoundNotification',
-      'tournamentNotification',
-      'friendRequestNotification',
-      'challengeNotification',
-      'categoryNotification',
-      'onlineThresholdNotification',
-    ];
-
-    for (var i = 0; i < boolKeys.length; i++) {
-      var key = boolKeys[i];
-      if (typeof request[key] === 'boolean') {
-        prefs[key] = request[key];
-      }
-    }
-
-    if (request.quietHoursStart !== undefined) {
-      prefs.quietHoursStart = normalizeQuietHour(request.quietHoursStart);
-    }
-    if (request.quietHoursEnd !== undefined) {
-      prefs.quietHoursEnd = normalizeQuietHour(request.quietHoursEnd);
-    }
-
-    nk.storageWrite([{
-      collection: 'settings',
-      key: 'preferences',
-      userId: ctx.userId,
-      value: prefs,
-      permissionRead: 1,
-      permissionWrite: 0,
-    }]);
-
-    return JSON.stringify({ success: true, preferences: prefs });
+    throw new Error('Preference update conflict. Please retry');
   } catch (error) {
     logger.error('Error updating notification preferences: ' + error);
     throw error;

@@ -1,0 +1,886 @@
+import { useAdminAuthStore } from '../stores/authStore';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCategories } from '../hooks/useCategories';
+import { useRBAC } from '../hooks/useRBAC';
+import { Button, Input, PageHeader, Select } from '../components/ui';
+import QuestionPoolPicker from '../components/tournaments/QuestionPoolPicker';
+import { buildBestOfConfig, BEST_OF_OPTIONS } from '../lib/tournamentBestOf';
+import {
+  createTournament,
+  updateTournament,
+  fetchTournamentDetail,
+} from '../domains/tournaments/api';
+import type { TournamentDetail } from '../domains/tournaments/contracts';
+import adminNakama from '../lib/nakama';
+
+type Preflight = {
+  ready: boolean;
+  available: number;
+  required: number;
+  errors: string[];
+  topics: { category: string; count: number; ready: boolean }[];
+};
+function localDate(value?: string) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 16);
+}
+function tournamentForm(tournament?: TournamentDetail['tournament']) {
+  return {
+    name: tournament?.name || '',
+    description: tournament?.description || '',
+    format: tournament?.format || 'single_elimination',
+    bracketSize: tournament?.bracketSize || 16,
+    seedingMode: tournament?.seedingMode || 'mmr',
+    grandFinalReset: tournament?.grandFinalReset || false,
+    bestOfByRound: buildBestOfConfig(
+      tournament?.bracketSize || 16,
+      tournament?.format || 'single_elimination',
+      tournament?.seedingMode || 'mmr',
+      tournament?.bestOfByRound
+    ),
+    category: tournament?.category || '',
+    questionCount: tournament?.questionCount || 7,
+    timePerQuestionSeconds: (tournament?.timePerQuestionMs || 15000) / 1000,
+    registrationStart: localDate(tournament?.registrationStart),
+    registrationEnd: localDate(tournament?.registrationEnd),
+    tournamentStart: localDate(tournament?.tournamentStart),
+    minMmr: tournament?.minMmr ?? 0,
+    maxMmr: tournament?.maxMmr ?? 10000,
+    allowSpectators: tournament?.allowSpectators ?? true,
+    progressionEligible: tournament?.progressionEligible || false,
+    questionPoolIds: tournament?.questionPoolIds || [],
+    botPolicy: tournament?.botPolicyOverride || {},
+    rewards: tournament?.rewards || {
+      '1st': { mmr_bonus: 100 },
+      '2nd': { mmr_bonus: 50 },
+      '3rd': { mmr_bonus: 25 },
+      top8: { mmr_bonus: 10 },
+      participant: {},
+    },
+  };
+}
+export default function TournamentSetupPage() {
+  return <TournamentSetup />;
+}
+export function TournamentSetup({
+  tournament,
+  onSaved,
+  onClose,
+}: {
+  tournament?: TournamentDetail['tournament'];
+  onSaved?: () => void;
+  onClose?: () => void;
+}) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { can } = useRBAC();
+  const admin = useAdminAuthStore((state) => state.admin);
+  const { categories } = useCategories();
+  const [currentStatus, setCurrentStatus] = useState(tournament?.status);
+  const paused = currentStatus === 'paused';
+  const initial = tournamentForm(tournament);
+  const backupKey = `admin-tournament-draft:${admin?.telegramId}:${tournament?.id || 'new'}`;
+  const [recovered] = useState(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem(backupKey) || 'null') as {
+        revision: number;
+        form: typeof initial;
+      } | null;
+    } catch {
+      return null;
+    }
+  });
+  const [form, setForm] = useState(recovered?.form || initial);
+  const [baseRevision, setBaseRevision] = useState(
+    recovered?.revision ?? tournament?.revision ?? 0
+  );
+  const [latest, setLatest] = useState<TournamentDetail['tournament'] | null>(
+    null
+  );
+  const [choices, setChoices] = useState<Record<string, 'mine' | 'latest'>>({});
+  const remote = latest ? tournamentForm(latest) : null;
+  const differences = remote
+    ? (Object.keys(form) as Array<keyof typeof form>).filter(
+        (key) => JSON.stringify(form[key]) !== JSON.stringify(remote[key])
+      )
+    : [];
+  async function compare() {
+    if (!tournament) return;
+    setBusy(true);
+    try {
+      const response = await fetchTournamentDetail(tournament.id);
+      setLatest(response.tournament);
+      setChoices({});
+      setError('');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  function applyComparison() {
+    if (!latest || !remote) return;
+    const merged = { ...form };
+    for (const key of differences)
+      if (choices[key] === 'latest')
+        Object.assign(merged, { [key]: remote[key] });
+    setForm(merged);
+    setCustomPool(merged.questionPoolIds.length > 0);
+    setBaseRevision(latest.revision);
+    setCurrentStatus(latest.status);
+    setLatest(null);
+    setStep(0);
+    setError('');
+  }
+  const [step, setStep] = useState(0);
+  const [customPool, setCustomPool] = useState(form.questionPoolIds.length > 0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(
+    baseRevision !== (tournament?.revision || 0)
+      ? 'EDIT_CONFLICT: The event changed since this draft was saved. Compare it with the latest settings.'
+      : ''
+  );
+  const submitting = useRef(false);
+  const stepsRef=useRef<HTMLOListElement>(null);
+  useEffect(()=>{stepsRef.current?.querySelector('[aria-current="step"]')?.scrollIntoView?.({block:'nearest',inline:'center',behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});},[step]);
+  const dirty = JSON.stringify(form) !== JSON.stringify(initial);
+  const steps = paused
+    ? ['Details', 'Review']
+    : [
+        'Details',
+        'Schedule',
+        'Format',
+        'Questions',
+        'Bots & rewards',
+        'Review',
+      ];
+  const last = step === steps.length - 1;
+  const bestOf = buildBestOfConfig(
+    form.bracketSize,
+    form.format,
+    form.seedingMode,
+    form.bestOfByRound
+  );
+  const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
+    setForm((previous) => ({ ...previous, [key]: value }));
+  useEffect(() => {
+    if (dirty)
+      try {
+        sessionStorage.setItem(
+          backupKey,
+          JSON.stringify({ revision: baseRevision, form })
+        );
+      } catch {
+        /* Private mode/quota must not block editing. */
+      }
+    const guard = (e: BeforeUnloadEvent) => {
+      if (dirty) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', guard);
+    return () => window.removeEventListener('beforeunload', guard);
+  }, [dirty, backupKey, form, baseRevision]);
+  const content = {
+    category: form.category || null,
+    questionCount: form.questionCount,
+    questionPoolIds: customPool ? form.questionPoolIds : [],
+  };
+  const readiness = useQuery({
+    queryKey: ['admin', 'tournamentPreflight', content],
+    queryFn: () =>
+      adminNakama.rpc<Preflight>('admin_tournament_preflight', content),
+    enabled: !paused && (step === 3 || last),
+    staleTime: 0,
+    retry: false,
+  });
+  const scheduleValid =
+    !!form.registrationStart &&
+    !!form.registrationEnd &&
+    !!form.tournamentStart &&
+    new Date(form.registrationStart) < new Date(form.registrationEnd) &&
+    new Date(form.registrationEnd) <= new Date(form.tournamentStart);
+  const issues = [
+    !form.name.trim() ? 'Enter a tournament name.' : '',
+    !paused && !scheduleValid
+      ? 'Registration must open before it closes, and close by the tournament start.'
+      : '',
+    form.minMmr > form.maxMmr
+      ? 'Minimum rating cannot exceed maximum rating.'
+      : '',
+    customPool && !form.questionPoolIds.length
+      ? 'Select questions or switch to the topic bank.'
+      : '',
+  ].filter(Boolean);
+  async function submit() {
+    if (submitting.current) return;
+    if (latest) {
+      setError('Finish comparing the changes before saving.');
+      return;
+    }
+    if (issues.length) {
+      setError(issues.join(' '));
+      return;
+    }
+    submitting.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      if (!paused) {
+        const checked = await adminNakama.rpc<Preflight>(
+          'admin_tournament_preflight',
+          content
+        );
+        if (!checked.ready) throw Error(checked.errors.join(' '));
+      }
+      const payload = paused
+        ? {
+            name: form.name.trim(),
+            description: form.description,
+            allowSpectators: form.allowSpectators,
+          }
+        : {
+            ...form,
+            ...content,
+            name: form.name.trim(),
+            bestOfByRound: bestOf,
+            timePerQuestionMs: form.timePerQuestionSeconds * 1000,
+            registrationStart: new Date(form.registrationStart).toISOString(),
+            registrationEnd: new Date(form.registrationEnd).toISOString(),
+            tournamentStart: new Date(form.tournamentStart).toISOString(),
+          };
+      const result = tournament
+        ? await updateTournament({
+            ...payload,
+            tournamentId: tournament.id,
+            expectedRevision: baseRevision,
+          })
+        : await createTournament(payload);
+      try {
+        sessionStorage.removeItem(backupKey);
+      } catch {
+        /* Optional recovery storage. */
+      }
+      await queryClient.invalidateQueries({
+        queryKey: ['admin', 'tournaments'],
+      });
+      if (onSaved) onSaved();
+      else navigate('/tournaments/' + result.tournamentId);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
+  const check = (
+    name: string,
+    checked: boolean,
+    change: (value: boolean) => void,
+    disabled = false
+  ) => (
+    <label className="flex items-center gap-3 py-2 text-sm">
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => change(e.target.checked)}
+      />
+      {name}
+    </label>
+  );
+  const numeric = (
+    key: 'questionCount' | 'timePerQuestionSeconds' | 'minMmr' | 'maxMmr',
+    label: string,
+    min: number,
+    max: number
+  ) => (
+    <label className="workspace-field">
+      <span>{label}</span>
+      <Input
+        type="number"
+        required
+        min={min}
+        max={max}
+        value={form[key]}
+        onChange={(e) => set(key, Number(e.target.value))}
+      />
+    </label>
+  );
+  return (
+    <div className="page-shell">
+      <PageHeader
+        title={tournament ? 'Edit tournament' : 'Create tournament'}
+        subtitle={
+          paused
+            ? 'This event is paused. Match rules and content are fixed.'
+            : 'Prepare the event, check its content, then open it to players.'
+        }
+        actions={
+          onClose ? (
+            <Button variant="secondary" onClick={onClose}>
+              Close editor
+            </Button>
+          ) : (
+            <Link className="btn btn-secondary" to="/tournaments">
+              All tournaments
+            </Link>
+          )
+        }
+      />
+      <ol ref={stepsRef} className="workspace-steps">
+        {steps.map((label, i) => (
+          <li key={label} aria-current={i === step ? 'step' : undefined}>
+            <button type="button" onClick={() => setStep(i)}>
+              {i + 1}. {label}
+            </button>
+          </li>
+        ))}
+      </ol>
+      {error && (
+        <p role="alert" className="workspace-alert">
+          {error}
+          {error.includes('EDIT_CONFLICT') &&
+            ' Your draft is retained. Reload the latest event before applying it.'}
+        </p>
+      )}
+      {tournament && error.includes('EDIT_CONFLICT') && (
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() => void compare()}
+        >
+          Compare latest event
+        </Button>
+      )}
+      {latest && remote && (
+        <section className="workspace-section">
+          <h2>Compare with revision {latest.revision}</h2>
+          <p className="text-sm text-slate-600 mb-4">
+            Choose which settings to retain before saving.
+          </p>
+          {differences.map((key) => (
+            <div
+              className="grid sm:grid-cols-3 gap-4 py-3 border-b text-sm"
+              key={key}
+            >
+              <strong>{key}</strong>
+              <label className="min-w-0 break-words">
+                <input
+                  type="radio"
+                  name={'merge-' + key}
+                  checked={choices[key] === 'mine'}
+                  onChange={() => setChoices({ ...choices, [key]: 'mine' })}
+                />{' '}
+                Keep draft
+                <pre className="whitespace-pre-wrap break-all">
+                  {JSON.stringify(form[key], null, 2)}
+                </pre>
+              </label>
+              <label className="min-w-0 break-words">
+                <input
+                  type="radio"
+                  name={'merge-' + key}
+                  checked={choices[key] === 'latest'}
+                  onChange={() => setChoices({ ...choices, [key]: 'latest' })}
+                />{' '}
+                Use latest
+                <pre className="whitespace-pre-wrap break-all">
+                  {JSON.stringify(remote[key], null, 2)}
+                </pre>
+              </label>
+            </div>
+          ))}
+          {['upcoming', 'registration', 'paused'].includes(latest.status) ? (
+            <Button
+              className="mt-4"
+              type="button"
+              disabled={differences.some((key) => !choices[key])}
+              onClick={applyComparison}
+            >
+              Apply reviewed choices
+            </Button>
+          ) : (
+            <p role="alert" className="workspace-alert">
+              This event is now {latest.status}. It cannot be edited. Your draft
+              is retained in this browser session.
+            </p>
+          )}
+        </section>
+      )}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (last) void submit();
+          else setStep(step + 1);
+        }}
+      >
+        <fieldset
+          disabled={
+            busy ||
+            !can(tournament ? 'tournaments.update' : 'tournaments.create')
+          }
+        >
+          {step === 0 && (
+            <section className="workspace-section">
+              <h2>Event details</h2>
+              <label className="workspace-field">
+                <span>Name</span>
+                <Input
+                  required
+                  maxLength={200}
+                  value={form.name}
+                  onChange={(e) => set('name', e.target.value)}
+                />
+              </label>
+              <label className="workspace-field">
+                <span>Description</span>
+                <textarea
+                  className="input"
+                  rows={4}
+                  maxLength={5000}
+                  value={form.description}
+                  onChange={(e) => set('description', e.target.value)}
+                />
+              </label>
+              {check('Allow spectators', form.allowSpectators, (value) =>
+                set('allowSpectators', value)
+              )}
+            </section>
+          )}
+          {!paused && step === 1 && (
+            <section className="workspace-section">
+              <h2>Schedule</h2>
+              <p className="text-sm text-slate-500 mb-5">
+                Your timezone:{' '}
+                {Intl.DateTimeFormat().resolvedOptions().timeZone}. Players see
+                their local time.
+              </p>
+              <div className="grid sm:grid-cols-3 gap-5">
+                {(
+                  [
+                    'registrationStart',
+                    'registrationEnd',
+                    'tournamentStart',
+                  ] as const
+                ).map((key, i) => (
+                  <label className="workspace-field" key={key}>
+                    <span>
+                      {
+                        [
+                          'Registration opens',
+                          'Registration closes',
+                          'Tournament starts',
+                        ][i]
+                      }
+                    </span>
+                    <Input
+                      type="datetime-local"
+                      required
+                      value={form[key]}
+                      onChange={(e) => set(key, e.target.value)}
+                    />
+                  </label>
+                ))}
+              </div>
+              {check(
+                'Award progression XP for eligible human matches',
+                form.progressionEligible,
+                (value) => set('progressionEligible', value),
+                !!tournament &&
+                  (tournament.status !== 'upcoming' ||
+                    Date.parse(tournament.registrationStart) <= Date.now())
+              )}
+              <p className="text-sm text-slate-500">
+                Progression eligibility is fixed before registration opens.
+              </p>
+            </section>
+          )}
+          {!paused && step === 2 && (
+            <section className="workspace-section">
+              <h2>Competition rules</h2>
+              <div className="grid sm:grid-cols-2 gap-5">
+                <label className="workspace-field">
+                  <span>Format</span>
+                  <Select
+                    aria-label="Format"
+                    value={form.format}
+                    onChange={(e) => set('format', e.target.value)}
+                  >
+                    <option value="single_elimination">
+                      Single elimination
+                    </option>
+                    <option value="double_elimination">
+                      Double elimination
+                    </option>
+                  </Select>
+                </label>
+                <label className="workspace-field">
+                  <span>Bracket size</span>
+                  <Select
+                    aria-label="Bracket size"
+                    disabled={!!tournament}
+                    value={form.bracketSize}
+                    onChange={(e) => set('bracketSize', Number(e.target.value))}
+                  >
+                    {[8, 16, 32, 64, 128].map((size) => (
+                      <option key={size}>{size}</option>
+                    ))}
+                  </Select>
+                </label>
+                <label className="workspace-field">
+                  <span>Seeding</span>
+                  <Select
+                    aria-label="Seeding"
+                    value={form.seedingMode}
+                    onChange={(e) => set('seedingMode', e.target.value)}
+                  >
+                    <option value="mmr">By rating</option>
+                    <option value="random_opening_round">
+                      Random opening round
+                    </option>
+                    <option value="manual">Manual seeds</option>
+                  </Select>
+                </label>
+                {numeric('minMmr', 'Minimum rating', 0, 10000)}
+                {numeric('maxMmr', 'Maximum rating', 0, 10000)}
+              </div>
+              <h3 className="font-semibold mb-3">Matches per round</h3>
+              <div className="grid sm:grid-cols-3 gap-4">
+                {(
+                  [
+                    'winners',
+                    ...(form.format === 'double_elimination' ? ['losers'] : []),
+                  ] as ('winners' | 'losers')[]
+                ).flatMap((group) =>
+                  bestOf[group].map((value, i) => (
+                    <label className="workspace-field" key={group + i}>
+                      <span>
+                        {group === 'winners' ? 'Main' : 'Lower'} round {i + 1}
+                      </span>
+                      <Select
+                        value={value}
+                        onChange={(e) => {
+                          const next = {
+                            ...bestOf,
+                            [group]: [...bestOf[group]],
+                          };
+                          next[group][i] = Number(e.target.value) as 1 | 3 | 5;
+                          set('bestOfByRound', next);
+                        }}
+                      >
+                        {BEST_OF_OPTIONS.map((n) => (
+                          <option value={n} key={n}>
+                            Best of {n}
+                          </option>
+                        ))}
+                      </Select>
+                    </label>
+                  ))
+                )}
+                {(['opening', 'grand_final'] as const)
+                  .filter((key) =>
+                    key === 'opening'
+                      ? form.seedingMode === 'random_opening_round'
+                      : form.format === 'double_elimination'
+                  )
+                  .map((key) => (
+                    <label className="workspace-field" key={key}>
+                      <span>
+                        {key === 'opening' ? 'Opening round' : 'Grand final'}
+                      </span>
+                      <Select
+                        value={bestOf[key]}
+                        onChange={(e) =>
+                          set('bestOfByRound', {
+                            ...bestOf,
+                            [key]: Number(e.target.value) as 1 | 3 | 5,
+                          })
+                        }
+                      >
+                        {BEST_OF_OPTIONS.map((n) => (
+                          <option value={n} key={n}>
+                            Best of {n}
+                          </option>
+                        ))}
+                      </Select>
+                    </label>
+                  ))}
+              </div>
+              {form.format === 'double_elimination' &&
+                check(
+                  'Grand final bracket reset',
+                  form.grandFinalReset,
+                  (value) => set('grandFinalReset', value)
+                )}
+            </section>
+          )}
+          {!paused && step === 3 && (
+            <section className="workspace-section">
+              <h2>Question bank</h2>
+              <div className="grid sm:grid-cols-3 gap-5">
+                <label className="workspace-field">
+                  <span>Topic</span>
+                  <Select
+                    aria-label="Topic"
+                    value={form.category}
+                    onChange={(e) => set('category', e.target.value)}
+                  >
+                    <option value="">Mixed topics</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.categoryKey}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+                {numeric('questionCount', 'Questions per match', 1, 1000)}
+                {numeric(
+                  'timePerQuestionSeconds',
+                  'Answer time (seconds)',
+                  5,
+                  200
+                )}
+              </div>
+              <label className="workspace-field">
+                <span>Content selection</span>
+                <Select
+                  aria-label="Content selection"
+                  value={customPool ? 'custom' : 'bank'}
+                  onChange={(e) => {setCustomPool(e.target.value === 'custom');if(e.target.value!=='custom')set('questionPoolIds',[]);}}
+                >
+                  <option value="bank">Use the topic bank</option>
+                  <option value="custom">Select a custom pool</option>
+                </Select>
+              </label>
+              {customPool && (
+                <QuestionPoolPicker
+                  value={form.questionPoolIds}
+                  onChange={(ids) => set('questionPoolIds', ids)}
+                />
+              )}
+              <p className="text-sm text-slate-500 mt-5">
+                Content is checked again and frozen when the event starts. Later
+                question edits cannot change a running event.
+              </p>
+            </section>
+          )}
+          {!paused && step === 4 && (
+            <section className="workspace-section">
+              <h2>Bots and rewards</h2>
+              <label className="workspace-field">
+                <span>Bot settings</span>
+                <Select
+                  aria-label="Bot settings"
+                  value={
+                    Object.keys(form.botPolicy).length ? 'custom' : 'global'
+                  }
+                  onChange={(e) =>
+                    set(
+                      'botPolicy',
+                      e.target.value === 'global'
+                        ? {}
+                        : {
+                            enabled: true,
+                            fillOnStart: true,
+                            replaceMissingBeforeMatch: true,
+                            botMmr: 1850,
+                          }
+                    )
+                  }
+                >
+                  <option value="global">Inherit global settings</option>
+                  <option value="custom">Customize this tournament</option>
+                </Select>
+              </label>
+              {!!Object.keys(form.botPolicy).length && (
+                <div className="mb-6">
+                  {(
+                    [
+                      'enabled',
+                      'fillOnStart',
+                      'replaceMissingBeforeMatch',
+                      'skipMmrBonusWhenBotInfluenced',
+                    ] as const
+                  ).map((key, i) => (
+                    <label className="workspace-field" key={key}>
+                      <span>{['Enable bots','Fill empty slots at start','Replace missing players','Skip rating rewards for bot-influenced results'][i]}</span>
+                      <Select aria-label={['Enable bots','Fill empty slots at start','Replace missing players','Skip rating rewards for bot-influenced results'][i]}
+                        value={form.botPolicy[key]===undefined?'inherit':String(form.botPolicy[key])}
+                        onChange={e=>{const next={...form.botPolicy};if(e.target.value==='inherit')delete next[key];else next[key]=e.target.value==='true';set('botPolicy',next);}}>
+                        <option value="inherit">Inherit global setting</option><option value="true">Enabled</option><option value="false">Disabled</option>
+                      </Select>
+                    </label>
+                  ))}
+                  <label className="workspace-field mt-3">
+                    <span>Bot rating</span>
+                    <Input
+                      type="number"
+                      min={0}
+                      max={10000}
+                      placeholder="Inherit global rating"
+                      value={form.botPolicy.botMmr===undefined?'':Number(form.botPolicy.botMmr)}
+                      onChange={e=>{const next={...form.botPolicy};if(e.target.value==='')delete next.botMmr;else next.botMmr=Number(e.target.value);set('botPolicy',next);}}
+                    />
+                  </label>
+                  <p className="text-sm text-slate-500">
+                    Other bot difficulty settings continue to inherit their
+                    current global values until the event starts.
+                  </p>
+                </div>
+              )}
+              <h3 className="font-semibold mb-4">Rating rewards</h3>
+              <div className="grid sm:grid-cols-3 gap-4">
+                {['1st', '2nd', '3rd', 'top8', 'participant'].map((key) => (
+                  <label className="workspace-field" key={key}>
+                    <span>
+                      {key === 'top8'
+                        ? 'Top 8'
+                        : key === 'participant'
+                          ? 'Participation'
+                          : key}{' '}
+                      · MMR
+                    </span>
+                    <Input
+                      type="number"
+                      min={0}
+                      max={10000}
+                      value={form.rewards[key]?.mmr_bonus || 0}
+                      onChange={(e) =>
+                        set('rewards', {
+                          ...form.rewards,
+                          [key]: { mmr_bonus: Number(e.target.value) },
+                        })
+                      }
+                    />
+                  </label>
+                ))}
+              </div>
+            </section>
+          )}
+          {last && (
+            <section className="workspace-section">
+              <h2>Review {form.name || 'your event'}</h2>
+              <dl className="grid sm:grid-cols-2 gap-5 text-sm">
+                <div>
+                  <dt className="text-slate-500">Format</dt>
+                  <dd>
+                    {form.bracketSize} players ·{' '}
+                    {form.format.replaceAll('_', ' ')}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">Questions</dt>
+                  <dd>
+                    {form.questionCount} per match ·{' '}
+                    {form.timePerQuestionSeconds}s each
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">Registration</dt>
+                  <dd>
+                    {form.registrationStart.replace('T', ' ')} →{' '}
+                    {form.registrationEnd.replace('T', ' ')}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">Starts</dt>
+                  <dd>
+                    {form.tournamentStart.replace('T', ' ')} (
+                    {Intl.DateTimeFormat().resolvedOptions().timeZone})
+                  </dd>
+                </div>
+              </dl>
+              {!!issues.length && (
+                <ul className="workspace-alert list-disc pl-8 mt-5">
+                  {issues.map((issue) => (
+                    <li key={issue}>{issue}</li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+          {!paused && (step === 3 || last) && (
+            <section className="workspace-section" aria-live="polite">
+              <h2>Content preflight</h2>
+              {readiness.isFetching ? (
+                <p>Checking the current question bank…</p>
+              ) : readiness.error ? (
+                <p role="alert">{readiness.error.message}</p>
+              ) : (
+                readiness.data && (
+                  <>
+                    <p
+                      className={
+                        readiness.data.ready
+                          ? 'text-emerald-700'
+                          : 'text-amber-800'
+                      }
+                    >
+                      {readiness.data.ready ? 'Ready' : 'Needs attention'} ·{' '}
+                      {readiness.data.available} valid questions
+                    </p>
+                    {readiness.data.errors.map((message) => (
+                      <p className="text-sm text-red-700 mt-2" key={message}>
+                        {message}
+                      </p>
+                    ))}
+                    <div className="mt-3 flex flex-wrap gap-3 text-sm">
+                      {readiness.data.topics.map((topic) => (
+                        <span
+                          key={topic.category}
+                          className={
+                            topic.ready ? 'text-slate-600' : 'text-amber-800'
+                          }
+                        >
+                          {topic.category}: {topic.count}
+                          {!topic.ready && ' (excluded)'}
+                        </span>
+                      ))}
+                    </div>
+                  </>
+                )
+              )}
+            </section>
+          )}
+          <div className="workspace-actions">
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={step === 0}
+              onClick={() => setStep(step - 1)}
+            >
+              Previous
+            </Button>
+            <Button
+              type="submit"
+              disabled={
+                last && (!!issues.length || (!paused && !readiness.data?.ready))
+              }
+            >
+              {busy
+                ? 'Saving…'
+                : last
+                  ? tournament
+                    ? 'Save tournament'
+                    : 'Create tournament'
+                  : 'Continue'}
+            </Button>
+            <span className="text-xs text-slate-500">
+              {dirty
+                ? 'Draft kept in this browser session'
+                : 'No unsaved changes'}
+            </span>
+          </div>
+        </fieldset>
+      </form>
+    </div>
+  );
+}

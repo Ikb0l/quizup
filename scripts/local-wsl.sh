@@ -41,6 +41,7 @@ case "${1:-up}" in
       "${COMPOSE[@]}" exec -T postgres pg_restore -U postgres -d nakama --no-owner --no-privileges --single-transaction < "$dump_file"
     fi
     "${COMPOSE[@]}" exec -T postgres psql -U postgres -d nakama -v ON_ERROR_STOP=1 < scripts/local-wsl.sql
+    "${COMPOSE[@]}" run --rm --build app-migrations
     # Nakama loads its JavaScript bundle at startup, so load the build above.
     "${COMPOSE[@]}" up -d --wait --force-recreate --no-deps nakama
     "${COMPOSE[@]}" up -d --wait

@@ -1,9 +1,16 @@
-import { parseQuestionCorrectIndex, readQuestionPassage, validateQuestionOptions, validateQuestionText } from './question-content';
+import { validateCategoryArtworkId } from './category-images';
+import { expectedContentRevision, requireContentWrite } from './content-revision';
+import { readQuestionImage, validateQuestionImage } from './question-images';
+import { decodeData } from './utils';
+import { withAdminMutationAudit } from './admin-mutation-audit';
+import { applyStorageEffects } from './storage-effects';
+import { canonicalQuestionOptions, parseQuestionCorrectIndex, readQuestionPassage, validateQuestionOptions, validateQuestionText } from './question-content';
 import { RateLimiter } from '../rate-limiter';
 import { getTelegramUserFromInitData } from './auth-telegram';
 import {
   clampMmr,
   getQuestionCountDefaults,
+  getTimePerQuestionMs,
   getQuestionCountCaps,
   getCategoriesFromDb,
   getMmrCeiling,
@@ -15,7 +22,7 @@ import {
 } from './config';
 import { GAME_CONFIG, getLeaderboardDisplayName } from './constants';
 import { refreshQuestionCache } from './match-helpers';
-import { getRankTierKeyForMmr } from './mmr';
+import { getRankTierKeyForMmr, refreshPlayerRatingLeaderboards } from './mmr';
 import { rpcGetOnlineStats, rpcHealthCheck, rpcServerStatus } from './rpc-core';
 import { updateTimeBasedLeaderboards } from './tournament-advance';
 import { enqueueCategoryNotificationCampaign } from '../features/notification-campaigns';
@@ -176,6 +183,8 @@ type AdminPreferencesRecord = {
 };
 
 var BASE_ADMIN_CAPABILITIES = [
+  'community.view',
+  'community.moderate',
   'reports.view',
   'reports.review',
   'dashboard.view',
@@ -208,6 +217,8 @@ var BASE_ADMIN_CAPABILITIES = [
 ];
 
 var SUPER_ADMIN_ONLY_CAPABILITIES = [
+  'community.configure',
+  'community.restrict',
   'reports.configure',
   'questions.delete',
   'users.adjust_mmr',
@@ -418,11 +429,8 @@ var RANKED_RESET_PLAYER_BATCH_SIZE = 100;
 var RANKED_RESET_LEADERBOARD_DELETE_BATCH_SIZE = 200;
 
 function parseDbJsonValue(value: any): any {
-  if (Array.isArray(value)) {
-    var str = '';
-    for (var i = 0; i < value.length; i++) {
-      str += String.fromCharCode(value[i]);
-    }
+  if (Array.isArray(value) && value.length > 0 && typeof value[0] === 'number') {
+    var str = decodeData(new Uint8Array(value));
     try {
       return JSON.parse(str);
     } catch (_e) {
@@ -1412,8 +1420,8 @@ export function rpcAdminListQuestions(
     params.push(limit);
     params.push(offset);
     var result = nk.sqlQuery(
-      `SELECT id, category, difficulty, question_text, options, correct_index, explanation, source_reference, passage_text, question_type,
-              times_shown, times_correct, average_answer_time_ms, created_at, updated_at, is_active
+      `SELECT id, category, difficulty, question_text, options, correct_index, explanation, source_reference, passage_text, question_type, image::text AS image,
+              times_shown, times_correct, average_answer_time_ms, created_at, updated_at, is_active, revision
        FROM questions ${whereClause}
        ORDER BY ${orderBy} ${sortOrder}, created_at DESC
        LIMIT $${paramIndex++} OFFSET $${paramIndex}`,
@@ -1425,10 +1433,7 @@ export function rpcAdminListQuestions(
       var options = row.options;
       try {
         if (Array.isArray(options) && options.length > 0 && typeof options[0] === 'number') {
-          var byteString = '';
-          for (var j = 0; j < options.length; j++) {
-            byteString += String.fromCharCode(options[j]);
-          }
+          var byteString = decodeData(new Uint8Array(options));
           options = JSON.parse(byteString);
         } else if (typeof options === 'string') {
           options = JSON.parse(options);
@@ -1438,6 +1443,7 @@ export function rpcAdminListQuestions(
       }
       return {
         id: row.id,
+        revision: Number(row.revision || 1),
         category: row.category,
         difficulty: row.difficulty,
         questionText: row.question_text,
@@ -1447,6 +1453,7 @@ export function rpcAdminListQuestions(
         explanation: row.explanation,
         sourceReference: row.source_reference,
         passageText: row.passage_text || '',
+        image: readQuestionImage(row.image),
         timesShown: row.times_shown || 0,
         timesCorrect: row.times_correct || 0,
         averageAnswerTimeMs: row.average_answer_time_ms || 0,
@@ -1486,8 +1493,8 @@ export function rpcAdminGetQuestion(
     }
 
     var result = nk.sqlQuery(
-      `SELECT id, category, difficulty, question_text, options, correct_index, explanation, source_reference, passage_text, question_type,
-              times_shown, times_correct, average_answer_time_ms, created_at, updated_at, is_active
+      `SELECT id, category, difficulty, question_text, options, correct_index, explanation, source_reference, passage_text, question_type, image::text AS image,
+              times_shown, times_correct, average_answer_time_ms, created_at, updated_at, is_active, revision
        FROM questions WHERE id = $1`,
       [questionId]
     );
@@ -1501,10 +1508,7 @@ export function rpcAdminGetQuestion(
     var options = row.options;
     try {
       if (Array.isArray(options) && options.length > 0 && typeof options[0] === 'number') {
-        var byteString = '';
-        for (var j = 0; j < options.length; j++) {
-          byteString += String.fromCharCode(options[j]);
-        }
+        var byteString = decodeData(new Uint8Array(options));
         options = JSON.parse(byteString);
       } else if (typeof options === 'string') {
         options = JSON.parse(options);
@@ -1515,6 +1519,7 @@ export function rpcAdminGetQuestion(
     return JSON.stringify({
       question: {
         id: row.id,
+        revision: Number(row.revision || 1),
         category: row.category,
         difficulty: row.difficulty,
         questionText: row.question_text,
@@ -1524,6 +1529,7 @@ export function rpcAdminGetQuestion(
         explanation: row.explanation,
         sourceReference: row.source_reference,
         passageText: row.passage_text || '',
+        image: readQuestionImage(row.image),
         timesShown: row.times_shown || 0,
         timesCorrect: row.times_correct || 0,
         averageAnswerTimeMs: row.average_answer_time_ms || 0,
@@ -1548,6 +1554,7 @@ export function rpcAdminCreateQuestion(
   try {
     var admin = requireAdminCapability(ctx, nk, logger, 'questions.create');
     var request = JSON.parse(payload || '{}');
+    nk = withAdminMutationAudit(nk, ctx.userId || '', admin.telegramId, 'create_question', request);
     var question = request.question;
 
     if (!question) {
@@ -1563,6 +1570,7 @@ export function rpcAdminCreateQuestion(
     }
     var questionText = validateQuestionText(question.questionText);
     var passageText = readQuestionPassage(question);
+    var image = validateQuestionImage(nk, ctx.userId || '', question.image);
 
     var questionTypeRaw = (question.questionType !== undefined && question.questionType !== null)
       ? question.questionType
@@ -1573,12 +1581,7 @@ export function rpcAdminCreateQuestion(
       throw new Error('Invalid question type');
     }
 
-    var options = question.options;
-    if (questionType === 'true_false') {
-      options = ['True', 'False'];
-    } else if (questionType === 'true_false_not_given') {
-      options = ['True', 'False', 'Not Given'];
-    }
+    var options = canonicalQuestionOptions(questionType, question.options);
 
     if (!Array.isArray(options) || options.length < 2 || options.length > 6) {
       throw new Error('Options must be an array of 2 to 6 items');
@@ -1598,11 +1601,11 @@ export function rpcAdminCreateQuestion(
 
     var questionId = nk.uuidv4();
     nk.sqlExec(
-      `INSERT INTO questions (id, category, difficulty, question_text, options, correct_index, explanation, source_reference, passage_text, question_type, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+      `INSERT INTO questions (id, category, difficulty, question_text, options, correct_index, explanation, source_reference, passage_text, question_type, created_by, image)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb)`,
       [questionId, question.category, question.difficulty, questionText,
        JSON.stringify(options), question.correctIndex, question.explanation || '',
-       question.sourceReference || '', passageText, questionType, ctx.userId]
+       question.sourceReference || '', passageText, questionType, ctx.userId, image ? JSON.stringify(image) : null]
     );
 
     // Refresh cache for this category
@@ -1630,6 +1633,7 @@ export function rpcAdminUpdateQuestion(
   try {
     var admin = requireAdminCapability(ctx, nk, logger, 'questions.update');
     var request = JSON.parse(payload || '{}');
+    nk = withAdminMutationAudit(nk, ctx.userId || '', admin.telegramId, 'update_question', request);
     var questionId = request.questionId;
     var updates = request.updates;
 
@@ -1644,6 +1648,7 @@ export function rpcAdminUpdateQuestion(
       throw new Error('Question not found');
     }
     var oldQuestion = currentRows[0];
+    var expectedRevision = expectedContentRevision(request.expectedRevision);
 
     var oldQuestionType = oldQuestion.question_type || 'mcq';
     var newQuestionType = oldQuestionType;
@@ -1664,10 +1669,7 @@ export function rpcAdminUpdateQuestion(
       try { optionsCurrent = JSON.parse(optionsCurrent); } catch (e) { optionsCurrent = null; }
     } else if (Array.isArray(optionsCurrent) && optionsCurrent.length > 0 && typeof optionsCurrent[0] === 'number') {
       try {
-        var byteString = '';
-        for (var b = 0; b < optionsCurrent.length; b++) {
-          byteString += String.fromCharCode(optionsCurrent[b]);
-        }
+        var byteString = decodeData(new Uint8Array(optionsCurrent));
         optionsCurrent = JSON.parse(byteString);
       } catch (e) { optionsCurrent = null; }
     }
@@ -1694,6 +1696,12 @@ export function rpcAdminUpdateQuestion(
     if (updates.passageText !== undefined || updates.passage_text !== undefined) {
       setClauses.push('passage_text = $' + paramIndex++);
       params.push(readQuestionPassage(updates));
+    }
+
+    if (updates.image !== undefined) {
+      var image = validateQuestionImage(nk, ctx.userId || '', updates.image);
+      setClauses.push('image = $' + paramIndex++ + '::jsonb');
+      params.push(image ? JSON.stringify(image) : null);
     }
 
     // Apply question type first (it may imply canonical options)
@@ -1764,10 +1772,11 @@ export function rpcAdminUpdateQuestion(
     }
 
     params.push(questionId);
-    nk.sqlExec(
-      'UPDATE questions SET ' + setClauses.join(', ') + ' WHERE id = $' + paramIndex,
+    params.push(expectedRevision);
+    requireContentWrite(nk.sqlExec(
+      'UPDATE questions SET ' + setClauses.join(', ') + ' WHERE id = $' + paramIndex + ' AND revision = $' + (paramIndex + 1),
       params
-    );
+    ));
 
     // Refresh cache
     var categoryToRefresh = updates.category || oldQuestion.category;
@@ -1798,6 +1807,7 @@ export function rpcAdminDeleteQuestion(
   try {
     var admin = requireSuperAdmin(ctx, nk, logger);
     var request = JSON.parse(payload || '{}');
+    nk = withAdminMutationAudit(nk, ctx.userId || '', admin.telegramId, 'delete_question', request);
     var questionId = request.questionId;
 
     if (!questionId) {
@@ -1837,6 +1847,7 @@ export function rpcAdminBulkDeleteQuestions(
   try {
     var admin = requireSuperAdmin(ctx, nk, logger);
     var request = JSON.parse(payload || '{}');
+    nk = withAdminMutationAudit(nk, ctx.userId || '', admin.telegramId, 'bulk_delete_questions', request);
     var questionIds = Array.isArray(request.questionIds) ? request.questionIds : [];
 
     if (questionIds.length === 0) {
@@ -1916,6 +1927,7 @@ export function rpcAdminToggleQuestion(
   try {
     var admin = requireAdminCapability(ctx, nk, logger, 'questions.update');
     var request = JSON.parse(payload || '{}');
+    nk = withAdminMutationAudit(nk, ctx.userId || '', admin.telegramId, 'toggle_question', request);
     var questionId = request.questionId;
     var isActive = request.isActive;
 
@@ -1950,7 +1962,7 @@ export function rpcAdminBulkImportQuestions(
   payload: string
 ): string {
   try {
-    var admin = requireAdminCapability(ctx, nk, logger, 'categories.manage');
+    var admin = requireAdminCapability(ctx, nk, logger, 'questions.import');
 
     // Rate limiting for bulk import to prevent DoS
     var rateCheck = RateLimiter.isRateLimited(nk, ctx.userId || '', 'admin_bulk_import_questions', logger);
@@ -1960,6 +1972,7 @@ export function rpcAdminBulkImportQuestions(
     }
 
     var request = JSON.parse(payload || '{}');
+    nk = withAdminMutationAudit(nk, ctx.userId || '', admin.telegramId, 'bulk_import_questions', request);
     var questions = request.questions;
     var category = request.category;
     var allowedQuestionTypes = request.allowedQuestionTypes;
@@ -1997,6 +2010,7 @@ export function rpcAdminBulkImportQuestions(
     }
 
     var imported = 0;
+    var skipped = 0;
     var errors: string[] = [];
 
     for (var i = 0; i < questions.length; i++) {
@@ -2042,12 +2056,8 @@ export function rpcAdminBulkImportQuestions(
           continue;
         }
 
-        var options = q.options;
-        if (questionType === 'true_false') {
-          options = ['True', 'False'];
-        } else if (questionType === 'true_false_not_given') {
-          options = ['True', 'False', 'Not Given'];
-        } else {
+        var options = canonicalQuestionOptions(questionType, q.options);
+        if (questionType !== 'true_false' && questionType !== 'true_false_not_given') {
           if (typeof options === 'string') {
             try {
               options = JSON.parse(options);
@@ -2076,6 +2086,7 @@ export function rpcAdminBulkImportQuestions(
 
         validateQuestionOptions(options);
         var passageText = readQuestionPassage(q);
+        var image = validateQuestionImage(nk, ctx.userId || '', q.image);
 
         var correctIndexRaw = (q.correctIndex !== undefined && q.correctIndex !== null)
           ? q.correctIndex
@@ -2087,14 +2098,17 @@ export function rpcAdminBulkImportQuestions(
         }
 
         var questionId = nk.uuidv4();
-        nk.sqlExec(
-          `INSERT INTO questions (id, category, difficulty, question_text, options, correct_index, explanation, source_reference, passage_text, question_type, created_by)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+        var insertion = nk.sqlExec(
+          `INSERT INTO questions (id, category, difficulty, question_text, options, correct_index, explanation, source_reference, passage_text, question_type, created_by, image, import_fingerprint)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb,
+             md5((jsonb_build_array($2::text,$3::text,$4::text,$5::jsonb,$6::integer,$7::text,$8::text,$9::text,$10::text) || CASE WHEN $12::jsonb IS NULL THEN '[]'::jsonb ELSE jsonb_build_array($12::jsonb) END)::text))
+           ON CONFLICT (import_fingerprint) DO NOTHING`,
           [questionId, qCategory, difficulty, questionText.trim(),
            JSON.stringify(options), correctIndex, q.explanation || '',
-           q.sourceReference || q.source_reference || '', passageText, questionType, ctx.userId]
+           q.sourceReference || q.source_reference || '', passageText, questionType, ctx.userId, image ? JSON.stringify(image) : null]
         );
-        imported++;
+        if (insertion.rowsAffected > 0) imported++;
+        else skipped++;
       } catch (e) {
         errors.push('Question ' + i + ': ' + String(e));
       }
@@ -2110,7 +2124,7 @@ export function rpcAdminBulkImportQuestions(
 
     logger.info('Bulk import: ' + imported + ' questions imported by admin: ' + admin.telegramId);
 
-    return JSON.stringify({ imported: imported, errors: errors });
+    return JSON.stringify({ imported: imported, skipped: skipped, errors: errors });
   } catch (error) {
     logger.error('Bulk import error: ' + error);
     throw error;
@@ -2125,23 +2139,50 @@ export function rpcAdminExportQuestions(
   payload: string
 ): string {
   try {
-    requireAdmin(ctx, nk, logger);
+    requireAdminCapability(ctx, nk, logger, 'questions.export');
     var request = JSON.parse(payload || '{}');
     var category = request.category;
+    var exportCategories: any[] | null = null;
+    var snapshotSource = 'questions';
+    if (request.exportId) {
+      var saved = nk.sqlQuery('SELECT categories::text AS categories FROM admin_question_exports WHERE id=$1 AND owner_id=$2 AND expires_at>now()', [request.exportId,ctx.userId]);
+      var savedRows = Array.isArray(saved) ? saved : [];
+      if (!savedRows.length) throw new Error('Export expired or unavailable. Start a new export.');
+      exportCategories = JSON.parse(String(savedRows[0].categories));
+      snapshotSource = 'jsonb_populate_recordset(NULL::questions,(SELECT contents FROM admin_question_exports WHERE id=$1 AND owner_id=$2)) questions';
+    }
 
-    var query = `SELECT id, category, difficulty, question_text, options, correct_index, explanation, source_reference, passage_text, question_type
-                 FROM questions WHERE is_active = true`;
-    var params: any[] = [];
+    var query = `SELECT id, revision, is_active, category, difficulty, question_text, options, correct_index, explanation, source_reference, passage_text, question_type,
+                 CASE WHEN image IS NULL THEN NULL ELSE image || jsonb_build_object('dataUrl', 'data:image/jpeg;base64,' ||
+                   (SELECT replace(encode(jpeg,'base64'), E'\\n', '') FROM question_images WHERE id=questions.image_id)) END::text AS image
+                 FROM ${snapshotSource} WHERE 1=1`;
+    var params: any[] = request.exportId ? [request.exportId,ctx.userId] : [];
 
-    if (category) {
+    if (category && !request.exportId) {
       query += ' AND category = $1';
       params.push(category);
     }
 
-    query += ' ORDER BY category, difficulty';
+    var limit = Math.min(10, Math.max(1, Math.floor(Number(request.limit)) || 10));
+    var offset = Math.max(0, Number(request.offset) || 0);
+    if (!request.exportId && request.scope !== 'backup') {
+      if (typeof request.isActive === 'boolean' || request.showInactive !== true) {
+        params.push(request.isActive !== false); query += ' AND is_active = $' + params.length;
+      }
+      var filters = { difficulty: 'difficulty', questionType: 'question_type' };
+      for (var field in filters) if (request[field]) { params.push(request[field]); query += ' AND ' + (filters as any)[field] + ' = $' + params.length; }
+      if (request.search) { params.push('%' + String(request.search) + '%'); query += ' AND question_text ILIKE $' + params.length; }
+    }
+    if (!request.exportId && Array.isArray(request.ids) && request.ids.length) {
+      if (request.ids.length > 100) throw new Error('Select up to 100 questions per export');
+      params.push(request.ids); query += ' AND id = ANY($' + params.length + '::uuid[])';
+    }
+    params.push(limit + 1); params.push(offset);
+    query += ' ORDER BY id LIMIT $' + (params.length - 1) + ' OFFSET $' + params.length;
 
     var result = nk.sqlQuery(query, params);
-    var rows = Array.isArray(result) ? result : [];
+    var rows: any[] = Array.isArray(result) ? result : [];
+    var hasMore = rows.length > limit; rows = rows.slice(0, limit);
 
     var questions: any[] = [];
     var errors: string[] = [];
@@ -2151,10 +2192,7 @@ export function rpcAdminExportQuestions(
       var options = row.options;
       try {
         if (Array.isArray(options) && options.length > 0 && typeof options[0] === 'number') {
-          var byteString = '';
-          for (var j = 0; j < options.length; j++) {
-            byteString += String.fromCharCode(options[j]);
-          }
+          var byteString = decodeData(new Uint8Array(options));
           options = JSON.parse(byteString);
         } else if (typeof options === 'string') {
           options = JSON.parse(options);
@@ -2174,6 +2212,7 @@ export function rpcAdminExportQuestions(
       }
 
       questions.push({
+        id: row.id, revision: Number(row.revision || 1), isActive: row.is_active !== false,
         category: row.category,
         difficulty: row.difficulty,
         questionText: row.question_text,
@@ -2183,10 +2222,12 @@ export function rpcAdminExportQuestions(
         explanation: row.explanation,
         sourceReference: row.source_reference,
         passageText: row.passage_text || '',
+        image: readQuestionImage(row.image),
       });
     }
 
-    return JSON.stringify({ questions: questions, total: questions.length, errors: errors });
+    return JSON.stringify({ questions: questions, total: questions.length, errors: errors, hasMore: hasMore, nextOffset: offset + limit,
+      categories: offset === 0 ? (exportCategories || JSON.parse(rpcAdminListCategories(ctx, logger, nk, JSON.stringify({ includeInactive: true }))).categories) : [] });
   } catch (error) {
     logger.error('Export questions error: ' + error);
     throw error;
@@ -2722,69 +2763,39 @@ export function rpcAdminUpdateUserMmr(
       throw new Error('Reason must be less than 500 characters');
     }
 
-    // Get current MMR
-    var reads: nkruntime.StorageReadRequest[] = [{
-      collection: 'player_data',
-      key: 'global_mmr',
-      userId: userId,
-    }];
-    var results = nk.storageRead(reads);
+    var operationId = request.operationId || nk.uuidv4();
+    if (typeof operationId !== 'string' || !operationId || operationId.length > 128) throw new Error('Invalid operation identity');
+    var applied = applyStorageEffects(nk, [{ userId: userId, key: 'mmr_adjust:' + operationId,
+      reads: ['global_mmr'], apply: function(values) {
+        var value = values.global_mmr;
+        if (!value || !Number.isFinite(value.mmr)) throw new Error('Current rating is unavailable');
+        var before = value.mmr;
+        if (Math.abs(newMmr-before) > 1000) throw new Error('Maximum single adjustment is +/-1000 MMR');
+        value.mmr = clampMmr(nk, logger, newMmr);
+        value.rankTier = getRankTierKeyForMmr(nk, logger, value.mmr);
+        value.peakMmr = Math.max(value.peakMmr || 0, value.mmr);
+        return { values: { global_mmr: value }, receipt: { oldMmr: before, newMmr: value.mmr,
+          reason: reason, actorId: ctx.userId, operationId: operationId, appliedAt: Date.now(), telegramId: value.telegramId || 0 } };
+      } }])[0];
+    if (applied.actorId !== ctx.userId || applied.newMmr !== newMmr || applied.reason !== reason) throw new Error('Operation identity was already used for a different adjustment');
+    var oldMmr = applied.oldMmr;
+    var value = { telegramId: applied.telegramId };
+    // The storage receipt is the durable adjustment/audit fact even when this
+    // SQL reporting projection or leaderboard is temporarily unavailable.
+    refreshPlayerRatingLeaderboards(nk, logger, userId);
 
-    if (!results || results.length === 0) {
-      throw new Error('User not found');
-    }
-
-    var value = results[0].value;
-    var oldMmr = value.mmr || 1000;
-
-    // Safety check: limit maximum single adjustment to +/-1000
-    // This prevents accidental extreme changes (typos like 100 instead of 1000)
-    var adjustment = Math.abs(newMmr - oldMmr);
-    var MAX_SINGLE_ADJUSTMENT = 1000;
-    if (adjustment > MAX_SINGLE_ADJUSTMENT) {
-      throw new Error('Maximum single adjustment is +/-' + MAX_SINGLE_ADJUSTMENT + ' MMR. Current change: ' + adjustment + '. Make multiple smaller adjustments if needed.');
-    }
-
-    // Update MMR
-    value.mmr = clampMmr(nk, logger, newMmr);
-    value.rankTier = getRankTierKeyForMmr(nk, logger, value.mmr);
-    if (newMmr > (value.peakMmr || 0)) {
-      value.peakMmr = newMmr;
-    }
-
-    var writes: nkruntime.StorageWriteRequest[] = [{
-      collection: 'player_data',
-      key: 'global_mmr',
-      userId: userId,
-      value: value,
-      permissionRead: 2,
-      permissionWrite: 0,
-    }];
-    nk.storageWrite(writes);
-
-    // Update leaderboard
-    var leaderboardName = getLeaderboardDisplayName(nk, logger, userId, value.displayName || '');
-    nk.leaderboardRecordWrite('global_mmr', userId, leaderboardName, value.mmr);
-    updateTimeBasedLeaderboards(nk, logger, userId, leaderboardName, value.mmr);
-
-    // Record adjustment
+    // Project the durable storage receipt into SQL exactly once, including its audit.
     try {
-      nk.sqlExec(
-        `INSERT INTO mmr_adjustments (user_id, user_telegram_id, adjusted_by, old_mmr, new_mmr, adjustment, reason)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [userId, value.telegramId || 0, ctx.userId, oldMmr, newMmr, newMmr - oldMmr, reason]
-      );
+      nk.sqlQuery('SELECT project_admin_mmr_adjustment($1,$2,$3,$4,$5,$6,$7,$8)', [
+        ctx.userId, admin.telegramId, userId, value.telegramId || 0, oldMmr, newMmr, reason, operationId,
+      ]);
     } catch (e) {
-      logger.warn('Failed to record MMR adjustment: ' + e);
+      logger.warn('MMR projection is pending; retry the same operation to repair it: ' + e);
     }
-
-    // Log action
-    logAdminAction(nk, logger, ctx.userId || '', admin.telegramId, 'mmr_adjust', 'user', userId,
-      { mmr: oldMmr }, { mmr: newMmr, reason: reason });
 
     logger.info('MMR adjusted for user ' + userId + ': ' + oldMmr + ' -> ' + newMmr + ' by admin: ' + admin.telegramId);
 
-    return JSON.stringify({ success: true, oldMmr: oldMmr, newMmr: newMmr });
+    return JSON.stringify({ success: true, oldMmr: oldMmr, newMmr: newMmr, operationId: operationId });
   } catch (error) {
     logger.error('Update MMR error: ' + error);
     throw error;
@@ -3143,6 +3154,7 @@ export function rpcAdminBanUser(
   try {
     var admin = requireAdminCapability(ctx, nk, logger, 'users.ban');
     var request = JSON.parse(payload || '{}');
+    nk = withAdminMutationAudit(nk, ctx.userId || '', admin.telegramId, 'ban_user', request);
     var userId = request.userId;
     var reason = request.reason;
     var permanent = request.permanent || false;
@@ -3194,6 +3206,7 @@ export function rpcAdminUnbanUser(
   try {
     var admin = requireAdminCapability(ctx, nk, logger, 'users.unban');
     var request = JSON.parse(payload || '{}');
+    nk = withAdminMutationAudit(nk, ctx.userId || '', admin.telegramId, 'unban_user', request);
     var userId = request.userId;
 
     if (!userId) {
@@ -3440,11 +3453,13 @@ export function rpcAdminListCategories(
       }
       categories.push({
         id: cat.id,
+        revision: Number(cat.revision || 1),
         categoryKey: cat.category_key,
         name: cat.name,
         description: cat.description || '',
         icon: cat.icon || '',
         iconUrl: cat.icon_url || '',
+        artworkId: cat.artwork_id || null,
         parentId: cat.parent_id,
         categoryType: categoryType,
         isActive: cat.is_active,
@@ -3452,7 +3467,8 @@ export function rpcAdminListCategories(
         questionsPerMatch: effectiveQuestionCount,
         questionsPerMatchOverride: questionOverride,
         useGlobalQuestionCount: questionOverride === null,
-        timePerQuestion: cat.time_per_question || 15,
+        timePerQuestion: cat.use_global_answer_time !== false ? getTimePerQuestionMs(nk, logger) / 1000 : (cat.time_per_question || 15),
+        useGlobalAnswerTime: cat.use_global_answer_time !== false,
         displayOrder: cat.display_order || 0,
         questionCount: stats.total,
         easyCount: stats.easy,
@@ -3470,6 +3486,16 @@ export function rpcAdminListCategories(
   }
 }
 
+function validateCategoryFields(category: any): void {
+  if (!category || typeof category !== 'object' || Array.isArray(category)) throw new Error('Topic settings required');
+  if (category.useGlobalAnswerTime !== undefined && typeof category.useGlobalAnswerTime !== 'boolean') throw new Error('Answer-time inheritance must be true or false');
+  if (category.name !== undefined && (typeof category.name !== 'string' || !category.name.trim() || category.name.length>100)) throw new Error('Topic name must contain 1–100 characters');
+  if (category.description !== undefined && (typeof category.description !== 'string' || category.description.length>5000)) throw new Error('Topic description exceeds 5,000 characters');
+  if (category.iconUrl && (typeof category.iconUrl !== 'string' || category.iconUrl.length>2000 || !/^https?:\/\/[^\s]+$/i.test(category.iconUrl))) throw new Error('Artwork must use an HTTP or HTTPS image URL');
+  if (category.minQuestionsRequired !== undefined && (!Number.isInteger(category.minQuestionsRequired) || category.minQuestionsRequired<1 || category.minQuestionsRequired>10000)) throw new Error('Minimum question bank must be between 1 and 10,000');
+  if (category.timePerQuestion !== undefined && (!Number.isInteger(category.timePerQuestion) || category.timePerQuestion<5 || category.timePerQuestion>200)) throw new Error('Answer time must be between 5 and 200 seconds');
+}
+
 // RPC: Create category
 export function rpcAdminCreateCategory(
   ctx: nkruntime.Context,
@@ -3480,6 +3506,7 @@ export function rpcAdminCreateCategory(
   try {
     var admin = requireAdminCapability(ctx, nk, logger, 'categories.manage');
     var request = JSON.parse(payload || '{}');
+    nk = withAdminMutationAudit(nk, ctx.userId || '', admin.telegramId, 'create_category', request);
     var category = request.category;
     var categoryKey = String((category && category.categoryKey) || '').trim().toLowerCase();
     var categoryName = String((category && category.name) || '').trim();
@@ -3514,6 +3541,8 @@ export function rpcAdminCreateCategory(
       throw new Error('Category data required');
     }
 
+    validateCategoryFields(category);
+    if (category.artworkId !== undefined) category.artworkId = validateCategoryArtworkId(nk, category.artworkId);
     if (!categoryKey || !categoryName) {
       throw new Error('Category key and name are required');
     }
@@ -3538,8 +3567,8 @@ export function rpcAdminCreateCategory(
     );
     var existingRows = Array.isArray(existingResult) ? existingResult : [];
     var existingCategory = existingRows.length > 0 ? existingRows[0] : null;
-    if (existingCategory && existingCategory.is_active) {
-      throw new Error('Category key already exists');
+    if (existingCategory) {
+      throw new Error('Topic key already exists. Open that topic to edit or restore it.');
     }
 
     // Get next display order if not provided
@@ -3557,60 +3586,12 @@ export function rpcAdminCreateCategory(
     var result: any;
     var reactivated = false;
 
-    if (existingCategory) {
-      reactivated = true;
-      result = nk.sqlQuery(
-        `UPDATE categories
-         SET name = $1,
-             description = $2,
-             icon = $3,
-             icon_url = $4,
-             parent_id = $5,
-             category_type = $6,
-             is_active = $7,
-             min_questions_required = $8,
-             questions_per_match = $9,
-             time_per_question = $10,
-             display_order = $11,
-             updated_at = NOW()
-         WHERE id = $12
-         RETURNING id, category_key, name, is_active, created_at`,
-        [
-          categoryName,
-          category.description || '',
-          category.icon || '',
-          category.iconUrl || '',
-          category.parentId || null,
-          categoryType,
-          category.isActive !== false,
-          minQuestionsRequired,
-          questionsPerMatchOverride,
-          timePerQuestion,
-          displayOrder,
-          existingCategory.id,
-        ]
-      );
-    } else {
-      result = nk.sqlQuery(
-        `INSERT INTO categories (category_key, name, description, icon, icon_url, parent_id, category_type, is_active, min_questions_required, questions_per_match, time_per_question, display_order)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-         RETURNING id, category_key, name, is_active, created_at`,
-        [
-          categoryKey,
-          categoryName,
-          category.description || '',
-          category.icon || '',
-          category.iconUrl || '',
-          category.parentId || null,
-          categoryType,
-          category.isActive !== false,
-          minQuestionsRequired,
-          questionsPerMatchOverride,
-          timePerQuestion,
-          displayOrder,
-        ]
-      );
-    }
+    result = nk.sqlQuery(
+      `INSERT INTO categories (category_key,name,description,icon,icon_url,parent_id,category_type,is_active,min_questions_required,questions_per_match,time_per_question,display_order,use_global_answer_time,artwork_id)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id,category_key,name,is_active,created_at`,
+      [categoryKey,categoryName,category.description || '',category.icon || '',category.iconUrl || '',category.parentId || null,categoryType,
+       category.isActive !== false,minQuestionsRequired,questionsPerMatchOverride,timePerQuestion,displayOrder,category.useGlobalAnswerTime !== false,category.artworkId || null]
+    );
 
     var rows = Array.isArray(result) ? result : [];
     if (rows.length === 0) {
@@ -3713,8 +3694,10 @@ export function rpcAdminUpdateCategory(
   try {
     var admin = requireAdminCapability(ctx, nk, logger, 'categories.manage');
     var request = JSON.parse(payload || '{}');
+    nk = withAdminMutationAudit(nk, ctx.userId || '', admin.telegramId, 'update_category', request);
     var categoryId = request.categoryId;
     var updates = request.updates;
+    validateCategoryFields(updates);
 
     if (!categoryId || !updates) {
       throw new Error('Category ID and updates required');
@@ -3727,6 +3710,7 @@ export function rpcAdminUpdateCategory(
       throw new Error('Category not found');
     }
     var oldCategory = currentRows[0];
+    var expectedRevision = expectedContentRevision(request.expectedRevision);
     var requestedCategoryType = updates.categoryType !== undefined ? updates.categoryType : updates.category_type;
     var effectiveCategoryType = normalizeCategoryType(
       requestedCategoryType !== undefined ? requestedCategoryType : oldCategory.category_type
@@ -3815,6 +3799,10 @@ export function rpcAdminUpdateCategory(
       setClauses.push('icon = $' + paramIndex++);
       params.push(updates.icon);
     }
+    if (updates.artworkId !== undefined) {
+      setClauses.push('artwork_id = $' + paramIndex++);
+      params.push(validateCategoryArtworkId(nk, updates.artworkId));
+    }
     if (updates.iconUrl !== undefined) {
       setClauses.push('icon_url = $' + paramIndex++);
       params.push(updates.iconUrl);
@@ -3839,6 +3827,10 @@ export function rpcAdminUpdateCategory(
       setClauses.push('questions_per_match = $' + paramIndex++);
       params.push(updates.questionsPerMatch);
     }
+    if (updates.useGlobalAnswerTime !== undefined) {
+      setClauses.push('use_global_answer_time = $' + paramIndex++);
+      params.push(updates.useGlobalAnswerTime);
+    }
     if (updates.timePerQuestion !== undefined) {
       setClauses.push('time_per_question = $' + paramIndex++);
       params.push(updates.timePerQuestion);
@@ -3849,9 +3841,10 @@ export function rpcAdminUpdateCategory(
     }
 
     params.push(categoryId);
-    var updateQuery = 'UPDATE categories SET ' + setClauses.join(', ') + ' WHERE id = $' + paramIndex;
+    params.push(expectedRevision);
+    var updateQuery = 'UPDATE categories SET ' + setClauses.join(', ') + ' WHERE id = $' + paramIndex + ' AND revision = $' + (paramIndex + 1);
 
-    nk.sqlExec(updateQuery, params);
+    requireContentWrite(nk.sqlExec(updateQuery, params));
 
     // Invalidate cache
     invalidateCategoriesCache();
@@ -3876,6 +3869,7 @@ export function rpcAdminDeleteCategory(
   try {
     var admin = requireAdminCapability(ctx, nk, logger, 'categories.manage');
     var request = JSON.parse(payload || '{}');
+    nk = withAdminMutationAudit(nk, ctx.userId || '', admin.telegramId, 'delete_category', request);
     var categoryId = request.categoryId;
     var force = request.force || false;
 
@@ -3933,6 +3927,7 @@ export function rpcAdminReorderCategories(
   try {
     var admin = requireAdminCapability(ctx, nk, logger, 'categories.manage');
     var request = JSON.parse(payload || '{}');
+    nk = withAdminMutationAudit(nk, ctx.userId || '', admin.telegramId, 'reorder_categories', request);
     var categoryOrders = request.orders; // Array of {categoryId, displayOrder}
 
     if (!categoryOrders || !Array.isArray(categoryOrders)) {

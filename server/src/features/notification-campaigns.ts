@@ -1,13 +1,14 @@
+import { cleanupBlockedRelationships } from './block';
 import { getDbConfig } from '../main/config';
-import { releaseRuntimeLock, tryAcquireRuntimeLockWithRetry, RuntimeLeaseLock } from '../main/runtime-locks';
+import { releaseRuntimeLock, refreshRuntimeLock, tryAcquireRuntimeLockWithRetry, RuntimeLeaseLock } from '../main/runtime-locks';
 import {
   shouldSendRealtimeNotification,
+  getUserNotificationPreferences,
+  isWithinQuietHours,
   shouldStoreNotification,
 } from './notifications';
 import {
   getUserLocale,
-  getUserTelegramId,
-  canSendPushNotification,
   sendPushNotification,
 } from '../telegram-bot';
 
@@ -28,12 +29,6 @@ interface CampaignRow {
 interface CampaignCopy {
   title: string;
   body: string;
-}
-
-interface CampaignDispatchResult {
-  inAppCreated: boolean;
-  telegramSent: boolean;
-  errorCount: number;
 }
 
 interface OnlineStateRow {
@@ -234,97 +229,64 @@ function createCampaign(
 }
 
 function dispatchCampaignToUser(
-  nk: nkruntime.Nakama,
-  logger: nkruntime.Logger,
-  campaign: CampaignRow,
-  userId: string,
-  locale: string,
-  allowTelegramSend: boolean,
-  preferenceKeyOverride?: string
-): CampaignDispatchResult {
-  var payload = parseJsonObject(campaign.payload_json);
-  var copy = getCampaignCopy(campaign.campaign_type, locale, payload, campaign.title, campaign.body);
-  var data: any = {
-    ...payload,
-    campaignId: campaign.id,
-    type: campaign.campaign_type,
-    title: copy.title,
-    body: copy.body,
-    inbox: true,
-    createdAt: new Date().toISOString(),
-  };
-  if (campaign.action_url) {
-    data.actionUrl = campaign.action_url;
+  nk: nkruntime.Nakama, logger: nkruntime.Logger, campaign: CampaignRow, userId: string, locale: string,
+  allowTelegramSend: boolean, preferenceKey: string, lock: RuntimeLeaseLock, telegramDisabled: boolean
+): { telegramAttempted: boolean } {
+  // Preference lookup failures propagate to a durable retry, never default-on delivery.
+  var preferences=getUserNotificationPreferences(nk,userId);
+  var realtimeAllowed=preferences.pushNotifications!==false && !isWithinQuietHours(preferences);
+  if (preferences[preferenceKey]===false) {
+    nk.sqlExec(`UPDATE notification_campaign_deliveries SET inbox_status=CASE WHEN inbox_status='sent' THEN 'sent' ELSE 'skipped' END,
+      telegram_status=CASE WHEN telegram_status IN('sent','uncertain') THEN telegram_status ELSE 'skipped' END,updated_at=now()
+      WHERE campaign_id=$1 AND user_id=$2`,[campaign.id,userId]);
+    return {telegramAttempted:false};
   }
-
-  var inAppCreated = false;
-  var telegramSent = false;
-  var errorCount = 0;
-
-  try {
-    var insertResult = nk.sqlQuery(
-      `INSERT INTO notifications (user_id, type, title, body, data, action_url, is_read, created_at)
-       VALUES ($1, $2, $3, $4, $5::jsonb, $6, false, NOW())
-       ON CONFLICT DO NOTHING
-       RETURNING id`,
-      [
-        userId,
-        campaign.campaign_type,
-        copy.title,
-        copy.body,
-        JSON.stringify(data),
-        campaign.action_url,
-      ]
-    );
-    var insertRows = Array.isArray(insertResult) ? insertResult : [];
-    inAppCreated = insertRows.length > 0;
-  } catch (insertError) {
-    logger.warn('Failed to insert campaign notification for user ' + userId + ': ' + insertError);
-    errorCount += 1;
+  var payload=parseJsonObject(campaign.payload_json);
+  var copy=getCampaignCopy(campaign.campaign_type,locale,payload,campaign.title,campaign.body);
+  var data={...payload,campaignId:campaign.id,type:campaign.campaign_type,title:copy.title,body:copy.body,
+    inbox:true,createdAt:new Date().toISOString(),actionUrl:campaign.action_url};
+  var inserted: any=nk.sqlQuery(`WITH inserted AS (
+    INSERT INTO notifications(user_id,type,title,body,data,action_url,is_read,created_at)
+    SELECT $1,$2,$3,$4,$5::jsonb,$6,false,now()
+    WHERE EXISTS(SELECT 1 FROM notification_campaign_deliveries WHERE campaign_id=$7 AND user_id=$1 AND inbox_status IN('pending','failed'))
+    ON CONFLICT DO NOTHING RETURNING id
+  ), delivered AS (
+    UPDATE notification_campaign_deliveries SET inbox_status='sent',updated_at=now()
+    WHERE campaign_id=$7 AND user_id=$1 AND inbox_status IN('pending','failed') RETURNING user_id
+  ) SELECT id FROM inserted`,[userId,campaign.campaign_type,copy.title,copy.body,JSON.stringify(data),campaign.action_url,campaign.id]);
+  if(inserted.length) {
+    try { if(shouldSendRealtimeNotification(nk,userId,campaign.campaign_type)) nk.notificationSend(userId,copy.title,data,1,undefined,true); }
+    catch(error) { logger.warn('Campaign inbox committed; realtime hint unavailable: '+error); }
   }
-
-  if (inAppCreated && shouldSendRealtimeNotification(nk, userId, campaign.campaign_type)) {
-    try {
-      nk.notificationSend(userId, copy.title, data, 1, undefined, true);
-    } catch (realtimeError) {
-      logger.warn('Failed to send realtime campaign notification for user ' + userId + ': ' + realtimeError);
-      errorCount += 1;
-    }
+  var telegramRecords=nk.storageRead([{collection:'player_data',key:'telegram',userId:userId}]);
+  var hasTelegram=telegramRecords.length>0 && !!telegramRecords[0].value?.id;
+  // IDs may be stored under telegramId in historical profiles.
+  if (!hasTelegram) hasTelegram=telegramRecords.length>0 && !!telegramRecords[0].value?.telegramId;
+  if(telegramDisabled || !hasTelegram || !realtimeAllowed) {
+    nk.sqlExec(`UPDATE notification_campaign_deliveries SET telegram_status='skipped',updated_at=now()
+      WHERE campaign_id=$1 AND user_id=$2 AND telegram_status IN('pending','failed')`,[campaign.id,userId]);
+    return {telegramAttempted:false};
   }
-
-  var categoryIdPayload = String(payload.categoryId || '').trim();
-  var tournamentIdPayload = String(payload.tournamentId || '').trim();
-  var deepLinkPayload = campaign.campaign_type === 'category_new'
-    ? (categoryIdPayload ? ('c_' + categoryIdPayload) : '')
-    : (campaign.campaign_type === 'tournament_new'
-      ? (tournamentIdPayload ? ('t_' + tournamentIdPayload) : '')
-      : 'o_live');
-  var preferenceKey = preferenceKeyOverride || getCampaignPreferenceKey(campaign.campaign_type);
-
-  if (allowTelegramSend) {
-    try {
-      telegramSent = sendPushNotification(
-        nk,
-        logger,
-        userId,
-        copy.title,
-        copy.body,
-        false,
-        preferenceKey,
-        deepLinkPayload,
-        locale
-      );
-    } catch (pushError) {
-      logger.warn('Failed to send Telegram campaign notification for user ' + userId + ': ' + pushError);
-      errorCount += 1;
-    }
-  }
-
-  return {
-    inAppCreated: inAppCreated,
-    telegramSent: telegramSent,
-    errorCount: errorCount,
-  };
+  if(!allowTelegramSend) return {telegramAttempted:false};
+  var claim=nk.uuidv4();
+  // Telegram offers no idempotency token: record an uncertain attempt BEFORE the
+  // call. A crash/ambiguous outcome is visible and is never automatically resent.
+  var claimed: any=nk.sqlQuery(`UPDATE notification_campaign_deliveries SET telegram_status='uncertain',telegram_claim=$3,
+    last_error='External send outcome not yet confirmed',updated_at=now()
+    WHERE campaign_id=$1 AND user_id=$2 AND telegram_status IN('pending','failed')
+      AND EXISTS(SELECT 1 FROM runtime_locks WHERE lock_key=$4 AND owner=$5 AND expires_at>now()) RETURNING user_id`,
+    [campaign.id,userId,claim,lock.key,lock.owner]);
+  if(!claimed.length) return {telegramAttempted:false};
+  var categoryId=String(payload.categoryId||''), tournamentId=String(payload.tournamentId||'');
+  var deepLink=campaign.campaign_type==='category_new' ? (categoryId ? 'c_'+categoryId : '') :
+    campaign.campaign_type==='tournament_new' ? (tournamentId ? 't_'+tournamentId : '') : 'o_live';
+  var sent=false;
+  try { sent=sendPushNotification(nk,logger,userId,copy.title,copy.body,false,preferenceKey,deepLink,locale); }
+  catch(error) { logger.warn('External campaign delivery outcome uncertain: '+error); }
+  if(sent) nk.sqlExec(`UPDATE notification_campaign_deliveries SET telegram_status='sent',last_error=NULL,updated_at=now()
+    WHERE campaign_id=$1 AND user_id=$2 AND telegram_claim=$3 AND telegram_status='uncertain'
+      AND EXISTS(SELECT 1 FROM runtime_locks WHERE lock_key=$4 AND owner=$5 AND expires_at>now())`,[campaign.id,userId,claim,lock.key,lock.owner]);
+  return {telegramAttempted:true};
 }
 
 export function enqueueCategoryNotificationCampaign(
@@ -518,188 +480,81 @@ export function runCommunityOnlineDetector(
   }
 }
 
-export function dispatchNotificationCampaigns(
-  nk: nkruntime.Nakama,
-  logger: nkruntime.Logger
-): void {
-  var lockKey = 'notification_campaign_dispatch';
-  var lock = tryAcquireCampaignLock(nk, logger, lockKey);
-  if (!lock) {
-    return;
-  }
-
+export function dispatchNotificationCampaigns(nk: nkruntime.Nakama, logger: nkruntime.Logger): void {
+  // Also finish durable social projection work on the existing maintenance schedule.
+  cleanupBlockedRelationships(nk, logger);
+  var lock = tryAcquireCampaignLock(nk, logger, 'notification_campaign_dispatch');
+  if (!lock) return;
   try {
-    var batchSize = clampWhole(
-      getDbConfig(nk, logger, 'community_dispatch_batch_size', 200 as any),
-      200,
-      10,
-      2000
-    );
-    var telegramDispatchPerRun = clampWhole(
-      getDbConfig(nk, logger, 'telegram_dispatch_per_run', 25 as any),
-      25,
-      0,
-      500
-    );
-
-    var campaignResult = nk.sqlQuery(
-      `SELECT id, campaign_type, title, body, payload_json, action_url, status, cursor_user_id
-       FROM notification_campaigns
-       WHERE status IN ('pending', 'in_progress')
-       ORDER BY created_at ASC
-       LIMIT 3`,
-      []
-    );
-    var campaignRows = Array.isArray(campaignResult) ? campaignResult : [];
-    if (campaignRows.length === 0) {
-      return;
-    }
-
-    for (var ci = 0; ci < campaignRows.length; ci++) {
-      var campaign = campaignRows[ci] as CampaignRow;
-
-      // Staleness check: skip tournament_new campaigns whose tournament
-      // is no longer in registration/upcoming (has started or completed).
-      if (campaign.campaign_type === 'tournament_new') {
-        var payload = parseJsonObject(campaign.payload_json);
-        var campaignTournamentId = String(payload.tournamentId || '').trim();
-        if (campaignTournamentId) {
-          var tournamentStatusResult = nk.sqlQuery(
-            `SELECT status FROM tournaments WHERE id = $1`,
-            [campaignTournamentId]
-          );
-          var tsRows = Array.isArray(tournamentStatusResult) ? tournamentStatusResult : [];
-          var tStatus = tsRows.length > 0 ? String(tsRows[0].status || '') : '';
-          if (tStatus !== 'registration' && tStatus !== 'upcoming') {
-            logger.info(
-              'Skipping stale tournament_new campaign ' + campaign.id +
-              ' — tournament ' + campaignTournamentId + ' is ' + tStatus
-            );
-            nk.sqlExec(
-              `UPDATE notification_campaigns
-               SET status = 'completed',
-                   completed_at = NOW(),
-                   updated_at = NOW()
-               WHERE id = $1`,
-              [campaign.id]
-            );
-            continue;
-          }
+    var batchSize = clampWhole(getDbConfig(nk, logger, 'community_dispatch_batch_size', 200 as any),200,10,2000);
+    var telegramBudget = clampWhole(getDbConfig(nk, logger, 'telegram_dispatch_per_run',25 as any),25,0,500);
+    var telegramAttempts = 0;
+    var campaigns: any = nk.sqlQuery(`SELECT id,campaign_type,title,body,payload_json,action_url,status,cursor_user_id,enumeration_done
+      FROM notification_campaigns WHERE status IN('pending','in_progress') ORDER BY created_at LIMIT 3`);
+    for (var ci=0;ci<campaigns.length;ci++) {
+      if (!refreshRuntimeLock(nk,logger,lock,60000)) return;
+      var campaign=campaigns[ci] as CampaignRow;
+      if (campaign.campaign_type==='tournament_new') {
+        var tournamentId=String(parseJsonObject(campaign.payload_json).tournamentId || '');
+        var tournament: any=tournamentId ? nk.sqlQuery('SELECT status FROM tournaments WHERE id=$1',[tournamentId]) : [];
+        if (!tournament.length || ['registration','upcoming'].indexOf(String(tournament[0].status))<0) {
+          nk.sqlExec(`UPDATE notification_campaigns SET status='completed',completed_at=now(),updated_at=now()
+            WHERE id=$1 AND EXISTS(SELECT 1 FROM runtime_locks WHERE lock_key=$2 AND owner=$3 AND expires_at>now())`,[campaign.id,lock.key,lock.owner]);
+          continue;
         }
       }
-
-    nk.sqlExec(
-      `UPDATE notification_campaigns
-       SET status = 'in_progress',
-           started_at = COALESCE(started_at, NOW()),
-           updated_at = NOW()
-       WHERE id = $1`,
-      [campaign.id]
-    );
-
-    var usersResult = nk.sqlQuery(
-      `SELECT id
-       FROM users
-       WHERE id <> '00000000-0000-0000-0000-000000000000'::uuid
-         AND (disable_time IS NULL OR disable_time <= '1970-01-02 00:00:00 UTC')
-         AND ($1::uuid IS NULL OR id > $1::uuid)
-       ORDER BY id ASC
-       LIMIT $2`,
-      [campaign.cursor_user_id || null, batchSize]
-    );
-    var userRows = Array.isArray(usersResult) ? usersResult : [];
-
-    if (userRows.length === 0) {
-      nk.sqlExec(
-        `UPDATE notification_campaigns
-         SET status = 'completed',
-             completed_at = NOW(),
-             updated_at = NOW()
-         WHERE id = $1`,
-        [campaign.id]
-      );
-      continue;
+      // Cursor advancement is atomic with durable recipient creation, not delivery.
+      nk.sqlQuery(`WITH chosen AS MATERIALIZED (
+          SELECT u.id FROM users u JOIN notification_campaigns c ON c.id=$1
+          WHERE NOT c.enumeration_done AND u.id<>'00000000-0000-0000-0000-000000000000'::uuid
+            AND(u.disable_time IS NULL OR u.disable_time<='1970-01-02 00:00:00 UTC')
+            AND(c.cursor_user_id IS NULL OR u.id>c.cursor_user_id) ORDER BY u.id LIMIT $2
+        ), queued AS (
+          INSERT INTO notification_campaign_deliveries(campaign_id,user_id) SELECT $1,id FROM chosen
+          WHERE EXISTS(SELECT 1 FROM runtime_locks WHERE lock_key=$3 AND owner=$4 AND expires_at>now())
+          ON CONFLICT DO NOTHING RETURNING user_id
+        ) UPDATE notification_campaigns SET status='in_progress',started_at=COALESCE(started_at,now()),
+          cursor_user_id=COALESCE((SELECT id FROM chosen ORDER BY id DESC LIMIT 1),cursor_user_id),
+          enumeration_done=enumeration_done OR (SELECT count(*) FROM chosen)<$2,updated_at=now()
+          WHERE id=$1 AND EXISTS(SELECT 1 FROM runtime_locks WHERE lock_key=$3 AND owner=$4 AND expires_at>now()) RETURNING id`,
+        [campaign.id,batchSize,lock.key,lock.owner]);
+      var recipients: any=nk.sqlQuery(`SELECT user_id FROM notification_campaign_deliveries WHERE campaign_id=$1
+        AND attempts<5 AND next_attempt_at<=now()
+        AND(inbox_status IN('pending','failed') OR telegram_status IN('pending','failed'))
+        ORDER BY next_attempt_at,user_id LIMIT $2`,[campaign.id,batchSize]);
+      for(var ri=0;ri<recipients.length;ri++) {
+        if (!refreshRuntimeLock(nk,logger,lock,60000)) return;
+        var userId=String(recipients[ri].user_id);
+        try {
+          var allowTelegram=telegramBudget>0 && telegramAttempts<telegramBudget;
+          var result=dispatchCampaignToUser(nk,logger,campaign,userId,getUserLocale(nk,userId),allowTelegram,
+            getCampaignPreferenceKey(campaign.campaign_type),lock,telegramBudget===0);
+          if(result.telegramAttempted) telegramAttempts++;
+        } catch(error) {
+          logger.warn('Campaign recipient deferred: '+error);
+          nk.sqlExec(`UPDATE notification_campaign_deliveries SET attempts=attempts+1,
+            inbox_status=CASE WHEN inbox_status IN('pending','failed') THEN 'failed' ELSE inbox_status END,
+            telegram_status=CASE WHEN telegram_status IN('pending','failed') THEN 'failed' ELSE telegram_status END,
+            next_attempt_at=now()+LEAST(3600,power(2,attempts)::integer*30)*interval '1 second',last_error=$3,updated_at=now()
+            WHERE campaign_id=$1 AND user_id=$2 AND EXISTS(SELECT 1 FROM runtime_locks WHERE lock_key=$4 AND owner=$5 AND expires_at>now())`,
+            [campaign.id,userId,String(error).slice(0,1000),lock.key,lock.owner]);
+        }
+      }
+      // Counters derive from receipts, so crashes cannot double-count delivered rows.
+      nk.sqlExec(`UPDATE notification_campaigns c SET
+        sent_in_app_count=(SELECT count(*) FROM notification_campaign_deliveries WHERE campaign_id=c.id AND inbox_status='sent'),
+        sent_telegram_count=(SELECT count(*) FROM notification_campaign_deliveries WHERE campaign_id=c.id AND telegram_status='sent'),
+        error_count=(SELECT count(*) FROM notification_campaign_deliveries WHERE campaign_id=c.id AND(last_error IS NOT NULL)),
+        status=CASE WHEN enumeration_done AND NOT EXISTS(SELECT 1 FROM notification_campaign_deliveries d WHERE d.campaign_id=c.id
+          AND d.attempts<5 AND(d.inbox_status IN('pending','failed') OR d.telegram_status IN('pending','failed')))
+          THEN CASE WHEN EXISTS(SELECT 1 FROM notification_campaign_deliveries d WHERE d.campaign_id=c.id AND d.attempts>=5
+            AND(d.inbox_status='failed' OR d.telegram_status='failed')) THEN 'failed' ELSE 'completed' END ELSE 'in_progress' END,
+        completed_at=CASE WHEN enumeration_done AND NOT EXISTS(SELECT 1 FROM notification_campaign_deliveries d WHERE d.campaign_id=c.id
+          AND d.attempts<5 AND(d.inbox_status IN('pending','failed') OR d.telegram_status IN('pending','failed')))
+          THEN COALESCE(completed_at,now()) ELSE completed_at END,
+        updated_at=now()
+        WHERE id=$1 AND EXISTS(SELECT 1 FROM runtime_locks WHERE lock_key=$2 AND owner=$3 AND expires_at>now())`,[campaign.id,lock.key,lock.owner]);
     }
-
-    var lastProcessedUserId: string | null = campaign.cursor_user_id || null;
-    var totalInAppCreated = 0;
-    var totalTelegramSent = 0;
-    var totalErrors = 0;
-    var telegramAttempts = 0;
-    var pausedForTelegramBudget = false;
-
-    for (var i = 0; i < userRows.length; i++) {
-      var userId = String(userRows[i].id || '');
-      if (!userId) {
-        continue;
-      }
-
-      if (!shouldReceiveCampaignNotification(nk, userId, campaign.campaign_type)) {
-        lastProcessedUserId = userId;
-        continue;
-      }
-
-      var hasTelegramAccount = !!getUserTelegramId(nk, userId);
-      var preferenceKey = getCampaignPreferenceKey(campaign.campaign_type);
-      var canAttemptTelegram = hasTelegramAccount
-        && telegramDispatchPerRun > 0
-        && canSendPushNotification(nk, userId, preferenceKey);
-      if (canAttemptTelegram && telegramAttempts >= telegramDispatchPerRun) {
-        pausedForTelegramBudget = true;
-        break;
-      }
-
-      var locale = getUserLocale(nk, userId);
-      var dispatchResult = dispatchCampaignToUser(
-        nk,
-        logger,
-        campaign,
-        userId,
-        locale,
-        canAttemptTelegram,
-        preferenceKey
-      );
-
-      if (dispatchResult.inAppCreated) {
-        totalInAppCreated += 1;
-      }
-      if (dispatchResult.telegramSent) {
-        totalTelegramSent += 1;
-      }
-      totalErrors += dispatchResult.errorCount;
-      if (canAttemptTelegram) {
-        telegramAttempts += 1;
-      }
-      lastProcessedUserId = userId;
-    }
-
-    var reachedEndOfBatch = !pausedForTelegramBudget && userRows.length < batchSize;
-    var nextStatus: CampaignStatus = reachedEndOfBatch ? 'completed' : 'in_progress';
-
-    nk.sqlExec(
-      `UPDATE notification_campaigns
-       SET status = $2::varchar,
-           cursor_user_id = $3,
-           sent_in_app_count = sent_in_app_count + $4,
-           sent_telegram_count = sent_telegram_count + $5,
-           error_count = error_count + $6,
-           completed_at = CASE WHEN $2::varchar = 'completed' THEN NOW() ELSE completed_at END,
-           updated_at = NOW(),
-           last_error = CASE WHEN $6 > 0 THEN COALESCE(last_error, 'Some sends failed') ELSE last_error END
-       WHERE id = $1`,
-      [
-        campaign.id,
-        nextStatus,
-        lastProcessedUserId,
-        totalInAppCreated,
-        totalTelegramSent,
-        totalErrors,
-      ]
-    );
-  } // end campaign loop
-  } catch (error) {
-    logger.warn('Notification campaign dispatcher failed: ' + error);
-  } finally {
-    releaseRuntimeLock(nk, logger, lock);
-  }
+  } catch(error) { logger.warn('Notification campaign dispatcher failed: '+error); }
+  finally { releaseRuntimeLock(nk,logger,lock); }
 }

@@ -8,6 +8,10 @@ export const MessageIcon = (props: IconProps) => (
   <BaseIcon {...props}><path d="M20 11.5a8 8 0 0 1-8 8H5l-3 2v-10a9 9 0 1 1 18 0Z" /><path d="M7 9h10M7 13h6" /></BaseIcon>
 );
 
+export const FeedIcon = (props: IconProps) => (
+  <BaseIcon {...props}><rect x="4" y="5" width="16" height="15" rx="3" /><path d="M7 2h10M8 15h8M8 17.5h5" /><rect x="8" y="9" width="8" height="3" rx="1" /></BaseIcon>
+);
+
 export const MoreIcon = (props: IconProps) => <BaseIcon {...props}><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></BaseIcon>;
 export const PlusIcon = (props: IconProps) => <BaseIcon {...props}><circle cx="12" cy="12" r="9" fill="currentColor" stroke="none" /><path d="M12 7v10M7 12h10" stroke="var(--plus-icon-cutout, white)" strokeWidth="2.5" /></BaseIcon>;
 export const EditIcon = (props: IconProps) => <BaseIcon {...props}><path d="m15 5 4 4M4 20l5-1L20 8a2.8 2.8 0 0 0-4-4L5 15l-1 5ZM12 20h8" /></BaseIcon>;

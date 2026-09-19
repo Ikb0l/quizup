@@ -26,6 +26,7 @@ interface ServerCategory {
   icon?: string;
   description?: string;
   iconUrl?: string;
+  artworkId?: string | null;
   parentId?: string | null;
   categoryType?: 'normal' | 'vocabulary';
   questionsPerMatch?: number;
@@ -55,6 +56,7 @@ function mapServerCategories(serverCategories: ServerCategory[]): Category[] {
     icon: normalizeCategoryIcon(category.icon),
     description: category.description,
     iconUrl: category.iconUrl,
+    artworkId: category.artworkId,
     parentId: category.parentId ?? null,
     categoryType: category.categoryType === 'vocabulary' ? 'vocabulary' : 'normal',
     questionsPerMatch: Number.isFinite(Number(category.questionsPerMatch))

@@ -29,7 +29,8 @@ export default function SeasonsPage() {
 
   const seasons = seasonsQuery.data?.seasons || [];
   const error = seasonsQuery.error?.message || null;
-  const canCreateSeason = can('seasons.create');
+  const available = seasonsQuery.data?.available === true;
+  const canCreateSeason = available && can('seasons.create');
 
   async function handleEndSeason(seasonId: string) {
     const confirmed = await confirmAction({
@@ -83,6 +84,8 @@ export default function SeasonsPage() {
         </div>
       </div>
 
+      {!available && <p className="mb-6 text-slate-600">Season competition is not available yet. Historical records are shown below.</p>}
+
       {error && (
         <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg mb-6">
           <p className="text-sm text-yellow-700">
@@ -121,7 +124,7 @@ export default function SeasonsPage() {
                   </div>
                   <p className="text-slate-600 mt-1">Season #{season.seasonNumber}</p>
                 </div>
-                {season.isActive && canPerform('end_season') && (
+                {available && season.isActive && canPerform('end_season') && (
                   <button
                     onClick={() => void handleEndSeason(season.id)}
                     disabled={endSeasonMutation.isPending}
@@ -169,7 +172,7 @@ export default function SeasonsPage() {
 
               {!season.isActive && (
                 <div className="mt-4 text-sm text-slate-500">
-                  Finalized: {season.rewardsDistributed ? 'Yes' : 'No'}
+                  Legacy distribution flag: {season.rewardsDistributed ? 'Yes' : 'No'}
                 </div>
               )}
             </div>

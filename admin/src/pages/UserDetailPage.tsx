@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useRBAC } from '../hooks/useRBAC';
 import { useCategories } from '../hooks/useCategories';
@@ -32,6 +32,7 @@ export default function UserDetailPage() {
   const [showMmrModal, setShowMmrModal] = useState(false);
   const [showBanModal, setShowBanModal] = useState(false);
   const [newMmr, setNewMmr] = useState('');
+  const adjustmentAttempt = useRef<{ signature: string; id: string } | null>(null);
   const [mmrReason, setMmrReason] = useState('');
   const [banReason, setBanReason] = useState('');
   const [banDuration, setBanDuration] = useState('permanent');
@@ -66,11 +67,15 @@ export default function UserDetailPage() {
     }
 
     try {
+      const signature = JSON.stringify([id, mmrValue, reason]);
+      if (adjustmentAttempt.current?.signature !== signature) adjustmentAttempt.current = { signature, id: crypto.randomUUID() };
       await updateUserMmrMutation.mutateAsync({
         userId: id,
+        operationId: adjustmentAttempt.current?.id,
         newMmr: mmrValue,
         reason,
       });
+      adjustmentAttempt.current = null;
       setShowMmrModal(false);
       setNewMmr('');
       setMmrReason('');

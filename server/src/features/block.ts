@@ -81,30 +81,10 @@ export function rpcBlockUser(
       throw new Error('Cannot block yourself');
     }
 
-    // Add to blocked list
-    nk.sqlExec(
-      `INSERT INTO blocked_users (user_id, blocked_user_id, reason)
-       VALUES ($1, $2, $3)
-       ON CONFLICT (user_id, blocked_user_id) DO NOTHING`,
-      [ctx.userId, targetUserId, request.reason || null]
-    );
-
-    // Remove any existing friendship
-    nk.friendsDelete(ctx.userId, ctx.username || '', [targetUserId], []);
-
-    // Cancel any pending challenges between these users
-    try {
-      nk.sqlExec(
-        `UPDATE pending_challenges
-         SET status = 'auto_declined'
-         WHERE status = 'pending'
-         AND ((challenger_id = $1 AND challenged_id = $2)
-              OR (challenger_id = $2 AND challenged_id = $1))`,
-        [ctx.userId, targetUserId]
-      );
-    } catch (e) {
-      logger.warn('Error canceling pending challenges on block: ' + e);
-    }
+    // Commit the block and its cleanup obligation together. Projection failures
+    // cannot undo the block or report the protective action as unsuccessful.
+    nk.sqlQuery('SELECT record_user_block($1::uuid,$2::uuid,$3::text)', [ctx.userId,targetUserId,request.reason || null]);
+    cleanupBlockedRelationships(nk,logger,ctx.userId,targetUserId);
 
     logger.info('User ' + ctx.userId + ' blocked ' + targetUserId);
 
@@ -137,7 +117,8 @@ export function rpcUnblockUser(
     }
 
     nk.sqlExec(
-      `DELETE FROM blocked_users WHERE user_id = $1 AND blocked_user_id = $2`,
+      `WITH removed AS (DELETE FROM blocked_users WHERE user_id = $1 AND blocked_user_id = $2 RETURNING user_id)
+       DELETE FROM blocked_relationship_cleanup WHERE user_id=$1 AND blocked_user_id=$2`,
       [ctx.userId, targetUserId]
     );
 
@@ -156,3 +137,27 @@ export function rpcUnblockUser(
 // Note: isUserBlocked function is defined in main.ts and available via bundling
 
 // ============================================================================
+
+export function cleanupBlockedRelationships(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId?: string, targetId?: string): void {
+  var rows: any;
+  try {
+    rows = nk.sqlQuery(`SELECT c.user_id,c.blocked_user_id FROM blocked_relationship_cleanup c
+      JOIN blocked_users b ON b.user_id=c.user_id AND b.blocked_user_id=c.blocked_user_id
+      WHERE c.next_attempt_at<=now() AND ($1::uuid IS NULL OR c.user_id=$1) AND ($2::uuid IS NULL OR c.blocked_user_id=$2)
+      ORDER BY c.next_attempt_at LIMIT 100`,[userId || null,targetId || null]);
+  } catch(error) { logger.warn('Block cleanup lookup failed: '+error); return; }
+  for(var i=0;i<rows.length;i++) {
+    var row=rows[i];
+    try {
+      nk.friendsDelete(row.user_id,'',[row.blocked_user_id],[]);
+      nk.sqlExec(`WITH cancelled AS (UPDATE pending_challenges SET status='auto_declined' WHERE status='pending'
+        AND ((challenger_id=$1 AND challenged_id=$2) OR(challenger_id=$2 AND challenged_id=$1)) RETURNING id)
+        DELETE FROM blocked_relationship_cleanup WHERE user_id=$1 AND blocked_user_id=$2`,[row.user_id,row.blocked_user_id]);
+    } catch(error) {
+      logger.warn('Block relationship cleanup deferred: '+error);
+      try { nk.sqlExec(`UPDATE blocked_relationship_cleanup SET attempts=attempts+1,last_error=$3,
+        next_attempt_at=now()+interval '30 seconds' WHERE user_id=$1 AND blocked_user_id=$2`,[row.user_id,row.blocked_user_id,String(error)]); }
+      catch(retryError) { logger.warn('Block cleanup retry remains pending: '+retryError); }
+    }
+  }
+}

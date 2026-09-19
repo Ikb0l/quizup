@@ -76,7 +76,7 @@ class RoundCompleteGuardMockNakama {
         sql.includes('SELECT COUNT(*) as pending FROM tournament_matches') ||
         sql.includes('SELECT COUNT(*) as total') && sql.includes('SUM(CASE WHEN status NOT IN')
       ) &&
-      sql.includes('status NOT IN (\'completed\', \'bye\')')
+      sql.includes('status NOT IN (\'completed\', \'bye\', \'forfeit\')')
     ) {
       this.lastRoundCheckSql = sql;
       if (sql.includes('SELECT COUNT(*) as total')) {
@@ -137,7 +137,7 @@ test('isRoundComplete blocks pending unassigned placeholders until the round is 
 
   assert.equal(complete, false);
   assert.match(nk.lastRoundCheckSql, /COUNT\(\*\) as total/);
-  assert.match(nk.lastRoundCheckSql, /status NOT IN \('completed', 'bye'\)/);
+  assert.match(nk.lastRoundCheckSql, /status NOT IN \('completed', 'bye', 'forfeit'\)/);
 });
 
 test('isRoundComplete allows resolved empty bye slots', () => {

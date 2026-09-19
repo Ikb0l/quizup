@@ -82,12 +82,14 @@ it('recovery shows the blocking predecessor and prevents an ineffective later-so
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Retry source', hidden: true }).disabled).toBe(true);
 });
 
-it('session changes remove private progression query data while preserving unrelated admin caches', () => {
+it('session changes discard all admin data, including personal preferences', () => {
   useAdminAuthStore.setState({ admin: { isAdmin: true, adminLevel: 'admin', roleKey: 'admin', userId: 'operator-one', telegramId: 42, displayName: 'Operator', capabilities: ['progression.view'], featureFlags: [] }, isAuthenticated: true });
   adminQueryClient.setQueryData(['admin', 'progression', 'player', 'private-player'], { xp: 42 });
   adminQueryClient.setQueryData(['admin', 'categories'], { items: [] });
+  adminQueryClient.setQueryData(['admin', 'preferences', 'admin-a'], { privateView: 'A' });
   useAdminAuthStore.setState({ admin: null, isAuthenticated: false });
   expect(adminQueryClient.getQueryData(['admin', 'progression', 'player', 'private-player'])).toBeUndefined();
-  expect(adminQueryClient.getQueryData(['admin', 'categories'])).toEqual({ items: [] });
+  expect(adminQueryClient.getQueryData(['admin', 'categories'])).toBeUndefined();
+  expect(adminQueryClient.getQueryData(['admin', 'preferences', 'admin-a'])).toBeUndefined();
   adminQueryClient.clear();
 });

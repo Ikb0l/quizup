@@ -33,6 +33,8 @@ function listFiles(relativeRoot) {
 test('retired learning feature has no runtime files or references', () => {
   const violations = runtimeRoots
     .flatMap(listFiles)
+    // Migration receipts preserve historical filenames, including removed modules.
+    .filter(relativePath => !relativePath.endsWith('schema-manifest.generated.ts'))
     .flatMap((relativePath) => {
       const contents = fs.readFileSync(path.join(repositoryRoot, relativePath), 'utf8');
       return retiredRuntimePatterns

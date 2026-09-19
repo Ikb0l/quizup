@@ -20,12 +20,7 @@ export default function AdminLayout() {
   }, []);
 
   return (
-    <div className="relative min-h-screen">
-      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-        <div className="absolute -top-40 -left-24 h-72 w-72 rounded-full bg-primary-300/20 blur-3xl" />
-        <div className="absolute top-20 right-0 h-80 w-80 rounded-full bg-accent-300/20 blur-3xl" />
-      </div>
-
+    <div className="admin-workspace relative min-h-screen">
       {/* Sidebar */}
       <Sidebar />
 

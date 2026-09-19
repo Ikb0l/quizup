@@ -555,32 +555,14 @@ export function rpcAdminSetFeaturedItems(
       });
     }
 
-    var normalizedItems = items
-      .filter(function(item: any) {
-        return item && (item.itemType === 'category' || item.itemType === 'tournament') && !!item.itemId;
-      })
-      .map(function(item: any, index: number) {
-        return {
-          itemType: item.itemType,
-          itemId: item.itemId,
-          displayOrder: Math.max(1, parseInt(item.displayOrder || index + 1, 10) || index + 1),
-          isActive: item.isActive !== false,
-        };
-      });
-
-    nk.sqlExec('DELETE FROM featured_items');
-
-    for (var i = 0; i < normalizedItems.length; i++) {
-      var item = normalizedItems[i];
-      nk.sqlExec(
-        `INSERT INTO featured_items (item_type, item_id, display_order, is_active, created_by)
-         VALUES ($1, $2, $3, $4, $5)`,
-        [item.itemType, item.itemId, item.displayOrder, item.isActive, ctx.userId]
-      );
-    }
+    // The database validates and replaces the complete list in one transaction.
+    // Legacy type-scoped requests preserve the other featured type.
+    nk.sqlQuery('SELECT replace_home_featured_items($1::uuid, $2::jsonb, $3::text)', [
+      ctx.userId, JSON.stringify(items), Array.isArray(request.items) ? null : itemType,
+    ]);
 
     logAdminAction(nk, logger, ctx.userId, admin.telegramId, 'featured_items_set', 'featured_item', 'all', null, {
-      items: normalizedItems,
+      items: items,
     });
 
     return JSON.stringify({ success: true });
@@ -591,3 +573,23 @@ export function rpcAdminSetFeaturedItems(
 }
 
 // ============================================================================
+
+// A lost response can be retried with the same operation ID without duplicating banners.
+export function rpcAdminPublishHome(
+  ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string
+): string {
+  requireAdminCapability(ctx, nk, logger, 'home_control.view');
+  var request = JSON.parse(payload || '{}');
+  if (typeof request.operationId !== 'string' || !request.operationId || request.operationId.length > 200) {
+    throw new Error('Publish operation ID required');
+  }
+  if (!Array.isArray(request.banners) || !Array.isArray(request.featuredItems) || !Array.isArray(request.sections)) {
+    throw new Error('Full Home draft required');
+  }
+  nk.sqlQuery('SELECT publish_home_draft($1::uuid, $2::text, $3::jsonb)', [
+    ctx.userId, request.operationId, JSON.stringify({
+      banners: request.banners, featuredItems: request.featuredItems, sections: request.sections,
+    }),
+  ]);
+  return JSON.stringify({ success: true });
+}

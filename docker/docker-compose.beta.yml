@@ -23,10 +23,26 @@ services:
     mem_limit: 768m
     cpus: 1
 
+  app-migrations:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.migrations
+    restart: "no"
+    environment:
+      DB_HOST: postgres
+      DB_NAME: nakama
+      DB_USER: postgres
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Use the dedicated beta environment file}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   nakama:
     image: registry.heroiclabs.com/heroiclabs/nakama:3.21.1
     container_name: beneficial-knowledge-beta-nakama
     depends_on:
+      app-migrations:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
     entrypoint: ["/nakama/nakama"]
@@ -60,7 +76,7 @@ services:
       - --socket.max_message_size_bytes
       - "65536"
       - --socket.max_request_size_bytes
-      - "262144"
+      - "524288"
     ports:
       - "127.0.0.1:7360:7350"
     volumes:

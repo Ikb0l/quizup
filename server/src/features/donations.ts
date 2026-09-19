@@ -17,9 +17,13 @@ export function rpcInitiateDonation(
   try {
     var request = JSON.parse(payload || '{}');
 
-    if (!request.amountCents || request.amountCents < 100) {
-      throw new Error('Minimum donation is $1 (100 cents)');
+    if (!Number.isSafeInteger(request.amountCents) || request.amountCents < 100 || request.amountCents > 100000000) {
+      throw new Error('Donation amount must be an integer from 100 to 100000000 cents');
     }
+    if (request.currency && request.currency !== 'USD') throw new Error('Manual donations currently support USD only');
+    if ((request.donorName != null && (typeof request.donorName !== 'string' || request.donorName.length > 100))
+      || (request.donorMessage != null && (typeof request.donorMessage !== 'string' || request.donorMessage.length > 1000))
+      || (request.isAnonymous != null && typeof request.isAnonymous !== 'boolean')) throw new Error('Invalid donor details');
 
     // Create pending donation record
     var result = nk.sqlQuery(
@@ -44,7 +48,9 @@ export function rpcInitiateDonation(
       donationId: rows.length > 0 ? rows[0].id : null,
       amountCents: request.amountCents,
       currency: request.currency || 'USD',
-      // paymentUrl would come from Stripe/PayPal integration
+      method: 'manual',
+      paymentStatus: 'pending_manual_confirmation',
+      captured: false,
     });
   } catch (error) {
     logger.error('Error initiating donation: ' + error);
@@ -67,6 +73,11 @@ export function rpcConfirmDonation(
       throw new Error('donationId is required');
     }
 
+    if (typeof request.reference !== 'string' || request.reference.trim().length < 3 || request.reference.length > 500) {
+      throw new Error('A payment receipt or bank reference of 3 to 500 characters is required');
+    }
+    if (['bank_transfer', 'cash', 'other_offline'].indexOf(request.method) < 0) throw new Error('A manual payment method is required');
+
     // Get donation
     var donResult = nk.sqlQuery(
       `SELECT user_id, amount_cents, payment_status, payment_provider, currency FROM donations WHERE id = $1`,
@@ -78,14 +89,11 @@ export function rpcConfirmDonation(
       throw new Error('Donation not found');
     }
 
-    if (donRows[0].payment_status === 'completed') {
-      throw new Error('Donation already confirmed');
-    }
-
     if (donRows[0].payment_provider === 'telegram_stars' || donRows[0].currency === 'XTR') {
       throw new Error('Telegram Stars donations require verified payment confirmation');
     }
 
+    if (donRows[0].currency !== 'USD') throw new Error('Manual confirmation currently supports USD only');
     var userId = donRows[0].user_id;
     var amountCents = parseInt(donRows[0].amount_cents);
 
@@ -105,7 +113,8 @@ export function rpcConfirmDonation(
     }
 
     var confirmed = confirmDonationAtomically(nk, request.donationId, userId, null,
-      'Your donation of $' + (amountCents / 100).toFixed(2) + ' has been received. Thank you for supporting us!');
+      'Your donation of $' + (amountCents / 100).toFixed(2) + ' has been received. Thank you for supporting us!', null,
+      { actorId: adminInfo.adminId, reference: request.reference.trim(), method: request.method });
     if (!confirmed) throw new Error('Donation is no longer pending or was already confirmed');
 
     logAdminActionFeatures(nk, logger, adminInfo.adminId, adminInfo.telegramId,
@@ -137,19 +146,15 @@ export function rpcGetDonorLeaderboard(
     if (limit < 1) limit = 1;
     if (limit > 50) limit = 50;
 
+    var currency = request.currency || 'USD';
+    if (typeof currency !== 'string' || !/^[A-Z]{3}$/.test(currency)) throw new Error('Invalid currency');
     var result = nk.sqlQuery(
-      `SELECT d.user_id, d.donor_name, d.is_anonymous,
-              SUM(d.amount_cents) as total_donated,
-              COUNT(*) as donation_count,
-              s.value->>'firstName' as first_name
-       FROM donations d
-       LEFT JOIN storage s ON s.user_id = d.user_id AND s.collection = 'player_data' AND s.key = 'telegram'
-       WHERE d.payment_status = 'completed'
-       GROUP BY d.user_id, d.donor_name, d.is_anonymous, s.value->>'firstName'
-       ORDER BY total_donated DESC
-       LIMIT $1`,
-      [limit]
-    );
+      `SELECT d.user_id, (array_agg(NULLIF(d.donor_name,'') ORDER BY d.completed_at DESC) FILTER(WHERE d.donor_name IS NOT NULL))[1] AS donor_name,
+        bool_or(d.is_anonymous) AS is_anonymous, SUM(d.amount_cents) AS total_donated,
+        COUNT(*) AS donation_count, MAX(s.value->>'firstName') AS first_name
+       FROM donations d LEFT JOIN storage s ON s.user_id=d.user_id AND s.collection='player_data' AND s.key='telegram'
+       WHERE d.payment_status='completed' AND d.currency=$2
+       GROUP BY d.user_id ORDER BY total_donated DESC,d.user_id LIMIT $1`, [limit,currency]);
     var rows = Array.isArray(result) ? result : [];
 
     var donors = rows.map(function(row: any, index: number) {
@@ -169,6 +174,8 @@ export function rpcGetDonorLeaderboard(
 
     return JSON.stringify({
       donors: donors,
+      currency: currency,
+      unit: currency === 'XTR' ? 'stars' : 'minor_currency_unit',
     });
   } catch (error) {
     logger.error('Error getting donor leaderboard: ' + error);
@@ -188,7 +195,7 @@ export function rpcAdminGetDonationStats(
     // Total donations
     var totalResult = nk.sqlQuery(
       `SELECT COALESCE(SUM(amount_cents), 0) as total, COUNT(*) as count
-       FROM donations WHERE payment_status = 'completed'`
+       FROM donations WHERE payment_status = 'completed' AND currency='USD'`
     );
     var totalRows = Array.isArray(totalResult) ? totalResult : [];
     var totalCents = totalRows.length > 0 ? parseInt(totalRows[0].total) || 0 : 0;
@@ -198,7 +205,7 @@ export function rpcAdminGetDonationStats(
     var monthResult = nk.sqlQuery(
       `SELECT COALESCE(SUM(amount_cents), 0) as total, COUNT(*) as count
        FROM donations
-       WHERE payment_status = 'completed'
+       WHERE payment_status = 'completed' AND currency='USD'
        AND completed_at >= DATE_TRUNC('month', CURRENT_DATE)`
     );
     var monthRows = Array.isArray(monthResult) ? monthResult : [];
@@ -207,15 +214,24 @@ export function rpcAdminGetDonationStats(
 
     // Unique donors
     var uniqueResult = nk.sqlQuery(
-      `SELECT COUNT(DISTINCT user_id) as count FROM donations WHERE payment_status = 'completed'`
+      `SELECT COUNT(DISTINCT user_id) as count FROM donations WHERE payment_status = 'completed' AND currency='USD'`
     );
     var uniqueRows = Array.isArray(uniqueResult) ? uniqueResult : [];
     var uniqueDonors = uniqueRows.length > 0 ? parseInt(uniqueRows[0].count) || 0 : 0;
 
+    var currencyResult = nk.sqlQuery(`SELECT currency, SUM(amount_cents) AS total, COUNT(*) AS count
+      FROM donations WHERE payment_status='completed' GROUP BY currency ORDER BY currency`);
+    var byCurrency = (Array.isArray(currencyResult) ? currencyResult : []).map(function(row: any) {
+      return { currency: row.currency, amount: Number(row.total), count: Number(row.count),
+        unit: row.currency === 'XTR' ? 'stars' : 'minor_currency_unit' };
+    });
+    // Legacy cents fields explicitly represent USD.
     // Average donation
     var avgDonation = totalCount > 0 ? Math.round(totalCents / totalCount) : 0;
 
     return JSON.stringify({
+      currency: 'USD',
+      byCurrency: byCurrency,
       totalCents: totalCents,
       totalCount: totalCount,
       monthCents: monthCents,
@@ -230,3 +246,7 @@ export function rpcAdminGetDonationStats(
 }
 
 // ============================================================================
+
+export function rpcGetDonationAvailability(): string {
+  return JSON.stringify({ stars: false, manual: true, manualCurrency: 'USD' });
+}

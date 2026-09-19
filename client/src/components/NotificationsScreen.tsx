@@ -54,13 +54,13 @@ export function NotificationsScreen({ onBack, onNavigate, onOpenSettings }: Noti
   return (
     <main className="discovery reference-paper activity-page content-scrollable" id="activity-screen">
       <div className="discovery-wrap">
-        <DiscoveryHeader title={t('reference.activity')} onBack={onBack}>
+        <DiscoveryHeader title={t('notifications.title')} onBack={onBack}>
           <button className="discovery-icon-button" aria-label={t('activity.refresh')} disabled={isLoading || isLoadingMore || !!pendingRead}
             onClick={() => void fetchNotifications()}><RefreshIcon size={21} /></button>
           <button className="discovery-icon-button" aria-label={t('reference.markAllRead')} disabled={!unreadCount || !!pendingRead}
             onClick={() => void mark('all')}><CheckIcon size={23} /></button>
         </DiscoveryHeader>
-        <h1 className="sr-only">{t('reference.activity')}</h1>
+        <h1 className="sr-only">{t('notifications.title')}</h1>
         <div className="activity-tabs" role="group" aria-label={t('reference.activityFilter')}>
           <button aria-pressed={!unreadOnly} onClick={() => void fetchNotifications(false)}>{t('reference.allActivity')}</button>
           <button ref={filterRef} aria-pressed={unreadOnly} onClick={() => void fetchNotifications(true)}>

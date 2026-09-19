@@ -1,6 +1,7 @@
 import { ProgressionReceiptCard } from '../../components/progression/ProgressionReceipt';
 import { MatchCelebration } from '../../components/game/MatchCelebration';
 import { MatchIntroduction } from '../../components/game/MatchIntroduction';
+import { MatchMedallion } from '../../components/game/MatchMedallion';
 import { ScoreAwards, type ScoreAward } from '../../components/game/MatchEffects';
 import { useMatchIdentity, useQuestionClock } from '../../hooks/useMatchPresentation';
 import { useEffect, useState } from 'react';
@@ -9,7 +10,7 @@ import { useGameStore, type MmrChange } from '../../stores/gameStore';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useAuthStore } from '../../stores/authStore';
 import { ReviewAnswersModal } from '../../components/ui/ReviewAnswersModal';
-import { BoltIcon, PlayIcon, XIcon } from '../../components/ui/Icons';
+import { ArrowLeftIcon, BoltIcon, PlayIcon, XIcon } from '../../components/ui/Icons';
 import { TopicArtwork } from '../../components/discovery/DiscoveryUI';
 import '../../styles/match-sequence.css';
 import {
@@ -66,7 +67,7 @@ export function QuestionScreen() {
   } = useGameStore();
   const { isSpectator, topic } = useMatchIdentity();
   const settings = useSettingsStore((state) => state.settings);
-  const { seconds, progress, reading, answersReady, readProgress } = useQuestionClock();
+  const { seconds, progress, reading, answersReady, readProgress, readSeconds, optionsEntering } = useQuestionClock();
   if (!currentQuestion) return <RoundLoadingScreen />;
   const locked = answerSubmitted || !answersReady || seconds <= 0 || connectionState !== 'connected' || isSpectator;
   return (
@@ -84,17 +85,25 @@ export function QuestionScreen() {
       <QuestionContent
         key={`${currentQuestion.questionNumber}:${currentQuestion.question.id}`}
         text={currentQuestion.question.text}
-        passage={currentQuestion.question.passage}
+        passage={currentQuestion.question.passage} image={currentQuestion.question.image}
       >
         {answersReady ? <MatchAnswers
           showScores
-          entering={currentQuestion.answersOpenAtMs != null}
+          entering={optionsEntering}
           options={currentQuestion.question.options}
           selected={isSpectator ? null : selectedAnswer}
           locked={locked}
           waiting={answerSubmitted}
           onAnswer={(index) => void submitAnswer(index)}
-        /> : <div className="match-reading-space"><div className="match-reading-space__hint" role="status">{t(reading ? 'matchSequence.readQuestion' : 'matchSequence.preparingAnswers')}{reading && <span className="match-reading-space__track" aria-hidden="true"><span style={{ transform: `scaleX(${readProgress})` }} /></span>}</div></div>}
+        /> : <div className="match-reading-space">
+          <div className="match-reading-space__hint" role="status">
+            <span className="match-reading-space__clock" aria-hidden="true">
+              <svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="28" stroke="currentColor" strokeWidth="3" /><circle className="match-reading-space__progress" cx="32" cy="32" r="28" stroke="currentColor" strokeWidth="3" pathLength="1" strokeDasharray="1" strokeDashoffset={1 - readProgress} /></svg>
+              <strong>{reading ? readSeconds : <BoltIcon size={24} />}</strong>
+            </span>
+            <span className="match-reading-space__copy"><strong>{t(reading ? 'matchSequence.readQuestion' : 'matchSequence.preparingAnswers')}</strong>{reading && <span>{t('matchSequence.answersIn', { count: readSeconds })}</span>}</span>
+          </div>
+        </div>}
         {error && !answerSubmitted && (
           <p className="duel-answer-error" role="alert">
             {t('matchUi.answerFailed')}
@@ -129,7 +138,7 @@ export function RevealScreen() {
       className="duel-live duel--reveal"
     >
       <MatchScoreboard awards={awards} />
-      <QuestionContent text={currentQuestion.question.text} passage={currentQuestion.question.passage}>
+      <QuestionContent text={currentQuestion.question.text} passage={currentQuestion.question.passage} image={currentQuestion.question.image}>
         <MatchAnswers
           showScores
           options={currentQuestion.question.options}
@@ -223,8 +232,8 @@ export function ResultsScreen({
           : 'matchUi.wellPlayed';
   const resultLabel = t(resultText);
   const stats = !isSpectator && user ? matchResult.playerStats[user.userId] : undefined;
-  const leftChange = left && !practice ? mmrChange(matchResult.mmrChanges[left.userId]) : null;
-  const rightChange = right && !practice ? mmrChange(matchResult.mmrChanges[right.userId]) : null;
+  const leftChange = left && !practice && !matchResult.ratingPending ? mmrChange(matchResult.mmrChanges[left.userId]) : null;
+  const rightChange = right && !practice && !matchResult.ratingPending ? mmrChange(matchResult.mmrChanges[right.userId]) : null;
   const rematchOpen =
     !tournamentId &&
     !practice &&
@@ -256,9 +265,11 @@ export function ResultsScreen({
     >
       {!practice && !isSpectator && winner && <MatchCelebration />}
       <div className={'duel-result-heading' + (resultLabel.length > 9 ? ' duel-result-heading--long' : '')}>
+        <span className="match-result-medallion" aria-hidden="true"><MatchMedallion /></span>
         <h1>{resultLabel}</h1>
       </div>
-      {['forfeit', 'surrender'].includes(matchResult.reason || '') && (
+      {matchResult.ratingPending && <p role="status" className="duel-result-reason">{t('progression.ratingPending')}</p>}
+      {['forfeit', 'surrender', 'no_show'].includes(matchResult.reason || '') && (
         <p className="duel-result-reason">
           {t(
             matchResult.reason === 'surrender'
@@ -324,7 +335,7 @@ export function ResultsScreen({
           )}
         </p>
       )}
-      {!isSpectator && <ProgressionReceiptCard matchId={matchId} onDetailsOpen={() => setAutoQueueCancelled(true)} deferCelebration={!!tournamentId || showReview || rematchRequested || opponentRematchRequested} />}
+      {!isSpectator && <ProgressionReceiptCard variant="match" matchId={matchId} onDetailsOpen={() => setAutoQueueCancelled(true)} deferCelebration={!!tournamentId || showReview || rematchRequested || opponentRematchRequested} />}
       <div className="duel-result-actions">
         {rematchOpen && (
           <button
@@ -384,8 +395,8 @@ export function ResultsScreen({
             </button>
           )}
         {!tournamentId && (
-          <button className="duel-text-button" onClick={back}>
-            {t(topic ? 'matchUi.backToTopic' : 'common.back')}
+          <button className="duel-button duel-button--back duel-button--wide" onClick={back}>
+            <ArrowLeftIcon size={20} />{t(topic ? 'matchUi.backToTopic' : 'common.back')}
           </button>
         )}
       </div>

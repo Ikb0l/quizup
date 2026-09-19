@@ -1,4 +1,31 @@
 /* A readable arena with event-driven arcade effects. Answer hit areas stay fixed. */
+.question-image { position: relative; margin: 16px 0; min-width: 0; overflow: hidden; border-radius: 10px; background: #16191b; color: #e2e6eb; }
+.question-image__open { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
+.question-image img { display: block; width: 100%; height: 100%; max-height: 320px; object-fit: contain; }
+.question-image__expand { position: absolute; bottom: 8px; right: 8px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #111a; color: #fff; pointer-events: none; }
+.question-image__expand svg { width: 18px; height: 18px; }
+.question-image__placeholder { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; min-height: 120px; height: 100%; padding: 16px; text-align: center; font-size: .85rem; }
+.question-image__description { opacity: .75; }
+.question-image__placeholder button { min-height: 44px; padding: 8px 16px; border: 1px solid #ffffff60; border-radius: 6px; }
+.question-image-dialog { width: min(96vw, 1100px); max-width: none; max-height: 96dvh; padding: 52px 12px 16px; border: 1px solid #ffffff25; border-radius: 14px; background: #121416; color: white; }
+.question-image-dialog::backdrop { background: #000d; }
+.question-image-dialog > img { display: block; width: 100%; height: min(72dvh, 900px); object-fit: contain; }
+.question-image-dialog > button { position: absolute; right: 8px; top: 4px; width: 44px; height: 44px; font-size: 2rem; background: transparent; color: white; border: 0; }
+.question-image-dialog > p { margin: 12px 4px 0; font-size: .8rem; text-align: center; color: #b8c2cc; }
+.duel-live .duel-question.duel-question--image { grid-template-rows: minmax(40px, max-content) minmax(80px, 1fr) minmax(136px, 25dvh); align-content: stretch; gap: 12px; padding-block: 4px; }
+.duel-live .duel-question--image .duel-question-copy { max-height: min(18dvh, 128px); }
+.duel-live .duel-question--image h1 { font-size: clamp(1.15rem, 4.6vw, 1.65rem); }
+.duel-live .duel-question--image .question-image { min-height: 0; margin: 0 18px; }
+.duel-live .duel-question--image .question-image img { max-height: none; }
+.duel-live .duel-question--image .duel-answer-stage { grid-template-columns: 8px minmax(0, 1fr) 8px; gap: 10px; }
+.duel-live .duel-question--image .duel-answers { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: minmax(44px, 1fr); gap: 8px; }
+.duel-live .duel-question--image .duel-answer { padding: 8px; }
+.duel-live .duel-question--image .duel-answer__text { font-size: clamp(.9rem, 3.5vw, 1.15rem); }
+@media (max-height: 570px) and (orientation: landscape) {
+  .duel-live .duel-question.duel-question--image { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(40px, auto) minmax(80px, 1fr); }
+  .duel-live .duel-question--image .duel-question-copy { grid-column: 1 / -1; }
+  .duel-live .duel-question--image .question-image { margin: 0; }
+}
 .duel-live {
   --match-portrait-size: clamp(48px, 14vw, 64px);
   --match-leading: #00d47b;

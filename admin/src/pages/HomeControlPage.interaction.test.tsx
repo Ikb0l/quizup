@@ -1,14 +1,17 @@
 import { StrictMode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import HomeControlPage from './HomeControlPage';
 import type { HomeControlSnapshot } from '../domains/homeControl/contracts';
 
-const live = vi.hoisted(() => ({ data: null as HomeControlSnapshot | null }));
+const live = vi.hoisted(() => ({ data: null as HomeControlSnapshot | null, publish: vi.fn(), refetch: vi.fn() }));
+vi.mock('../lib/confirm', () => ({ confirmAction: vi.fn().mockResolvedValue(true) }));
+vi.mock('../lib/toast', () => ({ toastError: vi.fn(), toastSuccess: vi.fn() }));
 vi.mock('../domains/homeControl/api', () => ({
   HOME_CONTROL_SNAPSHOT_QUERY_KEY: ['home-control'],
-  useHomeControlSnapshot: () => ({ data: live.data, isLoading: false, isFetching: false, refetch: vi.fn() }),
+  useHomeControlSnapshot: () => ({ data: live.data, isLoading: false, isFetching: false, refetch: live.refetch }),
+  publishHomeDraft: live.publish,
   createBanner: vi.fn(), deleteBanner: vi.fn(), setFeaturedItems: vi.fn(),
   updateBanner: vi.fn(), updateHomeSections: vi.fn(),
 }));
@@ -25,6 +28,8 @@ function sectionRow() {
   return within(row);
 }
 beforeEach(() => {
+  live.publish.mockReset();
+  live.refetch.mockResolvedValue({});
   live.data = {
     banners: [], featuredItems: [], categories: [], tournaments: [], warnings: [],
     sections: [{ id: 'section-1', sectionKey: 'quick_match', name: 'Quick match', isVisible: true, displayOrder: 1, config: {} }],
@@ -52,4 +57,17 @@ describe('Home composer snapshot synchronization', () => {
     expect(sectionRow().getByRole('button', { name: 'Hidden' })).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Publish Draft' }) as HTMLButtonElement).disabled).toBe(true);
   });
+});
+
+it('retries an ambiguous atomic publish with the same operation id', async () => {
+  live.publish.mockRejectedValue(new Error('Response lost'));
+  render(view());
+  fireEvent.click(screen.getByRole('button', { name: 'Sections' }));
+  fireEvent.click(sectionRow().getByRole('button', { name: 'Visible' }));
+  const publish = () => fireEvent.click(screen.getByRole('button', { name: 'Publish Draft' }));
+  publish(); await waitFor(() => expect(live.publish).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect((screen.getByRole('button', { name: 'Publish Draft' }) as HTMLButtonElement).disabled).toBe(false));
+  publish(); await waitFor(() => expect(live.publish).toHaveBeenCalledTimes(2));
+  expect(live.publish.mock.calls[1][0]).toEqual(live.publish.mock.calls[0][0]);
+  expect(live.publish.mock.calls[0][0].sections[0].isVisible).toBe(false);
 });

@@ -10,9 +10,9 @@ export function decodeData(data: ArrayBuffer | Uint8Array | string): string {
   var bytes = new Uint8Array(data);
   var result = '';
   for (var i = 0; i < bytes.length; i++) {
-    result += String.fromCharCode(bytes[i]);
+    result += '%' + ('0' + bytes[i].toString(16)).slice(-2);
   }
-  return result;
+  return decodeURIComponent(result);
 }
 
 export function getStorageValueByKey(

@@ -1,3 +1,5 @@
+// Domain fixture SQL mocks are isolated from the separately tested atomic audit adapter.
+require('node:test').mock.method(require('../../build/main/admin-mutation-audit.js'), 'withAdminMutationAudit', nk => nk);
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const admin = require('../../build/main/admin.js');
@@ -42,7 +44,7 @@ function fixture() {
   };
   return { nk, writes, row: () => row };
 }
-const call = (name, f, payload) => JSON.parse(admin[name](ctx, logger, f.nk, JSON.stringify(payload)));
+const call = (name, f, payload) => JSON.parse(admin[name](ctx, logger, f.nk, JSON.stringify({ expectedRevision: 1, ...payload })));
 
 test('question creation, detail, listing, export, and import preserve the full reading passage', () => {
   const f = fixture();
@@ -99,4 +101,43 @@ test('cache excludes invalid legacy answers while preserving valid case-sensitiv
   refreshQuestionCache('reading', f.nk, logger);
   assert.deepEqual(config.getQuestionCache().reading.questions.map(q => q.id), ['valid']);
   assert.equal(config.getQuestionCache().reading.questions[0].passageText, passage);
+});
+
+
+test('admin detail, listing, export and partial edits preserve UTF-8 options from database bytes', () => {
+  const f = fixture(), options = ['Oʻzbekiston 🇺🇿', '日本語'];
+  f.row().options = Array.from(Buffer.from(JSON.stringify(options), 'utf8'));
+  assert.deepEqual(call('rpcAdminGetQuestion', f, { questionId: 'q1' }).question.options, options);
+  assert.deepEqual(call('rpcAdminListQuestions', f, {}).items[0].options, options);
+  assert.deepEqual(call('rpcAdminExportQuestions', f, {}).questions[0].options, options);
+  assert.doesNotThrow(() => call('rpcAdminUpdateQuestion', f, { questionId: 'q1', updates: { correctIndex: 1 } }));
+});
+
+const imageAsset = { id: '11111111-1111-4111-8111-111111111111', width: 800, height: 500 };
+const imageQuestion = { ...imageAsset, alt: 'A stone arch above a river' };
+function imageFixture() {
+  const f = fixture(), query = f.nk.sqlQuery;
+  f.nk.sqlQuery = (sql, params) => (sql.includes('FROM question_images') || sql.includes('UPDATE question_images')) && !sql.includes('FROM questions') ? [imageAsset] : query(sql, params);
+  return f;
+}
+test('image metadata survives create, cache, detail, list, export and partial edits; removal is explicit', () => {
+  const f = imageFixture();
+  call('rpcAdminCreateQuestion', f, { question: { ...question, image: { ...imageQuestion, width: 9999 } } });
+  assert.deepEqual(JSON.parse(f.row().image), imageQuestion, 'dimensions come from stored pixels');
+  assert.deepEqual(call('rpcAdminGetQuestion', f, { questionId: 'q1' }).question.image, imageQuestion);
+  assert.deepEqual(call('rpcAdminListQuestions', f, {}).items[0].image, imageQuestion);
+  assert.deepEqual(call('rpcAdminExportQuestions', f, {}).questions[0].image, imageQuestion);
+  refreshQuestionCache('reading', f.nk, logger);
+  assert.deepEqual(config.getQuestionCache().reading.questions[0].image, imageQuestion);
+  call('rpcAdminUpdateQuestion', f, { questionId: 'q1', updates: { explanation: 'New explanation' } });
+  assert.deepEqual(JSON.parse(f.row().image), imageQuestion);
+  call('rpcAdminUpdateQuestion', f, { questionId: 'q1', updates: { image: null } });
+  assert.equal(f.row().image, null);
+});
+test('invalid image references and missing descriptions fail before question writes', () => {
+  for (const image of [{ ...imageQuestion, id: 'https://example.com/image.jpg' }, { ...imageQuestion, alt: '' }, { ...imageQuestion, alt: 'a'.repeat(301) }]) {
+    const f = imageFixture();
+    assert.throws(() => call('rpcAdminCreateQuestion', f, { question: { ...question, image } }), /image|description/);
+    assert.equal(f.writes.length, 0);
+  }
 });

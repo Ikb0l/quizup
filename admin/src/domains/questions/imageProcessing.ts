@@ -1,0 +1,93 @@
+export interface CropImage { source: CanvasImageSource; width: number; height: number; close: () => void }
+
+export function inputImageDimensions(buffer: ArrayBuffer): { width: number; height: number } {
+  const bytes = new Uint8Array(buffer), view = new DataView(buffer);
+  if (bytes.length < 24) throw new Error('imageType');
+  if (bytes[0] === 137 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71 && bytes[12] === 73 && bytes[13] === 72 && bytes[14] === 68 && bytes[15] === 82) return { width: view.getUint32(16), height: view.getUint32(20) };
+  if (bytes[0] === 255 && bytes[1] === 216) {
+    let p = 2;
+    while (p + 9 < bytes.length) {
+      if (bytes[p++] !== 255) throw new Error('imageType');
+      while (bytes[p] === 255) p++;
+      const marker = bytes[p++];
+      if (marker === 218 || marker === 217) break;
+      const length = view.getUint16(p);
+      if (length < 2 || p + length > bytes.length) throw new Error('imageType');
+      if (marker === 192 || marker === 194) return { width: view.getUint16(p + 5), height: view.getUint16(p + 3) };
+      p += length;
+    }
+  }
+  if (String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF' && String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP') {
+    const kind = String.fromCharCode(...bytes.slice(12, 16));
+    if (kind === 'VP8X' && bytes.length >= 30) return { width: 1 + bytes[24] + (bytes[25] << 8) + (bytes[26] << 16), height: 1 + bytes[27] + (bytes[28] << 8) + (bytes[29] << 16) };
+    if (kind === 'VP8 ' && bytes.length >= 30 && bytes[23] === 157 && bytes[24] === 1 && bytes[25] === 42) return { width: view.getUint16(26, true) & 16383, height: view.getUint16(28, true) & 16383 };
+    if (kind === 'VP8L' && bytes.length >= 25 && bytes[20] === 47) return { width: 1 + bytes[21] + ((bytes[22] & 63) << 8), height: 1 + (bytes[22] >> 6) + (bytes[23] << 2) + ((bytes[24] & 15) << 10) };
+  }
+  throw new Error('imageType');
+}
+
+export async function readCropImage(file: File): Promise<CropImage> {
+  if (file.size > 8 * 1024 * 1024) throw new Error('imageSize');
+  const dimensions = inputImageDimensions(await file.arrayBuffer());
+  if (dimensions.width < 32 || dimensions.height < 32 || dimensions.width > 12000 || dimensions.height > 12000 || dimensions.width * dimensions.height > 20000000) throw new Error('imageDimensions');
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const image = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      return { source: image, width: image.width, height: image.height, close: () => image.close() };
+    } catch { /* Safari's supported image decoders also work through an HTML image. */ }
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image(); image.src = url; await image.decode();
+    return { source: image, width: image.naturalWidth, height: image.naturalHeight, close: () => URL.revokeObjectURL(url) };
+  } catch { URL.revokeObjectURL(url); throw new Error('imageType'); }
+}
+
+/** Canvas is sRGB, but some browsers still attach an ICC segment. Store only its pixels. */
+export function canonicalizeCanvasJpeg(dataUrl: string): string {
+  if (!dataUrl.startsWith('data:image/jpeg;base64,')) throw new Error('imageType');
+  const raw = atob(dataUrl.slice(23));
+  if (raw.charCodeAt(0) !== 255 || raw.charCodeAt(1) !== 216) throw new Error('imageType');
+  const segments = [raw.slice(0, 2)];
+  let position = 2;
+  while (position + 3 < raw.length) {
+    const start = position;
+    if (raw.charCodeAt(position++) !== 255) throw new Error('imageType');
+    while (raw.charCodeAt(position) === 255) position++;
+    const marker = raw.charCodeAt(position++);
+    const length = (raw.charCodeAt(position) << 8) | raw.charCodeAt(position + 1);
+    if (length < 2 || position + length > raw.length) throw new Error('imageType');
+    if (marker === 218) {
+      segments.push(raw.slice(start));
+      return 'data:image/jpeg;base64,' + btoa(segments.join(''));
+    }
+    position += length;
+    // Exclude EXIF, ICC, other application metadata and comments. Keep JFIF and codec tables.
+    if (!(marker >= 225 && marker <= 239) && marker !== 254) segments.push(raw.slice(start, position));
+  }
+  throw new Error('imageType');
+}
+
+
+/** Preserve the entire picture, strip metadata, and bound transfer size for timed rounds. */
+export async function prepareQuestionImage(file: File): Promise<string> {
+  const source = await readCropImage(file);
+  try {
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('imageType');
+    for (const edge of [1280, 1024, 800, 640]) {
+      const scale = Math.min(1, edge / Math.max(source.width, source.height));
+      canvas.width = Math.round(source.width * scale); canvas.height = Math.round(source.height * scale);
+      if (canvas.width < 32 || canvas.height < 32) throw new Error('imageDimensions');
+      context.fillStyle = '#ffffff'; context.fillRect(0, 0, canvas.width, canvas.height);
+      context.imageSmoothingEnabled = true; context.imageSmoothingQuality = 'high';
+      context.drawImage(source.source, 0, 0, canvas.width, canvas.height);
+      for (const quality of [.88, .76, .64, .5]) {
+        const data = canonicalizeCanvasJpeg(canvas.toDataURL('image/jpeg', quality));
+        if ((data.length - 23) * .75 <= 98304) return data;
+      }
+    }
+    throw new Error('imageSize');
+  } finally { source.close(); }
+}

@@ -1,10 +1,13 @@
+import { assertPlayerProvisioningReady } from './auth-telegram';
 import { getCategoriesFromDb, getDefaultCategoryKey, getMatchmakingMmrTolerance, getMmrCeiling, getMmrFloor, getPlayableCategoryKeys, isValidCategoryFromDb } from './config';
 import { GAME_CONFIG, normalizeCategory } from './constants';
-import { setPlayerGameState } from './friends';
+import { clearPlayerGameState, getPlayerGameState, setPlayerGameState } from './friends';
 
 interface MatchmakerAddEnvelope {
   matchmakerAdd?: {
     query?: string;
+    minCount?: number;
+    maxCount?: number;
     stringProperties?: { [key: string]: string };
     numericProperties?: { [key: string]: number };
   };
@@ -24,16 +27,42 @@ export function beforeMatchmakerAdd(
     throw { code: 3, message: 'Invalid matchmaking request' };
   }
 
-  // Nakama excludes duplicate sessions, but separate devices can share one account.
-  // Filter before pairing: returning '' from the matched hook still issues a relayed token.
-  request.stringProperties = request.stringProperties || {};
-  request.stringProperties.account_id = ctx.userId;
-  if (request.numericProperties) {
-    // Nakama merges numeric properties last; they must not overwrite this identity.
-    delete request.numericProperties.account_id;
-  }
-  // UUIDs are safe query terms. Quotes invoke phrase analysis and do not match UUID keywords.
-  request.query = (request.query || '*') + ' -properties.account_id:' + ctx.userId;
+  assertPlayerProvisioningReady(_nk, ctx.userId);
+  var nk = _nk, logger = _logger;
+  var properties = request.stringProperties || {};
+  var category = normalizeCategory(properties.category || '');
+  var categories = getCategoriesFromDb(nk, logger), parent = categories[category];
+  if (!parent) throw { code: 3, message: 'Select an active category' };
+  var busy = getPlayerGameState(nk, ctx.userId);
+  if (busy && ['idle','selecting','ended'].indexOf(busy) === -1) throw new Error('A match is already active');
+  var children = Object.keys(categories).filter(function(key) { return categories[key].parentId === parent.id; });
+  if (!children.length) children = [category];
+  var selected = String(properties.subcategories || properties.subcategory || '').split(',').filter(Boolean).map(normalizeCategory);
+  var all = properties.all_in_category === '1' || properties.all_in_category === 'true' || !selected.length;
+  if (!all && selected.some(function(key) { return children.indexOf(key) === -1; })) throw new Error('Selected topic is outside this category');
+  selected = getPlayableCategoryKeys(nk, logger, all ? children : selected).filter(function(key, index, list) { return list.indexOf(key) === index; }).sort();
+  if (!selected.length) throw new Error('Selected topics have insufficient active questions');
+  var ratings = nk.storageRead([{ collection: 'player_data', key: 'global_mmr', userId: ctx.userId }]);
+  var rating = ratings.length && ratings[0].value ? ratings[0].value.mmr : GAME_CONFIG.STARTING_MMR;
+  if (!Number.isFinite(rating)) throw new Error('Current rating is unavailable');
+  var range = Number(request.numericProperties?.range);
+  if (!Number.isFinite(range)) range = 200;
+  range = Math.min(2000, Math.max(100, Math.floor(range)));
+  var region = String(properties.region || '');
+  if (region && !/^[a-zA-Z0-9_-]{1,40}$/.test(region)) throw new Error('Invalid matchmaking region');
+  // A comma-delimited keyword and a regex term match any intersecting topic set,
+  // including single, multiple and all-topic selections in either direction.
+  var escaped = selected.map(function(key) { return key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); });
+  request.query = '+properties.category:' + category + ' +properties.mmr:>=' + Math.max(getMmrFloor(nk, logger), rating-range)
+    + ' +properties.mmr:<=' + Math.min(getMmrCeiling(nk, logger), rating+range)
+    + ' +properties.topics:/.*,(' + escaped.join('|') + '),.*/ -properties.account_id:' + ctx.userId;
+  if (region) request.query += ' +properties.region:' + region;
+  request.stringProperties = { category: category, subcategories: selected.join(','), topics: ','+selected.join(',')+',',
+    all_in_category: '0', account_id: ctx.userId };
+  if (region) request.stringProperties.region = region;
+  request.numericProperties = { mmr: rating, range: range };
+  request.minCount = 2;
+  request.maxCount = 2;
   return envelope;
 }
 
@@ -49,7 +78,7 @@ export function onMatchmakerMatched(
   // matches is an array of MatchmakerResult; each result has a users[] list
   if (!matches || !Array.isArray(matches) || matches.length === 0) {
     logger.warn('onMatchmakerMatched: empty match result');
-    return '';
+    throw new Error('Matchmaking could not create a compatible authoritative match');
   }
 
   var rawUsers: any[] = [];
@@ -71,7 +100,7 @@ export function onMatchmakerMatched(
 
   if (rawUsers.length < 2) {
     logger.warn('onMatchmakerMatched: need at least 2 users, got ' + rawUsers.length);
-    return '';
+    throw new Error('Matchmaking could not create a compatible authoritative match');
   }
 
   var uniqueMatches: any[] = [];
@@ -88,14 +117,9 @@ export function onMatchmakerMatched(
   }
   if (uniqueMatches.length < 2) {
     logger.warn('onMatchmakerMatched: duplicate userIds detected, skipping match creation');
-    return '';
+    throw new Error('Matchmaking could not create a compatible authoritative match');
   }
-  if (uniqueMatches.length > 2) {
-    // Defensive fallback: this handler is a 1v1 flow. If runtime delivers
-    // extra entries, keep deterministic first two to avoid invalid oversized matches.
-    logger.warn('onMatchmakerMatched: expected 2 players, got ' + uniqueMatches.length + ' (using first two)');
-    uniqueMatches = uniqueMatches.slice(0, 2);
-  }
+  if (uniqueMatches.length > 2) throw new Error('This queue requires exactly two players');
 
   logger.debug('Creating match for ' + uniqueMatches.length + ' players');
 
@@ -156,19 +180,8 @@ export function onMatchmakerMatched(
   }
 
   var parentKeys = Object.keys(parentCategories);
-  if (parentKeys.length > 1) {
-    logger.warn('onMatchmakerMatched: parent category mismatch in matched users: ' + parentKeys.join(', ') + ' (using first)');
-    parentCategory = parentKeys[0] || parentCategory;
-  }
-
-  parentCategory = normalizeCategory(parentCategory);
-  if (!parentCategory || !isValidCategoryFromDb(nk, logger, parentCategory)) {
-    var fallbackParent = getDefaultCategoryKey(nk, logger);
-    if (!fallbackParent) {
-      logger.error('onMatchmakerMatched: no valid categories available');
-      return '';
-    }
-    parentCategory = fallbackParent;
+  if (parentKeys.length !== 1 || !isValidCategoryFromDb(nk, logger, parentCategory)) {
+    throw new Error('Matched category intent is no longer valid');
   }
 
   // Determine match category by overlapping selected subcategory sets.
@@ -192,7 +205,7 @@ export function onMatchmakerMatched(
   parentChildren = getPlayableCategoryKeys(nk, logger, parentChildren);
   if (parentChildren.length === 0) {
     logger.error('onMatchmakerMatched: no playable categories available for parent=' + parentCategory);
-    return '';
+    throw new Error('Matchmaking could not create a compatible authoritative match');
   }
   var parentChildSet: {[key: string]: boolean} = {};
   for (var pc = 0; pc < parentChildren.length; pc++) {
@@ -211,6 +224,7 @@ export function onMatchmakerMatched(
       var sub = selection.subcategories[vs];
       if (parentChildSet[sub]) validSubs.push(sub);
     }
+    if (!selection.allInCategory && validSubs.length !== selection.subcategories.length) throw new Error('Selected topic is no longer playable');
     if (!selection.allInCategory && validSubs.length > 0) {
       hasAnyExplicitSubSelection = true;
       effectiveSelections.push(validSubs);
@@ -235,95 +249,13 @@ export function onMatchmakerMatched(
 
   if (overlap.length === 0) {
     logger.info('onMatchmakerMatched: no overlapping subcategories for parent=' + parentCategory + ', skipping match creation');
-    return '';
+    throw new Error('Matchmaking could not create a compatible authoritative match');
   }
 
   var overlapIndex = Math.floor(Math.random() * overlap.length);
   matchCategory = overlap[overlapIndex] || parentCategory;
   if (hasAnyExplicitSubSelection && matchCategory !== parentCategory) {
     subcategoryForValidation = matchCategory;
-  }
-
-  var mmrTolerance = getMatchmakingMmrTolerance(nk, logger);
-  var mmrFloor = getMmrFloor(nk, logger);
-  var mmrCeiling = getMmrCeiling(nk, logger);
-  var globalByUser: {[key: string]: any} = {};
-  var categoryByUser: {[key: string]: any} = {};
-  var haveStored = true;
-
-  try {
-    var reads: nkruntime.StorageReadRequest[] = [];
-    for (var r = 0; r < uniqueMatches.length; r++) {
-      var matchEntry = uniqueMatches[r] as any;
-      var pres = matchEntry.presence || matchEntry;
-      var uid = pres?.userId || pres?.user_id;
-      if (uid) {
-        reads.push({ collection: 'player_data', key: 'global_mmr', userId: uid });
-        reads.push({ collection: 'player_data', key: 'category_mmr', userId: uid });
-      }
-    }
-    if (reads.length > 0) {
-      var results = nk.storageRead(reads);
-      for (var s = 0; s < results.length; s++) {
-        var res = results[s];
-        if (res.key === 'global_mmr') {
-          globalByUser[res.userId] = res.value;
-        } else if (res.key === 'category_mmr') {
-          categoryByUser[res.userId] = res.value;
-        }
-      }
-    }
-  } catch (error) {
-    haveStored = false;
-    logger.warn('onMatchmakerMatched: failed to read stored MMR for validation: ' + error);
-  }
-
-  for (var v = 0; v < uniqueMatches.length; v++) {
-    var matchUser = uniqueMatches[v] as any;
-    var presence = matchUser.presence || matchUser;
-    var userId = presence?.userId || presence?.user_id;
-    if (!userId) {
-      logger.warn('onMatchmakerMatched: missing userId in match user');
-      return '';
-    }
-
-    // Debug: log the structure to understand property access
-    logger.debug('onMatchmakerMatched: matchUser keys: ' + Object.keys(matchUser).join(', '));
-    logger.debug('onMatchmakerMatched: matchUser.properties: ' + JSON.stringify(matchUser.properties));
-
-    var props = matchUser.properties || {};
-    // Try multiple property paths to find MMR
-    var numericProps = props.numeric_properties || props.numericProperties || matchUser.numericProperties || matchUser.numeric_properties || props || {};
-    var providedMmr = Number(numericProps.mmr);
-
-    // If still not found, check if MMR is directly in properties
-    if (!Number.isFinite(providedMmr) && props.mmr !== undefined) {
-      providedMmr = Number(props.mmr);
-    }
-    if (!Number.isFinite(providedMmr) && matchUser.mmr !== undefined) {
-      providedMmr = Number(matchUser.mmr);
-    }
-
-    if (!Number.isFinite(providedMmr)) {
-      logger.warn('onMatchmakerMatched: invalid MMR property for user ' + userId + ', numericProps: ' + JSON.stringify(numericProps) + ' (using stored MMR)');
-      providedMmr = GAME_CONFIG.STARTING_MMR;
-    }
-    if (providedMmr < mmrFloor || providedMmr > mmrCeiling) {
-      logger.warn('onMatchmakerMatched: MMR out of bounds for user ' + userId + ': ' + providedMmr + ' (clamping)');
-      providedMmr = Math.min(Math.max(providedMmr, mmrFloor), mmrCeiling);
-    }
-    if (haveStored) {
-      var storedGlobal = globalByUser[userId]?.mmr;
-      var storedCategory = subcategoryForValidation ? categoryByUser[userId]?.[matchCategory]?.mmr : null;
-      var globalMmr = Number.isFinite(storedGlobal) ? storedGlobal : GAME_CONFIG.STARTING_MMR;
-      var categoryMmr = Number.isFinite(storedCategory) ? storedCategory : GAME_CONFIG.STARTING_MMR;
-      var deltaGlobal = Math.abs(providedMmr - globalMmr);
-      var deltaCategory = subcategoryForValidation ? Math.abs(providedMmr - categoryMmr) : 0;
-      if (deltaGlobal > mmrTolerance && (!subcategoryForValidation || deltaCategory > mmrTolerance)) {
-        logger.warn('onMatchmakerMatched: MMR mismatch for user ' + userId +
-          ' (provided=' + providedMmr + ', global=' + globalMmr + (subcategoryForValidation ? ', category=' + categoryMmr : '') + ')');
-      }
-    }
   }
 
   var firstPresence = uniqueMatches[0]?.presence || uniqueMatches[0];
@@ -338,14 +270,14 @@ export function onMatchmakerMatched(
   });
   logger.info('Match created: ' + matchId + ' for parent=' + parentCategory + ' category=' + matchCategory + ' with ' + uniqueMatches.length + ' players');
 
-  // Set game state to 'matched' for all players (for challenge safety checks)
-  for (var i = 0; i < uniqueMatches.length; i++) {
-    var matchedUser = uniqueMatches[i] as any;
-    var presence = matchedUser.presence || matchedUser;
-    var userId = presence?.userId || presence?.user_id;
-    if (userId) {
-      setPlayerGameState(nk, userId, 'matched');
-    }
+  try {
+    setPlayerGameState(nk, player1Id, 'matched', matchId);
+    setPlayerGameState(nk, player2Id, 'matched', matchId);
+  } catch (error) {
+    clearPlayerGameState(nk, player1Id, matchId);
+    clearPlayerGameState(nk, player2Id, matchId);
+    try { nk.matchSignal(matchId, 'discard_unjoined_match'); } catch (_) { /* Idle runtime expires. */ }
+    throw error;
   }
 
   return matchId;

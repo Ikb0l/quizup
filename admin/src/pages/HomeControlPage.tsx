@@ -3,19 +3,14 @@ import type { ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   HOME_CONTROL_SNAPSHOT_QUERY_KEY,
-  createBanner,
-  deleteBanner,
-  setFeaturedItems,
-  updateBanner,
-  updateHomeSections,
   useHomeControlSnapshot,
+  publishHomeDraft,
 } from '../domains/homeControl/api';
 import {
   buildDraftWarnings,
   computeBannerDiff,
   createHomeControlDraft,
   getFeaturedItemLabel,
-  normalizeBannerComparable,
   normalizeDraftState,
   normalizeFeaturedComparable,
   normalizeSnapshotState,
@@ -67,6 +62,7 @@ export default function HomeControlPage() {
   const [activeTab, setActiveTab] = useState<TabType>('banners');
   const [draft, setDraft] = useState<HomeControlDraft | null>(null);
   const [isPublishing, setIsPublishing] = useState(false);
+  const publishOperationRef = useRef<{ payload: string; operationId: string } | null>(null);
   const lastLiveStateRef = useRef<string | null>(null);
   const { data, isLoading, error, refetch, isFetching } = useHomeControlSnapshot();
 
@@ -178,48 +174,16 @@ export default function HomeControlPage() {
 
     setIsPublishing(true);
     try {
-      const liveBannerMap = new Map(banners.map((banner) => [banner.id, banner]));
-      const retainedBannerIds = new Set<string>();
-
-      for (const banner of currentDraft.banners) {
-        const nextInput = buildBannerInput(banner);
-        if (banner.id && liveBannerMap.has(banner.id)) {
-          retainedBannerIds.add(banner.id);
-          const liveBanner = liveBannerMap.get(banner.id);
-          if (liveBanner && JSON.stringify(normalizeBannerComparable(liveBanner)) !== JSON.stringify(normalizeBannerComparable(banner))) {
-            await updateBanner(banner.id, nextInput);
-          }
-          continue;
-        }
-
-        await createBanner(nextInput);
+      const payload = {
+        banners: currentDraft.banners.map((banner) => ({ id: banner.id, ...buildBannerInput(banner) })),
+        featuredItems: reindexFeaturedItems(currentDraft.featuredItems).map(({ itemType, itemId, displayOrder }) => ({ itemType, itemId, displayOrder })),
+        sections: currentDraft.sections.map(({ sectionKey, isVisible, displayOrder }) => ({ sectionKey, isVisible, displayOrder })),
+      };
+      const payloadKey = JSON.stringify(payload);
+      if (publishOperationRef.current?.payload !== payloadKey) {
+        publishOperationRef.current = { payload: payloadKey, operationId: createClientId() };
       }
-
-      for (const banner of banners) {
-        if (!retainedBannerIds.has(banner.id)) {
-          await deleteBanner(banner.id);
-        }
-      }
-
-      if (featuredChanged) {
-        await setFeaturedItems(
-          reindexFeaturedItems(currentDraft.featuredItems).map((item) => ({
-            itemType: item.itemType,
-            itemId: item.itemId,
-            displayOrder: item.displayOrder,
-          })),
-        );
-      }
-
-      if (sectionsChanged) {
-        await updateHomeSections(
-          currentDraft.sections.map((section) => ({
-            sectionKey: section.sectionKey,
-            isVisible: section.isVisible,
-            displayOrder: section.displayOrder,
-          })),
-        );
-      }
+      await publishHomeDraft({ ...payload, operationId: publishOperationRef.current.operationId });
 
       await queryClient.invalidateQueries({ queryKey: HOME_CONTROL_SNAPSHOT_QUERY_KEY });
       const refreshed = await refetch();

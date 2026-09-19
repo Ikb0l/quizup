@@ -1,0 +1,115 @@
+const fs = require('node:fs');
+const vm = require('node:vm');
+const { createRequire } = require('node:module');
+const root = require('node:path').resolve(__dirname,'../../..');
+const cr = createRequire(root + '/client/package.json');
+const ar = createRequire(root + '/admin/package.json');
+const ts = cr('typescript'), zustand = cr('zustand');
+const assert = require('node:assert/strict');
+const compile = file => ts.transpileModule(fs.readFileSync(root + '/' + file,'utf8').replaceAll('import.meta.env', "({VITE_NAKAMA_KEY:'fixture'})"), {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+const storage = () => {const values = new Map();return {getItem:k => values.get(k) || null, setItem:(k,v) => values.set(k,v),removeItem:k=>values.delete(k)}};
+const ctx = { Error, Response, URLSearchParams, TextEncoder, TextDecoder, console, setTimeout, clearTimeout, setInterval, clearInterval, localStorage:storage(), sessionStorage:storage() };
+const load = (file, resolve, extra = {}) => {const exports = {};vm.runInNewContext(compile(file),{...ctx, ...extra,exports,require:resolve});return exports;};
+const stubStore = id => {const name = id.split('/').at(-1);return {['use'+name[0].toUpperCase()+name.slice(1)]: {getState:()=>({})}};};
+(async () => {
+  const calls = {connect:0,join:0,sync:0};
+  const nk = {getSession:()=>({user_id:'me'}),getConnectionState:()=> 'disconnected',getCurrentMatchId:()=> 'live-match',isAuthenticated:()=>true,connect:async()=>{calls.connect++},joinMatch:async()=>{calls.join++},requestTimeSync:async()=>{calls.sync++}};
+  const game = load('client/src/stores/gameStore.ts',id=> {
+    if(id === 'zustand') return zustand;
+    if(id.includes('/nakama')) return {default:nk};
+    if(id.includes('/audio')) return {gameSounds:new Proxy({}, {get:()=>()=>{}})};
+    if(id.includes('/notifications')) return {notifyIfAllowed(){}};
+    if(id.endsWith('Store')) return stubStore(id);
+    throw Error(id);
+  }).useGameStore;
+  game.setState({phase:'question',matchId:'live-match',lastMatchId:'live-match',lastMatchUserId:'me',connectionState:'disconnected',lastDisconnectAt:Date.now()-31000,leftIntentionally:false});
+  await game.getState().manualReconnect();
+  assert.equal(calls.connect,0);assert.equal(calls.join,0);assert.equal(game.getState().lastDisconnectAt,null);
+  console.log('VERIFIED Reconnect after retries: ' + JSON.stringify(calls) + ', lastDisconnectAt=' + game.getState().lastDisconnectAt + ', connection=' + game.getState().connectionState);
+
+  let resolveOld;
+  const old = new Promise(resolve=> {resolveOld=resolve});
+  const friendApi = {rpc:()=>old};
+  const friends = load('client/src/stores/friendsStore.ts', id => {
+    if(id==='zustand') return zustand;
+    if(id.includes('nakama')) return {default:friendApi};
+    if(id.includes('notifications')) return {notifyIfAllowed(){}};
+    if(id.endsWith('Store')) return stubStore(id);
+    throw Error(id);
+  }).useFriendsStore;
+  friends.setState({incomingRequests:[{userId:'a-private-requester'}],blockedUsers:[{id:'a-private-blocked'}],friends:[{id:'a-friend'}]});
+  const pending = friends.getState().fetchFriends();
+  friends.getState().cleanup();
+  assert.equal(friends.getState().incomingRequests[0].userId,'a-private-requester');
+  friendApi.rpc = async()=>({friends:[{userId:'b-friend',username:'b-friend',mmr:1000}]});
+  await friends.getState().fetchFriends();
+  resolveOld({friends:[{userId:'a-late-friend',username:'a-late-friend',mmr:1000}]});await pending;
+  assert.equal(friends.getState().friends[0].id,'a-late-friend');
+  console.log('VERIFIED account switch: requests retained=' + friends.getState().incomingRequests[0].userId + '; A late friends overwrite B=' + friends.getState().friends[0].id);
+
+  const savedStorage = storage();
+  savedStorage.setItem('iqb:active_match',JSON.stringify({matchId:'still-active',userId:'me',savedAt:Date.now()-61000}));
+  const recovery = load('client/src/stores/gameStore.ts',id=> {
+    if(id === 'zustand') return zustand;
+    if(id.includes('/nakama')) return {default:nk};
+    if(id.includes('/audio')) return {gameSounds:{}};
+    if(id.includes('/notifications')) return {notifyIfAllowed(){}};
+    if(id.endsWith('Store')) return stubStore(id);
+    throw Error(id);
+  }, {window:{localStorage:savedStorage}});
+  assert.equal(recovery.loadStoredMatch('me'),null);
+  assert.equal(savedStorage.getItem('iqb:active_match'),null);
+  console.log('VERIFIED reload recovery: a 61-second-old in-progress match is deleted from resume storage at module import');
+
+  const timers = [];
+  const botJoins = [];
+  let resolveBot;
+  const botTask = new Promise(resolve=>resolveBot=resolve);
+  const botNk = {getSession:()=>({user_id:'me'}),getSocket:()=>({}),getConnectionState:()=> 'connected',getAuthResponse:()=>null,setMatchEventCallbacks(){},cancelMatchmaking:async()=>{},findMatch:async()=>({ticket:'queue'}),startBotMatch:()=>botTask,joinMatch:async id=>botJoins.push(id),requestTimeSync:async()=>{}};
+  const botStorage = storage();
+  const botStore = load('client/src/stores/gameStore.ts', id => {
+    if(id === 'zustand') return zustand;
+    if(id.includes('/nakama')) return {default:botNk};
+    if(id.includes('/audio')) return {gameSounds:{}};
+    if(id.includes('/notifications')) return {notifyIfAllowed(){}};
+    if(id.includes('categoryStore')) return {useCategoryStore:{getState:()=>({fetchCategories:async()=>{},categories:[{id:'english',parentId:null}]})}};
+    if(id.endsWith('Store')) return stubStore(id);
+    throw Error(id);
+  }, {window:{localStorage:botStorage},setTimeout:(fn,ms)=>{const timer={fn,ms};timers.push(timer);return timer},clearTimeout:()=>{}}).useGameStore;
+  botStore.setState({queueParentCategory:'english'});
+  await botStore.getState().startSearching();
+  timers.find(t=>t.ms===60000).fn();
+  for(let i=0;i<8;i++) await Promise.resolve();
+  assert.equal(botStore.getState().phase,'searching');
+  assert.equal(botStore.getState().matchJoinInProgress,true);
+  await botStore.getState().cancelSearching();
+  assert.equal(botStore.getState().phase,'idle');
+  resolveBot('cancelled-bot-match');
+  for(let i=0;i<10;i++) await Promise.resolve();
+  assert.equal(botJoins[0],'cancelled-bot-match');
+  assert.equal(botStore.getState().phase,'matched');
+  assert.equal(botStorage.getItem('iqb:active_match'),null);
+  console.log('VERIFIED bot fallback race: successful Cancel returns idle, then late RPC joins ' + botJoins[0] + ', phase=' + botStore.getState().phase + ', resume storage=' + botStorage.getItem('iqb:active_match'));
+
+  const {QueryClient} = ar('@tanstack/react-query');
+  const cache = new QueryClient({defaultOptions:{queries:{staleTime:30000}}});
+  const adminAuth = load('admin/src/stores/authStore.ts',id=>{
+    if(id==='zustand') return zustand;
+    if(id==='zustand/middleware') return {persist:c=>c};
+    if(id.includes('queryClient')) return {adminQueryClient:cache};
+    if(id.includes('nakama')) return {default:{logout(){}},adminNakama:{logout(){}}};
+    if(id.includes('telegram')) return {telegram:{isAvailable:false}};
+    throw Error(id);
+  }).useAdminAuthStore;
+  adminAuth.setState({admin:{userId:'admin-a'},isAuthenticated:true});
+  cache.setQueryData(['admin','preferences'],{savedViews:{users:[{id:'private-view-a',label:'A private notes'}]}});
+  cache.setQueryData(['admin','progression','player','private'],{marker:'progression-a'});
+  adminAuth.getState().logout();
+  adminAuth.setState({admin:{userId:'admin-b'},isAuthenticated:true});
+  let fetched = false;
+  const cached = await cache.fetchQuery({queryKey:['admin','preferences'],queryFn:async()=>{fetched=true;return {savedViews:{}}}});
+  assert.equal(fetched,false);assert.equal(cached.savedViews.users[0].id,'private-view-a');
+  assert.equal(cache.getQueryData(['admin','progression','player','private']),undefined);
+  console.log('VERIFIED admin A to B switch: B sees A preferences, fresh RPC=' + fetched + '; only progression was cleared');
+  cache.clear();
+})().catch(error=>{console.error(error);process.exitCode=1});

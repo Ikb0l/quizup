@@ -1,3 +1,7 @@
+import { readQuestionImage } from './question-images';
+import { applyStorageEffects } from './storage-effects';
+import { decodeData } from './utils';
+import { acceptMatchCompletion, saveMatchCompletion, completionEffect } from './match-completion';
 import { prepareProgressionCompletion } from './progression/sources';
 import { parseQuestionCorrectIndex, validateQuestionOptions, validateQuestionText } from './question-content';
 import { buildParticipantReview } from './match-review';
@@ -5,7 +9,7 @@ import { persistCompletedMatchArchive } from './match-history';
 import { getMmrCeiling, getMmrFloor, getQuestionCache, getQuestionsPerMatch, QUESTION_CACHE_MIN_SIZE, QUESTION_CACHE_TTL_MS } from './config';
 import { BOT_CONFIG, GAME_CONFIG, QUESTION_HISTORY_MAX, normalizeCategory } from './constants';
 import { clearPlayerGameState } from './friends';
-import { buildMatchQuestionsData, calculateFixedMmrRating, getRankTierKeyForMmr, recordMatchHistorySql, saveMatchHistory, updatePlayerMmr, updatePlayerStats, updatePracticeStats } from './mmr';
+import { buildMatchQuestionsData, applyRankedResult, refreshPlayerRatingLeaderboards, getRankTierKeyForMmr, recordMatchHistorySql, saveMatchHistory, updatePlayerStats, updatePracticeStats } from './mmr';
 import { autoReportTournamentResult } from './tournament-advance';
 
 // HELPER FUNCTIONS
@@ -41,6 +45,7 @@ export function buildQuestionPayload(state: any, tick: number): any {
       difficulty: question.difficulty,
       type: questionType,
       passage: question.passageText || question.passage_text || '',
+      image: question.image || null,
     },
     timeLimit: Math.ceil(timeLimitMs / 1000),
     timeLimitMs: timeLimitMs,
@@ -366,6 +371,8 @@ export function sendMatchStateSnapshot(
 }
 
 // Refresh question cache for a category (called on server init and periodically)
+var QUESTION_REVISION_STORE: { revisions: { [category: string]: string } } = { revisions: {} };
+
 export function refreshQuestionCache(
   category: string,
   nk: nkruntime.Nakama,
@@ -378,12 +385,14 @@ export function refreshQuestionCache(
   }
 
   try {
+    var revisionRows = nk.sqlQuery('SELECT revision FROM question_bank_revisions WHERE category=$1', [category]);
+    var revision = Array.isArray(revisionRows) && revisionRows.length ? String(revisionRows[0].revision) : '0';
     // Load all questions for category at once (much more efficient than per-match queries)
-    var query = `SELECT id, category, difficulty, question_text, options, correct_index, explanation, source_reference, question_type, passage_text
+    var query = `SELECT id, category, difficulty, question_text, options, correct_index, explanation, source_reference, question_type, passage_text, image::text AS image
                  FROM questions
                  WHERE category = $1 AND is_active = true
                  ORDER BY RANDOM()
-                 LIMIT 200`;
+                 LIMIT 1000`;
     var result = nk.sqlQuery(query, [category]);
     var rows = getRows(result);
 
@@ -395,11 +404,7 @@ export function refreshQuestionCache(
       try {
         // Handle various formats that JSONB might be returned as
         if (Array.isArray(options) && options.length > 0 && typeof options[0] === 'number') {
-          var byteString = '';
-          for (var j = 0; j < options.length; j++) {
-            byteString += String.fromCharCode(options[j]);
-          }
-          options = JSON.parse(byteString);
+          options = JSON.parse(decodeData(new Uint8Array(options)));
         } else if (typeof options === 'string') {
           options = JSON.parse(options);
         }
@@ -437,6 +442,7 @@ export function refreshQuestionCache(
         sourceReference: row.source_reference || '',
         questionType: row.question_type || 'mcq',
         passageText: row.passage_text || '',
+                image: readQuestionImage(row.image),
       });
     }
 
@@ -444,9 +450,11 @@ export function refreshQuestionCache(
       questions: questions,
       lastRefresh: Date.now(),
     };
+    QUESTION_REVISION_STORE.revisions[category] = revision;
     logger.info('Cached ' + questions.length + ' questions for category: ' + category);
   } catch (error) {
-    logger.error('Error refreshing question cache for ' + category + ': ' + error);
+    delete getQuestionCache()[category];
+    throw error;
   }
 }
 
@@ -619,6 +627,14 @@ export function selectQuestionsFromList(
     }
   }
 
+  if (selected.length < questionsNeeded) {
+    var seen = allQuestions.filter(function(question) { return question && !usedIds[question.id]; });
+    shuffleInPlace(seen);
+    for (var seenIndex = 0; seenIndex < seen.length && selected.length < questionsNeeded; seenIndex++) {
+      if (!usedIds[seen[seenIndex].id]) { selected.push(seen[seenIndex]); usedIds[seen[seenIndex].id] = true; }
+    }
+  }
+
   if (allowSyntheticFallback) {
     while (selected.length < questionsNeeded) {
       selected.push({
@@ -656,8 +672,10 @@ export function selectQuestions(
     : getQuestionsPerMatch(nk, logger);
   var minRequired = Math.max(QUESTION_CACHE_MIN_SIZE, questionsNeeded);
 
-  // Refresh cache if needed (expired or empty)
-  if (!cache || cache.questions.length < minRequired ||
+  var revisions = nk.sqlQuery('SELECT revision FROM question_bank_revisions WHERE category=$1', [category]);
+  var currentRevision = Array.isArray(revisions) && revisions.length ? String(revisions[0].revision) : '0';
+  // Existing rounds retain their frozen questions; new rounds see committed edits.
+  if (QUESTION_REVISION_STORE.revisions[category] !== currentRevision || !cache || cache.questions.length < minRequired ||
       (now - cache.lastRefresh) > QUESTION_CACHE_TTL_MS) {
     refreshQuestionCache(category, nk, logger);
     cache = getQuestionCache()[category];
@@ -673,213 +691,43 @@ export function selectQuestions(
     return [];
   }
 
-  // Select random questions from cache, excluding recently seen ones
-  var excludeSet: {[key: string]: boolean} = {};
-  if (excludeIds && excludeIds.length > 0) {
-    for (var e = 0; e < excludeIds.length; e++) {
-      excludeSet[excludeIds[e]] = true;
-    }
-  }
-
-  // Separate by difficulty
-  var easy: any[] = [];
-  var medium: any[] = [];
-  var hard: any[] = [];
-
-  for (var c = 0; c < cache.questions.length; c++) {
-    var q = cache.questions[c];
-    if (excludeSet[q.id]) continue;
-    if (q.difficulty === 'easy') easy.push(q);
-    else if (q.difficulty === 'hard') hard.push(q);
-    else medium.push(q);
-  }
-
-  // Shuffle each pool
-  shuffleInPlace(easy);
-  shuffleInPlace(medium);
-  shuffleInPlace(hard);
-
-  // Pick questions proportionally (roughly 2:3:2 ratio scaled to questionsNeeded)
-  var easyCount = Math.round(questionsNeeded * 2 / 7);
-  var hardCount = Math.round(questionsNeeded * 2 / 7);
-  var mediumCount = questionsNeeded - easyCount - hardCount;
-
-  var selected: any[] = [];
-  for (var ei = 0; ei < easyCount && ei < easy.length; ei++) selected.push(easy[ei]);
-  for (var mi = 0; mi < mediumCount && mi < medium.length; mi++) selected.push(medium[mi]);
-  for (var hi = 0; hi < hardCount && hi < hard.length; hi++) selected.push(hard[hi]);
-
-  // Fill remaining from any pool if we don't have enough
-  var allAvailable = easy.concat(medium).concat(hard);
-  var usedIds: {[key: string]: boolean} = {};
-  for (var s = 0; s < selected.length; s++) {
-    usedIds[selected[s].id] = true;
-  }
-
-  while (selected.length < questionsNeeded && allAvailable.length > 0) {
-    var candidate = allAvailable.shift();
-    if (candidate && !usedIds[candidate.id]) {
-      selected.push(candidate);
-      usedIds[candidate.id] = true;
-    }
-  }
-
-  // Final fallback if still not enough
-  if (allowSyntheticFallback) {
-    while (selected.length < questionsNeeded) {
-      selected.push({
-        id: 'fallback_' + selected.length,
-        category: category,
-        difficulty: 'medium',
-        questionText: 'Fallback question ' + (selected.length + 1),
-        options: ['Option A', 'Option B', 'Option C', 'Option D'],
-        correctIndex: 0,
-        explanation: 'Not enough questions in cache.',
-        sourceReference: '',
-        questionType: 'mcq',
-      });
-    }
-  }
-
-  // Shuffle final selection
-  shuffleInPlace(selected);
-
-  return selected;
+  return selectQuestionsFromList(category, cache.questions, nk, logger, excludeIds, questionsNeeded, allowSyntheticFallback);
 }
 
-export function updateRecentQuestions(
-  nk: nkruntime.Nakama,
-  logger: nkruntime.Logger,
-  userId: string,
-  category: string,
-  questionIds: string[]
-): void {
-  try {
-    var reads: nkruntime.StorageReadRequest[] = [
-      { collection: 'player_data', key: 'recent_questions', userId: userId },
-    ];
-    var results = nk.storageRead(reads);
-    var recent = results[0]?.value || {};
-    var existing: string[] = recent[category] || [];
-
-    var newIds: string[] = [];
-    for (var i = 0; i < questionIds.length; i++) {
-      var id = questionIds[i];
-      if (id && id.indexOf('fallback_') !== 0 && id.indexOf('error_fallback_') !== 0) {
-        newIds.push(id);
-      }
-    }
-
-    var seen: {[key: string]: boolean} = {};
-    for (var j = 0; j < newIds.length; j++) {
-      seen[newIds[j]] = true;
-    }
-
-    var merged: string[] = newIds.slice();
-    for (var k = 0; k < existing.length; k++) {
-      if (!seen[existing[k]]) {
-        merged.push(existing[k]);
-      }
-    }
-
-    if (merged.length > QUESTION_HISTORY_MAX) {
-      merged = merged.slice(0, QUESTION_HISTORY_MAX);
-    }
-
-    recent[category] = merged;
-
-    nk.storageWrite([
-      {
-        collection: 'player_data',
-        key: 'recent_questions',
-        userId: userId,
-        value: recent,
-        permissionRead: 0,
-        permissionWrite: 0,
-      },
-    ]);
-  } catch (error) {
-    logger.warn('Could not update recent questions for ' + userId + ': ' + error);
-  }
+export function updateRecentQuestions(nk: nkruntime.Nakama, logger: nkruntime.Logger,
+  userId: string, category: string, questionIds: string[], matchId: string): void {
+  applyStorageEffects(nk, [{ userId: userId, key: 'recent:' + matchId, reads: ['recent_questions'],
+    apply: function(values) {
+      var recent = values.recent_questions || {}, seen: { [id: string]: boolean } = {};
+      recent[category] = questionIds.concat(recent[category] || []).filter(function(id) {
+        if (!id || id.indexOf('fallback_') >= 0 || seen[id]) return false;
+        seen[id] = true; return true;
+      }).slice(0, QUESTION_HISTORY_MAX);
+      return { values: { recent_questions: recent }, permissions: { recent_questions: 0 }, receipt: { matchId: matchId } };
+    } }]);
 }
 
-export function updateQuestionAnalytics(
-  nk: nkruntime.Nakama,
-  logger: nkruntime.Logger,
-  state: any
-): void {
-  if (!state.questions || state.questions.length === 0) {
-    return;
-  }
-
-  var players: any[] = [];
-  for (var oderId in state.players) {
-    if (!state.players[oderId].isBot) {
-      players.push(state.players[oderId]);
-    }
-  }
-
-  if (players.length === 0) {
-    return;
-  }
-
-  var questionCount = typeof state.questionsAsked === 'number'
-    ? state.questionsAsked
-    : state.questions.length;
-  for (var i = 0; i < questionCount; i++) {
-    var question = state.questions[i];
-    if (!question.id || question.id.indexOf('fallback_') === 0 || question.id.indexOf('error_fallback_') === 0) {
-      continue;
-    }
-    var shownCount = players.length;
-    var correctCount = 0;
-    var totalTime = 0;
-    var answerCount = 0;
-
-    for (var j = 0; j < players.length; j++) {
-      var player = players[j];
-      var answer = null;
-      for (var k = 0; k < player.answers.length; k++) {
-        if (player.answers[k].questionIndex === i) {
-          answer = player.answers[k];
-          break;
-        }
-      }
-
-      if (answer && !answer.flagged) {
-        totalTime += answer.timeMs;
-        answerCount++;
-        if (answer.correct) {
-          correctCount++;
-        }
-      } else {
-        totalTime += state.timePerQuestionMs || GAME_CONFIG.TIME_PER_QUESTION_MS;
-        answerCount++;
-      }
-    }
-
-    if (answerCount === 0) {
-      continue;
-    }
-
-    var avgTimeMs = Math.round(totalTime / answerCount);
-    try {
-      nk.sqlExec(
-        `UPDATE questions
-         SET times_shown = times_shown + $1,
-             times_correct = times_correct + $2,
-             average_answer_time_ms = CASE
-               WHEN times_shown + $1 > 0
-               THEN ((average_answer_time_ms * times_shown) + ($3 * $1)) / (times_shown + $1)
-               ELSE $3
-             END
-         WHERE id = $4`,
-        [shownCount, correctCount, avgTimeMs, question.id]
-      );
-    } catch (error) {
-      logger.warn('Failed to update question analytics for ' + question.id + ': ' + error);
-    }
-  }
+export function updateQuestionAnalytics(nk: nkruntime.Nakama, logger: nkruntime.Logger, state: any): void {
+  var players = Object.keys(state.players || {}).map(function(id) { return state.players[id]; })
+    .filter(function(player) { return !player.isBot; });
+  if (!players.length || !state.questionsAsked) return;
+  var facts: any[] = [];
+  (state.questions || []).slice(0, state.questionsAsked).forEach(function(question: any, index: number) {
+    if (!question.id || question.id.indexOf('fallback_') >= 0) return;
+    var correct = 0, totalTime = 0;
+    players.forEach(function(player) {
+      var answer = (player.answers || []).find(function(item: any) { return item.questionIndex === index; });
+      if (answer && !answer.flagged) { totalTime += answer.timeMs || 0; if (answer.correct) correct++; }
+      else totalTime += state.timePerQuestionMs || GAME_CONFIG.TIME_PER_QUESTION_MS;
+    });
+    facts.push({ id: question.id, shown: players.length, correct: correct, average: Math.round(totalTime / players.length) });
+  });
+  nk.sqlExec(`WITH receipt AS (
+    INSERT INTO question_analytics_receipts(match_id) VALUES($1) ON CONFLICT DO NOTHING RETURNING match_id
+  ), facts AS (SELECT * FROM jsonb_to_recordset($2::jsonb) AS q(id uuid,shown integer,correct integer,average integer))
+  UPDATE questions q SET times_shown=q.times_shown+f.shown,times_correct=q.times_correct+f.correct,
+    average_answer_time_ms=((COALESCE(q.average_answer_time_ms,0)*q.times_shown)+(f.average*f.shown))/(q.times_shown+f.shown)
+  FROM facts f,receipt WHERE q.id=f.id`, [state.matchId, JSON.stringify(facts)]);
 }
 
 export function handleAnswer(
@@ -960,8 +808,8 @@ export function handleAnswer(
 
   // Anti-cheat: Answer after time expired (with small tolerance for latency)
   var timePerQuestionMs = state.timePerQuestionMs || GAME_CONFIG.TIME_PER_QUESTION_MS;
-  var maxTimeMs = timePerQuestionMs + 2000; // 2 second tolerance
-  if (timeMs > maxTimeMs) {
+  var maxTimeMs = timePerQuestionMs; // Same deadline used by the authoritative phase transition
+  if (timeMs >= maxTimeMs) {
     logger.warn('ANTICHEAT: Player ' + playerId + ' answered after time expired (' + timeMs + 'ms)');
     player.answeredCurrent = true;
     player.streak = 0;
@@ -1110,585 +958,149 @@ export function revealAnswer(
 }
 
 export function endMatch(
-  state: any,
-  tick: number,
-  dispatcher: nkruntime.MatchDispatcher,
-  nk: nkruntime.Nakama,
-  logger: nkruntime.Logger,
-  forcedWinnerId?: string | null,
-  endReason?: string
+  state: any, tick: number, dispatcher: nkruntime.MatchDispatcher,
+  nk: nkruntime.Nakama, logger: nkruntime.Logger,
+  forcedWinnerId?: string | null, endReason?: string
 ): void {
-  if (state.phase === 'ended' && state.lastMatchEnd) {
-    logger.info('Skipping duplicate endMatch for already-ended match ' + (state.matchId || 'unknown'));
-    return;
-  }
-  if (state.ending) {
-    logger.warn('Skipping re-entrant endMatch while prior end operation is still running for match ' + (state.matchId || 'unknown'));
-    return;
-  }
-
+  if (state.ending || (state.phase === 'ended' && state.lastMatchEnd && !state.completionPending)) return;
   state.ending = true;
   try {
+    if (state.completionRequest) {
+      forcedWinnerId = state.completionRequest.forcedWinnerId;
+      endReason = state.completionRequest.endReason;
+      tick = state.completionRequest.tick;
+    }
     state.phase = 'ended';
-    state.phaseStartTick = tick;
-
-  var players = [];
-  for (var oderId in state.players) {
-    players.push(state.players[oderId]);
-  }
-  var realPlayers = [];
-  for (var i = 0; i < players.length; i++) {
-    if (!players[i].isBot) {
-      realPlayers.push(players[i]);
-    }
-  }
-  var hasBot = realPlayers.length !== players.length;
-
-  var winnerId: string | null = null;
-  var forcedWinnerSpecified = typeof forcedWinnerId !== 'undefined';
-  if (typeof forcedWinnerId !== 'undefined') {
-    winnerId = forcedWinnerId;
-  } else if (players.length === 1) {
-    winnerId = players[0].oderId;
-  } else if (players.length === 2) {
-    if (players[0].score > players[1].score) winnerId = players[0].oderId;
-    else if (players[1].score > players[0].score) winnerId = players[1].oderId;
-  }
-
-  // If the match completed while a player is disconnected, treat it as a forfeit.
-  // This prevents a disconnected/leaving player from winning (and gaining MMR) simply because the match finished quickly.
-  // HOWEVER: skip this override when the match ended naturally (all questions were answered).
-  // In that case the scores reflect real gameplay and the higher-scoring player earned the win.
-  var allQuestionsAnswered = (typeof state.questionsAsked === 'number' ? state.questionsAsked : 0) >= (state.questions || []).length;
-  if (!forcedWinnerSpecified && players.length === 2 && !hasBot && !allQuestionsAnswered) {
-    var connectedPlayers: any[] = [];
-    for (var i = 0; i < players.length; i++) {
-      if (players[i] && players[i].connected) {
-        connectedPlayers.push(players[i]);
-      }
-    }
-    if (connectedPlayers.length === 1) {
-      winnerId = connectedPlayers[0].oderId;
-      endReason = 'forfeit';
-    } else if (connectedPlayers.length === 0) {
-      winnerId = null;
-      endReason = 'all_disconnected';
-    }
-  }
-
-  if (!forcedWinnerSpecified && state.practiceMode === true && players.length === 1) {
-    if (endReason === 'all_disconnected' || endReason === 'waiting_timeout') {
-      winnerId = null;
-    }
-  }
-
-  logger.info('Match ended. Winner: ' + (winnerId || 'draw') + (endReason ? ' (' + endReason + ')' : ''));
-
-  // Calculate player stats
-  var finalScores: {[key: string]: number} = {};
-  var playerStats: {[key: string]: any} = {};
-  for (var i = 0; i < players.length; i++) {
-    var p = players[i];
-    finalScores[p.oderId] = p.score;
-    var correctAnswers = 0;
-    for (var j = 0; j < p.answers.length; j++) {
-      if (p.answers[j].correct) correctAnswers++;
-    }
-    var totalTime = 0;
-    for (var j = 0; j < p.answers.length; j++) {
-      totalTime += p.answers[j].timeMs;
-    }
-    playerStats[p.oderId] = {
-      correctAnswers: correctAnswers,
-      totalAnswers: p.answers.length,
-      averageTime: p.answers.length > 0 ? totalTime / p.answers.length : 0,
-    };
-  }
-
-  var questionIds: string[] = [];
-  var askedCount = typeof state.questionsAsked === 'number'
-    ? state.questionsAsked
-    : (state.questions || []).length;
-  for (var qi = 0; qi < askedCount; qi++) {
-    questionIds.push(state.questions[qi].id);
-  }
-
-  // Calculate MMR changes for ranked/normal modes
-  var mmrChanges: {[key: string]: {
-    oldMmr: number;
-    newMmr: number;
-    change: number;
-    newRankTier: string;
-    globalOldMmr?: number;
-    globalNewMmr?: number;
-    globalChange?: number;
-    updateFailed?: boolean;
-  }} = {};
-  var practiceSummary: any = null;
-
-  // Capture authoritative learning facts before independent rating/stat side effects.
-  prepareProgressionCompletion(state, { winnerId: winnerId, finalScores: finalScores,
-    playerStats: playerStats, mmrChanges: {}, reason: endReason || 'completed',
-    category: state.category }, nk, logger);
-
-  if (players.length === 2 && !hasBot) {
-    var player1 = players[0];
-    var player2 = players[1];
-
-    // If everyone disconnected, do not adjust MMR or W/L counters.
-    // Treat as a canceled match to avoid rewarding/leaking MMR when no one finished.
-    if (endReason === 'all_disconnected') {
-      mmrChanges[player1.oderId] = {
-        oldMmr: player1.mmr,
-        newMmr: player1.mmr,
-        change: 0,
-        globalOldMmr: player1.globalMmr || player1.mmr,
-        globalNewMmr: player1.globalMmr || player1.mmr,
-        globalChange: 0,
-        newRankTier: getRankTierKeyForMmr(nk, logger, player1.globalMmr || player1.mmr),
-      };
-      mmrChanges[player2.oderId] = {
-        oldMmr: player2.mmr,
-        newMmr: player2.mmr,
-        change: 0,
-        globalOldMmr: player2.globalMmr || player2.mmr,
-        globalNewMmr: player2.globalMmr || player2.mmr,
-        globalChange: 0,
-        newRankTier: getRankTierKeyForMmr(nk, logger, player2.globalMmr || player2.mmr),
-      };
-    } else
-    // Skip MMR updates for friend challenge matches (no boosting allowed)
-    if (state.isChallenge) {
-      logger.info('Skipping MMR update for friend challenge match');
-
-      // Report zero MMR changes for challenge matches
-      mmrChanges[player1.oderId] = {
-        oldMmr: player1.mmr,
-        newMmr: player1.mmr,  // No change
-        change: 0,
-        globalOldMmr: player1.globalMmr || player1.mmr,
-        globalNewMmr: player1.globalMmr || player1.mmr,
-        globalChange: 0,
-        newRankTier: getRankTierKeyForMmr(nk, logger, player1.globalMmr || player1.mmr),
-      };
-      mmrChanges[player2.oderId] = {
-        oldMmr: player2.mmr,
-        newMmr: player2.mmr,  // No change
-        change: 0,
-        globalOldMmr: player2.globalMmr || player2.mmr,
-        globalNewMmr: player2.globalMmr || player2.mmr,
-        globalChange: 0,
-        newRankTier: getRankTierKeyForMmr(nk, logger, player2.globalMmr || player2.mmr),
-      };
-    } else {
-      // Normal MMR calculation for non-challenge matches
-
-      // Determine scores (1 = win, 0.5 = draw, 0 = loss)
-      var score1 = winnerId === player1.oderId ? 1 : (winnerId === null ? 0.5 : 0);
-      var score2 = winnerId === player2.oderId ? 1 : (winnerId === null ? 0.5 : 0);
-
-      var player1Global = {
-        rating: player1.globalMmr || player1.mmr,
-        rd: player1.globalRd || player1.rd,
-        volatility: player1.globalVolatility || player1.volatility,
-      };
-      var player2Global = {
-        rating: player2.globalMmr || player2.mmr,
-        rd: player2.globalRd || player2.rd,
-        volatility: player2.globalVolatility || player2.volatility,
-      };
-      var mmrFloor = getMmrFloor(nk, logger);
-      var mmrCeiling = getMmrCeiling(nk, logger);
-      var rankedMmrDelta = GAME_CONFIG.RANKED_FIXED_MMR_DELTA;
-      var hasStartedQuestionRound = typeof state.questionsAsked === 'number' && state.questionsAsked > 0;
-      var isForfeitPenaltyReason = endReason === 'surrender' || endReason === 'forfeit';
-      var applyForfeitPenalty = winnerId !== null
-        && !state.isTournament
-        && hasStartedQuestionRound
-        && isForfeitPenaltyReason;
-      var player1Delta = rankedMmrDelta;
-      var player2Delta = rankedMmrDelta;
-      var penalizedLoserId: string | null = null;
-      if (applyForfeitPenalty) {
-        var lossMultiplier = Number.isFinite(GAME_CONFIG.RANKED_FORFEIT_LOSS_MULTIPLIER)
-          ? Math.max(1, Math.floor(Math.abs(GAME_CONFIG.RANKED_FORFEIT_LOSS_MULTIPLIER)))
-          : 1;
-        if (winnerId === player1.oderId) {
-          player2Delta = rankedMmrDelta * lossMultiplier;
-          penalizedLoserId = player2.oderId;
-        } else if (winnerId === player2.oderId) {
-          player1Delta = rankedMmrDelta * lossMultiplier;
-          penalizedLoserId = player1.oderId;
-        } else {
-          applyForfeitPenalty = false;
+    state.phaseStartTick = state.completionPhaseStartTick ?? tick;
+    state.completionPhaseStartTick = state.phaseStartTick;
+    state.completionPending = false;
+    state.completionRetryAt = Date.now() + 1000;
+    var players: any[] = Object.keys(state.players || {}).map(function(id) { return state.players[id]; });
+    var humans = players.filter(function(player) { return !player.isBot; });
+    var hasBot = humans.length !== players.length;
+    var askedCount = Math.min(state.questionsAsked || 0, (state.questions || []).length);
+    var winnerId: string | null = forcedWinnerId ?? null;
+    if (forcedWinnerId === undefined) {
+      if (players.length === 1) winnerId = players[0].oderId;
+      else if (players.length === 2) {
+        winnerId = players[0].score > players[1].score ? players[0].oderId
+          : players[1].score > players[0].score ? players[1].oderId : null;
+        var naturalFinish = (state.revealedQuestionCount || 0) >= (state.questions || []).length;
+        if (!hasBot && !naturalFinish) {
+          var connected = players.filter(function(player) { return player.connected; });
+          if (connected.length === 1) { winnerId = connected[0].oderId; endReason = 'forfeit'; }
+          else if (!connected.length) { winnerId = null; endReason = 'all_disconnected'; }
         }
       }
-      if (applyForfeitPenalty && penalizedLoserId) {
-        logger.info(
-          'Applying ranked forfeit penalty: reason='
-          + endReason
-          + ', winner='
-          + winnerId
-          + ', loser='
-          + penalizedLoserId
-          + ', baseDelta='
-          + rankedMmrDelta
-          + ', loserDelta='
-          + (penalizedLoserId === player1.oderId ? player1Delta : player2Delta)
-          + ', questionsAsked='
-          + (typeof state.questionsAsked === 'number' ? state.questionsAsked : 0)
-          + ', isTournament='
-          + (state.isTournament === true)
-        );
-      } else {
-        logger.info(
-          'Applying fixed ranked MMR delta: +/-'
-          + rankedMmrDelta
-          + ' (draw = 0, floor='
-          + mmrFloor
-          + ', ceiling='
-          + mmrCeiling
-          + ')'
-        );
-      }
-
-      // Calculate category ratings
-      var categoryResult1 = calculateFixedMmrRating(
-        { rating: player1.mmr, rd: player1.rd, volatility: player1.volatility },
-        score1,
-        logger,
-        player1Delta,
-        mmrFloor,
-        mmrCeiling
-      );
-
-      var categoryResult2 = calculateFixedMmrRating(
-        { rating: player2.mmr, rd: player2.rd, volatility: player2.volatility },
-        score2,
-        logger,
-        player2Delta,
-        mmrFloor,
-        mmrCeiling
-      );
-
-      // Calculate global ratings
-      var globalResult1 = calculateFixedMmrRating(
-        player1Global,
-        score1,
-        logger,
-        player1Delta,
-        mmrFloor,
-        mmrCeiling
-      );
-
-      var globalResult2 = calculateFixedMmrRating(
-        player2Global,
-        score2,
-        logger,
-        player2Delta,
-        mmrFloor,
-        mmrCeiling
-      );
-
-      // Update both players' MMR with transaction-like behavior
-      // Track success for logging purposes
-      var player1UpdateSuccess = updatePlayerMmr(nk, logger, player1.oderId, state.category, categoryResult1.newRating, globalResult1.newRating, score1 === 1, score1 === 0.5);
-      var player2UpdateSuccess = updatePlayerMmr(nk, logger, player2.oderId, state.category, categoryResult2.newRating, globalResult2.newRating, score2 === 1, score2 === 0.5);
-
-      // Log any failures
-      if (!player1UpdateSuccess) {
-        logger.error('MMR update FAILED for player 1 (' + player1.username + '), match may be inconsistent');
-      }
-      if (!player2UpdateSuccess) {
-        logger.error('MMR update FAILED for player 2 (' + player2.username + '), match may be inconsistent');
-      }
-
-      // Set MMR changes for client regardless of storage success (client will refresh)
-      mmrChanges[player1.oderId] = {
-        // Category MMR (for the specific category played)
-        oldMmr: player1.mmr,
-        newMmr: player1UpdateSuccess ? categoryResult1.newRating.rating : player1.mmr,
-        change: player1UpdateSuccess ? categoryResult1.ratingChange : 0,
-        // Global MMR (shown on global leaderboard)
-        globalOldMmr: player1Global.rating,
-        globalNewMmr: player1UpdateSuccess ? globalResult1.newRating.rating : player1Global.rating,
-        globalChange: player1UpdateSuccess ? globalResult1.ratingChange : 0,
-        // Rank tier based on global MMR
-      newRankTier: getRankTierKeyForMmr(nk, logger, player1UpdateSuccess ? globalResult1.newRating.rating : player1Global.rating),
-      // Include storage failure flag for client awareness
-      updateFailed: !player1UpdateSuccess,
-    };
-
-    mmrChanges[player2.oderId] = {
-      // Category MMR (for the specific category played)
-      oldMmr: player2.mmr,
-      newMmr: player2UpdateSuccess ? categoryResult2.newRating.rating : player2.mmr,
-      change: player2UpdateSuccess ? categoryResult2.ratingChange : 0,
-      // Global MMR (shown on global leaderboard)
-      globalOldMmr: player2Global.rating,
-      globalNewMmr: player2UpdateSuccess ? globalResult2.newRating.rating : player2Global.rating,
-      globalChange: player2UpdateSuccess ? globalResult2.ratingChange : 0,
-      // Rank tier based on global MMR
-      newRankTier: getRankTierKeyForMmr(nk, logger, player2UpdateSuccess ? globalResult2.newRating.rating : player2Global.rating),
-      // Include storage failure flag for client awareness
-      updateFailed: !player2UpdateSuccess,
-    };
-
-      if (player1UpdateSuccess && player2UpdateSuccess) {
-        logger.info('MMR updated - ' + player1.username + ': ' + player1.mmr + ' -> ' + categoryResult1.newRating.rating +
-          ', ' + player2.username + ': ' + player2.mmr + ' -> ' + categoryResult2.newRating.rating);
-      } else {
-        logger.warn('MMR update had failures - P1 success: ' + player1UpdateSuccess + ', P2 success: ' + player2UpdateSuccess);
-      }
-    } // End of else (non-challenge match MMR calculation)
-
-    // Save match history for both players (both challenge and normal matches)
-    var timestamp = Date.now();
-    var matchId = state.matchId || 'match_' + timestamp;
-    var historyScore1 = winnerId === player1.oderId ? 1 : (winnerId === null ? 0.5 : 0);
-    var historyScore2 = winnerId === player2.oderId ? 1 : (winnerId === null ? 0.5 : 0);
-
-    // Player 1's match record
-    saveMatchHistory(nk, logger, player1.oderId, {
-      matchId: matchId,
-      category: state.category,
-      opponentId: player2.oderId,
-      opponentName: player2.username,
-      playerScore: player1.score,
-      opponentScore: player2.score,
-      result: historyScore1 === 1 ? 'win' : (historyScore1 === 0.5 ? 'draw' : 'loss'),
-      mmrChange: mmrChanges[player1.oderId]?.change || 0,
-      newMmr: mmrChanges[player1.oderId]?.newMmr || player1.mmr,
-      correctAnswers: playerStats[player1.oderId].correctAnswers,
-      totalQuestions: askedCount,
-      timestamp: timestamp,
-      isFriendChallenge: state.isChallenge || false,
-      isBotMatch: false,
+    }
+    // A connection lost before any question is played has the same policy as a never-joined opponent.
+    if (endReason === 'forfeit' && askedCount === 0) endReason = 'no_show';
+    var cancelled = ['all_disconnected', 'waiting_timeout', 'insufficient_questions', 'terminated',
+      'tournament_cancelled', 'configuration_unavailable'].indexOf(endReason || '') >= 0;
+    if (cancelled) winnerId = null;
+    // This durable intent precedes every independent effect and includes the
+    // frozen winner, outcome policy and question/participant facts for recovery.
+    acceptMatchCompletion(state, tick, nk, winnerId, endReason || 'completed');
+    var finalScores: { [id: string]: number } = {}, playerStats: { [id: string]: any } = {};
+    var mmrChanges: { [id: string]: any } = {};
+    players.forEach(function(player) {
+      var answers = player.answers || [], correct = 0, totalTime = 0, peak = 0, streak = 0;
+      answers.forEach(function(answer: any) {
+        if (answer.correct) { correct++; streak++; peak = Math.max(peak, streak); } else streak = 0;
+        totalTime += answer.timeMs || 0;
+      });
+      finalScores[player.oderId] = player.score;
+      playerStats[player.oderId] = { correctAnswers: correct, totalAnswers: answers.length,
+        averageTime: answers.length ? totalTime / answers.length : 0, longestStreak: peak };
+      mmrChanges[player.oderId] = { oldMmr: player.mmr, newMmr: player.mmr, change: 0,
+        globalOldMmr: player.globalMmr ?? player.mmr, globalNewMmr: player.globalMmr ?? player.mmr,
+        globalChange: 0, newRankTier: getRankTierKeyForMmr(nk, logger, player.globalMmr ?? player.mmr) };
     });
-
-    // Player 2's match record
-    saveMatchHistory(nk, logger, player2.oderId, {
-      matchId: matchId,
-      category: state.category,
-      opponentId: player1.oderId,
-      opponentName: player1.username,
-      playerScore: player2.score,
-      opponentScore: player1.score,
-      result: historyScore2 === 1 ? 'win' : (historyScore2 === 0.5 ? 'draw' : 'loss'),
-      mmrChange: mmrChanges[player2.oderId]?.change || 0,
-      newMmr: mmrChanges[player2.oderId]?.newMmr || player2.mmr,
-      correctAnswers: playerStats[player2.oderId].correctAnswers,
-      totalQuestions: askedCount,
-      timestamp: timestamp,
-      isFriendChallenge: state.isChallenge || false,
-      isBotMatch: false,
-    });
-
-    // Persist match history for admin analytics (PvP only)
-    if (!hasBot && players.length === 2) {
-      var ticksPerSecond = state.tickRate || 10;
-      var durationSeconds = typeof state.matchStartTick === 'number'
-        ? Math.max(0, Math.round((tick - state.matchStartTick) / ticksPerSecond))
-        : 0;
-      var questionsData = buildMatchQuestionsData(state, player1, player2);
-      var p1GlobalOld = mmrChanges[player1.oderId]?.globalOldMmr || player1.globalMmr || player1.mmr;
-      var p1GlobalNew = mmrChanges[player1.oderId]?.globalNewMmr || p1GlobalOld;
-      var p2GlobalOld = mmrChanges[player2.oderId]?.globalOldMmr || player2.globalMmr || player2.mmr;
-      var p2GlobalNew = mmrChanges[player2.oderId]?.globalNewMmr || p2GlobalOld;
-
-      recordMatchHistorySql(nk, logger, {
-        matchId: matchId,
-        category: state.category,
-        player1Id: player1.oderId,
-        player2Id: player2.oderId,
-        player1Score: player1.score,
-        player2Score: player2.score,
-        winnerId: winnerId,
-        player1MmrBefore: p1GlobalOld,
-        player2MmrBefore: p2GlobalOld,
-        player1MmrAfter: p1GlobalNew,
-        player2MmrAfter: p2GlobalNew,
-        questionsData: questionsData,
-        durationSeconds: durationSeconds,
+    var mode = state.isTournament ? 'tournament' : state.practiceMode ? 'practice'
+      : state.isChallenge ? 'challenge' : hasBot ? 'bot' : 'ranked';
+    var outcome = { winnerId: winnerId, finalScores: finalScores, playerStats: playerStats,
+      mmrChanges: {}, reason: endReason || 'completed', category: state.category, mode: mode };
+    prepareProgressionCompletion(state, outcome, nk, logger);
+    var rated = players.length === 2 && !hasBot && !state.isChallenge && !cancelled && endReason !== 'no_show';
+    if (rated) {
+      humans.forEach(function(player) { mmrChanges[player.oderId].updateFailed = true; });
+      completionEffect(state, logger, 'ratings', function() {
+        var changes = applyRankedResult(nk, logger, state.matchId, state.category, humans.map(function(player) {
+          var score = winnerId === player.oderId ? 1 : winnerId === null ? 0.5 : 0;
+          var penalty = score === 0 && !state.isTournament && askedCount > 0
+            && (endReason === 'surrender' || endReason === 'forfeit');
+          var multiplier = penalty ? Math.max(1, Math.floor(GAME_CONFIG.RANKED_FORFEIT_LOSS_MULTIPLIER || 1)) : 1;
+          return { userId: player.oderId, score: score, delta: GAME_CONFIG.RANKED_FIXED_MMR_DELTA * multiplier,
+            categoryMmr: player.mmr, globalMmr: player.globalMmr ?? player.mmr };
+        }));
+        Object.keys(changes).forEach(function(id) { mmrChanges[id] = changes[id]; });
+      });
+      humans.forEach(function(player) {
+        completionEffect(state, logger, 'leaderboards', function() {
+          refreshPlayerRatingLeaderboards(nk, logger, player.oderId, state.category);
+        });
       });
     }
-
-    // Update performance stats for both players (even for challenge matches - for accuracy tracking)
-    var isPerfect1 = winnerId === player1.oderId && playerStats[player1.oderId].correctAnswers === askedCount;
-    var isPerfect2 = winnerId === player2.oderId && playerStats[player2.oderId].correctAnswers === askedCount;
-    var isChallengeMatch = state.isChallenge || false;
-    var player1ChallengeWin = isChallengeMatch && winnerId === player1.oderId;
-    var player2ChallengeWin = isChallengeMatch && winnerId === player2.oderId;
-
-    updatePlayerStats(
-      nk, logger, player1.oderId,
-      playerStats[player1.oderId].correctAnswers,
-      playerStats[player1.oderId].totalAnswers,
-      playerStats[player1.oderId].averageTime,
-      player1.streak,
-      isPerfect1,
-      player1ChallengeWin
-    );
-
-    updatePlayerStats(
-      nk, logger, player2.oderId,
-      playerStats[player2.oderId].correctAnswers,
-      playerStats[player2.oderId].totalAnswers,
-      playerStats[player2.oderId].averageTime,
-      player2.streak,
-      isPerfect2,
-      player2ChallengeWin
-    );
-
-    updateRecentQuestions(nk, logger, player1.oderId, state.category, questionIds);
-    updateRecentQuestions(nk, logger, player2.oderId, state.category, questionIds);
-  } else if (state.practiceMode === true && players.length >= 1 && !hasBot && realPlayers.length >= 1) {
-    var practicePlayer = realPlayers[0];
-    var practiceCategoryMmr = practicePlayer.mmr;
-    var practiceGlobalMmr = practicePlayer.globalMmr || practicePlayer.mmr;
-    var practicePlayerStats = playerStats[practicePlayer.oderId] || {
-      correctAnswers: 0,
-      totalAnswers: 0,
-      averageTime: 0,
-    };
-
-    mmrChanges[practicePlayer.oderId] = {
-      oldMmr: practiceCategoryMmr,
-      newMmr: practiceCategoryMmr,
-      change: 0,
-      globalOldMmr: practiceGlobalMmr,
-      globalNewMmr: practiceGlobalMmr,
-      globalChange: 0,
-      newRankTier: getRankTierKeyForMmr(nk, logger, practiceGlobalMmr),
-    };
-
-    var practiceSessionAccuracy = askedCount > 0
-      ? Math.round((practicePlayerStats.correctAnswers / askedCount) * 100)
-      : 0;
-    var practiceTotals = updatePracticeStats(
-      nk,
-      logger,
-      practicePlayer.oderId,
-      state.category,
-      practicePlayer.score || 0,
-      practicePlayerStats.correctAnswers || 0,
-      askedCount
-    );
-
-    practiceSummary = {
-      session: {
-        score: practicePlayer.score || 0,
-        correctAnswers: practicePlayerStats.correctAnswers || 0,
-        totalQuestions: askedCount,
-        accuracy: practiceSessionAccuracy,
-      },
-      overall: {
-        sessionsPlayed: practiceTotals.overallSessionsPlayed,
-        averageAccuracy: practiceTotals.overallAverageAccuracy,
-      },
-      category: {
-        categoryKey: state.category,
-        bestScore: practiceTotals.categoryBestScore,
-        sessionsPlayed: practiceTotals.categorySessionsPlayed,
-        averageAccuracy: practiceTotals.categoryAverageAccuracy,
-      },
-    };
-
-    updateRecentQuestions(nk, logger, practicePlayer.oderId, state.category, questionIds);
-  } else if (players.length >= 1 && hasBot && realPlayers.length >= 1) {
-    var humanPlayer = realPlayers[0];
-    var botPlayer = null;
-    for (var b = 0; b < players.length; b++) {
-      if (players[b].isBot) {
-        botPlayer = players[b];
-        break;
+    var ratingPending = humans.some(function(player) { return mmrChanges[player.oderId].updateFailed; });
+    var practiceSummary: any = null;
+    // Do not freeze a history projection with guessed ratings while its commit
+    // is still pending. A replay uses the immutable committed rating receipt.
+    if (!ratingPending && (!cancelled || askedCount > 0)) humans.forEach(function(player) {
+      var stats = playerStats[player.oderId], opponent = players.find(function(other) { return other.oderId !== player.oderId; });
+      if (state.practiceMode && askedCount > 0) {
+        completionEffect(state, logger, 'practice', function() {
+          var totals = updatePracticeStats(nk, logger, player.oderId, state.category, player.score,
+            stats.correctAnswers, askedCount, state.matchId);
+          practiceSummary = { session: { score: player.score, correctAnswers: stats.correctAnswers,
+            totalQuestions: askedCount, accuracy: Math.round(stats.correctAnswers / askedCount * 100) },
+            overall: { sessionsPlayed: totals.overallSessionsPlayed, averageAccuracy: totals.overallAverageAccuracy },
+            category: { categoryKey: state.category, bestScore: totals.categoryBestScore,
+              sessionsPlayed: totals.categorySessionsPlayed, averageAccuracy: totals.categoryAverageAccuracy } };
+        });
+      } else if (!cancelled && endReason !== 'no_show' && opponent) {
+        completionEffect(state, logger, 'history', function() {
+          saveMatchHistory(nk, logger, player.oderId, { matchId: state.matchId, category: state.category,
+            opponentId: opponent.oderId, opponentName: opponent.username, playerScore: player.score,
+            opponentScore: opponent.score, result: !winnerId ? 'draw' : winnerId === player.oderId ? 'win' : 'loss',
+            mmrChange: mmrChanges[player.oderId].change, newMmr: mmrChanges[player.oderId].newMmr,
+            correctAnswers: stats.correctAnswers, totalQuestions: askedCount, timestamp: state.completedAtMs,
+            isFriendChallenge: !!state.isChallenge, isBotMatch: hasBot });
+        });
       }
-    }
-
-    var humanScore = winnerId === humanPlayer.oderId ? 1 : (winnerId === null ? 0.5 : 0);
-    var humanResult: 'win' | 'draw' | 'loss' = humanScore === 1 ? 'win' : (humanScore === 0.5 ? 'draw' : 'loss');
-    var humanMmr = humanPlayer.mmr;
-    var humanGlobalMmr = humanPlayer.globalMmr || humanPlayer.mmr;
-
-    mmrChanges[humanPlayer.oderId] = {
-      // Category MMR (no change for bot matches)
-      oldMmr: humanMmr,
-      newMmr: humanMmr,
-      change: 0,
-      // Global MMR (no change for bot matches)
-      globalOldMmr: humanGlobalMmr,
-      globalNewMmr: humanGlobalMmr,
-      globalChange: 0,
-      newRankTier: getRankTierKeyForMmr(nk, logger, humanGlobalMmr),
-    };
-
-    if (botPlayer) {
-      mmrChanges[botPlayer.oderId] = {
-        oldMmr: botPlayer.mmr,
-        newMmr: botPlayer.mmr,
-        change: 0,
-        globalOldMmr: botPlayer.mmr,
-        globalNewMmr: botPlayer.mmr,
-        globalChange: 0,
-        newRankTier: getRankTierKeyForMmr(nk, logger, botPlayer.mmr),
-      };
-    }
-
-    var botTimestamp = Date.now();
-    var botMatchId = state.matchId || 'match_' + botTimestamp;
-
-    saveMatchHistory(nk, logger, humanPlayer.oderId, {
-      matchId: botMatchId,
-      category: state.category,
-      opponentId: botPlayer ? botPlayer.oderId : 'bot',
-      opponentName: botPlayer ? botPlayer.username : 'Bot',
-      playerScore: humanPlayer.score,
-      opponentScore: botPlayer ? botPlayer.score : 0,
-      result: humanResult,
-      mmrChange: 0,
-      newMmr: humanMmr,
-      correctAnswers: playerStats[humanPlayer.oderId].correctAnswers,
-      totalQuestions: askedCount,
-      timestamp: botTimestamp,
-      isBotMatch: true,
+      if (!state.practiceMode && askedCount > 0) completionEffect(state, logger, 'performance', function() {
+        updatePlayerStats(nk, logger, player.oderId, stats.correctAnswers, stats.totalAnswers, stats.averageTime,
+          player.streak, !cancelled && winnerId === player.oderId && stats.correctAnswers === askedCount,
+          !cancelled && !!state.isChallenge && winnerId === player.oderId, state.matchId, stats.longestStreak);
+      });
+      completionEffect(state, logger, 'recent:' + player.oderId, function() {
+        updateRecentQuestions(nk, logger, player.oderId, state.category,
+          (state.questions || []).slice(0, askedCount).map(function(question: any) { return question.id; }), state.matchId);
+      });
     });
-
-    var isPerfectHuman = winnerId === humanPlayer.oderId && playerStats[humanPlayer.oderId].correctAnswers === askedCount;
-    updatePlayerStats(
-      nk, logger, humanPlayer.oderId,
-      playerStats[humanPlayer.oderId].correctAnswers,
-      playerStats[humanPlayer.oderId].totalAnswers,
-      playerStats[humanPlayer.oderId].averageTime,
-      humanPlayer.streak,
-      isPerfectHuman,
-      false
-    );
-
-    updateRecentQuestions(nk, logger, humanPlayer.oderId, state.category, questionIds);
-  }
-
-  updateQuestionAnalytics(nk, logger, state);
-
-  var matchEndPayload: any = {
-    winnerId: winnerId,
-    finalScores: finalScores,
-    mmrChanges: mmrChanges,
-    playerStats: playerStats,
-    category: state.category,
-    reason: endReason || 'completed',
-    mode: state.practiceMode === true ? 'practice' : 'ranked',
-    rematchAvailable: canOfferRematch(state),
-    rematchExpiresAt: canOfferRematch(state) ? Date.now() + GAME_CONFIG.MATCH_END_GRACE_MS : undefined,
-  };
-  if (practiceSummary) {
-    matchEndPayload.practiceSummary = practiceSummary;
-  }
-  state.lastMatchEnd = matchEndPayload;
-  persistCompletedMatchArchive(state, nk, logger, tick);
-  dispatcher.broadcastMessage(30, JSON.stringify(matchEndPayload));
-
+    if (!cancelled && endReason !== 'no_show' && !ratingPending && players.length === 2 && !hasBot) completionEffect(state, logger, 'analytics-history', function() {
+      var p1 = players[0], p2 = players[1], r1 = mmrChanges[p1.oderId], r2 = mmrChanges[p2.oderId];
+      recordMatchHistorySql(nk, logger, { matchId: state.matchId, category: state.category,
+        player1Id: p1.oderId, player2Id: p2.oderId, player1Score: p1.score, player2Score: p2.score,
+        winnerId: winnerId, player1MmrBefore: r1.globalOldMmr, player2MmrBefore: r2.globalOldMmr,
+        player1MmrAfter: r1.globalNewMmr, player2MmrAfter: r2.globalNewMmr,
+        questionsData: buildMatchQuestionsData(state, p1, p2),
+        durationSeconds: Math.max(0, Math.round((tick - (state.matchStartTick || 0)) / (state.tickRate || 10))) });
+    });
+    completionEffect(state, logger, 'question-analytics', function() { updateQuestionAnalytics(nk, logger, state); });
+    var matchEndPayload: any = Object.assign({}, outcome, { mmrChanges: mmrChanges,
+      ratingPending: ratingPending, matchId: state.matchId, resultRevision: ratingPending || (state.practiceMode && state.completionPending) ? 0 : 1, rematchAvailable: !cancelled && canOfferRematch(state),
+      rematchExpiresAt: !cancelled && canOfferRematch(state) ? state.completedAtMs + GAME_CONFIG.MATCH_END_GRACE_MS : undefined });
+    if (practiceSummary) matchEndPayload.practiceSummary = practiceSummary;
+    state.lastMatchEnd = matchEndPayload;
+    if (ratingPending) state.archiveSaved = false;
+    else {
+      state.archiveNextRetryTick = 0;
+      persistCompletedMatchArchive(state, nk, logger, tick);
+    }
+    try { dispatcher.broadcastMessage(30, JSON.stringify(matchEndPayload)); }
+    catch (_) { /* Accepted results remain available after socket loss. */ }
   // Auto-report tournament match result if this is a tournament match
-  if (state.isTournament && state.tournamentMatchId) {
+  if (state.isTournament && state.tournamentMatchId && !cancelled) {
     var tournamentPlayer1UserId = state.tournamentPlayer1UserId || null;
     var tournamentPlayer2UserId = state.tournamentPlayer2UserId || null;
     var tournamentPlayer1IsBot = state.tournamentPlayer1IsBot === true || state.tournamentPlayer1IsBot === 'true';
@@ -1753,24 +1165,27 @@ export function endMatch(
       }
     }
 
-    if (state.progressionContext) {
-      state.pendingProgressionTournamentResult = {
-        winnerId: reportWinnerId, player1Score: player1Score, player2Score: player2Score,
-        ordinal: state.progressionContext.tournamentGameOrdinal,
-      };
-      flushProgressionTournamentResult(state, nk, logger);
-    } else {
-      autoReportTournamentResult(nk, logger, state.tournamentMatchId, reportWinnerId, player1Score, player2Score);
+    var winnerSlot: 1 | 2 | null = null;
+    if (winnerId) {
+      var winningPlayer = state.players[winnerId];
+      if (winnerId === tournamentPlayer1UserId || (winningPlayer?.isBot && tournamentPlayer1IsBot)) winnerSlot = 1;
+      else if (winnerId === tournamentPlayer2UserId || (winningPlayer?.isBot && tournamentPlayer2IsBot)) winnerSlot = 2;
     }
+    state.pendingProgressionTournamentResult = {
+      winnerId: reportWinnerId, winnerSlot: winnerSlot, player1Score: player1Score, player2Score: player2Score,
+      ordinal: state.tournamentGameOrdinal || state.progressionContext?.tournamentGameOrdinal,
+      runtimeId: state.matchId,
+    };
+    flushProgressionTournamentResult(state, nk, logger);
   }
 
-    // Clear game state for real players so they can challenge again
-    for (var i = 0; i < realPlayers.length; i++) {
-      clearPlayerGameState(nk, realPlayers[i].oderId);
-    }
-  } finally {
-    state.ending = false;
-  }
+
+    humans.forEach(function(player) { clearPlayerGameState(nk, player.oderId, state.matchId); });
+    saveMatchCompletion(state, nk);
+  } catch (error) {
+    state.completionPending = true;
+    logger.warn('Match completion will retry for ' + state.matchId + ': ' + error);
+  } finally { state.ending = false; }
 }
 
 // Advancement must not overtake a retrying progression capture. Otherwise a
@@ -1778,7 +1193,7 @@ export function endMatch(
 export function flushProgressionTournamentResult(state: any, nk: nkruntime.Nakama,
   logger: nkruntime.Logger): void {
   var pending = state.pendingProgressionTournamentResult;
-  if (!pending || !state.progressionCaptured || Date.now() < (state.progressionReportRetryAt || 0)) return;
+  if (!pending || (state.progressionContext && !state.progressionCaptured) || Date.now() < (state.progressionReportRetryAt || 0)) return;
   state.progressionReportRetryAt = Date.now() + 1000;
   try {
     var result: any = nk.sqlQuery('SELECT status,series_game_count FROM tournament_matches WHERE id=$1', [state.tournamentMatchId]);
@@ -1789,7 +1204,7 @@ export function flushProgressionTournamentResult(state: any, nk: nkruntime.Nakam
       return;
     }
     autoReportTournamentResult(nk, logger, state.tournamentMatchId, pending.winnerId,
-      pending.player1Score, pending.player2Score, true, false, false, pending.ordinal);
+      pending.player1Score, pending.player2Score, true, false, false, pending.ordinal, pending.winnerSlot, pending.runtimeId);
     state.pendingProgressionTournamentResult = null;
   } catch (error) {
     logger.warn('Tournament result waiting for durable completion: ' + state.tournamentMatchId);

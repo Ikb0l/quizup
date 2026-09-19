@@ -1,3 +1,5 @@
+// Domain fixture SQL mocks are isolated from the separately tested atomic audit adapter.
+require('node:test').mock.method(require('../../build/main/admin-mutation-audit.js'), 'withAdminMutationAudit', nk => nk);
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -33,6 +35,7 @@ function toWrappedByteArray(text) {
 }
 
 test('parseJsonb decodes JSONB byte arrays', () => {
+  assert.deepEqual(parseJsonb(Array.from(Buffer.from(JSON.stringify({ name: 'Oʻzbekcha 日本語 😀' }))), {}), { name: 'Oʻzbekcha 日本語 😀' });
   const input = toByteArray('{"opening":3,"winners":[3,3,3,3],"losers":[3,3,3,3,3,3],"grand_final":5,"default":1}');
   const parsed = parseJsonb(input, {});
   assert.equal(parsed.opening, 3);
@@ -227,50 +230,12 @@ function byId(matches, id) {
   return row;
 }
 
-test('admin_update_tournament resyncs pending/ready match best-of values across opening, upper, lower and grand final', () => {
+test('admin_update_tournament rejects structural changes after bracket creation, including paused events', () => {
   const nk = new TournamentBestOfMockNakama();
-  const logger = createLogger();
-  const ctx = {
-    userId: 'admin1',
-    env: {
-      ADMIN_TELEGRAM_IDS: '1',
-    },
-  };
-
-  const nextConfig = {
-    opening: 3,
-    winners: [1, 3, 5, 5],
-    losers: [3, 5, 5, 5, 5, 5],
-    grand_final: 5,
-    default: 1,
-  };
-
-  const raw = rpcAdminUpdateTournament(
-    ctx,
-    logger,
-    nk,
-    JSON.stringify({
-      tournamentId: 't1',
-      bestOfByRound: nextConfig,
-    })
-  );
-  const payload = JSON.parse(raw);
-
-  assert.equal(payload.success, true);
-  assert.equal(payload.bestOfResync.updated, 5);
-  assert.equal(payload.bestOfResync.wouldUpdate, 5);
-
-  assert.equal(byId(nk.matches, 'm_w_r1').best_of, 3); // opening round
-  assert.equal(byId(nk.matches, 'm_w_r2').best_of, 3); // upper bracket round 2
-  assert.equal(byId(nk.matches, 'm_l_r1').best_of, 3); // lower bracket round 1
-  assert.equal(byId(nk.matches, 'm_l_r2').best_of, 5); // lower bracket round 2
-  assert.equal(byId(nk.matches, 'm_gf').best_of, 5);   // grand final
-
-  // Must remain untouched.
-  assert.equal(byId(nk.matches, 'm_w_live').best_of, 1);
-  assert.equal(byId(nk.matches, 'm_l_done').best_of, 1);
-
-  assert.deepEqual(nk.txOps, []);
+  const before = JSON.stringify(nk.matches);
+  assert.throws(() => rpcAdminUpdateTournament({ userId: 'admin1', env: { ADMIN_TELEGRAM_IDS: '1' } },
+    createLogger(), nk, JSON.stringify({ tournamentId: 't1', bestOfByRound: { default: 3 } })), /rules are fixed/);
+  assert.equal(JSON.stringify(nk.matches), before);
 });
 
 test('admin_repair_tournament_best_of dry-run reports deltas without mutating rows', () => {

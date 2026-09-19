@@ -269,9 +269,10 @@ export async function reportTournamentMatchResult(
   );
 }
 
-export function useTournamentsQuery(params: TournamentListParams) {
+export function useTournamentsQuery(params: TournamentListParams, enabled = true) {
   return useQuery<TournamentsListResponse, Error>({
     queryKey: getTournamentsListQueryKey(params),
+    enabled,
     queryFn: () => fetchTournaments(params),
     placeholderData: keepPreviousData,
     refetchInterval: 15_000,

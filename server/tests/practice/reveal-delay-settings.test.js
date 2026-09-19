@@ -1,3 +1,5 @@
+// Domain fixture SQL mocks are isolated from the separately tested atomic audit adapter.
+require('node:test').mock.method(require('../../build/main/admin-mutation-audit.js'), 'withAdminMutationAudit', nk => nk);
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { rpcGetGameSettings, rpcAdminUpdateGameSettings } = require('../../build/main/game-settings.js');
@@ -6,7 +8,7 @@ const { CONFIG_CACHE_STORE, CATEGORIES_CACHE_STORE } = require('../../build/main
 
 const logger = { info() {}, warn() {}, error() {}, debug() {} };
 const admin = { userId: 'admin1', env: { ADMIN_TELEGRAM_IDS: '1' } };
-const classicPresets = { rankedPreset: 'classic', practicePreset: 'classic', tournamentPreset: 'classic' };
+const classicPresets = { rankedPreset: 'classic', practicePreset: 'classic', tournamentPreset: 'classic', questionReadMs: 2000 };
 const modeParams = {
   ranked: { category: 'grammar' },
   practice: { category: 'grammar', practice: 'true' },
@@ -136,7 +138,7 @@ test('explicit null clears an override and restores each selected preset timing'
   settings.update({ flowPacingProfiles: { revealDelayMs: null } });
   const result = settings.get();
 
-  assert.deepEqual(result.flowPacingProfiles, { ...presets, revealDelayMs: null });
+  assert.deepEqual(result.flowPacingProfiles, { ...presets, revealDelayMs: null, questionReadMs: 2000 });
   assert.equal(result.flowPacingResolved.ranked.revealDelayMs, 700);
   assert.equal(result.flowPacingResolved.practice.revealDelayMs, 320);
   assert.equal(result.flowPacingResolved.tournament.revealDelayMs, 5000);
@@ -232,7 +234,7 @@ for (const field of ['questionReadMs', 'roundIntroMs']) {
     }
     assert.equal(settings.writes.length, 0);
     settings.update({ flowPacingProfiles: { [field]: 0 } });
-    assert.equal(settings.get().flowPacingResolved.ranked[field], 0);
+    assert.equal(settings.get().flowPacingResolved.ranked[field], field === 'questionReadMs' ? 2000 : 0);
     assert.equal(settings.audits.length, 1);
     settings.update({ flowPacingProfiles: { [field]: null } });
     assert.equal(settings.get().flowPacingResolved.ranked[field], field === 'questionReadMs' ? 2000 : 1200);

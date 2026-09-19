@@ -133,7 +133,7 @@ test('matchJoinAttempt does not mark an expected tournament player as spectator'
   const result = matchJoinAttempt(
     {},
     logger,
-    {},
+    { storageRead: () => [{key: 'provisioning', value: {status: 'complete', schemaVersion: 1}}] },
     {},
     0,
     state,
@@ -172,7 +172,7 @@ test('matchJoinAttempt converts an expected tournament player out of spectator r
   const result = matchJoinAttempt(
     {},
     logger,
-    {},
+    { storageRead: () => [{key: 'provisioning', value: {status: 'complete', schemaVersion: 1}}] },
     {},
     0,
     state,

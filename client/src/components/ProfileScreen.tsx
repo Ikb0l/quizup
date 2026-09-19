@@ -1,3 +1,4 @@
+import { CommunityEntry } from './community/CommunityUI';
 import { OwnerProgressionIdentity, ProgressionTopics } from './progression/ProgressionSurfaces';
 import { ProfileProgression } from './progression/ProfileProgression';
 import type { ProgressionSection } from '../shared/types/progression';
@@ -123,6 +124,7 @@ export function ProfileScreen({
           </>}
         />}
         <div className="reference-paper profile-content">
+          <CommunityEntry path="mine" label="myPosts" />
           <ProfileProgression onOpen={onOpenProgression} onOpenPlay={onOpenPlay} />
           <div className="social-tabs" role="group" aria-label={t('social.profileSections')}>
             {(['topics', 'overview', 'history'] as const).map((value) => (

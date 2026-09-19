@@ -232,6 +232,43 @@ class FullDoubleEliminationMockNakama {
   }
 
   sqlQuery(sql, params = []) {
+    if (sql.includes('SELECT status,series_game_count FROM tournament_matches')) {
+      return this.matches.filter(m=>m.id===params[0]).map(m=>({ status:m.status,series_game_count:m.series_game_count }));
+    }
+
+    if (sql.includes('WITH event_state AS MATERIALIZED')) {
+      const match = this.matches.find(m => m.id === params[6]);
+      if (!match || (params[14] && match.nakama_match_id !== params[14])) return [];
+      const accepted = params[8] ? this.completeMatch(params) : this.updateProgressMatch([params[1],params[2],params[3],params[4],params[5],params[6],params[7]]);
+      if (!accepted.length) return [];
+      for (const [id,score] of [[match.player1_participant_id,params[1]],[match.player2_participant_id,params[2]]]) {
+        const p=this.participant(id); p.total_score += score;
+        if (params[13] && !p.is_bot) p.bot_influenced=true;
+        if (!params[8]) continue;
+        p.matches_played++;
+        if (id===params[0]) p.matches_won++;
+        else {
+          if (params[9]) p.losses_count++;
+          if (params[10]) p.bracket_position=params[11];
+          else { p.status='eliminated'; p.elimination_round=params[12]; }
+        }
+      }
+      return accepted;
+    }
+    if (sql.includes('begin_tournament_finalization')) {
+      const event = this.tournament || this.events.find(e => e.id === params[0]);
+      if (!event || !['in_progress', 'paused', 'completed'].includes(event.status)) return [];
+      if (this.statusTransitionCount !== undefined && event.status !== 'completed') this.statusTransitionCount++;
+      event.status = 'completed';
+      const winner = this.participants.find(p => p.id === params[1]);
+      if (winner) { winner.status = 'winner'; event.winner_id = winner.user_id; }
+      this.participants.filter(p => !['winner','eliminated','forfeited','disqualified'].includes(p.status))
+        .forEach(p => { p.status = 'eliminated'; });
+      this.participants.slice().sort((a,b) => Number(b.status === 'winner')-Number(a.status === 'winner') ||
+        (b.elimination_round ?? -Infinity)-(a.elimination_round ?? -Infinity) || b.total_score-a.total_score || a.id.localeCompare(b.id))
+        .forEach((p,i) => { p.final_placement=i+1; });
+      return [{ winner_id: event.winner_id }];
+    }
     if (sql.includes('initialize_tournament_bracket')) {
       for (const seed of JSON.parse(params[1])) Object.assign(this.participant(seed.id), seed, { status: 'active' });
       for (const row of JSON.parse(params[2])) this.addMatch(row);
@@ -1480,6 +1517,7 @@ test('endMatch rejects reentrant and old-runtime callbacks throughout a conteste
   const p2 = nk.participant(match.player2_participant_id).user_id;
   const oldRuntimes = [];
   let reports = 0;
+  const originalExec = nk.sqlExec.bind(nk);
   const originalQuery = nk.sqlQuery.bind(nk);
   nk.sqlQuery = (sql, params) => {
     if (sql.includes('JOIN tournaments t ON t.id = tm.tournament_id') && sql.includes('WHERE tm.id = $1')) reports += 1;
@@ -1492,7 +1530,7 @@ test('endMatch rejects reentrant and old-runtime callbacks throughout a conteste
 
   for (let game = 1; game <= 3; game += 1) {
     const state = {
-      phase: 'reveal', matchId: `runtime_${game}`, tournamentMatchId: match.id,
+      phase: 'reveal', matchId: `runtime_${game}`, tournamentMatchId: match.id, tournamentGameOrdinal: game,
       isTournament: true, isChallenge: false, practiceMode: false,
       tournamentPlayer1UserId: p1, tournamentPlayer2UserId: p2,
       category: 'science', tickRate: 10, questionStartTick: 0, matchStartTick: 0,
@@ -1505,14 +1543,14 @@ test('endMatch rejects reentrant and old-runtime callbacks throughout a conteste
       }])),
     };
     let reentered = false;
-    const logger = {
-      ...createLogger(),
-      info: () => {
-        if (reentered || !state.ending || state.lastMatchEnd) return;
+    const logger = createLogger();
+    nk.sqlExec = (sql, params) => {
+      if (!reentered && state.ending && !state.lastMatchEnd) {
         reentered = true;
         reentrantCalls += 1;
         endMatch(state, 151, dispatcher, nk, logger);
-      },
+      }
+      return originalExec(sql, params);
     };
     match.status = 'in_progress';
     match.nakama_match_id = state.matchId;

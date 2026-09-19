@@ -66,3 +66,13 @@ test('future answer boundary and expired deadlines remain authoritative even whe
  store.setState({currentQuestion:{...data,answersOpenAtMs:Date.now()-20000},serverTimeOffsetMs:0});
  await store.getState().submitAnswer(0);assert.equal(submitted.length,0);
 });
+
+test('a delayed question preserves its expired deadline and accepts an authoritative zero score',()=>{
+ const {store}=fixture();const data=released(reading());
+ store.setState({serverTimeOffsetMs:0,players:[{userId:'me',score:250}]});
+ data.answersOpenAtMs=Date.now()-20000;data.questionStartTimeMs=data.answersOpenAtMs;
+ store.getState().handleQuestion(data);
+ assert.equal(store.getState().questionTimeRemaining,0);
+ assert.equal(store.getState().players[0].score,0);
+ assert.equal(store.getState().serverTimeOffsetMs,0);
+});

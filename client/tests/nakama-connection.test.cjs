@@ -147,3 +147,34 @@ test('match joins advertise delayed-choice support while preserving role metadat
   assert.equal(api.currentMatchMetadata, sockets[0].joinMetadata[0]);
   assert.deepEqual(metadata, { role: 'spectator' });
 });
+
+test('automatic recovery refreshes an expired access token and reports failed membership honestly', async () => {
+  const { api, sockets } = fixture();
+  const first = api.connect(); await flush(); sockets[0].resolve(); await first;
+  await api.joinMatch('active-match');
+  api.session.isexpired = () => true;
+  let refreshed = 0, recovered = 0, failed = 0;
+  api.client.sessionRefresh = async () => { refreshed++; return { user_id: 'player-one', isexpired: () => false }; };
+  api.reconnectBaseDelay = 0; api.maxReconnectAttempts = 1;
+  api.setMatchEventCallbacks({ onReconnected: () => recovered++, onReconnectFailed: () => failed++ });
+  sockets[0].ondisconnect();
+  assert.equal(api.getCurrentMatchId(), null, 'a retained identity is not live socket membership');
+  await new Promise(resolve => setTimeout(resolve, 10));
+  sockets[1].joinMatch = async () => { throw new Error('Match no longer exists'); };
+  sockets[1].resolve(); await flush();
+  assert.equal(refreshed, 1); assert.equal(recovered, 0); assert.equal(failed, 1);
+  assert.equal(api.getCurrentMatchId(), null);
+});
+
+test('a cancelled in-flight ticket is removed and cannot replace the newer search ticket', async () => {
+  const { api, sockets } = fixture();
+  const first = api.connect(); await flush(); sockets[0].resolve(); await first;
+  let resolveOld; const removed = [], queries = [];
+  sockets[0].removeMatchmaker = async id => removed.push(id);
+  sockets[0].addMatchmaker = query => { queries.push(query); return queries.length === 1 ? new Promise(resolve => { resolveOld = resolve; }) : Promise.resolve({ ticket: 'new' }); };
+  const old = api.findMatch('science', 1000, 200, undefined, ['physics'], false).catch(e => e);
+  await api.cancelMatchmaking();
+  await api.findMatch('science'); resolveOld({ ticket: 'old' }); await old;
+  assert.equal(api.currentMatchmakerTicket, 'new'); assert.deepEqual(removed, ['old']);
+  assert.equal(queries[0].includes('+properties.subcategory:'), false);
+});

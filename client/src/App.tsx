@@ -1,3 +1,5 @@
+import { useCommunitySync } from './hooks/useCommunity';
+import { openCommunity, communityPostPath } from './lib/community-navigation';
 import type { NotificationDestination } from './components/activity/notificationDestination';
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
@@ -35,8 +37,9 @@ import { ReportDialog } from './components/reports/ReportDialog';
 import { useProgressionSync } from './hooks/useProgressionSync';
 import { useChatSync } from './hooks/useChatSync';
 
-type FeatureScreen = 'profile-edit' | 'none' | 'settings' | 'season' | 'reports' | 'messages' | 'notifications' | 'donate' | 'progression';
+type FeatureScreen = 'profile-edit' | 'none' | 'settings' | 'season' | 'reports' | 'messages' | 'notifications' | 'donate' | 'progression' | 'community';
 
+const CommunityScreen = lazy(() => import('./components/community/CommunityScreen').then(module => ({ default: module.CommunityScreen })));
 const ProgressionScreen = lazy(() => import('./components/progression/ProgressionScreen').then(module => ({ default: module.ProgressionScreen })));
 const DonateScreen = lazy(() => import('./components/DonateScreen'));
 const FriendsScreen = lazy(() =>
@@ -80,6 +83,7 @@ function AppContent() {
   const { t } = useTranslation();
   const { user } = useAuthStore();
   useChatSync(user?.userId || null);
+  useCommunitySync();
   useProgressionSync(user?.userId || null);
   const setReportOwner = useReportStore(state => state.setOwner);
   const setFollowOwner = usePlayerFollowStore(state => state.setOwner);
@@ -127,12 +131,11 @@ function AppContent() {
     openTopic,
     back: navigateBack,
   } = useAppNavigation();
-  const unreadActivityCount = useNotificationStore((s) => s.unreadCount);
   const [localFeatureScreen, setLocalFeatureScreen] = useState<FeatureScreen>('none');
   const activeFeatureScreen = feature || localFeatureScreen;
   const setActiveFeatureScreen = useCallback(
     (screen: FeatureScreen) => {
-      if (screen === 'profile-edit' || screen === 'settings' || screen === 'season' || screen === 'reports' || screen === 'messages' || screen === 'progression') {
+      if (screen === 'profile-edit' || screen === 'settings' || screen === 'season' || screen === 'reports' || screen === 'messages' || screen === 'notifications' || screen === 'progression' || screen === 'community') {
         setLocalFeatureScreen('none');
         openFeature(screen);
       } else {
@@ -146,10 +149,11 @@ function AppContent() {
   const handledStartParamRef = useRef<string>('');
   const { syncNotificationPreferences } = useSettingsStore();
   const isInGamePhase = !['idle', 'selecting'].includes(phase);
-  const isTabBarVisible = (activeFeatureScreen === 'none' || activeFeatureScreen === 'progression') && !isInGamePhase && !selectedTournamentId;
+  const isTabBarVisible = (activeFeatureScreen === 'none' || activeFeatureScreen === 'progression' || activeFeatureScreen === 'community') && !isInGamePhase && !selectedTournamentId;
 
+  const socialUserId = user?.userId;
   useEffect(() => {
-    if (!user) return;
+    if (!socialUserId) return;
     let cancelled = false;
 
     const initializePresence = async () => {
@@ -169,7 +173,7 @@ function AppContent() {
       unsubscribeFromPresence();
       cleanupFriendsStore();
     };
-  }, [user, fetchFriends, subscribeToPresence, unsubscribeFromPresence, cleanupFriendsStore]);
+  }, [socialUserId, fetchFriends, subscribeToPresence, unsubscribeFromPresence, cleanupFriendsStore]);
 
   useEffect(() => {
     if (!user) return;
@@ -367,9 +371,10 @@ function AppContent() {
     openTournament(tournamentId);
   };
 
-  const handleActivityDestination = (destination: NotificationDestination) => {
+  const handleNotificationDestination = (destination: NotificationDestination) => {
     setLocalFeatureScreen('none');
-    if (destination.kind === 'progression') openProgression(destination.id ? 'receipt' : 'journey', destination.id);
+    if (destination.kind === 'community') openCommunity(communityPostPath(destination.id, destination.commentId));
+    else if (destination.kind === 'progression') openProgression(destination.id ? 'receipt' : 'journey', destination.id);
     else if (destination.kind === 'tournament') openTournament(destination.id);
     else if (destination.kind === 'player') openPlayer(destination.id);
     else if (destination.kind === 'topic') openTopic(destination.id);
@@ -379,6 +384,8 @@ function AppContent() {
 
   const renderFeatureScreen = () => {
     switch (activeFeatureScreen) {
+      case 'community':
+        return <Suspense fallback={<AppLoadingScreen label={t('common.loading')} />}><CommunityScreen onBack={navigateBack} onOpenPlayer={openPlayer} onOpenTopic={openTopic} onOpenNotifications={() => openFeature('notifications')} /></Suspense>;
       case 'profile-edit':
         return <Suspense fallback={<AppLoadingScreen label={t('common.loading')} />}><ProfileEditor onClose={navigateBack} onOpenProgression={openProgression} /></Suspense>;
       case 'progression':
@@ -416,8 +423,8 @@ function AppContent() {
         return (
           <Suspense fallback={<AppLoadingScreen label={t('loading.notifications')} />}>
             <NotificationsScreen
-              onBack={() => setActiveFeatureScreen('none')}
-              onNavigate={handleActivityDestination}
+              onBack={navigateBack}
+              onNavigate={handleNotificationDestination}
               onOpenSettings={() => setActiveFeatureScreen('settings')}
             />
           </Suspense>
@@ -436,7 +443,6 @@ function AppContent() {
   const mainNavigation = isTabBarVisible && (
     <TabBar
       activeTab={activeTab}
-      badges={{ activity: unreadActivityCount }}
       onTabChange={setActiveTab}
       playButtonEnabled
       onPlayPress={() => {
@@ -520,7 +526,7 @@ function AppContent() {
             onOpenSettings={() => setActiveFeatureScreen('settings')}
             onOpenTournaments={() => setActiveTab('tournaments')}
             onOpenTournamentDetail={handleOpenTournamentDetail}
-            onOpenNotifications={() => setActiveTab('activity')}
+            onOpenNotifications={() => openFeature('notifications')}
             onOpenTopics={() => setActiveTab('topics')}
             onOpenTopic={openTopic}
             onOpenPlay={() => void openPlayModal()}
@@ -547,6 +553,7 @@ function AppContent() {
                 onPlay={openTopicPlay}
                 onOpenTopic={openTopic}
                 onFriends={() => setActiveTab('friends')}
+                onOpenPlayer={openPlayer}
                 onRankings={(id) => {
                   useLeaderboardStore.getState().setQuery({ scope: 'topic', categoryId: id });
                   setActiveTab('leaderboard');
@@ -609,8 +616,8 @@ function AppContent() {
         );
       case 'activity':
         return (
-          <Suspense fallback={<AppLoadingScreen label={t('loading.notifications')} />}>
-            <NotificationsScreen onBack={navigateBack} onNavigate={handleActivityDestination} onOpenSettings={() => setActiveFeatureScreen('settings')} />
+          <Suspense fallback={<AppLoadingScreen label={t('common.loading')} />}>
+            <CommunityScreen onBack={navigateBack} onOpenPlayer={openPlayer} onOpenTopic={openTopic} onOpenNotifications={() => openFeature('notifications')} />
           </Suspense>
         );
       case 'friends':
@@ -636,7 +643,7 @@ function AppContent() {
             onOpenSettings={() => setActiveFeatureScreen('settings')}
             onOpenTournaments={() => setActiveTab('tournaments')}
             onOpenTournamentDetail={handleOpenTournamentDetail}
-            onOpenNotifications={() => setActiveTab('activity')}
+            onOpenNotifications={() => openFeature('notifications')}
             onOpenTopics={() => setActiveTab('topics')}
             onOpenTopic={openTopic}
             onOpenPlay={() => void openPlayModal()}

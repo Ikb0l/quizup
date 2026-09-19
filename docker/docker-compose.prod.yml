@@ -47,29 +47,22 @@ services:
 
   # One-shot app schema migrations
   app-migrations:
-    image: postgres:15-alpine
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.migrations
     container_name: beneficial-knowledge-app-migrations-prod
     restart: "no"
     environment:
-      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
-      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
-      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:?POSTGRES_DB is required}
+      DB_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
     depends_on:
       postgres:
         condition: service_healthy
       nakama-db-migrate:
         condition: service_completed_successfully
-    volumes:
-      - ../server/migrations:/migrations:ro
-    entrypoint:
-      - "/bin/sh"
-      - "-ec"
-      - >
-        ls /migrations/*.sql >/dev/null &&
-        for file in /migrations/*.sql; do
-          echo "Applying app migration $$file";
-          psql -h postgres -U ${POSTGRES_USER} -d ${POSTGRES_DB} -v ON_ERROR_STOP=1 -f "$$file";
-        done
     networks:
       - beneficial-knowledge-network
     deploy:
@@ -216,6 +209,7 @@ services:
         VITE_NAKAMA_PORT: ${VITE_NAKAMA_PORT:-7350}
         VITE_NAKAMA_KEY: ${VITE_NAKAMA_KEY:?VITE_NAKAMA_KEY is required}
         VITE_NAKAMA_SSL: ${VITE_NAKAMA_SSL:-true}
+        VITE_PLAYER_URL: ${VITE_PLAYER_URL:-}
         VITE_USE_PROXY: ${VITE_USE_PROXY:-true}
     container_name: beneficial-knowledge-admin-prod
     restart: unless-stopped
@@ -281,6 +275,28 @@ services:
     volumes:
       - ./tournament-cron.sh:/scripts/tournament-cron.sh:ro
     entrypoint: ["/bin/sh", "/scripts/tournament-cron.sh"]
+    networks:
+      - beneficial-knowledge-network
+    deploy:
+      resources:
+        limits:
+          cpus: '0.1'
+          memory: 64M
+
+  ai-generation-cron:
+    image: curlimages/curl:8.6.0
+    container_name: beneficial-knowledge-ai-generation-cron
+    restart: unless-stopped
+    depends_on:
+      nakama:
+        condition: service_healthy
+    environment:
+      - NAKAMA_HOST=nakama
+      - NAKAMA_PORT=7350
+      - NAKAMA_HTTP_KEY=${NAKAMA_HTTP_KEY:?NAKAMA_HTTP_KEY is required}
+    volumes:
+      - ./ai-generation-cron.sh:/scripts/ai-generation-cron.sh:ro
+    entrypoint: ["/bin/sh", "/scripts/ai-generation-cron.sh"]
     networks:
       - beneficial-knowledge-network
     deploy:

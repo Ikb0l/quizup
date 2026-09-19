@@ -1,5 +1,5 @@
 // Donate Screen - Support the game with Telegram Stars
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { cn } from '../lib/utils/cn';
@@ -125,6 +125,14 @@ function DonationTierCard({
 export function DonateScreen({ onBack }: DonateScreenProps) {
   const { t } = useTranslation();
   void t; // Reserved for future localization
+  const [starsAvailable, setStarsAvailable] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void nakama.rpc<{ stars: boolean }>('get_donation_availability', {}).then(data => {
+      if (active) setStarsAvailable(data.stars === true);
+    }).catch(() => { /* Payment controls stay unavailable until confirmed. */ });
+    return () => { active = false; };
+  }, []);
   const [selectedTier, setSelectedTier] = useState<string>('patron');
   const [customStars, setCustomStars] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
@@ -142,6 +150,7 @@ export function DonateScreen({ onBack }: DonateScreenProps) {
   const finalStars = customStars ? parseInt(customStars, 10) : selectedTierData?.stars || 0;
 
   const handleDonate = async () => {
+    if (!starsAvailable) return;
     if (finalStars < 50) {
       setError('Minimum donation is 50 Stars');
       return;
@@ -351,7 +360,7 @@ export function DonateScreen({ onBack }: DonateScreenProps) {
           <Card variant="glass" className="mb-6">
             <div className="p-4 space-y-3">
               <h3 className="font-heading font-semibold text-white">
-                Donate via card or bank transfer
+                Record an offline donation
               </h3>
               <p className="text-xs text-text-secondary">
                 Generate a donation ID and complete payment offline. An admin will confirm your donation.
@@ -458,8 +467,8 @@ export function DonateScreen({ onBack }: DonateScreenProps) {
             size="xl"
             fullWidth
             onClick={handleDonate}
-            disabled={isProcessing || finalStars < 50 || !telegram.isPaymentAvailable}
-            pulsing={finalStars >= 50 && telegram.isPaymentAvailable}
+            disabled={!starsAvailable || isProcessing || finalStars < 50 || !telegram.isPaymentAvailable}
+            pulsing={starsAvailable && finalStars >= 50 && telegram.isPaymentAvailable}
           >
             {isProcessing ? (
               <span className="flex items-center gap-2">
@@ -473,7 +482,7 @@ export function DonateScreen({ onBack }: DonateScreenProps) {
             ) : (
               <span className="flex items-center gap-2">
                 <span className="text-yellow-400">⭐</span>
-                Donate {finalStars.toLocaleString()} Stars
+                {starsAvailable ? `Donate ${finalStars.toLocaleString()} Stars` : 'Stars donations are not available yet'}
               </span>
             )}
           </Button>
@@ -485,7 +494,7 @@ export function DonateScreen({ onBack }: DonateScreenProps) {
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
             </svg>
-            Secure payment processing
+            Offline donations are confirmed after receipt
           </p>
         </motion.div>
       </div>

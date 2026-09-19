@@ -22,7 +22,7 @@ export function publicReport(row: any): any {
     note: row.note, status: row.status, outcome: row.outcome,
     createdAt: row.created_at.slice(0, 23).replace(' ', 'T') + 'Z',
     updatedAt: row.updated_at.slice(0, 23).replace(' ', 'T') + 'Z',
-    subject: row.kind === 'question' ? context.question.questionText : context.target.displayName,
+    subject: context.community ? (context.community.title || context.community.body.slice(0, 120)) : row.kind === 'question' ? context.question.questionText : context.target.displayName,
     matchId: context.match ? context.match.matchId : null,
     ...(context.message ? { messageId: context.message.id } : {}),
     questionNumber: context.question ? context.question.questionNumber : null };
@@ -34,7 +34,7 @@ export var REPORT_SELECT = `id, kind, reason_code, reason_labels::text, note, co
 
 export function rpcGetReportReasons(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   var request = reportRequest(ctx, payload);
-  if (request.kind !== 'question' && request.kind !== 'player') throw new Error('Invalid report kind');
+  if (['question', 'player', 'community_post', 'community_comment'].indexOf(request.kind) < 0) throw new Error('Invalid report kind');
   var rows: any = nk.sqlQuery(`SELECT code, label_en AS "labelEn", label_uz AS "labelUz"
     FROM moderation_report_reasons WHERE kind=$1 AND enabled ORDER BY sort_order, code`, [request.kind]);
   return JSON.stringify({ reasons: rows });
@@ -43,7 +43,7 @@ export function rpcGetReportReasons(ctx: nkruntime.Context, logger: nkruntime.Lo
 export function reportPage(nk: nkruntime.Nakama, ownerId: string | null, request: any): any {
   var kind = request.kind || '';
   var status = request.status || '';
-  if (['', 'question', 'player'].indexOf(kind) < 0 || ['', 'pending', 'reviewing', 'resolved', 'dismissed'].indexOf(status) < 0) throw new Error('Invalid report filter');
+  if (['', 'question', 'player', 'community_post', 'community_comment'].indexOf(kind) < 0 || ['', 'pending', 'reviewing', 'resolved', 'dismissed'].indexOf(status) < 0) throw new Error('Invalid report filter');
   var limit = Number.isFinite(request.limit) ? Math.max(1, Math.min(50, Math.floor(request.limit))) : 20;
   var filter = '($1::uuid IS NULL OR reporter_id=$1) AND ($2=\'\' OR kind=$2) AND ($3=\'\' OR status=$3)';
   var params: any[] = [ownerId, kind, status];
@@ -150,21 +150,11 @@ export function rpcSubmitReport(ctx: nkruntime.Context, logger: nkruntime.Logger
     if (!target && !messageId) throw new Error('Report target unavailable');
     if (!messageId) context.target = { userId: target.id, username: target.username, displayName: target.name };
   }
-  // Atomic daily allowance also bounds simultaneous new-target submissions across runtime nodes.
-  var allowance: any = nk.sqlQuery(`INSERT INTO moderation_report_limits(user_id,day,attempts)
-    VALUES($1,(NOW() AT TIME ZONE 'UTC')::date,1) ON CONFLICT(user_id,day) DO UPDATE
-    SET attempts=moderation_report_limits.attempts+1 WHERE moderation_report_limits.attempts<10 RETURNING attempts`, [ctx.userId]);
-  if (!allowance.length) throw new Error('Report limit reached');
-  var saved: any = nk.sqlQuery(`INSERT INTO moderation_reports(reporter_id,request_id,kind,target_key,target_user_id,
-    reason_code,reason_labels,note,context) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9::jsonb)
-    ON CONFLICT DO NOTHING RETURNING ` + REPORT_SELECT,
+  // Admission and the durable receipt share one database transaction.
+  var saved: any = nk.sqlQuery(`SELECT receipt.report::text AS report, receipt.duplicate
+    FROM submit_report_receipt($1::uuid,$2::uuid,$3::text,$4::text,$5::uuid,$6::text,$7::jsonb,$8::text,$9::jsonb) receipt`,
   [ctx.userId, request.requestId, request.kind, targetKey, request.kind === 'player' && target ? request.targetUserId : null,
     request.reasonCode, JSON.stringify({ en: reasons[0].label_en, uz: reasons[0].label_uz }), note, JSON.stringify(context)]);
-  if (saved.length) return JSON.stringify({ report: publicReport(saved[0]), duplicate: false });
-  // A concurrent insert may have won after our first snapshot; read its committed receipt.
-  existing = nk.sqlQuery(duplicateSql, duplicateParams);
-  if (!existing.length) throw new Error('Report submission changed; retry');
-  if (existing[0].kind !== request.kind || existing[0].target_key !== targetKey) throw new Error('Request ID already used');
-  if (request.kind === 'question' && reportJson(existing[0].context).question.questionId !== request.questionId) throw new Error('Report context unavailable');
-  return JSON.stringify({ report: publicReport(existing[0]), duplicate: true });
+  if (!saved.length) throw new Error('Report submission changed; retry');
+  return JSON.stringify({ report: publicReport(reportJson(saved[0].report)), duplicate: saved[0].duplicate === true });
 }

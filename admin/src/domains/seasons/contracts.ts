@@ -13,6 +13,7 @@ export const seasonSchema = z.object({
 });
 
 export const seasonsListResponseSchema = z.object({
+  available: z.boolean().optional().default(false),
   seasons: z.array(seasonSchema).optional().default([]),
 });
 

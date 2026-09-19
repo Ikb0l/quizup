@@ -1,4 +1,5 @@
 import { RateLimiter } from '../rate-limiter';
+import { decodeData } from './utils';
 import { isValidCategoryFromDb } from './config';
 import { logAdminAction, requireAdminCapability, requireSuperAdmin } from './admin';
 import { refreshQuestionCache } from './match-helpers';
@@ -33,13 +34,13 @@ function getRows(result: any): any[] {
 function tryDecodeByteJson(value: any): string | null {
   if (Array.isArray(value)) {
     if (value.length === 0) return null;
-    var chars: string[] = [];
+    var bytes: number[] = [];
     for (var i = 0; i < value.length; i++) {
-      var code = toInt(value[i], -1);
-      if (code < 0 || code > 255) return null;
-      chars.push(String.fromCharCode(code));
+      var code = value[i];
+      if (!Number.isInteger(code) || code < 0 || code > 255) return null;
+      bytes.push(code);
     }
-    return chars.join('');
+    try { return decodeData(new Uint8Array(bytes)); } catch (_) { return null; }
   }
 
   if (!value || typeof value !== 'object') return null;
@@ -52,15 +53,15 @@ function tryDecodeByteJson(value: any): string | null {
   keys.sort(function (a, b) { return toInt(a, 0) - toInt(b, 0); });
   if (keys[0] !== '0') return null;
 
-  var out: string[] = [];
+  var out: number[] = [];
   for (var i = 0; i < keys.length; i++) {
     var key = String(i);
     if (keys[i] !== key) return null;
-    var code = toInt((value as any)[key], -1);
-    if (code < 0 || code > 255) return null;
-    out.push(String.fromCharCode(code));
+    var code = value[key];
+    if (!Number.isInteger(code) || code < 0 || code > 255) return null;
+    out.push(code);
   }
-  return out.join('');
+  try { return decodeData(new Uint8Array(out)); } catch (_) { return null; }
 }
 
 function parseJson(value: any, fallback: any): any {
@@ -688,7 +689,8 @@ function deepSeekRepairResponse(
   endpoint: string,
   timeoutMs: number,
   rawContent: string,
-  count: number
+  count: number,
+  request: (body: any, timeout: number, phase: string) => any
 ): { questions: any[]; usage: any } | null {
   var source = String(rawContent || '').trim();
   if (!source) return null;
@@ -717,10 +719,7 @@ function deepSeekRepairResponse(
     ],
   };
 
-  var response = nk.httpRequest(endpoint, 'post', {
-    'Authorization': 'Bearer ' + apiKey,
-    'Content-Type': 'application/json',
-  }, JSON.stringify(body), timeoutMs);
+  var response = request(body, timeoutMs, 'repair');
 
   if (response.code < 200 || response.code >= 300) {
     logger.warn('DeepSeek JSON repair HTTP ' + response.code + '.');
@@ -748,7 +747,7 @@ function deepSeekRepairResponse(
   return { questions: parsed.questions, usage: payload.usage || {} };
 }
 
-function deepSeekRequest(nk: nkruntime.Nakama, logger: nkruntime.Logger, profile: any, apiKey: string, prompt: { system: string; user: string }, count: number): { questions: any[]; usage: any } {
+function deepSeekRequest(nk: nkruntime.Nakama, logger: nkruntime.Logger, profile: any, apiKey: string, prompt: { system: string; user: string }, count: number, request: (body: any, timeout: number, phase: string) => any): { questions: any[]; usage: any } {
   var body = {
     model: String(profile.model || 'deepseek-chat'),
     temperature: clamp(toNumber(profile.temperature, 0.3), 0, 2),
@@ -772,10 +771,7 @@ function deepSeekRequest(nk: nkruntime.Nakama, logger: nkruntime.Logger, profile
   if (timeoutMs >= 25000 && retries > 1) retries = 1;
 
   for (var attempt = 0; attempt <= retries; attempt++) {
-    var response = nk.httpRequest(endpoint, 'post', {
-      'Authorization': 'Bearer ' + apiKey,
-      'Content-Type': 'application/json',
-    }, JSON.stringify(body), timeoutMs);
+    var response = request(body, timeoutMs, 'generation');
 
     if (response.code >= 200 && response.code < 300) {
       var payload = parseJson(response.body, {});
@@ -797,7 +793,7 @@ function deepSeekRequest(nk: nkruntime.Nakama, logger: nkruntime.Logger, profile
 
       logger.warn('DeepSeek JSON parse failed. Preview: ' + previewText(content, 220));
 
-      var repaired = deepSeekRepairResponse(nk, logger, profile, apiKey, endpoint, repairTimeoutMs, content, count);
+      var repaired = deepSeekRepairResponse(nk, logger, profile, apiKey, endpoint, repairTimeoutMs, content, count, request);
       if (repaired) {
         return { questions: repaired.questions, usage: mergeUsage(payload.usage || {}, repaired.usage || {}) };
       }
@@ -848,8 +844,14 @@ function prepareQuestion(raw: any, categoryKey: string, allowedTypes: string[]):
     }
   }
 
-  var correctIndex = toInt(raw.correctIndex !== undefined ? raw.correctIndex : raw.correct_index, -1);
-  if (correctIndex < 0 || correctIndex >= outOptions.length) reasons.push('Correct index is invalid');
+  var uniqueOptions: { [key: string]: boolean } = {};
+  for (var uniqueIndex=0;uniqueIndex<outOptions.length;uniqueIndex++) {
+    var optionKey=outOptions[uniqueIndex].toLowerCase();
+    if (uniqueOptions[optionKey]) reasons.push('Options must be distinct');
+    uniqueOptions[optionKey]=true;
+  }
+  var correctIndex = raw.correctIndex !== undefined ? raw.correctIndex : raw.correct_index;
+  if (!Number.isSafeInteger(correctIndex) || correctIndex < 0 || correctIndex >= outOptions.length) reasons.push('Correct index is invalid');
 
   var explanation = String(raw.explanation || '').replace(/\s+/g, ' ').trim();
   if (explanation.length < 16) reasons.push('Explanation is too short');
@@ -941,25 +943,39 @@ function estimateUsd(usage: any, profile: any): number {
   return ((promptTokens * inputCost) + (completionTokens * outputCost)) / 1000000;
 }
 
-function spentUsdWindow(nk: nkruntime.Nakama, profileId: string, categoryKey: string, intervalText: string): number {
-  var rows = getRows(nk.sqlQuery(
-    `SELECT COALESCE(SUM((stats->>'estimatedUsd')::numeric), 0) as spent
-     FROM ai_generation_jobs
-     WHERE profile_id = $1 AND category_key = $2 AND status IN ('completed', 'scheduled')
-       AND created_at >= NOW() - ($3)::interval`,
-    [profileId, categoryKey, intervalText]
-  ));
-  return rows.length > 0 ? toNumber(rows[0].spent, 0) : 0;
-}
-
-function enforceBudgets(nk: nkruntime.Nakama, settings: any, profile: any, categoryKey: string, estimatedRunUsd: number): void {
-  var pb = profile && profile.budgets && typeof profile.budgets === 'object' ? profile.budgets : {};
-  var dailyCap = toNumber(pb.dailyUsd, toNumber(settings.dailyBudgetUsd, 0));
-  var monthlyCap = toNumber(pb.monthlyUsd, toNumber(settings.monthlyBudgetUsd, 0));
-  var dailySpent = spentUsdWindow(nk, profile.id, categoryKey, '1 day');
-  var monthlySpent = spentUsdWindow(nk, profile.id, categoryKey, '30 days');
-  if (dailyCap > 0 && dailySpent + estimatedRunUsd > dailyCap) throw new Error('Daily budget exceeded for this category/profile');
-  if (monthlyCap > 0 && monthlySpent + estimatedRunUsd > monthlyCap) throw new Error('Monthly budget exceeded for this category/profile');
+// Every HTTP attempt reserves its own budget before spending; failures without
+// trustworthy provider usage keep that reservation until explicit reconciliation.
+export function recordedProviderRequest(nk: nkruntime.Nakama, job: any, profile: any, global: any,
+  settings: any, override: any, apiKey: string, body: any, timeout: number, phase: string): any {
+  if (!global.enabled || global.killSwitch) throw new Error('AI generation is disabled');
+  var inputTokens = estimateTokens(JSON.stringify(body.messages));
+  if (inputTokens > settings.maxInputTokensPerRun) throw new Error('Provider prompt exceeds token limit');
+  body.max_tokens = Math.min(body.max_tokens, settings.maxOutputTokensPerRun);
+  var cost = estimateUsd({ prompt_tokens: settings.maxInputTokensPerRun, completion_tokens: body.max_tokens }, profile);
+  var profileBudget = profile.budgets || {}, categoryBudget = override && override.budgets || {};
+  var reserved = getRows(nk.sqlQuery('SELECT reserve_ai_attempt($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) AS id',
+    [job.id,profile.id,job.categoryKey,phase,cost,global.dailyBudgetUsd,global.monthlyBudgetUsd,
+      toNumber(profileBudget.dailyUsd,0),toNumber(profileBudget.monthlyUsd,0),toNumber(categoryBudget.dailyUsd,0),toNumber(categoryBudget.monthlyUsd,0)]));
+  if (!reserved.length || !reserved[0].id) throw new Error('AI budget reservation did not commit');
+  var attemptId = reserved[0].id;
+  var response: any;
+  try {
+    response = nk.httpRequest(String(profile.endpointUrl || 'https://api.deepseek.com/chat/completions'),'post',
+      { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },JSON.stringify(body),timeout);
+  } catch (error) {
+    nk.sqlExec("UPDATE ai_generation_attempts SET status='uncertain',completed_at=NOW(),error_summary=$2 WHERE id=$1",
+      [attemptId,String(error).slice(0,1000)]);
+    throw error;
+  }
+  var usage = parseJson(response.body, {}).usage;
+  var known = usage && Number.isFinite(usage.prompt_tokens) && usage.prompt_tokens >= 0 &&
+    Number.isFinite(usage.completion_tokens) && usage.completion_tokens >= 0;
+  nk.sqlExec(`UPDATE ai_generation_attempts SET status=$2,actual_usd=$3,usage=$4::jsonb,http_code=$5,completed_at=NOW()
+    WHERE id=$1 AND status='reserved'`,[attemptId,known?'recorded':'uncertain',known?estimateUsd(usage,profile):null,JSON.stringify(usage || {}),response.code]);
+  if (known && (usage.prompt_tokens > settings.maxInputTokensPerRun || usage.completion_tokens > settings.maxOutputTokensPerRun)) {
+    throw new Error('Provider token usage exceeds configured limits');
+  }
+  return response;
 }
 
 function createFailure(nk: nkruntime.Nakama, jobId: string, candidateId: string | null, type: string, message: string, details: any): void {
@@ -995,6 +1011,41 @@ function createCandidateRow(
   return result.length > 0 ? result[0].id : '';
 }
 
+export function validateCandidatePublication(nk: nkruntime.Nakama, logger: nkruntime.Logger, candidate: any, question: any): any {
+  if (!question || typeof question !== 'object' || Array.isArray(question)) throw new Error('Candidate question data is invalid');
+  if (!isValidCategoryFromDb(nk, logger, candidate.category_key) || question.category !== candidate.category_key) {
+    throw new Error('Candidate category is invalid');
+  }
+  var settings = globalSettings(nk), override = getCategoryOverride(nk, candidate.category_key);
+  var config = override && override.overrideConfig || {};
+  var allowed = normalizeAllowedTypes(config.allowedQuestionTypes || settings.allowedQuestionTypes);
+  var prepared = prepareQuestion(question, candidate.category_key, allowed);
+  var reasons = prepared.reasons.slice();
+  if (typeof question.questionText !== 'string' || !Array.isArray(question.options) ||
+      question.options.some(function(option: any) { return typeof option !== 'string'; }) ||
+      !Number.isSafeInteger(question.correctIndex) || ['easy','medium','hard'].indexOf(question.difficulty) < 0 ||
+      allowed.indexOf(question.questionType) < 0) reasons.push('Candidate schema is invalid');
+  var options = Array.isArray(question.options) ? question.options : [];
+  var optionSet: { [key: string]: boolean } = {};
+  for (var optionIndex=0;optionIndex<options.length;optionIndex++) {
+    var normalizedOption = String(options[optionIndex]).trim().toLowerCase();
+    if (optionSet[normalizedOption]) reasons.push('Candidate options must be distinct');
+    optionSet[normalizedOption] = true;
+  }
+  if ((question.questionType === 'true_false' || question.questionType === 'true_false_not_given') &&
+      JSON.stringify(options) !== JSON.stringify(prepared.question.options)) reasons.push('Candidate boolean options are invalid');
+  var chunks = candidate.source_pack_id ? loadSourceChunks(nk, candidate.source_pack_id, candidate.category_key) : [];
+  var map: { [key: string]: any } = {};
+  for (var i=0;i<chunks.length;i++) map[chunks[i].id]=chunks[i];
+  var citation = citationGate(prepared.question,map,config.requireCitation !== undefined ? config.requireCitation !== false : settings.requireCitation !== false);
+  reasons = reasons.concat(citation.reasons);
+  var similar = similarityGate(nk,candidate.category_key,prepared.question.questionText,
+    toNumber(config.similarityThreshold,settings.similarityThreshold));
+  if (!similar.ok) reasons.push('Candidate is too similar to an existing question');
+  if (reasons.length) throw new Error('Candidate validation failed: ' + reasons.join('; '));
+  return { schemaPass:true,citationPass:true,similarityPass:true,similarityScore:similar.score,reviewed:true };
+}
+
 function publishFromCandidate(
   nk: nkruntime.Nakama,
   logger: nkruntime.Logger,
@@ -1004,37 +1055,13 @@ function publishFromCandidate(
   gateReport: any,
   userId: string
 ): string {
-  var questionId = nk.uuidv4();
-  nk.sqlExec(
-    `INSERT INTO questions (
-      id, category, difficulty, question_text, options, correct_index, explanation, source_reference,
-      question_type, created_by, created_via, ai_candidate_id, source_pack_id, citation_data, quality_gate_report
-    )
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'ai', $11, $12, $13::jsonb, $14::jsonb)`,
-    [
-      questionId,
-      question.category,
-      question.difficulty,
-      question.questionText,
-      JSON.stringify(question.options),
-      question.correctIndex,
-      question.explanation || '',
-      question.sourceReference || '',
-      question.questionType || 'mcq',
-      userId,
-      candidateId,
-      sourcePackId,
-      JSON.stringify({ citations: question.citations || [] }),
-      JSON.stringify(gateReport || {}),
-    ]
-  );
-  nk.sqlExec(
-    `UPDATE ai_generated_candidates
-     SET status = 'published', published_question_id = $1, reviewed_by = $2, reviewed_at = NOW(), updated_at = NOW()
-     WHERE id = $3`,
-    [questionId, userId, candidateId]
-  );
-  refreshQuestionCache(question.category, nk, logger);
+  var published = getRows(nk.sqlQuery('SELECT publish_ai_candidate($1,$2::jsonb,$3::jsonb,$4) AS id',
+    [candidateId, JSON.stringify(question), JSON.stringify(gateReport || {}), userId]));
+  if (!published.length || !published[0].id) throw new Error('Candidate publication did not commit');
+  var questionId = published[0].id;
+  // The SQL revision trigger makes cache refresh recoverable across runtime VMs.
+  try { refreshQuestionCache(question.category, nk, logger); }
+  catch (error) { logger.warn('Published question cache refresh deferred: ' + error); }
   return questionId;
 }
 
@@ -1139,10 +1166,12 @@ function processJob(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
     if (override.budgets.monthlyUsd !== undefined) settings.monthlyBudgetUsd = clamp(toNumber(override.budgets.monthlyUsd, settings.monthlyBudgetUsd), 0, 1000000);
   }
 
+  settings.autoPublish = job.autoPublish;
+  settings.strictMode = job.strictMode;
   var allowedTypes = normalizeAllowedTypes(job.allowedQuestionTypes || settings.allowedQuestionTypes);
   var count = Math.floor(clamp(toInt(job.questionTargetCount, 10), 1, settings.maxQuestionsPerRun));
 
-  var profile = null;
+  var profile: any = null;
   if (job.profileId) profile = getProfileByRef(nk, String(job.profileId));
   if ((!profile || !profile.isActive) && override && override.profileId) profile = getProfileByRef(nk, String(override.profileId));
   if (!profile || !profile.isActive) profile = getDefaultProfile(nk, settings);
@@ -1157,18 +1186,17 @@ function processJob(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   var chunks = loadSourceChunks(nk, sourcePack.id, job.categoryKey);
   if (chunks.length === 0) throw new Error('Source pack has no chunks');
 
-  updateJob(nk, job.id, { status: 'running', started_at: new Date().toISOString(), error_summary: '' });
 
   var prompt = buildPrompt(job.categoryKey, settings.defaultLanguage || sourcePack.language || 'en', count, allowedTypes, chunks);
   if (estimateTokens(prompt.system + '\n' + prompt.user) > settings.maxInputTokensPerRun) {
     throw new Error('Prompt token estimate exceeds configured maxInputTokensPerRun');
   }
 
-  var estimateRunUsd = ((settings.maxInputTokensPerRun * toNumber(profile.config && profile.config.inputUsdPer1M, 0.14)) + (settings.maxOutputTokensPerRun * toNumber(profile.config && profile.config.outputUsdPer1M, 0.28))) / 1000000;
-  enforceBudgets(nk, settings, profile, job.categoryKey, estimateRunUsd);
-
   var apiKey = loadCredential(ctx, nk, String(profile.credentialProviderKey || profile.providerKey || 'deepseek'));
-  var model = deepSeekRequest(nk, logger, profile, apiKey, prompt, count);
+  var request = function(body: any, timeout: number, phase: string): any {
+    return recordedProviderRequest(nk, job, profile, globalSettings(nk), settings, override, apiKey, body, timeout, phase);
+  };
+  var model = deepSeekRequest(nk, logger, profile, apiKey, prompt, count, request);
 
   var usage = model.usage || {};
   var promptTokens = toInt(usage.prompt_tokens, estimateTokens(prompt.system + '\n' + prompt.user));
@@ -1211,7 +1239,7 @@ function processJob(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
       strictMode: settings.strictMode !== false,
     };
 
-    var candidateStatus = reasons.length === 0 && settings.autoPublish === true ? 'published' : 'needs_review';
+    var candidateStatus = 'needs_review';
     var candidateId = createCandidateRow(nk, job.id, job.categoryKey, sourcePack.id, profile.id, question, candidateStatus, gateReport, reasons, job.requestedBy);
     if (!candidateId) {
       failed++;
@@ -1298,6 +1326,11 @@ function processJob(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
 }
 
 function processJobSafe(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, jobId: string): any {
+  var settings = globalSettings(nk);
+  if (!settings.enabled || settings.killSwitch) return { jobId: jobId, status: 'disabled', processed: false };
+  var claim = getRows(nk.sqlQuery(`UPDATE ai_generation_jobs SET status='running',started_at=NOW(),updated_at=NOW(),error_summary=''
+    WHERE id=$1 AND (status='pending' OR (status='scheduled' AND next_run_at <= NOW())) RETURNING id`, [jobId]));
+  if (!claim.length) return { jobId: jobId, status: 'not_claimed', processed: false };
   try {
     return processJob(ctx, logger, nk, jobId);
   } catch (error) {
@@ -2283,6 +2316,8 @@ export function rpcCronAiGenerationJobs(
   nk: nkruntime.Nakama,
   payload: string
 ): string {
+  var settings = globalSettings(nk);
+  if (!settings.enabled || settings.killSwitch) return JSON.stringify({ success: true, processed: 0, disabled: true, jobs: [] });
   var request = safePayload(payload);
   var limit = Math.floor(clamp(toInt(request.limit, 3), 1, 20));
   var rows = getRows(nk.sqlQuery(
@@ -2502,13 +2537,20 @@ export function rpcAdminApproveAiQuestion(
     var candidateId = String(request.candidateId || request.candidate_id || '').trim();
     if (!candidateId) throw new Error('candidateId is required');
 
-    var rows = getRows(nk.sqlQuery('SELECT id, source_pack_id, question_data, gate_report, status FROM ai_generated_candidates WHERE id = $1 LIMIT 1', [candidateId]));
+    var rows = getRows(nk.sqlQuery('SELECT c.*, (SELECT q.id FROM questions q WHERE q.ai_candidate_id=c.id ORDER BY q.created_at,q.id LIMIT 1) AS legacy_question_id FROM ai_generated_candidates c WHERE c.id = $1 LIMIT 1', [candidateId]));
     if (rows.length === 0) throw new Error('Candidate not found');
 
+    if (rows[0].published_question_id) return JSON.stringify({ success: true, questionId: rows[0].published_question_id });
+    if (rows[0].legacy_question_id) {
+      var recoveredId = publishFromCandidate(nk, logger, candidateId, rows[0].source_pack_id || null,
+        parseJson(rows[0].question_data, {}), parseJson(rows[0].gate_report, {}), ctx.userId);
+      return JSON.stringify({ success: true, questionId: recoveredId });
+    }
+    if (rows[0].status !== 'needs_review' && rows[0].status !== 'approved') throw new Error('Candidate is not awaiting review');
     var question = parseJson(rows[0].question_data, {});
-    if (!question || typeof question !== 'object') throw new Error('Candidate question data is invalid');
+    var report = validateCandidatePublication(nk, logger, rows[0], question);
 
-    var questionId = publishFromCandidate(nk, logger, candidateId, rows[0].source_pack_id || null, question, parseJson(rows[0].gate_report, {}), ctx.userId);
+    var questionId = publishFromCandidate(nk, logger, candidateId, rows[0].source_pack_id || null, question, report, ctx.userId);
 
     logAdminAction(nk, logger, ctx.userId || '', admin.telegramId, 'ai_candidate_approve', 'ai_generated_candidates', candidateId, { status: rows[0].status }, { status: 'published', questionId: questionId });
 
@@ -2542,7 +2584,7 @@ export function rpcAdminRejectAiQuestion(
              ELSE jsonb_build_array($2)
            END,
            updated_at = NOW()
-       WHERE id = $3`,
+       WHERE id = $3 AND published_question_id IS NULL AND status IN ('needs_review','approved')`,
       [ctx.userId, reason, candidateId]
     );
 

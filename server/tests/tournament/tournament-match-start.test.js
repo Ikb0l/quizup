@@ -181,7 +181,7 @@ class MatchStartMockNakama {
       this.row.spectator_count = 0;
       return { rowsAffected: 1 };
     }
-    if (/SET\s+nakama_match_id\s*=\s*\$1/i.test(sql) && /WHERE id = \$2 AND nakama_match_id = \$3/i.test(sql.replace(/\s+/g, ' '))) {
+    if (/SET\s+nakama_match_id\s*=\s*\$1/i.test(sql) && /WHERE id = \$2 AND status = 'in_progress' AND nakama_match_id IN/i.test(sql.replace(/\s+/g, ' '))) {
       if (this.row.nakama_match_id !== params[2]) return { rowsAffected: 0 };
       this.row.nakama_match_id = params[0];
       this.row.status = 'in_progress';

@@ -1,3 +1,4 @@
+import { useCommunityStore } from './communityStore';
 // Friends Store - Social features for Beneficial Knowledge
 import { create } from 'zustand';
 import nakama, { type PresenceUpdate, type ChallengeNotification } from '../shared/lib/nakama';
@@ -118,6 +119,8 @@ interface FriendsState {
   cleanup: () => void;
 }
 
+let socialEpoch = 0;
+
 export const useFriendsStore = create<FriendsState>((set, get) => ({
   // Initial state
   currentTab: 'friends',
@@ -155,6 +158,9 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
   },
 
   fetchFriends: async () => {
+    const epoch = socialEpoch;
+    const owner = nakama.getSession()?.user_id;
+    const isCurrent = () => epoch === socialEpoch && owner === nakama.getSession()?.user_id;
     set({ isLoading: true, error: null });
     try {
       const data = await nakama.rpc<{
@@ -169,6 +175,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
           rankTier: string;
         }>;
       }>('get_friends', {});
+      if (!isCurrent()) return;
 
       const previousFriends = get().friends;
       const friends: Friend[] = (data.friends || []).map(f => ({
@@ -212,6 +219,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
         }
       }
     } catch (error) {
+      if (!isCurrent()) return;
       console.error('Error fetching friends:', error);
       set({
         isLoading: false,
@@ -221,6 +229,9 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
   },
 
   fetchRequests: async () => {
+    const epoch = socialEpoch;
+    const owner = nakama.getSession()?.user_id;
+    const isCurrent = () => epoch === socialEpoch && owner === nakama.getSession()?.user_id;
     set({ isLoading: true, error: null });
     try {
       const data = await nakama.rpc<{
@@ -239,6 +250,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
           sentAt: number;
         }>;
       }>('get_friend_requests', {});
+      if (!isCurrent()) return;
 
       const incomingRequests: FriendRequest[] = (data.incoming || []).map(r => ({
         id: `in_${r.userId}`,
@@ -262,6 +274,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
 
       set({ incomingRequests, outgoingRequests, isLoading: false });
     } catch (error) {
+      if (!isCurrent()) return;
       console.error('Error fetching friend requests:', error);
       set({
         isLoading: false,
@@ -271,6 +284,9 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
   },
 
   fetchActivityFeed: async () => {
+    const epoch = socialEpoch;
+    const owner = nakama.getSession()?.user_id;
+    const isCurrent = () => epoch === socialEpoch && owner === nakama.getSession()?.user_id;
     try {
       const data = await nakama.rpc<{
         activities: Array<{
@@ -284,6 +300,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
           metadata?: Record<string, unknown>;
         }>;
       }>('get_friend_activity', {});
+      if (!isCurrent()) return;
 
       const activityFeed: ActivityItem[] = (data.activities || []).map(a => ({
         id: a.id,
@@ -298,11 +315,15 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
 
       set({ activityFeed });
     } catch (error) {
+      if (!isCurrent()) return;
       console.error('Error fetching activity feed:', error);
     }
   },
 
   searchUsers: async (query: string) => {
+    const epoch = socialEpoch;
+    const owner = nakama.getSession()?.user_id;
+    const isCurrent = () => epoch === socialEpoch && owner === nakama.getSession()?.user_id;
     if (query.length < 2) {
       set(state => ({ searchResults: [], searchQuery: query, isSearching: false, searchRequestId: state.searchRequestId + 1 }));
       return;
@@ -322,6 +343,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
           rankTier: string;
         }>;
       }>('search_users', { query });
+      if (!isCurrent()) return;
 
       const searchResults: Friend[] = (data.users || []).flatMap((u) => {
         const resolvedId = u.userId || u.id;
@@ -344,6 +366,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
 
       set({ searchResults, isSearching: false });
     } catch (error) {
+      if (!isCurrent()) return;
       console.error('Error searching users:', error);
       if (get().searchRequestId !== requestId) {
         return;
@@ -354,6 +377,9 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
   },
 
   sendFriendRequest: async (userId: string) => {
+    const epoch = socialEpoch;
+    const owner = nakama.getSession()?.user_id;
+    const isCurrent = () => epoch === socialEpoch && owner === nakama.getSession()?.user_id;
     const { friends, incomingRequests, outgoingRequests, isSendingFriendRequest } = get();
 
     // Prevent duplicate requests if already sending
@@ -368,6 +394,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
 
     try {
       await nakama.rpc('send_friend_request', { userId });
+      if (!isCurrent()) return;
       const { searchResults } = get();
       const matched = searchResults.find(u => u.id === userId);
       if (matched) {
@@ -393,6 +420,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
         get().fetchRequests();
       }
     } catch (error) {
+      if (!isCurrent()) return;
       console.error('Error sending friend request:', error);
       const errorMessage = error instanceof Error ? error.message : 'Failed to send request';
       // Provide user-friendly error messages based on server response
@@ -409,12 +437,16 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
   },
 
   acceptRequest: async (userId: string) => {
+    const epoch = socialEpoch;
+    const owner = nakama.getSession()?.user_id;
+    const isCurrent = () => epoch === socialEpoch && owner === nakama.getSession()?.user_id;
     try {
       // Get request info BEFORE the RPC call for optimistic update
       const { incomingRequests } = get();
       const request = incomingRequests.find(r => r.userId === userId);
 
       await nakama.rpc('accept_friend_request', { userId });
+      if (!isCurrent()) return;
 
       // Optimistically add to friends list immediately so user sees feedback
       if (request) {
@@ -450,6 +482,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
       // Background refresh to get accurate MMR/rank data (non-blocking)
       get().fetchFriends();
     } catch (error) {
+      if (!isCurrent()) return;
       console.error('Error accepting friend request:', error);
       const errorMessage = error instanceof Error ? error.message : 'Failed to accept request';
       let friendlyMessage = errorMessage;
@@ -463,13 +496,18 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
   },
 
   rejectRequest: async (userId: string) => {
+    const epoch = socialEpoch;
+    const owner = nakama.getSession()?.user_id;
+    const isCurrent = () => epoch === socialEpoch && owner === nakama.getSession()?.user_id;
     try {
       await nakama.rpc('reject_friend_request', { userId });
+      if (!isCurrent()) return;
       set({
         incomingRequests: get().incomingRequests.filter(r => r.userId !== userId),
         outgoingRequests: get().outgoingRequests.filter(r => r.userId !== userId),
       });
     } catch (error) {
+      if (!isCurrent()) return;
       console.error('Error rejecting friend request:', error);
       set({
         error: error instanceof Error ? error.message : 'Failed to reject request',
@@ -478,17 +516,24 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
   },
 
   removeFriend: async (userId: string) => {
+    const epoch = socialEpoch;
+    const owner = nakama.getSession()?.user_id;
+    const isCurrent = () => epoch === socialEpoch && owner === nakama.getSession()?.user_id;
     try {
       await nakama.rpc('remove_friend', { userId });
+      if (!isCurrent()) return;
       set({
         friends: get().friends.filter(f => f.id !== userId),
       });
       try {
         await nakama.unfollowUsers([userId]);
+        if (!isCurrent()) return;
       } catch {
+        if (!isCurrent()) return;
         // Ignore unfollow errors
       }
     } catch (error) {
+      if (!isCurrent()) return;
       console.error('Error removing friend:', error);
       set({
         error: error instanceof Error ? error.message : 'Failed to remove friend',
@@ -497,6 +542,9 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
   },
 
   challengeFriend: async (userId: string, category?: string) => {
+    const epoch = socialEpoch;
+    const owner = nakama.getSession()?.user_id;
+    const isCurrent = () => epoch === socialEpoch && owner === nakama.getSession()?.user_id;
     const state = get();
 
     // Safety: Block if already have pending outgoing challenge
@@ -536,6 +584,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
       const payload = requestedCategory ? { userId, category: requestedCategory } : { userId };
 
       await nakama.rpc('challenge_friend', payload);
+      if (!isCurrent()) return { ok: false, message: 'Account changed.' };
 
       // Set timeout to auto-clear after 60 seconds (challenge expiry)
       const timeout = setTimeout(() => {
@@ -549,6 +598,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
       set({ outgoingChallengeTimeout: timeout });
       return { ok: true };
     } catch (error) {
+      if (!isCurrent()) return { ok: false, message: 'Account changed.' };
       const errorMessage = error instanceof Error ? error.message : 'Failed to send challenge';
       console.error('Error challenging friend:', error);
 
@@ -610,6 +660,9 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
 
   // Block/Unblock users
   fetchBlockedUsers: async () => {
+    const epoch = socialEpoch;
+    const owner = nakama.getSession()?.user_id;
+    const isCurrent = () => epoch === socialEpoch && owner === nakama.getSession()?.user_id;
     set({ isLoading: true, error: null });
     try {
       const data = await nakama.rpc<{
@@ -620,6 +673,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
           blockedAt: number;
         }>;
       }>('get_blocked_users', {});
+      if (!isCurrent()) return;
 
       const blockedUsers: BlockedUser[] = (data.blockedUsers || []).map(u => ({
         id: u.userId,
@@ -630,6 +684,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
 
       set({ blockedUsers, isLoading: false });
     } catch (error) {
+      if (!isCurrent()) return;
       console.error('Error fetching blocked users:', error);
       set({
         isLoading: false,
@@ -639,8 +694,13 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
   },
 
   blockUser: async (userId: string) => {
+    const epoch = socialEpoch;
+    const owner = nakama.getSession()?.user_id;
+    const isCurrent = () => epoch === socialEpoch && owner === nakama.getSession()?.user_id;
     try {
       await nakama.rpc('block_user', { userId });
+      if (!isCurrent()) return;
+      useCommunityStore.getState().invalidate(true);
       void usePlayerFollowStore.getState().invalidatePlayer(userId);
       const { friends, searchResults } = get();
       const knownUser = friends.find(f => f.id === userId) ||
@@ -667,10 +727,13 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
       // Unfollow for presence
       try {
         await nakama.unfollowUsers([userId]);
+        if (!isCurrent()) return;
       } catch {
+        if (!isCurrent()) return;
         // Ignore unfollow errors
       }
     } catch (error) {
+      if (!isCurrent()) return;
       console.error('Error blocking user:', error);
       const errorMessage = error instanceof Error ? error.message : 'Failed to block user';
       let friendlyMessage = errorMessage;
@@ -684,12 +747,17 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
   },
 
   unblockUser: async (userId: string) => {
+    const epoch = socialEpoch;
+    const owner = nakama.getSession()?.user_id;
+    const isCurrent = () => epoch === socialEpoch && owner === nakama.getSession()?.user_id;
     try {
       await nakama.rpc('unblock_user', { userId });
+      if (!isCurrent()) return;
       set({
         blockedUsers: get().blockedUsers.filter(u => u.id !== userId),
       });
     } catch (error) {
+      if (!isCurrent()) return;
       console.error('Error unblocking user:', error);
       set({
         error: error instanceof Error ? error.message : 'Failed to unblock user',
@@ -714,6 +782,9 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
         get().handleIncomingChallenge(challenge);
       },
       onChallengeAccepted: async (data) => {
+        const epoch = socialEpoch;
+        const owner = nakama.getSession()?.user_id;
+        const isCurrent = () => epoch === socialEpoch && owner === nakama.getSession()?.user_id;
         // When our challenge is accepted by the other player, join the match
         // Clear pending outgoing challenge state
         const state = get();
@@ -744,7 +815,9 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
 
         try {
           await gameStore.joinDirectMatch(data.matchId);
+          if (!isCurrent()) return;
         } catch {
+          if (!isCurrent()) return;
           useGameStore.setState({
             phase: 'error',
             error: 'Failed to join challenge match',
@@ -896,6 +969,9 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
   },
 
   acceptChallenge: async () => {
+    const epoch = socialEpoch;
+    const owner = nakama.getSession()?.user_id;
+    const isCurrent = () => epoch === socialEpoch && owner === nakama.getSession()?.user_id;
     const { pendingChallenge, challengeTimeout, isAcceptingChallenge } = get();
     // Prevent double-acceptance race condition
     if (!pendingChallenge || isAcceptingChallenge) return null;
@@ -905,6 +981,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
 
     try {
       const result = await nakama.acceptChallenge(pendingChallenge.challengeId);
+      if (!isCurrent()) return null;
 
       if (result.success === false) {
         const reasonMessage = result.reason === 'auto_declined_busy'
@@ -925,6 +1002,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
 
       return result.matchId;
     } catch (error) {
+      if (!isCurrent()) return null;
       const message = error instanceof Error ? error.message : 'Failed to accept challenge';
       console.error('Error accepting challenge:', error);
       const shouldClear =
@@ -965,19 +1043,23 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
   },
 
   declineChallenge: async () => {
+    const epoch = socialEpoch;
+    const owner = nakama.getSession()?.user_id;
+    const isCurrent = () => epoch === socialEpoch && owner === nakama.getSession()?.user_id;
     const { pendingChallenge, challengeTimeout } = get();
     if (!pendingChallenge) return;
 
     try {
       await nakama.declineChallenge(pendingChallenge.challengeId);
+      if (!isCurrent()) return;
     } catch (error) {
+      if (!isCurrent()) return;
       console.error('Error declining challenge:', error);
     } finally {
-      // Clear timeout and challenge
-      if (challengeTimeout) {
-        clearTimeout(challengeTimeout);
+      if (isCurrent()) {
+        if (challengeTimeout) clearTimeout(challengeTimeout);
+        set({ pendingChallenge: null, challengeTimeout: null });
       }
-      set({ pendingChallenge: null, challengeTimeout: null });
     }
   },
 
@@ -998,6 +1080,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
   },
 
   cleanup: () => {
+    ++socialEpoch;
     const state = get();
 
     // Clear challenge timeout
@@ -1015,8 +1098,14 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
       clearInterval(state.cooldownInterval);
     }
 
-    // Reset all timeout/interval state
+    // Discard all account-owned data as well as pending challenge work.
     set({
+      currentTab: 'friends',
+      friends: [], blockedUsers: [], incomingRequests: [], outgoingRequests: [],
+      activityFeed: [], searchResults: [], searchQuery: '',
+      isLoading: false, isSearching: false, isSendingFriendRequest: false,
+      sendingFriendRequestTo: null, searchRequestId: state.searchRequestId + 1,
+      error: null, isAcceptingChallenge: false, isPresenceSubscribed: false,
       challengeTimeout: null,
       outgoingChallengeTimeout: null,
       cooldownInterval: null,

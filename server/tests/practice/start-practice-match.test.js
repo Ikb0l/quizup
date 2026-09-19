@@ -64,6 +64,9 @@ class PracticeMatchMockNakama {
     return [];
   }
 
+  storageRead(requests) { return requests.some(r => r.key === 'provisioning') ? [{key:'provisioning',value:{status:'complete',schemaVersion:1}}] : []; }
+  storageWrite() { return []; }
+
   matchCreate(moduleName, params) {
     this.lastModuleName = moduleName;
     this.lastMatchCreateParams = params || null;

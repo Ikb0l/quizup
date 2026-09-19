@@ -34,7 +34,7 @@ export function freezeProgressionContext(nk: nkruntime.Nakama, logger: nkruntime
     return context;
   } catch (error) {
     logger.warn('Progression context unavailable at match creation: ' + error);
-    return null;
+    throw new Error('Progression configuration unavailable; retry match creation');
   }
 }
 
@@ -94,7 +94,10 @@ function tournamentReport(state: any, outcome: any, players: any[]): any {
     return player ? Number(player.score) || 0 : 0;
   }
   var winner = state.players[outcome.winnerId];
-  return { winnerId: winner && winner.isBot ? null : outcome.winnerId || null,
+  var winnerSlot = !winner ? null : winner.isBot
+    ? (state.tournamentPlayer1IsBot ? 1 : 2)
+    : winner.oderId === state.tournamentPlayer1UserId ? 1 : 2;
+  return { winnerSlot: winnerSlot, runtimeId: state.matchId, winnerId: winner && winner.isBot ? null : outcome.winnerId || null,
     player1Score: score(state.tournamentPlayer1UserId, !!state.tournamentPlayer1IsBot, 0),
     player2Score: score(state.tournamentPlayer2UserId, !!state.tournamentPlayer2IsBot, 1),
     ordinal: state.progressionContext.tournamentGameOrdinal };
@@ -197,10 +200,10 @@ export function persistProgressionArchive(state: any, archives: any[], nk: nkrun
   return true;
 }
 
-export function captureTournamentProgression(nk: nkruntime.Nakama, logger: nkruntime.Logger, tournamentId: string): void {
+export function captureTournamentProgression(nk: nkruntime.Nakama, logger: nkruntime.Logger, tournamentId: string): boolean {
   try {
     var config = getProgressionConfig(nk);
-    if (!config || !config.captureEnabled) return;
+    if (!config || !config.captureEnabled) return true;
     var events = rows(nk.sqlQuery(`SELECT t.id,t.winner_id,
       (extract(epoch FROM t.completed_at)*1000)::bigint AS completed_at_ms,t.progression_eligible,
       (SELECT COUNT(*)::int FROM tournament_participants p WHERE p.tournament_id=t.id
@@ -233,5 +236,8 @@ export function captureTournamentProgression(nk: nkruntime.Nakama, logger: nkrun
       return source;
     });
     if (sources.length) captureProgressionSources(nk, [], sources);
-  } catch (error) { logger.warn('Tournament progression capture pending for ' + tournamentId + ': ' + error); }
+    var waiting = rows(nk.sqlQuery(`SELECT 1 FROM progression_sources WHERE source_kind='match_completed'
+      AND facts->>'tournamentId'=$1 AND status IN ('pending','review_required') LIMIT 1`, [tournamentId]));
+    return waiting.length === 0;
+  } catch (error) { logger.warn('Tournament progression capture pending for ' + tournamentId + ': ' + error); return false; }
 }

@@ -72,6 +72,28 @@ class RewardMockNakama {
   }
 
   sqlQuery(sql, params = []) {
+    if (sql.includes('grant_tournament_sql_reward')) {
+      const key=params.slice(0,4).join('|');
+      if (this.rewardClaims.has(key)) return [{ granted: false }];
+      this.rewardClaims.add(key);
+      this.walletCredits.set(params[1],(this.walletCredits.get(params[1])||0)+params[4]);
+      this.coinTransactions.push({ userId: params[1], amount: params[4], tournamentId: params[0] });
+      return [{ granted: true }];
+    }
+    if (sql.includes('begin_tournament_finalization')) {
+      const event = this.tournament || this.events.find(e => e.id === params[0]);
+      if (!event || !['in_progress', 'paused', 'completed'].includes(event.status)) return [];
+      if (this.statusTransitionCount !== undefined && event.status !== 'completed') this.statusTransitionCount++;
+      event.status = 'completed';
+      const winner = this.participants.find(p => p.id === params[1]);
+      if (winner) { winner.status = 'winner'; event.winner_id = winner.user_id; }
+      this.participants.filter(p => !['winner','eliminated','forfeited','disqualified'].includes(p.status))
+        .forEach(p => { p.status = 'eliminated'; });
+      this.participants.slice().sort((a,b) => Number(b.status === 'winner')-Number(a.status === 'winner') ||
+        (b.elimination_round ?? -Infinity)-(a.elimination_round ?? -Infinity) || b.total_score-a.total_score || a.id.localeCompare(b.id))
+        .forEach((p,i) => { p.final_placement=i+1; });
+      return [{ winner_id: event.winner_id }];
+    }
     const runtimeLockRows = maybeAcquireRuntimeLock(this, sql, params);
     if (runtimeLockRows !== undefined) return runtimeLockRows;
     if (sql.includes('pg_try_advisory_lock')) {
@@ -316,7 +338,7 @@ class BotWinnerSelectionMockNakama {
     if (sql.includes('FROM tournament_matches tm')) {
       return [this.match];
     }
-    if (sql.includes('UPDATE tournament_matches SET') && sql.includes('winner_participant_id = $1')) {
+    if (sql.includes('WITH event_state AS MATERIALIZED')) {
       this.match.status = 'completed';
       this.match.winner_participant_id = params[0];
       this.match.player1_score = params[1];
@@ -369,6 +391,12 @@ class DoubleEliminationReconcileMockNakama {
   }
 
   sqlQuery(sql, params = []) {
+    if (sql.includes('begin_tournament_finalization')) {
+      if (this.tournament.status !== 'completed') this.completedTransitionCount++;
+      this.tournament.status='completed'; this.tournament.winner_id='u1'; this.winnerSet=true;
+      return [{ winner_id: 'u1' }];
+    }
+
     const runtimeLockRows = maybeAcquireRuntimeLock(this, sql, params);
     if (runtimeLockRows !== undefined) return runtimeLockRows;
     if (sql.includes('pg_try_advisory_lock')) {

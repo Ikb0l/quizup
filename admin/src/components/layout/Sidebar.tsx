@@ -22,6 +22,7 @@ export default function Sidebar() {
     '/analytics': AnalyticsIcon,
     '/bans': BansIcon,
     '/reports': BansIcon,
+    '/community': UsersIcon,
     '/categories': CategoriesIcon,
     '/rank-tiers': RankTierIcon,
     '/referral-codes': ReferralCodeIcon,

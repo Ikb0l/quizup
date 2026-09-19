@@ -20,6 +20,18 @@ services:
     restart: unless-stopped
     ports: !reset []
 
+  nakama-db-migrate:
+    extends:
+      file: docker-compose.dev.yml
+      service: nakama-db-migrate
+    container_name: beneficial-knowledge-wsl-nakama-db-migrate
+
+  app-migrations:
+    extends:
+      file: docker-compose.dev.yml
+      service: app-migrations
+    container_name: beneficial-knowledge-wsl-app-migrations
+
   nakama:
     extends:
       file: docker-compose.dev.yml
@@ -27,6 +39,8 @@ services:
     container_name: beneficial-knowledge-wsl-nakama
     restart: unless-stopped
     depends_on: !override
+      app-migrations:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       redis:
@@ -41,6 +55,12 @@ services:
       file: docker-compose.dev.yml
       service: tournament-cron
     container_name: beneficial-knowledge-wsl-tournament-cron
+
+  ai-generation-cron:
+    extends:
+      file: docker-compose.dev.yml
+      service: ai-generation-cron
+    container_name: beneficial-knowledge-wsl-ai-generation-cron
 
   progression-cron:
     extends:

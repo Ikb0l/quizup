@@ -12,29 +12,6 @@ function makeLockOwner(lockKey: string): string {
   ].join(':');
 }
 
-export function ensureRuntimeLocksTable(
-  nk: nkruntime.Nakama,
-  logger: nkruntime.Logger
-): void {
-  try {
-    nk.sqlExec(`
-      CREATE TABLE IF NOT EXISTS runtime_locks (
-        lock_key TEXT PRIMARY KEY,
-        owner TEXT NOT NULL,
-        acquired_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-        heartbeat_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-        expires_at TIMESTAMPTZ NOT NULL
-      )
-    `);
-    nk.sqlExec(
-      `CREATE INDEX IF NOT EXISTS idx_runtime_locks_expires_at
-       ON runtime_locks(expires_at)`
-    );
-  } catch (error) {
-    logger.warn('Failed to ensure runtime_locks table: ' + error);
-  }
-}
-
 export function tryAcquireRuntimeLock(
   nk: nkruntime.Nakama,
   logger: nkruntime.Logger,
@@ -64,20 +41,6 @@ export function tryAcquireRuntimeLock(
     }
     return null;
   } catch (error) {
-    var message = '' + error;
-    if (message.indexOf('runtime_locks') !== -1 || message.indexOf('does not exist') !== -1) {
-      ensureRuntimeLocksTable(nk, logger);
-      try {
-        var retryResult = nk.sqlQuery(sql, params);
-        var retryRows = Array.isArray(retryResult) ? retryResult : [];
-        if (retryRows.length > 0 && retryRows[0].owner === owner) {
-          return { key: lockKey, owner: owner };
-        }
-      } catch (retryError) {
-        logger.warn('Failed to acquire runtime lock [' + lockKey + '] after table retry: ' + retryError);
-      }
-      return null;
-    }
     logger.warn('Failed to acquire runtime lock [' + lockKey + ']: ' + error);
     return null;
   }
@@ -151,7 +114,7 @@ export function refreshRuntimeLock(
        SET heartbeat_at = NOW(),
            expires_at = NOW() + (($3::double precision / 1000.0) * INTERVAL '1 second')
        WHERE lock_key = $1
-         AND owner = $2
+         AND owner = $2 AND expires_at > NOW()
        RETURNING lock_key`,
       [lock.key, lock.owner, safeLeaseMs]
     );

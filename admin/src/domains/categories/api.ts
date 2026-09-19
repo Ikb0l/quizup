@@ -61,6 +61,7 @@ export async function updateCategory(input: UpdateCategoryInput): Promise<Catego
     {
       categoryId: input.categoryId,
       updates: input.updates,
+      expectedRevision: input.updates.expectedRevision,
     },
     categoryMutationSuccessSchema,
   );

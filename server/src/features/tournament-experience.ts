@@ -1,4 +1,5 @@
-import { autoReportTournamentResult, runTournamentMaintenanceCycle } from '../main/tournament-advance';
+import { tournamentRuntimeMayExist } from '../main/tournament-runtime';
+import { autoReportTournamentResult, runTournamentMaintenanceCycle, recoverTournamentFinalizations } from '../main/tournament-advance';
 import { replaceParticipantInPendingOrReadyMatchWithBot } from '../main/tournament-bots';
 import { startTournamentRuntimeMatch, MATCH_START_INITIALIZATION_GRACE_MS } from '../main/tournament-match-start';
 import { shouldSendRealtimeNotification, shouldStoreNotification } from './notifications';
@@ -141,6 +142,9 @@ export function rpcTournamentReadyCheck(
     // Pause prevents new readiness, while an existing runtime and an explicit
     // cancellation remain recoverable. This applies to human and bot opponents.
     if (match.status === 'in_progress' && match.nakama_match_id && String(match.nakama_match_id).indexOf('__starting__:') !== 0) {
+      if (!tournamentRuntimeMayExist(nk, logger, String(match.nakama_match_id))) {
+        throw new Error('Match runtime is unavailable; recovery will open a fresh ready window');
+      }
       return JSON.stringify({
         success: true,
         ready: true,
@@ -435,11 +439,7 @@ export function rpcCheckActiveTournamentMatch(
 
     var match = rows[0];
 
-    // Only return hasActiveMatch when the Nakama runtime match is likely
-    // still alive. A stale/invalid last_activity_at means the match is
-    // probably dead, so showing a rejoin popup for it would fail.
-    var idleSeconds = Number(match.idle_seconds);
-    if (!Number.isFinite(idleSeconds) || idleSeconds >= 60) {
+    if (!tournamentRuntimeMayExist(nk, logger, String(match.nakama_match_id || ''))) {
       return JSON.stringify({
         hasActiveMatch: false,
         initializing: false,
@@ -554,7 +554,7 @@ export function resolvePlayableTournamentMatchesWithInactiveParticipants(
              spectator_count = 0,
              last_activity_at = NOW()
          WHERE id = $2
-           AND status IN ('completed', 'ready', 'in_progress')`,
+           AND status = 'completed'`,
         [reason, row.match_id]
       );
       resolvedCount++;
@@ -581,25 +581,14 @@ export function repairStuckTournamentMatchStarts(
   try {
     resolvePlayableTournamentMatchesWithInactiveParticipants(nk, logger);
 
-    // Repair dead Nakama matches: if a tournament match is in_progress
-    // with a real Nakama match ID but has had no activity for > 45 seconds,
-    // the Nakama match was likely killed by idle timeout without triggering
-    // matchTerminate (Nakama's idle-empty-match killer stops the Go handler
-    // but may not call the JS matchTerminate callback).
-    //
-    // Strategy depends on player types:
-    // - Human-vs-Bot: check activity window first; only forfeit if the human
-    //   truly never played (match had < 30 s of activity).  Otherwise reset
-    //   to 'ready' so an active player isn't punished for a Nakama engine
-    //   glitch.
-    // - Human-vs-Human: reset to 'ready' so both get another chance to reconnect
-    // - Bot-vs-Bot: reset to 'ready' (shouldn't happen, but safe fallback)
+    // SQL age only selects candidates. Preserve authoritative runtimes,
+    // including empty ones inside their reconnect grace and failed lookups.
     var deadResult = nk.sqlQuery(
       `SELECT tm.id, tm.tournament_id, tm.player1_participant_id, tm.player2_participant_id,
               p1.is_bot as p1_bot, p2.is_bot as p2_bot,
               p1.user_id as p1_uid, p2.user_id as p2_uid,
               p1.status as p1_status, p2.status as p2_status,
-              tm.started_at, tm.last_activity_at,
+              tm.started_at, tm.last_activity_at, tm.nakama_match_id,
               EXTRACT(EPOCH FROM (NOW() - tm.last_activity_at))::int as stale_seconds
        FROM tournament_matches tm
        JOIN tournaments t ON t.id = tm.tournament_id
@@ -629,165 +618,19 @@ export function repairStuckTournamentMatchStarts(
         );
         continue;
       }
-      var p1IsBot = deadMatch.p1_bot === true || deadMatch.p1_bot === 't' || deadMatch.p1_bot === 'true';
-      var p2IsBot = deadMatch.p2_bot === true || deadMatch.p2_bot === 't' || deadMatch.p2_bot === 'true';
-      // If participant row is missing (LEFT JOIN returned NULL), treat the slot as "bot-like"
-      // so the match gets reset to 'ready' rather than force-forfeiting a potentially
-      // valid player whose participant row was transiently unavailable.
-      var p1Missing = deadMatch.p1_bot === null || deadMatch.p1_bot === undefined;
-      var p2Missing = deadMatch.p2_bot === null || deadMatch.p2_bot === undefined;
-      if (p1Missing && p2Missing) {
-        // Both participant rows gone — reset to ready so the dead-man's switch or
-        // progression pass can clean it up. Force-forfeiting with no participants
-        // would leave a bracket slot orphaned.
-        nk.sqlExec(
-          `UPDATE tournament_matches SET status = 'ready', nakama_match_id = NULL, started_at = NULL, ready_at = NOW(), ready_player1 = false, ready_player2 = false, spectator_count = 0, last_activity_at = NOW() WHERE id = $1`,
-          [deadMatch.id]
-        );
-        logger.warn('Reset dead match with missing participants to ready: ' + deadMatch.id);
-        continue;
-      }
-      var humanIsP1 = !p1IsBot && p2IsBot;
-      var humanIsP2 = p1IsBot && !p2IsBot;
-      var bothBots = p1IsBot && p2IsBot;
-      var bothHuman = !p1IsBot && !p2IsBot;
-
-      if (humanIsP1 || humanIsP2) {
-        // Human-vs-Bot: two-tier timeout (Dota 2 / FACEIT pattern).
-        //
-        // Tier 1 — stale 45-300s: reset to 'ready'.  Could be a transient
-        // Nakama engine glitch (idle-empty-match killer), not the human's
-        // fault.  Give them another chance to rejoin.
-        //
-        // Tier 2 — stale >300s (5 min): the human genuinely abandoned the
-        // match.  Force-forfeit to prevent the infinite ready→in_progress
-        // →ready cycle that would otherwise freeze the bracket forever.
-        var staleSeconds = Number(deadMatch.stale_seconds);
-        if (!Number.isFinite(staleSeconds)) staleSeconds = 999;
-        var humanUid = humanIsP1 ? deadMatch.p1_uid : deadMatch.p2_uid;
-        var humanParticipantId = humanIsP1 ? deadMatch.player1_participant_id : deadMatch.player2_participant_id;
-        var botParticipantId = humanIsP1 ? deadMatch.player2_participant_id : deadMatch.player1_participant_id;
-
-        if (staleSeconds > 300) {
-          // Tier 2: force-forfeit.  The bot advances.  This matches how
-          // Dota 2 / FACEIT handle abandoned matches — after a grace
-          // period the absent player loses.
-          try {
-            nk.sqlExec(
-              `UPDATE tournament_matches
-               SET status = 'completed',
-                   winner_participant_id = $1,
-                   nakama_match_id = NULL,
-                   started_at = COALESCE(started_at, NOW()),
-                   completed_at = NOW(),
-                   forfeit_reason = 'abandoned',
-                   last_activity_at = NOW()
-               WHERE id = $2`,
-              [botParticipantId, deadMatch.id]
-            );
-            // Mark human as forfeited in tournament
-            nk.sqlExec(
-              `UPDATE tournament_participants
-               SET status = 'forfeited',
-                   eliminated_at = COALESCE(eliminated_at, NOW())
-               WHERE id = $1
-                 AND status NOT IN ('forfeited', 'disqualified', 'eliminated')`,
-              [humanParticipantId]
-            );
-            logger.warn(
-              'Force-forfeited abandoned human-vs-bot match ' + deadMatch.id +
-              ' human=' + humanUid + ' stale=' + staleSeconds + 's (Tier 2)'
-            );
-            // Notify the human
-            try {
-              tournamentExperienceHelpers.createTournamentNotification(
-                nk, logger, humanUid,
-                'tournament_match_forfeit_loss',
-                'Match Forfeited — Abandoned',
-                'You were inactive for over 5 minutes and your match was forfeited.',
-                { matchId: deadMatch.id, reason: 'abandoned' },
-                '/tournament/' + String(deadMatch.tournament_id || '')
-              );
-            } catch (_notifyErr) { /* best-effort */ }
-          } catch (forceResolveErr) {
-            logger.error('Failed to force-forfeit abandoned match ' + deadMatch.id + ': ' + forceResolveErr);
-            // Fallback: reset to ready so the cron can retry
-            nk.sqlExec(
-              `UPDATE tournament_matches SET status = 'ready', nakama_match_id = NULL, started_at = NULL, ready_at = NOW(), ready_player1 = false, ready_player2 = false, spectator_count = 0, last_activity_at = NOW() WHERE id = $1`,
-              [deadMatch.id]
-            );
-          }
-        } else {
-          // Tier 1: reset to 'ready' so the human can rejoin.
-          nk.sqlExec(
-            `UPDATE tournament_matches SET status = 'ready', nakama_match_id = NULL, started_at = NULL, ready_at = NOW(), ready_player1 = false, ready_player2 = false, spectator_count = 0, last_activity_at = NOW() WHERE id = $1`,
-            [deadMatch.id]
-          );
-          logger.info(
-            'Reset dead human-vs-bot tournament match to ready: ' +
-            deadMatch.id + ' human=' + humanUid + ' stale=' + staleSeconds + 's (Tier 1)'
-          );
-        }
-      } else if (bothHuman) {
-        // Human-vs-Human: two-tier timeout.
-        // Tier 1 (45-600s): reset to ready — could be a Nakama glitch.
-        // Tier 2 (>600s / 10 min): both players abandoned.  Force-forfeit
-        // both to unblock the bracket (match becomes a double-forfeit,
-        // next round gets a bye from this slot).
-        var hvhStaleSeconds = Number(deadMatch.stale_seconds);
-        if (!Number.isFinite(hvhStaleSeconds)) hvhStaleSeconds = 999;
-        if (hvhStaleSeconds > 600) {
-          try {
-            nk.sqlExec(
-              `UPDATE tournament_matches
-               SET status = 'forfeit',
-                   nakama_match_id = NULL,
-                   started_at = COALESCE(started_at, NOW()),
-                   completed_at = NOW(),
-                   forfeit_reason = 'double_abandoned',
-                   last_activity_at = NOW()
-               WHERE id = $1`,
-              [deadMatch.id]
-            );
-            // Eliminate both participants
-            nk.sqlExec(
-              `UPDATE tournament_participants
-               SET status = 'forfeited',
-                   eliminated_at = COALESCE(eliminated_at, NOW())
-               WHERE id IN ($1, $2)
-                 AND status NOT IN ('forfeited', 'disqualified', 'eliminated')`,
-              [deadMatch.player1_participant_id, deadMatch.player2_participant_id]
-            );
-            logger.warn(
-              'Force-forfeited abandoned HvH match ' + deadMatch.id +
-              ' stale=' + hvhStaleSeconds + 's — both players eliminated (Tier 2)'
-            );
-          } catch (forceResolveErr) {
-            logger.error('Failed to force-forfeit abandoned HvH match ' + deadMatch.id + ': ' + forceResolveErr);
-            nk.sqlExec(
-              `UPDATE tournament_matches SET status = 'ready', nakama_match_id = NULL, started_at = NULL, ready_at = NOW(), ready_player1 = false, ready_player2 = false, spectator_count = 0, last_activity_at = NOW() WHERE id = $1`,
-              [deadMatch.id]
-            );
-          }
-        } else {
-          // Tier 1: reset to ready, give them another chance.
-          nk.sqlExec(
-            `UPDATE tournament_matches SET status = 'ready', nakama_match_id = NULL, started_at = NULL, ready_at = NOW(), ready_player1 = false, ready_player2 = false, spectator_count = 0, last_activity_at = NOW() WHERE id = $1`,
-            [deadMatch.id]
-          );
-          logger.info(
-            'Reset dead HvH tournament match to ready: ' +
-            deadMatch.id + ' stale=' + hvhStaleSeconds + 's (Tier 1)'
-          );
-        }
-      } else {
-        // Bot-vs-Bot (shouldn't happen): reset to ready for auto-resolve.
-        nk.sqlExec(
-          `UPDATE tournament_matches SET status = 'ready', nakama_match_id = NULL, started_at = NULL, ready_at = NOW(), ready_player1 = false, ready_player2 = false, spectator_count = 0, last_activity_at = NOW() WHERE id = $1`,
-          [deadMatch.id]
-        );
-        logger.info('Reset dead bot-vs-bot tournament match to ready: ' + deadMatch.id);
-      }
+      if (tournamentRuntimeMayExist(nk, logger, String(deadMatch.nakama_match_id || ''))) continue;
+      // Runtime loss grants a fresh ready window. Absence is decided by the
+      // existing no-show policy, never by the age of a runtime SQL timestamp.
+      nk.sqlExec(
+        `UPDATE tournament_matches tm
+         SET status = 'ready', nakama_match_id = NULL, started_at = NULL,
+             ready_at = NOW(), ready_player1 = false, ready_player2 = false,
+             spectator_count = 0, last_activity_at = NOW()
+         WHERE id = $1 AND status = 'in_progress' AND nakama_match_id = $2
+           AND last_activity_at = $3::timestamptz
+           AND EXISTS (SELECT 1 FROM tournaments t WHERE t.id = tm.tournament_id AND t.status = 'in_progress')`,
+        [deadMatch.id, deadMatch.nakama_match_id, deadMatch.last_activity_at]
+      );
     }
 
     var placeholderCutoffIso = new Date(Date.now() - MATCH_START_INITIALIZATION_GRACE_MS).toISOString();
@@ -964,13 +807,7 @@ export function rpcGetCurrentTournamentAction(
       kind = 'view_results';
       label = 'View results';
     } else if (row.match_status === 'in_progress' && liveNakamaMatchId) {
-      // Only return "rejoin" when the Nakama runtime match is likely still
-      // alive.  If last_activity_at is stale, the match is
-      // probably dead and repairStuckTournamentMatchStarts (called above) will
-      // clean it up. Keeping the default action is better than a broken
-      // rejoin attempt.
-      var matchIdleSeconds = Number(row.match_idle_seconds);
-      if (Number.isFinite(matchIdleSeconds) && matchIdleSeconds < 45) {
+      if (tournamentRuntimeMayExist(nk, logger, liveNakamaMatchId)) {
         kind = 'rejoin_match';
         label = buildTournamentActionLabel(kind, row, opponentName);
       }
@@ -1032,6 +869,7 @@ export function autoForfeitNoShowMatches(
   logger: nkruntime.Logger
 ): void {
   try {
+    recoverTournamentFinalizations(nk, logger);
     repairStuckTournamentMatchStarts(nk, logger);
 
     // Backfill legacy rows where ready_at was historically null after entering ready state.
@@ -1100,9 +938,12 @@ export function autoForfeitNoShowMatches(
       if (!noShowLock) continue;
       try {
         var claimedNoShows = nk.sqlQuery(
-          `UPDATE tournament_participants tp
+          `WITH active_event AS MATERIALIZED (
+             SELECT id FROM tournaments WHERE id = $2 AND status = 'in_progress' FOR UPDATE
+           ) UPDATE tournament_participants tp
            SET status = 'forfeited', eliminated_at = COALESCE(tp.eliminated_at, NOW())
            FROM tournament_matches tm JOIN tournaments t ON t.id = tm.tournament_id
+           JOIN active_event e ON e.id = t.id
            WHERE tm.id = $1 AND tm.tournament_id = $2
              AND tm.status = 'ready' AND t.status = 'in_progress'
              AND tm.ready_at = $3::timestamptz
@@ -1344,7 +1185,7 @@ export function autoForfeitNoShowMatches(
         } else {
           try {
             var matchInfo = nk.matchGet(nakamaMatchId);
-            shouldResolve = !matchInfo || matchInfo.size === 0;
+            shouldResolve = !matchInfo;
           } catch (matchError) {
             // NEVER force-resolve on a transient matchGet error.  If Nakama is
             // restarting or has a momentary hiccup, falsely resolving a LIVE
@@ -1359,205 +1200,21 @@ export function autoForfeitNoShowMatches(
           }
         }
         if (shouldResolve) {
-          // DO NOT force-complete with fake 0-0 scores.  If the Nakama engine
-          // died, the match may have had a real score in progress.  Resetting
-          // to 'ready' lets autoResolveReadyBotMatches (or the player) restart
-          // the match and play a fresh game with real scores.
-          //
-          // Only force-forfeit with seed tiebreaker if the match has been dead
-          // for > 10 minutes (belt-and-suspenders — the dead-man's switch below).
-          var staleMs = Number(stalled.stale_ms);
-          if (!Number.isFinite(staleMs)) staleMs = 0;
-          if (staleMs > 600_000) {
-            logger.error(
-              'FORCE-RESOLVING stalled match after 10 min dead: ' + stalled.match_id +
-              ' — using seed tiebreaker as last resort'
-            );
-            autoReportTournamentResult(nk, logger, stalled.match_id, null, 0, 0, false, true);
-          } else {
-            logger.warn(
-              'Resetting stalled tournament match to ready (dead Nakama engine): ' +
-              stalled.match_id + ' stale_ms=' + Math.round(staleMs)
-            );
-            nk.sqlExec(
-              `UPDATE tournament_matches
-               SET status = 'ready',
-                   nakama_match_id = NULL,
-                   started_at = NULL,
-                   ready_at = NOW(),
-                   ready_player1 = false,
-                   ready_player2 = false,
-                   spectator_count = 0,
-                   last_activity_at = NOW()
-               WHERE id = $1
-                 AND status = 'in_progress'`,
-              [stalled.match_id]
-            );
-          }
+          nk.sqlExec(
+            `UPDATE tournament_matches tm
+             SET status = 'ready', nakama_match_id = NULL, started_at = NULL,
+                 ready_at = NOW(), ready_player1 = false, ready_player2 = false,
+                 spectator_count = 0, last_activity_at = NOW()
+             WHERE id = $1 AND status = 'in_progress' AND nakama_match_id = $2
+               AND EXISTS (SELECT 1 FROM tournaments t WHERE t.id = tm.tournament_id AND t.status = 'in_progress')`,
+            [stalled.match_id, nakamaMatchId]
+          );
         }
       }
     } catch (stalledError) {
       logger.error('Error checking stalled tournament matches: ' + stalledError);
     }
 
-    // =========================================================================
-    // DEAD-MAN'S SWITCH: Any ready match (including bot-vs-bot) stuck for > 10
-    // minutes is force-resolved.  This should NEVER fire in normal operation —
-    // autoResolveReadyBotMatches handles bot matches within seconds and the
-    // no-show forfeit path above handles human matches within 60-180s.  This
-    // exists only as a belt-and-suspenders backstop against unknown bugs.
-    // =========================================================================
-    try {
-      var deadManResult = nk.sqlQuery(
-        `SELECT tm.id, tm.tournament_id, tm.player1_participant_id, tm.player2_participant_id,
-                COALESCE(p1.is_bot, false) as p1_bot, COALESCE(p2.is_bot, false) as p2_bot
-         FROM tournament_matches tm
-         LEFT JOIN tournament_participants p1 ON p1.id = tm.player1_participant_id
-         LEFT JOIN tournament_participants p2 ON p2.id = tm.player2_participant_id
-         JOIN tournaments t ON t.id = tm.tournament_id
-         WHERE tm.status = 'ready'
-           AND tm.ready_at IS NOT NULL
-           AND tm.ready_at < NOW() - INTERVAL '10 minutes'
-           AND t.status = 'in_progress'
-         LIMIT 10`,
-        []
-      );
-      var deadManRows = Array.isArray(deadManResult) ? deadManResult : [];
-      for (var dm = 0; dm < deadManRows.length; dm++) {
-        var dmMatch = deadManRows[dm];
-        var dmP1Bot = dmMatch.p1_bot === true || dmMatch.p1_bot === 't' || dmMatch.p1_bot === 'true';
-        var dmP2Bot = dmMatch.p2_bot === true || dmMatch.p2_bot === 't' || dmMatch.p2_bot === 'true';
-        logger.warn(
-          'DEAD-MAN SWITCH: Force-resolving ready match stuck >10 min: ' +
-          dmMatch.id + ' tournament=' + dmMatch.tournament_id +
-          ' p1_bot=' + dmP1Bot + ' p2_bot=' + dmP2Bot
-        );
-        try {
-          // Dead-man's switch: force-resolve a match stuck in 'ready' >10 min.
-          // This should NEVER fire in normal operation — if it does, something
-          // else broke and we need to unblock the bracket.
-          //
-          // Strategy:
-          // - HvB: Bot advances, human forfeits  (human abandoned)
-          // - HvH: Both forfeit, but the match completes with the higher seed
-          //   as "technical winner" so the bracket advances.  The "winner" is
-          //   eliminated immediately after, creating a bye in the next round.
-          //   This is better than a frozen bracket.
-          // - BvB: autoResolveReadyBotMatches handles this.
-          //
-          // We NEVER pass 0-0 scores to autoReportTournamentResult because
-          // that triggers the seed tiebreaker WITHOUT eliminating the loser —
-          // giving an undeserved win to a player who may have been losing.
-          if (dmP1Bot && dmP2Bot) {
-            runTournamentMaintenanceCycle(nk, logger, dmMatch.tournament_id, 2);
-          } else if (dmP1Bot && !dmP2Bot) {
-            // Human is P2, human abandoned → bot (P1) wins
-            nk.sqlExec(
-              `UPDATE tournament_matches
-               SET status = 'completed', winner_participant_id = $1,
-                   nakama_match_id = NULL, started_at = COALESCE(started_at, NOW()),
-                   completed_at = NOW(), forfeit_reason = 'deadman_abandoned',
-                   player1_score = 1, player2_score = 0,
-                   last_activity_at = NOW()
-               WHERE id = $2 AND status = 'ready'`,
-              [dmMatch.player1_participant_id, dmMatch.id]
-            );
-            nk.sqlExec(
-              `UPDATE tournament_participants
-               SET status = 'forfeited', eliminated_at = COALESCE(eliminated_at, NOW())
-               WHERE id = $1 AND status NOT IN ('forfeited', 'disqualified', 'eliminated')`,
-              [dmMatch.player2_participant_id]
-            );
-          } else if (!dmP1Bot && dmP2Bot) {
-            // Human is P1, human abandoned → bot (P2) wins
-            nk.sqlExec(
-              `UPDATE tournament_matches
-               SET status = 'completed', winner_participant_id = $1,
-                   nakama_match_id = NULL, started_at = COALESCE(started_at, NOW()),
-                   completed_at = NOW(), forfeit_reason = 'deadman_abandoned',
-                   player1_score = 0, player2_score = 1,
-                   last_activity_at = NOW()
-               WHERE id = $2 AND status = 'ready'`,
-              [dmMatch.player2_participant_id, dmMatch.id]
-            );
-            nk.sqlExec(
-              `UPDATE tournament_participants
-               SET status = 'forfeited', eliminated_at = COALESCE(eliminated_at, NOW())
-               WHERE id = $1 AND status NOT IN ('forfeited', 'disqualified', 'eliminated')`,
-              [dmMatch.player1_participant_id]
-            );
-          } else {
-            // Both human — both abandoned for >10 min.
-            // Forfeit both, complete match with higher seed as winner.
-            // The winner is ALSO eliminated, so the next round gets a bye.
-            var dmP1Seed = Number.MAX_SAFE_INTEGER;
-            var dmP2Seed = Number.MAX_SAFE_INTEGER;
-            try {
-              var dmSeedResult = nk.sqlQuery(
-                `SELECT p1.seed_number as p1_seed, p2.seed_number as p2_seed
-                 FROM tournament_participants p1, tournament_participants p2
-                 WHERE p1.id = $1 AND p2.id = $2`,
-                [dmMatch.player1_participant_id, dmMatch.player2_participant_id]
-              );
-              var dmSeedRows = Array.isArray(dmSeedResult) ? dmSeedResult : [];
-              if (dmSeedRows.length > 0) {
-                dmP1Seed = Number(dmSeedRows[0].p1_seed) || Number.MAX_SAFE_INTEGER;
-                dmP2Seed = Number(dmSeedRows[0].p2_seed) || Number.MAX_SAFE_INTEGER;
-              }
-            } catch (_seedErr) { /* use defaults */ }
-            var dmWinnerParticipantId = dmP1Seed <= dmP2Seed
-              ? dmMatch.player1_participant_id
-              : dmMatch.player2_participant_id;
-            var dmWinnerScore = dmP1Seed <= dmP2Seed ? 1 : 0;
-            var dmLoserScore = dmP1Seed <= dmP2Seed ? 0 : 1;
-
-            nk.sqlExec(
-              `UPDATE tournament_matches
-               SET status = 'completed', winner_participant_id = $1,
-                   nakama_match_id = NULL, started_at = COALESCE(started_at, NOW()),
-                   completed_at = NOW(), forfeit_reason = 'deadman_double_abandoned',
-                   player1_score = $2, player2_score = $3,
-                   last_activity_at = NOW()
-               WHERE id = $4 AND status = 'ready'`,
-              [dmWinnerParticipantId, dmWinnerScore, dmLoserScore, dmMatch.id]
-            );
-            // Forfeit BOTH — the "winner" is also eliminated
-            nk.sqlExec(
-              `UPDATE tournament_participants
-               SET status = 'forfeited', eliminated_at = COALESCE(eliminated_at, NOW())
-               WHERE id IN ($1, $2)
-                 AND status NOT IN ('forfeited', 'disqualified', 'eliminated')`,
-              [dmMatch.player1_participant_id, dmMatch.player2_participant_id]
-            );
-            logger.error(
-              'DEAD-MAN SWITCH: Both humans abandoned match ' + dmMatch.id +
-              ' (>10 min stuck). Both forfeited, bracket advances with bye.'
-            );
-            // Skip autoReportTournamentResult — we directly set the match.
-            // But trigger bracket advancement so the bye propagates.
-            try {
-              runTournamentMaintenanceCycle(nk, logger, dmMatch.tournament_id, 4);
-            } catch (_resolveErr) { /* best-effort */ }
-            continue;
-          }
-          // For HvB cases above, trigger bracket advancement after direct match update
-          try {
-            runTournamentMaintenanceCycle(nk, logger, dmMatch.tournament_id, 4);
-          } catch (_resolveErr2) { /* best-effort */ }
-        } catch (deadManErr) {
-          logger.error('DEAD-MAN SWITCH failed for match ' + dmMatch.id + ': ' + deadManErr);
-        }
-      }
-      if (deadManRows.length > 0) {
-        logger.warn('DEAD-MAN SWITCH activated: force-resolved ' + deadManRows.length + ' stuck ready matches');
-      }
-    } catch (deadManCatchErr) {
-      logger.error('DEAD-MAN SWITCH query failed: ' + deadManCatchErr);
-    }
-
-    // Unconditionally resolve bot-vs-bot and stale human-vs-bot matches
-    // across ALL in_progress tournaments. This ensures bot matches progress
-    // even when there are no human no-shows to trigger resolution.
     try {
       var allActiveResult = nk.sqlQuery(
         `SELECT id FROM tournaments WHERE status = 'in_progress'`,

@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { useReportsQuery } from '../domains/reports/api';
-import { statusLabels, type ReportStatus } from '../domains/reports/contracts';
+import { reportKindLabels, statusLabels, type ReportStatus } from '../domains/reports/contracts';
 import { Button, PageHeader, Select } from '../components/ui';
 import { getErrorMessage } from '../lib/errors';
 import { hasCapability } from '../lib/permissions';
@@ -8,7 +8,7 @@ import { useAdminAuthStore } from '../stores/authStore';
 
 export default function ReportsPage() {
   const [params, setParams] = useSearchParams();
-  const kind = ['question', 'player'].includes(params.get('kind') || '') ? params.get('kind')! : '';
+  const kind = ['question', 'player', 'community_post', 'community_comment'].includes(params.get('kind') || '') ? params.get('kind')! : '';
   const requestedStatus = params.get('status');
   const status = requestedStatus === 'all' ? '' : requestedStatus && Object.hasOwn(statusLabels, requestedStatus) ? requestedStatus : 'pending';
   const query = useReportsQuery(kind, status);
@@ -17,9 +17,9 @@ export default function ReportsPage() {
   const reports = [...unique.values()];
   const updateFilter = (key: string, value: string) => { const next = new URLSearchParams(params); next.set(key, value); setParams(next); };
   return <div className="page-shell">
-    <PageHeader title="Reports" subtitle="Review questions, players and reported messages" actions={hasCapability(admin?.capabilities, 'reports.configure') && <Link className="btn btn-secondary" to="/reports/reasons">Report reasons</Link>} />
+    <PageHeader title="Reports" subtitle="Review questions, players, messages and community content" actions={hasCapability(admin?.capabilities, 'reports.configure') && <Link className="btn btn-secondary" to="/reports/reasons">Report reasons</Link>} />
     <div className="flex flex-wrap items-end gap-4">
-      <label className="grid gap-2 text-sm">Type<Select value={kind} onChange={event => updateFilter('kind', event.target.value)}><option value="">All types</option><option value="question">Questions</option><option value="player">Players</option></Select></label>
+      <label className="grid gap-2 text-sm">Type<Select value={kind} onChange={event => updateFilter('kind', event.target.value)}><option value="">All types</option><option value="question">Questions</option><option value="player">Players</option><option value="community_post">Community posts</option><option value="community_comment">Community comments</option></Select></label>
       <label className="grid gap-2 text-sm">Status<Select value={status || 'all'} onChange={event => updateFilter('status', event.target.value)}><option value="all">All statuses</option>
         {(Object.keys(statusLabels) as ReportStatus[]).map(value => <option key={value} value={value}>{statusLabels[value]}</option>)}
       </Select></label>
@@ -36,7 +36,7 @@ export default function ReportsPage() {
         <ul className="divide-y divide-slate-100">{reports.map(report => <li key={report.id}>
           <Link to={'/reports/' + report.id} className="grid min-w-0 items-center gap-3 px-5 py-4 transition-colors hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-600 md:grid-cols-[minmax(0,1fr)_140px_120px] md:gap-6">
             <div className="min-w-0 space-y-1.5">
-              <span className="text-xs font-medium text-slate-500">{report.messageId ? 'Message' : report.kind === 'question' ? 'Question' : 'Player'} · {report.reasonLabels.en}</span>
+              <span className="text-xs font-medium text-slate-500">{report.messageId ? 'Message' : reportKindLabels[report.kind]} · {report.reasonLabels.en}</span>
               <h2 className="line-clamp-2 break-words text-sm font-semibold leading-relaxed text-slate-900">{report.subject}</h2>
               <p className="truncate text-xs text-slate-500">{report.reporterName} · #{report.id.slice(0, 8)}</p>
             </div>

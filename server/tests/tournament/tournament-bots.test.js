@@ -103,7 +103,7 @@ class TournamentBotsMockNakama {
   }
 
   sqlQuery(sql, params = []) {
-    if (sql.includes('SELECT bot_policy FROM tournaments WHERE id = $1')) {
+    if (sql.includes('SELECT COALESCE(frozen_bot_policy,bot_policy) AS bot_policy FROM tournaments WHERE id = $1')) {
       return [{ bot_policy: this.botPolicy }];
     }
     if (sql.includes('SELECT COUNT(*) as total_count') && sql.includes('FROM tournament_participants')) {
@@ -147,7 +147,7 @@ class TournamentBotsMockNakama {
       return [{ id }];
     }
 
-    if (sql.includes('FROM tournament_matches tm') && sql.includes('t.bot_policy, t.bracket_size')) {
+    if (sql.includes('FROM tournament_matches tm') && sql.includes('AS bot_policy, t.bracket_size')) {
       const row = this.buildReconcileRow(params[0]);
       return row ? [row] : [];
     }

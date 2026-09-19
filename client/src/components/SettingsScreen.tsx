@@ -1,3 +1,4 @@
+import { CommunityEntry } from './community/CommunityUI';
 import { ProgressionPreferencesPanel } from './progression/ProgressionSurfaces';
 import { useScreenScroll } from '../hooks/useScreenScroll';
 import { useId, useState, type ReactNode } from 'react';
@@ -118,6 +119,7 @@ export function SettingsScreen({ onBack, onOpenProfile, onOpenReports }: { onBac
           </span>
           <ChevronRightIcon size={22} />
         </button>
+        <CommunityEntry path="settings" label="settings" />
         <div className="settings-layout">
           <Section title={t('settings.language')}>
             <div className="settings-languages" role="group" aria-label={t('settings.language')}>

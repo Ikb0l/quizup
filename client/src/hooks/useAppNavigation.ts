@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { ProgressionSection } from '../shared/types/progression';
 import type { TabId } from '../components/ui/TabBar';
 
-type Feature = 'profile-edit' | 'settings' | 'season' | 'reports' | 'messages' | 'progression';
+type Feature = 'profile-edit' | 'settings' | 'season' | 'reports' | 'messages' | 'notifications' | 'progression' | 'community';
 type Location = {
   tab: TabId;
   topicId: string | null;
@@ -23,12 +23,14 @@ const isProgressionHash = (hash: string) => /^#\/progression(?:\/|$)/.test(hash)
 function progressionOrigin() {
   const state = window.history.state;
   const origin = state?.progressionOrigin;
-  return typeof origin === 'string' && /^#\/(home|topics|players|profile|people|activity|rankings|tournaments|settings)(?:[/?]|$)/.test(origin)
+  return typeof origin === 'string' && /^#\/(home|topics|players|profile|people|activity|community|notifications|rankings|tournaments|settings)(?:[/?]|$)/.test(origin)
     ? origin : '#/profile';
 }
 function readLocation(): Location {
   const parts = window.location.hash.replace(/^#\/?/, '').split('?')[0].split('/');
-  const feature = parts[0] === 'profile' && parts[1] === 'edit' ? 'profile-edit' : parts[0] === 'settings' || parts[0] === 'season' || parts[0] === 'reports' || parts[0] === 'messages' || parts[0] === 'progression' ? parts[0] : null;
+  const feature = parts[0] === 'activity' || parts[0] === 'community' ? 'community'
+    : parts[0] === 'profile' && parts[1] === 'edit' ? 'profile-edit'
+    : parts[0] === 'settings' || parts[0] === 'season' || parts[0] === 'reports' || parts[0] === 'messages' || parts[0] === 'notifications' || parts[0] === 'progression' ? parts[0] : null;
   const parentTab = window.history.state?.parentTab;
   const tab =
     parts[0] === 'players'
@@ -36,17 +38,17 @@ function readLocation(): Location {
       : (Object.keys(paths) as TabId[]).find((id) => paths[id] === parts[0]) || 'play';
   try {
     return {
-      tab: feature
+      tab: feature === 'community' ? 'activity' : feature
         ? (Object.keys(paths) as string[]).includes(parentTab)
           ? parentTab
-          : feature === 'messages' ? 'friends' : feature === 'profile-edit' || feature === 'settings' || feature === 'reports' || feature === 'progression'
+          : feature === 'notifications' ? 'activity' : feature === 'messages' ? 'friends' : feature === 'profile-edit' || feature === 'settings' || feature === 'reports' || feature === 'progression'
             ? 'profile'
             : 'leaderboard'
         : tab,
       feature,
       tournamentId: tab === 'tournaments' && parts[1] ? decodeURIComponent(parts.slice(1).join('/')) : null,
       playerId: parts[0] === 'players' && parts[1] ? decodeURIComponent(parts.slice(1).join('/')) : null,
-      topicId: tab === 'topics' && parts[1] ? decodeURIComponent(parts.slice(1).join('/')) : null,
+      topicId: tab === 'topics' && parts[1] ? decodeURIComponent(parts[1]) : null,
     };
   } catch {
     return { tab: 'play', topicId: null, playerId: null, tournamentId: null, feature: null };
@@ -80,7 +82,7 @@ export function useAppNavigation() {
         const method = isProgressionHash(window.location.hash) ? 'replaceState' : 'pushState';
         window.history[method]({ discoveryNavigation: true }, '', hash);
       }
-      setLocation({ tab, topicId, playerId, tournamentId, feature: null });
+      setLocation(readLocation());
     },
     []
   );
@@ -97,6 +99,15 @@ export function useAppNavigation() {
       }
     }
     else if (window.history.state?.discoveryNavigation) window.history.back();
+    else if (location.feature === 'community') {
+      const inside = /^#\/(?:activity|community)\/[^/?]+/.test(window.location.hash);
+      window.history.replaceState(null, '', inside ? '#/activity' : '#/home');
+      setLocation(readLocation());
+    }
+    else if (location.feature === 'notifications') {
+      window.history.replaceState(null, '', '#/activity');
+      setLocation(readLocation());
+    }
     else if (location.feature === 'reports') {
       window.history.replaceState(null, '', '#/settings');
       setLocation({ tab: 'profile', topicId: null, playerId: null, tournamentId: null, feature: 'settings' });
@@ -137,14 +148,17 @@ export function useAppNavigation() {
   const openFeature = useCallback(
     (feature: Feature) => {
       if (feature === 'progression') { openProgression(); return; }
+      if (feature === 'community') { navigate('activity'); return; }
+      const hash = feature === 'profile-edit' ? '#/profile/edit' : '#/' + feature;
+      if (window.location.hash === hash) return;
       window.history.pushState(
         { discoveryNavigation: true, parentTab: location.tab },
         '',
-        feature === 'profile-edit' ? '#/profile/edit' : '#/' + feature
+        hash
       );
       setLocation({ tab: location.tab, topicId: null, playerId: null, tournamentId: null, feature });
     },
-    [location.tab, openProgression]
+    [location.tab, openProgression, navigate]
   );
   const setActiveTab = useCallback((tab: TabId) => navigate(tab), [navigate]);
   const openTopic = useCallback((id: string) => navigate('topics', id), [navigate]);

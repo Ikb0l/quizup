@@ -6,15 +6,19 @@ import { useAdminAuthStore } from './stores/authStore';
 import { ToastContainer } from './components/ToastContainer';
 
 // Pages
+const QuestionDraftsPage = lazy(() => import('./pages/QuestionDraftsPage'));
+const TournamentSetupPage = lazy(() => import('./pages/TournamentSetupPage'));
 import LoginPage from './pages/LoginPage';
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const JobsPage = lazy(() => import('./pages/JobsPage'));
+const QuestionImportsPage = lazy(() => import('./pages/QuestionImportsPage'));
 const QuestionsPage = lazy(() => import('./pages/QuestionsPage'));
 const QuestionEditPage = lazy(() => import('./pages/QuestionEditPage'));
 const UsersPage = lazy(() => import('./pages/UsersPage'));
 const UserDetailPage = lazy(() => import('./pages/UserDetailPage'));
 const MatchesPage = lazy(() => import('./pages/MatchesPage'));
 const MatchDetailPage = lazy(() => import('./pages/MatchDetailPage'));
+const CategoryDetailPage = lazy(() => import('./pages/CategoryDetailPage'));
 const CategoriesPage = lazy(() => import('./pages/CategoriesPage'));
 const BansPage = lazy(() => import('./pages/BansPage'));
 const ReportsPage = lazy(() => import('./pages/ReportsPage'));
@@ -30,6 +34,8 @@ const AuditLogPage = lazy(() => import('./pages/AuditLogPage'));
 const GameSettingsPage = lazy(() => import('./pages/GameSettingsPage'));
 const ReferralCodesPage = lazy(() => import('./pages/ReferralCodesPage'));
 const AiQuestionGenerationPage = lazy(() => import('./pages/AiQuestionGenerationPage'));
+
+const CommunityPage = lazy(() => import('./pages/CommunityPage'));
 
 const ProgressionPage = lazy(() => import('./pages/ProgressionPage'));
 
@@ -160,20 +166,27 @@ function App() {
           <Route path="dashboard" element={<DashboardPage />} />
           <Route path="jobs" element={<JobsPage />} />
           <Route path="questions" element={<QuestionsPage />} />
+          <Route path="questions/drafts" element={<QuestionDraftsPage />} />
+          <Route path="questions/import" element={<QuestionImportsPage />} />
           <Route path="questions/new" element={<QuestionEditPage />} />
           <Route path="questions/:id" element={<QuestionEditPage />} />
           <Route path="users" element={<UsersPage />} />
           <Route path="users/:id" element={<UserDetailPage />} />
           <Route path="matches" element={<MatchesPage />} />
           <Route path="matches/:id" element={<MatchDetailPage />} />
+          <Route path="categories/new" element={<CategoryDetailPage />} />
+          <Route path="categories/:id" element={<CategoryDetailPage />} />
           <Route path="categories" element={<CategoriesPage />} />
           <Route path="bans" element={<BansPage />} />
           <Route path="reports" element={<ReportsPage />} />
           <Route path="reports/reasons" element={<ReportReasonsPage />} />
           <Route path="reports/:id" element={<ReportDetailPage />} />
           <Route path="tournaments" element={<TournamentsPage />} />
+          <Route path="tournaments/new" element={<TournamentSetupPage />} />
           <Route path="tournaments/:id" element={<TournamentDetailPage />} />
           <Route path="seasons" element={<SeasonsPage />} />
+          <Route path="community" element={<CommunityPage />} />
+          <Route path="community/:targetType/:targetId" element={<CommunityPage />} />
           <Route path="progression" element={<ProgressionPage />} />
           <Route path="analytics" element={<AnalyticsPage />} />
           <Route path="rank-tiers" element={<RankTiersPage />} />

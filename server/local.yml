@@ -13,7 +13,7 @@ session:
 socket:
   server_key: "${NAKAMA_SERVER_KEY}"
   max_message_size_bytes: 32768
-  max_request_size_bytes: 131072
+  max_request_size_bytes: 524288
   read_buffer_size_bytes: 8192
   write_buffer_size_bytes: 8192
   read_timeout_ms: 15000

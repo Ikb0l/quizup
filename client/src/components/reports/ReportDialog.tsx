@@ -16,7 +16,7 @@ export function ReportDialog({ onOpenReports }: { onOpenReports: () => void }) {
   const target = state.target;
   if (!target) return null;
   const title = state.receipt ? t(state.receipt.duplicate ? 'reports.alreadySent' : 'reports.sent')
-    : t(target.kind === 'question' ? 'reports.reportQuestion' : target.messageId ? 'chat.reportMessage' : 'reports.reportPlayer');
+    : t(target.kind === 'community_post' || target.kind === 'community_comment' ? 'community.report' : target.kind === 'question' ? 'reports.reportQuestion' : target.kind === 'player' && target.messageId ? 'chat.reportMessage' : 'reports.reportPlayer');
   return createPortal(<div className="duel arena reference-paper duel-dialog-backdrop report-backdrop" role="presentation" onClick={close}>
     <div className="duel-dialog report-dialog" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} onClick={event => event.stopPropagation()}>
       <header className="duel-dialog__header"><h2 id={titleId}>{title}</h2>
@@ -28,7 +28,7 @@ export function ReportDialog({ onOpenReports }: { onOpenReports: () => void }) {
           <ReportReceipt report={state.receipt.report} />
         </div> : <form id={formId} className="report-form" onSubmit={event => { event.preventDefault(); void state.submit(); }}>
           <div className="report-form__subject">
-            <small>{target.kind === 'question' ? t('results.questionNumber', { number: target.questionNumber }) : t(target.messageId ? 'chat.message' : 'reports.kinds.player')}</small>
+            <small>{target.kind === 'question' ? t('results.questionNumber', { number: target.questionNumber }) : t(target.kind === 'player' && target.messageId ? 'chat.message' : 'reports.kinds.' + target.kind)}</small>
             <p>{target.subject}</p>
           </div>
           {state.reasonsLoading ? <p role="status">{t('common.loading')}</p>

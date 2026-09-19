@@ -1,22 +1,11 @@
+import { getBotToken } from '../telegram-bot';
 import { confirmDonationAtomically } from './donation-confirmation';
 import { RuntimeLeaseLock, tryAcquireRuntimeLock, releaseRuntimeLock } from '../main/runtime-locks';
 // TELEGRAM STARS PAYMENT RPCs
 // ============================================================================
 
 function getTelegramBotTokenForStars(nk: nkruntime.Nakama, logger: nkruntime.Logger): string {
-  var botToken = '';
-  try {
-    var configResult = nk.sqlQuery(
-      `SELECT config_value FROM game_config WHERE config_key = 'telegram_bot_token'`
-    );
-    var configRows = Array.isArray(configResult) ? configResult : [];
-    if (configRows.length > 0 && configRows[0].config_value) {
-      botToken = String(configRows[0].config_value).replace(/"/g, '').trim();
-    }
-  } catch (e) {
-    logger.warn('Could not read bot token from config: ' + e);
-  }
-  return botToken;
+  return getBotToken(nk, logger);
 }
 
 function getTelegramUserIdForUser(
@@ -149,8 +138,9 @@ function verifyStarsPaymentWithTelegram(
   expectedStars: number,
   donationId: string,
   expectedUserId: string,
-  donationCreatedAt: string | null
-): { verified: boolean; paymentId?: string; reason?: string } {
+  donationCreatedAt: string | null,
+  scanOffset: number = 0
+): { verified: boolean; paymentId?: string; reason?: string; nextOffset?: number } {
   if (!botToken) {
     return { verified: false, reason: 'Telegram bot token is not configured' };
   }
@@ -160,12 +150,15 @@ function verifyStarsPaymentWithTelegram(
 
   try {
     var apiUrl = 'https://api.telegram.org/bot' + botToken + '/getStarTransactions';
+    var offset = Math.max(0, Math.floor(scanOffset || 0));
+    var started = Date.now();
+    for (var page = 0; page < 5; page++) {
     var response = nk.httpRequest(
       apiUrl,
       'post',
       { 'Content-Type': 'application/json' },
-      JSON.stringify({ offset: 0, limit: 100 }),
-      10000
+      JSON.stringify({ offset: offset, limit: 100 }),
+      5000
     );
 
     if (response.code !== 200) {
@@ -189,7 +182,7 @@ function verifyStarsPaymentWithTelegram(
             : [];
 
     if (!Array.isArray(transactions) || transactions.length === 0) {
-      return { verified: false, reason: 'No star transactions found for verification' };
+      return { verified: false, reason: 'No matching verified transaction found', nextOffset: 0 };
     }
 
     var createdAtMs = donationCreatedAt ? Date.parse(String(donationCreatedAt)) : Date.now();
@@ -221,7 +214,11 @@ function verifyStarsPaymentWithTelegram(
       return { verified: true, paymentId: txId };
     }
 
-    return { verified: false, reason: 'No matching verified transaction found' };
+    if (transactions.length < 100) return { verified: false, reason: 'No matching verified transaction found', nextOffset: 0 };
+    offset += transactions.length;
+    if (Date.now() - started > 8000) break;
+    }
+    return { verified: false, reason: 'Transaction history scan is continuing. Please retry confirmation.', nextOffset: offset };
   } catch (error) {
     return { verified: false, reason: 'Telegram verification error: ' + error };
   }
@@ -233,82 +230,10 @@ export function rpcCreateStarsInvoice(
   nk: nkruntime.Nakama,
   payload: string
 ): string {
-  if (!ctx.userId) {
-    throw new Error('Authentication required');
-  }
-
-  try {
-    var request = JSON.parse(payload || '{}');
-    var stars = parseInt(request.stars) || 0;
-    var tier = request.tier || 'custom';
-    var title = request.title || 'Donation';
-    var description = request.description || 'Support Islamic Quiz';
-
-    if (stars < 50) {
-      throw new Error('Minimum donation is 50 Stars');
-    }
-
-    // Get bot token from environment/config
-    var botToken = getTelegramBotTokenForStars(nk, logger);
-
-    // Create pending donation record
-    var donationResult = nk.sqlQuery(
-      `INSERT INTO donations (user_id, amount_cents, currency, payment_provider, payment_status, donor_message)
-       VALUES ($1, $2, 'XTR', 'telegram_stars', 'pending', $3)
-       RETURNING id`,
-      [ctx.userId, stars, 'tier:' + tier]
-    );
-    var donationRows = Array.isArray(donationResult) ? donationResult : [];
-    var donationId = donationRows.length > 0 ? donationRows[0].id : null;
-
-    if (!donationId) {
-      throw new Error('Failed to create donation record');
-    }
-
-    // If bot token is available, create invoice via Telegram Bot API
-    if (botToken) {
-      try {
-        var invoicePayload = JSON.stringify({
-          user_id: ctx.userId,
-          donation_id: donationId,
-          tier: tier,
-        });
-
-        var apiUrl = 'https://api.telegram.org/bot' + botToken + '/createInvoiceLink';
-        var response = nk.httpRequest(apiUrl, 'post', {
-          'Content-Type': 'application/json',
-        }, JSON.stringify({
-          title: title,
-          description: description,
-          payload: invoicePayload,
-          currency: 'XTR', // Telegram Stars currency code
-          prices: [{ label: 'Donation', amount: stars }],
-        }), 10000);
-
-        if (response.code === 200) {
-          var responseBody = JSON.parse(response.body);
-          if (responseBody.ok && responseBody.result) {
-            return JSON.stringify({
-              invoiceUrl: responseBody.result,
-              donationId: donationId,
-              stars: stars,
-              tier: tier,
-            });
-          }
-        }
-
-        logger.warn('Telegram API response: ' + response.code + ' - ' + response.body);
-      } catch (apiError) {
-        logger.error('Telegram API error: ' + apiError);
-      }
-    }
-
-    // In production, fail if Telegram API is not working
-    throw new Error('Failed to create invoice: Telegram API not configured or unavailable');
-  } catch (error) {
-    logger.error('Error creating stars invoice: ' + error);
-    throw error;
-  }
+  if (!ctx.userId) throw new Error('Authentication required');
+  // Invoice creation must wait for provider update ingestion, pre-checkout
+  // acknowledgement and reconciliation. Historical receipts remain reconcilable.
+  throw new Error('Telegram Stars donations are not available yet');
 }
 
 export function rpcConfirmStarsPayment(
@@ -336,7 +261,7 @@ export function rpcConfirmStarsPayment(
     // Get donation record and check authorization
     var donCheckResult = nk.sqlQuery(
       `SELECT user_id, amount_cents, currency, payment_status, payment_provider, donor_message,
-              to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at, payment_id
+              to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at, payment_id, stars_scan_offset
        FROM donations WHERE id = $1`,
       [donationId]
     );
@@ -376,8 +301,13 @@ export function rpcConfirmStarsPayment(
       stars,
       donationId,
       ctx.userId,
-      donation.created_at || null
+      donation.created_at || null,
+      donation.stars_scan_offset || 0
     );
+    if (verification.nextOffset !== undefined) {
+      nk.sqlExec(`UPDATE donations SET stars_scan_offset=$2 WHERE id=$1 AND payment_status IN ('pending','processing')`,
+        [donationId, verification.nextOffset]);
+    }
     if (!verification.verified || !verification.paymentId) {
       throw new Error(verification.reason || 'Telegram payment could not be verified');
     }

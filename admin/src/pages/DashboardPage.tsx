@@ -127,9 +127,9 @@ export default function DashboardPage() {
               tone={healthCheck?.status === 'healthy' ? 'success' : 'warning'}
             />
             <StatusCell
-              label="Online Now"
+              label={`Active in last ${onlineStats?.onlineWindowSeconds ?? 120}s`}
               value={onlineStats?.playersOnline ?? '--'}
-              detail={`Active matches: ${onlineStats?.activeMatches ?? '--'}`}
+              detail={`Active matches: ${onlineStats?.activeMatchesIsLowerBound ? '≥' : ''}${onlineStats?.activeMatches ?? '--'}`}
               tone="info"
             />
             <StatusCell

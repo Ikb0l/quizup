@@ -1,0 +1,79 @@
+{
+  "parallelMatches": {
+    "afterTwoWins": 1030,
+    "expected": 1060,
+    "wins": 2
+  },
+  "practiceExhaustion": {
+    "bank": 7,
+    "excluded": 7,
+    "selected": 0,
+    "selectedNextAttempt": 0
+  },
+  "liveTournamentRecovery": {
+    "livePlayers": 2,
+    "lastJoinSecondsAgo": 60,
+    "livenessChecks": 0,
+    "resetSql": "UPDATE tournament_matches SET status = 'ready', nakama_match_id = NULL, started_at = NULL, ready_at = NOW(), ready_player1 = false, ready_player2 = false, spectator_count = 0, last_activity_at = NOW() WHERE id = $1"
+  },
+  "botSurrenderReport": {
+    "reportedBotWinnerId": null,
+    "humanScore": 100,
+    "botScore": 0,
+    "seriesWinsAfter": {
+      "human": 1,
+      "bot": 0
+    }
+  },
+  "partialTournamentResult": {
+    "matchStatus": "completed",
+    "gameCount": 1,
+    "participantWriteAttempts": 1,
+    "retryPerformedParticipantWrites": false
+  },
+  "historyFailure": {
+    "phase": "ended",
+    "winnerRating": 1030,
+    "loserRating": 970,
+    "hasResultPayload": false,
+    "broadcasts": 0,
+    "archiveSaved": false
+  },
+  "fullTournamentWaitlist": {
+    "throws": "Tournament is full",
+    "waitlistWrites": 0
+  },
+  "doubleAbandoned": {
+    "status": "forfeit",
+    "roundComplete": false
+  },
+  "rewardFailure": {
+    "claimed": true,
+    "attemptsAfterReplay": 1,
+    "mmrAfterReplay": 1000,
+    "expected": 1100
+  },
+  "jsonbByteArray": {
+    "input": [
+      "O‘zbek",
+      "Китоб",
+      "📘"
+    ],
+    "actual": [
+      "Oâzbek",
+      "ÐÐ¸ÑÐ¾Ð±",
+      "ð"
+    ]
+  },
+  "partialRankedResult": {
+    "winner": 1030,
+    "loser": 1000,
+    "expectedLoser": 970,
+    "failedWriteAttemptsAfterReplay": 1,
+    "finished": true
+  },
+  "timerClamp": {
+    "configured": 90000,
+    "actual": 60000
+  }
+}

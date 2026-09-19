@@ -20,6 +20,7 @@ export function buildParticipantReview(state: any, userId: string): any[] {
       questionNumber: index + 1,
       questionText: question.questionText || question.text || '',
       passage: question.passageText || question.passage_text || '',
+      ...(question.image ? { image: { ...question.image } } : {}),
       options: (question.options || []).slice(),
       correctIndex: question.correctIndex,
       explanation: question.explanation || '',

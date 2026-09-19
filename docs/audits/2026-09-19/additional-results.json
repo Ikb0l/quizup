@@ -1,0 +1,22 @@
+{
+  "replayedMigrationWithSticker": {
+    "code": "23514",
+    "message": "check constraint \"direct_messages_body_check\" of relation \"direct_messages\" is violated by some row"
+  },
+  "campaignSkipsFailedRecipient": {
+    "state": "completed",
+    "cursor": "fixture-user",
+    "errorCount": 1,
+    "insertAttemptsAcrossTwoSweeps": 1
+  },
+  "starsEnvOnlyConfiguration": {
+    "configuredEnvIgnored": true,
+    "telegramCalls": 0
+  },
+  "starsMissingLaterTransactionPage": {
+    "matchingPaymentPage": 100,
+    "pagesRequested": [
+      0
+    ]
+  }
+}

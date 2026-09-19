@@ -1,3 +1,5 @@
+// Domain fixture SQL mocks are isolated from the separately tested atomic audit adapter.
+require('node:test').mock.method(require('../../build/main/admin-mutation-audit.js'), 'withAdminMutationAudit', nk => nk);
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
@@ -53,6 +55,24 @@ class AdminControlNakama {
   }
 
   sqlQuery(sql, params = []) {
+    if (sql.includes("to_regclass('progression_control')")) return [{ present: false }];
+    if (sql.includes("grant_status = 'legacy_unknown'")) return [];
+
+    if (sql.includes('resume_tournament')) return this.applyControlTransition("UPDATE tournaments SET status = 'in_progress' WHERE id = $1 AND status = 'paused'");
+    if (sql.includes('begin_tournament_finalization')) {
+      const event = this.tournament || this.events.find(e => e.id === params[0]);
+      if (!event || !['in_progress', 'paused', 'completed'].includes(event.status)) return [];
+      if (this.statusTransitionCount !== undefined && event.status !== 'completed') this.statusTransitionCount++;
+      event.status = 'completed';
+      const winner = this.participants.find(p => p.id === params[1]);
+      if (winner) { winner.status = 'winner'; event.winner_id = winner.user_id; }
+      this.participants.filter(p => !['winner','eliminated','forfeited','disqualified'].includes(p.status))
+        .forEach(p => { p.status = 'eliminated'; });
+      this.participants.slice().sort((a,b) => Number(b.status === 'winner')-Number(a.status === 'winner') ||
+        (b.elimination_round ?? -Infinity)-(a.elimination_round ?? -Infinity) || b.total_score-a.total_score || a.id.localeCompare(b.id))
+        .forEach((p,i) => { p.final_placement=i+1; });
+      return [{ winner_id: event.winner_id }];
+    }
     const query = sql.replace(/\s+/g, ' ').trim();
     if (query.startsWith('SELECT admin_level FROM admin_users')) return [{ admin_level: this.adminLevel }];
     if (query.startsWith('SELECT status FROM tournaments')) return this.missing ? [] : [{ status: this.tournament.status }];
@@ -98,6 +118,7 @@ class AdminControlNakama {
   }
 
   sqlExec(sql, params = []) {
+    if (sql.includes("finalization_completed_at")) return { rowsAffected: 1 };
     const query = sql.replace(/\s+/g, ' ').trim();
     if (query.startsWith('UPDATE tournaments') && query.includes("SET status = 'in_progress'")) {
       // Models the old unguarded resume, including a status changed since SELECT.

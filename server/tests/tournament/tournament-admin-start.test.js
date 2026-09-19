@@ -1,3 +1,5 @@
+// Domain fixture SQL mocks are isolated from the separately tested atomic audit adapter.
+require('node:test').mock.method(require('../../build/main/admin-mutation-audit.js'), 'withAdminMutationAudit', nk => nk);
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { rpcAdminStartTournament } = require('../../build/features/tournaments.js');

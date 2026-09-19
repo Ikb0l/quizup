@@ -1,0 +1,5 @@
+VERIFIED Reconnect after retries: {"connect":0,"join":0,"sync":1}, lastDisconnectAt=null, connection=disconnected
+VERIFIED account switch: requests retained=a-private-requester; A late friends overwrite B=a-late-friend
+VERIFIED reload recovery: a 61-second-old in-progress match is deleted from resume storage at module import
+VERIFIED bot fallback race: successful Cancel returns idle, then late RPC joins cancelled-bot-match, phase=matched, resume storage=null
+VERIFIED admin A to B switch: B sees A preferences, fresh RPC=false; only progression was cleared

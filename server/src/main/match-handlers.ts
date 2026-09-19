@@ -1,6 +1,11 @@
+import { readQuestionImage } from './question-images';
+import { assertPlayerProvisioningReady } from './auth-telegram';
+import { invalidateConfigCache, invalidateCategoriesCache, invalidateRankTiersCache } from './config';
+import { validateQuestionText, validateQuestionOptions, parseQuestionCorrectIndex } from './question-content';
 import { freezeProgressionContext, freezeProgressionQuestions } from './progression/sources';
 import {
   getCategoryTypeByKey,
+  getCategoriesFromDb,
   getDefaultCategoryKey,
   getQuestionCountCaps,
   getQuestionsPerMatchForCategory,
@@ -30,10 +35,10 @@ import { persistCompletedMatchArchive } from './match-history';
 import { getLeaderboardIdentities } from './leaderboard-identities';
 import { decodeData, getStorageValueByKey, resolveDisplayName } from './utils';
 
-var MIN_MATCH_QUESTIONS = 3;
+var MIN_MATCH_QUESTIONS = 1;
 var SYSTEM_HARD_MATCH_QUESTIONS = 1000;
 var MIN_MATCH_TIME_PER_QUESTION_MS = 5000;
-var MAX_MATCH_TIME_PER_QUESTION_MS = 60000;
+var MAX_MATCH_TIME_PER_QUESTION_MS = 200000;
 var WAITING_TIMEOUT_MS_DEFAULT = 60000;
 var WAITING_TIMEOUT_MS_CHALLENGE_OR_TOURNAMENT = 120000;
 var MAX_SPECTATORS_PER_MATCH = 200;
@@ -95,9 +100,16 @@ export function matchInit(
   nk: nkruntime.Nakama,
   params: {[key: string]: string}
 ): {state: nkruntime.MatchState, tickRate: number, label: string} {
+  // New games freeze the currently committed configuration on every node.
+  invalidateConfigCache();
+  invalidateCategoriesCache();
+  invalidateRankTiersCache();
   var category = normalizeCategory(params.category || '');
   var parentCategory = normalizeCategory(params.parentCategory || '');
-  if (!category || !isValidCategoryFromDb(nk, logger, category)) {
+  var frozenCategoryRows = params.isTournament === 'true' && params.tournamentId && category
+    ? nk.sqlQuery('SELECT 1 FROM tournament_question_snapshots WHERE tournament_id=$1 AND category=$2 LIMIT 1', [params.tournamentId, category]) : [];
+  var hasFrozenCategory = Array.isArray(frozenCategoryRows) && frozenCategoryRows.length > 0;
+  if (!hasFrozenCategory && (!category || !isValidCategoryFromDb(nk, logger, category))) {
     var defaultCategory = getDefaultCategoryKey(nk, logger);
     category = defaultCategory || '';
   }
@@ -152,7 +164,9 @@ export function matchInit(
   categoryQuestionCap = clampInt(categoryQuestionCap, MIN_MATCH_QUESTIONS, questionCountCaps.systemHardMax);
   var runtimeQuestionCap = clampInt(categoryQuestionCap, MIN_MATCH_QUESTIONS, SYSTEM_HARD_MATCH_QUESTIONS);
   var questionsPerMatch = getQuestionsPerMatchForCategory(nk, logger, category);
-  var timePerQuestionMs = getTimePerQuestionMs(nk, logger);
+  var categorySettings = getCategoriesFromDb(nk, logger)[category];
+  var configuredSeconds = categorySettings && categorySettings.useGlobalAnswerTime === false && Number(categorySettings.timePerQuestion);
+  var timePerQuestionMs = configuredSeconds && configuredSeconds >= 5 && configuredSeconds <= 200 ? configuredSeconds * 1000 : getTimePerQuestionMs(nk, logger);
   questionsPerMatch = clampInt(questionsPerMatch, MIN_MATCH_QUESTIONS, runtimeQuestionCap);
   timePerQuestionMs = clampInt(timePerQuestionMs, MIN_MATCH_TIME_PER_QUESTION_MS, MAX_MATCH_TIME_PER_QUESTION_MS);
   var pacingMode: 'ranked' | 'practice' | 'tournament' = isTournament
@@ -167,7 +181,7 @@ export function matchInit(
   if (isTournament && tournamentId) {
     try {
       var tournamentSettings = nk.sqlQuery(
-        `SELECT question_count, time_per_question_ms, question_pool_ids FROM tournaments WHERE id = $1`,
+        `SELECT question_count, time_per_question_ms, question_pool_ids, content_frozen_at FROM tournaments WHERE id = $1`,
         [tournamentId]
       );
       var settingRows = Array.isArray(tournamentSettings) ? tournamentSettings : [];
@@ -175,7 +189,7 @@ export function matchInit(
         var row = settingRows[0];
         var qc = row.question_count ? parseInt(row.question_count) : 0;
         if (Number.isFinite(qc) && qc > 0) {
-          var clampedQc = clampInt(qc, MIN_MATCH_QUESTIONS, runtimeQuestionCap);
+          var clampedQc = clampInt(qc, MIN_MATCH_QUESTIONS, row.content_frozen_at ? SYSTEM_HARD_MATCH_QUESTIONS : runtimeQuestionCap);
           if (clampedQc !== qc) {
             logger.warn(
               'Clamped tournament question_count from '
@@ -229,12 +243,12 @@ export function matchInit(
         }
 
         // Hard cap to avoid overly large SQL IN clauses in runtime.
-        var MAX_POOL_IDS = 500;
+        var MAX_POOL_IDS = 1000;
         if (poolIds.length > MAX_POOL_IDS) {
           poolIds = poolIds.slice(0, MAX_POOL_IDS);
         }
 
-        if (poolIds.length > 0) {
+        if (poolIds.length > 0 || row.content_frozen_at) {
           try {
             var paramsList: any[] = [category];
             var placeholders: string[] = [];
@@ -243,8 +257,9 @@ export function matchInit(
               paramsList.push(poolIds[p]);
             }
 
-            var qRowsResult = nk.sqlQuery(
-              `SELECT id, category, difficulty, question_text, options, correct_index, explanation, source_reference, question_type, passage_text
+            var qRowsResult = row.content_frozen_at ? nk.sqlQuery(
+              'SELECT (jsonb_populate_record(NULL::questions, content)).* FROM tournament_question_snapshots WHERE tournament_id=$1 AND category=$2 ORDER BY question_id', [tournamentId, category]) : nk.sqlQuery(
+              `SELECT id, category, difficulty, question_text, options, correct_index, explanation, source_reference, question_type, passage_text, image::text AS image
                FROM questions
                WHERE is_active = true
                  AND category = $1
@@ -257,11 +272,7 @@ export function matchInit(
               var options = optionsValue;
               try {
                 if (Array.isArray(options) && options.length > 0 && typeof options[0] === 'number') {
-                  var byteString = '';
-                  for (var j = 0; j < options.length; j++) {
-                    byteString += String.fromCharCode(options[j]);
-                  }
-                  options = JSON.parse(byteString);
+                  options = JSON.parse(decodeData(new Uint8Array(options)));
                 } else if (typeof options === 'string') {
                   options = JSON.parse(options);
                 }
@@ -281,6 +292,8 @@ export function matchInit(
                 : parseInt(qRow.correct_index, 10);
               if (!Number.isFinite(correctIndex) || correctIndex < 0 || correctIndex >= opts.length) continue;
 
+              try { validateQuestionText(qRow.question_text); validateQuestionOptions(opts); } catch (_) { continue; }
+              if (!Number.isInteger(correctIndex)) continue;
               loaded.push({
                 id: qRow.id,
                 category: qRow.category,
@@ -292,22 +305,23 @@ export function matchInit(
                 sourceReference: qRow.source_reference || '',
                 questionType: qRow.question_type || 'mcq',
                 passageText: qRow.passage_text || '',
+                image: readQuestionImage(qRow.image),
               });
             }
 
-            if (loaded.length > 0) {
+            if (loaded.length >= questionsPerMatch) {
               questionPoolQuestions = loaded;
               logger.info('Loaded tournament question pool: ' + loaded.length + ' questions for category ' + category);
             } else {
-              logger.warn('Tournament question pool configured but no valid questions were loaded for category ' + category);
+              throw new Error('Configured tournament question pool has no valid questions');
             }
           } catch (poolError) {
-            logger.warn('Failed to load tournament question pool: ' + poolError);
+            throw poolError;
           }
         }
       }
     } catch (settingsError) {
-      logger.warn('Failed to load tournament settings for match: ' + settingsError);
+      throw new Error('Tournament settings unavailable: ' + settingsError);
     }
   }
 
@@ -334,11 +348,14 @@ export function matchInit(
     botId: botMatch ? 'bot_' + matchId : null,
     tickRate: 10,
     isChallenge: isChallenge,
+    challengeId: params.challengeId || null,
     expectedPlayers: expectedPlayers,
     // Tournament tracking
     isTournament: isTournament,
     tournamentId: tournamentId,
     tournamentMatchId: tournamentMatchId,
+    tournamentGameOrdinal: Number(params.tournamentGameOrdinal) || null,
+    tournamentOwnsRuntime: !!params.tournamentStartToken,
     tournamentRound: tournamentRoundNumber,
     tournamentPlayer1UserId: tournamentPlayer1UserId,
     tournamentPlayer2UserId: tournamentPlayer2UserId,
@@ -364,6 +381,22 @@ export function matchInit(
     // Optional tournament question pool (preloaded at match init)
     questionPoolQuestions: questionPoolQuestions,
   };
+
+  if (isChallenge && params.challengeId) {
+    var challengeClaim = nk.sqlExec(`UPDATE pending_challenges SET runtime_match_id=$1
+      WHERE id=$2 AND status='pending' AND expires_at>NOW() AND runtime_match_id IS NULL
+      AND EXISTS(SELECT 1 FROM runtime_locks WHERE lock_key=$3 AND owner=$4 AND expires_at>NOW())`,
+      [matchId, params.challengeId, params.challengeLeaseKey, params.challengeLeaseOwner]);
+    if (!challengeClaim.rowsAffected) throw new Error('Challenge start ownership expired');
+  }
+
+  if (isTournament && tournamentMatchId && params.tournamentStartToken) {
+    var association = nk.sqlExec(`UPDATE tournament_matches SET nakama_match_id=$1,last_activity_at=NOW()
+      WHERE id=$2 AND status='in_progress' AND nakama_match_id=$3
+      AND EXISTS(SELECT 1 FROM tournaments WHERE id=tournament_matches.tournament_id AND status='in_progress')`,
+      [matchId, tournamentMatchId, params.tournamentStartToken]);
+    if (!association.rowsAffected) throw new Error('Tournament start ownership expired');
+  }
 
   return {
     state: state,
@@ -392,6 +425,18 @@ export function matchJoinAttempt(
   logger.info('matchJoinAttempt: userId=' + presence.userId + ', phase=' + state.phase +
     ', isChallenge=' + state.isChallenge + ', isTournament=' + state.isTournament);
 
+  if (state.challengeId && state.phase !== 'ended') {
+    var activeChallenge = nk.sqlQuery(`SELECT id FROM pending_challenges WHERE id=$1 AND status='accepted' AND runtime_match_id=$2`,
+      [state.challengeId, state.matchId]);
+    if (!Array.isArray(activeChallenge) || !activeChallenge.length) return { state: state, accept: false, rejectMessage: 'Challenge acceptance is pending' };
+  }
+  if (state.tournamentOwnsRuntime && state.phase !== 'ended') {
+    var ownership = nk.sqlQuery(`SELECT tm.id FROM tournament_matches tm JOIN tournaments t ON t.id=tm.tournament_id
+      WHERE tm.id=$1 AND tm.nakama_match_id=$2 AND tm.status='in_progress' AND t.status IN ('in_progress','paused')`,
+      [state.tournamentMatchId, state.matchId]);
+    if (!Array.isArray(ownership) || !ownership.length) return { state: state, accept: false, rejectMessage: 'Tournament match is no longer active' };
+  }
+
   // Old clients discard a second QUESTION for the same ordinal. Only opted-in
   // sessions receive the reading packet; every session receives released choices.
   var acceptJoin = function () {
@@ -407,6 +452,16 @@ export function matchJoinAttempt(
 
   var expectedPlayers = Array.isArray(state.expectedPlayers) ? state.expectedPlayers : [];
   var isExpectedPlayer = expectedPlayers.indexOf(presence.userId) !== -1;
+  var existingPlayer = !!(state.players && state.players[presence.userId]);
+  var spectatorOnly = !existingPlayer && !isExpectedPlayer && (
+    (state.spectators && state.spectators[presence.userId]) ||
+    (metadata && (metadata.role === 'spectator' || metadata.spectator === 'true' || metadata.spectator === '1'))
+  );
+  if (!spectatorOnly) {
+    try { assertPlayerProvisioningReady(nk, presence.userId); }
+    catch (_) { return { state: state, accept: false, rejectMessage: 'ACCOUNT_PROVISIONING_PENDING: Please sign in again to complete account setup' }; }
+  }
+
 
   // Allow rejoin if player already in match
   if (state.players && state.players[presence.userId]) {
@@ -624,7 +679,7 @@ export function matchJoin(
       existingPlayer.avatarUrl = publicIdentity.avatarUrl;
       existingPlayer.customCoverUrl = publicIdentity.customCoverUrl || '';
       existingPlayer.countryCode = publicIdentity.countryCode || null;
-      setPlayerGameState(nk, presence.userId, 'playing');
+      setPlayerGameState(nk, presence.userId, 'playing', state.matchId);
       rejoinPresences.push(presence);
       continue;
     }
@@ -649,20 +704,20 @@ export function matchJoin(
       var results = nk.storageRead(reads);
       var globalMmrValue = getStorageValueByKey(results, 'global_mmr');
       if (globalMmrValue) {
-        playerGlobalMmr.mmr = globalMmrValue.mmr || GAME_CONFIG.STARTING_MMR;
+        playerGlobalMmr.mmr = globalMmrValue.mmr ?? GAME_CONFIG.STARTING_MMR;
         playerGlobalMmr.rd = globalMmrValue.rd || GAME_CONFIG.STARTING_RD;
         playerGlobalMmr.volatility = globalMmrValue.volatility || GAME_CONFIG.STARTING_VOLATILITY;
       }
 
       var categoryMmr = getStorageValueByKey(results, 'category_mmr');
       if (categoryMmr && categoryMmr[categoryId]) {
-        playerCategoryMmr.mmr = categoryMmr[categoryId].mmr || GAME_CONFIG.STARTING_MMR;
+        playerCategoryMmr.mmr = categoryMmr[categoryId].mmr ?? GAME_CONFIG.STARTING_MMR;
         playerCategoryMmr.rd = categoryMmr[categoryId].rd || GAME_CONFIG.STARTING_RD;
         playerCategoryMmr.volatility = categoryMmr[categoryId].volatility || GAME_CONFIG.STARTING_VOLATILITY;
       }
 
     } catch (error) {
-      logger.warn('Could not load MMR for player ' + presence.userId + ': ' + error);
+      throw new Error('Player rating unavailable; retry joining the match');
     }
 
     state.players[presence.userId] = {
@@ -696,7 +751,7 @@ export function matchJoin(
       ' (global: ' + playerGlobalMmr.mmr + ')');
 
     // Set player game state to 'playing' (for challenge safety checks)
-    setPlayerGameState(nk, presence.userId, 'playing');
+    setPlayerGameState(nk, presence.userId, 'playing', state.matchId);
 
     // Track new players joining after the waiting phase so they get a state snapshot.
     if (state.phase !== 'waiting') {
@@ -748,7 +803,7 @@ export function matchJoin(
     var selectedQuestions = (state.questionPoolQuestions && Array.isArray(state.questionPoolQuestions) && state.questionPoolQuestions.length > 0)
       ? selectQuestionsFromList(state.category, state.questionPoolQuestions, nk, logger, excludeIds, state.questionsPerMatch, false)
       : selectQuestions(state.category, nk, logger, excludeIds, state.questionsPerMatch, false);
-    if (!Array.isArray(selectedQuestions) || selectedQuestions.length === 0) {
+    if (!Array.isArray(selectedQuestions) || selectedQuestions.length < state.questionsPerMatch) {
       logger.error(
         'Cannot start match due to zero available real questions'
         + ' (matchId=' + (state.matchId || '')
@@ -759,17 +814,6 @@ export function matchJoin(
       );
       endMatch(state, tick, dispatcher, nk, logger, null, 'insufficient_questions');
       return { state: state };
-    }
-    if (selectedQuestions.length !== state.questionsPerMatch) {
-      logger.warn(
-        'Adjusted match question count to available real questions'
-        + ' (matchId=' + (state.matchId || '')
-        + ', category=' + state.category
-        + ', requested=' + state.questionsPerMatch
-        + ', selected=' + selectedQuestions.length
-        + ')'
-      );
-      state.questionsPerMatch = selectedQuestions.length;
     }
     state.questions = randomizeOptionsForQuestions(selectedQuestions);
     freezeProgressionQuestions(state, nk, logger);
@@ -909,7 +953,7 @@ export function matchLeave(
   if (connectedCount === 0) {
     // Keep match alive so matchLoop can end it consistently (e.g. all_disconnected after grace).
     // Pending archives retain the normal end grace even if everyone leaves.
-    if (state.phase === 'ended' && !state.archivePayload && !state.pendingProgressionTournamentResult) {
+    if (state.phase === 'ended' && !state.completionPending && !state.archivePayload && !state.pendingProgressionTournamentResult) {
       return null;
     }
     return { state: state };
@@ -1116,6 +1160,16 @@ export function matchLoop(
   var revealDelayTicks = Math.max(0, Math.ceil((revealDelayMs / 1000) * ticksPerSecond));
   var endGraceTicks = Math.ceil((GAME_CONFIG.MATCH_END_GRACE_MS / 1000) * ticksPerSecond);
 
+  if (state.tournamentOwnsRuntime && state.phase !== 'ended' && tick % (ticksPerSecond * 15) === 0) {
+    try {
+      var heartbeat = nk.sqlExec(`UPDATE tournament_matches SET last_activity_at=NOW()
+        WHERE id=$1 AND nakama_match_id=$2 AND status='in_progress'
+        AND EXISTS(SELECT 1 FROM tournaments WHERE id=tournament_matches.tournament_id AND status IN ('in_progress','paused'))`,
+        [state.tournamentMatchId, state.matchId]);
+      if (!heartbeat.rowsAffected) endMatch(state, tick, dispatcher, nk, logger, null, 'tournament_cancelled');
+    } catch (error) { logger.warn('Tournament heartbeat will retry: ' + error); }
+  }
+
   // Process messages
   for (var i = 0; i < messages.length; i++) {
     var message = messages[i];
@@ -1145,6 +1199,7 @@ export function matchLoop(
       try {
         var dataString = decodeData(message.data);
         var data = JSON.parse(dataString);
+        if (!Number.isInteger(data.questionNumber) || typeof data.questionId !== 'string' || !data.questionId) continue;
         handleAnswer(state, message.sender.userId, data.answerIndex, tick, dispatcher, logger, data.questionNumber, data.questionId);
       } catch (error) {
         logger.error('Error processing answer: ' + error);
@@ -1334,7 +1389,7 @@ export function matchLoop(
       var clearExpectedPlayers = function() {
         for (var cp = 0; cp < expectedPlayers.length; cp++) {
           if (expectedPlayers[cp]) {
-            clearPlayerGameState(nk, expectedPlayers[cp]);
+            clearPlayerGameState(nk, expectedPlayers[cp], state.matchId);
           }
         }
       };
@@ -1346,8 +1401,8 @@ export function matchLoop(
         && (missingExpectedCount > 0 || expectedDisconnectedPastGrace)
       ) {
         clearExpectedPlayers();
-        logger.info('Waiting timeout reached. Awarding no-show/disconnect forfeit to ' + connectedExpectedIds[0]);
-        endMatch(state, tick, dispatcher, nk, logger, connectedExpectedIds[0], 'forfeit');
+        logger.info('Waiting timeout reached. Recording no-show for ' + connectedExpectedIds[0]);
+        endMatch(state, tick, dispatcher, nk, logger, connectedExpectedIds[0], 'no_show');
       } else if (expectedPendingGrace) {
         // Reconnect grace is still active for at least one expected player; keep waiting.
       } else {
@@ -1398,9 +1453,10 @@ export function matchLoop(
       }
     }
   } else if (state.phase === 'ended') {
+    if (state.completionPending && Date.now() >= (state.completionRetryAt || 0)) endMatch(state, tick, dispatcher, nk, logger);
     persistCompletedMatchArchive(state, nk, logger, tick);
     flushProgressionTournamentResult(state, nk, logger);
-    var pendingProgression = state.progressionContext && (state.archivePayload || state.pendingProgressionTournamentResult);
+    var pendingProgression = state.completionPending || (state.progressionContext && (state.archivePayload || state.pendingProgressionTournamentResult));
     var recoveryGraceTicks = pendingProgression ? Math.max(endGraceTicks, state.tickRate * 300) : endGraceTicks;
     if (ticksSincePhaseStart >= recoveryGraceTicks) {
       if (state.archivePayload) logger.error('Match archive could not be saved before expiry: ' + state.matchId);
@@ -1433,8 +1489,8 @@ export function updateTournamentSpectatorCount(
   try {
     var count = getConnectedSpectatorCount(state);
     nk.sqlExec(
-      `UPDATE tournament_matches SET spectator_count = $1 WHERE id = $2`,
-      [count, state.tournamentMatchId]
+      `UPDATE tournament_matches SET spectator_count = $1 WHERE id = $2 AND nakama_match_id = $3`,
+      [count, state.tournamentMatchId, state.matchId]
     );
   } catch (error) {
     logger.warn('Failed to update spectator count: ' + error);
@@ -1451,102 +1507,26 @@ export function matchTerminate(
   graceSeconds: number
 ): {state: nkruntime.MatchState} | null {
   logger.info('Match terminated. graceSeconds=' + graceSeconds);
-  // One final attempt for a completed result when shutdown precedes its grace period.
+  var wasCompleted = !!state.completionAccepted || !!state.lastMatchEnd;
+  if (!wasCompleted || state.completionPending) {
+    endMatch(state, tick, dispatcher, nk, logger, null, wasCompleted ? undefined : 'terminated');
+  }
   if (state.lastMatchEnd) {
     state.archiveNextRetryTick = 0;
     persistCompletedMatchArchive(state, nk, logger, tick);
     state.progressionReportRetryAt = 0;
     flushProgressionTournamentResult(state, nk, logger);
   }
-
-  var players = state.players || {};
-  for (var userId in players) {
-    var player = players[userId];
-    if (player && !player.isBot) {
-      clearPlayerGameState(nk, userId);
-    }
-  }
-
-  if (state.isTournament && state.tournamentMatchId && !(state.progressionContext && state.progressionCaptured)) {
-    // If this is a tournament bot match killed by idle timeout and no human
-    // ever joined (state.players is empty or only contains bots), don't reset
-    // the match to 'ready'.  Resetting creates an infinite cycle:
-    //   auto-start → idle-kill (30 s) → reset → auto-start → …
-    // Instead, leave the row in 'in_progress' with its dead nakama_match_id
-    // and original last_activity_at.  repairStuckTournamentMatchStarts will
-    // forfeit the absent human after the 90-second idle threshold and advance
-    // the bot.
-    if (graceSeconds === 0 && state.botMatch) {
-      var humanEverJoined = false;
-      for (var uid in players) {
-        if (!players[uid].isBot) {
-          humanEverJoined = true;
-          break;
-        }
-      }
-      if (!humanEverJoined) {
-        logger.info(
-          'Tournament bot match ' + state.tournamentMatchId +
-          ' terminated with no human — skipping reset so repair can forfeit.'
-        );
-        // Skip the DB reset below and proceed to phase=ended cleanup.
-      } else {
-        // Human joined at some point — normal reset.
-        try {
-          nk.sqlExec(
-            `UPDATE tournament_matches SET
-             status = 'ready',
-             nakama_match_id = NULL,
-             started_at = NULL,
-             spectator_count = 0,
-             ready_at = NOW()
-             WHERE id = $1
-               AND status NOT IN ('completed', 'bye')`,
-            [state.tournamentMatchId]
-          );
-        } catch (error) {
-          logger.warn('Failed to reset tournament match during terminate: ' + error);
-        }
-      }
-    } else {
-      // Human-vs-human or server shutdown — normal reset.
-      // Preserve existing last_activity_at (omit from SET) so
-      // repairStuckTournamentMatchStarts can detect cycles.
+  if (!wasCompleted && state.isTournament && state.tournamentMatchId) {
+    var humansJoined = Object.keys(state.players || {}).some(function(id) { return !state.players[id].isBot; });
+    if (humansJoined || !state.botMatch || graceSeconds !== 0) {
       try {
-        nk.sqlExec(
-          `UPDATE tournament_matches SET
-           status = 'ready',
-           nakama_match_id = NULL,
-           started_at = NULL,
-           spectator_count = 0,
-           ready_at = NOW()
-           WHERE id = $1
-             AND status NOT IN ('completed', 'bye')`,
-          [state.tournamentMatchId]
-        );
-      } catch (error) {
-        logger.warn('Failed to reset tournament match during terminate: ' + error);
-      }
-    }
-  }
-
-  if (state.phase !== 'ended') {
-    state.phase = 'ended';
-    state.phaseStartTick = tick;
-    if (!state.lastMatchEnd) {
-      state.lastMatchEnd = {
-        winnerId: null,
-        finalScores: {},
-        mmrChanges: {},
-        playerStats: {},
-        category: state.category || '',
-        reason: 'terminated',
-      };
-    }
-    try {
-      dispatcher.broadcastMessage(30, JSON.stringify(state.lastMatchEnd));
-    } catch (broadcastError) {
-      logger.warn('Failed to broadcast terminate match end payload: ' + broadcastError);
+        nk.sqlExec(`UPDATE tournament_matches SET status='ready',nakama_match_id=NULL,
+          started_at=NULL,spectator_count=0,ready_at=NOW()
+          WHERE id=$1 AND nakama_match_id=$2 AND status='in_progress'
+          AND EXISTS(SELECT 1 FROM tournaments WHERE id=tournament_matches.tournament_id AND status IN ('in_progress','paused'))`,
+          [state.tournamentMatchId, state.matchId]);
+      } catch (error) { logger.warn('Tournament runtime release will retry: ' + error); }
     }
   }
 
@@ -1562,6 +1542,14 @@ export function matchSignal(
   state: nkruntime.MatchState,
   data: string
 ): {state: nkruntime.MatchState, data?: string} | null {
+  if (data === 'cancel_tournament' && state.isTournament) {
+    endMatch(state, tick, dispatcher, nk, logger, null, 'tournament_cancelled');
+    return { state: state, data: 'cancelled' };
+  }
+  if (data === 'discard_unjoined_tournament' && state.isTournament && state.phase === 'waiting'
+      && Object.keys(state.players || {}).length === 0) return null;
+  if (data === 'discard_unjoined_match' && state.phase === 'waiting'
+      && Object.keys(state.players || {}).length === 0) return null;
   if (data === 'discard_unjoined_challenge' && state.isChallenge && state.phase === 'waiting'
       && Object.keys(state.players || {}).length === 0) {
     return null;

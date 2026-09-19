@@ -33,8 +33,11 @@ function useServerNow() {
   useEffect(() => {
     const update = () => setNow(Date.now());
     const timer = window.setInterval(update, 50);
+    // Packet-driven renders must use a fresh clock, including a reconnect that
+    // arrives between timer ticks or while the tab's timers are throttled.
+    const unsubscribe = useGameStore.subscribe(update);
     document.addEventListener('visibilitychange', update);
-    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', update); };
+    return () => { clearInterval(timer); unsubscribe(); document.removeEventListener('visibilitychange', update); };
   }, []);
   return now - offset;
 }
@@ -61,5 +64,8 @@ export function useQuestionClock() {
   const answersReady = currentQuestion?.answersAvailable !== false && !reading && (currentQuestion?.question.options.length || 0) > 0;
   const readStart = currentQuestion?.questionShownAtMs;
   const readProgress = readStart != null && answerStart != null ? Math.max(0, Math.min(1, (now - readStart) / Math.max(1, answerStart - readStart))) : 1;
-  return { seconds: Math.ceil(remaining / 1000), progress: timeLimitMs > 0 ? remaining / timeLimitMs : 0, reading, answersReady, readProgress };
+  const readSeconds = reading && answerStart != null ? Math.ceil(Math.max(0, answerStart - now) / 1000) : 0;
+  // A reconnect or late release packet must not replay a fresh options entrance.
+  const optionsEntering = answersReady && currentQuestion?.answersOpenAtMs != null && now - currentQuestion.answersOpenAtMs < 250;
+  return { seconds: Math.ceil(remaining / 1000), progress: timeLimitMs > 0 ? remaining / timeLimitMs : 0, reading, answersReady, readProgress, readSeconds, optionsEntering };
 }

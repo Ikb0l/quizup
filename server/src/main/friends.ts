@@ -30,7 +30,11 @@ export function getPlayerGameState(nk: nkruntime.Nakama, userId: string): string
       { collection: 'player_state', key: 'game_state', userId: userId }
     ]);
     if (result.length > 0 && result[0].value) {
-      // Check if state is stale (older than 5 minutes = probably crashed)
+      if (result[0].value.matchId && typeof nk.matchGet === 'function') {
+        if (!nk.matchGet(result[0].value.matchId)) return null;
+        return result[0].value.phase || null;
+      }
+      // Legacy records without an owner expire after five minutes.
       var updatedAt = result[0].value.updatedAt || 0;
       if (Date.now() - updatedAt > 5 * 60 * 1000) {
         return null; // Treat stale state as idle
@@ -38,7 +42,7 @@ export function getPlayerGameState(nk: nkruntime.Nakama, userId: string): string
       return result[0].value.phase || null;
     }
   } catch (e) {
-    // No state stored
+    throw new Error('Player match status is temporarily unavailable');
   }
   return null;
 }
@@ -93,24 +97,31 @@ export function cleanupExpiredChallenges(nk: nkruntime.Nakama, logger: nkruntime
 }
 
 // Helper function to set player's current game state
-export function setPlayerGameState(nk: nkruntime.Nakama, userId: string, phase: string): void {
-  try {
-    nk.storageWrite([{
-      collection: 'player_state',
-      key: 'game_state',
-      userId: userId,
-      value: { phase: phase, updatedAt: Date.now() },
-      permissionRead: 0,
-      permissionWrite: 0,
-    }]);
-  } catch (e) {
-    // Ignore write errors - non-critical
+export function setPlayerGameState(nk: nkruntime.Nakama, userId: string, phase: string, matchId?: string): void {
+  for (var attempt = 0; attempt < 3; attempt++) {
+    var records = nk.storageRead([{ collection: 'player_state', key: 'game_state', userId: userId }]);
+    var record = records[0], old = record?.value;
+    if (old?.matchId && matchId && old.matchId !== matchId && old.phase !== 'idle') {
+      if (typeof nk.matchGet !== 'function' || nk.matchGet(old.matchId)) throw new Error('Player already owns another match');
+    }
+    try {
+      nk.storageWrite([{ collection: 'player_state', key: 'game_state', userId: userId,
+        value: { phase: phase, matchId: matchId || null, updatedAt: Date.now() },
+        version: record?.version || '*', permissionRead: 0, permissionWrite: 0 }]);
+      return;
+    } catch (error) { if (attempt === 2) throw error; }
   }
 }
 
-// Helper function to clear player's game state (set to idle)
-export function clearPlayerGameState(nk: nkruntime.Nakama, userId: string): void {
-  setPlayerGameState(nk, userId, 'idle');
+export function clearPlayerGameState(nk: nkruntime.Nakama, userId: string, matchId?: string): void {
+  try {
+    var records = nk.storageRead([{ collection: 'player_state', key: 'game_state', userId: userId }]);
+    var record = records[0];
+    if (!record?.value || record.value.phase === 'idle' || (matchId && record.value.matchId && record.value.matchId !== matchId)) return;
+    nk.storageWrite([{ collection: 'player_state', key: 'game_state', userId: userId,
+      value: { phase: 'idle', matchId: null, updatedAt: Date.now() }, version: record.version || '*',
+      permissionRead: 0, permissionWrite: 0 }]);
+  } catch (_) { /* The owner expires or is reconciled from authoritative liveness. */ }
 }
 
 export function getFriendsCursor(result: any): string {
@@ -191,6 +202,7 @@ export function rpcGetFriends(
   try {
     // Get friends with state 0 (mutual friends)
     // Note: Nakama limits friendsList to max 100 per call
+    var blocked = blockedRelationshipIds(nk,ctx.userId);
     var friendsResult = listFriendsPaged(nk, ctx.userId, 0);
     var friends: any[] = [];
 
@@ -205,7 +217,7 @@ export function rpcGetFriends(
         var friendUser = friend.user || friend.User;
         // Handle both userId/id and case variants from Nakama runtime.
         var friendUserId = friendUser?.userId || friendUser?.id || friendUser?.Id || '';
-        if (friendState === 0 && friendUserId) { // Mutual friend
+        if (friendState === 0 && friendUserId && !blocked[friendUserId]) { // Mutual friend
           friendUserIds.push(friendUserId);
           friendsMap[friendUserId] = friend;
         }
@@ -296,6 +308,7 @@ export function rpcGetFriendRequests(
   }
 
   try {
+    var blocked = blockedRelationshipIds(nk,ctx.userId);
     var friendsResult = listFriendsPaged(nk, ctx.userId, undefined);
     var incoming: any[] = [];
     var outgoing: any[] = [];
@@ -314,7 +327,7 @@ export function rpcGetFriendRequests(
         var friendUserId = friendUser?.userId || friendUser?.id || friendUser?.Id || friendUser?.user_id;
         var friendState = friend.state !== undefined ? friend.state : friend.State;
 
-        if (friendUserId && (friendState === 1 || friendState === 2)) {
+        if (friendUserId && !blocked[friendUserId] && (friendState === 1 || friendState === 2)) {
           requestUserIds.push(friendUserId);
           requestDataMap[friendUserId] = { friend: friend, state: friendState };
         }
@@ -377,6 +390,14 @@ export function rpcGetFriendRequests(
   }
 }
 
+function blockedRelationshipIds(nk: nkruntime.Nakama, userId: string): { [key: string]: boolean } {
+  var rows = nk.sqlQuery(`SELECT CASE WHEN user_id=$1 THEN blocked_user_id ELSE user_id END AS other_id
+    FROM blocked_users WHERE user_id=$1 OR blocked_user_id=$1`,[userId]);
+  var ids: { [key: string]: boolean } = {};
+  if (Array.isArray(rows)) rows.forEach(function(row: any) { ids[row.other_id]=true; });
+  return ids;
+}
+
 // RPC: Get friend activity feed
 export function rpcGetFriendActivity(
   ctx: nkruntime.Context,
@@ -406,49 +427,30 @@ export function rpcGetFriendActivity(
       }
     }
 
-    // Read activity feed from storage
+    // Select newest events across the entire friend graph, not an arbitrary prefix.
     var activities: any[] = [];
-    if (friendIds.length > 0) {
-      var storageReads: nkruntime.StorageReadRequest[] = [];
-      for (var j = 0; j < Math.min(friendIds.length, 20); j++) {
-        storageReads.push({
-          collection: 'player_data',
-          key: 'recent_activity',
-          userId: friendIds[j],
-        });
-      }
-
-      var results = nk.storageRead(storageReads);
-      for (var k = 0; k < results.length; k++) {
-        var result = results[k];
-        if (result && result.value && result.value.activities) {
-          var userActivities = result.value.activities;
-          for (var l = 0; l < userActivities.length; l++) {
-            var activity = userActivities[l];
-            if (!activity.username && activity.displayName) {
-              activity.username = activity.displayName;
-            }
-            if (!activity.description) {
-              activity.description = buildActivityDescription(activity.type, activity.data);
-            }
-            activities.push(activity);
-          }
-        }
-      }
-
-      // Sort by timestamp (most recent first)
-      activities.sort(function(a: any, b: any) {
-        return b.timestamp - a.timestamp;
+    if (friendIds.length) {
+      var result: any = nk.sqlQuery(`SELECT activity::text AS activity FROM storage s
+        CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(s.value->'activities')='array'
+          THEN s.value->'activities' ELSE '[]'::jsonb END) activity
+        WHERE s.collection='player_data' AND s.key='recent_activity'
+          AND s.user_id IN (SELECT value::uuid FROM jsonb_array_elements_text($1::jsonb))
+          AND NOT EXISTS(SELECT 1 FROM blocked_users b WHERE (b.user_id=$2 AND b.blocked_user_id=s.user_id)
+            OR(b.user_id=s.user_id AND b.blocked_user_id=$2))
+        ORDER BY CASE WHEN activity->>'timestamp' ~ '^[0-9]+$' THEN (activity->>'timestamp')::numeric ELSE 0 END DESC,
+          s.user_id,activity->>'id' LIMIT 20`,[JSON.stringify(friendIds),ctx.userId]);
+      activities = result.map(function(row: any) {
+        var activity = typeof row.activity === 'string' ? JSON.parse(row.activity) : row.activity;
+        if (!activity.username && activity.displayName) activity.username=activity.displayName;
+        if (!activity.description) activity.description=buildActivityDescription(activity.type,activity.data);
+        return activity;
       });
-
-      // Limit to 20 activities
-      activities = activities.slice(0, 20);
     }
 
     return JSON.stringify({ activities: activities });
   } catch (error) {
     logger.error('Error getting friend activity: ' + error);
-    return JSON.stringify({ activities: [] });
+    throw error;
   }
 }
 
@@ -465,7 +467,8 @@ export function rpcSearchUsers(
 
   try {
     var request = JSON.parse(payload || '{}');
-    var query = (request.query || '').trim();
+    if (typeof request.query !== 'string' || request.query.length > 100) throw new Error('Search must be at most 100 characters');
+    var query = request.query.trim();
 
     if (query.length < 2) {
       return JSON.stringify({ users: [] });
@@ -473,13 +476,12 @@ export function rpcSearchUsers(
 
     var users: any[] = [];
     var queryLower = query.toLowerCase();
-    var queryPattern = '%' + queryLower + '%';
+    var queryPattern = '%' + queryLower.replace(/[!%_]/g, '!$&') + '%';
 
     // Search users directly from users table and join with telegram data
     // This is much more efficient than iterating through storage objects
     // Excludes blocked users (both directions) from search results
     var rows: any[] = [];
-    try {
       var result = nk.sqlQuery(
         `SELECT u.id, u.username, u.display_name, u.avatar_url,
                 s.value->>'firstName' as telegram_first_name,
@@ -496,51 +498,26 @@ export function rpcSearchUsers(
              WHERE (b.user_id = $1 AND b.blocked_user_id = u.id)
                 OR (b.user_id = u.id AND b.blocked_user_id = $1)
            )
-           AND (LOWER(u.username) LIKE $2
-                OR LOWER(COALESCE(u.display_name, '')) LIKE $2
-                OR LOWER(COALESCE(s.value->>'firstName', '')) LIKE $2
-                OR LOWER(COALESCE(s.value->>'lastName', '')) LIKE $2
-                OR LOWER(COALESCE(s.value->>'username', '')) LIKE $2)
+           AND (LOWER(u.username) LIKE $2 ESCAPE '!'
+                OR LOWER(COALESCE(u.display_name, '')) LIKE $2 ESCAPE '!'
+                OR LOWER(COALESCE(s.value->>'firstName', '')) LIKE $2 ESCAPE '!'
+                OR LOWER(COALESCE(s.value->>'lastName', '')) LIKE $2 ESCAPE '!'
+                OR LOWER(COALESCE(s.value->>'username', '')) LIKE $2 ESCAPE '!')
          ORDER BY u.username
          LIMIT 15`,
         [ctx.userId, queryPattern]
       );
       rows = Array.isArray(result) ? result : [];
-    } catch (blockTableError) {
-      // Fallback if blocked_users table doesn't exist yet - search without block filter
-      logger.warn('Blocked users table may not exist, searching without block filter: ' + blockTableError);
-      var fallbackResult = nk.sqlQuery(
-        `SELECT u.id, u.username, u.display_name, u.avatar_url,
-                s.value->>'firstName' as telegram_first_name,
-                s.value->>'lastName' as telegram_last_name,
-                s.value->>'username' as telegram_username,
-                s.value->>'photoUrl' as telegram_photo_url
-         FROM users u
-         LEFT JOIN storage s ON s.user_id = u.id
-           AND s.collection = 'player_data' AND s.key = 'telegram'
-         WHERE u.id != $1
-           AND (u.disable_time IS NULL OR u.disable_time <= '1970-01-02 00:00:00 UTC')
-           AND (LOWER(u.username) LIKE $2
-                OR LOWER(COALESCE(u.display_name, '')) LIKE $2
-                OR LOWER(COALESCE(s.value->>'firstName', '')) LIKE $2
-                OR LOWER(COALESCE(s.value->>'lastName', '')) LIKE $2
-                OR LOWER(COALESCE(s.value->>'username', '')) LIKE $2)
-         ORDER BY u.username
-         LIMIT 15`,
-        [ctx.userId, queryPattern]
-      );
-      rows = Array.isArray(fallbackResult) ? fallbackResult : [];
+    var batchReads: nkruntime.StorageReadRequest[] = [];
+    for (var ri=0;ri<rows.length;ri++) {
+      batchReads.push({collection:'player_data',key:'global_mmr',userId:rows[ri].id});
+      batchReads.push({collection:'player_data',key:'profile_overrides',userId:rows[ri].id});
     }
-
+    var identities = batchReads.length ? nk.storageRead(batchReads) : [];
     for (var i = 0; i < rows.length; i++) {
       var row = rows[i];
 
-      // Get MMR data for each user
-      var mmrRead: nkruntime.StorageReadRequest[] = [
-        { collection: 'player_data', key: 'global_mmr', userId: row.id },
-        { collection: 'player_data', key: 'profile_overrides', userId: row.id },
-      ];
-      var mmrResults = nk.storageRead(mmrRead);
+      var mmrResults = identities.filter(function(record: any) { return record.userId === row.id; });
       var mmrData = getStorageValueByKey(mmrResults, 'global_mmr') || { mmr: GAME_CONFIG.STARTING_MMR, rankTier: 'bronze' };
 
       var overrides = getStorageValueByKey(mmrResults, 'profile_overrides') || {};
@@ -559,11 +536,11 @@ export function rpcSearchUsers(
       });
     }
 
-    logger.info('Search for "' + query + '" found ' + users.length + ' users');
+    logger.info('User search returned ' + users.length + ' users');
     return JSON.stringify({ users: users.slice(0, 10) });
   } catch (error) {
     logger.error('Error searching users: ' + error);
-    return JSON.stringify({ users: [] });
+    throw error;
   }
 }
 

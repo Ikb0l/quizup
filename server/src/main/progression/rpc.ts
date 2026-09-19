@@ -55,13 +55,13 @@ export function progressionPage(items: any[], request: any, owner: string, scope
 
 export function rpcGetProgressionCatalog(ctx: nkruntime.Context, logger: nkruntime.Logger,
   nk: nkruntime.Nakama, payload: string): string {
-  progressionRequest(ctx, nk, logger, payload, ['knownHash', 'locale']);
+  progressionRequest(ctx, nk, logger, payload, []);
   return JSON.stringify(getProgressionCatalogue(nk));
 }
 
 export function rpcGetMyProgression(ctx: nkruntime.Context, logger: nkruntime.Logger,
   nk: nkruntime.Nakama, payload: string): string {
-  progressionRequest(ctx, nk, logger, payload, ['knownRevision']);
+  progressionRequest(ctx, nk, logger, payload, []);
   return JSON.stringify(getProgressionSnapshot(nk, ctx.userId));
 }
 

@@ -1,9 +1,12 @@
+import adminNakama from '../lib/nakama';
+import { setQuestionPublication } from '../domains/questions/workspaceApi';
+import { QuestionImagePreview } from '../domains/questions/QuestionImageEditor';
+import type { QuestionImage } from '../domains/questions/contracts';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   QUESTIONS_QUERY_KEY,
-  bulkImportQuestions,
   deleteQuestion,
   exportQuestions,
   fetchQuestions,
@@ -11,7 +14,7 @@ import {
   useBulkDeleteQuestionsMutation,
   useQuestionsQuery,
 } from '../domains/questions/api';
-import type { QuestionContract, QuestionImportResult } from '../domains/questions/contracts';
+import type { QuestionContract } from '../domains/questions/contracts';
 import { useRBAC } from '../hooks/useRBAC';
 import { useCategories } from '../hooks/useCategories';
 import type { QuestionType } from '../types';
@@ -36,6 +39,7 @@ interface QuestionPreview {
   difficulty: 'easy' | 'medium' | 'hard';
   questionText: string;
   passageText?: string;
+  image?: QuestionImage | null;
   options: string[];
   correctIndex: number;
   explanation?: string;
@@ -48,74 +52,6 @@ const QUESTION_TYPES: Array<{ type: QuestionType; label: string }> = [
   { type: 'heading_match', label: 'Match heading (choose)' },
 ];
 
-const DEFAULT_IMPORT_TYPES: QuestionType[] = QUESTION_TYPES.map((t) => t.type);
-const IMPORT_TYPES_STORAGE_KEY = 'admin_import_allowed_types_by_category';
-
-const IMPORT_EXAMPLES: Array<{ title: string; description: string; json: string }> = [
-  {
-    title: 'Multiple choice (mcq)',
-    description: '2 to 6 options, one correct answer (correctIndex).',
-    json: `[
-  {
-    "category": "prophets",
-    "difficulty": "easy",
-    "questionType": "mcq",
-    "questionText": "Who was the first prophet?",
-    "options": ["Adam (AS)", "Noah (AS)", "Abraham (AS)", "Moses (AS)"],
-    "correctIndex": 0,
-    "explanation": "Adam (AS) is considered the first prophet.",
-    "sourceReference": "Quran/Hadith"
-  }
-]`,
-  },
-  {
-    title: 'True / False (true_false)',
-    description: 'Server sets options to ["True","False"]. You can omit options.',
-    json: `[
-  {
-    "category": "prophets",
-    "difficulty": "easy",
-    "questionType": "true_false",
-    "questionText": "Prophet Nuh (AS) built the Ark.",
-    "correctIndex": 0,
-    "explanation": "This is a well-known account.",
-    "sourceReference": "Quran"
-  }
-]`,
-  },
-  {
-    title: 'True / False / Not Given (true_false_not_given)',
-    description: 'Server sets options to ["True","False","Not Given"]. You can omit options.',
-    json: `[
-  {
-    "category": "prophets",
-    "difficulty": "medium",
-    "questionType": "true_false_not_given",
-    "questionText": "The Quran states the exact height of Prophet Adam (AS).",
-    "correctIndex": 2,
-    "explanation": "If the text does not state it, use Not Given.",
-    "sourceReference": "Quran"
-  }
-]`,
-  },
-  {
-    title: 'Match heading (heading_match)',
-    description: 'Same structure as mcq (single correct choice), 2 to 6 options.',
-    json: `[
-  {
-    "category": "prophets",
-    "difficulty": "hard",
-    "questionType": "heading_match",
-    "questionText": "Choose the best heading: A passage describing patience during hardship.",
-    "options": ["Gratitude", "Patience", "Justice", "Migration"],
-    "correctIndex": 1,
-    "explanation": "The passage focuses on sabr (patience).",
-    "sourceReference": "Quran/Hadith"
-  }
-]`,
-  },
-];
-
 const DIFFICULTIES = [
   { id: 'all', name: 'All Difficulties' },
   { id: 'easy', name: 'Easy' },
@@ -126,44 +62,6 @@ const DIFFICULTIES = [
 const PAGE_SIZE = 20;
 const PREVIEW_FETCH_LIMIT = 50;
 const PREVIEW_QUESTION_COUNT = 7;
-const IMPORT_BATCH_SIZE = 50;
-
-const loadSavedImportTypes = (categoryKey: string): QuestionType[] | null => {
-  if (!categoryKey) return null;
-  try {
-    const raw = localStorage.getItem(IMPORT_TYPES_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    const value = parsed[categoryKey];
-    if (!Array.isArray(value)) return null;
-
-    const selected: QuestionType[] = [];
-    for (const item of value) {
-      if (typeof item !== 'string') continue;
-      const normalized = item.toLowerCase();
-      if (DEFAULT_IMPORT_TYPES.includes(normalized as QuestionType) && !selected.includes(normalized as QuestionType)) {
-        selected.push(normalized as QuestionType);
-      }
-    }
-
-    return selected;
-  } catch {
-    return null;
-  }
-};
-
-const saveImportTypes = (categoryKey: string, types: QuestionType[]) => {
-  if (!categoryKey) return;
-  try {
-    const raw = localStorage.getItem(IMPORT_TYPES_STORAGE_KEY);
-    const parsed = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
-    parsed[categoryKey] = types;
-    localStorage.setItem(IMPORT_TYPES_STORAGE_KEY, JSON.stringify(parsed));
-  } catch {
-    // Ignore storage failures.
-  }
-};
-
 const shuffleArray = <T,>(items: T[]): T[] => {
   const result = items.slice();
   for (let i = result.length - 1; i > 0; i -= 1) {
@@ -197,6 +95,7 @@ const randomizePreviewQuestion = (question: QuestionContract): QuestionPreview =
     difficulty: question.difficulty,
     questionText: question.questionText,
     passageText: question.passageText,
+    image: question.image,
     options: shuffledOptions.length > 0 ? shuffledOptions : options,
     correctIndex: newCorrectIndex >= 0 ? newCorrectIndex : question.correctIndex,
     explanation: question.explanation || undefined,
@@ -243,14 +142,7 @@ export default function QuestionsPage() {
   const [searchDraft, setSearchDraft] = useState(search);
   const [listError, setListError] = useState<string | null>(null);
 
-  const [showImportModal, setShowImportModal] = useState(false);
-  const [importCategory, setImportCategory] = useState('');
-  const [importData, setImportData] = useState('');
-  const [importAllowedTypes, setImportAllowedTypes] = useState<QuestionType[]>(DEFAULT_IMPORT_TYPES);
-  const [isImporting, setIsImporting] = useState(false);
-  const [importResult, setImportResult] = useState<QuestionImportResult | null>(null);
   const [isExporting, setIsExporting] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const selectAllRef = useRef<HTMLInputElement>(null);
 
   const [showPreviewModal, setShowPreviewModal] = useState(false);
@@ -283,7 +175,7 @@ export default function QuestionsPage() {
   }, [page, category, difficulty, questionType, search, showInactive, sortBy, sortOrder]);
 
   useEffect(() => {
-    if (page > totalPages) {
+    if (data && !isFetching && !error && page > totalPages) {
       const next = new URLSearchParams(searchParams);
       if (totalPages <= 1) {
         next.delete('page');
@@ -292,32 +184,17 @@ export default function QuestionsPage() {
       }
       setSearchParams(next);
     }
-  }, [page, searchParams, setSearchParams, totalPages]);
+  }, [data, error, isFetching, page, searchParams, setSearchParams, totalPages]);
 
   useEffect(() => {
     if (categories.length === 0) return;
 
-    const hasImportCategory = categories.some((item) => item.categoryKey === importCategory);
     const hasPreviewCategory = categories.some((item) => item.categoryKey === previewCategory);
 
-    if (!hasImportCategory) {
-      setImportCategory(categories[0].categoryKey);
-    }
     if (!hasPreviewCategory) {
       setPreviewCategory(categories[0].categoryKey);
     }
-  }, [categories, importCategory, previewCategory]);
-
-  useEffect(() => {
-    if (!showImportModal) return;
-    const saved = loadSavedImportTypes(importCategory);
-    setImportAllowedTypes(saved ?? DEFAULT_IMPORT_TYPES);
-  }, [importCategory, showImportModal]);
-
-  useEffect(() => {
-    if (!showImportModal) return;
-    saveImportTypes(importCategory, importAllowedTypes);
-  }, [importAllowedTypes, importCategory, showImportModal]);
+  }, [categories, previewCategory]);
 
   useEffect(() => {
     if (selectAllRef.current) {
@@ -414,6 +291,14 @@ export default function QuestionsPage() {
     });
   };
 
+  const [isPublishing,setIsPublishing]=useState(false);
+  async function changePublication(isActive:boolean) {
+    if(isPublishing)return;
+    setIsPublishing(true);setListError(null);
+    try{await setQuestionPublication(questions.filter(q=>selectedQuestionIds.has(q.id)).map(q=>({id:q.id,revision:q.revision})),isActive);setSelectedQuestionIds(new Set());await queryClient.invalidateQueries({queryKey:QUESTIONS_QUERY_KEY});}
+    catch(e){setListError(getErrorMessage(e));}finally{setIsPublishing(false);}
+  }
+
   const handleClearSelection = () => {
     setSelectedQuestionIds(new Set());
   };
@@ -458,19 +343,31 @@ export default function QuestionsPage() {
     }
   };
 
+  const [exportScope,setExportScope] = useState('filtered');
+
   const handleExport = async () => {
     setIsExporting(true);
     try {
-      const response = await exportQuestions(category === 'all' ? undefined : category);
-      const exportData = {
-        exportedAt: new Date().toISOString(),
-        category: category === 'all' ? 'all' : category,
-        total: response.total,
-        errors: response.errors,
-        questions: response.questions,
-      };
+      const exportData = { schemaVersion: 2, exportedAt: new Date().toISOString(), scope: exportScope, total: 0,
+        categories: [] as Record<string, unknown>[], errors: [] as string[], questions: [] as Awaited<ReturnType<typeof exportQuestions>>['questions'] };
+      const filters={scope:exportScope,category:exportScope==='backup'||category==='all'?undefined:category,
+        difficulty:difficulty==='all'?undefined:difficulty,questionType:questionType==='all'?undefined:questionType,search,
+        showInactive:exportScope==='selected'||showInactive,ids:exportScope==='selected'?Array.from(selectedQuestionIds):undefined};
+      const snapshot=await adminNakama.rpc<{exportId:string}>('admin_begin_question_export',filters);
+      let offset = 0; let bytes = 0;
+      for (;;) {
+        const response = await exportQuestions({exportId:snapshot.exportId,limit:50,offset});
+        bytes += new TextEncoder().encode(JSON.stringify(response)).length;
+        if(bytes>20*1024*1024)throw new Error('This collection exceeds 20 MB. Export smaller topic collections or selected questions.');
+        exportData.questions.push(...response.questions); exportData.errors.push(...response.errors);
+        if(offset===0)exportData.categories=response.categories;
+        if(!response.hasMore)break;
+        offset=response.nextOffset;
+      }
+      exportData.total=exportData.questions.length;
 
       const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+      if(blob.size>20*1024*1024)throw new Error('This file exceeds the import size limit. Export a smaller topic collection.');
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
@@ -480,137 +377,13 @@ export default function QuestionsPage() {
       document.body.removeChild(anchor);
       URL.revokeObjectURL(url);
 
-      toastSuccess(`Exported ${response.total} question${response.total === 1 ? '' : 's'}`);
+      toastSuccess(`Exported ${exportData.total} question${exportData.total === 1 ? '' : 's'}${exportData.errors.length ? ' · '+exportData.errors.length+' invalid records listed in the file' : ''}`);
     } catch (err) {
       console.error('Failed to export questions:', err);
       toastError('Failed to export questions: ' + getErrorMessage(err));
     } finally {
       setIsExporting(false);
     }
-  };
-
-  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (loadEvent) => {
-      setImportData(loadEvent.target?.result as string);
-    };
-    reader.onerror = () => {
-      setListError('Failed to read file. Please try again with a different file.');
-      if (event.target) {
-        event.target.value = '';
-      }
-    };
-    reader.readAsText(file);
-  };
-
-  const handleImport = async () => {
-    if (!importData.trim()) {
-      toastError('Please paste JSON data or select a file');
-      return;
-    }
-    if (importAllowedTypes.length === 0) {
-      toastError('Please select at least one question type to import');
-      return;
-    }
-
-    setIsImporting(true);
-    setImportResult(null);
-
-    try {
-      let questionsToImport: unknown[] = [];
-      const parsed = JSON.parse(importData);
-
-      if (Array.isArray(parsed)) {
-        questionsToImport = parsed;
-      } else if (parsed.questions && Array.isArray(parsed.questions)) {
-        questionsToImport = parsed.questions;
-      } else {
-        throw new Error('Invalid format: expected array of questions or object with questions array');
-      }
-
-      if (questionsToImport.length === 0) {
-        throw new Error('No questions found to import');
-      }
-
-      const totalBatches = Math.ceil(questionsToImport.length / IMPORT_BATCH_SIZE);
-      let totalImported = 0;
-      const allErrors: string[] = [];
-
-      for (let batchIndex = 0; batchIndex < totalBatches; batchIndex += 1) {
-        const start = batchIndex * IMPORT_BATCH_SIZE;
-        const batch = questionsToImport.slice(start, start + IMPORT_BATCH_SIZE);
-        const response = await bulkImportQuestions({
-          questions: batch,
-          category: importCategory,
-          allowedQuestionTypes: importAllowedTypes,
-        });
-
-        totalImported += response.imported || 0;
-        if (Array.isArray(response.errors) && response.errors.length > 0) {
-          for (const batchError of response.errors) {
-            const prefix = totalBatches > 1 ? `Batch ${batchIndex + 1}: ` : '';
-            allErrors.push(prefix + batchError);
-          }
-        }
-
-        setImportResult({
-          imported: totalImported,
-          errors: allErrors,
-        });
-      }
-
-      await queryClient.invalidateQueries({ queryKey: QUESTIONS_QUERY_KEY });
-      await refetch();
-
-      if (totalImported > 0) {
-        toastSuccess(`Imported ${totalImported} question${totalImported === 1 ? '' : 's'}`);
-      }
-    } catch (err: unknown) {
-      console.error('Failed to import questions:', err);
-      const errorMessage = err instanceof Error ? err.message : 'Failed to import questions';
-      setImportResult({
-        imported: 0,
-        errors: [errorMessage],
-      });
-    } finally {
-      setIsImporting(false);
-    }
-  };
-
-  const closeImportModal = () => {
-    setShowImportModal(false);
-    setImportData('');
-    setImportResult(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
-  };
-
-  const openImportModal = () => {
-    setShowImportModal(true);
-    setImportResult(null);
-  };
-
-  const copyToClipboard = async (value: string) => {
-    try {
-      await navigator.clipboard.writeText(value);
-      toastSuccess('Copied example');
-    } catch (err) {
-      console.error('Failed to copy:', err);
-      toastError('Copy failed. Please copy manually.');
-    }
-  };
-
-  const toggleImportType = (type: QuestionType) => {
-    setImportAllowedTypes((prev) => {
-      if (prev.includes(type)) {
-        return prev.filter((item) => item !== type);
-      }
-      return [...prev, type];
-    });
   };
 
   const openPreviewModal = () => {
@@ -687,31 +460,27 @@ export default function QuestionsPage() {
             <Button variant="secondary" onClick={() => void refetch()} loading={isFetching}>
               Refresh
             </Button>
-            {canDelete && selectedCount > 0 ? (
+            {(canDelete || canUpdate) && selectedCount > 0 ? (
               <>
-                <Button onClick={handleBulkDelete} disabled={isBulkDeleting} variant="danger">
+                {canUpdate&&<><Button variant="secondary" disabled={isPublishing} onClick={()=>void changePublication(false)}>Archive selected</Button><Button variant="secondary" disabled={isPublishing} onClick={()=>void changePublication(true)}>Restore selected</Button></>}
+                {canDelete&&<Button onClick={handleBulkDelete} disabled={isBulkDeleting} variant="danger">
                   {isBulkDeleting ? 'Deleting...' : `Delete Selected (${selectedCount})`}
-                </Button>
+                </Button>}
                 <Button onClick={handleClearSelection} disabled={isBulkDeleting} variant="secondary">
                   Clear Selection
                 </Button>
               </>
             ) : null}
             {canImport ? (
-              <Button onClick={openImportModal} variant="secondary">
-                Import JSON
-              </Button>
+              <Link to="/questions/import" className="btn btn-secondary">Import questions</Link>
             ) : null}
             <Button onClick={openPreviewModal} variant="secondary">
               Preview
             </Button>
-            {canExport ? (
-              <Button onClick={handleExport} disabled={isExporting} variant="secondary">
-                {isExporting ? 'Exporting...' : 'Export JSON'}
-              </Button>
-            ) : null}
+            {canExport ? (<div className="flex gap-2"><Select aria-label="Export scope" value={exportScope} onChange={e=>setExportScope(e.target.value)}><option value="filtered">Filtered results</option><option value="backup">Full question backup</option><option value="selected" disabled={!selectedCount}>Selected questions</option></Select><Button onClick={handleExport} disabled={isExporting} variant="secondary">{isExporting?'Preparing…':'Export'}</Button></div>) : null}
+            <Link className="btn btn-secondary" to="/questions/drafts">My drafts</Link>
             {canCreate ? (
-              <Link to="/questions/new" className="btn btn-primary">
+              <Link to={"/questions/new?return="+encodeURIComponent("?"+searchParams.toString())} className="btn btn-primary">
                 Add Question
               </Link>
             ) : null}
@@ -727,23 +496,25 @@ export default function QuestionsPage() {
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <SummaryCard label="Library results" value={total} detail={`${showingFrom}-${showingTo} in current page`} />
-        <SummaryCard label="Selected" value={selectedCount} detail={selectedCount > 0 ? 'Bulk actions ready' : 'No rows selected'} />
-        <SummaryCard label="Active filters" value={activeFilterCount} detail={activeFilterCount > 0 ? 'Filters are URL-synced' : 'All questions visible'} />
+      <div className="library-summary" aria-live="polite">
+        <span><strong>{total.toLocaleString()}</strong> questions</span>
+        <span>{selectedCount} selected</span>
+        {activeFilterCount > 0 && <button type="button" onClick={() => setSearchParams({})}>Clear {activeFilterCount} filters</button>}
       </div>
 
-      <div className="panel-card p-4">
-        <form onSubmit={handleSearch} className="flex flex-wrap gap-4">
-          <div className="min-w-[220px] flex-1">
+      <div className="library-toolbar">
+        <form onSubmit={handleSearch} className="library-filters">
+          <div className="library-search">
             <Input
               type="text"
               value={searchDraft}
               onChange={(event) => setSearchDraft(event.target.value)}
               placeholder="Search questions..."
+              aria-label="Search questions"
             />
           </div>
           <Select
+            aria-label="Topic"
             value={category}
             onChange={(event) => updateParams({ category: event.target.value === 'all' ? undefined : event.target.value })}
             disabled={categoriesLoading}
@@ -754,6 +525,7 @@ export default function QuestionsPage() {
             ))}
           </Select>
           <Select
+            aria-label="Difficulty"
             value={difficulty}
             onChange={(event) => updateParams({ difficulty: event.target.value === 'all' ? undefined : event.target.value })}
           >
@@ -762,6 +534,7 @@ export default function QuestionsPage() {
             ))}
           </Select>
           <Select
+            aria-label="Question type"
             value={questionType}
             onChange={(event) => updateParams({ questionType: event.target.value === 'all' ? undefined : event.target.value })}
           >
@@ -771,6 +544,7 @@ export default function QuestionsPage() {
             ))}
           </Select>
           <Select
+            aria-label="Sort questions"
             value={sortBy}
             onChange={(event) => updateParams({ sortBy: event.target.value === 'createdAt' ? undefined : event.target.value })}
           >
@@ -827,7 +601,7 @@ export default function QuestionsPage() {
             <table className="min-w-full divide-y divide-slate-200">
               <thead className="bg-slate-50">
                 <tr>
-                  {canDelete ? (
+                  {canDelete || canUpdate ? (
                     <th className="px-4 py-3 text-left text-xs font-medium uppercase text-slate-500">
                       <input
                         ref={selectAllRef}
@@ -851,7 +625,7 @@ export default function QuestionsPage() {
               <tbody className="divide-y divide-slate-200">
                 {questions.map((question) => (
                   <tr key={question.id} className="hover:bg-slate-50">
-                    {canDelete ? (
+                    {canDelete || canUpdate ? (
                       <td className="px-4 py-3">
                         <input
                           type="checkbox"
@@ -889,7 +663,7 @@ export default function QuestionsPage() {
                       <div className="flex items-center justify-end gap-2">
                         {canUpdate || canCreate ? (
                           <Link
-                            to={`/questions/${question.id}`}
+                            to={`/questions/${question.id}?return=${encodeURIComponent("?"+searchParams.toString())}`}
                             className="text-sm text-primary-600 hover:text-primary-700"
                           >
                             Edit
@@ -904,7 +678,7 @@ export default function QuestionsPage() {
                             {question.isActive ? 'Disable' : 'Enable'}
                           </button>
                         ) : null}
-                        {canDelete ? (
+                        {canDelete || canUpdate ? (
                           <button
                             type="button"
                             onClick={() => void handleDelete(question.id)}
@@ -948,197 +722,6 @@ export default function QuestionsPage() {
           </>
         )}
       </DataTableShell>
-
-      {showImportModal ? (
-        <Modal open={showImportModal} onClose={closeImportModal} ariaLabel="Import questions">
-          <div className="mx-auto max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white shadow-xl">
-            <div className="border-b border-slate-200 px-6 py-4">
-              <h2 className="text-lg font-semibold text-slate-800">Import Questions</h2>
-              <p className="text-sm text-slate-600">Import questions from a JSON file</p>
-            </div>
-
-            <div className="space-y-4 p-6">
-              <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">
-                  Default Category (used if not specified in data)
-                </label>
-                <Select
-                  value={importCategory}
-                  onChange={(event) => setImportCategory(event.target.value)}
-                >
-                  {categories.map((item) => (
-                    <option key={item.id} value={item.categoryKey}>{item.name}</option>
-                  ))}
-                </Select>
-              </div>
-
-              <div>
-                <div className="mb-2 flex items-center justify-between gap-3">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Allowed Question Types
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setImportAllowedTypes(DEFAULT_IMPORT_TYPES)}
-                      className="text-xs text-slate-600 underline hover:text-slate-800"
-                    >
-                      Select all
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setImportAllowedTypes([])}
-                      className="text-xs text-slate-600 underline hover:text-slate-800"
-                    >
-                      Clear
-                    </button>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  {QUESTION_TYPES.map(({ type, label }) => (
-                    <label key={type} className="flex items-center gap-2 text-sm text-slate-700">
-                      <input
-                        type="checkbox"
-                        checked={importAllowedTypes.includes(type)}
-                        onChange={() => toggleImportType(type)}
-                        className="rounded border-slate-300"
-                      />
-                      <span>{label}</span>
-                    </label>
-                  ))}
-                </div>
-
-                {importAllowedTypes.length === 0 ? (
-                  <p className="mt-2 text-xs text-yellow-700">
-                    Select at least one type to enable importing.
-                  </p>
-                ) : null}
-              </div>
-
-              <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">
-                  Select JSON File
-                </label>
-                <Input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".json"
-                  onChange={handleFileSelect}
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">
-                  Or Paste JSON Data
-                </label>
-                <textarea
-                  value={importData}
-                  onChange={(event) => setImportData(event.target.value)}
-                  rows={10}
-                  placeholder={`[
-  {
-    "category": "prophets",
-    "difficulty": "easy",
-    "questionType": "mcq",
-    "questionText": "Who was the first prophet?",
-    "options": ["Adam (AS)", "Noah (AS)", "Abraham (AS)", "Moses (AS)"],
-    "correctIndex": 0,
-    "explanation": "Adam was the first prophet.",
-    "sourceReference": "Quran"
-  }
-]`}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm"
-                />
-              </div>
-
-              {importResult ? (
-                <div className={`rounded-lg border p-4 ${importResult.errors.length > 0 ? 'border-yellow-200 bg-yellow-50' : 'border-green-200 bg-green-50'}`}>
-                  <p className={`font-medium ${importResult.errors.length > 0 ? 'text-yellow-800' : 'text-green-800'}`}>
-                    Imported: {importResult.imported} questions
-                  </p>
-                  {importResult.errors.length > 0 ? (
-                    <div className="mt-2">
-                      <p className="text-sm font-medium text-yellow-800">Errors:</p>
-                      <ul className="list-inside list-disc text-sm text-yellow-700">
-                        {importResult.errors.slice(0, 10).map((item, index) => (
-                          <li key={index}>{item}</li>
-                        ))}
-                        {importResult.errors.length > 10 ? (
-                          <li>... and {importResult.errors.length - 10} more errors</li>
-                        ) : null}
-                      </ul>
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
-
-              <div className="rounded-lg bg-slate-50 p-4">
-                <p className="mb-2 text-sm font-medium text-slate-700">Expected JSON Format:</p>
-                <ul className="space-y-1 text-xs text-slate-600">
-                  <li><code className="rounded bg-slate-200 px-1">category</code>: {categories.length > 0 ? categories.map((item) => item.categoryKey).join(', ') : 'Load categories to see valid keys'}</li>
-                  <li><code className="rounded bg-slate-200 px-1">difficulty</code>: easy, medium, hard</li>
-                  <li><code className="rounded bg-slate-200 px-1">questionType</code>: mcq, true_false, true_false_not_given, heading_match</li>
-                  <li><code className="rounded bg-slate-200 px-1">questionText</code>: The question text (required)</li>
-                  <li><code className="rounded bg-slate-200 px-1">options</code>: Array of 2 to 6 answer options (required for mcq and heading_match)</li>
-                  <li><code className="rounded bg-slate-200 px-1">correctIndex</code>: Index of correct answer 0..(options.length-1)</li>
-                  <li><code className="rounded bg-slate-200 px-1">explanation</code>: Explanation shown after answer (optional)</li>
-                  <li><code className="rounded bg-slate-200 px-1">passageText</code>: Reading text, including any paragraph labels needed to answer (optional)</li>
-                  <li><code className="rounded bg-slate-200 px-1">sourceReference</code>: Source reference (optional)</li>
-                </ul>
-
-                <div className="mt-3 text-xs text-slate-600">
-                  <p>
-                    This import is single-category. Either omit <code className="rounded bg-slate-200 px-1">category</code> per question and use the dropdown above,
-                    or ensure every question has the same category as selected.
-                  </p>
-                </div>
-
-                <details className="mt-4">
-                  <summary className="cursor-pointer select-none text-sm font-medium text-slate-700">
-                    Examples (copy-paste)
-                  </summary>
-                  <div className="mt-3 space-y-4">
-                    {IMPORT_EXAMPLES.map((example) => (
-                      <div key={example.title} className="rounded-lg border border-slate-200 bg-white p-3">
-                        <div className="flex items-start justify-between gap-3">
-                          <div>
-                            <p className="text-sm font-semibold text-slate-800">{example.title}</p>
-                            <p className="mt-0.5 text-xs text-slate-600">{example.description}</p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => void copyToClipboard(example.json)}
-                            className="rounded-lg border border-slate-300 px-3 py-1 text-xs text-slate-700 hover:bg-slate-50"
-                          >
-                            Copy
-                          </button>
-                        </div>
-                        <pre className="mt-3 overflow-auto rounded border border-slate-200 bg-slate-50 p-3 text-xs">
-                          <code>{example.json}</code>
-                        </pre>
-                      </div>
-                    ))}
-                  </div>
-                </details>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-3 border-t border-slate-200 px-6 py-4">
-              <Button type="button" onClick={closeImportModal} variant="secondary">
-                Cancel
-              </Button>
-              <Button
-                type="button"
-                onClick={() => void handleImport()}
-                disabled={isImporting || !importData.trim() || importAllowedTypes.length === 0}
-              >
-                {isImporting ? 'Importing...' : 'Import Questions'}
-              </Button>
-            </div>
-          </div>
-        </Modal>
-      ) : null}
 
       {showPreviewModal ? (
         <Modal
@@ -1200,6 +783,7 @@ export default function QuestionsPage() {
                   {previewQuestions.map((question, index) => (
                     <div key={question.id || index} className="rounded-lg border border-slate-200 p-4">
                       <div className="mb-2 flex items-center justify-between">
+                        {question.image && <QuestionImagePreview image={question.image} />}
                         {question.passageText && <p className="mb-3 whitespace-pre-wrap text-sm text-slate-600">{question.passageText}</p>}
                         <p className="font-medium text-slate-800">{question.questionText}</p>
                         <span className={`badge ${
@@ -1243,16 +827,6 @@ export default function QuestionsPage() {
           </div>
         </Modal>
       ) : null}
-    </div>
-  );
-}
-
-function SummaryCard({ label, value, detail }: { label: string; value: number; detail: string }) {
-  return (
-    <div className="rounded-2xl border border-slate-200/80 bg-white/60 p-4">
-      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">{label}</p>
-      <p className="mt-2 text-2xl font-bold text-slate-900">{value}</p>
-      <p className="mt-1 text-sm text-slate-500">{detail}</p>
     </div>
   );
 }

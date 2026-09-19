@@ -1,4 +1,4 @@
-// Run against the local Vite/API stack. No real login or registration is submitted.
+// Run against local Vite with API fixtures. No real account is created or authenticated.
 // PLAYWRIGHT_MODULE may point to an existing playwright/test installation.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -9,6 +9,8 @@ async function fixture(t) {
   const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
   t.after(() => browser.close());
   const page = await browser.newPage();
+  const token = 'fixture.' + Buffer.from(JSON.stringify({uid:'00000000-0000-4000-8000-000000000001',usn:'anonymous-fixture',exp:Math.floor(Date.now()/1000)+3600})).toString('base64url') + '.fixture';
+  await page.route('**/v2/account/authenticate/device*', route => route.fulfill({ json: { token, refresh_token: token, created: false } }));
   await page.addInitScript(() => localStorage.setItem('beneficial-knowledge-settings', JSON.stringify({ state: { settings: { language: 'en' } }, version: 0 })));
   await page.goto(baseUrl + '/#/topics/tenses');
   return page;

@@ -1,6 +1,6 @@
 import { forwardRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TopicsIcon, BoltIcon, BellIcon, UsersIcon } from './Icons';
+import { TopicsIcon, BoltIcon, FeedIcon, UsersIcon } from './Icons';
 
 export type TabId = 'play' | 'topics' | 'leaderboard' | 'tournaments' | 'friends' | 'profile' | 'activity';
 interface TabBarProps {
@@ -59,7 +59,7 @@ export const TabBar = forwardRef<HTMLDivElement, TabBarProps>(
             <small>{t('discovery.play')}</small>
           </button>
           {item('topics', t('discovery.topics'), <TopicsIcon size={25} />)}
-          {item('activity', t('reference.activity'), <BellIcon size={25} />)}
+          {item('activity', t('reference.activity'), <FeedIcon size={25} />)}
         </nav>
       </div>
     );

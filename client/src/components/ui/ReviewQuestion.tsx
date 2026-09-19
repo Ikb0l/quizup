@@ -1,3 +1,4 @@
+import { QuestionImage } from '../game/QuestionImage';
 import { useTranslation } from 'react-i18next';
 import type { MatchReviewItem } from '../../shared/lib/nakama';
 import { MatchAnswers } from '../game/MatchUI';
@@ -15,6 +16,7 @@ export function ReviewQuestion({ item, matchId }: { item: MatchReviewItem; match
     </div>
     {item.passage && <details className="duel-passage"><summary>{t('matchUi.readingPassage')}</summary><div>{item.passage}</div></details>}
     <h3>{item.questionText}</h3>
+    {item.image && <QuestionImage key={item.image.id} image={item.image} />}
     <MatchAnswers options={item.options} selected={item.myAnswerIndex} correct={item.correctIndex} />
     {item.myTimeMs != null && <p className="duel-result-note">{t('matchUi.answeredIn', { seconds: (item.myTimeMs / 1000).toFixed(1) })}</p>}
     {item.explanation && <details className="duel-explanation"><summary>{t('matchUi.explanation')}</summary><p>{item.explanation}</p></details>}

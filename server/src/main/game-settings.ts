@@ -1,3 +1,4 @@
+import { withAdminMutationAudit } from './admin-mutation-audit';
 import { requireAdmin, logAdminAction } from './admin';
 import {
   getDbConfig,
@@ -323,6 +324,7 @@ export function rpcAdminUpdateGameSettings(
   try {
     var admin = requireAdmin(ctx, nk, logger);
     var request = JSON.parse(payload || '{}');
+    nk = withAdminMutationAudit(nk, ctx.userId || '', admin.telegramId, 'update_game_settings', request);
 
     var questionsPerMatch = request.questionsPerMatch;
     var questionsPerMatchNormal = request.questionsPerMatchNormal;

@@ -49,7 +49,7 @@ function RankTierModal({ tier, onClose, onSave, existingTiers }: RankTierModalPr
     }
 
     for (const existingTier of existingTiers) {
-      if (tier && existingTier.id === tier.id) continue;
+      if (!formData.isActive || !existingTier.isActive || (tier && existingTier.id === tier.id)) continue;
       if (formData.minMmr <= existingTier.maxMmr && formData.maxMmr >= existingTier.minMmr) {
         setError(`MMR range overlaps with ${existingTier.name} (${existingTier.minMmr}-${existingTier.maxMmr})`);
         return;

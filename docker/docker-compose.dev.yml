@@ -61,27 +61,22 @@ services:
         /nakama/nakama migrate up --database.address postgres:${POSTGRES_PASSWORD:-localdb}@postgres:5432/nakama
 
   app-migrations:
-    image: postgres:15-alpine
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.migrations
     container_name: beneficial-knowledge-app-migrations
     restart: "no"
     environment:
-      PGPASSWORD: ${POSTGRES_PASSWORD:-localdb}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: nakama
+      DB_USER: postgres
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-localdb}
     depends_on:
       postgres:
         condition: service_healthy
       nakama-db-migrate:
         condition: service_completed_successfully
-    volumes:
-      - ../server/migrations:/migrations:ro
-    entrypoint:
-      - "/bin/sh"
-      - "-ec"
-      - >
-        ls /migrations/*.sql >/dev/null &&
-        for file in /migrations/*.sql; do
-          echo "Applying app migration $$file";
-          psql -h postgres -U postgres -d nakama -v ON_ERROR_STOP=1 -f "$$file";
-        done
 
   nakama:
     image: registry.heroiclabs.com/heroiclabs/nakama:3.21.1
@@ -127,7 +122,7 @@ services:
         --runtime.env WEB_SESSION_TTL_MINUTES=${WEB_SESSION_TTL_MINUTES:-30}
         --runtime.js_entrypoint "build/index.js"
         --socket.max_message_size_bytes 65536
-        --socket.max_request_size_bytes 262144
+        --socket.max_request_size_bytes 524288
     depends_on:
       postgres:
         condition: service_healthy
@@ -182,6 +177,21 @@ services:
     volumes:
       - ./tournament-cron.sh:/scripts/tournament-cron.sh:ro
     entrypoint: ["/bin/sh", "/scripts/tournament-cron.sh"]
+
+  ai-generation-cron:
+    image: curlimages/curl:8.6.0
+    container_name: beneficial-knowledge-ai-generation-cron
+    restart: unless-stopped
+    depends_on:
+      nakama:
+        condition: service_healthy
+    environment:
+      - NAKAMA_HOST=nakama
+      - NAKAMA_PORT=7350
+      - NAKAMA_HTTP_KEY=${NAKAMA_HTTP_KEY:-local_http_key}
+    volumes:
+      - ./ai-generation-cron.sh:/scripts/ai-generation-cron.sh:ro
+    entrypoint: ["/bin/sh", "/scripts/ai-generation-cron.sh"]
 
   progression-cron:
     image: curlimages/curl:8.6.0

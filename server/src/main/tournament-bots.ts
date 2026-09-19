@@ -389,7 +389,7 @@ export function getTournamentBotPolicy(
   if (rawPolicy === undefined) {
     try {
       var result = nk.sqlQuery(
-        `SELECT bot_policy FROM tournaments WHERE id = $1`,
+        `SELECT COALESCE(frozen_bot_policy,bot_policy) AS bot_policy FROM tournaments WHERE id = $1`,
         [tournamentId]
       );
       var rows = Array.isArray(result) ? result : [];
@@ -699,7 +699,7 @@ export function reconcileTournamentMatchBots(
             p1.status as player1_status, p2.status as player2_status,
             p1.is_bot as player1_is_bot, p2.is_bot as player2_is_bot,
             p1.seed_number as player1_seed, p2.seed_number as player2_seed,
-            t.bot_policy, t.bracket_size
+            COALESCE(t.frozen_bot_policy,t.bot_policy) AS bot_policy, t.bracket_size
      FROM tournament_matches tm
      JOIN tournaments t ON t.id = tm.tournament_id
      LEFT JOIN tournament_participants p1 ON p1.id = tm.player1_participant_id

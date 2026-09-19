@@ -1,5 +1,5 @@
 import { checkRateLimitByKey } from '../rate-limiter';
-import { initializePlayerData, validateTelegramLoginPayload } from './auth-telegram';
+import { initializePlayerData, readRequiredPlayerMmr, validateTelegramLoginPayload } from './auth-telegram';
 import type { TelegramLoginPayload } from './auth-telegram';
 import { requireAdminCapability, logAdminAction } from './admin';
 import { getTelegramBotToken } from './config';
@@ -212,29 +212,10 @@ export function createUserReferralCode(
   for (var attempt = 0; attempt < maxAttempts; attempt++) {
     code = generateReferralCode();
     try {
-      // Try to insert the referral code
-      nk.sqlExec(
-        `INSERT INTO referral_codes (code, creator_id, creator_type, max_uses, current_uses, is_active)
-         VALUES ($1, $2, 'user', 10, 0, true)`,
-        [code, userId]
-      );
-
-      // Get the created code ID
       var result = nk.sqlQuery(
-        `SELECT id FROM referral_codes WHERE code = $1`,
-        [code]
+        'SELECT ensure_user_referral_code($1,$2) AS code', [userId, code]
       ) as unknown as any[];
-
-      if (result && result.length > 0) {
-        var codeId = result[0].id;
-        // Link the code to the user
-        nk.sqlExec(
-          `INSERT INTO user_referral_codes (user_id, referral_code_id) VALUES ($1, $2)`,
-          [userId, codeId]
-        );
-        logger.info('Created referral code ' + code + ' for user ' + userId);
-        return code;
-      }
+      if (result && result.length > 0 && result[0].code) return result[0].code;
     } catch (error) {
       // Code might be duplicate, try again
       logger.debug('Referral code collision, retrying: ' + error);
@@ -395,82 +376,30 @@ export function rpcWebRegister(
     throw new Error(codeValidation.error || 'Invalid referral code');
   }
 
-  // Reserve a referral code use (atomic update)
-  var usageReserved = false;
-  try {
-    var reserveRows = nk.sqlQuery(
-      `UPDATE referral_codes
-       SET current_uses = current_uses + 1
-       WHERE id = $1
-       AND is_active = true
-       AND current_uses < max_uses
-       AND (expires_at IS NULL OR expires_at > NOW())
-       RETURNING id`,
-      [codeValidation.codeId]
-    ) as unknown as any[];
-
-    if (!reserveRows || reserveRows.length === 0) {
-      throw new Error('Referral code has reached maximum uses');
-    }
-    usageReserved = true;
-  } catch (error) {
-    logger.warn('Failed to reserve referral code usage: ' + error);
-    throw error instanceof Error ? error : new Error('Referral code reservation failed');
-  }
-
-  // Create the user with Nakama custom auth
+  // The Nakama identity can be safely reused if a later database step fails.
   var webUserId = 'web_' + nickname.toLowerCase();
+  var passwordData = hashPassword(password, nk);
   var authResult: nkruntime.AuthResult;
   try {
     authResult = nk.authenticateCustom(webUserId, nickname, true);
+    nk.sqlQuery('SELECT register_web_credentials($1,$2,$3,$4,$5)', [
+      authResult.userId, nickname, passwordData.hash, passwordData.salt, codeValidation.codeId,
+    ]);
   } catch (error) {
-    logger.error('Failed to create web user: ' + error);
-    if (usageReserved) {
-      nk.sqlExec(
-        `UPDATE referral_codes SET current_uses = GREATEST(current_uses - 1, 0) WHERE id = $1`,
-        [codeValidation.codeId]
-      );
-    }
-    throw new Error('Registration failed');
+    logger.error('Failed to establish web credentials: ' + error);
+    throw new Error('Registration could not be confirmed. Try signing in; if the nickname is not registered, retry registration.');
   }
 
-  // Generate password hash
-  var passwordData = hashPassword(password, nk);
-
-  // Store web credentials
+  // Credentials remain valid if required storage is temporarily unavailable.
   try {
-    nk.sqlExec(
-      `INSERT INTO web_credentials (user_id, nickname, password_hash, password_salt, referral_code_used)
-       VALUES ($1, $2, $3, $4, $5)`,
-      [authResult.userId, nickname, passwordData.hash, passwordData.salt, codeValidation.codeId]
-    );
+    initializePlayerData(nk, authResult.userId, {
+      id: 0, first_name: nickname, username: nickname,
+    } as any, logger);
   } catch (error) {
-    logger.error('Failed to store web credentials: ' + error);
-    if (usageReserved) {
-      nk.sqlExec(
-        `UPDATE referral_codes SET current_uses = GREATEST(current_uses - 1, 0) WHERE id = $1`,
-        [codeValidation.codeId]
-      );
-    }
-    throw new Error('Registration failed');
+    return JSON.stringify({ success: false, registrationComplete: true,
+      provisioningStatus: 'pending', retryAction: 'login',
+      error: 'Account created. Setup is temporarily unavailable; sign in again to complete it.' });
   }
-
-  // Record usage
-  try {
-    nk.sqlExec(
-      `INSERT INTO referral_usage (code_id, user_id) VALUES ($1, $2)`,
-      [codeValidation.codeId, authResult.userId]
-    );
-  } catch (error) {
-    logger.warn('Failed to record referral usage: ' + error);
-  }
-
-  // Initialize player data
-  initializePlayerData(nk, authResult.userId, {
-    id: 0, // No Telegram ID for web users
-    first_name: nickname,
-    username: nickname,
-  } as any, logger);
 
   // Get player profile data with all fields for matchmaking
   var profileData: any = {
@@ -485,19 +414,22 @@ export function rpcWebRegister(
     volatility: 0.06  // Glicko-2 volatility (starting value)
   };
 
+  try {
+    profileData = { ...profileData, ...readRequiredPlayerMmr(nk, authResult.userId) };
+  } catch (error) {
+    return JSON.stringify({ success: false, registrationComplete: true,
+      provisioningStatus: 'complete', retryAction: 'login',
+      error: 'Account created. Profile is temporarily unavailable; please sign in again.' });
+  }
+
   var sessionToken: { token: string; expiresAt: string };
   try {
     sessionToken = issueWebSessionToken(nk, logger, ctx, authResult.userId);
   } catch (error) {
     logger.error('Failed to issue web session token: ' + error);
-    try {
-      nk.sqlExec(`DELETE FROM web_credentials WHERE user_id = $1`, [authResult.userId]);
-      nk.sqlExec(`DELETE FROM referral_usage WHERE code_id = $1 AND user_id = $2`, [codeValidation.codeId, authResult.userId]);
-      nk.sqlExec(`UPDATE referral_codes SET current_uses = GREATEST(current_uses - 1, 0) WHERE id = $1`, [codeValidation.codeId]);
-    } catch (cleanupError) {
-      logger.warn('Failed to cleanup web registration after token error: ' + cleanupError);
-    }
-    throw new Error('Registration failed');
+    return JSON.stringify({ success: false, registrationComplete: true,
+      provisioningStatus: 'complete', retryAction: 'login',
+      error: 'Account created. Sign in again to obtain a session.' });
   }
 
   // Create a referral code for the new user
@@ -507,6 +439,7 @@ export function rpcWebRegister(
 
   return JSON.stringify({
     success: true,
+    provisioningStatus: 'complete',
     userId: authResult.userId,
     username: nickname,
     displayName: nickname,
@@ -585,6 +518,17 @@ export function rpcWebLogin(
     throw new Error('Invalid nickname or password');
   }
 
+  try {
+    initializePlayerData(nk, cred.user_id, {
+      id: 0, first_name: nickname, username: nickname,
+    } as any, logger);
+  } catch (error) {
+    return JSON.stringify({ success: false, provisioningStatus: 'pending', retryAction: 'login',
+      error: 'Account setup is temporarily unavailable. Please sign in again.' });
+  }
+  // Optional personal referral enrichment is also safe to retry after partial registration.
+  createUserReferralCode(nk, logger, cred.user_id);
+
   // Update last login time
   try {
     nk.sqlExec(
@@ -612,12 +556,7 @@ export function rpcWebLogin(
   };
 
   try {
-    var reads: nkruntime.StorageReadRequest[] = [
-      { collection: 'player_data', key: 'global_mmr', userId: cred.user_id },
-    ];
-    var results = nk.storageRead(reads);
-    if (results.length > 0) {
-      var storedData = results[0].value;
+    var storedData = readRequiredPlayerMmr(nk, cred.user_id);
       // Merge stored data with defaults to ensure all fields exist
       profileData = {
         mmr: storedData.mmr !== undefined ? storedData.mmr : profileData.mmr,
@@ -630,9 +569,10 @@ export function rpcWebLogin(
         rd: storedData.rd !== undefined ? storedData.rd : profileData.rd,
         volatility: storedData.volatility !== undefined ? storedData.volatility : profileData.volatility
       };
-    }
   } catch (error) {
     logger.warn('Could not read profile data: ' + error);
+    return JSON.stringify({ success: false, provisioningStatus: 'complete', retryAction: 'login',
+      error: 'Profile is temporarily unavailable. Please sign in again.' });
   }
 
   // Get user's display name
@@ -658,6 +598,7 @@ export function rpcWebLogin(
 
   return JSON.stringify({
     success: true,
+    provisioningStatus: 'complete',
     userId: cred.user_id,
     username: nickname,
     displayName: displayName,

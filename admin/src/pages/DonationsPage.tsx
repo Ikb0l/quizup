@@ -11,6 +11,8 @@ export default function DonationsPage() {
   const donorsQuery = useDonationDonorsQuery(20);
   const confirmDonationMutation = useConfirmDonationMutation();
   const [confirmDonationId, setConfirmDonationId] = useState('');
+  const [receiptReference, setReceiptReference] = useState('');
+  const [receiptMethod, setReceiptMethod] = useState('bank_transfer');
   const [confirmResult, setConfirmResult] = useState<string | null>(null);
   const [confirmError, setConfirmError] = useState<string | null>(null);
 
@@ -28,17 +30,18 @@ export default function DonationsPage() {
   }
 
   async function handleConfirmDonation() {
-    if (!confirmDonationId.trim()) {
-      setConfirmError('Donation ID is required');
+    if (!confirmDonationId.trim() || receiptReference.trim().length < 3) {
+      setConfirmError('Donation ID and a payment receipt or bank reference are required');
       return;
     }
 
     try {
       setConfirmError(null);
       setConfirmResult(null);
-      await confirmDonationMutation.mutateAsync(confirmDonationId.trim());
+      await confirmDonationMutation.mutateAsync({ donationId: confirmDonationId.trim(), reference: receiptReference.trim(), method: receiptMethod });
       setConfirmResult('Donation confirmed');
       setConfirmDonationId('');
+      setReceiptReference('');
       await handleRefresh();
     } catch (confirmErrorValue) {
       setConfirmError(getErrorMessage(confirmErrorValue));
@@ -79,8 +82,8 @@ export default function DonationsPage() {
       )}
 
       <div className="bg-white rounded-lg shadow p-4 mb-8">
-        <h2 className="text-lg font-semibold text-slate-900 mb-3">Confirm Donation</h2>
-        <p className="text-sm text-slate-600 mb-4">Enter a donation ID from offline payments to confirm it.</p>
+        <h2 className="text-lg font-semibold text-slate-900 mb-3">Confirm Manual Donation (USD)</h2>
+        <p className="text-sm text-slate-600 mb-4">Confirm money already received offline. The receipt reference and your account are saved with the confirmation.</p>
         <div className="flex flex-wrap gap-3 items-center">
           <input
             type="text"
@@ -89,6 +92,10 @@ export default function DonationsPage() {
             placeholder="Donation ID"
             className="flex-1 min-w-[200px] px-3 py-2 border border-slate-300 rounded-lg"
           />
+          <select aria-label="Payment method" value={receiptMethod} onChange={event => setReceiptMethod(event.target.value)} className="px-3 py-2 border border-slate-300 rounded-lg">
+            <option value="bank_transfer">Bank transfer</option><option value="cash">Cash</option><option value="other_offline">Other offline</option>
+          </select>
+          <input aria-label="Receipt reference" value={receiptReference} onChange={event => setReceiptReference(event.target.value)} maxLength={500} placeholder="Receipt or bank reference" className="flex-1 min-w-[200px] px-3 py-2 border border-slate-300 rounded-lg" />
           <button
             onClick={() => void handleConfirmDonation()}
             disabled={confirmDonationMutation.isPending}
@@ -107,8 +114,8 @@ export default function DonationsPage() {
 
       {stats && (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
-          <StatCard label="Total Donations" value={`$${(stats.totalCents / 100).toFixed(2)}`} accent="text-green-600" />
-          <StatCard label="Total Count" value={String(stats.totalCount)} />
+          <StatCard label="Total USD Donations" value={`$${(stats.totalCents / 100).toFixed(2)}`} accent="text-green-600" />
+          <StatCard label="USD Count" value={String(stats.totalCount)} />
           <StatCard label="This Month" value={`$${(stats.monthCents / 100).toFixed(2)}`} accent="text-green-600" />
           <StatCard label="Month Count" value={String(stats.monthCount)} />
           <StatCard label="Unique Donors" value={String(stats.uniqueDonors)} />

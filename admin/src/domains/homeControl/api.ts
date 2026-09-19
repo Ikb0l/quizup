@@ -99,3 +99,14 @@ export function useSetFeaturedItemsMutation() {
 export function useUpdateHomeSectionsMutation() {
   return useHomeControlMutation(updateHomeSections);
 }
+
+export interface HomePublishInput {
+  operationId: string;
+  banners: Array<HomeBannerInput & { id: string | null }>;
+  featuredItems: Array<Pick<FeaturedItem, 'itemType' | 'itemId' | 'displayOrder'>>;
+  sections: Array<{ sectionKey: string; isVisible: boolean; displayOrder: number }>;
+}
+
+export async function publishHomeDraft(input: HomePublishInput): Promise<HomeControlMutationSuccess> {
+  return rpcWithSchema('admin_publish_home', input, homeControlMutationSuccessSchema);
+}

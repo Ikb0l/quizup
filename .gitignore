@@ -65,3 +65,6 @@ nul
 *.sln
 *.sw?
 *.iml
+
+# Generated release schema/checksum manifest
+server/src/main/schema-manifest.generated.ts

@@ -13,3 +13,10 @@ test('untrusted URLs and malformed ids never become executable navigation',()=>{
  for(const actionUrl of ['javascript:alert(1)','https://elsewhere.test/tournament/'+id,'/tournaments/bad-id'])assert.equal(resolve({type:'system',actionUrl}),null);
  assert.equal(resolve({type:'system',data:{tournamentId:'not-an-id'}}),null);
 });
+
+test('community events route only validated post IDs and optional comment anchors',()=>{
+ const commentId='11111111-1111-4111-8111-111111111111';
+ assert.deepEqual(resolve({type:'community',data:{postId:id,commentId}}),{kind:'community',id,commentId});
+ assert.deepEqual(resolve({type:'community_reply',data:{postId:id,commentId:'bad'}}),{kind:'community',id});
+ assert.equal(resolve({type:'community',data:{postId:'javascript:alert(1)'}}),null);
+});

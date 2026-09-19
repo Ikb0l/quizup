@@ -1,6 +1,42 @@
+@import "./domains/categories/categories.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Admin workspaces share compact tools and generous space for the content. */
+.admin-workspace { background: #f7f8fa; }
+.admin-workspace .glass-card, .admin-workspace .panel-card { background: #fff; box-shadow: none; backdrop-filter: none; border-radius: 12px; }
+.admin-workspace .page-shell { gap: 20px; }
+.admin-workspace .btn { box-shadow: none; border-radius: 9px; }
+.admin-workspace .btn:hover:not(:disabled) { box-shadow: none; transform: none; }
+.admin-workspace .input { border-radius: 8px; background: #fff; }
+.library-summary { display: flex; flex-wrap: wrap; gap: 20px; font-size: 13px; color: #64748b; }
+.library-summary strong { color: #1e293b; }
+.library-summary button { color: #3459b6; text-decoration: underline; text-underline-offset: 3px; }
+.library-toolbar { border-block: 1px solid #e2e8f0; padding-block: 16px; }
+.library-filters { display: grid; grid-template-columns: minmax(190px,2fr) repeat(4,minmax(100px,1fr)) auto; gap: 10px; align-items: center; }
+.library-search { min-width: 0; }
+.workspace-split { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, .85fr); gap: 32px; align-items: start; }
+.workspace-section { padding-block: 24px; border-bottom: 1px solid #e2e8f0; }
+.workspace-section:first-child { padding-top: 0; }
+.workspace-section h2 { font-size: 17px; font-weight: 700; margin-bottom: 16px; }
+.workspace-field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 18px; min-width: 0; }
+.workspace-field > label { font-size: 13px; font-weight: 600; color: #334155; }
+.workspace-field small { color: #64748b; }
+.workspace-sticky { position: sticky; top: 85px; }
+.workspace-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding-block: 16px; }
+.workspace-alert { padding: 14px 16px; border: 1px solid #e6bcb0; background: #fff4ef; border-radius: 8px; color: #813824; font-size: 14px; }
+.workspace-steps { display: flex; list-style: none; gap: 8px; overflow-x: auto; padding: 0 0 16px; border-bottom: 1px solid #e2e8f0; }
+.workspace-steps li { white-space: nowrap; color: #64748b; font-size: 13px; padding: 8px 12px; }
+.workspace-steps li[aria-current="step"] { background: #e9eefb; border-radius: 8px; color: #234799; font-weight: 700; }
+.workspace-table-wrap { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px; background: white; }
+.workspace-table { width: 100%; text-align: left; border-collapse: collapse; font-size: 13px; }
+.workspace-table th { background: #f8fafc; color: #475569; font-weight: 600; padding: 12px 16px; white-space: nowrap; }
+.workspace-table td { border-top: 1px solid #eef0f4; padding: 14px 16px; vertical-align: top; }
+.workspace-table tr:hover td { background: #fafbfd; }
+@media (max-width: 1100px) { .library-filters { grid-template-columns: repeat(3,minmax(0,1fr)); } .library-search { grid-column: 1 / -1; } }
+@media (max-width: 760px) { .workspace-split { grid-template-columns: minmax(0,1fr); gap: 24px; } .workspace-sticky { position: static; } .library-filters { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (prefers-reduced-motion: reduce) { .admin-workspace *, .admin-workspace *::before, .admin-workspace *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
 :root {
   --app-bg: #eef3f9;

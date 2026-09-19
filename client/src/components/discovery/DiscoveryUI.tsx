@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
+import { useCategoryArtwork } from '../../hooks/useCategoryArtwork';
 import { useTranslation } from 'react-i18next';
 import type { Category } from '../../shared/types/game';
 import { ArrowLeftIcon, BookIcon, ChevronRightIcon } from '../ui/Icons';
@@ -58,17 +59,19 @@ function TopicSymbol({ topic }: { topic: Category }) {
 
 export function TopicArtwork({ topic, className = '' }: { topic: Category; className?: string }) {
   const [failedUrl, setFailedUrl] = useState<string | undefined>();
+  const artworkRef = useRef<HTMLSpanElement>(null);
+  const artwork = useCategoryArtwork(topic.artworkId, artworkRef);
   const tone = Array.from(topic.id).reduce((n, char) => n + char.charCodeAt(0), 0) % 6;
   const subject = `${topic.id} ${topic.name}`;
   const coverUrl =
-    topic.iconUrl ||
+    artwork || (!topic.artworkId && topic.iconUrl) ||
     (/\btenses?\b/i.test(subject)
       ? '/art/tenses-cover.webp'
       : /\b(grammar|english)\b/i.test(subject)
         ? '/art/grammar-cover.webp'
         : undefined);
   return (
-    <span className={'topic-art topic-art--' + tone + ' topic-art--cover ' + className} aria-hidden="true">
+    <span ref={artworkRef} className={'topic-art topic-art--' + tone + ' topic-art--cover ' + className} aria-hidden="true">
       {coverUrl && failedUrl !== coverUrl ? (
         <img src={coverUrl} alt="" loading="lazy" onError={() => setFailedUrl(coverUrl)} />
       ) : (

@@ -50,6 +50,8 @@ test('moderation reports against PostgreSQL', { skip: process.env.RELIABILITY_SQ
     await pool.query("INSERT INTO users VALUES($1,'me','Me'),($2,'rival','Rival'),($3,'outsider','Outsider')", [me, rival, outsider]);
     await pool.query(readFileSync(require.resolve('../../migrations/052_match_review_archive.sql'), 'utf8'));
     await pool.query(readFileSync(require.resolve('../../migrations/053_moderation_reports.sql'), 'utf8'));
+    const receiptMigration = readFileSync(require.resolve('../../migrations/067_notifications_social_reliability.sql'), 'utf8');
+    await pool.query(receiptMigration.slice(receiptMigration.indexOf('CREATE OR REPLACE FUNCTION submit_report_receipt'), receiptMigration.indexOf('ALTER TABLE notification_campaigns')));
     await pool.query('CREATE TABLE admin_audit_log(id uuid DEFAULT gen_random_uuid(), admin_id uuid NOT NULL, admin_telegram_id bigint, action_type varchar(50), target_type varchar(50), target_id varchar(255), old_value jsonb, new_value jsonb, metadata jsonb, created_at timestamptz DEFAULT NOW())');
     await pool.query(`INSERT INTO player_match_archive VALUES($1,'saved.match',1000,'tenses','ranked','loss',$2,$3)`, [me,
       JSON.stringify({ matchId: 'saved.match', opponentId: rival, opponentName: 'Original Rival', category: 'tenses', timestamp: 1000 }), JSON.stringify({ schemaVersion: 1, questions: [question] })]);

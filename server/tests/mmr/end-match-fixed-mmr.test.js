@@ -46,6 +46,11 @@ class InMemoryNakamaMock {
   }
 
   storageWrite(writes) {
+    // Validate the whole batch before mutation, matching Nakama's transaction.
+    for (const write of writes || []) {
+      const prior=this.storage.get(this._key(write.collection,write.key,write.userId));
+      if(write.version==='*' && prior || write.version && write.version!=='*' && write.version!==prior?.version) throw new Error('version conflict');
+    }
     for (const write of writes || []) {
       const id = this._key(write.collection, write.key, write.userId);
       this.storage.set(id, {
@@ -227,4 +232,46 @@ test('completion saves private reviews before results and retry never reapplies 
   assert.equal(writes.length, 2);
   assert.deepEqual(writes[1], writes[0]);
   assert.equal(nk.versionCounter, storageVersion, 'archive retry must not write rewards or legacy history again');
+});
+
+
+test('concurrent rating changes and ambiguous acknowledgements preserve one paired result',()=>{
+ const {applyRankedResult}=require('../../build/main/mmr.js');
+ const nk=new InMemoryNakamaMock(), logger=createLogger();
+ for(const id of ['u1','u2']) nk.storageWrite([{collection:'player_data',userId:id,key:'global_mmr',value:{mmr:1500,gamesPlayed:5}},{collection:'player_data',userId:id,key:'category_mmr',value:{science:{mmr:1250,gamesPlayed:5}}}]);
+ const write=nk.storageWrite.bind(nk);let ambiguous=true;
+ nk.storageWrite=batch=>{const result=write(batch);if(ambiguous){ambiguous=false;throw new Error('acknowledgement lost')}return result};
+ const inputs=[{userId:'u1',score:1,delta:10,globalMmr:1000,categoryMmr:1000},{userId:'u2',score:0,delta:10,globalMmr:1000,categoryMmr:1000}];
+ const first=applyRankedResult(nk,logger,'paired','science',inputs);
+ assert.equal(first.u1.globalNewMmr,1510);assert.equal(first.u2.globalNewMmr,1490);
+ assert.deepEqual(applyRankedResult(nk,logger,'paired','science',inputs),first);
+ for(const id of ['u1','u2']) assert.equal(nk.storageRead([{collection:'player_data',key:'global_mmr',userId:id}])[0].value.gamesPlayed,6);
+});
+
+test('history failure still delivers the result and durable retry applies only missing effects',()=>{
+ const nk=new InMemoryNakamaMock(),state=buildRankedState(),dispatcher=new DispatcherMock(),logger=createLogger();
+ const write=nk.storageWrite.bind(nk);let failing=true;
+ nk.storageWrite=batch=>{if(failing&&batch.some(row=>row.key==='match_history'))throw new Error('history temporarily unavailable');return write(batch)};
+ endMatch(state,150,dispatcher,nk,logger);
+ assert.ok(dispatcher.messages.some(message=>message.opCode===30));assert.equal(state.completionPending,true);
+ failing=false;endMatch(state,160,dispatcher,nk,logger);
+ assert.equal(state.completionPending,false);
+ for(const id of ['u1','u2']) {
+  const records=nk.storageRead([{collection:'player_data',key:'global_mmr',userId:id},{collection:'player_data',key:'match_history',userId:id}]);
+  assert.equal(records[0].value.gamesPlayed,1);assert.equal(records[1].value.matches.length,1);
+ }
+});
+
+// Equivalent unplayed disconnects must not depend on whether both sockets briefly joined.
+test('never-joined and pre-question disconnected opponents share an unrated no-show result', () => {
+  for (const reason of ['no_show', 'forfeit']) {
+    const nk = new InMemoryNakamaMock(), state = buildRankedState();
+    state.questionsAsked = 0;
+    Object.values(state.players).forEach(player => { player.answers = []; player.score = 0; });
+    endMatch(state, 150, new DispatcherMock(), nk, createLogger(), 'u1', reason);
+    assert.equal(state.lastMatchEnd.reason, 'no_show');
+    assert.equal(state.lastMatchEnd.mmrChanges.u1.change, 0);
+    assert.equal(state.lastMatchEnd.mmrChanges.u2.change, 0);
+    for (const row of nk.storage.values()) assert.ok(!['global_mmr', 'category_mmr', 'match_history', 'stats'].includes(row.key));
+  }
 });

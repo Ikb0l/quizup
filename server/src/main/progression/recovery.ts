@@ -1,3 +1,5 @@
+import { recoverMatchCompletions } from '../match-completion';
+import { endMatch } from '../match-helpers';
 import { getProgressionConfig, reconcileProgression } from './service';
 import { captureTournamentProgression } from './sources';
 import { autoReportTournamentResult } from '../tournament-advance';
@@ -21,7 +23,7 @@ export function recoverProgressionTournamentReports(nk: nkruntime.Nakama, logger
     try {
       var report = JSON.parse(row.report);
       autoReportTournamentResult(nk, logger, row.id, report.winnerId,
-        report.player1Score, report.player2Score, true, false, false, report.ordinal);
+        report.player1Score, report.player2Score, true, false, false, report.ordinal, report.winnerSlot, report.runtimeId);
       completed++;
     } catch (_) { logger.warn('Durable tournament report will retry: ' + row.id); }
   }
@@ -78,9 +80,12 @@ export function rpcCronProgressionReconcile(ctx: nkruntime.Context, logger: nkru
   // Nakama validates its runtime HTTP key for user-less RPC calls. A signed-in
   // player's session is deliberately insufficient for this maintenance endpoint.
   if (ctx.userId || ctx.executionMode !== 'rpc') throw new Error('Service authentication required');
+  var recoveredMatches = recoverMatchCompletions(nk, logger, function(state, tick, winner, reason) {
+    endMatch(state, tick, { broadcastMessage: function() {} } as any, nk, logger, winner, reason);
+  });
   var config = getProgressionConfig(nk);
-  if (!config) return JSON.stringify({ enabled: false });
-  var result: any = { enabled: config.applyEnabled, processed: null, tournamentCandidates: 0, delivery: null };
+  if (!config) return JSON.stringify({ enabled: false, recoveredMatches: recoveredMatches });
+  var result: any = { recoveredMatches: recoveredMatches, enabled: config.applyEnabled, processed: null, tournamentCandidates: 0, delivery: null };
   result.tournamentReports = recoverProgressionTournamentReports(nk, logger);
   if (config.applyEnabled) {
     result.processed = reconcileProgression(nk, 50);

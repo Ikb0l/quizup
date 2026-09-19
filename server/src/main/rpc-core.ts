@@ -1,3 +1,6 @@
+import { assertPlayerProvisioningReady } from './auth-telegram';
+import { setPlayerGameState } from './friends';
+import { APPLICATION_VERSION, readSchemaReadiness } from './schema-readiness';
 import { normalizeMatchHistoryRecords } from './match-history';
 import { profilePublicFields } from './profile-policy';
 import { getLeaderboardIdentities } from './leaderboard-identities';
@@ -61,101 +64,58 @@ function resolveAccountUsername(accountUser: any): string {
 // RPC HANDLERS
 // ============================================================================
 
-// Health check endpoint - returns server status
-export function rpcHealthCheck(
-  ctx: nkruntime.Context,
-  logger: nkruntime.Logger,
-  nk: nkruntime.Nakama,
-  payload: string
-): string {
-  return JSON.stringify({
-    status: 'healthy',
-    timestamp: Date.now(),
-    version: '1.0.0',
-  });
+// Readiness checks the database migration receipts for this exact runtime build.
+export function rpcHealthCheck(ctx: nkruntime.Context, logger: nkruntime.Logger,
+  nk: nkruntime.Nakama, payload: string): string {
+  var ready = readSchemaReadiness(nk, logger);
+  return JSON.stringify({ status: ready ? 'healthy' : 'degraded', timestamp: Date.now(),
+    version: APPLICATION_VERSION, checks: { databaseAndSchema: ready } });
 }
 
-// Server status endpoint - returns detailed server metrics
-export function rpcServerStatus(
-  ctx: nkruntime.Context,
-  logger: nkruntime.Logger,
-  nk: nkruntime.Nakama,
-  payload: string
-): string {
+export function rpcServerStatus(ctx: nkruntime.Context, logger: nkruntime.Logger,
+  nk: nkruntime.Nakama, payload: string): string {
   try {
-    // Get active match count
-    var matchList = nk.matchList(100, true, undefined, undefined, undefined, undefined);
-    var activeMatches = matchList ? matchList.length : 0;
-
-    // Get leaderboard record counts for player estimates
-    var leaderboardSampleLimit = 1000;
-    var globalLeaderboard = nk.leaderboardRecordsList('global_mmr', [], leaderboardSampleLimit, undefined, 0);
-    var totalPlayers = globalLeaderboard && globalLeaderboard.records
-      ? globalLeaderboard.records.length
-      : 0;
-
-    return JSON.stringify({
-      status: 'healthy',
-      timestamp: Date.now(),
-      version: '1.0.0',
-      metrics: {
-        activeMatches: activeMatches,
-        registeredPlayers: totalPlayers,
-        registeredPlayersSampleLimit: leaderboardSampleLimit,
-        categories: Object.keys(getCategoriesFromDb(nk, logger)).length,
-      },
-      config: {
-        questionsPerMatch: getQuestionsPerMatch(nk, logger),
-        timePerQuestion: getTimePerQuestionMs(nk, logger) / 1000,
-        rankTiers: Object.keys(RANK_TIERS).length,
-      },
-    });
+    var ready = readSchemaReadiness(nk, logger);
+    var sampleLimit = 1000;
+    var matches = nk.matchList(sampleLimit, true, undefined, undefined, undefined, undefined) || [];
+    var users = nk.sqlQuery('SELECT COUNT(*)::bigint AS count FROM users', []);
+    if (!Array.isArray(users) || users.length !== 1 || !Number.isFinite(Number(users[0].count))) {
+      throw new Error('Player count unavailable');
+    }
+    return JSON.stringify({ status: ready ? 'healthy' : 'degraded', timestamp: Date.now(), version: APPLICATION_VERSION,
+      metrics: { activeMatches: matches.length, activeMatchesSampleLimit: sampleLimit,
+        activeMatchesIsLowerBound: matches.length >= sampleLimit,
+        registeredPlayers: Number(users[0].count), registeredPlayersExact: true,
+        registeredPlayersSampleLimit: 0,
+        categories: Object.keys(getCategoriesFromDb(nk, logger)).length },
+      config: { questionsPerMatch: getQuestionsPerMatch(nk, logger),
+        timePerQuestion: getTimePerQuestionMs(nk, logger) / 1000, rankTiers: Object.keys(RANK_TIERS).length } });
   } catch (error) {
     logger.error('Error getting server status: ' + error);
-    return JSON.stringify({
-      status: 'degraded',
-      timestamp: Date.now(),
-      error: 'Failed to retrieve full status',
-    });
+    return JSON.stringify({ status: 'degraded', timestamp: Date.now(), version: APPLICATION_VERSION,
+      error: 'Failed to retrieve full status' });
   }
 }
 
-// Get online players count (for display purposes)
-export function rpcGetOnlineStats(
-  ctx: nkruntime.Context,
-  logger: nkruntime.Logger,
-  nk: nkruntime.Nakama,
-  payload: string
-): string {
+// Presence measures accounts seen in the last two minutes, not simultaneous
+// authenticated sockets. Match discovery is capped and reported as such.
+export function rpcGetOnlineStats(ctx: nkruntime.Context, logger: nkruntime.Logger,
+  nk: nkruntime.Nakama, payload: string): string {
   try {
-    var matchList = nk.matchList(1000, true, undefined, undefined, undefined, undefined);
-    var activeMatches = matchList ? matchList.length : 0;
-    var playersInMatches = activeMatches * 2; // 2 players per match
+    var sampleLimit = 1000;
+    var matches = nk.matchList(sampleLimit, true, undefined, undefined, undefined, undefined) || [];
     var onlineWindowSeconds = 120;
-    var onlineResult = nk.sqlQuery(
-      `SELECT COUNT(*) as count
-       FROM storage
-       WHERE collection = 'presence'
-         AND key = 'online'
-         AND update_time > NOW() - INTERVAL '` + onlineWindowSeconds + ` seconds'`
-    );
-    var onlineRows = Array.isArray(onlineResult) ? onlineResult : [];
-    var onlineCount = onlineRows.length > 0
-      ? parseInt(onlineRows[0].count, 10)
-      : 0;
-
-    return JSON.stringify({
-      playersOnline: onlineCount,
-      activeMatches: activeMatches,
-      timestamp: Date.now(),
-    });
+    var result = nk.sqlQuery(`SELECT COUNT(*) as count FROM storage
+      WHERE collection = 'presence' AND key = 'online'
+        AND update_time > NOW() - INTERVAL '120 seconds'`, []);
+    if (!Array.isArray(result) || !result.length) throw new Error('Presence count unavailable');
+    return JSON.stringify({ status: 'available', playersOnline: Number(result[0].count),
+      onlineWindowSeconds: onlineWindowSeconds, activeMatches: matches.length,
+      activeMatchesSampleLimit: sampleLimit, activeMatchesIsLowerBound: matches.length >= sampleLimit,
+      timestamp: Date.now() });
   } catch (error) {
     logger.error('Error getting online stats: ' + error);
-    return JSON.stringify({
-      playersOnline: 0,
-      activeMatches: 0,
-      timestamp: Date.now(),
-    });
+    throw new Error('Online statistics are temporarily unavailable');
   }
 }
 
@@ -219,15 +179,8 @@ export function rpcGetProfile(
       return null;
     };
 
-    var globalMmr = findStorageByKey('global_mmr') || {
-      mmr: GAME_CONFIG.STARTING_MMR,
-      gamesPlayed: 0,
-      wins: 0,
-      losses: 0,
-      draws: 0,
-      rankTier: 'bronze',
-      peakMmr: GAME_CONFIG.STARTING_MMR,
-    };
+    var globalMmr = findStorageByKey('global_mmr');
+    if (!globalMmr) throw new Error('ACCOUNT_PROVISIONING_PENDING: Please sign in again to complete account setup');
     var telegramData = findStorageByKey('telegram') || {};
     var overrides = findStorageByKey('profile_overrides') || {};
 
@@ -296,17 +249,8 @@ export function rpcGetDetailedProfile(
       return null;
     };
 
-    var globalMmr = findByKey('global_mmr') || {
-      mmr: GAME_CONFIG.STARTING_MMR,
-      rd: GAME_CONFIG.STARTING_RD,
-      volatility: GAME_CONFIG.STARTING_VOLATILITY,
-      gamesPlayed: 0,
-      wins: 0,
-      losses: 0,
-      draws: 0,
-      rankTier: 'bronze',
-      peakMmr: GAME_CONFIG.STARTING_MMR,
-    };
+    var globalMmr = findByKey('global_mmr');
+    if (!globalMmr) throw new Error('ACCOUNT_PROVISIONING_PENDING: Please sign in again to complete account setup');
 
     var categoryMmr = findByKey('category_mmr') || {};
     var stats = findByKey('stats') || {
@@ -543,6 +487,7 @@ export function rpcGetCategories(
         icon: cat.icon || '',
         description: cat.description || '',
         iconUrl: cat.iconUrl || '',
+        artworkId: cat.artworkId || null,
         parentId: parentKey,
         categoryType: cat.categoryType || 'normal',
         questionsPerMatch: cat.questionsPerMatch,
@@ -604,14 +549,14 @@ export function rpcGetLeaderboard(
 
     if (!leaderboardId) {
       if (requestValue) {
-        return JSON.stringify({ records: [], error: 'Invalid leaderboard' });
+        throw new Error('Invalid leaderboard');
       }
       leaderboardId = buildLeaderboardId(null, timeframe);
     }
 
     var categoryKeyForValidation = extractCategoryKeyFromLeaderboardId(leaderboardId);
     if (categoryKeyForValidation && !isValidCategoryFromDb(nk, logger, categoryKeyForValidation)) {
-      return JSON.stringify({ records: [], error: 'Invalid category' });
+      throw new Error('Invalid category');
     }
     if (scope !== 'friends' && categoryKeyForValidation) {
       scope = 'topic';
@@ -665,7 +610,7 @@ export function rpcGetLeaderboard(
 
     if (scope === 'friends') {
       if (!ctx.userId) {
-        return JSON.stringify({ records: [], error: 'Authentication required' });
+        throw new Error('Authentication required');
       }
 
       var friendsBaseUserId = targetUserId || ctx.userId;
@@ -747,7 +692,7 @@ export function rpcGetLeaderboard(
           cursor = nk.leaderboardRecordsListCursorFromRank(leaderboardId, offset + 1, 0);
         } catch (e) {
           logger.debug('Could not build leaderboard cursor: ' + e);
-          return JSON.stringify({ records: [], error: 'Invalid offset' });
+          throw new Error('Invalid offset');
         }
       }
 
@@ -867,7 +812,7 @@ export function rpcGetLeaderboard(
     });
   } catch (error) {
     logger.error('Error getting leaderboard: ' + error);
-    return JSON.stringify({ records: [], error: String(error) });
+    throw error;
   }
 }
 
@@ -965,7 +910,7 @@ export function rpcGetQuestionStats(
     return JSON.stringify({ categories: stats });
   } catch (error) {
     logger.error('Error getting question stats: ' + error);
-    return JSON.stringify({ categories: {}, error: String(error) });
+    throw error;
   }
 }
 
@@ -978,7 +923,7 @@ export function rpcGetQuestions(
 ): string {
   if (!ctx.env || ctx.env['ALLOW_QUESTION_PREVIEW'] !== 'true') {
     logger.warn('get_questions is disabled');
-    return JSON.stringify({ error: 'Not available' });
+    throw new Error('Not available');
   }
 
   try {
@@ -986,7 +931,7 @@ export function rpcGetQuestions(
     var category = request.category || 'prophets';
 
     if (!isValidCategory(category)) {
-      return JSON.stringify({ error: 'Invalid category' });
+      throw new Error('Invalid category');
     }
 
     logger.info('Loading questions for category: ' + category);
@@ -1010,7 +955,7 @@ export function rpcGetQuestions(
     });
   } catch (error) {
     logger.error('Error loading questions: ' + error);
-    return JSON.stringify({ error: String(error) });
+    throw error;
   }
 }
 
@@ -1107,13 +1052,21 @@ export function rpcStartBotMatch(
     throw new Error('User ID required');
   }
 
+  assertPlayerProvisioningReady(nk, ctx.userId);
+
   var request = JSON.parse(payload || '{}');
   var selection = resolveMatchCategoryFromSelection(nk, logger, request);
   var matchId = nk.matchCreate('quiz_match', {
     category: selection.chosenCategory,
     parentCategory: selection.parentCategory,
     bot: 'true',
+    player1: ctx.userId,
   });
+  try { setPlayerGameState(nk, ctx.userId, 'matched', matchId); }
+  catch (error) {
+    try { nk.matchSignal(matchId, 'discard_unjoined_match'); } catch (_) { /* Unjoined runtime expires. */ }
+    throw error;
+  }
   logger.info(
     'Bot match created: ' + matchId
     + ' for parent=' + selection.parentCategory
@@ -1133,6 +1086,8 @@ export function rpcStartPracticeMatch(
     throw new Error('User ID required');
   }
 
+  assertPlayerProvisioningReady(nk, ctx.userId);
+
   var request = JSON.parse(payload || '{}');
   var selection = resolveMatchCategoryFromSelection(nk, logger, request);
   var matchId = nk.matchCreate('quiz_match', {
@@ -1142,6 +1097,11 @@ export function rpcStartPracticeMatch(
     player1: ctx.userId,
     allowSpectators: 'false',
   });
+  try { setPlayerGameState(nk, ctx.userId, 'matched', matchId); }
+  catch (error) {
+    try { nk.matchSignal(matchId, 'discard_unjoined_match'); } catch (_) { /* Unjoined runtime expires. */ }
+    throw error;
+  }
   logger.info(
     'Practice match created: ' + matchId
     + ' for user=' + ctx.userId

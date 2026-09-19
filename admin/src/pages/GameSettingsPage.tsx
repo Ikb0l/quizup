@@ -881,8 +881,12 @@ export default function GameSettingsPage() {
           </div>
 
           <div className="mt-5 grid gap-5 sm:grid-cols-2">
+            <div className="text-sm font-medium text-slate-700">
+              <span>Question reading time</span>
+              <output aria-label="Question reading time" className="mt-2 block rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">2 seconds</output>
+              <small className="mt-2 block font-normal text-slate-600">Fixed for every match. Answer choices appear after two seconds, then the full answer timer starts.</small>
+            </div>
             {([
-              { key: 'questionReadMs', label: 'Question reading time', fallback: 2000, choices: [0, 1000, 1500, 2000, 3000, 5000], hint: 'The question appears before its options. The full answer timer starts when options open.' },
               { key: 'roundIntroMs', label: 'Round introduction', fallback: 1200, choices: [0, 800, 1200, 1600, 2000], hint: 'Topic and round number shown before each question. Zero skips the introduction.' },
             ] as const).map(({ key, label, fallback, choices, hint }) => {
               const value = flowPacing[key] ?? fallback;

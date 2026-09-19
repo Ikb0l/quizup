@@ -13,7 +13,7 @@ import '../src/styles/match-experience.css';
 import '../src/styles/expressive-fonts.css';
 import '../src/styles/match-live.css';
 import '../src/styles/match-sequence.css';
-import { CountdownScreen, QuestionScreen, RevealScreen, RoundIntroScreen } from '../src/screens/game/GameScreens';
+import { CountdownScreen, QuestionScreen, RevealScreen, RoundIntroScreen, ResultsScreen } from '../src/screens/game/GameScreens';
 import { useAuthStore } from '../src/stores/authStore';
 import { useCategoryStore } from '../src/stores/categoryStore';
 import { useGameStore } from '../src/stores/gameStore';
@@ -28,6 +28,7 @@ await i18n.changeLanguage(params.get('lang') || 'en');
 const userId = '11111111-1111-4111-8111-111111111111', opponentId = '22222222-2222-4222-8222-222222222222';
 const avatar = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="#72848a"/><circle cx="50" cy="38" r="18" fill="#ebdfc5"/><path d="M15 100V90a35 35 0 0 1 70 0v10" fill="#ebdfc5"/></svg>');
 useAuthStore.setState({ user: { userId, username: 'learner', displayName: 'A learner with a long display name', telegramId: 0, photoUrl: avatar, profile: { mmr: 1200, peakMmr: 1200, gamesPlayed: 5, wins: 3, losses: 2, draws: 0, rankTier: 'silver' } } });
+useAuthStore.setState({ refreshProfile: async () => {} });
 useSettingsStore.setState({ settings: { ...useSettingsStore.getState().settings, reducedMotion: false, showTimer: true, soundEffectsEnabled: false } });
 useCategoryStore.setState({ categories: [{ id: 'english', databaseId: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', name: 'English vocabulary', icon: 'book', iconUrl: '/art/grammar-cover.webp' }] });
 useGameStore.setState({ matchId: 'sequence-fixture', phase: 'countdown', connectionState: 'connected', serverTimeOffsetMs: 0, estimatedRttMs: 0, matchCategory: 'english', matchMode: params.has('practice') ? 'practice' : 'ranked', queueMode: params.has('practice') ? 'practice' : 'ranked', isSpectator: params.has('spectator'), players: [{ userId, username: 'A learner with a long display name', avatarUrl: avatar, mmr: 1200, rankTier: 'silver', score: 230, hasAnswered: false, connected: true }, { userId: opponentId, username: 'Another learner', avatarUrl: avatar, mmr: 1180, rankTier: 'silver', score: 190, hasAnswered: false, connected: true }], countdown: 20, countdownStartedAtMs: Date.now(), countdownEndsAtMs: Date.now() + 20000 });
@@ -38,13 +39,36 @@ nakama.submitAnswer = async () => { submitted++; };
 const scores = { [userId]: 230, [opponentId]: 190 };
 const question = (number = 5, now = Date.now()): QuestionData => ({ questionNumber: number, totalQuestions: 7, question: { id: 'fixture-' + number, text: 'Which word best completes this sentence?', options: [], difficulty: 'easy' }, timeLimit: 10, timeLimitMs: 10000, questionShownAtMs: now, answersOpenAtMs: now + 2000, questionStartTimeMs: now + 2000, serverTimeMs: now, answersAvailable: false, scores });
 let pending: QuestionData | null = null;
+let imageRequests = 0;
+const originalRpc = nakama.rpc.bind(nakama);
 const fixture = {
+  get imageRequests() { return imageRequests; },
+  image(mode = 'ok', width = 800, height = 500) {
+    imageRequests = 0;
+    const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = '#9dccdf'; context.fillRect(0, 0, width, height);
+    context.fillStyle = '#487952'; context.beginPath(); context.moveTo(0, height); context.lineTo(width / 2, height / 4); context.lineTo(width, height); context.fill();
+    const dataUrl = canvas.toDataURL('image/jpeg');
+    nakama.rpc = async <T,>(id: string, payload?: object): Promise<T> => {
+      if (id !== 'question_image') return originalRpc<T>(id, payload);
+      imageRequests++;
+      if (mode === 'retry' && imageRequests === 1) throw new Error('Offline');
+      return { dataUrl } as T;
+    };
+    pending = question((useGameStore.getState().currentQuestion?.questionNumber || 4) + 1);
+    pending.question.text = 'Which natural landform is shown in this picture?';
+    pending.question.image = { id: crypto.randomUUID(), width, height, alt: 'A steep green peak rising above a valley' };
+    useGameStore.getState().handleQuestion(pending);
+  },
   get submitted() { return submitted; },
   round(number = 5) { useGameStore.getState().handleRoundIntro({ questionNumber: number, totalQuestions: 7, category: 'english', startsAtMs: Date.now(), endsAtMs: Date.now() + 1200, serverTimeMs: Date.now(), scores }); },
   read(autoRelease = false, number = 5) { pending = question(number); useGameStore.getState().handleQuestion(pending); if (autoRelease) window.setTimeout(() => fixture.release(), 2000); },
   release() { if (pending) useGameStore.getState().handleQuestion({ ...pending, serverTimeMs: Date.now(), answersAvailable: true, question: { ...pending.question, options: ['A first choice', 'A second choice', 'A third choice', 'A fourth choice'] } }); },
   reconnect() { const now = Date.now() - 5000; pending = question(6, now); fixture.release(); },
   legacy() { const value = question(7); const { questionShownAtMs, answersOpenAtMs, answersAvailable, ...legacy } = value; void questionShownAtMs; void answersOpenAtMs; void answersAvailable; useGameStore.getState().handleQuestion({ ...legacy, questionStartTimeMs: Date.now(), question: { ...legacy.question, options: ['One', 'Two', 'Three', 'Four'] } }); },
+  results(outcome = 'win') { useGameStore.setState({ phase: 'results', matchResult: { winnerId: outcome === 'draw' ? null : outcome === 'win' ? userId : opponentId, isDraw: outcome === 'draw', finalScores: scores, mmrChanges: {}, playerStats: { [userId]: { correctAnswers: 5, totalAnswers: 7, averageTime: 3200 } } } }); },
+  reducedMotion(value = true) { useSettingsStore.setState(state => ({ settings: { ...state.settings, reducedMotion: value } })); },
   hideIdentity() { useProgressionStore.setState(state => ({ publicPlayers: Object.fromEntries(Object.entries(state.publicPlayers).map(([key, value]) => [key, { ...value, visible: false }])) })); },
   media() {
     const canvas = document.createElement('canvas'); canvas.width = 8; canvas.height = 8;
@@ -59,9 +83,11 @@ const fixture = {
 Object.assign(window, { matchSequenceFixture: fixture });
 if (params.has('round')) fixture.round();
 if (params.has('read')) fixture.read(params.has('auto'));
+if (params.has('results')) fixture.results(params.get('results') || 'win');
+if (params.has('reconnectIntro')) useGameStore.setState({ countdownStartedAtMs: Date.now() - 1800, countdownEndsAtMs: Date.now() + 200 });
 export function Fixture() {
   useViewportMetrics();
   const phase = useGameStore(state => state.phase);
-  return phase === 'countdown' ? <CountdownScreen /> : phase === 'round_intro' ? <RoundIntroScreen /> : phase === 'reveal' ? <RevealScreen /> : <QuestionScreen />;
+  return phase === 'countdown' ? <CountdownScreen /> : phase === 'round_intro' ? <RoundIntroScreen /> : phase === 'reveal' ? <RevealScreen /> : phase === 'results' ? <ResultsScreen /> : <QuestionScreen />;
 }
 createRoot(document.getElementById('root')!).render(<Fixture />);

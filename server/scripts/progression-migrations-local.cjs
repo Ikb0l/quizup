@@ -6,6 +6,7 @@ const { randomUUID } = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const { Client } = require('../node_modules/pg');
 const assert = require('node:assert/strict');
+const {migrationFiles,migrate} = require('./migration-library.cjs');
 const ROOT = path.resolve(__dirname, '../..');
 if (!process.argv.includes('--run')) { console.log('Use --run for a disposable database on isolated beta PostgreSQL 5443.'); process.exit(0); }
 const env = Object.fromEntries(fs.readFileSync(path.join(ROOT, 'logs/beta-local.env'), 'utf8').split(/\r?\n/)
@@ -23,11 +24,9 @@ const report = { database: 'disposable isolated database', migrations: [], passe
       '--database.address', 'postgres:' + env.POSTGRES_PASSWORD + '@postgres:5432/' + name], { stdio: 'ignore', timeout: 30000 });
   } catch (_) { throw new Error('Disposable database core schema migration failed'); }
   fresh = new Client({ ...config, database: name, statement_timeout: 30000 }); await fresh.connect();
-  for (const file of fs.readdirSync(path.join(ROOT, 'server/migrations')).filter(file => /^\d+_.+\.sql$/.test(file)).sort()) {
-    try { await fresh.query(fs.readFileSync(path.join(ROOT, 'server/migrations', file), 'utf8')); }
-    catch (error) { throw new Error(file + ': ' + error.message); }
-    report.migrations.push(file);
-  }
+  const files=migrationFiles(path.join(ROOT,'server/migrations'));
+  await migrate(fresh,files);
+  report.migrations=files.map(file=>file.name);
   const control = (await fresh.query('SELECT * FROM progression_control WHERE singleton')).rows[0];
   for (const flag of ['capture_enabled', 'apply_enabled', 'ui_enabled', 'notifications_enabled']) assert.equal(control[flag], false);
   assert.equal((await fresh.query('SELECT count(*)::int count FROM progression_sources')).rows[0].count, 0);
@@ -36,8 +35,9 @@ const report = { database: 'disposable isolated database', migrations: [], passe
   assert.ok(catalogue.milestones.some(m => m.scope === 'overall' && m.level === 100 && m.rewardIds.includes('centennial')));
   assert.equal((await fresh.query('SELECT count(*)::int count FROM progression_topic_identity')).rows[0].count,
     (await fresh.query('SELECT count(*)::int count FROM categories')).rows[0].count);
-  // Reapplying the additive feature migrations must preserve a valid installation.
-  for (const file of report.migrations.filter(file => /^06[0-4]_/.test(file))) await fresh.query(fs.readFileSync(path.join(ROOT, 'server/migrations', file), 'utf8'));
+  // A second deployment verifies receipts and performs no historical DML.
+  assert.equal((await migrate(fresh,files)).applied,0);
+  await migrate(fresh,files,{check:true});
   report.passed = true;
 })().catch(error => { report.error = error.message; process.exitCode = 1; }).finally(async () => {
   if (fresh) await fresh.end();

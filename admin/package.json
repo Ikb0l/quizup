@@ -15,9 +15,11 @@
     "@tanstack/react-query": "^5.94.5",
     "clsx": "^2.1.0",
     "date-fns": "^3.3.0",
+    "fflate": "0.8.3",
     "react": "^18.3.0",
     "react-dom": "^18.3.0",
     "react-router-dom": "^6.22.0",
+    "read-excel-file": "9.3.10",
     "recharts": "^2.12.0",
     "zod": "^4.3.6",
     "zustand": "^4.5.0"

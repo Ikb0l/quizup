@@ -1,3 +1,4 @@
+import { withAdminMutationAudit } from './admin-mutation-audit';
 import { requireAdminCapability, logAdminAction } from './admin';
 import { getRankTiersFromDb, invalidateRankTiersCache } from './config';
 
@@ -72,6 +73,7 @@ export function rpcAdminCreateRankTier(
   try {
     var admin = requireAdminCapability(ctx, nk, logger, 'rank_tiers.manage');
     var request = JSON.parse(payload || '{}');
+    nk = withAdminMutationAudit(nk, ctx.userId || '', admin.telegramId, 'create_rank_tier', request);
     var tier = request.tier;
 
     if (!tier || !tier.tierKey || !tier.name || tier.minMmr === undefined || tier.maxMmr === undefined) {
@@ -81,6 +83,10 @@ export function rpcAdminCreateRankTier(
     // Validate tier key format
     if (!/^[a-z0-9_]+$/.test(tier.tierKey)) {
       throw new Error('Tier key must be lowercase alphanumeric with underscores only');
+    }
+
+    if (!Number.isInteger(tier.minMmr) || !Number.isInteger(tier.maxMmr) || tier.minMmr < 0 || tier.maxMmr < tier.minMmr) {
+      throw new Error('MMR range must contain ordered non-negative integers');
     }
 
     // Check for key conflict
@@ -95,7 +101,7 @@ export function rpcAdminCreateRankTier(
        AND NOT ($1 > max_mmr OR $2 < min_mmr)`,
       [tier.minMmr, tier.maxMmr]
     );
-    if (Array.isArray(overlapResult) && overlapResult.length > 0) {
+    if (tier.isActive !== false && Array.isArray(overlapResult) && overlapResult.length > 0) {
       throw new Error('MMR range overlaps with existing tier: ' + overlapResult[0].name);
     }
 
@@ -136,6 +142,7 @@ export function rpcAdminUpdateRankTier(
   try {
     var admin = requireAdminCapability(ctx, nk, logger, 'rank_tiers.manage');
     var request = JSON.parse(payload || '{}');
+    nk = withAdminMutationAudit(nk, ctx.userId || '', admin.telegramId, 'update_rank_tier', request);
     var tierId = request.tierId;
     var updates = request.updates;
 
@@ -155,7 +162,12 @@ export function rpcAdminUpdateRankTier(
     var newMinMmr = updates.minMmr !== undefined ? updates.minMmr : oldTier.min_mmr;
     var newMaxMmr = updates.maxMmr !== undefined ? updates.maxMmr : oldTier.max_mmr;
 
-    if (updates.minMmr !== undefined || updates.maxMmr !== undefined) {
+    if (!Number.isInteger(newMinMmr) || !Number.isInteger(newMaxMmr) || newMinMmr < 0 || newMaxMmr < newMinMmr) {
+      throw new Error('MMR range must contain ordered non-negative integers');
+    }
+
+    if ((updates.isActive !== undefined ? updates.isActive : oldTier.is_active) &&
+        (updates.isActive === true || updates.minMmr !== undefined || updates.maxMmr !== undefined)) {
       var overlapResult = nk.sqlQuery(
         `SELECT name FROM rank_tiers WHERE is_active = true AND id != $1
          AND NOT ($2 > max_mmr OR $3 < min_mmr)`,
@@ -202,6 +214,7 @@ export function rpcAdminDeleteRankTier(
   try {
     var admin = requireAdminCapability(ctx, nk, logger, 'rank_tiers.manage');
     var request = JSON.parse(payload || '{}');
+    nk = withAdminMutationAudit(nk, ctx.userId || '', admin.telegramId, 'delete_rank_tier', request);
     var tierId = request.tierId;
 
     if (!tierId) {

@@ -1,6 +1,8 @@
+import type { QuestionImage } from '../types/game';
 // Nakama client singleton for Beneficial Knowledge
 import { Client, Session, type Socket } from '@heroiclabs/nakama-js';
 import type { QuestionType } from '../types/game';
+import type { CommunityImage } from '../types/community';
 
 // Proxy mode: when enabled, connect to same origin (for tunnel/reverse proxy setups)
 const USE_PROXY = import.meta.env.VITE_USE_PROXY === 'true';
@@ -118,6 +120,7 @@ export interface QuestionData {
     difficulty: string;
     type?: QuestionType;
     passage?: string;
+    image?: QuestionImage | null;
   };
   timeLimit: number;
   timeLimitMs: number;
@@ -156,6 +159,7 @@ export interface AnswerRevealData {
 export interface MatchReviewItem {
   questionId?: string;
   passage?: string;
+  image?: QuestionImage | null;
   questionNumber: number;
   questionText: string;
   options: string[];
@@ -190,6 +194,9 @@ export interface MatchPacingData {
 }
 
 export interface MatchEndData {
+  matchId?: string;
+  resultRevision?: number;
+  ratingPending?: boolean;
   rematchAvailable?: boolean;
   rematchExpiresAt?: number;
   winnerId: string | null;
@@ -207,7 +214,7 @@ export interface MatchEndData {
   }>;
   category?: string;
   reason?: string;
-  mode?: 'ranked' | 'practice';
+  mode?: MatchMode;
   practiceSummary?: {
     session: {
       score: number;
@@ -340,7 +347,7 @@ export interface MatchmakerMatched {
 }
 
 type MatchEventCallback = {
-  onPlayerJoined?: (data: { mode?: 'ranked' | 'practice'; category?: string; parentCategory?: string | null; players: Array<{ userId?: string; oderId?: string; username: string; mmr: number; rankTier: string; connected?: boolean; avatarUrl?: string; customCoverUrl?: string; countryCode?: string | null; isBot?: boolean }> }) => void;
+  onPlayerJoined?: (data: { mode?: MatchMode; category?: string; parentCategory?: string | null; players: Array<{ userId?: string; oderId?: string; username: string; mmr: number; rankTier: string; connected?: boolean; avatarUrl?: string; customCoverUrl?: string; countryCode?: string | null; isBot?: boolean }> }) => void;
   onMatchStarting?: (data: MatchCountdownData) => void;
   onPlayerLeft?: (data: { userId: string }) => void;
   onQuestion?: (data: QuestionData) => void;
@@ -353,7 +360,7 @@ type MatchEventCallback = {
   onTimeSync?: (data: TimeSyncData) => void;
   onRematchRequested?: (data: { requesterId: string; requesterUsername: string }) => void;
   onRematchMatchCreated?: (data: { matchId: string; category: string }) => void;
-  onRematchFailed?: (data: { error: string }) => void;
+  onRematchFailed?: (data: { error?: string; reason?: string }) => void;
   onDisconnect?: () => void;
   onReconnecting?: (attempt: number, maxAttempts: number) => void;
   onReconnected?: () => void;
@@ -390,6 +397,8 @@ type SocialEventCallback = {
   onNotification?: (notification: { id: string; type: string; content: Record<string, unknown> }) => void;
 };
 
+export type MatchMode = 'ranked' | 'practice' | 'tournament' | 'challenge' | 'bot';
+
 export type ConnectionState = 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
 
 class NakamaClient {
@@ -404,6 +413,10 @@ class NakamaClient {
   private currentMatchToken: string | null = null;
   private currentMatchMetadata: Record<string, unknown> | null = null;
   private currentMatchmakerTicket: string | null = null;
+  private matchmakingGeneration = 0;
+  private matchMembershipValid = false;
+  private matchJoinGeneration = 0;
+  private refreshAttempt: Promise<boolean> | null = null;
   private eventCallbacks: MatchEventCallback = {};
   private socialCallbacks: SocialEventCallback = {};
   private reconnecting = false;
@@ -431,6 +444,7 @@ class NakamaClient {
   }
 
   private disposeSocketSilently(): void {
+    this.matchMembershipValid = false;
     if (!this.socket) {
       return;
     }
@@ -611,6 +625,9 @@ class NakamaClient {
   }
 
   async connect(): Promise<Socket> {
+    if (this.session?.isexpired(Date.now() / 1000) && !(await this.tryRefreshSession())) {
+      throw new Error('Session expired. Please sign in again.');
+    }
     const session = this.session;
     if (!session) {
       throw new Error('Must authenticate before connecting socket');
@@ -661,6 +678,8 @@ class NakamaClient {
       if (this.suppressDisconnectHandler) {
         return;
       }
+      this.matchMembershipValid = false;
+      this.setConnectionState('disconnected');
       this.eventCallbacks.onDisconnect?.();
       this.handleDisconnect();
     };
@@ -874,37 +893,17 @@ class NakamaClient {
           return;
         }
 
-        if (this.session && !this.session.isexpired(Date.now() / 1000)) {
-          await this.connect();
-
-          // Rejoin match if we were in one
-          if (this.currentMatchId) {
-            try {
-              await this.socket?.joinMatch(
-                this.currentMatchId,
-                this.currentMatchToken || undefined,
-                this.currentMatchMetadata || undefined
-              );
-            } catch {
-              this.currentMatchId = null;
-              this.currentMatchToken = null;
-            }
-          }
-
-          this.reconnecting = false;
-          this.setConnectionState('connected');
-
-          // Re-follow users for presence updates
-          await this.reFollowUsers();
-
-          this.eventCallbacks.onReconnected?.();
-          return;
-        } else {
-          this.reconnecting = false;
-          this.setConnectionState('disconnected');
-          this.eventCallbacks.onReconnectFailed?.();
-          return;
+        await this.connect();
+        if (!this.reconnecting) return;
+        if (this.currentMatchId) {
+          await this.joinMatch(this.currentMatchId, this.currentMatchToken || undefined,
+            this.currentMatchMetadata || undefined);
         }
+        this.reconnecting = false;
+        this.setConnectionState('connected');
+        await this.reFollowUsers();
+        this.eventCallbacks.onReconnected?.();
+        return;
       } catch {
         delay = Math.min(delay * 2, 30000); // Cap at 30 seconds
       }
@@ -1025,10 +1024,14 @@ class NakamaClient {
       throw new Error('Socket not connected');
     }
 
-    // Cancel any existing matchmaking first
-    if (this.currentMatchmakerTicket) {
-      await this.cancelMatchmaking();
+    const generation = ++this.matchmakingGeneration;
+    const socket = this.socket;
+    const previousTicket = this.currentMatchmakerTicket;
+    this.currentMatchmakerTicket = null;
+    if (previousTicket) {
+      await socket.removeMatchmaker(previousTicket).catch(() => undefined);
     }
+    if (generation !== this.matchmakingGeneration) throw new Error('Search superseded');
 
     // Join matchmaker queue with MMR-based matching
     // Query matches players in same category with similar MMR (within range)
@@ -1039,10 +1042,6 @@ class NakamaClient {
     );
     const isAllInCategory = allInCategory || normalizedSubcategories.length === 0;
     let query = `+properties.category:${parentCategory} +properties.mmr:>=${minMmr} +properties.mmr:<=${maxMmr}`;
-    if (!isAllInCategory && normalizedSubcategories.length === 1) {
-      // Keep exact filter for single-selection queues to reduce unnecessary match attempts.
-      query += ` +properties.subcategory:${normalizedSubcategories[0]}`;
-    }
     if (region) {
       query += ` +properties.region:${region}`;
     }
@@ -1062,14 +1061,18 @@ class NakamaClient {
       stringProperties.region = region;
     }
 
-    const ticket = await this.socket.addMatchmaker(
+    const ticket = await socket.addMatchmaker(
       query, // Query - must match category and MMR range
       2, // Min count
       2, // Max count
       stringProperties, // String properties
-      { mmr } // Numeric properties for MMR-based matching
+      { mmr, range } // Server replaces MMR with the current stored rating
     );
 
+    if (generation !== this.matchmakingGeneration || socket !== this.socket) {
+      await socket.removeMatchmaker(ticket.ticket).catch(() => undefined);
+      throw new Error('Search superseded');
+    }
     this.currentMatchmakerTicket = ticket.ticket;
 
     return { ticket: ticket.ticket };
@@ -1116,16 +1119,11 @@ class NakamaClient {
   }
 
   async cancelMatchmaking(): Promise<void> {
-    if (!this.socket || !this.currentMatchmakerTicket) {
-      return;
-    }
-
-    try {
-      await this.socket.removeMatchmaker(this.currentMatchmakerTicket);
-    } catch {
-      // Error cancelling matchmaking - ignore
-    } finally {
-      this.currentMatchmakerTicket = null;
+    ++this.matchmakingGeneration;
+    const ticket = this.currentMatchmakerTicket;
+    this.currentMatchmakerTicket = null;
+    if (this.socket && ticket) {
+      await this.socket.removeMatchmaker(ticket).catch(() => undefined);
     }
   }
 
@@ -1134,7 +1132,7 @@ class NakamaClient {
   }
 
   getCurrentMatchId(): string | null {
-    return this.currentMatchId;
+    return this.matchMembershipValid && this.connectionState === 'connected' ? this.currentMatchId : null;
   }
 
   async joinMatch(matchId: string, token?: string, metadata?: Record<string, unknown>): Promise<void> {
@@ -1142,19 +1140,28 @@ class NakamaClient {
       throw new Error('Socket not connected');
     }
 
+    const generation = ++this.matchJoinGeneration;
+    const socket = this.socket;
     const joinMetadata = { ...metadata, questionSequenceVersion: '2' };
     this.joiningMatchId = matchId;
     try {
-      await this.socket.joinMatch(matchId, token, joinMetadata);
+      await socket.joinMatch(matchId, token, joinMetadata);
+      if (socket !== this.socket || generation !== this.matchJoinGeneration) {
+        throw new Error('Match join was cancelled');
+      }
       this.currentMatchId = matchId;
+      this.matchMembershipValid = true;
       this.currentMatchToken = token || null;
       this.currentMatchMetadata = joinMetadata;
     } finally {
-      this.joiningMatchId = null;
+      if (generation === this.matchJoinGeneration) this.joiningMatchId = null;
     }
   }
 
   async leaveMatch(): Promise<void> {
+    ++this.matchJoinGeneration;
+    this.joiningMatchId = null;
+    this.matchMembershipValid = false;
     if (!this.socket || !this.currentMatchId) return;
 
     const matchId = this.currentMatchId;
@@ -1212,6 +1219,14 @@ class NakamaClient {
       OpCode.TIME_SYNC_REQUEST,
       new TextEncoder().encode(data)
     );
+  }
+
+  async uploadCommunityImage(request: { requestId: string; dataUrl: string }): Promise<{ image: CommunityImage }> {
+    return this.rpc('community_media', { operation: 'upload', ...request });
+  }
+
+  async readCommunityImage(imageId: string): Promise<{ dataUrl: string }> {
+    return this.rpc('community_media', { operation: 'read', imageId });
   }
 
   async rpc<T>(rpcId: string, payload?: object, timeoutMs: number = 30000): Promise<T> {
@@ -1456,9 +1471,23 @@ class NakamaClient {
   }
 
   private async tryRefreshSession(): Promise<boolean> {
+    if (this.refreshAttempt) return this.refreshAttempt;
+    const attempt = this.refreshSession();
+    this.refreshAttempt = attempt;
+    try {
+      return await attempt;
+    } finally {
+      if (this.refreshAttempt === attempt) this.refreshAttempt = null;
+    }
+  }
+
+  private async refreshSession(): Promise<boolean> {
     if (!this.session) return false;
     try {
-      this.session = await this.client.sessionRefresh(this.session);
+      const previous = this.session;
+      const refreshed = await this.client.sessionRefresh(previous);
+      if (this.session !== previous) return false;
+      this.session = refreshed;
       try {
         const authToken = localStorage.getItem('web_auth_token');
         if (authToken) {
@@ -1623,6 +1652,9 @@ class NakamaClient {
   }
 
   disconnect(): void {
+    ++this.matchmakingGeneration;
+    ++this.matchJoinGeneration;
+    this.refreshAttempt = null;
     this.reconnecting = false;
     this.connectionAttempt = null;
     this.disposeSocketSilently();

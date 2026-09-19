@@ -1,3 +1,4 @@
+import { decodeData } from './utils';
 import { GAME_CONFIG, RANK_TIERS, TELEGRAM_BOT_TOKEN } from './constants';
 
 // ============================================================================
@@ -141,10 +142,7 @@ export function getDbConfig<T>(nk: nkruntime.Nakama, logger: nkruntime.Logger, k
       // Handle byte array from PostgreSQL JSONB (Nakama JS runtime quirk)
       if (Array.isArray(value)) {
         // Convert byte array to string
-        var str = '';
-        for (var i = 0; i < value.length; i++) {
-          str += String.fromCharCode(value[i]);
-        }
+        var str = decodeData(new Uint8Array(value));
         try {
           parsedValue = JSON.parse(str);
         } catch (e) {
@@ -164,7 +162,8 @@ export function getDbConfig<T>(nk: nkruntime.Nakama, logger: nkruntime.Logger, k
       return parsedValue as T;
     }
   } catch (err) {
-    logger.debug('Failed to load config key ' + key + ' from database: ' + err);
+    logger.warn('Configuration unavailable: ' + key);
+    throw err;
   }
   cache[key] = { value: defaultValue, expiresAt: now + CONFIG_CACHE_TTL_MS };
   return defaultValue;
@@ -251,7 +250,10 @@ export function normalizeFlowPacingProfiles(value: any, fallback?: FlowPacingPro
   if (source.revealDelayMs === null || isValidFlowRevealDelayMs(source.revealDelayMs)) {
     base.revealDelayMs = source.revealDelayMs;
   }
-  for (var field of ['questionReadMs', 'roundIntroMs']) {
+  // Reading is a fixed server-owned phase, including when older stored profiles
+  // contain a longer delay. Every mode receives the same two-second boundary.
+  base.questionReadMs = 2000;
+  for (var field of ['roundIntroMs']) {
     if (source[field] === null || isValidFlowRevealDelayMs(source[field])) {
       (base as any)[field] = source[field];
     }
@@ -1282,6 +1284,7 @@ export function getCategoriesFromDb(nk: nkruntime.Nakama, logger: nkruntime.Logg
         description: row.description || '',
         icon: row.icon || '',
         iconUrl: row.icon_url || '',
+        artworkId: row.artwork_id || null,
         parentId: row.parent_id,
         categoryType: categoryType,
         isActive: row.is_active,
@@ -1290,6 +1293,7 @@ export function getCategoriesFromDb(nk: nkruntime.Nakama, logger: nkruntime.Logg
         questionsPerMatchOverride: parsedQuestionOverride,
         useGlobalQuestionCount: parsedQuestionOverride === null,
         timePerQuestion: row.time_per_question || 15,
+        useGlobalAnswerTime: row.use_global_answer_time !== false,
         displayOrder: row.display_order || 0,
       };
     }
@@ -1299,8 +1303,7 @@ export function getCategoriesFromDb(nk: nkruntime.Nakama, logger: nkruntime.Logg
     return categories;
   } catch (err) {
     logger.warn('Failed to load categories from database: ' + err);
-    // Return empty object - categories must be created via admin dashboard
-    return {};
+    throw err;
   }
 }
 
@@ -1362,6 +1365,7 @@ export function getPlayableCategoryKeys(
     var required = Number.isFinite(configuredQuestionCount) && configuredQuestionCount > 0
       ? Math.floor(configuredQuestionCount)
       : 1;
+    required = Math.max(required, Number(categories[categoryKey].minQuestionsRequired) || 1);
     var available = questionCounts[categoryKey] || 0;
     if (available >= required) {
       playable.push(categoryKey);
@@ -1442,22 +1446,8 @@ export function getRankTiersFromDb(nk: nkruntime.Nakama, logger: nkruntime.Logge
     cache.expiresAt = now + RANK_TIERS_CACHE_TTL_MS;
     return tiers;
   } catch (err) {
-    logger.warn('Failed to load rank tiers from database, using hardcoded fallback: ' + err);
-    // Fallback to hardcoded RANK_TIERS if database fails
-    var fallback: any[] = [];
-    var order = 1;
-    for (var tierKey in RANK_TIERS) {
-      fallback.push({
-        id: tierKey,
-        tierKey: tierKey,
-        name: RANK_TIERS[tierKey].name,
-        minMmr: RANK_TIERS[tierKey].min,
-        maxMmr: RANK_TIERS[tierKey].max,
-        displayOrder: order++,
-        isActive: true,
-      });
-    }
-    return fallback;
+    logger.warn('Rank configuration is unavailable');
+    throw err;
   }
 }
 

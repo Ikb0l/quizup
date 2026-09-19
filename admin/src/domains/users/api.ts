@@ -36,6 +36,7 @@ export interface BansListParams {
 export interface UpdateUserMmrInput {
   userId: string;
   newMmr: number;
+  operationId?: string;
   reason: string;
 }
 
@@ -144,6 +145,7 @@ export async function updateUserMmr(input: UpdateUserMmrInput): Promise<void> {
     {
       userId: input.userId,
       newMmr: input.newMmr,
+      operationId: input.operationId,
       reason: input.reason,
     },
     mutationSuccessSchema,

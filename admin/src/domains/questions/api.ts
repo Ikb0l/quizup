@@ -7,6 +7,7 @@ import {
   questionMutationSuccessSchema,
   questionsExportResponseSchema,
   questionsListResponseSchema,
+  type QuestionImage,
   type QuestionBulkDeleteResponse,
   type QuestionDetailResponse,
   type QuestionImportResult,
@@ -39,10 +40,12 @@ export interface QuestionInputPayload {
   difficulty: 'easy' | 'medium' | 'hard';
   questionText: string;
   passageText?: string;
+  image?: QuestionImage | null;
   options: string[];
   correctIndex: number;
   explanation: string;
   sourceReference?: string;
+  expectedRevision?: number;
   questionType?: string;
 }
 
@@ -164,10 +167,10 @@ export async function bulkImportQuestions({
   );
 }
 
-export async function exportQuestions(category?: string): Promise<QuestionsExportResponse> {
+export async function exportQuestions(filters: Record<string, unknown> = {}): Promise<QuestionsExportResponse> {
   return rpcWithSchema(
     'admin_export_questions',
-    { category },
+    filters,
     questionsExportResponseSchema,
   );
 }
@@ -183,7 +186,7 @@ export async function createQuestion(question: QuestionInputPayload): Promise<vo
 export async function updateQuestion(input: UpdateQuestionInput): Promise<void> {
   await rpcWithSchema(
     'admin_update_question',
-    { questionId: input.questionId, updates: input.updates },
+    { questionId: input.questionId, updates: input.updates, expectedRevision: input.updates.expectedRevision },
     questionMutationSuccessSchema,
   );
 }

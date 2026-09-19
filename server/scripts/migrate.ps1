@@ -4,38 +4,18 @@ param(
   [string]$DbName = "nakama",
   [string]$DbUser = "postgres",
   [string]$DbPassword = "",
-  [string]$MigrationsDir = (Join-Path $PSScriptRoot "..\migrations")
+  [string]$MigrationsDir = (Join-Path $PSScriptRoot "..\migrations"),
+  [Parameter(ValueFromRemainingArguments = $true)][string[]]$RunnerArguments
 )
-
-if (-not $DbPassword) {
-  $DbPassword = $env:POSTGRES_PASSWORD
-}
-if (-not $DbPassword) {
-  $DbPassword = "localdb"
-}
-
-$psql = Get-Command psql -ErrorAction SilentlyContinue
-if (-not $psql) {
-  throw "psql command not found. Install PostgreSQL client tools or run migrations via Docker."
-}
-
-$resolvedDir = Resolve-Path $MigrationsDir -ErrorAction Stop
-$migrationFiles = Get-ChildItem -Path $resolvedDir -Filter *.sql | Sort-Object Name
-if (-not $migrationFiles -or $migrationFiles.Count -eq 0) {
-  throw "No migration files found in $resolvedDir"
-}
-
-$env:PGPASSWORD = $DbPassword
+$names = @('DB_HOST','DB_PORT','DB_NAME','DB_USER','DB_PASSWORD','MIGRATIONS_DIR')
+$previous = @{}
+foreach ($name in $names) { $previous[$name] = [Environment]::GetEnvironmentVariable($name,'Process') }
 try {
-  foreach ($file in $migrationFiles) {
-    Write-Host "Applying app migration $($file.Name)..."
-    & $psql.Path -h $DbHost -p $DbPort -U $DbUser -d $DbName -v ON_ERROR_STOP=1 -f $file.FullName
-    if ($LASTEXITCODE -ne 0) {
-      throw "Migration failed: $($file.Name)"
-    }
-  }
+  $env:DB_HOST=$DbHost; $env:DB_PORT="$DbPort"; $env:DB_NAME=$DbName; $env:DB_USER=$DbUser
+  $env:DB_PASSWORD=if ($DbPassword) { $DbPassword } else { $env:POSTGRES_PASSWORD }
+  $env:MIGRATIONS_DIR=(Resolve-Path $MigrationsDir -ErrorAction Stop).Path
+  & node (Join-Path $PSScriptRoot 'migrate.cjs') @RunnerArguments
+  if ($LASTEXITCODE -ne 0) { throw 'Application migration failed' }
 } finally {
-  Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
+  foreach ($name in $names) { [Environment]::SetEnvironmentVariable($name,$previous[$name],'Process') }
 }
-
-Write-Host "All app migrations applied successfully."

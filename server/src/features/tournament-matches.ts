@@ -187,8 +187,12 @@ export function rpcReportTournamentMatchResult(
     var request = JSON.parse(payload || '{}');
     var tournamentMatchId = request.tournamentMatchId;
     var winnerId = request.winnerId || null;
-    var player1Score = Number(request.player1Score) || 0;
-    var player2Score = Number(request.player2Score) || 0;
+    var player1Score = request.player1Score;
+    var player2Score = request.player2Score;
+    if (typeof player1Score !== 'number' || !Number.isSafeInteger(player1Score) || player1Score < 0 || player1Score > 2147483647 ||
+        typeof player2Score !== 'number' || !Number.isSafeInteger(player2Score) || player2Score < 0 || player2Score > 2147483647) {
+      throw new Error('Scores must be nonnegative 32-bit integers');
+    }
 
     if (!tournamentMatchId) {
       throw new Error('tournamentMatchId is required');
