@@ -2157,6 +2157,28 @@
       "changeVisibility": "Change visibility"
     }
   },
+  "matchGameplay": {
+    "answered": "Answered",
+    "finalQuestion": "Final question",
+    "chooseAnswer": "Choose your answer",
+    "answerSelected": "Answer selected",
+    "answerReceived": "Answer received",
+    "confirming": "Confirming…",
+    "awaitingResult": "Waiting for result",
+    "watching": "Players are answering",
+    "reconnecting": "Reconnecting…",
+    "retryAnswer": "Couldn’t send. Tap an answer to retry.",
+    "timesUp": "Time’s up",
+    "noAnswer": "No answer this round",
+    "correct": "Correct",
+    "incorrect": "Not quite",
+    "roundComplete": "Round complete",
+    "points_one": "+{{count}} point",
+    "points_other": "+{{count}} points",
+    "streak": "{{count}} correct in a row",
+    "tookLead": "You take the lead",
+    "tied": "Scores are tied"
+  },
   "matchSequence": {
     "answersIn": "Answers in {{count}}s",
     "round": "Round {{number}}",

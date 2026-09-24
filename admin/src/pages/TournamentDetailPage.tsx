@@ -774,13 +774,15 @@ export default function TournamentDetailPage() {
 
       {tournament.contentFrozenAt&&<p className="mt-5 text-sm text-slate-600">Question bank and bot settings fixed at {new Date(tournament.contentFrozenAt).toLocaleString()}. Later library edits do not change this event.</p>}
       {showEditModal && (
-        <Modal open onClose={() => setShowEditModal(false)} ariaLabel="Edit tournament"><div className="bg-white rounded-xl w-full max-w-5xl max-h-[92dvh] overflow-auto"><TournamentSetup
-          tournament={tournament}
-          onClose={() => setShowEditModal(false)}
-          onSaved={() => {
-            setShowEditModal(false);
-          }}
-        /></div></Modal>
+        <Modal open onClose={() => setShowEditModal(false)} ariaLabel="Edit tournament">
+          <div className="tournament-editor-dialog">
+            <TournamentSetup
+              tournament={tournament}
+              onClose={() => setShowEditModal(false)}
+              onSaved={() => setShowEditModal(false)}
+            />
+          </div>
+        </Modal>
       )}
 
       {reportMatch && (

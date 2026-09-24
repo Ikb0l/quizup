@@ -152,11 +152,17 @@
   margin: 0 0 var(--space-3);
   border: 1px solid var(--arena-line);
   background: transparent;
+  color: var(--ui-surface);
   border-radius: 12px;
 }
+#home-screen .discovery-live-card > div { overflow-wrap: anywhere; }
+#home-screen .discovery-live-card > div > strong { color: var(--ui-surface); }
+#home-screen .discovery-live-card > div > span { color: var(--ui-night-muted); }
 #home-screen .discovery-live-card .discovery-button {
   background: var(--arena-coral);
-  color: var(--arena-bg);
+  color: var(--ui-ink);
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 #home-screen .discovery-live-dot {
   animation: none;

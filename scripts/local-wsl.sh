@@ -10,7 +10,8 @@ app_running() {
   [[ -f "logs/$app.pid" ]] || return 1
   read -r pid < "logs/$app.pid"
   [[ "$pid" =~ ^[0-9]+$ ]] || return 1
-  [[ "$(readlink "/proc/$pid/cwd" 2>/dev/null)" == "$PROJECT_DIR/$app" ]]
+  # Windows paths may reach WSL with different casing; compare the directories.
+  [[ "/proc/$pid/cwd" -ef "$PROJECT_DIR/$app" ]]
 }
 
 case "${1:-up}" in

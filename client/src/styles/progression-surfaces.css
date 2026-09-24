@@ -31,6 +31,16 @@
 .progression-public-collection > .progression-achievement-card > strong { font-size: 12px; }
 .progression-settings .settings-section__body { background: transparent; border-radius: 0; border: 0; padding: 0; box-shadow: none; }
 .progression-card.progression-topic-card { border: 0; border-top: 1px solid #ded9d0; border-radius: 0; background: transparent; padding: 24px 0; box-shadow: none; }
+/* This card sits directly on the dark topic stage; standalone progress cards stay on paper. */
+#topic-detail.arena .progression-topic-card {
+  --xp-ink: var(--arena-ink);
+  --xp-muted: var(--arena-muted);
+  --xp-link: #ffb39e;
+  --xp-coral: #ff9b82;
+  --xp-meter-track: #b0bac74d;
+  --xp-line: #b0bac74d;
+  border-top-color: var(--xp-line);
+}
 #progression-screen .progression-receipt.progression-card { border: 0; border-radius: 0; background: transparent; padding: 16px 0; box-shadow: none; }
 .social-dialog .progression-settings { margin: 0; }
 .social-dialog .progression-settings > h2 { display: none; }

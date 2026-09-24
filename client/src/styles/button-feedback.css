@@ -1,0 +1,12 @@
+/* The label holds its space while a request is pending; the action never jumps. */
+.bk-button { touch-action: manipulation; transition: background-color 160ms ease, color 160ms ease, opacity 160ms ease; }
+.bk-button:enabled:active { opacity: .88; }
+.bk-button__content { display: inline-flex; align-items: center; justify-content: center; gap: inherit; min-width: 0; }
+.bk-button__content > span:not(.flex-shrink-0) { overflow-wrap: anywhere; }
+.bk-button__spinner { position: absolute; pointer-events: none; }
+@media (pointer: coarse) { .bk-button { min-width: 44px; min-height: 44px; } }
+@keyframes button-pending-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.reduced-motion) .bk-button[data-motion='running'] .bk-button__content { transition: opacity 100ms ease; }
+  :root:not(.reduced-motion) .bk-button[data-motion='running'] .bk-button__spinner { animation: button-pending-spin 800ms linear infinite; }
+}

@@ -42,44 +42,48 @@ test('portrait initials preserve joined emoji and combining letters', async t =>
   }
 });
 
-test('the live leader crown follows the scores, clears on a tie and stays absent in practice', async t => {
+test('the original leader colors, crown and score rails follow scores and clear on a tie', async t => {
   const page = await arena(t);
   const leader = page.locator('.duel-scoreboard__player[data-leading="true"]');
   const scores = page.locator('.duel-scoreboard__player > strong');
   const fills = page.locator('.duel-score-rail > span');
-  await expect(leader).toHaveCount(0);
-  await expect(scores.first()).toHaveCSS('color', 'rgb(255, 255, 255)');
-  await expect(scores.last()).toHaveCSS('color', 'rgb(255, 255, 255)');
-
-  await page.evaluate(() => window.arenaGame.setState({ players: window.arenaGame.getState().players.map((p, i) => ({ ...p, score: i ? 150 : 300 })) }));
-  await expect(leader).toHaveAttribute('data-score-player', 'player-0');
-  await expect(leader.locator('.duel-scoreboard__leader-crown')).toBeVisible();
-  await expect(leader.locator('.duel-score-value')).toHaveText('300');
-  await expect(page.locator('.duel-score-rail').first()).toHaveAttribute('aria-valuenow', '300');
-  await expect(scores.first()).toHaveCSS('color', 'rgb(0, 212, 123)');
-  await expect(fills.first()).toHaveCSS('background-color', 'rgb(0, 212, 123)');
-  await expect(scores.last()).toHaveCSS('color', 'rgb(255, 87, 95)');
-  await expect(fills.last()).toHaveCSS('background-color', 'rgb(255, 87, 95)');
-
-  await page.evaluate(() => window.arenaGame.setState({ players: window.arenaGame.getState().players.map(p => ({ ...p, score: 300 })) }));
-  await expect(leader).toHaveCount(0);
-  await expect(scores.first()).toHaveCSS('color', 'rgb(255, 255, 255)');
-  await expect(scores.last()).toHaveCSS('color', 'rgb(255, 255, 255)');
-  await expect(fills.first()).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-  await expect(fills.last()).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-
-  await page.evaluate(() => window.arenaGame.setState({ players: window.arenaGame.getState().players.map((p, i) => ({ ...p, score: i ? 500 : 300 })) }));
-  await expect(leader).toHaveAttribute('data-score-player', 'player-1');
-  await expect(scores.first()).toHaveCSS('color', 'rgb(255, 87, 95)');
-  await expect(fills.first()).toHaveCSS('background-color', 'rgb(255, 87, 95)');
-  await expect(scores.last()).toHaveCSS('color', 'rgb(0, 212, 123)');
-  await expect(fills.last()).toHaveCSS('background-color', 'rgb(0, 212, 123)');
+  for (const [left, right, expectedLeader, leftColor, rightColor] of [
+    [0, 0, null, 'rgb(255, 255, 255)', 'rgb(255, 255, 255)'],
+    [300, 150, 'player-0', 'rgb(0, 212, 123)', 'rgb(255, 87, 95)'],
+    [300, 300, null, 'rgb(255, 255, 255)', 'rgb(255, 255, 255)'],
+    [300, 500, 'player-1', 'rgb(255, 87, 95)', 'rgb(0, 212, 123)'],
+  ]) {
+    await page.evaluate(([left, right]) => window.arenaGame.setState({ players: window.arenaGame.getState().players.map((p, i) => ({ ...p, score: i ? right : left })) }), [left, right]);
+    await expect(leader).toHaveCount(expectedLeader ? 1 : 0);
+    if (expectedLeader) {
+      await expect(leader).toHaveAttribute('data-score-player', expectedLeader);
+      await expect(leader.locator('.duel-scoreboard__leader-crown')).toBeVisible();
+    }
+    await expect(scores.first()).toHaveCSS('color', leftColor);
+    await expect(scores.last()).toHaveCSS('color', rightColor);
+    await expect(fills.first()).toHaveCSS('background-color', leftColor);
+    await expect(fills.last()).toHaveCSS('background-color', rightColor);
+    await expect(page.locator('.duel-score-rail').first()).toHaveAttribute('aria-valuenow', String(left));
+    for (const [index, value] of [left, right].entries()) {
+      const rail = page.locator('.duel-score-rail').nth(index);
+      if (value === 0) {
+        await expect(rail.locator('.duel-score-rail__cap')).toBeHidden();
+      } else {
+        await expect(rail.locator('.duel-score-rail__cap')).toBeVisible();
+        await expect.poll(() => rail.evaluate(el => {
+          const fill = el.querySelector(':scope > span').getBoundingClientRect();
+          const cap = el.querySelector('.duel-score-rail__cap').getBoundingClientRect();
+          return Math.abs(fill.top - cap.top) < 1 && Math.abs(cap.height - 3) < .1;
+        })).toBe(true);
+      }
+    }
+  }
   await page.evaluate(() => window.arenaGame.setState({ matchMode: 'practice', queueMode: 'practice' }));
   await expect(leader).toHaveCount(0);
   await expect(page.locator('.duel-scoreboard__leader-crown')).toHaveCount(0);
 });
 
-test('leader effects stop for hidden tabs and reduced motion while scores remain readable', async t => {
+test('original leader flames stop for hidden tabs and reduced motion while scores remain readable', async t => {
   const page = await arena(t);
   await page.evaluate(() => window.arenaGame.setState({ players: window.arenaGame.getState().players.map((p, i) => ({ ...p, score: i ? 0 : 250 })) }));
   const main = page.locator('.duel-live');
@@ -88,13 +92,11 @@ test('leader effects stop for hidden tabs and reduced motion while scores remain
   await expect(glow).toHaveCSS('animation-name', 'arena-leader-breathe');
   await expect(glow.locator('image')).toHaveAttribute('href', '/art/effects/leader-fire.webp');
   await expect(glow.locator('animate')).toHaveCount(1);
-
   await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
   await expect(main).toHaveAttribute('data-motion', 'reduced');
   await expect(glow).toHaveCSS('animation-name', 'none');
   await expect(glow.locator('animate')).toHaveCount(0);
   await expect(page.locator('[data-leading="true"] .duel-score-value')).toHaveText('250');
-
   await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
   await expect(main).toHaveAttribute('data-motion', 'running');
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -126,6 +128,7 @@ test('score trails start over the correct answer even when the arena is centered
   await page.evaluate(() => window.dispatchEvent(new Event('mobile-qa-reveal')));
   const flight = page.locator('[data-tone="you"] .duel-score-flight--points');
   await expect(flight).toHaveText('+150');
+  await expect.poll(() => flight.evaluate(el => el.getAnimations().length)).toBe(1);
   const position = await flight.evaluate(el => {
     const animation = el.getAnimations()[0];
     animation.pause();

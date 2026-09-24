@@ -1,0 +1,187 @@
+/* The editor uses a bounded workspace; the standalone create page keeps its page layout. */
+.tournament-editor-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 820px);
+  max-height: min(92dvh, 880px);
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #d8e0ea;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 24px 70px #0f172a38;
+  color: #1e293b;
+}
+
+.tournament-setup--dialog {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: #fff;
+}
+.tournament-setup--dialog > * + * { margin-top: 0 !important; }
+.tournament-setup--dialog .tournament-setup__header {
+  flex: none;
+  padding: 24px 30px 0;
+  border-bottom: 1px solid #e2e8f0;
+  background: #fff;
+}
+.tournament-setup--dialog .tournament-setup__titlebar {
+  align-items: flex-start;
+  gap: 12px;
+}
+.tournament-setup--dialog .tournament-setup__close-icon { display: none; }
+.tournament-setup--dialog .tournament-setup__titlebar > div:first-child { min-width: 0; }
+.tournament-setup--dialog .tournament-setup__titlebar h1 {
+  margin: 0;
+  font-size: clamp(1.45rem, 2.5vw, 1.8rem);
+  line-height: 1.2;
+}
+.tournament-setup--dialog .tournament-setup__titlebar p {
+  max-width: 60ch;
+  margin-top: 6px;
+  line-height: 1.5;
+}
+.tournament-setup--dialog .tournament-setup__titlebar .btn {
+  min-height: 40px;
+  white-space: nowrap;
+  box-shadow: none;
+}
+.tournament-setup--dialog .workspace-steps {
+  gap: 6px;
+  margin: 20px -4px 0;
+  padding: 0 4px 14px;
+  border: 0;
+  scrollbar-width: thin;
+}
+.tournament-setup--dialog .workspace-steps li {
+  flex: none;
+  padding: 0;
+  color: #64748b;
+}
+.tournament-setup--dialog .workspace-steps li[aria-current="step"] { background: none; }
+.tournament-setup--dialog .workspace-steps button {
+  min-height: 40px;
+  padding: 9px 14px;
+  border-radius: 8px;
+  color: inherit;
+  font-weight: 600;
+}
+.tournament-setup--dialog .workspace-steps li[aria-current="step"] button {
+  background: #eaf0ff;
+  color: #24479b;
+}
+.tournament-setup--dialog .workspace-steps button:hover { background: #f1f5f9; }
+.tournament-setup--dialog .workspace-steps li[aria-current="step"] button:hover { background: #e4ecff; }
+.tournament-setup--dialog .tournament-setup__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: 0 30px;
+  scrollbar-gutter: stable;
+}
+.tournament-setup--dialog .workspace-section {
+  padding: 24px 0 10px;
+  border: 0;
+}
+.tournament-setup--dialog .workspace-section:first-child { padding-top: 24px; }
+.tournament-setup--dialog .workspace-section h2 {
+  margin-bottom: 20px;
+  font-size: 1.05rem;
+  line-height: 1.35;
+  color: #18243a;
+}
+.tournament-setup--dialog .workspace-section h3 { margin-top: 12px; }
+.tournament-setup--dialog .workspace-field {
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.tournament-setup--dialog .workspace-field > span {
+  color: #334155;
+  font-size: .82rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.tournament-setup--dialog :is(.input, select, textarea) {
+  min-width: 0;
+  border-color: #cbd5e1;
+  background: #fff;
+}
+.tournament-setup--dialog textarea { display: block; width: 100%; resize: vertical; }
+.tournament-setup--dialog .tournament-setup__check {
+  min-height: 48px;
+  margin-top: 2px;
+  padding: 11px 13px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #f8fafc;
+  color: #334155;
+  font-weight: 600;
+}
+.tournament-setup--dialog .tournament-setup__check input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: #3463c9;
+}
+.tournament-setup--dialog .tournament-setup__check + p {
+  margin-top: 8px;
+  font-size: .78rem;
+  line-height: 1.5;
+}
+.tournament-setup--dialog .workspace-alert { margin-top: 20px; }
+.tournament-setup--dialog .workspace-actions {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  gap: 10px;
+  margin: 18px -30px 0;
+  padding: 15px 30px max(15px, env(safe-area-inset-bottom));
+  border-top: 1px solid #e2e8f0;
+  background: #fff;
+  box-shadow: 0 -8px 20px #0f172a0d;
+}
+.tournament-setup--dialog .workspace-actions .btn { min-height: 42px; box-shadow: none; }
+.tournament-setup--dialog .workspace-actions > span { margin-left: auto; }
+
+@media (max-width: 620px) {
+  .tournament-editor-dialog { max-height: calc(100dvh - 40px); border-radius: 12px; }
+  .tournament-setup--dialog .tournament-setup__header { padding: 18px 18px 0; }
+  .tournament-setup--dialog .tournament-setup__titlebar { position: relative; display: block; }
+  .tournament-setup--dialog .tournament-setup__titlebar h1 { padding-right: 46px; }
+  .tournament-setup--dialog .tournament-setup__titlebar > div:last-child { position: absolute; top: 0; right: 0; }
+  .tournament-setup--dialog .tournament-setup__close-button {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    min-width: 40px;
+    padding: 0;
+  }
+  .tournament-setup--dialog .tournament-setup__close-label { display: none; }
+  .tournament-setup--dialog .tournament-setup__close-icon { display: inline; font-size: 1.35rem; line-height: 1; }
+  .tournament-setup--dialog .tournament-setup__titlebar h1 { font-size: 1.4rem; }
+  .tournament-setup--dialog .tournament-setup__titlebar p { font-size: .8rem; }
+  .tournament-setup--dialog .workspace-steps { margin-top: 13px; padding-bottom: 10px; }
+  .tournament-setup--dialog .workspace-steps button { min-height: 38px; padding-inline: 11px; }
+  .tournament-setup--dialog .tournament-setup__scroll { padding-inline: 18px; scrollbar-gutter: auto; }
+  .tournament-setup--dialog .workspace-section,
+  .tournament-setup--dialog .workspace-section:first-child { padding-top: 20px; }
+  .tournament-setup--dialog .workspace-actions {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    margin-inline: -18px;
+    padding: 12px 18px max(12px, env(safe-area-inset-bottom));
+  }
+  .tournament-setup--dialog .workspace-actions > .btn:nth-child(2) { width: 100%; }
+  .tournament-setup--dialog .workspace-actions > span { grid-column: 1 / -1; margin: 0; text-align: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tournament-setup--dialog .workspace-steps { scroll-behavior: auto; }
+}

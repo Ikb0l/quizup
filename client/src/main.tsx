@@ -27,12 +27,14 @@ import './styles/reference-fonts.css';
 import './styles/product-system.css';
 import './styles/product-motion.css';
 import './styles/product-clarity.css';
+import './styles/client-mobile.css';
 import './styles/progression.css';
 import { lazy, Suspense } from 'react'
 const App = lazy(() => import('./App.tsx'));
 const AdminQuestionPreview = lazy(() => import('./components/game/AdminQuestionPreview'));
 const isAdminPreview = window.location.pathname === '/admin-preview';
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { ScreenLoading } from './components/ui/ScreenLoading';
 import { initSentry } from './lib/analytics/sentry'
 
 // Initialize Sentry error tracking before app renders
@@ -46,7 +48,7 @@ if (!rootElement) {
 createRoot(rootElement).render(
   <StrictMode>
     <ErrorBoundary>
-      <Suspense fallback={null}>{isAdminPreview ? <AdminQuestionPreview /> : <App />}</Suspense>
+      <Suspense fallback={<ScreenLoading />}>{isAdminPreview ? <AdminQuestionPreview /> : <App />}</Suspense>
     </ErrorBoundary>
   </StrictMode>,
 )

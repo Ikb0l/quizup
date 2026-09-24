@@ -117,11 +117,17 @@ export function MatchScoreboard({
   seconds,
   progress,
   awards = [],
+  waiting = false,
+  timeLimitMs = 15000,
+  showAnswered = false,
 }: {
   finalScores?: Record<string, number>;
   seconds?: number;
   progress?: number;
   awards?: ScoreAward[];
+  waiting?: boolean;
+  timeLimitMs?: number;
+  showAnswered?: boolean;
 }) {
   const { t } = useTranslation();
   const { left, right, user, practice, isSpectator } = useMatchIdentity();
@@ -129,6 +135,11 @@ export function MatchScoreboard({
   const leftScore = left ? (finalScores?.[left.userId] ?? left.score) : 0;
   const rightScore = right ? (finalScores?.[right.userId] ?? right.score) : 0;
   const competitive = !practice && Boolean(left && right);
+  const showOpponentProgress = useSettingsStore(state => state.settings.showOpponentProgress);
+  const warningAt = Math.min(5, Math.max(1, Math.floor(timeLimitMs / 3000)));
+  const urgentAt = Math.min(3, Math.max(1, Math.floor(timeLimitMs / 5000)));
+  const urgent = seconds != null && seconds <= urgentAt && !waiting;
+  const warning = seconds != null && seconds <= warningAt && !waiting;
   const leftLeading = competitive && leftScore > rightScore;
   const rightLeading = competitive && rightScore > leftScore;
   const leaderEffects = <>
@@ -152,7 +163,7 @@ export function MatchScoreboard({
               +{award.points}
             </small>
           ))}
-        <span title={myName}><bdi className="duel-scoreboard__name" dir="auto">{myName}</bdi><small>{left?.rankTier}</small></span>
+        <span title={myName}><bdi className="duel-scoreboard__name" dir="auto">{myName}</bdi><small data-answered={showAnswered && left?.hasAnswered || undefined}>{showAnswered && left?.hasAnswered ? t('matchGameplay.answered') : left?.rankTier}</small></span>
         <strong style={{ '--score-digits': String(leftScore).length } as CSSProperties}>
           <span className="duel-score-value" key={leftScore}>
             {leftScore}
@@ -161,10 +172,11 @@ export function MatchScoreboard({
       </div>
       {seconds != null ? (
         <span
-          className={'duel-timer' + (seconds <= 5 ? ' duel-timer--urgent' : '')}
+          className={'duel-timer' + (urgent ? ' duel-timer--urgent' : '') + (warning ? ' duel-timer--warning' : '') + (waiting ? ' duel-timer--waiting' : '')}
           role="timer"
+          data-expired={seconds === 0 || undefined}
           aria-label={t('matchUi.secondsLeft', { count: seconds })}
-          style={{ '--timer-turn': `${360 * (1 - (progress ?? 1))}deg` } as CSSProperties}
+          style={{ '--timer-turn': `${-360 * (1 - (progress ?? 1))}deg` } as CSSProperties}
         >
           <svg viewBox="0 0 66 66" fill="none" aria-hidden="true">
             <circle className="duel-timer__track" cx="33" cy="33" r="29" strokeWidth="2" />
@@ -181,7 +193,8 @@ export function MatchScoreboard({
           <span className="duel-timer__tip" aria-hidden="true">
             <i />
           </span>
-          <strong key={seconds <= 5 ? seconds : 'steady'}>{seconds}</strong>
+          {urgent && seconds > 0 && <span className="duel-timer__pulse" key={`pulse:${seconds}`} aria-hidden="true" />}
+          <strong key={seconds}>{seconds}</strong>
         </span>
       ) : (
         <span className="duel-timer duel-timer--seal" aria-hidden="true">
@@ -204,7 +217,7 @@ export function MatchScoreboard({
                 +{award.points}
               </small>
             ))}
-          <span title={right?.username}><bdi className="duel-scoreboard__name" dir="auto">{right?.username || t('game.playerTwo')}</bdi><small>{right?.rankTier}</small></span>
+          <span title={right?.username}><bdi className="duel-scoreboard__name" dir="auto">{right?.username || t('game.playerTwo')}</bdi><small data-answered={showAnswered && showOpponentProgress && right?.hasAnswered || undefined}>{showAnswered && showOpponentProgress && right?.hasAnswered ? t('matchGameplay.answered') : right?.rankTier}</small></span>
           <strong style={{ '--score-digits': String(rightScore).length } as CSSProperties}>
             <span className="duel-score-value" key={rightScore}>
               {rightScore}
@@ -266,6 +279,7 @@ export function MatchAnswers({
   waiting = false,
   showScores = false,
   entering = false,
+  feedback,
   onAnswer,
 }: {
   options: string[];
@@ -276,19 +290,30 @@ export function MatchAnswers({
   waiting?: boolean;
   showScores?: boolean;
   entering?: boolean;
+  feedback?: ReactNode;
   onAnswer?: (index: number) => void;
 }) {
   const { t } = useTranslation();
   const { left, right, practice } = useMatchIdentity();
   const total = useGameStore(state => state.currentQuestion?.totalQuestions || 1);
+  const beforeScores = useGameStore(state => state.currentQuestion?.scores);
   const showOpponent = useSettingsStore(state => state.settings.showOpponentProgress);
   // Score ceiling: 100 base + up to 50 speed + 60 streak points per question.
   const ceiling = Math.max(210 * total, left?.score || 0, right?.score || 0);
   const rail = (score: number, name: string, opponent = false) => (
     <div className={'duel-score-rail' + (opponent ? ' duel-score-rail--opponent' : '')}
+      data-score-rail={opponent ? right?.userId : left?.userId}
+      data-score-before={beforeScores?.[(opponent ? right?.userId : left?.userId) || '']}
       data-leading={!practice && score > (opponent ? left?.score || 0 : right?.score || 0) || undefined}
+      data-empty={score <= 0 || undefined}
       role="progressbar" aria-label={t('matchUi.playerScore', { name })} aria-valuenow={score} aria-valuemin={0} aria-valuemax={ceiling}>
-      <span style={{ transform: `scaleY(${Math.max(0, Math.min(1, score / ceiling))})` }} />
+      <span style={{ transform: `scaleY(${Math.max(0, Math.min(1, score / ceiling))})` }} aria-hidden="true" />
+      <i className="duel-score-rail__ticks" aria-hidden="true" />
+      <i className="duel-score-rail__shine" aria-hidden="true" />
+      <i className="duel-score-rail__level" style={{ transform: `translateY(${(1 - Math.max(0, Math.min(1, score / ceiling))) * 100}%)` }} aria-hidden="true">
+        <i className="duel-score-rail__cap" />
+      </i>
+      <i className="duel-score-rail__flash" aria-hidden="true" />
     </div>
   );
   return (
@@ -318,6 +343,7 @@ export function MatchAnswers({
             aria-pressed={isSelected}
             onClick={() => onAnswer?.(index)}
           >
+            {showScores && <><span className="duel-answer__sheen" aria-hidden="true" /><span className="duel-answer__impact" aria-hidden="true" /></>}
             <span className="duel-answer__body">
               <span>{option}</span>
               {label && <span className="sr-only">{label}</span>}
@@ -344,6 +370,7 @@ export function MatchAnswers({
       })}
     </div>
     {showScores && (!practice && showOpponent ? rail(right?.score || 0, right?.username || t('game.playerTwo'), true) : <span />)}
+    {feedback && <div className="match-answer-feedback">{feedback}</div>}
     </div>
   );
 }

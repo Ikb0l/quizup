@@ -2,7 +2,9 @@ import { ProgressionReceiptCard } from '../../components/progression/Progression
 import { MatchCelebration } from '../../components/game/MatchCelebration';
 import { MatchIntroduction } from '../../components/game/MatchIntroduction';
 import { MatchMedallion } from '../../components/game/MatchMedallion';
+import { MatchRoundMoment, MatchRoundStatus } from '../../components/game/MatchRoundFeedback';
 import { ScoreAwards, type ScoreAward } from '../../components/game/MatchEffects';
+import { useAnswerWarning } from '../../hooks/useAnswerWarning';
 import { useMatchIdentity, useQuestionClock } from '../../hooks/useMatchPresentation';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +15,8 @@ import { ReviewAnswersModal } from '../../components/ui/ReviewAnswersModal';
 import { ArrowLeftIcon, BoltIcon, PlayIcon, XIcon } from '../../components/ui/Icons';
 import { TopicArtwork } from '../../components/discovery/DiscoveryUI';
 import '../../styles/match-sequence.css';
+import '../../styles/match-results.css';
+import '../../styles/match-enhancements.css';
 import {
   MatchAnswers,
   MatchScoreboard,
@@ -66,12 +70,15 @@ export function QuestionScreen() {
     connectionState,
     openLeavePrompt,
     error,
+    timeLimitMs,
   } = useGameStore();
-  const { isSpectator, topic } = useMatchIdentity();
+  const { isSpectator, topic, left } = useMatchIdentity();
   const settings = useSettingsStore((state) => state.settings);
   const { seconds, progress, reading, answersReady, readProgress, readSeconds, optionsEntering } = useQuestionClock();
+  const confirmed = Boolean(left?.hasAnswered || (left && currentQuestion?.answeredBy?.[left.userId]));
+  useAnswerWarning(seconds, answersReady, settings.showTimer && !isSpectator && !answerSubmitted && !confirmed && connectionState === 'connected');
   if (!currentQuestion) return <RoundLoadingScreen />;
-  const locked = answerSubmitted || !answersReady || seconds <= 0 || connectionState !== 'connected' || isSpectator;
+  const locked = answerSubmitted || confirmed || !answersReady || seconds <= 0 || connectionState !== 'connected' || isSpectator;
   return (
     <MatchShell
       title={topic?.name || t('matchUi.liveMatch')}
@@ -83,6 +90,9 @@ export function QuestionScreen() {
       <MatchScoreboard
         seconds={settings.showTimer && answersReady ? seconds : undefined}
         progress={settings.showTimer && answersReady ? progress : undefined}
+        timeLimitMs={timeLimitMs}
+        waiting={answerSubmitted || confirmed}
+        showAnswered={answersReady}
       />
       <QuestionContent
         key={`${currentQuestion.questionNumber}:${currentQuestion.question.id}`}
@@ -97,20 +107,16 @@ export function QuestionScreen() {
           locked={locked}
           waiting={answerSubmitted}
           onAnswer={(index) => void submitAnswer(index)}
+          feedback={<MatchRoundStatus submitted={answerSubmitted} confirmed={confirmed} expired={seconds <= 0} connected={connectionState === 'connected'} failed={Boolean(error && !answerSubmitted)} />}
         /> : <div className="match-reading-space">
           <div className="match-reading-space__hint" role="status">
             <span className="match-reading-space__clock" aria-hidden="true">
               <svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="28" stroke="currentColor" strokeWidth="3" /><circle className="match-reading-space__progress" cx="32" cy="32" r="28" stroke="currentColor" strokeWidth="3" pathLength="1" strokeDasharray="1" strokeDashoffset={1 - readProgress} /></svg>
-              <strong>{reading ? readSeconds : <BoltIcon size={24} />}</strong>
+              <strong key={readSeconds}>{reading ? readSeconds : <BoltIcon size={24} />}</strong>
             </span>
             <span className="match-reading-space__copy"><strong>{t(reading ? 'matchSequence.readQuestion' : 'matchSequence.preparingAnswers')}</strong>{reading && <span>{t('matchSequence.answersIn', { count: readSeconds })}</span>}</span>
           </div>
         </div>}
-        {error && !answerSubmitted && (
-          <p className="duel-answer-error" role="alert">
-            {t('matchUi.answerFailed')}
-          </p>
-        )}
       </QuestionContent>
     </MatchShell>
   );
@@ -147,6 +153,7 @@ export function RevealScreen() {
           selected={isSpectator ? null : (mine?.answerIndex ?? null)}
           correct={lastReveal.correctIndex}
           opponentSelected={!practice ? theirs?.answerIndex : undefined}
+          feedback={<MatchRoundMoment reveal />}
         />
       </QuestionContent>
       <ScoreAwards key={`${currentQuestion.questionNumber}:${currentQuestion.question.id}`} awards={awards} />
@@ -248,6 +255,15 @@ export function ResultsScreen({
     !!matchResult.rematchAvailable &&
     (matchResult.rematchExpiresAt || 0) > now - (serverTimeOffsetMs || 0) &&
     right?.connected !== false;
+  const reviewFirst = !practice && !isSpectator && !cancelled && !winner && !matchResult.isDraw;
+  const reviewAction = !isSpectator && questionHistory.length > 0 ? (
+    <button
+      className="duel-button duel-button--review duel-button--wide"
+      onClick={() => setShowReview(true)}
+    >
+      {t('results.reviewAnswers')}
+    </button>
+  ) : null;
   const back = () => {
     returnToHome();
     if (tournamentId && onOpenTournament) onOpenTournament(tournamentId);
@@ -273,6 +289,8 @@ export function ResultsScreen({
       onBack={back}
     >
       {!practice && !isSpectator && winner && !cancelled && <MatchCelebration />}
+      <div className="duel-result-layout">
+      <div className="duel-result-stage">
       <div className={'duel-result-heading' + (resultLabel.length > 9 ? ' duel-result-heading--long' : '')}>
         <span className="match-result-medallion" aria-hidden="true"><MatchMedallion /></span>
         <h1>{resultLabel}</h1>
@@ -349,7 +367,8 @@ export function ResultsScreen({
           )}
         </p>
       )}
-      {!isSpectator && !cancelled && <ProgressionReceiptCard variant="match" matchId={matchId} onDetailsOpen={() => setAutoQueueCancelled(true)} deferCelebration={!!tournamentId || showReview || rematchRequested || opponentRematchRequested} />}
+      </div>
+      <div className="duel-result-followup">
       <div className="duel-result-actions">
         {rematchOpen && (
           <button
@@ -375,6 +394,7 @@ export function ResultsScreen({
             )}
           </button>
         )}
+        {reviewFirst && reviewAction}
         {tournamentId ? (
           <button className="duel-button duel-button--another duel-button--wide" onClick={back}>
             {t('tournament2026.returnToEvent', 'Back to tournament')}
@@ -386,14 +406,7 @@ export function ResultsScreen({
             </button>
           )
         )}
-        {!isSpectator && questionHistory.length > 0 && (
-          <button
-            className="duel-button duel-button--review duel-button--wide"
-            onClick={() => setShowReview(true)}
-          >
-            {t('results.reviewAnswers')}
-          </button>
-        )}
+        {!reviewFirst && reviewAction}
         {!tournamentId && !practice && !isSpectator && (rematchFailed || !rematchOpen) && (
           <p role="status" className="duel-result-note">
             {t('matchUi.rematchUnavailable')}
@@ -414,6 +427,7 @@ export function ResultsScreen({
           </button>
         )}
       </div>
+      {!isSpectator && !cancelled && <ProgressionReceiptCard variant="match" matchId={matchId} onDetailsOpen={() => setAutoQueueCancelled(true)} deferCelebration={!!tournamentId || showReview || rematchRequested || opponentRematchRequested} />}
       {stats && (
         <section className="duel-performance" aria-label={t('results.yourPerformance')}>
           <div>
@@ -442,6 +456,8 @@ export function ResultsScreen({
           })}
         </p>
       )}
+      </div>
+      </div>
       <ReviewAnswersModal
         isOpen={showReview}
         onClose={() => setShowReview(false)}

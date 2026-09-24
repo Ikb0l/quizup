@@ -1,6 +1,41 @@
 # Continue here — September 24, 2026
 
-## Latest deployed checkpoint
+## Current deployment and UI work
+
+**Now deployed:** the September 24 player/admin UI below is live as
+`bk-20260924-01`. Read [the UI deployment record](VPS-DEPLOYMENT-2026-09-24.md)
+for the current Compose overlay and rollback. All 248 frontend files matched;
+22 staged and 22 public browser checks passed. The 39 other existing containers
+were unchanged. Nakama/runtime/worker mounts and `.env.runtime` still use
+`bk-20260923-01`; keep that directory. The GitHub `production` branch is synchronized
+with this deployed UI and its verification/recovery notes.
+
+The subsequent gameplay pass preserves the owner's original arena design and
+adds answer/color effects, timer motion, score-bar charging and streak feedback.
+The alternative layout was explicitly rejected and removed. Read
+[the match effects notes](MATCH-EFFECTS-2026-09-24.md) before changing gameplay UI.
+Verification: 187 client unit tests, 37 targeted browser checks, lint/build and a
+complete local five-question practice session. This pass was done without agents.
+The follow-up makes questions Nunito 800 and gives vertical score bars shaded
+fills, marked tracks, fixed-thickness glowing edges and full-track point sweeps.
+It preserves the existing layout and score-color meaning; 24 relevant browser
+checks, client lint and build passed. See the same match effects notes for details.
+
+Client motion/mobile polish, topic contrast/actions and admin tournament editor
+improvements are implemented and verified locally for the owner's first test.
+Frontend checks passed: **185 client tests, 113 admin tests, 73 unique browser
+tests**, lint and both production builds. Read the [September 24 UI delivery
+notes](CLIENT-MOTION-MOBILE-2026-09-24.md). These UI changes are deployed in the
+September 24 frontend release and included in the current GitHub source.
+The local player is on port **5200**, admin
+on **3001**, and Nakama on **7350**. Inspect `npm run local:status` before restarting
+services. The local practice smoke completed all five questions with no browser
+errors; no server timing/schema changes are part of this UI pass.
+
+## Backend checkpoint — September 23
+
+The following records the backend deployment. The September 24 frontend overlay
+above supersedes its player/admin images and operations command.
 
 The current application is deployed to the **standalone** VPS as `/home/quizup/releases/bk-20260923-01`: [player](https://app.quizupuz.chat), [admin](https://admin.quizupuz.chat), [API](https://api.quizupuz.chat). Read [September 23 deployment and recovery notes](VPS-DEPLOYMENT-2026-09-23.md) before server work. Nakama is **3.21.1**, with application runtime **`1.0.0+da1ea5ce83c6c9cd`** and the regular five-tick match loop. All **100 migration files** are verified, including new migrations 093–101. At deployment, production retained **442 users, 27,520 questions, 62 topics and two tournaments**; these are dated counts.
 
@@ -98,7 +133,7 @@ This is **synthetic test progression**, not real performance. Do not use it for 
 
 Current workspace: `/mnt/c/Users/IKBOLJ0N/Desktop/beneficial-knowlede/beneficial-knowledge`.
 
-The current checkout's WSL launcher and private environment are documented in [LOCAL_WSL.md](../LOCAL_WSL.md): player `http://localhost:5200`, admin `http://localhost:3001`, Nakama API `http://localhost:7350`. Inspect actual processes and configured mounts when resuming; services may not survive a machine restart. The Docker socket was unavailable during the September 24 GitHub synchronization; no local services were started as part of that repository update.
+The current checkout's WSL launcher and private environment are documented in [LOCAL_WSL.md](../LOCAL_WSL.md): player `http://localhost:5200`, admin `http://localhost:3001`, Nakama API `http://localhost:7350`. Inspect actual processes and configured mounts when resuming; services may not survive a machine restart. Docker and the local WSL app stack were started during the September 24 UI work. The earlier GitHub synchronization did not start them.
 
 Older notes reference a separate beta checkout on ports 5201/3002/7360 and temporary verification stacks. Confirm paths before using those historical commands. The September 23 isolated deployment rehearsal containers, networks and database volume were removed; backups and verification evidence were retained. Private login fixtures and generated logs stay outside Git.
 

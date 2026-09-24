@@ -16,9 +16,21 @@ const tournament = tournamentDetailSchema.parse({ tournament: {
   registrationStart: '2026-01-01T10:00:00Z', registrationEnd: '2026-01-01T11:00:00Z', tournamentStart: '2026-01-01T12:00:00Z', status: 'paused',
 }, participants: [], matches: [], isRegistered: false, userParticipant: null }).tournament;
 beforeEach(() => { sessionStorage.clear(); vi.clearAllMocks(); update.mockResolvedValue({ success: true }); });
-function open(event = tournament) {
-  return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}><MemoryRouter><TournamentSetup tournament={event}/></MemoryRouter></QueryClientProvider>);
+function open(event = tournament, onClose?: () => void) {
+  return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}><MemoryRouter><TournamentSetup tournament={event} onClose={onClose}/></MemoryRouter></QueryClientProvider>);
 }
+it('embedded paused editor keeps its review step and accessible close control', () => {
+  const onClose = vi.fn();
+  open(tournament, onClose);
+  expect(document.querySelector('.tournament-setup--dialog')).toBeTruthy();
+  const body = document.querySelector('.tournament-setup__scroll') as HTMLDivElement;
+  body.scrollTop = 100;
+  fireEvent.click(screen.getByRole('button', { name: '2. Review' }));
+  expect(body.scrollTop).toBe(0);
+  expect(screen.getByText('Review Paused event')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Close editor' }));
+  expect(onClose).toHaveBeenCalledOnce();
+});
 it('paused events send only editable fields and the expected revision', async () => {
   open(); fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Renamed event' } });
   fireEvent.click(screen.getByRole('button', { name: 'Continue' })); fireEvent.click(screen.getByRole('button', { name: 'Save tournament' }));

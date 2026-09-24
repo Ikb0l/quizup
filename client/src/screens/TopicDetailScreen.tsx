@@ -5,6 +5,7 @@ import { CommunityError } from '../components/community/CommunityUI';
 import { useCommunityRead } from '../hooks/useCommunity';
 import type { CommunityConfig } from '../shared/types/community';
 import '../styles/community.css';
+import '../styles/topic-actions.css';
 import { TopicProgressionCard } from '../components/progression/ProgressionSurfaces';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -191,35 +192,35 @@ export function TopicDetailScreen({
               <section className="topic-about">
                 <SectionTitle title={t('reference.topicAbout')} />
                 <p>{topic.description || t('discovery.topicDescription', { name: topic.name })}</p>
-                <div className="topic-rules">
-                  {topic.questionsPerMatch != null && (
-                    <span>{t('discovery.questionCount', { count: topic.questionsPerMatch })}</span>
-                  )}
-                  {topic.timePerQuestion != null && (
-                    <span>{t('discovery.secondsPerQuestion', { count: topic.timePerQuestion })}</span>
-                  )}
-                </div>
+                {(topic.questionsPerMatch != null || topic.timePerQuestion != null) && (
+                  <div className="topic-rules">
+                    {topic.questionsPerMatch != null && (
+                      <span>{t('discovery.questionCount', { count: topic.questionsPerMatch })}</span>
+                    )}
+                    {topic.timePerQuestion != null && (
+                      <span>{t('discovery.secondsPerQuestion', { count: topic.timePerQuestion })}</span>
+                    )}
+                  </div>
+                )}
               </section>
               <section className="topic-options">
-                <button disabled={!playableTopic} onClick={() => onPlay(topic.id, 'practice')}>
-                  <span className="topic-option-icon">
-                    <BookIcon size={24} />
+                <button className="topic-option topic-option--practice" type="button" disabled={!playableTopic} onClick={() => onPlay(topic.id, 'practice')}>
+                  <span className="topic-option-icon" aria-hidden="true">
+                    <BookIcon size={22} />
                   </span>
-                  <span>
+                  <span className="topic-option-copy">
                     <strong>{t('discovery.practice')}</strong>
                     <small>{t('discovery.practiceHint')}</small>
                   </span>
-                  <span aria-hidden="true">↗</span>
                 </button>
-                <button onClick={onFriends}>
-                  <span className="topic-option-icon">
-                    <UsersIcon size={24} />
+                <button className="topic-option topic-option--friends" type="button" onClick={onFriends}>
+                  <span className="topic-option-icon" aria-hidden="true">
+                    <UsersIcon size={22} />
                   </span>
-                  <span>
+                  <span className="topic-option-copy">
                     <strong>{t('discovery.playWithFriends')}</strong>
                     <small>{t('discovery.friendsHint')}</small>
                   </span>
-                  <span aria-hidden="true">↗</span>
                 </button>
               </section>
               {children.length > 0 && (

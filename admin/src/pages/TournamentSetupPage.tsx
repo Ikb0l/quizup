@@ -1,5 +1,5 @@
 import { useAdminAuthStore } from '../stores/authStore';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCategories } from '../hooks/useCategories';
@@ -14,6 +14,7 @@ import {
 } from '../domains/tournaments/api';
 import type { TournamentDetail } from '../domains/tournaments/contracts';
 import adminNakama from '../lib/nakama';
+import './TournamentSetupPage.css';
 
 type Preflight = {
   ready: boolean;
@@ -77,6 +78,7 @@ export function TournamentSetup({
   onSaved?: () => void;
   onClose?: () => void;
 }) {
+  const embedded = Boolean(onClose);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { can } = useRBAC();
@@ -150,7 +152,9 @@ export function TournamentSetup({
   );
   const submitting = useRef(false);
   const stepsRef=useRef<HTMLOListElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   useEffect(()=>{stepsRef.current?.querySelector('[aria-current="step"]')?.scrollIntoView?.({block:'nearest',inline:'center',behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});},[step]);
+  useLayoutEffect(() => { if (embedded && scrollRef.current) scrollRef.current.scrollTop = 0; }, [step, embedded]);
   const dirty = JSON.stringify(form) !== JSON.stringify(baseline);
   const steps = paused
     ? ['Details', 'Review']
@@ -294,7 +298,7 @@ export function TournamentSetup({
     change: (value: boolean) => void,
     disabled = false
   ) => (
-    <label className="flex items-center gap-3 py-2 text-sm">
+    <label className="tournament-setup__check flex items-center gap-3 py-2 text-sm">
       <input
         type="checkbox"
         checked={checked}
@@ -323,8 +327,10 @@ export function TournamentSetup({
     </label>
   );
   return (
-    <div className="page-shell">
+    <div className={'page-shell tournament-setup' + (embedded ? ' tournament-setup--dialog' : '')}>
+      <div className="tournament-setup__header">
       <PageHeader
+        className="tournament-setup__titlebar"
         title={tournament ? 'Edit tournament' : 'Create tournament'}
         subtitle={
           paused
@@ -333,8 +339,9 @@ export function TournamentSetup({
         }
         actions={
           onClose ? (
-            <Button variant="secondary" onClick={onClose}>
-              Close editor
+            <Button type="button" variant="secondary" className="tournament-setup__close-button" aria-label="Close editor" onClick={onClose}>
+              <span className="tournament-setup__close-label">Close editor</span>
+              <span className="tournament-setup__close-icon" aria-hidden="true">×</span>
             </Button>
           ) : (
             <Link className="btn btn-secondary" to="/tournaments">
@@ -352,6 +359,8 @@ export function TournamentSetup({
           </li>
         ))}
       </ol>
+      </div>
+      <div ref={scrollRef} className="tournament-setup__scroll">
       {error && (
         <p role="alert" className="workspace-alert">
           {error}
@@ -911,6 +920,7 @@ export function TournamentSetup({
           </div>
         </fieldset>
       </form>
+      </div>
     </div>
   );
 }

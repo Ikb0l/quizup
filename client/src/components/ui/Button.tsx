@@ -2,6 +2,8 @@ import { forwardRef, type ReactNode } from 'react';
 import { motion, type HTMLMotionProps } from 'framer-motion';
 import { cn } from '../../lib/utils/cn';
 import { buttonVariants, primaryButtonVariants, pulsingButtonVariants } from '../../lib/animations/variants';
+import { useMotionEnabled } from '../../hooks/useMotionEnabled';
+import '../../styles/button-feedback.css';
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'success' | 'danger' | 'gaming';
 type ButtonSize = 'sm' | 'md' | 'lg' | 'xl' | 'icon';
@@ -51,6 +53,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     },
     ref
   ) => {
+    const motionEnabled = useMotionEnabled();
+    const unavailable = disabled || loading;
     const motionVariants = variant === 'primary' || variant === 'gaming'
       ? (pulsing ? pulsingButtonVariants : primaryButtonVariants)
       : buttonVariants;
@@ -59,27 +63,35 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       <motion.button
         ref={ref}
         variants={motionVariants}
-        initial="initial"
-        animate={pulsing ? "animate" : "initial"}
-        whileHover={disabled ? undefined : "hover"}
-        whileTap={disabled ? undefined : "tap"}
+        initial={false}
+        animate={motionEnabled && pulsing && !unavailable ? 'animate' : 'initial'}
+        whileHover={motionEnabled && !unavailable ? 'hover' : undefined}
+        whileTap={motionEnabled && !unavailable ? 'tap' : undefined}
+        transition={motionEnabled ? { type: 'spring', stiffness: 500, damping: 32 } : { duration: 0 }}
         className={cn(
-          'inline-flex items-center justify-center font-body font-medium',
-          'transition-all duration-250 ease-smooth',
+          'bk-button relative inline-flex items-center justify-center font-body font-medium',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-teal/50',
           'disabled:opacity-50 disabled:cursor-not-allowed',
-          'touch-feedback no-select',
+          'no-select',
           variantStyles[variant],
           sizeStyles[size],
           fullWidth && 'w-full',
           className
         )}
-        disabled={disabled || loading}
+        disabled={unavailable}
+        aria-busy={loading || undefined}
+        data-motion={motionEnabled ? 'running' : 'reduced'}
         {...props}
       >
-        {loading ? (
+        <span className="bk-button__content" style={{ opacity: loading ? 0 : 1 }}>
+          {leftIcon && <span className="flex-shrink-0">{leftIcon}</span>}
+          <span>{children}</span>
+          {rightIcon && <span className="flex-shrink-0">{rightIcon}</span>}
+        </span>
+        {loading && (
           <svg
-            className="animate-spin h-5 w-5"
+            className="bk-button__spinner h-5 w-5"
+            aria-hidden="true"
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
             viewBox="0 0 24 24"
@@ -98,12 +110,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
               d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
             />
           </svg>
-        ) : (
-          <>
-            {leftIcon && <span className="flex-shrink-0">{leftIcon}</span>}
-            <span>{children}</span>
-            {rightIcon && <span className="flex-shrink-0">{rightIcon}</span>}
-          </>
         )}
       </motion.button>
     );

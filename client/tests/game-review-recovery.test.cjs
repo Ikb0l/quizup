@@ -54,6 +54,24 @@ test('a repeated live reveal does not replay answer sounds or add points twice',
  assert.deepEqual(audio,['onAnswerCorrect']);assert.equal(store.getState().players[0].score,250);
 });
 
+test('confirmed streak milestones get one cue instead of stacked correct sounds',()=>{
+ const {store,audio}=fixture();
+ for(const streak of [2,3,4,5,6,10]) {
+  store.setState({phase:'question',currentQuestion:{questionNumber:streak,question:{id:'q'+streak,text:'Question',options:['one','two']}}});
+  const data={questionNumber:streak,correctIndex:0,playerResults:{me:{correct:true,answerIndex:0,scoreGained:150,totalScore:streak*150,streak}}};
+  store.getState().handleReveal(data);store.getState().handleReveal({...data});
+ }
+ assert.deepEqual(audio,['onAnswerCorrect','onStreak','onAnswerCorrect','onStreak','onAnswerCorrect','onStreak']);
+ assert.equal(store.getState().players[0].score,1500);
+});
+
+test('spectators receive exact streak scores without personal feedback sounds',()=>{
+ const {store,audio}=fixture();
+ store.setState({isSpectator:true,currentQuestion:{questionNumber:3,question:{id:'q3',text:'Question',options:['one','two']}}});
+ store.getState().handleReveal({questionNumber:3,correctIndex:0,playerResults:{me:{correct:true,answerIndex:0,scoreGained:175,totalScore:425,streak:3}}});
+ assert.deepEqual(audio,[]);assert.equal(store.getState().players[0].score,425);
+});
+
 
 test('manual recovery reconnects a disconnected socket despite retained match identity',async()=>{
  let connected=false, connects=0, joins=0;

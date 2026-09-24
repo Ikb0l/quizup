@@ -2149,6 +2149,27 @@
       "changeVisibility": "Ko‘rinishni o‘zgartirish"
     }
   },
+  "matchGameplay": {
+    "answered": "Javob berdi",
+    "finalQuestion": "Oxirgi savol",
+    "chooseAnswer": "Javobni tanlang",
+    "answerSelected": "Javob tanlandi",
+    "answerReceived": "Javob qabul qilindi",
+    "confirming": "Tasdiqlanmoqda…",
+    "awaitingResult": "Natija kutilmoqda",
+    "watching": "O‘yinchilar javob bermoqda",
+    "reconnecting": "Qayta ulanmoqda…",
+    "retryAnswer": "Yuborilmadi. Qayta urinish uchun javobni bosing.",
+    "timesUp": "Vaqt tugadi",
+    "noAnswer": "Bu safar javob berilmadi",
+    "correct": "To‘g‘ri",
+    "incorrect": "Noto‘g‘ri",
+    "roundComplete": "Raund tugadi",
+    "points": "+{{count}} ball",
+    "streak": "Ketma-ket {{count}} ta to‘g‘ri javob",
+    "tookLead": "Siz oldinga o‘tdingiz",
+    "tied": "Hisob tenglashdi"
+  },
   "matchSequence": {
     "answersIn": "Javoblar {{count}} soniyada",
     "round": "{{number}}-raund",

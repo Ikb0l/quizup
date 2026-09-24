@@ -1,5 +1,7 @@
 import { forwardRef } from 'react';
+import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { useMotionEnabled } from '../../hooks/useMotionEnabled';
 import { TopicsIcon, BoltIcon, FeedIcon, UsersIcon } from './Icons';
 
 export type TabId = 'play' | 'topics' | 'leaderboard' | 'tournaments' | 'friends' | 'profile' | 'activity';
@@ -15,18 +17,31 @@ interface TabBarProps {
 export const TabBar = forwardRef<HTMLDivElement, TabBarProps>(
   ({ activeTab, onTabChange, onPlayPress, playButtonEnabled = true, className = '', badges = {} }, ref) => {
     const { t } = useTranslation();
-    const item = (id: TabId, label: string, icon: React.ReactNode) => (
-      <button
-        key={id}
-        className="discovery-nav__item"
-        aria-current={activeTab === id || (activeTab === 'profile' && id === 'play') ? 'page' : undefined}
-        onClick={() => onTabChange(id)}
-      >
-        {icon}
-        <span>{label}</span>
-        {!!badges[id] && <small>{badges[id]}</small>}
-      </button>
-    );
+    const motionEnabled = useMotionEnabled();
+    const item = (id: TabId, label: string, icon: React.ReactNode) => {
+      const isCurrent = activeTab === id || (activeTab === 'profile' && id === 'play');
+      return (
+        <button
+          key={id}
+          className="discovery-nav__item"
+          aria-current={isCurrent ? 'page' : undefined}
+          onClick={() => onTabChange(id)}
+        >
+          {icon}
+          <span>{label}</span>
+          {!!badges[id] && <small>{badges[id]}</small>}
+          {isCurrent && (
+            <motion.span
+              className="discovery-nav__indicator"
+              layoutId={motionEnabled ? 'discovery-nav-current' : undefined}
+              initial={false}
+              transition={motionEnabled ? { type: 'spring', stiffness: 480, damping: 38, mass: 0.7 } : { duration: 0 }}
+              aria-hidden="true"
+            />
+          )}
+        </button>
+      );
+    };
     return (
       <div ref={ref} className={'discovery-nav ' + className}>
         <nav aria-label={t('discovery.mainNavigation')}>

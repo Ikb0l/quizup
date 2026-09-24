@@ -58,8 +58,8 @@ test('question gets two reading seconds before all options appear with the full 
   await page.evaluate(() => window.matchSequenceFixture.read(true, 6));
   await expect(page.getByRole('heading', { name: 'Which word best completes this sentence?' })).toBeVisible();
   await expect(page.locator('.duel-answer')).toHaveCount(0);
-  await expect(page.locator('.match-reading-space__clock > strong')).toHaveText('2');
   await expect(page.getByText('Answers in 2s')).toBeVisible();
+  await expect(page.locator('.match-reading-space__clock > strong')).toHaveText('2');
   assert.ok(await page.locator('.match-reading-space__clock').evaluate(element => element.getBoundingClientRect().width >= 54));
   await page.clock.runFor(1000);
   await expect(page.locator('.match-reading-space__clock > strong')).toHaveText('1');
@@ -90,6 +90,9 @@ test('reconnect and legacy packets never add another local reading delay', async
   await expect(page.locator('.duel-answer')).toHaveCount(4);
   await expect(page.locator('.duel-answers')).not.toHaveAttribute('data-entering', 'true');
   await expect(page.locator('.duel-answer').first()).toHaveCSS('animation-name', 'none');
+  // The shared clock's pre-reconnect snapshot can briefly ceil 7.1 seconds to 8.
+  await expect(page.locator('.duel-timer strong')).toHaveText(/^[78]$/);
+  await page.clock.runFor(250);
   await expect(page.locator('.duel-timer strong')).toHaveText('7');
   await page.evaluate(() => window.matchSequenceFixture.legacy());
   await expect(page.getByRole('button', { name: 'One', exact: true })).toBeEnabled();
@@ -116,7 +119,7 @@ test('black stage draws the medallion, extends the seam, then opens both player 
   assert.equal(revealed.ring, '0px');
   await page.evaluate(() => window.matchSequenceFixture.read());
   await expect(page.locator('.match-sequence-intro')).toHaveCount(0);
-  await expect(page.locator('.match-reading-space__clock')).toBeVisible();
+  await expect(page.getByText('Read the question', { exact: true })).toBeVisible();
 });
 
 test('intro reconnect resumes revealed identities instead of covering them again', async t => {
@@ -140,6 +143,67 @@ test('results coordinate title, players and actions while preserving scores and 
   await page.evaluate(() => window.matchSequenceFixture.results('draw'));
   await expect(page.locator('.duel--draw')).toBeVisible();
   await expect(page.locator('.duel-result-players .duel-player').first()).toHaveAttribute('data-outcome', 'draw');
+});
+test('defeat keeps review and rematch actionable on narrow and short screens', async t => {
+  const page = await setup(t, '?results=loss&rich', 'no-preference');
+  await page.evaluate(() => window.matchSequenceFixture.game.setState({ requestRematch: async () => { window.fixtureRematchRequests = (window.fixtureRematchRequests || 0) + 1; } }));
+  await expect(page.locator('.duel--defeat .match-result-medallion')).toHaveCSS('animation-name', 'result-defeat-medallion');
+  await expect(page.locator('.duel-result-players .duel-player__score').first()).toHaveText('190');
+  await expect(page.locator('.match-xp__earned')).toContainText('+38');
+  await expect(page.locator('.duel-result-actions .duel-button').first()).toContainText('Rematch');
+  await expect(page.locator('.duel-result-actions .duel-button').nth(1)).toContainText('Review');
+  for (const [width, height] of [[320, 568], [390, 844], [667, 375]]) {
+    await page.setViewportSize({ width, height });
+    await page.clock.runFor(32);
+    const geometry = await page.evaluate(() => {
+      const stage = document.querySelector('.duel');
+      const first = document.querySelector('.duel-result-actions .duel-button').getBoundingClientRect();
+      const names = [...document.querySelectorAll('.duel-result-players .duel-player__name')];
+      return { pageWidth: document.documentElement.scrollWidth, stageWidth: stage.scrollWidth, viewportWidth: stage.clientWidth, firstTop: first.top, firstBottom: first.bottom, namesFit: names.every(name => name.scrollWidth <= name.clientWidth + 1) };
+    });
+    assert.ok(geometry.pageWidth <= width && geometry.stageWidth <= geometry.viewportWidth, `${width}x${height} has no horizontal overflow`);
+    assert.ok(geometry.firstTop >= 0 && geometry.firstBottom <= height, `${width}x${height} shows the first action without scrolling`);
+    assert.equal(geometry.namesFit, true, `${width}x${height} keeps both names within their columns`);
+  }
+  await page.getByRole('button', { name: 'Rematch', exact: true }).click();
+  assert.equal(await page.evaluate(() => window.fixtureRematchRequests), 1);
+  await page.locator('.duel-result-actions .duel-button--review').click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.locator('.duel-review .duel-dialog__footer button').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.locator('.match-xp__details').click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('.duel--defeat .match-result-medallion')).toHaveCSS('animation-name', 'none');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.evaluate(() => window.matchSequenceFixture.reducedMotion());
+  await expect(page.locator('.duel--defeat .match-result-medallion')).toHaveCSS('animation-name', 'none');
+  await page.getByRole('button', { name: 'Back to topic', exact: true }).click();
+  await expect(page.locator('.duel--results')).toHaveCount(0);
+});
+test('five-digit scores and tournament return stay usable on compact results', async t => {
+  const page = await setup(t, '?results=loss&rich');
+  await page.evaluate(() => {
+    const game = window.matchSequenceFixture.game;
+    game.setState(state => ({ matchResult: { ...state.matchResult, finalScores: { [state.players[0].userId]: 9999, [state.players[1].userId]: 12345 }, tournamentId: 'fixture-event' } }));
+  });
+  await expect(page.locator('.duel-result-actions .duel-button--another')).toContainText('Back to tournament');
+  await expect(page.locator('.duel-result-actions .duel-button--rematch')).toHaveCount(0);
+  for (const [width, height] of [[320, 568], [667, 375]]) {
+    await page.setViewportSize({ width, height });
+    await page.clock.runFor(32);
+    const geometry = await page.evaluate(() => {
+      const score = [...document.querySelectorAll('.duel-result-players .duel-score-value')].map(node => node.getBoundingClientRect());
+      const avatar = [...document.querySelectorAll('.duel-result-players .duel-avatar')].map(node => node.getBoundingClientRect());
+      return { scrollWidth: document.documentElement.scrollWidth, leftGap: avatar[0].left - score[0].right, rightGap: score[1].left - avatar[1].right };
+    });
+    assert.ok(geometry.scrollWidth <= width, `${width}x${height} avoids horizontal overflow`);
+    assert.ok(geometry.leftGap >= 2 && geometry.rightGap >= 2, `${width}x${height} separates five-digit scores from portraits`);
+  }
+  await page.locator('.duel-result-actions .duel-button--another').click();
+  await expect(page.locator('.duel--results')).toHaveCount(0);
 });
 test('sequence motion follows preferences and responsive screens keep identities readable', async t => {
   const page = await setup(t, '?lang=uz', 'no-preference');

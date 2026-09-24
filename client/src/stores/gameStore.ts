@@ -2196,7 +2196,11 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     // Reconnects can replay a reveal; feedback belongs to the first delivery.
     if (!alreadyRevealed) {
-      if (myResult?.correct) gameSounds.onAnswerCorrect();
+      if (myResult?.correct) {
+        // One cue per confirmed milestone; reconnect replays use the guard above.
+        if (myResult.streak === 3 || (myResult.streak >= 5 && myResult.streak % 5 === 0)) gameSounds.onStreak();
+        else gameSounds.onAnswerCorrect();
+      }
       else gameSounds.onAnswerWrong();
     }
 

@@ -25,6 +25,16 @@ test('the first paint has a visible branded fallback before the app bundle loads
   await expect(page.locator('#root')).toContainText('Beneficial Knowledge', { timeout: 5000 });
   assert.equal(await page.locator('html').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)');
 });
+test('the branded loading surface stays visible while the lazy app is downloading', async t => {
+  const page = await fixture(t);
+  await page.route(/\/src\/App\.tsx(?:\?|$)/, () => new Promise(() => {}));
+  await page.route('https://telegram.org/**', route => route.abort());
+  await page.route('https://fonts.googleapis.com/**', route => route.abort());
+  await page.goto(base, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#root [role="status"][aria-busy="true"]')).toContainText('Beneficial Knowledge');
+  await expect(page.locator('.app-startup__spinner')).toBeVisible();
+  assert.equal(await page.locator('#root').evaluate(el => el.scrollWidth > innerWidth), false);
+});
 test('Mini App loading remains visible and a failed SDK request can retry', async t => {
   const page = await fixture(t);
   let requests = 0, release;

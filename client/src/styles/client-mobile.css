@@ -1,0 +1,124 @@
+/* Responsive layout adjustments for client discovery and account screens. */
+@media (max-width: 767px) {
+  :is(#home-screen, #topics-screen, #topic-detail, #people-screen, #rankings-screen, #tournaments-screen).content-scrollable {
+    padding-bottom: calc(var(--tabbar-offset) + var(--safe-bottom) + 16px);
+    scroll-padding-bottom: calc(var(--tabbar-offset) + var(--safe-bottom) + 16px);
+  }
+}
+
+@media (max-width: 599px) {
+  /* Cards need room for readable titles and a useful touch surface. */
+  .discovery:not(.messenger) .topic-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px 12px;
+  }
+
+  .discovery:not(.messenger) .topic-shelf {
+    grid-auto-columns: minmax(116px, 38%);
+    gap: 12px;
+  }
+
+  .discovery:not(.messenger) :is(.topic-grid, .topic-shelf) .topic-card__name {
+    font-size: .9rem;
+    line-height: 1.3;
+  }
+
+  .discovery:not(.messenger) :is(.topic-grid, .topic-shelf) .topic-card__caption {
+    font-size: .75rem;
+  }
+
+  /* Keep the full topic name in the hero while the navigation title stays compact. */
+  .topic-page .discovery-header__title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-size: 1.12rem;
+  }
+
+  .topic-page .topic-hero {
+    grid-template-columns: minmax(88px, 104px) minmax(0, 1fr);
+    gap: 16px 12px;
+    margin-top: 20px;
+  }
+
+  .topic-page .topic-hero h1 {
+    font-size: clamp(1.9rem, 7vw, 2.45rem);
+    line-height: 1.08;
+  }
+
+  .topic-page .topic-hero__art {
+    width: 100%;
+    max-width: 104px;
+    align-self: start;
+  }
+
+  .topic-page .topic-hero__actions {
+    min-width: 0;
+    align-self: start;
+    gap: 8px;
+  }
+
+  .topic-page .topic-hero__actions .discovery-button {
+    min-width: 0;
+    min-height: 44px;
+    padding: 9px 10px;
+    font-size: .93rem;
+    overflow-wrap: anywhere;
+  }
+
+  .topic-page .topic-hero__actions .discovery-button > svg,
+  .topic-page .topic-hero__actions .discovery-button > span {
+    width: 20px;
+    flex: 0 0 20px;
+  }
+
+  /* Four account tabs must remain distinct with translated labels. */
+  #people-screen .social-tabs {
+    grid-auto-columns: minmax(82px, 1fr);
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x proximity;
+  }
+
+  #people-screen .social-tabs button {
+    min-width: 0;
+    min-height: 52px;
+    padding-inline: 4px;
+    font-size: .78rem;
+    line-height: 1.2;
+    scroll-snap-align: start;
+  }
+
+  #people-screen .people-feature__heading {
+    max-width: calc(100% - 56px);
+  }
+
+  #people-screen .people-feature__heading h2 {
+    font-size: clamp(1.4rem, 5vw, 2rem);
+    line-height: 1.12;
+    overflow-wrap: anywhere;
+  }
+
+  .discovery#rankings-screen .competition-podium__player > strong {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: .8125rem;
+    line-height: 1.2;
+  }
+}
+
+@media (max-width: 419px) {
+  .discovery:not(.messenger) .topic-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 14px;
+  }
+
+  .discovery:not(.messenger) .topic-shelf {
+    grid-auto-columns: minmax(144px, 48%);
+  }
+}

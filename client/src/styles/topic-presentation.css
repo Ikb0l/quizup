@@ -21,6 +21,9 @@ body:has(.topic-page, .social-page) { background: var(--arena-bg); }
 .topic-record h2 { text-align: center; font-size: .7rem; text-transform: uppercase; font-weight: 600; letter-spacing: .09em; color: var(--arena-muted); margin-bottom: 16px; }
 .topic-page .topic-stats { background: transparent; border: 0; border-radius: 0; padding: 0; }
 .topic-page .topic-stats strong { font-size: clamp(2rem, 5vw, 3.3rem); line-height: 1.15; color: var(--arena-ink); }
+.topic-page .topic-community-tabs { border-bottom-color: #b0bac74d; }
+.topic-page .topic-community-tabs button { color: var(--arena-muted); }
+.topic-page .topic-community-tabs button[aria-current=page] { color: #ff9b82; border-bottom-color: currentColor; }
 .topic-page .topic-stats span { font-size: .65rem; }
 .topic-content { margin-inline: calc(-1 * var(--discovery-gutter)); padding: 24px var(--discovery-gutter) 40px; }
 .topic-about p { font-size: .87rem; line-height: 1.7; color: var(--reference-muted); }

@@ -19,7 +19,7 @@ function OpenReviewAnswersModal({ onClose, questionHistory, matchId }: Omit<Revi
   useDialog({ open: true, onClose, dialogRef, initialFocusRef: closeRef });
   const correct = questionHistory.filter(item => item.myCorrect).length;
   const questions = incorrectOnly ? questionHistory.filter(item => !item.myCorrect) : questionHistory;
-  return createPortal(<div className="duel arena duel-dialog-backdrop" onClick={onClose} role="presentation"><div className="duel-dialog duel-review" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} onClick={event => event.stopPropagation()}>
+  return createPortal(<div className="duel arena duel-dialog-backdrop duel-dialog-backdrop--review" onClick={onClose} role="presentation"><div className="duel-dialog duel-review" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} onClick={event => event.stopPropagation()}>
     <header className="duel-dialog__header"><div><span className="duel-eyebrow">{t('matchUi.keepDiscovering')}</span><h2 id={titleId}>{t('results.reviewAnswers')}</h2><p>{t('results.correctCountLabel', { correct, total: questionHistory.length })}</p></div><button ref={closeRef} className="duel-icon-button" onClick={onClose} aria-label={t('common.close')}><XIcon size={22} /></button></header>
     <div className="duel-dialog__body">
       {!!questionHistory.length && <label className="review-filter"><input type="checkbox" checked={incorrectOnly} onChange={event => setIncorrectOnly(event.target.checked)} />{t('history.incorrectOnly')}</label>}

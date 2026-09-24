@@ -36,6 +36,7 @@ import { FollowListModal } from './components/social/FollowListModal';
 import { ReportDialog } from './components/reports/ReportDialog';
 import { useProgressionSync } from './hooks/useProgressionSync';
 import { useChatSync } from './hooks/useChatSync';
+import { ScreenLoading as AppLoadingScreen } from './components/ui/ScreenLoading';
 
 type FeatureScreen = 'profile-edit' | 'none' | 'settings' | 'season' | 'reports' | 'messages' | 'notifications' | 'donate' | 'progression' | 'community';
 
@@ -749,22 +750,5 @@ function AppShell() {
     <MotionConfig reducedMotion={settings.reducedMotion ? 'always' : 'user'}>
       <AppContent />
     </MotionConfig>
-  );
-}
-
-function AppLoadingScreen({ label }: { label?: string }) {
-  const { t } = useTranslation();
-  const resolvedLabel = label || t('common.loading');
-
-  return (
-    <div
-      className="app-startup"
-      role="status"
-      aria-live="polite"
-    >
-      <span className="app-startup__mark" aria-hidden="true">bk.</span>
-      <span className="app-startup__spinner" aria-hidden="true" />
-      <p>{resolvedLabel}</p>
-    </div>
   );
 }

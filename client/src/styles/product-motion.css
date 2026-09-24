@@ -1,9 +1,16 @@
 /* Page content enters without animating scroll containers or trapping fixed dialogs. */
 @keyframes product-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes product-header-in { from { opacity: .55; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes product-sheen { from { transform: translateX(-160%) skewX(-20deg); } to { transform: translateX(320%) skewX(-20deg); } }
 @keyframes product-crown { 0%, 100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(-5px) rotate(5deg); } }
 @keyframes product-medal { from { opacity: .3; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: no-preference) {
+  /* Animate mounted content, never the fixed navigation or a scrolling page. */
+  :root:not(.reduced-motion) .discovery:not(.messenger) .discovery-header :is(.discovery-header__title, .discovery-header__actions) { animation: product-header-in 280ms var(--ui-ease) both; }
+  :root:not(.reduced-motion) .discovery#home-screen .home-identity__profile { animation: product-rise 320ms var(--ui-ease) both; }
+  :root:not(.reduced-motion) .discovery#home-screen .home-followed > .discovery-section-title { animation: product-rise 340ms var(--ui-ease) both; }
+  :root:not(.reduced-motion) .discovery#topics-screen :is(.topics-browse-banner__copy, .topics-toolbar) { animation: product-rise 340ms var(--ui-ease) both; }
+  :root:not(.reduced-motion) .discovery#topics-screen :is(.topic-collections > .topic-collection:first-child, .topics-catalog > .discovery-results-label) { animation: product-rise 360ms var(--ui-ease) both; }
   :root:not(.reduced-motion) .discovery:not(.messenger) :is(.people-feature, .rankings-stage, .settings-profile, .season-hero, .profile-home-identity, .tdetail-summary, .activity-row, .report-card) { animation: product-rise var(--ui-motion-enter) var(--ui-ease) backwards; }
   :root:not(.reduced-motion) .discovery#home-screen .home-stats > div { animation: product-rise 450ms var(--ui-ease) backwards; }
   :root:not(.reduced-motion) .discovery#home-screen .home-stats > div:nth-child(2) { animation-delay: 80ms; }
@@ -13,15 +20,90 @@
   :root:not(.reduced-motion) .discovery#rankings-screen .competition-podium__player--0 { animation-delay: 100ms; }
   :root:not(.reduced-motion) .discovery#rankings-screen .competition-podium__player--2 { animation-delay: 200ms; }
   :root:not(.reduced-motion) .discovery#rankings-screen .competition-podium__crown { animation: product-crown 3s ease-in-out 3; }
-  :root:not(.reduced-motion) .discovery .topic-card .topic-art { transition: transform var(--ui-motion-quick) var(--ui-ease), box-shadow var(--ui-motion-quick); }
-  :root:not(.reduced-motion) .discovery .topic-card:active .topic-art { transform: scale(.96); }
+  /* Fast press, softer release. Color changes keep selected controls legible. */
+  :root:not(.reduced-motion) .discovery:not(.messenger) :is(
+    .discovery-icon-button, .discovery-search > button, .discovery-chip, .discovery-text-button,
+    .social-tabs button, .social-segment button, .competition-periods button, .activity-tabs > button,
+    .community-tabs button, .settings-languages button, .tournament-list-tabs > button, .tdetail-tabs button,
+    .activity-item__destination, .activity-item__read
+  ) {
+    transition: transform 240ms cubic-bezier(.22, 1.3, .3, 1),
+      color var(--ui-motion-quick) ease, background-color var(--ui-motion-quick) ease,
+      border-color var(--ui-motion-quick) ease, box-shadow var(--ui-motion-quick) ease;
+  }
+  :root:not(.reduced-motion) .discovery:not(.messenger) :is(
+    .discovery-icon-button, .discovery-search > button, .discovery-chip, .discovery-text-button,
+    .social-tabs button, .social-segment button, .competition-periods button, .activity-tabs > button,
+    .community-tabs button, .settings-languages button, .tournament-list-tabs > button, .tdetail-tabs button,
+    .activity-item__destination, .activity-item__read
+  ):active:not(:disabled) { transform: scale(.94); transition-duration: 90ms; }
+  :root:not(.reduced-motion) .discovery:not(.messenger) :is(
+    .topic-options > button, .discovery-event-list > button, .people-list > button, .standing-row,
+    .settings-account-action, .settings-external, .profile-hero__action
+  ) {
+    transition: transform 240ms cubic-bezier(.22, 1.3, .3, 1),
+      background-color var(--ui-motion-quick) ease, border-color var(--ui-motion-quick) ease;
+  }
+  :root:not(.reduced-motion) .discovery:not(.messenger) :is(
+    .topic-options > button, .discovery-event-list > button, .people-list > button, .standing-row,
+    .settings-account-action, .settings-external, .profile-hero__action
+  ):active:not(:disabled) { transform: scale(.985); transition-duration: 90ms; }
+  :root:not(.reduced-motion) .discovery:not(.messenger) :is(.discovery-button, .duel-button):not(:disabled) {
+    transition: transform 240ms cubic-bezier(.22, 1.3, .3, 1),
+      background-color var(--ui-motion-quick) ease, border-color var(--ui-motion-quick) ease,
+      box-shadow var(--ui-motion-quick) ease;
+  }
+  :root:not(.reduced-motion) .discovery:not(.messenger) :is(.discovery-button, .duel-button):active:not(:disabled) { transition-duration: 90ms; }
+  :root:not(.reduced-motion) .discovery .topic-card .topic-art { transition: transform 260ms cubic-bezier(.22, 1.3, .3, 1), box-shadow var(--ui-motion-quick) ease; }
+  :root:not(.reduced-motion) .discovery .topic-card:active .topic-art { transform: scale(.93); transition-duration: 90ms; }
+  :root:not(.reduced-motion) .discovery .topics-browse-banner { transition: transform 240ms cubic-bezier(.22, 1.3, .3, 1); }
+  :root:not(.reduced-motion) .discovery .topics-browse-banner:active { transform: scale(.995); transition-duration: 90ms; }
+  :root:not(.reduced-motion) .discovery .home-identity .social-portrait { transition: transform 240ms cubic-bezier(.22, 1.3, .3, 1); }
+  :root:not(.reduced-motion) .discovery .home-identity__profile:active .social-portrait { transform: scale(.94); transition-duration: 90ms; }
+  :root:not(.reduced-motion) .discovery#home-screen .home-lobby__action-row > :is(.home-lobby__action-icon, svg:last-child),
+  :root:not(.reduced-motion) .discovery#home-screen .home-lobby__tournament-action {
+    transition: transform 240ms cubic-bezier(.22, 1.3, .3, 1);
+  }
+  :root:not(.reduced-motion) .discovery#home-screen .home-lobby__action-row:active > .home-lobby__action-icon { transform: scale(.91); transition-duration: 90ms; }
+  :root:not(.reduced-motion) .discovery#home-screen .home-lobby__action-row:active > svg:last-child,
+  :root:not(.reduced-motion) .discovery#home-screen .home-lobby__tournament:active .home-lobby__tournament-action { transform: translateX(4px); transition-duration: 90ms; }
+  :root:not(.reduced-motion) .discovery .settings-switch::before { transition: background-color 180ms ease; }
+  :root:not(.reduced-motion) .discovery .settings-switch::after { transition: transform 260ms cubic-bezier(.22, 1.3, .3, 1), width 180ms ease, background-color 180ms ease; }
+  :root:not(.reduced-motion) .discovery .settings-switch:active:not(:disabled)::after { width: 24px; }
+  :root:not(.reduced-motion) .discovery-nav__item > svg,
+  :root:not(.reduced-motion) .discovery-nav__play > span { transition: transform 240ms cubic-bezier(.22, 1.3, .3, 1); }
+  :root:not(.reduced-motion) .discovery-nav__item[aria-current='page'] > svg { transform: translateY(-2px); }
+  :root:not(.reduced-motion) .discovery-nav__item:active > svg { transform: scale(.88); transition-duration: 90ms; }
+  :root:not(.reduced-motion) .discovery-nav__play:active:not(:disabled) > span { transform: scale(.91); transition-duration: 90ms; }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  :root:not(.reduced-motion) .discovery .topic-card:hover .topic-art { transform: translateY(-4px) rotate(-1deg); }
+  :root:not(.reduced-motion) .discovery .topic-card:hover:not(:active) .topic-art { transform: translateY(-4px) rotate(-1deg); }
   :root:not(.reduced-motion) .discovery :is(.standing-row, .people-list > button, .discovery-event-list > button) { transition: background var(--ui-motion-quick), transform var(--ui-motion-quick); }
   :root:not(.reduced-motion) .discovery :is(.standing-row, .people-list > button, .discovery-event-list > button):hover { transform: translateX(3px); }
 }
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  :root:not(.reduced-motion) .discovery .topic-card:hover:not(:active) .topic-art { transform: none; }
+}
 :root.motion-paused .discovery :is(.people-feature, .rankings-stage, .settings-profile, .season-hero, .profile-home-identity, .tdetail-summary, .activity-row, .report-card, .competition-podium__player, .competition-podium__crown),
+:root.motion-paused .discovery .discovery-header :is(.discovery-header__title, .discovery-header__actions),
+:root.motion-paused .discovery#home-screen :is(.home-identity__profile, .home-followed > .discovery-section-title),
+:root.motion-paused .discovery#topics-screen :is(.topics-browse-banner__copy, .topics-toolbar, .topic-collections > .topic-collection:first-child, .topics-catalog > .discovery-results-label),
 :root.motion-paused .discovery#home-screen .home-stats > div,
 :root.motion-paused .discovery#home-screen .home-stats > div::after { animation-play-state: paused; }
+.discovery-nav__indicator { position: absolute; inset: auto auto 1px 50%; width: 22px; height: 3px; margin-left: -11px; border-radius: 99px; background: var(--ui-coral, #bf2637); pointer-events: none; }
+.discovery-nav :is(.discovery-nav__item, .discovery-nav__play):focus-visible { outline-offset: -2px; }
+.discovery:not(.messenger) :is(.discovery-icon-button, .discovery-chip, .discovery-text-button, .topic-card, .topic-options > button, .settings-languages button):disabled,
+.discovery-nav :is(.discovery-nav__item, .discovery-nav__play):disabled { opacity: .48; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) {
+  .discovery:not(.messenger) button:active:not(:disabled),
+  .discovery:not(.messenger) .topic-card .topic-art,
+  .discovery-nav__item > svg,
+  .discovery-nav__play > span { transform: none !important; }
+  .discovery .settings-switch::before,
+  .discovery .settings-switch::after { transition: none !important; }
+}
+:root.reduced-motion .discovery:not(.messenger) button:active:not(:disabled),
+:root.reduced-motion .discovery:not(.messenger) .topic-card .topic-art,
+:root.reduced-motion .discovery-nav__item > svg,
+:root.reduced-motion .discovery-nav__play > span { transform: none !important; }
 .discovery .social-stats strong .animated-number, .discovery .social-stats strong .animated-number > span { font: inherit; }

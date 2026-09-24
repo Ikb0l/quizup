@@ -29,7 +29,7 @@ export function useSoundEffects() {
 // Pre-defined sound trigger functions for common game events
 const triggerHapticIfEnabled = (pattern: HapticPattern = 'selection') => {
   const { settings } = useSettingsStore.getState();
-  if (!settings.hapticsEnabled) return;
+  if (!settings.hapticsEnabled || (typeof document !== 'undefined' && document.hidden)) return;
   triggerHaptic(pattern);
 };
 
@@ -85,7 +85,10 @@ export const gameSounds = {
     triggerHapticIfEnabled('error');
   },
   onRankUp: () => soundManager.play('rankUp'),
-  onStreak: () => soundManager.play('streak'),
+  onStreak: () => {
+    soundManager.play('streak');
+    triggerHapticIfEnabled('success');
+  },
   onTimeWarning: () => soundManager.play('timeWarning'),
   onClick: () => {
     soundManager.play('click');

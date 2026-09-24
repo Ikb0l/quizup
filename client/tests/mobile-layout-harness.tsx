@@ -25,6 +25,7 @@ import { ChallengeFriendDialog } from '../src/components/ChallengeFriendDialog';
 import { PlayerActions } from '../src/components/social/PlayerActions';
 import { QuestionScreen, RevealScreen, CountdownScreen, ResultsScreen } from '../src/screens/game/GameScreens';
 import { AnimatedNumber } from '../src/components/ui/AnimatedNumber';
+import { Button } from '../src/components/ui/Button';
 import { useAuthStore } from '../src/stores/authStore';
 import { SearchingScreen } from '../src/components/game/SearchingScreen';
 import { useGameStore } from '../src/stores/gameStore';
@@ -82,6 +83,13 @@ export function Fixture() {
   const phase = useGameStore(state => state.phase);
   const [open, setOpen] = useState(false), [sent, setSent] = useState('');
   const [counter, setCounter] = useState(1000);
+  const [pending, setPending] = useState(false);
+  if (scenario === 'controls') return <main style={{ display: 'grid', justifyItems: 'start', gap: 24, padding: 24, color: '#202530' }}>
+    <Button size="lg" loading={pending} onClick={() => { setPending(true); setCounter(value => value + 1); }}>Join tournament</Button>
+    <button onClick={() => setPending(false)}>Finish request</button>
+    <button onClick={() => useSettingsStore.getState().updateSetting('reducedMotion', !useSettingsStore.getState().settings.reducedMotion)}>Toggle motion</button>
+    <output aria-label="Actions sent">{counter - 1000}</output>
+  </main>;
   if (scenario === 'counter') return <main>
     <AnimatedNumber value={counter} duration={1000} />
     <button onClick={() => setCounter(value => value + 250)}>Increase</button>
