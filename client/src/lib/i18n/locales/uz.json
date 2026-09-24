@@ -1970,12 +1970,22 @@
     },
     "receiptStates": {
       "disabled": "Rivojlanish boshlanishidan oldin",
-      "unconfirmed": "Bu natijani tasdiqlab bo‘lmadi. Qayta tekshirish uchun yangilang.",
-      "pending": "Natijalaringiz saqlanmoqda… O‘ynashda davom etishingiz mumkin.",
+      "loading": "XP tekshirilmoqda…",
+      "unconfirmed": "Natijangiz tasdiqlanmoqda…",
+      "pending": "XP yangilanmoqda…",
+      "delayed": "XP yangilanishi biroz cho‘zildi",
+      "unavailable": "XP ni tekshirib bo‘lmadi",
       "applied": "Natija saqlandi",
       "ineligible": "Bu natija uchun XP berilmadi.",
-      "review_required": "Natija tekshirilmoqda. Boshqa o‘yinlarni davom ettirishingiz mumkin."
+      "review_required": "XP natijangiz ko‘rib chiqilmoqda"
     },
+    "receiptHints": {
+      "waiting": "Bu avtomatik yangilanadi. Keyingi o‘yinni boshlashingiz mumkin.",
+      "unavailable": "Aloqa tiklanganda yana tekshiramiz. O‘yiningiz qayta boshlanmaydi.",
+      "review": "XP yangilanishidan oldin natijani tekshirish kerak. O‘ynashda davom etishingiz mumkin."
+    },
+    "checkAgain": "Qayta tekshirish",
+    "checking": "Tekshirilmoqda…",
     "components": {
       "questions": "Yangi savollar",
       "attempts": "Yangi urinishlar",

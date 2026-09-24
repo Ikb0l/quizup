@@ -112,3 +112,23 @@ test('public projection respects blocks and visibility without exposing receipts
     assert.equal(reads, before);
   } finally { Object.assign(service, originals); }
 });
+
+test('a pending receipt blocked by an earlier review is explained without changing ledger state', () => {
+  let blocked=true; const statements=[];
+  const db={sqlQuery(sql,args){
+    statements.push(sql);
+    if(sql.includes('to_regclass'))return[{present:true}];
+    if(sql.includes('progression_get_config'))return[{result:JSON.stringify({epochId:'test',captureEnabled:true})}];
+    if(sql.includes('progression_source_receipt')){
+      assert.equal(args[0],owner);
+      assert.match(sql,/earlier\.user_id=s\.user_id/);
+      assert.match(sql,/earlier\.epoch_id=s\.epoch_id/);
+      return[{result:JSON.stringify({schemaVersion:1,status:'pending',reason:null}),blocked_by_review:blocked}];
+    }
+    throw new Error('Unexpected query');
+  }};
+  assert.equal(service.readProgressionReceipt(db,owner,{matchId:'match'}).reason,'earlier_result_under_review');
+  blocked=false;
+  assert.equal(service.readProgressionReceipt(db,owner,{matchId:'match'}).reason,null);
+  assert.ok(statements.every(sql=>sql.startsWith('SELECT')));
+});

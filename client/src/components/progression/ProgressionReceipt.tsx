@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { receiptKey, useProgressionStore } from '../../stores/progressionStore';
 import type { Receipt } from '../../shared/types/progression';
@@ -13,27 +13,41 @@ function useReceipt(query: { matchId?: string; sourceId?: string }, enabled: boo
   const error = useProgressionStore(state => state.receiptErrors[key]);
   const ownerId = useProgressionStore(state => state.ownerId);
   const fetch = useProgressionStore(state => state.receipt);
-  const [retry, setRetry] = useState(0);
+  const [checking, setChecking] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const refreshRef = useRef(() => {});
   useEffect(() => {
     if (!enabled || !ownerId || (!query.matchId && !query.sourceId)) return;
-    let active = true, timer: ReturnType<typeof setTimeout> | null = null, attempt = 0, fetching = false;
+    let active = true, timer: ReturnType<typeof setTimeout> | null = null, attempt = 0, fetching = false, refreshQueued = false;
+    setSlow(false);
+    const slowTimer = setTimeout(() => { if (active) setSlow(true); }, 30000);
     const delays = [1000, 2000, 4000, 8000, 15000];
     const poll = async () => {
-      if (!active || document.hidden || fetching) return;
+      if (!active || document.hidden || navigator.onLine === false) return;
+      if (fetching) { refreshQueued = true; return; }
       fetching = true;
+      setChecking(true);
       const result = await fetch(query);
       fetching = false;
       if (!active) return;
-      if (result?.status === 'pending' && attempt < delays.length) timer = setTimeout(() => { timer = null; void poll(); }, delays[attempt++]);
+      setChecking(false);
+      if (refreshQueued) { refreshQueued = false; void poll(); return; }
+      // Lost socket hints and transient read failures must not strand a result.
+      // Keep a gentle fallback until the server confirms a terminal receipt.
+      if (!result || ['pending', 'unconfirmed', 'review_required'].includes(result.status)) {
+        const delay = result?.status === 'review_required' ? 30000 : delays[Math.min(attempt++, delays.length - 1)];
+        timer = setTimeout(() => { timer = null; void poll(); }, delay);
+      } else { clearTimeout(slowTimer); setSlow(false); }
     };
     const refresh = () => { if (timer) clearTimeout(timer); timer = null; void poll(); };
-    window.addEventListener('progression:changed', refresh); window.addEventListener('focus', refresh); document.addEventListener('visibilitychange', refresh);
+    refreshRef.current = refresh;
+    window.addEventListener('progression:changed', refresh); window.addEventListener('focus', refresh); window.addEventListener('online', refresh); document.addEventListener('visibilitychange', refresh);
     void poll();
-    return () => { active = false; if (timer) clearTimeout(timer); window.removeEventListener('progression:changed', refresh); window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh); };
+    return () => { active = false; refreshRef.current = () => {}; clearTimeout(slowTimer); if (timer) clearTimeout(timer); window.removeEventListener('progression:changed', refresh); window.removeEventListener('focus', refresh); window.removeEventListener('online', refresh); document.removeEventListener('visibilitychange', refresh); };
   // The stable key represents the complete query; do not restart polling on unrelated renders.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, ownerId, enabled, retry, fetch]);
-  return { receipt, error, retry: () => setRetry(value => value + 1) };
+  }, [key, ownerId, enabled, fetch]);
+  return { receipt, error, checking, slow, retry: () => refreshRef.current() };
 }
 export function ReceiptBody({ receipt }: { receipt: Receipt }) {
   const { t, i18n } = useTranslation();
@@ -60,7 +74,7 @@ export function ProgressionReceiptCard({ matchId, sourceId, onDetailsOpen, full 
   const catalogue = useProgressionStore(state => state.catalogue);
   const enabled = snapshot?.enabled === true;
   const beforeStart = !!timestamp && !!snapshot?.startedAt && timestamp < Date.parse(snapshot.startedAt);
-  const { receipt, error, retry } = useReceipt(sourceId ? { sourceId } : { matchId: matchId || undefined }, enabled && !beforeStart);
+  const { receipt, error, checking, slow, retry } = useReceipt(sourceId ? { sourceId } : { matchId: matchId || undefined }, enabled && !beforeStart);
   const [details, setDetails] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const acknowledge = useProgressionStore(state => state.acknowledge);
@@ -72,6 +86,17 @@ export function ProgressionReceiptCard({ matchId, sourceId, onDetailsOpen, full 
   if (beforeStart) return <p className="progression-muted">{t('progression.beforeStart')}</p>;
   if (receipt?.status === 'disabled') return full ? <p className="progression-muted">{t('progression.beforeStart')}</p> : null;
   const applied = receipt?.status === 'applied' && receipt.overall;
+  const underReview = receipt?.status === 'review_required' || receipt?.reason === 'earlier_result_under_review';
+  const waiting = !receipt || ['pending', 'unconfirmed'].includes(receipt.status);
+  const canCheck = !underReview && (error || (waiting && slow));
+  const statusKey = underReview ? 'review_required' : waiting && slow ? 'delayed' : receipt?.status || 'loading';
+  const receiptStatus = (!applied && receipt?.status !== 'ineligible' || error) && <div className="progression-receipt-status" data-tone={error ? 'error' : underReview ? 'review' : 'waiting'}>
+    {!error && waiting && !slow && !underReview && <span className="progression-receipt-status__pulse" aria-hidden="true" />}
+    <div role={error ? 'alert' : 'status'} aria-live="polite"><strong>{t(error ? 'progression.receiptStates.unavailable' : 'progression.receiptStates.' + statusKey)}</strong>
+      {(error || waiting || underReview) && <span>{t(error ? 'progression.receiptHints.unavailable' : underReview ? 'progression.receiptHints.review' : 'progression.receiptHints.waiting')}</span>}
+    </div>
+    {canCheck && <button type="button" className="progression-receipt-status__check" disabled={checking} onClick={retry}>{t(checking ? 'progression.checking' : 'progression.checkAgain')}</button>}
+  </div>;
   const open = () => { onDetailsOpen?.(); setDetails(true); if (receipt?.sourceId) void acknowledge([receipt.sourceId]); };
   const detailsDialog = details && receipt && <SocialDialog title={t('progression.receiptTitle')} onClose={() => setDetails(false)}><ReceiptBody receipt={receipt} />{catalogue && <p className="progression-muted">{t('progression.receiptIsHistoric')}</p>}</SocialDialog>;
   if (variant === 'match' && !full) {
@@ -82,32 +107,28 @@ export function ProgressionReceiptCard({ matchId, sourceId, onDetailsOpen, full 
       <div className="match-xp__heading"><div><span className="match-xp__label">{t('progression.matchProgress')}</span>
         {(overall || ineligible) && <strong className="match-xp__earned">{overall && overall.delta > 0 ? '+' : ''}{number(overall?.delta || 0, i18n.language)} <span>XP</span></strong>}
       </div>{(overall || ineligible) && <button type="button" className="match-xp__details" onClick={open}>{t(ineligible ? 'progression.why' : 'progression.viewBreakdown')}<ChevronRightIcon size={16} /></button>}</div>
-      {error && <p className="match-xp__note" role="alert">{t('progression.loadError')}</p>}
-      {!receipt && !error && <p className="match-xp__note" role="status">{t('common.loading')}</p>}
-      {receipt && !overall && <p className="match-xp__note" role="status">{ineligible && receipt.reason ? t('progression.reasons.' + receipt.reason, { defaultValue: t('progression.receiptStates.ineligible') }) : t('progression.receiptStates.' + receipt.status)}</p>}
+      {receiptStatus}
+      {ineligible && <p className="match-xp__note">{t('progression.reasons.' + receipt.reason, { defaultValue: t('progression.receiptStates.ineligible') })}</p>}
       {overall && <><div className="match-xp__level"><strong>{t(overall.levelAfter > overall.levelBefore ? 'progression.levelReached' : 'progression.level', { level: overall.levelAfter })}</strong><span>{overall.nextLevelXp === null ? t('progression.maxLevel') : t('progression.remaining', { xp: number(overall.xpRemaining, i18n.language) })}</span></div>
         <div className="match-xp__track" role="progressbar" aria-label={t('progression.level', { level: overall.levelAfter })} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)}><span style={{ width: progress + '%' }} /></div>
         {!!receipt?.limitations?.length && <p className="match-xp__note">{t('progression.limitApplied')}</p>}
       </>}
       {showCelebration && receipt && <div className="match-xp__unlocks" role="status"><span>{t('progression.rewardsUnlocked', { count: receipt.unlocks!.length })}</span><button type="button" aria-label={t('progression.dismissCelebration')} onClick={() => { setDismissed(true); if (receipt.sourceId) void acknowledge([receipt.sourceId]); }}><XIcon size={18} /></button></div>}
-      {(error || (receipt && ['pending', 'unconfirmed', 'review_required'].includes(receipt.status))) && <button type="button" className="match-xp__retry" onClick={retry}>{t('common.retry')}</button>}
       {detailsDialog}
     </section>;
   }
   return <section className="progression-receipt progression-card" aria-label={t('progression.matchProgress')}>
     <div className="progression-card__heading"><span className="progression-eyebrow">{t('progression.matchProgress')}</span>{applied && <strong className="progression-xp">{receipt.overall!.delta > 0 ? '+' : ''}{number(receipt.overall!.delta, i18n.language)} XP</strong>}</div>
-    {error && <p className="progression-notice" role="alert">{t('progression.loadError')}</p>}
-    {!receipt && !error && <p role="status">{t('common.loading')}</p>}
-    {receipt && !applied && <p role="status">{t('progression.receiptStates.' + receipt.status)}</p>}
+    {receiptStatus}
+    {receipt?.status === 'ineligible' && !full && <p>{t('progression.receiptStates.ineligible')}</p>}
     {applied && <>
       <p>{receipt.overall!.levelAfter > receipt.overall!.levelBefore ? t('progression.levelReached', { level: receipt.overall!.levelAfter }) : t('progression.level', { level: receipt.overall!.levelAfter })}</p>
       {!!receipt.limitations?.length && <p className="progression-muted">{t('progression.limitApplied')}</p>}
       {showCelebration && <div className="progression-celebration" role="status"><ProgressionIcon size={28} /><span>{t('progression.rewardsUnlocked', { count: receipt.unlocks!.length })}</span><button className="duel-text-button" aria-label={t('progression.dismissCelebration')} onClick={() => { setDismissed(true); if (receipt.sourceId) void acknowledge([receipt.sourceId]); }}>×</button></div>}
       {!full && <button className="duel-text-button" onClick={open}>{t('progression.viewBreakdown')}</button>}
     </>}
-    {(error || (receipt && ['pending', 'unconfirmed', 'review_required'].includes(receipt.status))) && <button className="duel-text-button" onClick={retry}>{t('common.retry')}</button>}
     {receipt?.status === 'ineligible' && !full && <button className="duel-text-button" onClick={open}>{t('progression.why')}</button>}
-    {full && receipt && <ReceiptBody receipt={receipt} />}
+    {full && receipt && ['applied', 'ineligible'].includes(receipt.status) && <ReceiptBody receipt={receipt} />}
     {detailsDialog}
   </section>;
 }

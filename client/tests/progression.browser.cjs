@@ -2,11 +2,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { chromium, expect } = require(process.env.PLAYWRIGHT_MODULE || 'playwright/test');
 const base = process.env.CLIENT_TEST_URL || 'http://localhost:5298';
-async function fixture(t, query = '', hash = '#/progression', width = 390) {
+async function fixture(t, query = '', hash = '#/progression', width = 390, clock = false) {
   const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: 'reduce' });
   const errors = []; page.on('pageerror', error => errors.push(error.message));
+  if (clock) await page.clock.install();
   await page.goto(base + '/tests/progression-harness.html' + query + hash);
   await page.waitForFunction(() => window.progressionFixture);
   await page.evaluate(() => document.fonts.ready);
@@ -75,7 +76,7 @@ test('stale equipment save keeps local draft and requires an explicit second sav
 });
 test('pending results never invent XP, recover by notification, and details signal auto-queue cancellation', async t => {
   const page = await fixture(t, '?result&pending');
-  await expect(page.getByText('Saving your progress… You can keep playing.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Updating your XP…', { exact: true })).toBeVisible();
   await expect(page.locator('.progression-xp')).toHaveCount(0);
   await page.evaluate(() => window.progressionFixture.setReceiptStatus('applied'));
   await expect(page.locator('.progression-xp')).toHaveText('+112 XP');
@@ -315,4 +316,52 @@ test('match XP is an inline receipt for earned, pending and ineligible results, 
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+});
+
+test('normal XP updates need no Retry and continue checking after thirty seconds without a socket hint', async t => {
+  const page = await fixture(t, '?result&pending', '#/progression', 320, true);
+  const status = page.locator('.progression-receipt-status');
+  await expect(status).toContainText('Updating your XP…');
+  await expect(status.getByRole('button')).toHaveCount(0);
+  await page.clock.runFor(31000);
+  await expect(status).toContainText('Your XP update is taking longer');
+  await expect(status.getByRole('button', { name: 'Check again', exact: true })).toBeVisible();
+  await page.evaluate(() => { window.progressionFixture.receipt.status = 'applied'; });
+  await page.clock.runFor(16000);
+  await expect(page.locator('.progression-xp')).toHaveText('+112 XP');
+  await expect(status).toHaveCount(0);
+  assert.equal(await overflow(page), false);
+});
+
+test('an initial receipt read failure and an unconfirmed result recover automatically', async t => {
+  const page = await fixture(t, '?result&unconfirmed&receipt-error', '#/progression', 390, true);
+  await expect(page.getByRole('alert')).toContainText('Couldn’t check your XP');
+  await page.evaluate(() => { window.progressionFixture.failReceiptReads = false; });
+  await page.clock.runFor(2100);
+  await expect(page.locator('.progression-receipt-status')).toContainText('Confirming your result…');
+  await page.evaluate(() => { window.progressionFixture.receipt.status = 'applied'; });
+  await page.clock.runFor(4100);
+  await expect(page.locator('.progression-xp')).toHaveText('+112 XP');
+});
+
+test('a manual XP check is disabled while in flight and never replays the match', async t => {
+  const page = await fixture(t, '?result&receipt-error');
+  const check = page.getByRole('button', { name: 'Check again', exact: true });
+  await expect(check).toBeVisible();
+  await page.evaluate(() => { window.progressionFixture.receiptDelayMs = 600; window.progressionFixture.failReceiptReads = false; });
+  await check.click();
+  await expect(page.getByRole('button', { name: 'Checking…', exact: true })).toBeDisabled();
+  await expect(page.locator('.progression-xp')).toHaveText('+112 XP');
+  assert.equal(await page.evaluate(() => window.progressionFixture.autoQueues), 0);
+});
+
+test('held results explain review instead of pretending that Retry will save them', async t => {
+  const page = await fixture(t, '?game&pending&blocked', '#/progression', 320);
+  await expect(page.locator('.match-xp')).toContainText('Your XP is under review');
+  await expect(page.locator('.match-xp').getByRole('button')).toHaveCount(0);
+  await expect(page.locator('.match-xp__earned')).toHaveCount(0);
+  assert.equal(await overflow(page), false);
+  await page.goto(base + '/tests/progression-harness.html?result&review');
+  await expect(page.locator('.progression-receipt-status')).toContainText('Your XP is under review');
+  await expect(page.locator('.progression-receipt-status').getByRole('button')).toHaveCount(0);
 });

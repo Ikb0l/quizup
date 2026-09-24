@@ -13,6 +13,38 @@ async function setup(t, hash = '#/activity', query = '') {
   return page;
 }
 const reads = page => page.evaluate(() => window.communityFixture.calls.filter(call => call.name === 'community_read' && call.payload.view === 'feed').length);
+
+test('likes, saves and background refreshes keep the feed still and preserve its photos', async t => {
+  const page = await setup(t, '#/activity', 'photos');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(page.locator('.community-post')).toHaveCount(20);
+  await page.evaluate(() => document.fonts.ready);
+  const post = page.locator('.community-post').first();
+  await expect(post.locator('.community-gallery img').first()).toBeVisible();
+  await page.evaluate(() => { window.communityFixture.feedDelayMs = 600; });
+  for (const action of ['Like', 'Save']) {
+    const button = post.locator(action === 'Like' ? '.community-like' : '.community-bookmark');
+    await button.scrollIntoViewIfNeeded();
+    const before = await post.boundingBox();
+    const src = await post.locator('.community-gallery img').first().getAttribute('src');
+    const count = await reads(page);
+    await button.click();
+    await expect.poll(() => reads(page)).toBeGreaterThan(count);
+    assert.equal(await page.locator('.community-pull').getAttribute('data-refreshing'), 'false', action + ' shows the page refresh indicator');
+    assert.equal(await page.locator('.community-pull').evaluate(el => el.getBoundingClientRect().height), 0);
+    const during = await post.boundingBox();
+    assert.ok(Math.abs(during.y - before.y) < 1 && Math.abs(during.height - before.height) < 1, action + ' shifts the feed');
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    const after = await post.boundingBox();
+    assert.ok(Math.abs(after.y - before.y) < 1 && Math.abs(after.height - before.height) < 1, action + ' shifts the refreshed post');
+    assert.equal(await post.locator('.community-gallery img').first().getAttribute('src'), src, action + ' reloads the photo');
+  }
+  const count = await reads(page);
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect.poll(() => reads(page)).toBeGreaterThan(count);
+  await expect(page.locator('.community-pull')).toHaveAttribute('data-refreshing', 'false');
+  await expect(page.locator('.community-pull')).toHaveCSS('height', '0px');
+});
 async function touch(page, points, finish = 'touchEnd') {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: points[0][0], y: points[0][1] }] });

@@ -54,16 +54,17 @@ test('search ranks an exact username first and returns a continuation cursor',()
  assert.equal(first.nextCursor,'10');
 });
 
-function campaignFixture(t,{failInbox=false,external=false}={}){
+function campaignFixture(t,{failInbox=false,external=false,rateLimited=false}={}){
  t.mock.method(locks,'tryAcquireRuntimeLockWithRetry',()=>({key:'lock',owner:'owner'}));
  t.mock.method(locks,'refreshRuntimeLock',()=>true);t.mock.method(locks,'releaseRuntimeLock',()=>{});
  t.mock.method(config,'getDbConfig',(_nk,_logger,_key,fallback)=>fallback);
- let sends=0; t.mock.method(telegram,'sendPushNotification',()=>{sends++;return false});
- const state={status:'pending',inbox:'pending',telegram:'pending',inserted:0,cursor:null,queued:false,attempts:0};
+ let sends=0; t.mock.method(telegram,'sendPushNotification',(...args)=>{sends++;if(rateLimited) args[9]({status:'retry',retryAfterSeconds:7});return false});
+ const state={status:'pending',inbox:'pending',telegram:'pending',inserted:0,cursor:null,queued:false,attempts:0,cooldown:false};
  const sqlCalls=[];
  const nk={uuidv4:()=> 'claim',storageRead:r=>r[0].collection==='settings'?[{value:{}}]:external?[{value:{telegramId:42}}]:[],notificationSend(){},
  sqlQuery(sql,params=[]){sqlCalls.push({sql,params});
   if(sql.includes('FROM blocked_relationship_cleanup'))return[];
+  if(sql.includes("lock_key='telegram_campaign_backoff'"))return state.cooldown?[{exists:1}]:[];
   if(sql.startsWith('SELECT id,campaign_type'))return state.status==='completed'?[]:[{id:'campaign',campaign_type:'category_new',title:'New',body:'Body',payload_json:{},action_url:null}];
   if(sql.startsWith('WITH chosen')){state.queued=true;state.cursor='user';return[{id:'campaign'}]}
   if(sql.startsWith('SELECT user_id FROM notification_campaign_deliveries'))return ['pending','failed'].includes(state.inbox)||['pending','failed'].includes(state.telegram)?[{user_id:'user'}]:[];
@@ -71,6 +72,8 @@ function campaignFixture(t,{failInbox=false,external=false}={}){
   if(sql.includes("telegram_status='uncertain'")){if(!['pending','failed'].includes(state.telegram))return[];state.telegram='uncertain';return[{user_id:'user'}]}
   throw new Error('Unexpected SQL '+sql);
  },sqlExec(sql){sqlCalls.push({sql,params:[]});
+  if(sql.includes("VALUES('telegram_campaign_backoff'")){state.cooldown=true;return}
+  if(sql.includes("SET telegram_status='pending'")){state.telegram='pending';return}
   if(sql.includes('attempts=attempts+1')){state.attempts++;if(state.inbox!=='sent')state.inbox='failed';if(state.telegram==='pending')state.telegram='failed';return}
   if(sql.includes("telegram_status='skipped'")){if(['pending','failed'].includes(state.telegram))state.telegram='skipped';return}
   if(sql.startsWith('UPDATE notification_campaigns c')){state.status=['pending','failed'].includes(state.inbox)||['pending','failed'].includes(state.telegram)?'in_progress':'completed';return}
@@ -129,4 +132,43 @@ test('PostgreSQL report admission rolls back quota on insert failure and concurr
  friends.rpcGetFriendActivity({userId:me},logger,{friendsList:()=>({friends:ids.map(id=>({state:0,user:{id}}))}),sqlQuery:(sql,p)=>{feedSql=sql;feedParams=p;return[]}},'{}');
  for(let i=0;i<ids.length;i++)await db.query("INSERT INTO storage VALUES($1,'player_data','recent_activity',$2)",[ids[i],JSON.stringify({activities:[{id:String(i),timestamp:i+1,type:'streak'}]})]);
  const feed=await db.query(feedSql,feedParams);assert.equal(feed.rows.length,20);assert.equal(JSON.parse(feed.rows[0].activity).id,'20');
+});
+
+test('a confirmed Telegram rate limit stays retryable and pauses later campaign sends', t => {
+ const f=campaignFixture(t,{external:true,rateLimited:true});
+ dispatchNotificationCampaigns(f.nk,logger);
+ assert.equal(f.state.telegram,'pending');assert.equal(f.state.cooldown,true);
+ assert.equal(f.sends(),1);assert.equal(f.state.status,'in_progress');
+ dispatchNotificationCampaigns(f.nk,logger);
+ assert.equal(f.sends(),1,'another worker cycle respects the persisted cooldown');
+ assert.equal(f.state.inserted,1,'the inbox is not duplicated on external retry');
+ f.state.cooldown=false;
+ dispatchNotificationCampaigns(f.nk,logger);
+ assert.equal(f.sends(),2);
+});
+
+test('a slow Telegram call ends the batch before another recipient risks the HTTP deadline',t=>{
+ let now=10000;t.mock.method(Date,'now',()=>now);
+ const f=campaignFixture(t,{external:true});
+ const query=f.nk.sqlQuery;
+ f.nk.sqlQuery=(sql,args)=>sql.startsWith('SELECT user_id FROM notification_campaign_deliveries')?[{user_id:'one'},{user_id:'two'}]:query(sql,args);
+ t.mock.method(telegram,'sendPushNotification',()=>{now+=10000;return false;});
+ dispatchNotificationCampaigns(f.nk,logger);
+ assert.equal(f.sqlCalls.filter(call=>call.sql.startsWith('WITH inserted')).length,1);
+ assert.equal(f.state.attempts,0,'unclaimed recipients do not consume retry attempts');
+});
+
+test('Telegram distinguishes confirmed rate limits from ambiguous timeouts without logging the token',()=>{
+ const messages=[],log={...logger,warn:m=>messages.push(m),error:m=>messages.push(m)};
+ let result;
+ const token='fixture-secret-do-not-log';
+ const message={chat_id:42,text:'Fixture'};
+ assert.equal(telegram.sendTelegramMessage({httpRequest:()=>({code:429,body:JSON.stringify({ok:false,error_code:429,parameters:{retry_after:9}})})},log,token,message,r=>result=r),false);
+ assert.deepEqual(result,{status:'retry',retryAfterSeconds:9});
+ result=undefined;
+ assert.equal(telegram.sendTelegramMessage({httpRequest(){throw new Error('https://api.telegram.org/bot'+token+'/sendMessage')}},log,token,message,r=>result=r),false);
+ assert.equal(result,undefined,'a transport failure never claims a safe retry');
+ assert.ok(messages.every(m=>!m.includes(token)));
+ assert.equal(telegram.sendTelegramMessage({httpRequest:()=>({code:200,body:'{"ok":true}'})},log,token,message,r=>result=r),true);
+ assert.equal(result.status,'sent');
 });

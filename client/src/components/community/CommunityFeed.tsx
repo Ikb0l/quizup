@@ -30,14 +30,16 @@ export function CommunityFeed({ scope = 'following', topicId, userId, search, on
   const topics = config.data?.topics || [];
   const topic = topicId ? topics.find(t => t.id === topicId || t.key === topicId) : undefined;
   const items = feed.data ? [...(feed.data.pinned || []), ...feed.data.items.filter(p => !(feed.data!.pinned || []).some(pin => pin.id === p.id))] : [];
-  const refreshing = pull.refreshing || (!!feed.data && feed.loading);
+  // Likes, saves, pagination and realtime invalidation refresh data quietly.
+  // Only a deliberate refresh may open the pull indicator and move the feed.
+  const refreshing = pull.refreshing;
   return <section ref={ref} className="community-feed" aria-label={t('community.posts')}>
     {!emptySearch && <>
       <div className="community-pull" data-refreshing={refreshing} data-armed={pull.armed} style={{ '--pull-distance': (refreshing ? 56 : pull.distance) + 'px', '--pull-turn': pull.distance * 4 + 'deg' } as CSSProperties}>
         <span className="community-pull-ring" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" /></svg></span>
         <span role="status">{refreshing ? t('community.refreshing') : pull.distance > 0 ? t(pull.armed ? 'community.releaseRefresh' : 'community.pullRefresh') : ''}</span>
       </div>
-      <button type="button" className="community-keyboard-refresh" disabled={refreshing} onClick={() => void pull.refresh()}>{t('community.refresh')}</button>
+      <button type="button" className="community-keyboard-refresh" disabled={refreshing || feed.loading} onClick={() => void pull.refresh()}>{t('community.refresh')}</button>
       <div className="community-toolbar community-feed-toolbar"><CommunityLanguageFilter value={language} onChange={setLanguage} />
         {scope !== 'profile' && config.data?.actor.canWrite && config.data.writeEnabled && (!topic || topic.canPost) && <button className="community-primary community-compose-button" aria-label={t('community.writePost')} onClick={() => openCommunity('new' + (topicId ? '?topic=' + encodeURIComponent(topicId) : ''))}><CommunityIcon name="plus" /><span>{t('community.create')}</span></button>}
       </div>

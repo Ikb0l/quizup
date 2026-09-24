@@ -10,6 +10,7 @@ import {
 import {
   getUserLocale,
   sendPushNotification,
+  TelegramDeliveryResult,
 } from '../telegram-bot';
 
 type CampaignType = 'category_new' | 'online_threshold' | 'tournament_new';
@@ -231,7 +232,7 @@ function createCampaign(
 function dispatchCampaignToUser(
   nk: nkruntime.Nakama, logger: nkruntime.Logger, campaign: CampaignRow, userId: string, locale: string,
   allowTelegramSend: boolean, preferenceKey: string, lock: RuntimeLeaseLock, telegramDisabled: boolean
-): { telegramAttempted: boolean } {
+): { telegramAttempted: boolean; rateLimited?: boolean } {
   // Preference lookup failures propagate to a durable retry, never default-on delivery.
   var preferences=getUserNotificationPreferences(nk,userId);
   var realtimeAllowed=preferences.pushNotifications!==false && !isWithinQuietHours(preferences);
@@ -281,11 +282,28 @@ function dispatchCampaignToUser(
   var deepLink=campaign.campaign_type==='category_new' ? (categoryId ? 'c_'+categoryId : '') :
     campaign.campaign_type==='tournament_new' ? (tournamentId ? 't_'+tournamentId : '') : 'o_live';
   var sent=false;
-  try { sent=sendPushNotification(nk,logger,userId,copy.title,copy.body,false,preferenceKey,deepLink,locale); }
+  var delivery: TelegramDeliveryResult = { status: 'uncertain' };
+  try { sent=sendPushNotification(nk,logger,userId,copy.title,copy.body,false,preferenceKey,deepLink,locale,
+    function(result) { delivery = result; }); }
   catch(error) { logger.warn('External campaign delivery outcome uncertain: '+error); }
   if(sent) nk.sqlExec(`UPDATE notification_campaign_deliveries SET telegram_status='sent',last_error=NULL,updated_at=now()
     WHERE campaign_id=$1 AND user_id=$2 AND telegram_claim=$3 AND telegram_status='uncertain'
       AND EXISTS(SELECT 1 FROM runtime_locks WHERE lock_key=$4 AND owner=$5 AND expires_at>now())`,[campaign.id,userId,claim,lock.key,lock.owner]);
+  if(delivery.status==='retry') {
+    // A confirmed 429 was not delivered; unlike a timeout it is safe to retry.
+    nk.sqlExec(`UPDATE notification_campaign_deliveries SET telegram_status='pending',
+      next_attempt_at=now()+$4::int*interval '1 second',last_error='telegram_rate_limited',updated_at=now()
+      WHERE campaign_id=$1 AND user_id=$2 AND telegram_claim=$3 AND telegram_status='uncertain'`,
+      [campaign.id,userId,claim,delivery.retryAfterSeconds || 1]);
+    nk.sqlExec(`INSERT INTO runtime_locks(lock_key,owner,expires_at)
+      VALUES('telegram_campaign_backoff','telegram',now()+$1::int*interval '1 second')
+      ON CONFLICT(lock_key) DO UPDATE SET expires_at=GREATEST(runtime_locks.expires_at,EXCLUDED.expires_at)`,
+      [delivery.retryAfterSeconds || 1]);
+    return {telegramAttempted:true,rateLimited:true};
+  }
+  if(delivery.status==='rejected') nk.sqlExec(`UPDATE notification_campaign_deliveries SET telegram_status='skipped',
+    last_error='telegram_rejected',updated_at=now()
+    WHERE campaign_id=$1 AND user_id=$2 AND telegram_claim=$3 AND telegram_status='uncertain'`,[campaign.id,userId,claim]);
   return {telegramAttempted:true};
 }
 
@@ -481,6 +499,9 @@ export function runCommunityOnlineDetector(
 }
 
 export function dispatchNotificationCampaigns(nk: nkruntime.Nakama, logger: nkruntime.Logger): void {
+  // Leave room for the final Telegram request (10s) within the worker's 15s
+  // HTTP deadline. Unclaimed recipients remain durable for the next 1s cycle.
+  var deadline = Date.now() + 2000;
   // Also finish durable social projection work on the existing maintenance schedule.
   cleanupBlockedRelationships(nk, logger);
   var lock = tryAcquireCampaignLock(nk, logger, 'notification_campaign_dispatch');
@@ -488,10 +509,14 @@ export function dispatchNotificationCampaigns(nk: nkruntime.Nakama, logger: nkru
   try {
     var batchSize = clampWhole(getDbConfig(nk, logger, 'community_dispatch_batch_size', 200 as any),200,10,2000);
     var telegramBudget = clampWhole(getDbConfig(nk, logger, 'telegram_dispatch_per_run',25 as any),25,0,500);
+    var cooldown: any = nk.sqlQuery("SELECT 1 FROM runtime_locks WHERE lock_key='telegram_campaign_backoff' AND expires_at>now()");
+    var telegramPaused = cooldown.length > 0;
     var telegramAttempts = 0;
     var campaigns: any = nk.sqlQuery(`SELECT id,campaign_type,title,body,payload_json,action_url,status,cursor_user_id,enumeration_done
-      FROM notification_campaigns WHERE status IN('pending','in_progress') ORDER BY created_at LIMIT 3`);
+      FROM notification_campaigns WHERE status IN('pending','in_progress')
+      ORDER BY CASE WHEN campaign_type='tournament_new' THEN 0 ELSE 1 END, updated_at,created_at LIMIT 3`);
     for (var ci=0;ci<campaigns.length;ci++) {
+      if (Date.now() >= deadline) break;
       if (!refreshRuntimeLock(nk,logger,lock,60000)) return;
       var campaign=campaigns[ci] as CampaignRow;
       if (campaign.campaign_type==='tournament_new') {
@@ -523,13 +548,15 @@ export function dispatchNotificationCampaigns(nk: nkruntime.Nakama, logger: nkru
         AND(inbox_status IN('pending','failed') OR telegram_status IN('pending','failed'))
         ORDER BY next_attempt_at,user_id LIMIT $2`,[campaign.id,batchSize]);
       for(var ri=0;ri<recipients.length;ri++) {
+        if (Date.now() >= deadline) break;
         if (!refreshRuntimeLock(nk,logger,lock,60000)) return;
         var userId=String(recipients[ri].user_id);
         try {
-          var allowTelegram=telegramBudget>0 && telegramAttempts<telegramBudget;
+          var allowTelegram=!telegramPaused && telegramBudget>0 && telegramAttempts<telegramBudget;
           var result=dispatchCampaignToUser(nk,logger,campaign,userId,getUserLocale(nk,userId),allowTelegram,
             getCampaignPreferenceKey(campaign.campaign_type),lock,telegramBudget===0);
           if(result.telegramAttempted) telegramAttempts++;
+          if(result.rateLimited) { deadline = 0; break; }
         } catch(error) {
           logger.warn('Campaign recipient deferred: '+error);
           nk.sqlExec(`UPDATE notification_campaign_deliveries SET attempts=attempts+1,

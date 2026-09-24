@@ -1,4 +1,8 @@
 /* Responsive layout adjustments for client discovery and account screens. */
+.discovery:not(.messenger) :is(.topic-grid, .topic-shelf) .topic-card .topic-art {
+  width: min(100%, 96px);
+  align-self: center;
+}
 @media (max-width: 767px) {
   :is(#home-screen, #topics-screen, #topic-detail, #people-screen, #rankings-screen, #tournaments-screen).content-scrollable {
     padding-bottom: calc(var(--tabbar-offset) + var(--safe-bottom) + 16px);
@@ -7,19 +11,23 @@
 }
 
 @media (max-width: 599px) {
-  /* Cards need room for readable titles and a useful touch surface. */
+  /* Compact artwork with readable labels and the whole card as a touch target. */
   .discovery:not(.messenger) .topic-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 20px 12px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px 10px;
   }
 
   .discovery:not(.messenger) .topic-shelf {
-    grid-auto-columns: minmax(116px, 38%);
-    gap: 12px;
+    grid-auto-columns: calc((100% - 30px) / 4);
+    gap: 10px;
+  }
+
+  .discovery:not(.messenger) :is(.topic-grid, .topic-shelf) .topic-card .topic-art {
+    width: min(100%, 80px);
   }
 
   .discovery:not(.messenger) :is(.topic-grid, .topic-shelf) .topic-card__name {
-    font-size: .9rem;
+    font-size: .8125rem;
     line-height: 1.3;
   }
 
@@ -112,13 +120,12 @@
   }
 }
 
-@media (max-width: 419px) {
+@media (max-width: 359px) {
   .discovery:not(.messenger) .topic-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px 14px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .discovery:not(.messenger) .topic-shelf {
-    grid-auto-columns: minmax(144px, 48%);
+    grid-auto-columns: calc((100% - 20px) / 3);
   }
 }

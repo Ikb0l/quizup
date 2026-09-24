@@ -21,3 +21,18 @@ html[data-reduced-motion=true] .progression-meter>span,[data-reduced-motion=true
 .progression-hero--compact{padding:18px 22px}.progression-hero--compact .progression-eyebrow,.progression-hero--compact>small{display:none}.progression-hero--compact h1{font-size:23px;margin:4px 0 12px}.progression-hero--compact>.progression-icon{width:38px;height:38px}
 
 .progression-page .duel-button:not(:disabled),.duel-button.progression-primary:not(:disabled){background:#b84637;color:#fff}.progression-tier-list .duel-text-button,.progression-topic-list .duel-text-button{color:#994333}
+
+/* Result confirmation stays quiet while the authoritative receipt catches up. */
+.progression-receipt-status{display:flex;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-top:12px;font-size:13px;line-height:1.5;color:var(--xp-ink,#292b35)}
+.progression-receipt-status>div{flex:1;min-width:140px}
+.progression-receipt-status strong{display:block;font-size:13px;font-weight:650;color:inherit}
+.progression-receipt-status span:not(.progression-receipt-status__pulse){display:block;margin-top:4px;font-size:12px;color:var(--xp-muted,#62646f)}
+.progression-receipt-status__pulse{flex:none;width:7px;height:7px;border-radius:50%;margin-top:6px;background:#4f9b88}
+.progression-receipt-status__check{min-height:44px;padding:8px 12px;border:1px solid currentColor;border-radius:8px;font-size:12px;font-weight:600;color:inherit;background:transparent}
+.progression-receipt-status__check:disabled{opacity:.6;cursor:wait}
+.progression-receipt-status__check:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.progression-receipt.match-xp .progression-receipt-status{color:#dce5e9}
+.progression-receipt.match-xp .progression-receipt-status span:not(.progression-receipt-status__pulse){color:#aeb8c1}
+.progression-receipt.match-xp .progression-receipt-status[data-tone=error]{color:#f3c7bd}
+@keyframes receipt-wait{50%{opacity:.4;box-shadow:0 0 0 4px #4f9b8815}}
+@media(prefers-reduced-motion:no-preference){:root:not(.reduced-motion) .progression-receipt-status__pulse{animation:receipt-wait 1.8s ease-in-out infinite}}

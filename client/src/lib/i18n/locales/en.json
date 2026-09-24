@@ -1970,12 +1970,22 @@
     },
     "receiptStates": {
       "disabled": "Before progression started",
-      "unconfirmed": "This result could not be confirmed. Refresh to check again.",
-      "pending": "Saving your progress… You can keep playing.",
+      "loading": "Checking your XP…",
+      "unconfirmed": "Confirming your result…",
+      "pending": "Updating your XP…",
+      "delayed": "Your XP update is taking longer",
+      "unavailable": "Couldn’t check your XP",
       "applied": "Progress saved",
       "ineligible": "No eligible XP for this result.",
-      "review_required": "Progress is being checked. Your other play remains available."
+      "review_required": "Your XP is under review"
     },
+    "receiptHints": {
+      "waiting": "This updates automatically. You can start your next game.",
+      "unavailable": "We’ll check again when connected. This won’t replay your match.",
+      "review": "A result needs to be checked before XP can update. You can continue playing."
+    },
+    "checkAgain": "Check again",
+    "checking": "Checking…",
     "components": {
       "questions": "Fresh questions",
       "attempts": "Fresh attempts",

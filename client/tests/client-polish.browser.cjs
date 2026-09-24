@@ -45,6 +45,11 @@ test('client screens fit narrow portrait and short landscape with long English a
             navTop: nav?.getBoundingClientRect().top ?? innerHeight,
             navBottom: nav?.getBoundingClientRect().bottom ?? null,
             gridColumns: grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').length : null,
+            topicCards: [...main.querySelectorAll('.topic-grid .topic-card, .topic-shelf .topic-card')].map(card => ({
+              width: card.getBoundingClientRect().width,
+              height: card.getBoundingClientRect().height,
+              artWidth: card.querySelector('.topic-art').getBoundingClientRect().width,
+            })),
             actionWidth: topicActions?.scrollWidth,
             actionClient: topicActions?.clientWidth,
             tabButtons,
@@ -59,7 +64,11 @@ test('client screens fit narrow portrait and short landscape with long English a
         if (layout.navBottom !== null) assert.ok(Math.abs(layout.navBottom - viewport.height) <= 1, `${context}: navigation detached from bottom`);
         if (layout.actionWidth !== undefined) assert.ok(layout.actionWidth <= layout.actionClient + 1, `${context}: topic actions overflow`);
         if (screen === 'people') assert.ok(layout.tabButtons.every(({ width, height }) => width >= 82 && height >= 44), `${context}: people tabs too small`);
-        if (['home', 'topic'].includes(screen) && viewport.width <= 390) assert.equal(layout.gridColumns, 2, `${context}: topic cards are too narrow`);
+        if (['home', 'topic'].includes(screen) && viewport.width <= 390) assert.equal(layout.gridColumns, viewport.width < 360 ? 3 : 4, `${context}: topic grid is not compact`);
+        for (const card of layout.topicCards) {
+          assert.ok(card.width >= 44 && card.height >= 44, `${context}: topic touch target is too small`);
+          assert.ok(card.artWidth <= (viewport.width < 600 ? 80 : 96) + 1, `${context}: topic artwork is oversized`);
+        }
         await page.close();
       }
     }
@@ -75,7 +84,7 @@ test('phone topic, people and rankings controls remain readable and touchable', 
   await page.locator('.topics-toolbar .discovery-chip').nth(1).click();
   await expect(page.locator('.topics-catalog .topic-card')).toHaveCount(13);
   const cardWidth = await page.locator('.topics-catalog .topic-card').first().evaluate((el) => el.getBoundingClientRect().width);
-  assert.ok(cardWidth >= 130, `topic card is only ${cardWidth}px wide`);
+  assert.ok(cardWidth >= 80 && cardWidth <= 100, `compact topic card is ${cardWidth}px wide`);
 
   await open(page, 'topic');
   const heading = await page.locator('.discovery-header').evaluate((el) => el.getBoundingClientRect().height);

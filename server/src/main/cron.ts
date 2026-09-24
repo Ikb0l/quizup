@@ -170,90 +170,36 @@ export function sendTournamentStartingReminders(
   nk: nkruntime.Nakama,
   logger: nkruntime.Logger
 ): void {
+  var deadline = Date.now() + 2000;
+  // Check the urgent reminder first. The worker revisits unfinished recipients
+  // in five seconds; stored inbox receipts prevent duplicate delivery.
+  var reminders = [
+    { type: 'tournament_reminder_15m', lower: 0, upper: 15, label: '15 minutes' },
+    { type: 'tournament_reminder_1h', lower: 15, upper: 60, label: '1 hour' },
+  ];
   try {
-    // 1-hour reminder: tournaments starting in approximately 1 hour (50-70 minute window).
-    var oneHourResult = nk.sqlQuery(
-      `SELECT t.id, t.name, t.tournament_start, tp.user_id
-       FROM tournaments t
-       JOIN tournament_participants tp ON tp.tournament_id = t.id
-       WHERE t.status IN ('registration', 'upcoming')
-         AND t.tournament_start > NOW() + INTERVAL '50 minutes'
-         AND t.tournament_start <= NOW() + INTERVAL '70 minutes'
-         AND tp.status = 'registered'
-         AND tp.user_id IS NOT NULL
-         AND COALESCE(tp.is_bot, false) = false
-         AND NOT EXISTS (
-           SELECT 1 FROM notifications n
-           WHERE n.user_id = tp.user_id
-             AND n.type = 'tournament_reminder_1h'
-             AND n.data::jsonb->>'tournamentId' = t.id::text
-         )`,
-      []
-    );
-
-    var oneHourRows = Array.isArray(oneHourResult) ? oneHourResult : [];
-    for (var h = 0; h < oneHourRows.length; h++) {
-      var row1h = oneHourRows[h];
-      tournamentExperienceHelpers.createTournamentNotification(
-        nk,
-        logger,
-        row1h.user_id,
-        'tournament_reminder_1h',
-        row1h.name + ' starts in 1 hour!',
-        'The tournament begins in approximately 1 hour. Get ready!',
-        {
-          tournamentId: row1h.id,
-          tournamentName: row1h.name,
-          startTime: row1h.tournament_start,
-        },
-        '/tournament/' + row1h.id
-      );
-      logger.debug('Sent 1-hour reminder for tournament ' + row1h.id + ' to user ' + row1h.user_id);
+    for (var reminder of reminders) {
+      if (Date.now() >= deadline) break;
+      var result = nk.sqlQuery(`SELECT t.id,t.name,t.tournament_start,tp.user_id
+        FROM tournaments t JOIN tournament_participants tp ON tp.tournament_id=t.id
+        WHERE t.status IN ('registration','upcoming')
+          AND t.tournament_start>NOW()+$1::int*INTERVAL '1 minute'
+          AND t.tournament_start<=NOW()+$2::int*INTERVAL '1 minute'
+          AND tp.status='registered' AND tp.user_id IS NOT NULL
+          AND COALESCE(tp.is_bot,false)=false
+          AND NOT EXISTS(SELECT 1 FROM notifications n WHERE n.user_id=tp.user_id
+            AND n.type=$3 AND n.data->>'tournamentId'=t.id::text)
+        ORDER BY t.tournament_start,tp.user_id LIMIT 100`, [reminder.lower,reminder.upper,reminder.type]);
+      var recipients = Array.isArray(result) ? result : [];
+      for (var recipient of recipients) {
+        if (Date.now() >= deadline) break;
+        tournamentExperienceHelpers.createTournamentNotification(nk,logger,recipient.user_id,reminder.type,
+          recipient.name + ' starts soon!', 'The tournament begins within ' + reminder.label + '. Get ready!',
+          { tournamentId: recipient.id, tournamentName: recipient.name, startTime: recipient.tournament_start },
+          '/tournament/' + recipient.id);
+      }
     }
-
-    // Find tournaments starting in approximately 15 minutes (between 10-20 minutes).
-    // Keep reminder cadence intentionally minimal to reduce alert fatigue.
-    var fifteenMinResult = nk.sqlQuery(
-      `SELECT t.id, t.name, t.tournament_start, tp.user_id
-       FROM tournaments t
-       JOIN tournament_participants tp ON tp.tournament_id = t.id
-       WHERE t.status IN ('registration', 'upcoming')
-         AND t.tournament_start > NOW() + INTERVAL '10 minutes'
-         AND t.tournament_start <= NOW() + INTERVAL '20 minutes'
-         AND tp.status = 'registered'
-         AND tp.user_id IS NOT NULL
-         AND COALESCE(tp.is_bot, false) = false
-         AND NOT EXISTS (
-           SELECT 1 FROM notifications n
-           WHERE n.user_id = tp.user_id
-             AND n.type = 'tournament_reminder_15m'
-             AND n.data::jsonb->>'tournamentId' = t.id::text
-         )`,
-      []
-    );
-
-    var fifteenMinRows = Array.isArray(fifteenMinResult) ? fifteenMinResult : [];
-    for (var j = 0; j < fifteenMinRows.length; j++) {
-      var row15 = fifteenMinRows[j];
-      tournamentExperienceHelpers.createTournamentNotification(
-        nk,
-        logger,
-        row15.user_id,
-        'tournament_reminder_15m',
-        row15.name + ' starts in 15 minutes!',
-        'The tournament is about to begin. Get ready!',
-        {
-          tournamentId: row15.id,
-          tournamentName: row15.name,
-          startTime: row15.tournament_start,
-        },
-        '/tournament/' + row15.id
-      );
-      logger.debug('Sent 15-minute reminder for tournament ' + row15.id + ' to user ' + row15.user_id);
-    }
-  } catch (error) {
-    logger.error('Error sending tournament reminders: ' + error);
-  }
+  } catch (error) { logger.error('Error sending tournament reminders: ' + error); }
 }
 
 // Create all leaderboards

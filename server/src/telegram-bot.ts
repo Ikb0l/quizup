@@ -23,6 +23,12 @@ interface TelegramApiResponse {
   result?: any;
   description?: string;
   error_code?: number;
+  parameters?: { retry_after?: number };
+}
+
+export interface TelegramDeliveryResult {
+  status: 'sent' | 'retry' | 'rejected' | 'uncertain';
+  retryAfterSeconds?: number;
 }
 
 function parseJsonValue(raw: any): any {
@@ -60,7 +66,8 @@ export function sendTelegramMessage(
   nk: nkruntime.Nakama,
   logger: nkruntime.Logger,
   botToken: string,
-  message: TelegramMessage
+  message: TelegramMessage,
+  onResult?: (result: TelegramDeliveryResult) => void
 ): boolean {
   if (!botToken) {
     logger.warn('Telegram bot token not configured');
@@ -73,19 +80,24 @@ export function sendTelegramMessage(
       'Content-Type': 'application/json',
     }, JSON.stringify(message), 10000);
 
-    if (response.code === 200) {
-      const responseBody: TelegramApiResponse = JSON.parse(response.body);
-      if (responseBody.ok) {
+    var responseBody: TelegramApiResponse | null = null;
+    try { responseBody = JSON.parse(response.body); } catch (_) { /* An invalid reply is ambiguous. */ }
+    if (response.code === 200 && responseBody && responseBody.ok) {
         logger.debug('Telegram message sent to ' + message.chat_id);
+        if (onResult) onResult({ status: 'sent' });
         return true;
-      } else {
-        logger.warn('Telegram API error: ' + responseBody.description);
-      }
+    } else if (responseBody && responseBody.ok === false && responseBody.error_code === 429) {
+      var retryAfter = Math.max(1, Math.ceil(Number(responseBody.parameters?.retry_after) || 1));
+      if (onResult) onResult({ status: 'retry', retryAfterSeconds: retryAfter });
+      logger.warn('Telegram rate limit; delivery deferred');
     } else {
-      logger.warn('Telegram API HTTP error: ' + response.code);
+      if (onResult) onResult({ status: responseBody && responseBody.ok === false
+        && response.code >= 400 && response.code < 500 ? 'rejected' : 'uncertain' });
+      logger.warn('Telegram delivery not confirmed; HTTP status ' + response.code);
     }
   } catch (error) {
-    logger.error('Error sending Telegram message: ' + error);
+    // HTTP exceptions may contain the request URL, including the bot token.
+    logger.error('Telegram delivery outcome uncertain after a transport error');
   }
 
   return false;
@@ -213,7 +225,8 @@ export function sendPushNotification(
   silent: boolean = false,
   preferenceKey?: string,
   deepLinkPayload?: string,
-  localeOverride?: string
+  localeOverride?: string,
+  onResult?: (result: TelegramDeliveryResult) => void
 ): boolean {
   // Check if user can receive notifications
   if (!canSendPushNotification(nk, userId, preferenceKey)) {
@@ -252,7 +265,7 @@ export function sendPushNotification(
     };
   }
 
-  return sendTelegramMessage(nk, logger, botToken, message);
+  return sendTelegramMessage(nk, logger, botToken, message, onResult);
 }
 
 // Escape HTML special characters

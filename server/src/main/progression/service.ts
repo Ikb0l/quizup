@@ -89,8 +89,16 @@ export function readProgressionReceipt(nk: nkruntime.Nakama,userId: string,query
   if ((!query.sourceId && !query.matchId) || (query.sourceId && query.matchId)) throw new Error('INVALID_REQUEST');
   var cfg=getProgressionConfig(nk);
   if(cfg) {
-    var found=rows(nk,`SELECT progression_source_receipt(s)::text AS result FROM progression_sources s WHERE s.user_id=$1 AND s.epoch_id=$2 AND ${query.sourceId ? 's.id=$3::uuid' : 's.match_id=$3'} ORDER BY s.sequence DESC LIMIT 1`,[userId,cfg.epochId,query.sourceId || query.matchId]);
-    if(found.length) return json(found[0].result);
+    var found=rows(nk,`SELECT progression_source_receipt(s)::text AS result,
+      s.status='pending' AND EXISTS(SELECT 1 FROM progression_sources earlier
+        WHERE earlier.epoch_id=s.epoch_id AND earlier.user_id=s.user_id
+          AND earlier.sequence<s.sequence AND earlier.status='review_required') AS blocked_by_review
+      FROM progression_sources s WHERE s.user_id=$1 AND s.epoch_id=$2 AND ${query.sourceId ? 's.id=$3::uuid' : 's.match_id=$3'} ORDER BY s.sequence DESC LIMIT 1`,[userId,cfg.epochId,query.sourceId || query.matchId]);
+    if(found.length) {
+      var receipt=json(found[0].result);
+      if(found[0].blocked_by_review===true) receipt.reason='earlier_result_under_review';
+      return receipt;
+    }
   }
   if(query.sourceId) throw new Error('RECEIPT_UNAVAILABLE');
   var membership=rows(nk,'SELECT 1 FROM player_match_archive WHERE user_id=$1 AND match_id=$2',[userId,query.matchId]);
