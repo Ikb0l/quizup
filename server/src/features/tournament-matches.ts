@@ -187,6 +187,13 @@ export function rpcReportTournamentMatchResult(
     var request = JSON.parse(payload || '{}');
     var tournamentMatchId = request.tournamentMatchId;
     var winnerId = request.winnerId || null;
+    var winnerSlot = request.winnerSlot;
+    if (winnerSlot !== 1 && winnerSlot !== 2 && !winnerId) {
+      throw new Error('winnerSlot or winnerId is required');
+    }
+    if (winnerSlot !== undefined && winnerSlot !== 1 && winnerSlot !== 2) {
+      throw new Error('winnerSlot must be 1 or 2');
+    }
     var player1Score = request.player1Score;
     var player2Score = request.player2Score;
     if (typeof player1Score !== 'number' || !Number.isSafeInteger(player1Score) || player1Score < 0 || player1Score > 2147483647 ||
@@ -198,7 +205,8 @@ export function rpcReportTournamentMatchResult(
       throw new Error('tournamentMatchId is required');
     }
 
-    autoReportTournamentResult(nk, logger, tournamentMatchId, winnerId, player1Score, player2Score, true, true);
+    autoReportTournamentResult(nk, logger, tournamentMatchId, winnerId, player1Score, player2Score, true, true,
+      false, undefined, winnerSlot);
 
     logger.info('Tournament match result reported: ' + tournamentMatchId + ', winner: ' + winnerId);
 
@@ -206,6 +214,7 @@ export function rpcReportTournamentMatchResult(
       success: true,
       tournamentMatchId: tournamentMatchId,
       winnerId: winnerId,
+      winnerSlot: winnerSlot || null,
     });
   } catch (error) {
     logger.error('Error reporting tournament match result: ' + error);

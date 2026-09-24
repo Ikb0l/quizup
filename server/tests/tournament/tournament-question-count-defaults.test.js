@@ -3,7 +3,7 @@ require('node:test').mock.method(require('../../build/main/admin-mutation-audit.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { rpcAdminCreateTournament } = require('../../build/features/tournaments.js');
+const { rpcAdminCreateTournament, rpcAdminUpdateTournament } = require('../../build/features/tournaments.js');
 const { CATEGORIES_CACHE_STORE, CONFIG_CACHE_STORE } = require('../../build/main/config.js');
 
 function createLogger() {
@@ -146,4 +146,52 @@ test('admin_create_tournament uses category override when present', () => {
   assert.equal(payload.success, true);
   assert.ok(Array.isArray(nk.insertTournamentParams));
   assert.equal(nk.insertTournamentParams[7], 42);
+});
+
+test('admin_create_tournament retains a zero rating ceiling and rejects invalid ranges', () => {
+  resetCaches();
+  const nk = new TournamentDefaultsMockNakama({});
+  const logger = createLogger();
+  const ctx = { userId: 'admin_1', env: {} };
+  const zeroRange = { ...createBasePayload(null), minMmr: 0, maxMmr: 0 };
+  assert.equal(JSON.parse(rpcAdminCreateTournament(ctx, logger, nk, JSON.stringify(zeroRange))).success, true);
+  assert.equal(nk.insertTournamentParams[5], 0);
+  assert.equal(nk.insertTournamentParams[6], 0);
+  for (const range of [
+    { minMmr: 1, maxMmr: 0 }, { minMmr: -1, maxMmr: 5 },
+    { minMmr: 0, maxMmr: 10001 }, { minMmr: 0.5, maxMmr: 10 },
+  ]) {
+    assert.throws(() => rpcAdminCreateTournament(ctx, logger, nk,
+      JSON.stringify({ ...createBasePayload(null), ...range })), /minMmr and maxMmr/);
+  }
+});
+
+test('admin_update_tournament persists zero ceiling and validates merged range', () => {
+  class UpdateNakama extends TournamentDefaultsMockNakama {
+    constructor() { super({}); this.updateParams = null; }
+    sqlQuery(sql, params = []) {
+      if (sql.includes('INSERT INTO runtime_locks')) return [{ owner: params[1] }];
+      if (sql.includes('SELECT status, bracket_size, format, seeding_mode, category')) {
+        return [{ status: 'upcoming', bracket_size: 8, format: 'single_elimination',
+          seeding_mode: 'mmr', category: null, progression_eligible: false,
+          registration_start: '2026-10-01T00:00:00Z', min_mmr: 0, max_mmr: 10000 }];
+      }
+      if (sql.includes('UPDATE tournaments') && sql.includes('RETURNING id')) {
+        this.updateParams = params;
+        return [{ id: 'event_1' }];
+      }
+      return super.sqlQuery(sql, params);
+    }
+  }
+  const nk = new UpdateNakama();
+  const ctx = { userId: 'admin_1', env: { ADMIN_TELEGRAM_IDS: '777' } };
+  const logger = createLogger();
+  const response = JSON.parse(rpcAdminUpdateTournament(ctx, logger, nk,
+    JSON.stringify({ tournamentId: 'event_1', maxMmr: 0, expectedRevision: 1 })));
+  assert.equal(response.success, true);
+  assert.equal(nk.updateParams[0], 0);
+  for (const range of [{ minMmr: 1, maxMmr: 0 }, { maxMmr: -1 }, { minMmr: 10001 }]) {
+    assert.throws(() => rpcAdminUpdateTournament(ctx, logger, nk,
+      JSON.stringify({ tournamentId: 'event_1', expectedRevision: 1, ...range })), /minMmr and maxMmr/);
+  }
 });

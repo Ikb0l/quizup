@@ -14,6 +14,7 @@ import type {
 import { getErrorMessage } from '../lib/errors';
 import { confirmAction } from '../lib/confirm';
 import { toastError, toastSuccess } from '../lib/toast';
+import { useAdminAuthStore } from '../stores/authStore';
 import { Button, Input, PageHeader, Section, Select, Spinner, Textarea } from '../components/ui';
 import {
   approveAiQuestion,
@@ -34,6 +35,7 @@ import {
   updateAiProviderProfile,
   updateAiSettings,
   upsertAiCategoryOverride,
+  type GenerateAiQuestionsInput,
 } from '../domains/aiQuestions/api';
 
 const QUESTION_TYPES: Array<{ id: QuestionType; label: string }> = [
@@ -161,6 +163,18 @@ function parseDocumentsJson(raw: string): Array<{ title: string; content: string
 export default function AiQuestionGenerationPage() {
   const { categories, isLoading: isCategoryLoading } = useCategories();
   const { isSuperAdmin } = useRBAC();
+  const adminId = useAdminAuthStore(state => state.admin?.userId);
+  const runAttemptKey = adminId ? `admin:ai-generation-attempt:${adminId}` : null;
+  const [pendingRun, setPendingRun] = useState<{ key: string; input: GenerateAiQuestionsInput } | null>(null);
+  useEffect(() => {
+    if (!runAttemptKey) { setPendingRun(null); return; }
+    try {
+      const stored = localStorage.getItem(runAttemptKey);
+      const input = stored ? JSON.parse(stored) : null;
+      setPendingRun(input && typeof input.operationId === 'string' && typeof input.categoryKey === 'string'
+        ? { key: runAttemptKey, input } : null);
+    } catch { setPendingRun(null); }
+  }, [runAttemptKey]);
 
   const [settings, setSettings] = useState<AiGenerationSettings | null>(null);
   const [overrides, setOverrides] = useState<AiCategoryOverride[]>([]);
@@ -772,15 +786,20 @@ export default function AiQuestionGenerationPage() {
     }
   }
 
-  async function handleRunGeneration() {
-    if (!runForm.categoryKey) {
+  async function handleRunGeneration(retryPending = false) {
+    if (!retryPending && pendingRun?.key === runAttemptKey) {
+      toastError('Resolve the saved AI generation request before creating another.');
+      return;
+    }
+    if (!retryPending && !runForm.categoryKey) {
       toastError('Category is required');
       return;
     }
 
-    try {
-      setIsRunningGeneration(true);
-      const response = await generateAiQuestions({
+    const input: GenerateAiQuestionsInput | null = retryPending
+      ? (pendingRun?.key === runAttemptKey ? pendingRun.input : null)
+      : {
+        operationId: crypto.randomUUID(),
         categoryKey: runForm.categoryKey,
         count: Math.max(1, Math.floor(parseNumber(runForm.count, 10))),
         sourcePackId: runForm.sourcePackId || undefined,
@@ -790,7 +809,21 @@ export default function AiQuestionGenerationPage() {
         allowedQuestionTypes: runForm.allowedTypes,
         scheduled: runForm.scheduled,
         scheduleIntervalMinutes: runForm.scheduled ? Math.max(5, Math.floor(parseNumber(runForm.scheduleIntervalMinutes, 60))) : undefined,
-      });
+      };
+    if (!input || !runAttemptKey) return;
+    try {
+      localStorage.setItem(runAttemptKey, JSON.stringify(input));
+      setPendingRun({ key: runAttemptKey, input });
+    } catch {
+      toastError('Could not save the operation identity. Check browser storage before starting AI generation.');
+      return;
+    }
+
+    try {
+      setIsRunningGeneration(true);
+      const response = await generateAiQuestions(input);
+      localStorage.removeItem(runAttemptKey);
+      setPendingRun(null);
 
       if (response.scheduled) {
         toastSuccess('AI generation schedule created');
@@ -809,7 +842,7 @@ export default function AiQuestionGenerationPage() {
 
       await Promise.all([refreshJobs({ silent: true }), refreshReviewQueue({ silent: true })]);
     } catch (err) {
-      toastError('Failed to start generation: ' + getErrorMessage(err));
+      toastError('Generation outcome is uncertain. Retry the saved request: ' + getErrorMessage(err));
     } finally {
       setIsRunningGeneration(false);
     }
@@ -1498,6 +1531,12 @@ export default function AiQuestionGenerationPage() {
       </Section>
 
       <Section id="ai-run" title="Generate Questions" subtitle="Run now or create scheduled generation jobs.">
+        {pendingRun?.key === runAttemptKey && (
+          <div role="status" className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+            A generation request for {pendingRun.input.categoryKey} is awaiting confirmation. Retry uses the same operation ID.
+            <Button loading={isRunningGeneration} onClick={() => void handleRunGeneration(true)}>Retry saved request</Button>
+          </div>
+        )}
         <div className="grid gap-4 md:grid-cols-4">
           <div>
             <label className="mb-1 block text-xs font-medium text-secondary-ink">Category</label>
@@ -1614,7 +1653,7 @@ export default function AiQuestionGenerationPage() {
         </div>
 
         <div>
-          <Button loading={isRunningGeneration} onClick={() => void handleRunGeneration()}>
+          <Button loading={isRunningGeneration} disabled={pendingRun?.key === runAttemptKey} onClick={() => void handleRunGeneration()}>
             {runForm.scheduled ? 'Create Schedule' : 'Run Generation'}
           </Button>
         </div>

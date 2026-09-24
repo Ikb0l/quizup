@@ -440,7 +440,11 @@ export interface AiGenerationJob {
   id: string;
   requestedBy: string;
   triggerType: 'manual' | 'scheduled' | 'retry';
-  status: 'scheduled' | 'pending' | 'running' | 'completed' | 'failed' | 'cancelled';
+  status: 'scheduled' | 'pending' | 'running' | 'completed' | 'failed' | 'cancelled' | 'paused' | 'review_required';
+  scheduleState?: 'active' | 'paused' | 'cancelled';
+  revision?: number;
+  leaseExpiresAt?: string | null;
+  lastAttemptAt?: string | null;
   categoryKey: string;
   sourcePackId: string | null;
   sourcePackKey: string | null;

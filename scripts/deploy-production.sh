@@ -64,6 +64,8 @@ if [[ "$PREPARE_ONLY" == "true" ]]; then
 fi
 
 echo "Building Nakama runtime bundle..."
+BUILD_REVISION="$(node server/scripts/runtime-release-id.cjs)"
+export BUILD_REVISION
 npm run server:build
 
 read_env_value() {
@@ -80,6 +82,13 @@ read_env_value() {
 
 tunnel_enabled="$(read_env_value "CLOUDFLARE_TUNNEL_ENABLED" "$ENV_OUTPUT_FILE" | tr '[:upper:]' '[:lower:]')"
 tunnel_token="$(read_env_value "CLOUDFLARE_TUNNEL_TOKEN" "$ENV_OUTPUT_FILE")"
+export NAKAMA_HTTP_KEY="$(read_env_value "NAKAMA_HTTP_KEY" "$ENV_OUTPUT_FILE")"
+export NAKAMA_API_PORT="$(read_env_value "NAKAMA_API_PORT" "$ENV_OUTPUT_FILE")"
+NAKAMA_API_PORT="${NAKAMA_API_PORT:-7350}"
+export CLIENT_WEB_PORT="$(read_env_value "CLIENT_WEB_PORT" "$ENV_OUTPUT_FILE")"
+export ADMIN_WEB_PORT="$(read_env_value "ADMIN_WEB_PORT" "$ENV_OUTPUT_FILE")"
+export RUNTIME_BUNDLE_PATH="../server/releases/$BUILD_REVISION"
+export VITE_APP_VERSION="$BUILD_REVISION"
 
 compose_args=(--env-file "$ENV_OUTPUT_FILE" -f docker/docker-compose.prod.yml)
 if [[ "$tunnel_enabled" == "true" ]]; then
@@ -90,10 +99,39 @@ if [[ "$tunnel_enabled" == "true" ]]; then
   echo "Cloudflare named tunnel profile enabled."
   compose_args+=(--profile tunnel)
 fi
-compose_args+=(up -d --build)
+compose_base=("${compose_args[@]}")
 
-echo "Starting production docker stack..."
-docker compose "${compose_args[@]}"
+if [[ -n "$(docker compose "${compose_base[@]}" ps -q nakama)" ]]; then
+  node scripts/verify-runtime-release.mjs idle
+fi
+
+release_dir="server/releases/$BUILD_REVISION"
+if [[ -d "$release_dir" ]]; then
+  cmp --silent server/build/index.js "$release_dir/index.js" || { echo "Existing release ID has different contents" >&2; exit 1; }
+else
+  mkdir -p server/releases
+  staging_dir="$(mktemp -d server/releases/.staging.XXXXXX)"
+  cp -a server/build/. "$staging_dir/"
+  mv "$staging_dir" "$release_dir"
+fi
+
+echo "Starting database and applying release migrations..."
+docker compose "${compose_base[@]}" up -d postgres redis
+docker compose "${compose_base[@]}" run --rm nakama-db-migrate
+docker compose "${compose_base[@]}" build app-migrations
+docker compose "${compose_base[@]}" run --rm --no-deps app-migrations
+
+echo "Replacing Nakama with release $BUILD_REVISION..."
+docker compose "${compose_base[@]}" up -d --no-deps --force-recreate nakama
+node scripts/verify-runtime-release.mjs release "$BUILD_REVISION"
+
+echo "Starting web apps and independent workers..."
+docker compose "${compose_base[@]}" up -d --build --no-deps client admin tournament-cron notification-cron ai-generation-cron progression-cron prometheus
+if [[ "$tunnel_enabled" == "true" ]]; then
+  docker compose "${compose_base[@]}" up -d --no-deps cloudflared
+fi
+node scripts/verify-runtime-release.mjs release "$BUILD_REVISION"
+node scripts/verify-runtime-release.mjs web
 
 echo "Production deployment finished successfully."
 echo "Env file used: $ENV_OUTPUT_FILE"

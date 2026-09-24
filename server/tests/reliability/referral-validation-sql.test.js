@@ -3,13 +3,12 @@ const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const { Client } = require('pg');
+const { reliabilityTestConnection } = require('./helpers/test-database.cjs');
 const { validateReferralCodeInternal } = require('../../build/main/web-auth.js');
 const logger = { error() {} };
 
 test('referral availability uses the database expiry and usage boundary', { skip: process.env.RELIABILITY_SQL_TESTS !== '1' }, async t => {
-  const [container] = JSON.parse(execFileSync('docker', ['inspect', 'beneficial-knowledge-wsl-postgres'], { encoding: 'utf8' }));
-  const env = Object.fromEntries(container.Config.Env.map(value => [value.slice(0, value.indexOf('=')), value.slice(value.indexOf('=') + 1)]));
-  const db = new Client({ host: '127.0.0.1', port: 5433, database: env.POSTGRES_DB, user: env.POSTGRES_USER, password: env.POSTGRES_PASSWORD });
+  const db = new Client(reliabilityTestConnection());
   const schema = 'referral_qa_' + randomUUID().replaceAll('-', '');
   await db.connect();
   try {

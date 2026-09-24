@@ -14,8 +14,9 @@ import {
   isValidCategoryFromDb,
 } from './config';
 import { GAME_CONFIG, QUESTION_HISTORY_MAX, normalizeCategory } from './constants';
-import { clearPlayerGameState, setPlayerGameState } from './friends';
+import { clearPlayerGameState, playerOwnsAnotherLiveMatch, setPlayerGameState } from './friends';
 import {
+  acceptMediaReadiness,
   canOfferRematch,
   endMatch,
   flushProgressionTournamentResult,
@@ -27,10 +28,12 @@ import {
   selectQuestionsFromList,
   sendMatchStateSnapshot,
   startQuestion,
+  startQuestionWithMedia,
   startRoundIntro,
   publishQuestionOptions,
 } from './match-helpers';
 import { getRankTierKeyForMmr } from './mmr';
+import { rankedResetEpoch } from './ranked-reset';
 import { persistCompletedMatchArchive } from './match-history';
 import { getLeaderboardIdentities } from './leaderboard-identities';
 import { decodeData, getStorageValueByKey, resolveDisplayName } from './utils';
@@ -42,6 +45,9 @@ var MAX_MATCH_TIME_PER_QUESTION_MS = 200000;
 var WAITING_TIMEOUT_MS_DEFAULT = 60000;
 var WAITING_TIMEOUT_MS_CHALLENGE_OR_TOURNAMENT = 120000;
 var MAX_SPECTATORS_PER_MATCH = 200;
+// Nakama invokes every authoritative match loop at this rate. All phase durations
+// below are converted from milliseconds or seconds through state.tickRate.
+var MATCH_TICK_RATE = 5;
 
 function clampInt(value: number, min: number, max: number): number {
   if (!Number.isFinite(value)) return min;
@@ -109,17 +115,26 @@ export function matchInit(
   var frozenCategoryRows = params.isTournament === 'true' && params.tournamentId && category
     ? nk.sqlQuery('SELECT 1 FROM tournament_question_snapshots WHERE tournament_id=$1 AND category=$2 LIMIT 1', [params.tournamentId, category]) : [];
   var hasFrozenCategory = Array.isArray(frozenCategoryRows) && frozenCategoryRows.length > 0;
-  if (!hasFrozenCategory && (!category || !isValidCategoryFromDb(nk, logger, category))) {
+  if (category && !hasFrozenCategory && !isValidCategoryFromDb(nk, logger, category)) {
+    throw new Error('Selected topic is no longer available');
+  }
+  if (!category) {
     var defaultCategory = getDefaultCategoryKey(nk, logger);
     category = defaultCategory || '';
   }
-  if (parentCategory && !isValidCategoryFromDb(nk, logger, parentCategory)) {
-    parentCategory = '';
+  if (parentCategory && !hasFrozenCategory && !isValidCategoryFromDb(nk, logger, parentCategory)) {
+    throw new Error('Selected parent topic is no longer available');
   }
   var botMatch = params.bot === 'true';
   var practiceMode = params.practice === 'true';
   var isChallenge = params.isChallenge === 'true';
   var isTournament = params.isTournament === 'true';
+  var resetEpoch = 0;
+  if (!practiceMode && !botMatch && !isChallenge) {
+    var resetControl = rankedResetEpoch(nk);
+    if (resetControl.active) throw new Error('Ranked matches are paused for maintenance');
+    resetEpoch = resetControl.epoch;
+  }
   var tournamentId = params.tournamentId || null;
   var tournamentMatchId = params.tournamentMatchId || null;
   var tournamentRoundNumber = parseInt(params.tournamentRound || '1', 10);
@@ -153,7 +168,7 @@ export function matchInit(
     seenExpectedPlayers[params.player2] = true;
   }
 
-  logger.info('Initializing match for category: ' + category + (isChallenge ? ' (challenge match)' : ''));
+  logger.debug('Initializing match for category: ' + category + (isChallenge ? ' (challenge match)' : ''));
 
   // Load game settings from database at match creation time
   var categoryType = getCategoryTypeByKey(nk, logger, category);
@@ -311,7 +326,7 @@ export function matchInit(
 
             if (loaded.length >= questionsPerMatch) {
               questionPoolQuestions = loaded;
-              logger.info('Loaded tournament question pool: ' + loaded.length + ' questions for category ' + category);
+              logger.debug('Loaded tournament question pool: ' + loaded.length + ' questions for category ' + category);
             } else {
               throw new Error('Configured tournament question pool has no valid questions');
             }
@@ -345,8 +360,9 @@ export function matchInit(
     progressionContext: freezeProgressionContext(nk, logger, tournamentMatchId),
     botMatch: botMatch,
     practiceMode: practiceMode,
+    resetEpoch: resetEpoch,
     botId: botMatch ? 'bot_' + matchId : null,
-    tickRate: 10,
+    tickRate: MATCH_TICK_RATE,
     isChallenge: isChallenge,
     challengeId: params.challengeId || null,
     expectedPlayers: expectedPlayers,
@@ -400,7 +416,7 @@ export function matchInit(
 
   return {
     state: state,
-    tickRate: 10,
+    tickRate: MATCH_TICK_RATE,
     label: JSON.stringify({
       category: category,
       parentCategory: parentCategory || null,
@@ -422,7 +438,7 @@ export function matchJoinAttempt(
   presence: nkruntime.Presence,
   metadata: {[key: string]: string}
 ): {state: nkruntime.MatchState, accept: boolean, rejectMessage?: string} | null {
-  logger.info('matchJoinAttempt: userId=' + presence.userId + ', phase=' + state.phase +
+  logger.debug('matchJoinAttempt: userId=' + presence.userId + ', phase=' + state.phase +
     ', isChallenge=' + state.isChallenge + ', isTournament=' + state.isTournament);
 
   if (state.challengeId && state.phase !== 'ended') {
@@ -430,11 +446,16 @@ export function matchJoinAttempt(
       [state.challengeId, state.matchId]);
     if (!Array.isArray(activeChallenge) || !activeChallenge.length) return { state: state, accept: false, rejectMessage: 'Challenge acceptance is pending' };
   }
-  if (state.tournamentOwnsRuntime && state.phase !== 'ended') {
-    var ownership = nk.sqlQuery(`SELECT tm.id FROM tournament_matches tm JOIN tournaments t ON t.id=tm.tournament_id
+  if (state.isTournament && state.tournamentMatchId && state.phase !== 'ended') {
+    var ownership = nk.sqlQuery(`SELECT tm.id, t.allow_spectators FROM tournament_matches tm JOIN tournaments t ON t.id=tm.tournament_id
       WHERE tm.id=$1 AND tm.nakama_match_id=$2 AND tm.status='in_progress' AND t.status IN ('in_progress','paused')`,
       [state.tournamentMatchId, state.matchId]);
     if (!Array.isArray(ownership) || !ownership.length) return { state: state, accept: false, rejectMessage: 'Tournament match is no longer active' };
+    // A pause-time edit applies to new admissions and reconnects immediately.
+    // Spectators already connected can finish watching this game.
+    if (ownership[0].allow_spectators !== undefined) {
+      state.allowSpectators = ownership[0].allow_spectators === true || ownership[0].allow_spectators === 't';
+    }
   }
 
   // Old clients discard a second QUESTION for the same ordinal. Only opted-in
@@ -453,10 +474,25 @@ export function matchJoinAttempt(
   var expectedPlayers = Array.isArray(state.expectedPlayers) ? state.expectedPlayers : [];
   var isExpectedPlayer = expectedPlayers.indexOf(presence.userId) !== -1;
   var existingPlayer = !!(state.players && state.players[presence.userId]);
+  if (state.phase === 'ended' && !state.completionOwnershipReleased) {
+    return { state: state, accept: false, rejectMessage: 'Match result is still pending' };
+  }
+  if (state.phase === 'ended' && !existingPlayer) {
+    return { state: state, accept: false, rejectMessage: 'Match already ended' };
+  }
   var spectatorOnly = !existingPlayer && !isExpectedPlayer && (
     (state.spectators && state.spectators[presence.userId]) ||
     (metadata && (metadata.role === 'spectator' || metadata.spectator === 'true' || metadata.spectator === '1'))
   );
+  if (!spectatorOnly && state.phase !== 'ended') {
+    try {
+      if (playerOwnsAnotherLiveMatch(nk, presence.userId, state.matchId)) {
+        return { state: state, accept: false, rejectMessage: 'Player already owns another match' };
+      }
+    } catch (_) {
+      return { state: state, accept: false, rejectMessage: 'Player match status is temporarily unavailable' };
+    }
+  }
   if (!spectatorOnly) {
     try { assertPlayerProvisioningReady(nk, presence.userId); }
     catch (_) { return { state: state, accept: false, rejectMessage: 'ACCOUNT_PROVISIONING_PENDING: Please sign in again to complete account setup' }; }
@@ -487,24 +523,27 @@ export function matchJoinAttempt(
         }
       }
     }
-    logger.info('Player ' + presence.userId + ' rejoining match');
+    logger.debug('Player ' + presence.userId + ' rejoining match');
     return acceptJoin();
   }
 
   if (isExpectedPlayer && clearSpectatorStateForUser(state, presence.userId)) {
-    logger.info('Converted expected tournament player from spectator state to player join: ' + presence.userId);
+    logger.debug('Converted expected tournament player from spectator state to player join: ' + presence.userId);
   }
 
   // Allow rejoin if spectator already in match
   if (state.spectators && state.spectators[presence.userId]) {
-    logger.info('Spectator ' + presence.userId + ' rejoining match');
+    if (!state.allowSpectators || state.phase === 'ended') {
+      return { state: state, accept: false, rejectMessage: 'Spectators not allowed' };
+    }
+    logger.debug('Spectator ' + presence.userId + ' rejoining match');
     return acceptJoin();
   }
 
   var wantsSpectator = metadata &&
     (metadata.role === 'spectator' || metadata.spectator === 'true' || metadata.spectator === '1');
   if (wantsSpectator && isExpectedPlayer) {
-    logger.info('Ignoring spectator metadata for expected tournament player: ' + presence.userId);
+    logger.debug('Ignoring spectator metadata for expected tournament player: ' + presence.userId);
   } else if (wantsSpectator) {
     if (!state.allowSpectators) {
       logger.warn('Spectator join not allowed, rejecting ' + presence.userId);
@@ -551,7 +590,7 @@ export function matchJoinAttempt(
   // For matches in progress, allow expected players to join even during countdown
   if (state.phase !== 'waiting') {
     if (isExpectedPlayer) {
-      logger.info('Allowing expected player to join: ' + presence.userId);
+      logger.debug('Allowing expected player to join: ' + presence.userId);
       return acceptJoin();
     }
     logger.warn('Match already started, rejecting ' + presence.userId);
@@ -603,17 +642,20 @@ export function matchJoin(
 
   for (var i = 0; i < presences.length; i++) {
     var presence = presences[i];
+    // A join accepted just before settlement may arrive after ownership was
+    // released. Do not add a new player to a completed game.
+    if (state.phase === 'ended' && !state.players[presence.userId]) continue;
     var cachedIdentity = state.players[presence.userId] || state.spectators[presence.userId];
     var publicIdentity = publicIdentities[presence.userId] || {
       name: cachedIdentity?.username || resolveDisplayName({ userId: presence.userId } as nkruntime.User, null, {}),
       avatarUrl: cachedIdentity?.avatarUrl || '',
     };
     var sessionId = getPresenceSessionId(presence);
-    logger.info('Player joined: ' + presence.userId);
+    logger.debug('Player joined: ' + presence.userId);
 
     if (isExpectedMatchPlayer(state, presence.userId) && clearSpectatorStateForUser(state, presence.userId)) {
       spectatorChanged = true;
-      logger.info('Cleared spectator state for expected tournament player during join: ' + presence.userId);
+      logger.debug('Cleared spectator state for expected tournament player during join: ' + presence.userId);
     }
 
     var existingSpectator = state.spectators[presence.userId];
@@ -664,6 +706,15 @@ export function matchJoin(
 
     var existingPlayer = state.players[presence.userId];
     if (existingPlayer) {
+      if (state.phase !== 'ended') {
+        try { setPlayerGameState(nk, presence.userId, 'playing', state.matchId); }
+        catch (error) {
+          logger.warn('Rejecting joined player with conflicting match ownership: ' + error);
+          try { if (typeof dispatcher.matchKick === 'function') dispatcher.matchKick([presence]); }
+          catch (_) { /* The join was not added to authoritative player state. */ }
+          continue;
+        }
+      }
       if (!state.playerSessions[presence.userId]) {
         state.playerSessions[presence.userId] = {};
       }
@@ -679,7 +730,6 @@ export function matchJoin(
       existingPlayer.avatarUrl = publicIdentity.avatarUrl;
       existingPlayer.customCoverUrl = publicIdentity.customCoverUrl || '';
       existingPlayer.countryCode = publicIdentity.countryCode || null;
-      setPlayerGameState(nk, presence.userId, 'playing', state.matchId);
       rejoinPresences.push(presence);
       continue;
     }
@@ -720,6 +770,13 @@ export function matchJoin(
       throw new Error('Player rating unavailable; retry joining the match');
     }
 
+    try { setPlayerGameState(nk, presence.userId, 'playing', state.matchId); }
+    catch (error) {
+      logger.warn('Rejecting joined player with conflicting match ownership: ' + error);
+      try { if (typeof dispatcher.matchKick === 'function') dispatcher.matchKick([presence]); }
+      catch (_) { /* The join was not added to authoritative player state. */ }
+      continue;
+    }
     state.players[presence.userId] = {
       oderId: presence.userId,
       username: publicIdentity.name,
@@ -747,11 +804,8 @@ export function matchJoin(
       state.playerSessions[presence.userId][sessionId] = true;
     }
 
-    logger.info('Player ' + presence.username + ' joined with category MMR: ' + playerCategoryMmr.mmr +
+    logger.debug('Player ' + presence.username + ' joined with category MMR: ' + playerCategoryMmr.mmr +
       ' (global: ' + playerGlobalMmr.mmr + ')');
-
-    // Set player game state to 'playing' (for challenge safety checks)
-    setPlayerGameState(nk, presence.userId, 'playing', state.matchId);
 
     // Track new players joining after the waiting phase so they get a state snapshot.
     if (state.phase !== 'waiting') {
@@ -816,15 +870,19 @@ export function matchJoin(
       return { state: state };
     }
     state.questions = randomizeOptionsForQuestions(selectedQuestions);
+    // The selected questions are now independent copies. The tournament pool is
+    // no longer needed and would otherwise be retained in every match state and
+    // duplicated in the durable completion snapshot.
+    state.questionPoolQuestions = null;
     freezeProgressionQuestions(state, nk, logger);
     var countdownSeconds = clampInt(state.countdownSeconds, 0, 15);
     if (countdownSeconds <= 0) {
-      logger.info('Match ready, starting immediately (no countdown)');
+      logger.debug('Match ready, starting immediately (no countdown)');
       startRoundIntro(state, tick, dispatcher, logger);
     } else {
       state.phase = 'countdown';
       state.phaseStartTick = tick;
-      logger.info('Match ready, starting countdown (' + countdownSeconds + 's)');
+      logger.debug('Match ready, starting countdown (' + countdownSeconds + 's)');
       dispatcher.broadcastMessage(
         2,
         JSON.stringify({
@@ -886,7 +944,7 @@ export function matchLeave(
     var presence = presences[i];
     var sessionId = getPresenceSessionId(presence);
     if (state.questionSequenceClients && sessionId) delete state.questionSequenceClients[sessionId];
-    logger.info('Player left: ' + presence.userId);
+    logger.debug('Player left: ' + presence.userId);
     if (state.spectators && state.spectators[presence.userId]) {
       var spectatorSessionMap = state.spectatorSessions[presence.userId] || {};
       if (sessionId) {
@@ -1133,7 +1191,7 @@ export function ensureBotPlayer(state: any, logger: nkruntime.Logger): void {
     isBot: true,
   };
 
-  logger.info('Bot player added to match: ' + state.botId);
+  logger.debug('Bot player added to match: ' + state.botId);
 }
 
 export function matchLoop(
@@ -1192,6 +1250,21 @@ export function matchLoop(
       }
       continue;
     }
+    if (message.opCode === 24) {
+      if (state.spectators && state.spectators[message.sender.userId]) continue;
+      if (state.phase === 'media_ready' && tick >= state.mediaDeadlineTick) {
+        endMatch(state, tick, dispatcher, nk, logger, null, 'media_unavailable');
+        continue;
+      }
+      try {
+        var mediaData = JSON.parse(decodeData(message.data) || '{}');
+        var mediaStatus = acceptMediaReadiness(state, message.sender.userId, mediaData.status,
+          mediaData.questionNumber, mediaData.questionId);
+        if (mediaStatus === 'ready') startQuestion(state, tick, dispatcher, logger);
+        else if (mediaStatus === 'failed') endMatch(state, tick, dispatcher, nk, logger, null, 'media_unavailable');
+      } catch (mediaError) { logger.warn('Invalid essential media acknowledgement: ' + mediaError); }
+      continue;
+    }
     if (message.opCode === 10) {
       if (state.spectators && state.spectators[message.sender.userId]) {
         continue;
@@ -1200,7 +1273,8 @@ export function matchLoop(
         var dataString = decodeData(message.data);
         var data = JSON.parse(dataString);
         if (!Number.isInteger(data.questionNumber) || typeof data.questionId !== 'string' || !data.questionId) continue;
-        handleAnswer(state, message.sender.userId, data.answerIndex, tick, dispatcher, logger, data.questionNumber, data.questionId);
+        handleAnswer(state, message.sender.userId, data.answerIndex, tick, dispatcher, logger,
+          data.questionNumber, data.questionId, message.receiveTimeMs);
       } catch (error) {
         logger.error('Error processing answer: ' + error);
       }
@@ -1421,8 +1495,10 @@ export function matchLoop(
     }
   } else if (state.phase === 'round_intro') {
     if (ticksSincePhaseStart >= Math.ceil((state.roundIntroMs || 0) * ticksPerSecond / 1000)) {
-      startQuestion(state, tick, dispatcher, logger);
+      startQuestionWithMedia(state, tick, dispatcher, logger);
     }
+  } else if (state.phase === 'media_ready') {
+    if (tick >= state.mediaDeadlineTick) endMatch(state, tick, dispatcher, nk, logger, null, 'media_unavailable');
   } else if (state.phase === 'question') {
     var questionStartTick = Number(state.questionStartTick);
     if (!Number.isFinite(questionStartTick)) {
@@ -1432,7 +1508,8 @@ export function matchLoop(
       state.questionStartTick = questionStartTick;
     }
     var questionTime = (tick - questionStartTick) / ticksPerSecond;
-    var questionTimedOut = !Number.isFinite(questionTime) || questionTime >= questionTimeLimit;
+    var questionTimedOut = !Number.isFinite(questionTime) || questionTime >= questionTimeLimit
+      || (Number.isFinite(state.answerDeadlineMs) && Date.now() >= state.answerDeadlineMs);
     var allAnswered = true;
     for (var oderId in state.players) {
       if (!state.players[oderId].answeredCurrent) {
@@ -1483,7 +1560,7 @@ export function updateTournamentSpectatorCount(
   logger: nkruntime.Logger,
   state: any
 ): void {
-  if (!state || !state.isTournament || !state.tournamentMatchId || !state.allowSpectators) {
+  if (!state || !state.isTournament || !state.tournamentMatchId) {
     return;
   }
   try {

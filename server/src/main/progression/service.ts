@@ -115,21 +115,29 @@ export function ackProgressionCelebrations(nk: nkruntime.Nakama,userId: string,s
   if(!sourceIds.length)return;
   nk.sqlExec('UPDATE progression_sources SET acknowledged_at=COALESCE(acknowledged_at,now()) WHERE user_id=$1 AND id IN (SELECT value::uuid FROM jsonb_array_elements_text($2::jsonb))',[userId,JSON.stringify(sourceIds)]);
 }
-export function reconcileProgression(nk: nkruntime.Nakama,limit: number): any {
+export function reconcileProgression(nk: nkruntime.Nakama,limit: number,deadlineMs = Infinity): any {
   var cfg=getProgressionConfig(nk);var began=Date.now();var result={processed:0,applied:0,ineligible:0,retries:0,reviewRequired:0,pending:0,paused:!cfg || !cfg.applyEnabled};
   if(!cfg)return result;
   if(!Number.isSafeInteger(limit) || limit<1 || limit>50)throw new Error('INVALID_LIMIT');
   if(cfg.applyEnabled) {
     var pending=rows(nk,`SELECT s.id,s.attempts FROM progression_sources s WHERE s.epoch_id=$1 AND s.status='pending' AND s.next_attempt_at<=now() AND NOT EXISTS(SELECT 1 FROM progression_sources p WHERE p.epoch_id=s.epoch_id AND p.user_id=s.user_id AND p.sequence<s.sequence AND p.status IN ('pending','review_required')) ORDER BY s.next_attempt_at,s.id LIMIT $2`,[cfg.epochId,limit]);
-    for(var i=0;i<pending.length && Date.now()-began<2000;i++) {
+    for(var i=0;i<pending.length && Date.now()-began<2000 && Date.now()+500<deadlineMs;i++) {
       try {var receipt=applyProgressionSource(nk,pending[i].id);result.processed++;if(receipt.status==='applied')result.applied++;else if(receipt.status==='ineligible')result.ineligible++;else if(receipt.status==='review_required')result.reviewRequired++;}
       catch(error) {
+        // The HTTP caller may already have closed its context. Retain this
+        // source for the next cron tick instead of recording a false failure
+        // (or issuing another SQL command against the canceled context).
+        if(Date.now()+500>=deadlineMs || /context canceled|context deadline exceeded/i.test(String(error))) {
+          return Object.assign(result,{interrupted:true});
+        }
         var attempt=number(pending[i].attempts)+1;var delay=[10,30,60,120,300][Math.min(attempt-1,4)];
         nk.sqlExec("UPDATE progression_sources SET attempts=attempts+1,next_attempt_at=now()+($2::int*interval '1 second'),last_error='application_failed',status=CASE WHEN attempts+1>=10 THEN 'review_required' ELSE status END WHERE id=$1 AND status='pending'",[pending[i].id,delay]);result.retries++;if(attempt>=10)result.reviewRequired++;
       }
     }
   }
   result.pending=number((rows(nk,"SELECT count(*) count FROM progression_sources WHERE epoch_id=$1 AND status IN ('pending','review_required')",[cfg.epochId])[0]||{}).count);
-  nk.sqlExec('UPDATE progression_runner_health SET last_run_at=now(),summary=$1::jsonb WHERE singleton',[JSON.stringify(result)]);
+  // The cron RPC writes one aggregate heartbeat after its bounded batches.
+  // Public/admin single-batch reconciliation retains its own health update.
+  if(!Number.isFinite(deadlineMs)) nk.sqlExec('UPDATE progression_runner_health SET last_run_at=now(),summary=$1::jsonb WHERE singleton',[JSON.stringify(result)]);
   return result;
 }

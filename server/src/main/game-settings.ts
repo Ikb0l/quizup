@@ -47,6 +47,17 @@ function parseIntNumber(value: any, fallback: number, minValue: number, maxValue
   return parsed;
 }
 
+function stableSettingsJson(value: any): string {
+  return JSON.stringify(value, function(_key, item) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return item;
+    var ordered: { [key: string]: any } = {};
+    Object.keys(item).sort().forEach(function(key) {
+      if (item[key] !== undefined) ordered[key] = item[key];
+    });
+    return ordered;
+  });
+}
+
 function readQuestionCountsConfig(nk: nkruntime.Nakama, logger: nkruntime.Logger): any {
   var normalDefault = getQuestionsPerMatchByCategoryType(nk, logger, 'normal');
   var vocabularyDefault = getQuestionsPerMatchByCategoryType(nk, logger, 'vocabulary');
@@ -227,6 +238,10 @@ export function rpcGetGameSettings(
   payload: string
 ): string {
   try {
+    var revisionRows = nk.sqlQuery('SELECT revision FROM game_settings_revision WHERE singleton=true', []);
+    if (!Array.isArray(revisionRows) || revisionRows.length !== 1) throw new Error('Game settings revision unavailable');
+    var configRevision = Number(revisionRows[0].revision);
+    if (!Number.isSafeInteger(configRevision)) throw new Error('Invalid game settings revision');
     var questionCountDefaults = getQuestionCountDefaults(nk, logger);
     var questionsPerMatch = getQuestionsPerMatch(nk, logger);
     var questionsPerMatchNormal = questionCountDefaults.normalDefault;
@@ -279,6 +294,7 @@ export function rpcGetGameSettings(
     );
 
     return JSON.stringify({
+      configRevision: configRevision,
       questionsPerMatch: questionsPerMatch,
       questionsPerMatchNormal: questionsPerMatchNormal,
       questionsPerMatchVocabulary: questionsPerMatchVocabulary,
@@ -324,7 +340,12 @@ export function rpcAdminUpdateGameSettings(
   try {
     var admin = requireAdmin(ctx, nk, logger);
     var request = JSON.parse(payload || '{}');
+    if (!Number.isSafeInteger(request.expectedConfigRevision) || request.expectedConfigRevision < 0) {
+      throw new Error('Expected game settings revision required');
+    }
     nk = withAdminMutationAudit(nk, ctx.userId || '', admin.telegramId, 'update_game_settings', request);
+    invalidateConfigCache();
+    var changes: { [key: string]: any } = {};
 
     var questionsPerMatch = request.questionsPerMatch;
     var questionsPerMatchNormal = request.questionsPerMatchNormal;
@@ -555,57 +576,32 @@ export function rpcAdminUpdateGameSettings(
       mergedQuestionCounts.default_vocabulary = updatedQuestionsPerMatchVocabulary;
       mergedQuestionCounts.max_normal = updatedMaxQuestionsPerMatchNormal;
       mergedQuestionCounts.max_vocabulary = updatedMaxQuestionsPerMatchVocabulary;
-      nk.sqlExec(
-        `INSERT INTO game_config (config_key, config_value, updated_at)
-         VALUES ('question_counts', $1::jsonb, NOW())
-         ON CONFLICT (config_key) DO UPDATE SET config_value = $1::jsonb, updated_at = NOW()`,
-        [JSON.stringify(mergedQuestionCounts)]
-      );
+      changes.question_counts = mergedQuestionCounts;
     }
 
     // Update time per question (store as milliseconds for consistency)
     if (timePerQuestion !== undefined) {
       var timePerQuestionMs = timePerQuestion * 1000;
-      nk.sqlExec(
-        `INSERT INTO game_config (config_key, config_value, updated_at)
-         VALUES ('time_per_question_ms', $1::jsonb, NOW())
-         ON CONFLICT (config_key) DO UPDATE SET config_value = $1::jsonb, updated_at = NOW()`,
-        [JSON.stringify(timePerQuestionMs)]
-      );
+      changes.time_per_question_ms = timePerQuestionMs;
     }
 
     var updatedFlowPacingProfiles = oldFlowPacingProfiles;
     if (hasFlowPacingInput) {
       updatedFlowPacingProfiles = applyFlowPacingProfilesFromRequest(request, oldFlowPacingProfiles);
-      nk.sqlExec(
-        `INSERT INTO game_config (config_key, config_value, updated_at)
-         VALUES ('flow_pacing_profiles', $1::jsonb, NOW())
-         ON CONFLICT (config_key) DO UPDATE SET config_value = $1::jsonb, updated_at = NOW()`,
-        [JSON.stringify(updatedFlowPacingProfiles)]
-      );
+      changes.flow_pacing_profiles = updatedFlowPacingProfiles;
     }
 
     var updatedTournamentBotPolicy = oldTournamentBotPolicy;
     if (hasTournamentBotInput) {
       updatedTournamentBotPolicy = applyTournamentBotSettingsFromRequest(request, oldTournamentBotPolicy);
-      nk.sqlExec(
-        `INSERT INTO game_config (config_key, config_value, updated_at)
-         VALUES ('bot_tournament_default_policy', $1::jsonb, NOW())
-         ON CONFLICT (config_key) DO UPDATE SET config_value = $1::jsonb, updated_at = NOW()`,
-        [JSON.stringify({
-          enabled: updatedTournamentBotPolicy.enabled,
-          fillOnStart: updatedTournamentBotPolicy.fillOnStart,
-          replaceMissingBeforeMatch: updatedTournamentBotPolicy.replaceMissingBeforeMatch,
-          botMmr: updatedTournamentBotPolicy.botMmr,
-          skipMmrBonusWhenBotInfluenced: updatedTournamentBotPolicy.skipMmrBonusWhenBotInfluenced,
-        })]
-      );
-      nk.sqlExec(
-        `INSERT INTO game_config (config_key, config_value, updated_at)
-         VALUES ('bot_tournament_difficulty_profile', $1::jsonb, NOW())
-         ON CONFLICT (config_key) DO UPDATE SET config_value = $1::jsonb, updated_at = NOW()`,
-        [JSON.stringify(updatedTournamentBotPolicy.difficulty)]
-      );
+      changes.bot_tournament_default_policy = {
+        enabled: updatedTournamentBotPolicy.enabled,
+        fillOnStart: updatedTournamentBotPolicy.fillOnStart,
+        replaceMissingBeforeMatch: updatedTournamentBotPolicy.replaceMissingBeforeMatch,
+        botMmr: updatedTournamentBotPolicy.botMmr,
+        skipMmrBonusWhenBotInfluenced: updatedTournamentBotPolicy.skipMmrBonusWhenBotInfluenced,
+      };
+      changes.bot_tournament_difficulty_profile = updatedTournamentBotPolicy.difficulty;
     }
 
     var updatedCommunityAlertsEnabled = oldCommunityAlertsEnabled;
@@ -617,21 +613,11 @@ export function rpcAdminUpdateGameSettings(
 
     if (communityAlertsEnabled !== undefined) {
       updatedCommunityAlertsEnabled = parseBoolean(communityAlertsEnabled, oldCommunityAlertsEnabled);
-      nk.sqlExec(
-        `INSERT INTO game_config (config_key, config_value, updated_at)
-         VALUES ('community_alerts_enabled', $1::jsonb, NOW())
-         ON CONFLICT (config_key) DO UPDATE SET config_value = $1::jsonb, updated_at = NOW()`,
-        [JSON.stringify(updatedCommunityAlertsEnabled)]
-      );
+      changes.community_alerts_enabled = updatedCommunityAlertsEnabled;
     }
     if (communityOnlineThreshold !== undefined) {
       updatedCommunityOnlineThreshold = parseIntNumber(communityOnlineThreshold, oldCommunityOnlineThreshold, 1, 1000000);
-      nk.sqlExec(
-        `INSERT INTO game_config (config_key, config_value, updated_at)
-         VALUES ('community_online_threshold', $1::jsonb, NOW())
-         ON CONFLICT (config_key) DO UPDATE SET config_value = $1::jsonb, updated_at = NOW()`,
-        [JSON.stringify(updatedCommunityOnlineThreshold)]
-      );
+      changes.community_online_threshold = updatedCommunityOnlineThreshold;
     }
     if (communityOnlineCooldownMinutes !== undefined) {
       updatedCommunityOnlineCooldownMinutes = parseIntNumber(
@@ -640,12 +626,7 @@ export function rpcAdminUpdateGameSettings(
         1,
         1440
       );
-      nk.sqlExec(
-        `INSERT INTO game_config (config_key, config_value, updated_at)
-         VALUES ('community_online_cooldown_minutes', $1::jsonb, NOW())
-         ON CONFLICT (config_key) DO UPDATE SET config_value = $1::jsonb, updated_at = NOW()`,
-        [JSON.stringify(updatedCommunityOnlineCooldownMinutes)]
-      );
+      changes.community_online_cooldown_minutes = updatedCommunityOnlineCooldownMinutes;
     }
     if (communityDispatchBatchSize !== undefined) {
       updatedCommunityDispatchBatchSize = parseIntNumber(
@@ -654,32 +635,34 @@ export function rpcAdminUpdateGameSettings(
         10,
         2000
       );
-      nk.sqlExec(
-        `INSERT INTO game_config (config_key, config_value, updated_at)
-         VALUES ('community_dispatch_batch_size', $1::jsonb, NOW())
-         ON CONFLICT (config_key) DO UPDATE SET config_value = $1::jsonb, updated_at = NOW()`,
-        [JSON.stringify(updatedCommunityDispatchBatchSize)]
-      );
+      changes.community_dispatch_batch_size = updatedCommunityDispatchBatchSize;
     }
     if (telegramDispatchPerRun !== undefined) {
       updatedTelegramDispatchPerRun = parseIntNumber(telegramDispatchPerRun, oldTelegramDispatchPerRun, 0, 500);
-      nk.sqlExec(
-        `INSERT INTO game_config (config_key, config_value, updated_at)
-         VALUES ('telegram_dispatch_per_run', $1::jsonb, NOW())
-         ON CONFLICT (config_key) DO UPDATE SET config_value = $1::jsonb, updated_at = NOW()`,
-        [JSON.stringify(updatedTelegramDispatchPerRun)]
-      );
+      changes.telegram_dispatch_per_run = updatedTelegramDispatchPerRun;
     }
     if (telegramMiniappDeeplinkBase !== undefined) {
       updatedTelegramMiniappDeeplinkBase = String(telegramMiniappDeeplinkBase || '').trim();
-      nk.sqlExec(
-        `INSERT INTO game_config (config_key, config_value, updated_at)
-         VALUES ('telegram_miniapp_deeplink_base', $1::jsonb, NOW())
-         ON CONFLICT (config_key) DO UPDATE SET config_value = $1::jsonb, updated_at = NOW()`,
-        [JSON.stringify(updatedTelegramMiniappDeeplinkBase)]
-      );
+      changes.telegram_miniapp_deeplink_base = updatedTelegramMiniappDeeplinkBase;
     }
 
+    var saved: nkruntime.SqlQueryResult;
+    try {
+      saved = nk.sqlQuery('SELECT apply_game_settings_revision($1,$2::jsonb) AS revision', [
+        request.expectedConfigRevision, stableSettingsJson(changes),
+      ]);
+    } catch (commitError) {
+      if (String(commitError).indexOf('GAME_SETTINGS_CONFLICT') !== -1) {
+        var currentRows = nk.sqlQuery('SELECT revision FROM game_settings_revision WHERE singleton=true', []);
+        return JSON.stringify({ success: false, conflict: true,
+          currentRevision: Array.isArray(currentRows) && currentRows.length ? Number(currentRows[0].revision) : null });
+      }
+      throw commitError;
+    }
+    if (!Array.isArray(saved) || saved.length !== 1 || !Number.isSafeInteger(Number(saved[0].revision))) {
+      throw new Error('Game settings commit receipt unavailable');
+    }
+    var configRevision = Number(saved[0].revision);
     invalidateConfigCache();
 
     // Log audit
@@ -748,7 +731,7 @@ export function rpcAdminUpdateGameSettings(
       hasCommunitySettingsInput
     );
 
-    return JSON.stringify({ success: true });
+    return JSON.stringify({ success: true, configRevision: configRevision });
   } catch (error) {
     logger.error('Update game settings error: ' + error);
     throw error;

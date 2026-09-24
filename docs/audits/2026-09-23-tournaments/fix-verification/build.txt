@@ -1,0 +1,170 @@
+
+> beneficial-knowledge@1.0.0 build
+> npm run build:client && npm run build:server && npm run build:admin
+
+
+> beneficial-knowledge@1.0.0 build:client
+> cd client && npm run build
+
+
+> beneficial-knowledge-client@1.0.0 build
+> node ./node_modules/typescript/bin/tsc -b && node ./node_modules/vite/bin/vite.js build
+
+vite v7.3.1 building client environment for production...
+transforming...
+Browserslist: browsers data (caniuse-lite) is 9 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+✓ 949 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                     2.56 kB │ gzip:  1.12 kB
+dist/assets/MessagesScreen-Ch7W8HVc.css             1.63 kB │ gzip:  0.71 kB
+dist/assets/PlayerProfileScreen-BxLdLFK6.css        6.01 kB │ gzip:  1.76 kB
+dist/assets/ProfileEditor-CBIyVTtG.css              7.71 kB │ gzip:  2.15 kB
+dist/assets/SearchingScreen-CZvjS1bX.css            8.58 kB │ gzip:  2.13 kB
+dist/assets/people-rankings-BrRTHZs3.css           11.45 kB │ gzip:  2.08 kB
+dist/assets/ProgressionAchievements-BcsJ_FOV.css   12.10 kB │ gzip:  2.98 kB
+dist/assets/TournamentsScreen-B5ucnppJ.css         13.02 kB │ gzip:  2.87 kB
+dist/assets/TournamentDetailScreen-CmpFsqT9.css    15.90 kB │ gzip:  3.30 kB
+dist/assets/ProfileScreen-K4zllghR.css             17.96 kB │ gzip:  3.91 kB
+dist/assets/MatchIntroduction-CqUilMYP.css         18.63 kB │ gzip:  3.98 kB
+dist/assets/ProgressionScreen-DuR1oa0f.css         42.59 kB │ gzip:  6.64 kB
+dist/assets/App-Dg4zYGK3.css                       79.21 kB │ gzip: 15.16 kB
+dist/assets/index-wQRnnE2w.css                    369.17 kB │ gzip: 64.90 kB
+dist/assets/sentry-OHKDo-Qx.js                      0.03 kB │ gzip:  0.05 kB
+dist/assets/countries-bWrYeLtn.js                   0.90 kB │ gzip:  0.59 kB
+dist/assets/FollowCounts-Do9W9D0Y.js                1.32 kB │ gzip:  0.67 kB
+dist/assets/ReviewQuestion-COWZzcIF.js              1.53 kB │ gzip:  0.67 kB
+dist/assets/viewModels-ZSGgzoFc.js                  1.89 kB │ gzip:  0.74 kB
+dist/assets/rankStore-CVvu2vqi.js                   2.40 kB │ gzip:  1.01 kB
+dist/assets/imageProcessing-BDBgTFkU.js             3.19 kB │ gzip:  1.32 kB
+dist/assets/MyReportsScreen-WE6t8gga.js             3.66 kB │ gzip:  1.42 kB
+dist/assets/MatchIntroduction-rk7kFsF7.js           4.28 kB │ gzip:  1.67 kB
+dist/assets/CompetitionUI-DxRASRnp.js               4.84 kB │ gzip:  1.88 kB
+dist/assets/state-DxOAXUsg.js                       5.16 kB │ gzip:  1.98 kB
+dist/assets/SearchingScreen-DTE7s3n-.js             5.21 kB │ gzip:  2.02 kB
+dist/assets/LeaderboardScreen-lRCs7_Zw.js           6.20 kB │ gzip:  2.25 kB
+dist/assets/PlayerActions-CrKIYZuA.js               6.39 kB │ gzip:  2.19 kB
+dist/assets/NotificationsScreen-B5wzwiAF.js         6.69 kB │ gzip:  2.48 kB
+dist/assets/SettingsScreen-SGXRre4u.js              6.70 kB │ gzip:  2.06 kB
+dist/assets/PlayerProfileScreen-DtxjjvHR.js         7.21 kB │ gzip:  2.77 kB
+dist/assets/SeasonScreen-B7j1PURT.js                8.20 kB │ gzip:  2.79 kB
+dist/assets/AdminQuestionPreview-B7GA9qkY.js        8.35 kB │ gzip:  3.14 kB
+dist/assets/FriendsScreen-Dqmle3em.js               9.04 kB │ gzip:  2.88 kB
+dist/assets/ProgressionReceipt-B0H9c3at.js          9.37 kB │ gzip:  2.79 kB
+dist/assets/ProgressionAchievements-BJzaOcgy.js    10.09 kB │ gzip:  2.94 kB
+dist/assets/DonateScreen-CZ2NjM6V.js               11.35 kB │ gzip:  3.70 kB
+dist/assets/ProfileEditor-IVSU8wUE.js              12.20 kB │ gzip:  3.89 kB
+dist/assets/GameScreens-rcCC7sO0.js                16.19 kB │ gzip:  5.54 kB
+dist/assets/TournamentsScreen-9gye62Bf.js          18.81 kB │ gzip:  5.86 kB
+dist/assets/ProgressionScreen-D5Z6ncmg.js          20.85 kB │ gzip:  5.83 kB
+dist/assets/TournamentDetailScreen-CUwcEcam.js     27.07 kB │ gzip:  8.48 kB
+dist/assets/CommunityScreen-CTHCWLhv.js            27.22 kB │ gzip:  8.06 kB
+dist/assets/ProfileScreen-D6i4bg5P.js              28.84 kB │ gzip:  8.38 kB
+dist/assets/audio-CX31bv0S.js                      36.32 kB │ gzip:  9.82 kB
+dist/assets/i18n-CEw3H4Rk.js                       46.93 kB │ gzip: 15.29 kB
+dist/assets/MessagesScreen-CD6DFixZ.js             57.29 kB │ gzip: 16.21 kB
+dist/assets/nakama-Bs-yZLVg.js                    101.17 kB │ gzip: 14.10 kB
+dist/assets/motion-D5yMdwHI.js                    110.04 kB │ gzip: 36.28 kB
+dist/assets/vendor-C_5vtnNr.js                    149.07 kB │ gzip: 48.61 kB
+dist/assets/index-D1AZVfBL.js                     189.46 kB │ gzip: 59.78 kB
+dist/assets/reportStore-hfL9nkJp.js               198.70 kB │ gzip: 51.03 kB
+dist/assets/App-B0MO2D-9.js                       233.56 kB │ gzip: 65.76 kB
+dist/assets/chat-emoji-data-_z6mojNy.js           478.61 kB │ gzip: 94.70 kB
+✓ built in 19.36s
+
+> beneficial-knowledge@1.0.0 build:server
+> cd server && npm run build
+
+
+> beneficial-knowledge-server@1.0.0 build
+> node scripts/generate-schema-manifest.cjs && node ./node_modules/typescript/bin/tsc && node scripts/bundle.js
+
+
+  build/index.js  1.3mb ⚠️
+
+⚡ Done in 139ms
+Runtime bundle ready: build/index.js (91315741bf21, 1307.64 KB)
+
+> beneficial-knowledge@1.0.0 build:admin
+> cd admin && npm run build
+
+
+> beneficial-knowledge-admin@1.0.0 build
+> tsc -b && vite build
+
+vite v7.3.1 building client environment for production...
+transforming...
+Browserslist: browsers data (caniuse-lite) is 9 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+✓ 303 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                     1.39 kB │ gzip:  0.64 kB
+dist/assets/importWorker-APrVVYfG.js               67.55 kB
+dist/assets/ReportDetailPage-4ZBFo6Gs.css           6.59 kB │ gzip:  1.94 kB
+dist/assets/index-CVwdHh-_.css                     70.29 kB │ gzip: 13.35 kB
+dist/assets/useDebounce-0OyJINfQ.js                 0.19 kB │ gzip:  0.17 kB
+dist/assets/DataTableShell-D8YdkqwP.js              0.20 kB │ gzip:  0.17 kB
+dist/assets/useRBAC-DV0GWJBP.js                     0.31 kB │ gzip:  0.22 kB
+dist/assets/useCategories-CGm2ti5T.js               0.35 kB │ gzip:  0.27 kB
+dist/assets/rpc-7MXT-s0D.js                         0.40 kB │ gzip:  0.29 kB
+dist/assets/PageHeader-DQeS5VPG.js                  0.51 kB │ gzip:  0.32 kB
+dist/assets/errors-CnQgG4BS.js                      0.52 kB │ gzip:  0.29 kB
+dist/assets/EmptyState-CNXQpAmR.js                  0.61 kB │ gzip:  0.36 kB
+dist/assets/StatCard-BZ3VHAM_.js                    0.90 kB │ gzip:  0.49 kB
+dist/assets/Section-BDFKiy2g.js                     0.92 kB │ gzip:  0.48 kB
+dist/assets/api-CAd84SWz.js                         1.15 kB │ gzip:  0.57 kB
+dist/assets/CategoryArtwork-VZiqpU8e.js             1.20 kB │ gzip:  0.74 kB
+dist/assets/artwork-BKXOD9OG.js                     1.51 kB │ gzip:  0.84 kB
+dist/assets/contracts-8-bl8v0O.js                   1.52 kB │ gzip:  0.62 kB
+dist/assets/api-C2rroh-A.js                         1.66 kB │ gzip:  0.69 kB
+dist/assets/api-oxasnfYs.js                         1.72 kB │ gzip:  0.73 kB
+dist/assets/contracts-Mx0mPrH6.js                   1.80 kB │ gzip:  0.78 kB
+dist/assets/api-CEQEaB6Z.js                         2.23 kB │ gzip:  0.78 kB
+dist/assets/Photos-B5rVim6X.js                      2.25 kB │ gzip:  1.21 kB
+dist/assets/workspaceApi-DOtcq1I1.js                2.25 kB │ gzip:  0.86 kB
+dist/assets/QuestionDraftsPage-Gug4tfpd.js          2.26 kB │ gzip:  1.14 kB
+dist/assets/contracts-X0x4oHI4.js                   2.57 kB │ gzip:  1.02 kB
+dist/assets/imageProcessing-DGHHNTsK.js             3.05 kB │ gzip:  1.25 kB
+dist/assets/api-CTHRi5xZ.js                         3.68 kB │ gzip:  1.55 kB
+dist/assets/QuestionImageEditor-Dr5nBONQ.js         3.95 kB │ gzip:  1.73 kB
+dist/assets/ReportReasonsPage-ZNNb5rwC.js           4.54 kB │ gzip:  1.70 kB
+dist/assets/ReportsPage-BnQHzLoz.js                 4.58 kB │ gzip:  1.84 kB
+dist/assets/api-BnJF4-Ol.js                         4.71 kB │ gzip:  1.47 kB
+dist/assets/SavedViewsToolbar-VlG_3cvV.js           5.10 kB │ gzip:  2.08 kB
+dist/assets/state-CCF9NGGO.js                       5.16 kB │ gzip:  1.98 kB
+dist/assets/MatchesPage-CcKAtGLZ.js                 5.66 kB │ gzip:  1.86 kB
+dist/assets/MatchDetailPage-Cn5ZX2wl.js             6.71 kB │ gzip:  1.72 kB
+dist/assets/api-BFM-az9u.js                         6.81 kB │ gzip:  1.91 kB
+dist/assets/UsersPage-2-Tamz-P.js                   7.43 kB │ gzip:  2.50 kB
+dist/assets/api-HNVVkk0B.js                         7.61 kB │ gzip:  2.15 kB
+dist/assets/SeasonsPage-BmaEbFRV.js                 7.86 kB │ gzip:  2.52 kB
+dist/assets/TournamentsPage-92JIHRcv.js             9.53 kB │ gzip:  3.05 kB
+dist/assets/BansPage-C2p_iKZt.js                    9.96 kB │ gzip:  2.91 kB
+dist/assets/ReportDetailPage-CaFvxhMz.js           10.95 kB │ gzip:  3.64 kB
+dist/assets/CategoriesPage-I7bAG0JE.js             11.29 kB │ gzip:  4.04 kB
+dist/assets/AuditLogPage-DFAQcmvB.js               11.76 kB │ gzip:  3.44 kB
+dist/assets/RankTiersPage-Bm0oItZh.js              12.46 kB │ gzip:  3.48 kB
+dist/assets/QuestionEditPage-3-SOJTQJ.js           13.34 kB │ gzip:  4.67 kB
+dist/assets/ReferralCodesPage-BH7umCxj.js          13.83 kB │ gzip:  3.86 kB
+dist/assets/DashboardPage-Hhgt2CrQ.js              13.96 kB │ gzip:  4.10 kB
+dist/assets/QuestionImportsPage-BCP4fexZ.js        15.08 kB │ gzip:  5.58 kB
+dist/assets/JobsPage-CFBUJP9F.js                   16.23 kB │ gzip:  5.06 kB
+dist/assets/UserDetailPage-D_F9SBN-.js             17.96 kB │ gzip:  4.48 kB
+dist/assets/QuestionsPage-CHGvvqbZ.js              18.44 kB │ gzip:  6.02 kB
+dist/assets/CategoryDetailPage-Dojo11ZS.js         18.98 kB │ gzip:  5.98 kB
+dist/assets/AnalyticsPage-84HyRztc.js              23.09 kB │ gzip:  5.96 kB
+dist/assets/TournamentSetupPage-DRGOAXKk.js        23.82 kB │ gzip:  7.58 kB
+dist/assets/CommunityPage-g2l6EIPU.js              27.28 kB │ gzip:  7.61 kB
+dist/assets/HomeControlPage-X1_Cn7A5.js            33.20 kB │ gzip:  8.18 kB
+dist/assets/GameSettingsPage-CYyA4ho2.js           35.60 kB │ gzip:  8.03 kB
+dist/assets/AiQuestionGenerationPage-C5NKilfw.js   39.12 kB │ gzip:  9.00 kB
+dist/assets/ProgressionPage-Dkx4AT9i.js            40.95 kB │ gzip: 11.72 kB
+dist/assets/TournamentDetailPage-DDsqM74O.js       42.65 kB │ gzip: 10.83 kB
+dist/assets/index-OYV_fsOu.js                      66.58 kB │ gzip: 17.93 kB
+dist/assets/nakama-Bs-yZLVg.js                    101.17 kB │ gzip: 14.10 kB
+dist/assets/vendor-CC7VTk0s.js                    272.81 kB │ gzip: 83.97 kB
+✓ built in 8.70s

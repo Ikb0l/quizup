@@ -2,6 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const esbuild = require('esbuild');
+const { createHash } = require('crypto');
 
 const entryPath = path.join(__dirname, '../src/main.ts');
 const outputPath = path.join(__dirname, '../build/index.js');
@@ -23,7 +24,7 @@ function stripCommonJs(code) {
   return updated;
 }
 
-esbuild.build({
+const options = {
   entryPoints: [entryPath],
   bundle: true,
   outfile: outputPath,
@@ -31,13 +32,21 @@ esbuild.build({
   platform: 'neutral',
   target: ['es2015'],
   logLevel: 'info',
-}).then(() => {
-  const raw = fs.readFileSync(outputPath, 'utf8');
-  const cleaned = stripCommonJs(raw);
-  fs.writeFileSync(outputPath, cleaned);
-  console.log('Bundle created successfully: build/index.js');
-  console.log(`Total size: ${(cleaned.length / 1024).toFixed(2)} KB`);
-}).catch((err) => {
+  plugins: [{ name: 'nakama-runtime-output', setup(build) {
+    build.onEnd(result => {
+      if (result.errors.length) return;
+      const cleaned = stripCommonJs(fs.readFileSync(outputPath, 'utf8'));
+      fs.writeFileSync(outputPath, cleaned);
+      const hash = createHash('sha256').update(cleaned).digest('hex').slice(0, 12);
+      console.log(`Runtime bundle ready: build/index.js (${hash}, ${(cleaned.length / 1024).toFixed(2)} KB)`);
+    });
+  } }],
+};
+
+const build = process.argv.includes('--watch')
+  ? esbuild.context(options).then(context => context.watch()).then(() => console.log('Watching runtime sources; restart Nakama to load a rebuilt bundle.'))
+  : esbuild.build(options);
+build.catch((err) => {
   console.error(err);
-  process.exit(1);
+  process.exitCode = 1;
 });

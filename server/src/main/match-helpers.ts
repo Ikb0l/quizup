@@ -11,6 +11,7 @@ import { BOT_CONFIG, GAME_CONFIG, QUESTION_HISTORY_MAX, normalizeCategory } from
 import { clearPlayerGameState } from './friends';
 import { buildMatchQuestionsData, applyRankedResult, refreshPlayerRatingLeaderboards, getRankTierKeyForMmr, recordMatchHistorySql, saveMatchHistory, updatePlayerStats, updatePracticeStats } from './mmr';
 import { autoReportTournamentResult } from './tournament-advance';
+import { rankedResetEpoch } from './ranked-reset';
 
 // HELPER FUNCTIONS
 // ============================================================================
@@ -22,8 +23,11 @@ export function buildQuestionPayload(state: any, tick: number): any {
   var ticksPerSecond = state.tickRate || 10;
   var questionStartTick = typeof state.questionStartTick === 'number' ? state.questionStartTick : tick;
   var serverTimeMs = Date.now();
-  var questionStartTimeMs = serverTimeMs + (questionStartTick - tick) * 1000 / ticksPerSecond;
+  var questionStartTimeMs = Number.isFinite(state.answersOpenAtMs)
+    ? state.answersOpenAtMs : serverTimeMs + (questionStartTick - tick) * 1000 / ticksPerSecond;
   var questionShownTick = typeof state.questionShownTick === 'number' ? state.questionShownTick : questionStartTick;
+  var questionShownAtMs = Number.isFinite(state.questionShownAtMs)
+    ? state.questionShownAtMs : serverTimeMs + (questionShownTick - tick) * 1000 / ticksPerSecond;
   var answersAvailable = tick >= questionStartTick;
   var timeLimitMs = state.timePerQuestionMs || GAME_CONFIG.TIME_PER_QUESTION_MS;
   var questionType = question && (question.questionType || question.question_type) ? (question.questionType || question.question_type) : 'mcq';
@@ -50,8 +54,9 @@ export function buildQuestionPayload(state: any, tick: number): any {
     timeLimit: Math.ceil(timeLimitMs / 1000),
     timeLimitMs: timeLimitMs,
     questionStartTimeMs: questionStartTimeMs,
-    questionShownAtMs: serverTimeMs + (questionShownTick - tick) * 1000 / ticksPerSecond,
+    questionShownAtMs: questionShownAtMs,
     answersOpenAtMs: questionStartTimeMs,
+    answerDeadlineMs: Number.isFinite(state.answerDeadlineMs) ? state.answerDeadlineMs : questionStartTimeMs + timeLimitMs,
     answersAvailable: answersAvailable,
     serverTimeMs: serverTimeMs,
     scores: scores,
@@ -317,6 +322,7 @@ export function sendMatchStateSnapshot(
   dispatcher: nkruntime.MatchDispatcher,
   presence: nkruntime.Presence
 ): void {
+  if (state.phase === 'ended' && !state.completionOwnershipReleased) return;
   sendCompletedMatchReview(state, dispatcher, presence);
 
   var ticksPerSecond = state.tickRate || 10;
@@ -349,17 +355,23 @@ export function sendMatchStateSnapshot(
     return;
   }
 
+  if (state.phase === 'media_ready') {
+    dispatcher.broadcastMessage(23, JSON.stringify(buildRoundIntroPayload(state, tick)), [presence]);
+    dispatcher.broadcastMessage(24, JSON.stringify(buildMediaPreflightPayload(state)), [presence]);
+    return;
+  }
+
   if (state.phase === 'question') {
     var questionPayload = buildQuestionPayload(state, tick);
     if (questionPayload.answersAvailable || !state.questionSequenceClients || state.questionSequenceClients[presence.sessionId]) {
-      dispatcher.broadcastMessage(20, JSON.stringify(questionPayload), [presence]);
+      dispatcher.broadcastMessage(20, JSON.stringify({ ...questionPayload, authoritativeSnapshot: true }), [presence]);
     }
     return;
   }
 
   if (state.phase === 'reveal') {
     var questionPayloadForReveal = buildQuestionPayload(state, tick);
-    dispatcher.broadcastMessage(20, JSON.stringify(questionPayloadForReveal), [presence]);
+    dispatcher.broadcastMessage(20, JSON.stringify({ ...questionPayloadForReveal, authoritativeSnapshot: true }), [presence]);
     var revealPayload = state.lastReveal || buildRevealPayload(state);
     dispatcher.broadcastMessage(21, JSON.stringify(revealPayload), [presence]);
     return;
@@ -451,7 +463,7 @@ export function refreshQuestionCache(
       lastRefresh: Date.now(),
     };
     QUESTION_REVISION_STORE.revisions[category] = revision;
-    logger.info('Cached ' + questions.length + ' questions for category: ' + category);
+    logger.debug('Cached ' + questions.length + ' questions for category: ' + category);
   } catch (error) {
     delete getQuestionCache()[category];
     throw error;
@@ -724,10 +736,14 @@ export function updateQuestionAnalytics(nk: nkruntime.Nakama, logger: nkruntime.
   });
   nk.sqlExec(`WITH receipt AS (
     INSERT INTO question_analytics_receipts(match_id) VALUES($1) ON CONFLICT DO NOTHING RETURNING match_id
-  ), facts AS (SELECT * FROM jsonb_to_recordset($2::jsonb) AS q(id uuid,shown integer,correct integer,average integer))
+  ), facts AS (SELECT * FROM jsonb_to_recordset($2::jsonb) AS q(id uuid,shown integer,correct integer,average integer)),
+  locked AS MATERIALIZED (
+    SELECT q.id FROM questions q JOIN facts f ON f.id=q.id CROSS JOIN receipt
+    ORDER BY q.id FOR UPDATE OF q
+  )
   UPDATE questions q SET times_shown=q.times_shown+f.shown,times_correct=q.times_correct+f.correct,
     average_answer_time_ms=((COALESCE(q.average_answer_time_ms,0)*q.times_shown)+(f.average*f.shown))/(q.times_shown+f.shown)
-  FROM facts f,receipt WHERE q.id=f.id`, [state.matchId, JSON.stringify(facts)]);
+  FROM facts f,locked l WHERE q.id=f.id AND q.id=l.id`, [state.matchId, JSON.stringify(facts)]);
 }
 
 export function handleAnswer(
@@ -738,7 +754,8 @@ export function handleAnswer(
   dispatcher: nkruntime.MatchDispatcher,
   logger: nkruntime.Logger,
   questionNumber?: number,
-  questionId?: string
+  questionId?: string,
+  receiveTimeMs?: number
 ): void {
   // Anti-cheat: Verify game phase
   if (state.phase !== 'question') {
@@ -779,15 +796,35 @@ export function handleAnswer(
     return;
   }
 
-  // Reading is outside the answer window and never consumes an answer or score.
-  if (tick < state.questionStartTick) return;
-  var timeMs = ((tick - state.questionStartTick) / state.tickRate) * 1000;
+  // Nakama stamps a match message when its server receives it, before it can
+  // wait in the match input/call queues. Keep bot/internal calls and malformed
+  // metadata on the historical tick-based path.
+  var nowMs = Date.now();
+  var timePerQuestionMs = state.timePerQuestionMs || GAME_CONFIG.TIME_PER_QUESTION_MS;
+  var maxQueuedAgeMs = Math.max(300000, timePerQuestionMs + 60000);
+  var hasServerReceiveTime = typeof receiveTimeMs === 'number' && Number.isSafeInteger(receiveTimeMs)
+    && receiveTimeMs > 0 && receiveTimeMs >= nowMs - maxQueuedAgeMs
+    && receiveTimeMs <= nowMs + 1000 && Number.isFinite(state.answersOpenAtMs);
+  var receivedAtMs = hasServerReceiveTime ? Math.min(receiveTimeMs as number, nowMs) : nowMs;
+  var actualAnswersOpenAtMs = hasServerReceiveTime && Number.isFinite(state.optionsBroadcastAtMs)
+    ? Math.max(state.answersOpenAtMs, state.optionsBroadcastAtMs) : state.answersOpenAtMs;
 
-  // Reading already exposes the question. A quick choice after the options arrive
-  // is legitimate; the minimum exposure guard still applies to legacy instant rounds.
+  // Reading is outside the answer window and never consumes an answer or score.
+  // A slow tick cannot open options early, even if its scheduled wall-clock time
+  // has passed; the client only learns those options after their broadcast.
+  if (state.optionsBroadcast === false ||
+      (hasServerReceiveTime ? receivedAtMs < actualAnswersOpenAtMs : tick < state.questionStartTick)) return;
+  var timeMs = hasServerReceiveTime
+    ? Math.max(0, receivedAtMs - actualAnswersOpenAtMs)
+    : ((tick - state.questionStartTick) / state.tickRate) * 1000;
+
+  // A configured reading phase exposes the question before options open. Instant
+  // rounds have no such exposure window, so speed alone cannot reject an answer.
   var shownTick = typeof state.questionShownTick === 'number' ? state.questionShownTick : state.questionStartTick;
-  var exposureMs = ((tick - shownTick) / state.tickRate) * 1000;
-  if (exposureMs < GAME_CONFIG.MIN_ANSWER_TIME_MS) {
+  var exposureMs = hasServerReceiveTime && Number.isFinite(state.questionShownAtMs)
+    ? receivedAtMs - state.questionShownAtMs
+    : ((tick - shownTick) / state.tickRate) * 1000;
+  if ((state.questionReadMs || 0) > 0 && exposureMs < GAME_CONFIG.MIN_ANSWER_TIME_MS) {
     logger.warn('ANTICHEAT: Player ' + playerId + ' answered too quickly (' + timeMs + 'ms)');
     player.suspiciousActions = (player.suspiciousActions || 0) + 1;
     // Still mark as answered but with no score
@@ -807,9 +844,8 @@ export function handleAnswer(
   }
 
   // Anti-cheat: Answer after time expired (with small tolerance for latency)
-  var timePerQuestionMs = state.timePerQuestionMs || GAME_CONFIG.TIME_PER_QUESTION_MS;
   var maxTimeMs = timePerQuestionMs; // Same deadline used by the authoritative phase transition
-  if (timeMs >= maxTimeMs) {
+  if (timeMs >= maxTimeMs || (Number.isFinite(state.answerDeadlineMs) && receivedAtMs >= state.answerDeadlineMs)) {
     logger.warn('ANTICHEAT: Player ' + playerId + ' answered after time expired (' + timeMs + 'ms)');
     player.answeredCurrent = true;
     player.streak = 0;
@@ -845,7 +881,7 @@ export function handleAnswer(
     streakAfter: newStreak,
   });
 
-  logger.info('Player ' + playerId + ' answered: ' + (correct ? 'correct' : 'wrong') + ', +' + totalScore + ' points (time: ' + Math.round(timeMs) + 'ms)');
+  logger.debug('Player ' + playerId + ' answered: ' + (correct ? 'correct' : 'wrong') + ', +' + totalScore + ' points (time: ' + Math.round(timeMs) + 'ms)');
   dispatcher.broadcastMessage(11, JSON.stringify({ userId: playerId, questionNumber: state.currentQuestionIndex + 1 }));
 }
 
@@ -884,15 +920,63 @@ export function buildRoundIntroPayload(state: any, tick: number): any {
 
 export function startRoundIntro(state: any, tick: number, dispatcher: nkruntime.MatchDispatcher, logger: nkruntime.Logger): void {
   // States created before this protocol keep their existing zero-intro pacing.
-  if (!state.roundIntroMs || state.roundIntroMs <= 0) { startQuestion(state, tick, dispatcher, logger); return; }
+  if (!state.roundIntroMs || state.roundIntroMs <= 0) { startQuestionWithMedia(state, tick, dispatcher, logger); return; }
   state.phase = 'round_intro';
   state.phaseStartTick = tick;
   dispatcher.broadcastMessage(23, JSON.stringify(buildRoundIntroPayload(state, tick)));
 }
 
+export function buildMediaPreflightPayload(state: any): any {
+  var question = state.questions && state.questions[state.currentQuestionIndex];
+  return { questionNumber: state.currentQuestionIndex + 1, questionId: question.id,
+    imageId: question.image.id, waitLimitMs: 10000 };
+}
+
+export function startQuestionWithMedia(state: any, tick: number, dispatcher: nkruntime.MatchDispatcher, logger: nkruntime.Logger): void {
+  var question = state.questions && state.questions[state.currentQuestionIndex];
+  if (!question || !question.image || question.image.essential !== true) {
+    startQuestion(state, tick, dispatcher, logger);
+    return;
+  }
+  state.phase = 'media_ready';
+  state.phaseStartTick = tick;
+  state.mediaReady = {};
+  state.mediaQuestionId = question.id;
+  state.mediaDeadlineTick = tick + Math.ceil(10 * (state.tickRate || 10));
+  dispatcher.broadcastMessage(23, JSON.stringify(buildRoundIntroPayload(state, tick)));
+  dispatcher.broadcastMessage(24, JSON.stringify(buildMediaPreflightPayload(state)));
+  logger.debug('Waiting for essential media for question ' + (state.currentQuestionIndex + 1));
+}
+
+export function acceptMediaReadiness(state: any, userId: string, status: string, questionNumber: number, questionId: string): string {
+  if (state.phase !== 'media_ready' || questionNumber !== state.currentQuestionIndex + 1
+      || questionId !== state.mediaQuestionId || !state.players || !state.players[userId]
+      || state.players[userId].isBot || (status !== 'ready' && status !== 'failed')) return 'ignored';
+  if (status === 'failed') return 'failed';
+  state.mediaReady[userId] = true;
+  for (var id in state.players) {
+    if (!state.players[id].isBot && state.mediaReady[id] !== true) return 'waiting';
+  }
+  return 'ready';
+}
+
 export function publishQuestionOptions(state: any, tick: number, dispatcher: nkruntime.MatchDispatcher): void {
   if (state.phase !== 'question' || state.optionsBroadcast || tick < state.questionStartTick) return;
+  var releasedAtMs = Date.now();
+  if (Number.isFinite(state.answersOpenAtMs) && releasedAtMs > state.answersOpenAtMs) {
+    // A late tick must not consume part of the configured answer window before
+    // clients have received the options. Keep tick and wall-clock deadlines in sync.
+    var scheduledStartTick = state.questionStartTick;
+    state.questionStartTick = tick;
+    state.answersOpenAtMs = releasedAtMs;
+    state.answerDeadlineMs = releasedAtMs + (state.timePerQuestionMs || GAME_CONFIG.TIME_PER_QUESTION_MS);
+    var bot = state.botMatch && state.botId && state.players && state.players[state.botId];
+    if (bot && Number.isFinite(bot.botAnswerTick) && Number.isFinite(scheduledStartTick)) {
+      bot.botAnswerTick = tick + Math.max(1, bot.botAnswerTick - scheduledStartTick);
+    }
+  }
   state.optionsBroadcast = true;
+  state.optionsBroadcastAtMs = releasedAtMs;
   state.lastQuestion = buildQuestionPayload(state, tick);
   dispatcher.broadcastMessage(20, JSON.stringify(state.lastQuestion));
 }
@@ -910,7 +994,11 @@ export function startQuestion(
   var readMs = Number.isFinite(state.questionReadMs) ? Math.max(0, state.questionReadMs) : 0;
   state.questionShownTick = tick;
   state.questionStartTick = tick + Math.ceil(readMs * (state.tickRate || 10) / 1000);
+  state.questionShownAtMs = Date.now();
+  state.answersOpenAtMs = state.questionShownAtMs + (state.questionStartTick - tick) * 1000 / (state.tickRate || 10);
+  state.answerDeadlineMs = state.answersOpenAtMs + (state.timePerQuestionMs || GAME_CONFIG.TIME_PER_QUESTION_MS);
   state.optionsBroadcast = readMs === 0;
+  state.optionsBroadcastAtMs = state.optionsBroadcast ? state.questionShownAtMs : null;
   state.phaseStartTick = tick;
   state.questionsAsked = Math.max(state.questionsAsked || 0, state.currentQuestionIndex + 1);
 
@@ -918,7 +1006,7 @@ export function startQuestion(
     state.players[oderId].answeredCurrent = false;
   }
 
-  logger.info('Starting question ' + (state.currentQuestionIndex + 1));
+  logger.debug('Starting question ' + (state.currentQuestionIndex + 1));
 
   var questionPayload = buildQuestionPayload(state, tick);
   state.lastQuestion = questionPayload;
@@ -949,12 +1037,21 @@ export function revealAnswer(
   markTimeoutAnswers(state, tick);
   state.phase = 'reveal';
   state.phaseStartTick = tick;
-  logger.info('Revealing answer for question ' + (state.currentQuestionIndex + 1));
+  logger.debug('Revealing answer for question ' + (state.currentQuestionIndex + 1));
 
   var revealPayload = buildRevealPayload(state);
   state.lastReveal = revealPayload;
   state.revealedQuestionCount = Math.max(state.revealedQuestionCount || 0, state.currentQuestionIndex + 1);
   dispatcher.broadcastMessage(21, JSON.stringify(revealPayload));
+}
+
+function releaseCompletedMatchPlayers(state: any, nk: nkruntime.Nakama): boolean {
+  var released = true;
+  Object.keys(state.players || {}).forEach(function(id) {
+    if (!state.players[id].isBot && !clearPlayerGameState(nk, id, state.matchId)) released = false;
+  });
+  state.completionOwnershipReleased = released;
+  return released;
 }
 
 export function endMatch(
@@ -973,6 +1070,9 @@ export function endMatch(
     state.phase = 'ended';
     state.phaseStartTick = state.completionPhaseStartTick ?? tick;
     state.completionPhaseStartTick = state.phaseStartTick;
+    // A match can end while still waiting for players. Its preload is not
+    // needed for settlement or recovery and must not enter the durable intent.
+    state.questionPoolQuestions = null;
     state.completionPending = false;
     state.completionRetryAt = Date.now() + 1000;
     var players: any[] = Object.keys(state.players || {}).map(function(id) { return state.players[id]; });
@@ -995,8 +1095,12 @@ export function endMatch(
     }
     // A connection lost before any question is played has the same policy as a never-joined opponent.
     if (endReason === 'forfeit' && askedCount === 0) endReason = 'no_show';
-    var cancelled = ['all_disconnected', 'waiting_timeout', 'insufficient_questions', 'terminated',
-      'tournament_cancelled', 'configuration_unavailable'].indexOf(endReason || '') >= 0;
+    if (!state.practiceMode && !state.botMatch && !state.isChallenge && !hasBot) {
+      var resetControl = rankedResetEpoch(nk);
+      if (resetControl.active || Number(state.resetEpoch || 0) !== resetControl.epoch) endReason = 'ranked_reset';
+    }
+    var cancelled = ['all_disconnected', 'waiting_timeout', 'insufficient_questions', 'media_unavailable', 'terminated',
+      'tournament_cancelled', 'configuration_unavailable', 'ranked_reset'].indexOf(endReason || '') >= 0;
     if (cancelled) winnerId = null;
     // This durable intent precedes every independent effect and includes the
     // frozen winner, outcome policy and question/participant facts for recovery.
@@ -1097,8 +1201,16 @@ export function endMatch(
       state.archiveNextRetryTick = 0;
       persistCompletedMatchArchive(state, nk, logger, tick);
     }
-    try { dispatcher.broadcastMessage(30, JSON.stringify(matchEndPayload)); }
-    catch (_) { /* Accepted results remain available after socket loss. */ }
+    // The final socket result and tournament report can both start another
+    // game immediately. Release ownership before publishing either one.
+    if (releaseCompletedMatchPlayers(state, nk)) {
+      try { dispatcher.broadcastMessage(30, JSON.stringify(matchEndPayload)); }
+      catch (_) { /* Accepted results remain available after socket loss. */ }
+    } else {
+      state.completionPending = true;
+      state.progressionReportRetryAt = Date.now() + 1000;
+      logger.warn('Completed match ownership will retry before result publication: ' + state.matchId);
+    }
   // Auto-report tournament match result if this is a tournament match
   if (state.isTournament && state.tournamentMatchId && !cancelled) {
     var tournamentPlayer1UserId = state.tournamentPlayer1UserId || null;
@@ -1179,8 +1291,6 @@ export function endMatch(
     flushProgressionTournamentResult(state, nk, logger);
   }
 
-
-    humans.forEach(function(player) { clearPlayerGameState(nk, player.oderId, state.matchId); });
     saveMatchCompletion(state, nk);
   } catch (error) {
     state.completionPending = true;
@@ -1194,6 +1304,11 @@ export function flushProgressionTournamentResult(state: any, nk: nkruntime.Nakam
   logger: nkruntime.Logger): void {
   var pending = state.pendingProgressionTournamentResult;
   if (!pending || (state.progressionContext && !state.progressionCaptured) || Date.now() < (state.progressionReportRetryAt || 0)) return;
+  if (!state.completionOwnershipReleased && !releaseCompletedMatchPlayers(state, nk)) {
+    state.completionPending = true;
+    state.progressionReportRetryAt = Date.now() + 1000;
+    return;
+  }
   state.progressionReportRetryAt = Date.now() + 1000;
   try {
     var result: any = nk.sqlQuery('SELECT status,series_game_count FROM tournament_matches WHERE id=$1', [state.tournamentMatchId]);

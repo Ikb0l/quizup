@@ -41,6 +41,18 @@ test('search treats wildcards literally, batches identities and exposes failures
  assert.equal(pattern,'%50!%!_!!%');assert.equal(reads,1);assert.equal(result.users.length,2);
  assert.throws(()=>friends.rpcSearchUsers({userId:'me'},logger,{sqlQuery(){throw new Error('offline')}},JSON.stringify({query:'name'})),/offline/);
 });
+test('search ranks an exact username first and returns a continuation cursor',()=>{
+ let querySql,queryParams;
+ const rows=Array.from({length:11},(_,i)=>({id:'id-'+i,username:i===0?'sam':'a'+i+'sam'}));
+ const nk={sqlQuery(sql,params){querySql=sql;queryParams=params;return rows},storageRead(){return[]}};
+ const first=JSON.parse(friends.rpcSearchUsers({userId:'me'},logger,nk,JSON.stringify({query:'SaM'})));
+ assert.match(querySql,/LOWER\(u\.username\) = \$3/);
+ assert.match(querySql,/LIMIT 11 OFFSET \$5/);
+ assert.equal(queryParams[2],'sam');
+ assert.equal(first.users[0].username,'sam');
+ assert.equal(first.users.length,10);
+ assert.equal(first.nextCursor,'10');
+});
 
 function campaignFixture(t,{failInbox=false,external=false}={}){
  t.mock.method(locks,'tryAcquireRuntimeLockWithRetry',()=>({key:'lock',owner:'owner'}));

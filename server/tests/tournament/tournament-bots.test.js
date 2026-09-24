@@ -189,10 +189,22 @@ class TournamentBotsMockNakama {
       const match = this.matches.find((m) => m.id === params[3]);
       if (!match) return { rowsAffected: 0 };
       if (!['pending', 'ready'].includes(match.status)) return { rowsAffected: 0 };
+      if (match.player1_participant_id !== params[4] || match.player2_participant_id !== params[5]) {
+        return { rowsAffected: 0 };
+      }
       match.player1_participant_id = params[0];
       match.player2_participant_id = params[1];
       match.status = params[2];
       return { rowsAffected: 1 };
+    }
+
+    if (sql.includes('DELETE FROM tournament_participants p WHERE p.id = $1')) {
+      const matchUsesBot = this.matches.some((m) =>
+        m.player1_participant_id === params[0] || m.player2_participant_id === params[0]);
+      if (matchUsesBot) return { rowsAffected: 0 };
+      const before = this.participants.length;
+      this.participants = this.participants.filter((p) => p.id !== params[0]);
+      return { rowsAffected: before - this.participants.length };
     }
 
     if (sql.includes('UPDATE tournament_participants') && sql.includes('SET seed_number = NULL')) {
@@ -327,7 +339,6 @@ test('fillTournamentWithBots ignores non-registered stale participants when calc
 test('reconcileTournamentMatchBots replaces missing participant with bot and keeps match ready', () => {
   const nk = new TournamentBotsMockNakama();
   const logger = createLogger();
-  nk.findParticipant('p2').user_id = null;
   nk.findParticipant('p2').status = 'forfeited';
 
   const result = reconcileTournamentMatchBots(
@@ -342,14 +353,13 @@ test('reconcileTournamentMatchBots replaces missing participant with bot and kee
   assert.equal(result.player2IsBot, true);
   const updatedMatch = nk.matches.find((m) => m.id === 'm1');
   assert.ok(updatedMatch.player2_participant_id.startsWith('botp'));
-  assert.equal(nk.findParticipant('p2').seed_number, null);
+  assert.equal(nk.findParticipant('p2').seed_number, 2, 'historical seed remains attributable');
 });
 
-test('reconcileTournamentMatchBots skips replacement when bracket is already full', () => {
+test('reconcileTournamentMatchBots replaces a full-bracket slot while preserving history', () => {
   const nk = new TournamentBotsMockNakama();
   const logger = createLogger();
   nk.bracketSize = 2;
-  nk.findParticipant('p2').user_id = null;
   nk.findParticipant('p2').status = 'forfeited';
 
   const result = reconcileTournamentMatchBots(
@@ -359,9 +369,28 @@ test('reconcileTournamentMatchBots skips replacement when bracket is already ful
     createPolicy({ enabled: true, replaceMissingBeforeMatch: true })
   );
 
+  assert.equal(result.replacedCount, 1);
+  assert.equal(nk.participants.filter((p) => p.is_bot).length, 1);
+  assert.equal(nk.participants.length, 3);
+  assert.equal(nk.findParticipant('p2').status, 'forfeited');
+  assert.equal(nk.findParticipant('p2').seed_number, 2);
+  assert.equal(nk.findParticipant(nk.matches[0].player2_participant_id).seed_number, 2);
+});
+
+test('bot reconciliation cleans an unreferenced bot when a runtime start wins the slot', () => {
+  const nk = new TournamentBotsMockNakama();
+  nk.findParticipant('p2').status = 'disqualified';
+  const execute = nk.sqlExec.bind(nk);
+  nk.sqlExec = (sql, params) => {
+    if (sql.includes('SET player1_participant_id = $1')) nk.matches[0].status = 'in_progress';
+    return execute(sql, params);
+  };
+  const result = reconcileTournamentMatchBots(nk, createLogger(), 'm1',
+    createPolicy({ enabled: true, replaceMissingBeforeMatch: true }));
   assert.equal(result.replacedCount, 0);
-  assert.equal(nk.participants.filter((p) => p.is_bot).length, 0);
   assert.equal(nk.matches[0].player2_participant_id, 'p2');
+  assert.equal(nk.participants.length, 2);
+  assert.equal(nk.findParticipant('p2').status, 'disqualified');
 });
 
 test('replaceParticipantInPendingOrReadyMatchWithBot returns in-progress guard without replacement', () => {

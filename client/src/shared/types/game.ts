@@ -1,4 +1,4 @@
-export interface QuestionImage { id: string; alt: string; width: number; height: number }
+export interface QuestionImage { id: string; alt: string; width: number; height: number; essential?: boolean }
 
 // Game-related type definitions
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Modal from '../components/Modal';
 import {
@@ -10,6 +10,9 @@ import type { RecentJob } from '../domains/jobs/contracts';
 import { confirmAction } from '../lib/confirm';
 import { getErrorMessage } from '../lib/errors';
 import { toastError, toastSuccess } from '../lib/toast';
+import { controlAiSchedule, type ControlAiScheduleInput } from '../domains/aiQuestions/api';
+import { useAdminAuthStore } from '../stores/authStore';
+import { useRBAC } from '../hooks/useRBAC';
 import { Button, EmptyState, Input, PageHeader, Section, Spinner, StatCard, Textarea } from '../components/ui';
 
 const RANKED_RESET_CONFIRM_TEXT = 'RESET RANKED DATA';
@@ -22,7 +25,9 @@ function formatTimestamp(value: number | string | null | undefined) {
 }
 
 function formatRankedResetStage(stage: string) {
+  if (stage === 'drain_matches') return 'Drain active matches';
   if (stage === 'reset_players') return 'Reset player MMR';
+  if (stage === 'project_players') return 'Rebuild global leaderboards';
   if (stage === 'wipe_ranked_history') return 'Clear ranked history';
   if (stage === 'clear_category_leaderboards') return 'Clear category leaderboards';
   if (stage === 'complete') return 'Completed';
@@ -30,7 +35,7 @@ function formatRankedResetStage(stage: string) {
 }
 
 function getStatusBadgeClass(status: string) {
-  if (status === 'failed' || status === 'cancelled') return 'badge-error';
+  if (status === 'failed' || status === 'retryable_failure' || status === 'cancelled') return 'badge-error';
   if (status === 'completed' || status === 'committed') return 'badge-success';
   if (status === 'validated') return 'badge-info';
   if (status === 'running' || status === 'in_progress') return 'badge-warning';
@@ -45,13 +50,15 @@ function getRankedResetToast(result: { status: string; error: string | null }) {
   if (result.status === 'completed') {
     return { type: 'success' as const, message: 'Ranked reset completed successfully.' };
   }
-  if (result.status === 'failed') {
+  if (result.status === 'failed' || result.status === 'retryable_failure') {
     return { type: 'error' as const, message: result.error || 'Ranked reset failed.' };
   }
   return { type: 'info' as const, message: 'Ranked reset is still in progress. Continue again if needed.' };
 }
 
 export default function JobsPage() {
+  const adminId = useAdminAuthStore(state => state.admin?.userId);
+  const { can } = useRBAC();
   const { data, isLoading, error, refetch, isFetching } = useJobsSnapshot();
   const continueRankedResetMutation = useContinueRankedResetMutation();
   const startRankedResetMutation = useStartRankedResetMutation();
@@ -59,6 +66,22 @@ export default function JobsPage() {
   const [showStartResetModal, setShowStartResetModal] = useState(false);
   const [rankedResetReason, setRankedResetReason] = useState('');
   const [rankedResetConfirmText, setRankedResetConfirmText] = useState('');
+  const [pendingAiControl, setPendingAiControl] = useState<Record<string, ControlAiScheduleInput>>({});
+  const [busyAiJob, setBusyAiJob] = useState<string | null>(null);
+
+  useEffect(() => {
+    const pending: Record<string, ControlAiScheduleInput> = {};
+    if (adminId) for (const job of data?.aiJobs || []) {
+      try {
+        const saved = localStorage.getItem(`admin:ai-control:${adminId}:${job.id}`);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed.jobId === job.id && typeof parsed.operationId === 'string') pending[job.id] = parsed;
+        }
+      } catch { /* A failed storage read cannot authorize a new control operation. */ }
+    }
+    setPendingAiControl(pending);
+  }, [adminId, data?.aiJobs]);
 
   const isRankedResetBusy = continueRankedResetMutation.isPending || startRankedResetMutation.isPending;
 
@@ -84,7 +107,42 @@ export default function JobsPage() {
   }
 
   const { summary, warnings, recentJobs, aiJobs, rankedReset, canViewRankedReset } = data;
-  const rankedResetIsRunning = rankedReset?.status === 'in_progress' || rankedReset?.status === 'pending';
+  const rankedResetIsRunning = rankedReset?.status === 'in_progress' || rankedReset?.status === 'pending' || rankedReset?.status === 'retryable_failure';
+
+  async function handleAiScheduleControl(job: typeof aiJobs[number], action: ControlAiScheduleInput['action']) {
+    if (!adminId || busyAiJob) return;
+    const saved = pendingAiControl[job.id];
+    if (saved && saved.action !== action) { toastError('Retry the pending schedule change first.'); return; }
+    if (!saved && action === 'resume' && job.status === 'review_required') {
+      const confirmed = await confirmAction({ title: 'Resume after uncertain AI execution?',
+        message: 'Review this job’s provider attempts, candidate rows and spend before starting a future occurrence. The interrupted occurrence will not be replayed.',
+        confirmLabel: 'Resume future runs', tone: 'danger' });
+      if (!confirmed) return;
+    }
+    const input: ControlAiScheduleInput = saved || { jobId: job.id, action,
+      expectedRevision: job.revision, operationId: crypto.randomUUID(),
+      acknowledgeUncertain: action === 'resume' && job.status === 'review_required' };
+    const key = `admin:ai-control:${adminId}:${job.id}`;
+    try { localStorage.setItem(key, JSON.stringify(input)); }
+    catch { toastError('Could not save schedule operation identity.'); return; }
+    setPendingAiControl(current => ({ ...current, [job.id]: input }));
+    setBusyAiJob(job.id);
+    try {
+      await controlAiSchedule(input);
+      localStorage.removeItem(key);
+      setPendingAiControl(current => { const next = { ...current }; delete next[job.id]; return next; });
+      toastSuccess(`AI schedule ${action}d`);
+      await refetch();
+    } catch (controlError) {
+      const message = getErrorMessage(controlError);
+      if (message.includes('AI_SCHEDULE_CONFLICT')) {
+        localStorage.removeItem(key);
+        setPendingAiControl(current => { const next = { ...current }; delete next[job.id]; return next; });
+        await refetch();
+      }
+      toastError('AI schedule change was not confirmed: ' + message);
+    } finally { setBusyAiJob(null); }
+  }
 
   async function handleContinueRankedReset() {
     if (!rankedReset?.jobId) return;
@@ -119,8 +177,8 @@ export default function JobsPage() {
     const confirmed = await confirmAction({
       title: 'Start ranked reset?',
       message:
-        'This will reset all player MMR to defaults, clear ranked match history, and clear category leaderboards.\n' +
-        'Run this only in a maintenance window with no active matches.',
+        'This will reset all player MMR to defaults, hide earlier ranked history from players, and clear category leaderboards. Historical evidence is retained.\n' +
+        'Ranked play pauses immediately until the job completes.',
       confirmLabel: 'Start reset',
       tone: 'danger',
     });
@@ -268,6 +326,8 @@ export default function JobsPage() {
                   />
                 </div>
 
+                <p className="text-sm text-slate-600">Leaderboard projections: {rankedReset.progress.playersProjected} / {rankedReset.progress.playersTotal || rankedReset.totals.players}</p>
+
                 <div>
                   <div className="mb-1 flex items-center justify-between text-sm text-slate-600">
                     <span>Category leaderboards cleared</span>
@@ -287,7 +347,7 @@ export default function JobsPage() {
 
                 {rankedReset.error ? (
                   <p className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
-                    <span className="font-medium">Error:</span> {rankedReset.error}
+                    <span className="font-medium">Retryable at {rankedReset.failingStep || rankedReset.stage}:</span> {rankedReset.error}
                   </p>
                 ) : null}
               </div>
@@ -312,6 +372,7 @@ export default function JobsPage() {
                     <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500">Status</th>
                     <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500">Counts</th>
                     <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500">Updated</th>
+                    <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500">Schedule control</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
@@ -330,13 +391,32 @@ export default function JobsPage() {
                         <td className="px-3 py-2 text-sm text-slate-700">{job.categoryKey}</td>
                         <td className="px-3 py-2 text-sm">
                           <span className={`badge ${getStatusBadgeClass(job.status)}`}>{job.status}</span>
+                          {job.triggerType === 'scheduled' && <div className="mt-1 text-xs text-slate-500">{job.scheduleState} · revision {job.revision}</div>}
                         </td>
                         <td className="px-3 py-2 text-sm text-slate-600">
                           imported={imported}, review={queued}, failed={failed}
                         </td>
                         <td className="px-3 py-2 text-xs text-slate-500">
                           <div>Updated: {formatTimestamp(job.updatedAt)}</div>
+                          {job.triggerType === 'scheduled' && <div>Next: {formatTimestamp(job.nextRunAt)}</div>}
+                          {job.lastAttemptAt && <div>Last attempt: {formatTimestamp(job.lastAttemptAt)}</div>}
                           {job.errorSummary ? <div className="text-rose-700">Error: {job.errorSummary}</div> : null}
+                        </td>
+                        <td className="px-3 py-2 text-xs">
+                          {job.triggerType === 'scheduled' && can('ai_questions.manage') && (
+                            <div className="flex flex-wrap gap-2">
+                              {pendingAiControl[job.id] ? (
+                                <button type="button" disabled={busyAiJob === job.id}
+                                  onClick={() => void handleAiScheduleControl(job, pendingAiControl[job.id].action)}
+                                  className="rounded border px-2 py-1 disabled:opacity-50">Retry {pendingAiControl[job.id].action}</button>
+                              ) : job.scheduleState !== 'cancelled' ? (<>
+                                <button type="button" disabled={!!busyAiJob} onClick={() => void handleAiScheduleControl(job, job.scheduleState === 'paused' ? 'resume' : 'pause')}
+                                  className="rounded border px-2 py-1 disabled:opacity-50">{job.scheduleState === 'paused' ? 'Resume' : 'Pause'}</button>
+                                <button type="button" disabled={!!busyAiJob} onClick={() => void handleAiScheduleControl(job, 'cancel')}
+                                  className="rounded border border-rose-300 px-2 py-1 text-rose-700 disabled:opacity-50">Cancel</button>
+                              </>) : <span>Cancelled</span>}
+                            </div>
+                          )}
                         </td>
                       </tr>
                     );

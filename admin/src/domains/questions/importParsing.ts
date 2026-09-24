@@ -107,10 +107,17 @@ export function mapImportRow(
   q.category = String(q.category || defaultCategory).trim();
   q.questionType = q.questionType || 'mcq';
   q.difficulty = q.difficulty || 'medium';
-  if (!q.options)
-    q.options = [1, 2, 3, 4, 5, 6]
-      .map((i) => q['option' + i])
-      .filter((v) => v !== undefined && v !== '');
+  if (!q.options) {
+    const slots = [1, 2, 3, 4, 5, 6].map((i) => q['option' + i]);
+    const present = slots.map((value, index) => ({ value, index }))
+      .filter(({ value }) => value !== undefined && value !== null && String(value).trim() !== '');
+    q.options = present.map(({ value }) => value);
+    if (present.length && answerMode !== 'text' && q.correctIndex !== undefined) {
+      const originalIndex = Number(q.correctIndex) - (answerMode === 'one' ? 1 : 0);
+      // A missing answer slot must fail server validation, never select another option.
+      q.correctIndex = present.findIndex(({ index }) => index === originalIndex);
+    }
+  }
   if (typeof q.options === 'string') {
     try {
       q.options = JSON.parse(q.options);
@@ -129,7 +136,8 @@ export function mapImportRow(
     q.correctIndex = q.options.findIndex(
       (v) => String(v).trim() === String(q.correctIndex).trim()
     );
-  else if (answerMode === 'one') q.correctIndex = Number(q.correctIndex) - 1;
+  else if (answerMode === 'one' && (!Array.isArray(q.options) || q.options.length === 0 || mapping.options))
+    q.correctIndex = Number(q.correctIndex) - 1;
   if (row.isActive !== undefined && !mapping.isActive)
     q.isActive = row.isActive;
   if (

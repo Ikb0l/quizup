@@ -28,6 +28,8 @@ import { Input, Select } from '../components/ui';
 
 interface RewardEntry {
   mmr_bonus?: number;
+  coins?: number;
+  badge?: string;
 }
 
 const statusColors: Record<string, string> = {
@@ -760,9 +762,9 @@ export default function TournamentDetailPage() {
               return (
               <div key={place} className="bg-slate-50 rounded-lg p-3 text-center">
                 <p className="font-medium text-slate-800 capitalize">{place}</p>
-                <p className="text-xs text-green-600">
-                  +{rewardValue.mmr_bonus ? rewardValue.mmr_bonus : 0} MMR
-                </p>
+                {rewardValue.mmr_bonus ? <p className="text-xs text-green-600">+{rewardValue.mmr_bonus} MMR</p> : null}
+                {rewardValue.coins ? <p className="text-xs text-amber-700">+{rewardValue.coins} coins</p> : null}
+                {rewardValue.badge ? <p className="text-xs text-blue-700">Badge: {rewardValue.badge}</p> : null}
               </div>
               );
             })}
@@ -893,6 +895,7 @@ function ReportResultModal({
       await reportResultMutation.mutateAsync({
         tournamentId,
         tournamentMatchId: match.id,
+        winnerSlot: winnerChoice === 'player1' ? 1 : 2,
         winnerId,
         player1Score: Number(player1Score || 0),
         player2Score: Number(player2Score || 0),

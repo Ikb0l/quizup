@@ -47,6 +47,9 @@ async function call<T>(
 }
 export const listDrafts = () =>
   call('admin_question_workspace', { action: 'list' }, z.array(draftSchema));
+export const listDraftPage = (cursor: string | null) =>
+  call('admin_question_workspace', { action: 'listPage', cursor, limit: 50 },
+    z.object({ items: z.array(draftSchema), nextCursor: z.string().nullable() }));
 export const getDraft = (id: string) =>
   call('admin_question_workspace', { action: 'get', id }, draftSchema);
 export const saveDraft = (input: {
@@ -81,8 +84,16 @@ export const getQuestionHistory = (questionId: string) =>
       })
     )
   );
+export const getQuestionHistoryPage = (questionId: string, cursor: string | null) =>
+  call('admin_question_workspace', { action: 'historyPage', questionId, cursor, limit: 50 },
+    z.object({ items: z.array(z.object({
+      revision: z.coerce.number(), createdAt: z.string(), content: z.record(z.string(), z.unknown()),
+    })), nextCursor: z.string().nullable() }));
 export const listImports = () =>
   call('admin_question_imports', { action: 'list' }, z.array(importSchema));
+export const listImportPage = (cursor: string | null) =>
+  call('admin_question_imports', { action: 'listPage', cursor, limit: 50 },
+    z.object({ items: z.array(importSchema), nextCursor: z.string().nullable() }));
 export const getImport = (id: string) =>
   call('admin_question_imports', { action: 'get', id }, importSchema);
 export const createImport = (input: {

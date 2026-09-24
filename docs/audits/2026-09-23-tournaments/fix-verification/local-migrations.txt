@@ -1,0 +1,3 @@
+Applying 098_tournament_lifecycle_integrity.sql
+Applying 099_tournament_slot_capacity.sql
+{"applied":2,"verified":98}

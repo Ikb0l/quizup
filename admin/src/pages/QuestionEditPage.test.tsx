@@ -82,5 +82,5 @@ it('loads an image question and explicitly removes its image without losing text
 });
 it('portable question exports retain image bytes and accessibility text', () => {
   const result = questionsExportResponseSchema.parse({ questions: [{ ...question, image: { ...image, dataUrl: 'data:image/jpeg;base64,AAAA' } }], total: 1 });
-  expect(result.questions[0].image).toEqual({ ...image, dataUrl: 'data:image/jpeg;base64,AAAA' });
+  expect(result.questions[0].image).toEqual({ ...image, essential: false, dataUrl: 'data:image/jpeg;base64,AAAA' });
 });

@@ -1,0 +1,21 @@
+✔ T04: waitlisted RPC success is displayed as registered and increments a full event to 9/8 (95.950275ms)
+✔ T08: background refresh keeps an event removed from the entire server list (25.436361ms)
+✔ T03: manually assigned seed 8 is put in seed 2 slot instead of facing seed 1 (0.789945ms)
+✔ T02: admin bot winner payload with default 0-0 scores awards the human (0.345243ms)
+✔ T09: paused ready match still produces an actionable play_match card (0.390901ms)
+✔ T10: ready cancellation and repeat ready are suppressed by notification dedupe (0.431124ms)
+✔ T11: replace-missing policy cannot replace a disqualified player in a full bracket (0.37876ms)
+✔ T06: reward distribution grants a podium payout to a disqualified participant (0.342983ms)
+✔ T13: an otherwise eligible open event becomes unjoinable with a fast device clock (20.302327ms)
+✔ T07: personal tournament RPC ignores pagination and always issues LIMIT 20 (0.764568ms)
+✔ T14: API hides persisted coin and badge rewards which payout code still honors (0.517282ms)
+✔ T16: active match spectator admission uses stale state after tournament settings change (84.942521ms)
+✔ T17: create RPC silently replaces an explicit maximum rating of zero with 10000 (2.991316ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 739.322575

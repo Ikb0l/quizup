@@ -23,6 +23,7 @@ interface AdminAuthState {
 }
 
 let checkSessionPromise: Promise<boolean> | null = null;
+let authEpoch = 0;
 
 export const useAdminAuthStore = create<AdminAuthState>()(
   persist(
@@ -36,10 +37,12 @@ export const useAdminAuthStore = create<AdminAuthState>()(
 
       // Authenticate using Telegram initData (manual)
       authenticate: async (initData: string) => {
+        const epoch = ++authEpoch;
         set({ isLoading: true, error: null });
 
         try {
           const adminInfo = await adminNakama.authenticateAdmin(initData);
+          if (epoch !== authEpoch) return;
           adminNakama.saveSession();
 
           set({
@@ -49,6 +52,7 @@ export const useAdminAuthStore = create<AdminAuthState>()(
             error: null,
           });
         } catch (error) {
+          if (epoch !== authEpoch) return;
           console.error('Admin authentication failed:', error);
           set({
             admin: null,
@@ -62,6 +66,7 @@ export const useAdminAuthStore = create<AdminAuthState>()(
 
       // Authenticate automatically using Telegram Mini App initData
       authenticateWithTelegram: async () => {
+        const epoch = ++authEpoch;
         if (!telegram.isAvailable) {
           set({ isLoading: false, isTelegramMiniApp: false });
           return;
@@ -76,6 +81,7 @@ export const useAdminAuthStore = create<AdminAuthState>()(
           }
 
           const adminInfo = await adminNakama.authenticateAdmin(initData);
+          if (epoch !== authEpoch) return;
           adminNakama.saveSession();
 
           // Signal Telegram that the app is ready
@@ -89,6 +95,7 @@ export const useAdminAuthStore = create<AdminAuthState>()(
             error: null,
           });
         } catch (error) {
+          if (epoch !== authEpoch) return;
           console.error('Telegram Mini App authentication failed:', error);
           set({
             admin: null,
@@ -102,10 +109,12 @@ export const useAdminAuthStore = create<AdminAuthState>()(
 
       // Admin token login (server-validated)
       loginWithToken: async (telegramId: number, adminToken: string) => {
+        const epoch = ++authEpoch;
         set({ isLoading: true, error: null });
 
         try {
           const adminInfo = await adminNakama.authenticateAdminWithToken(telegramId, adminToken);
+          if (epoch !== authEpoch) return;
           adminNakama.saveSession();
 
           set({
@@ -115,6 +124,7 @@ export const useAdminAuthStore = create<AdminAuthState>()(
             error: null,
           });
         } catch (error) {
+          if (epoch !== authEpoch) return;
           console.error('Admin token login failed:', error);
           set({
             admin: null,
@@ -132,13 +142,15 @@ export const useAdminAuthStore = create<AdminAuthState>()(
           return checkSessionPromise;
         }
 
-        checkSessionPromise = (async () => {
+        const epoch = ++authEpoch;
+        const pending = (async () => {
           set({ isLoading: true, isTelegramMiniApp: telegram.isAvailable });
 
           // If running as Telegram Mini App, authenticate with initData
           if (telegram.isAvailable && telegram.initData) {
             try {
               const adminInfo = await adminNakama.authenticateAdmin(telegram.initData);
+              if (epoch !== authEpoch) return false;
               adminNakama.saveSession();
 
               // Signal Telegram that the app is ready
@@ -152,6 +164,7 @@ export const useAdminAuthStore = create<AdminAuthState>()(
               });
               return true;
             } catch (error) {
+              if (epoch !== authEpoch) return false;
               console.error('Telegram Mini App auth failed:', error);
               set({
                 admin: null,
@@ -166,6 +179,7 @@ export const useAdminAuthStore = create<AdminAuthState>()(
           // Otherwise, try to restore existing session
           try {
             const restored = await adminNakama.restoreSession();
+            if (epoch !== authEpoch) return false;
             if (restored) {
               const adminInfo = adminNakama.getAdminInfo();
               set({
@@ -176,9 +190,11 @@ export const useAdminAuthStore = create<AdminAuthState>()(
               return true;
             }
           } catch (error) {
+            if (epoch !== authEpoch) return false;
             console.error('Session check failed:', error);
           }
 
+          if (epoch !== authEpoch) return false;
           set({
             admin: null,
             isAuthenticated: false,
@@ -186,20 +202,24 @@ export const useAdminAuthStore = create<AdminAuthState>()(
           });
           return false;
         })();
+        checkSessionPromise = pending;
 
         try {
-          return await checkSessionPromise;
+          return await pending;
         } finally {
-          checkSessionPromise = null;
+          if (checkSessionPromise === pending) checkSessionPromise = null;
         }
       },
 
       // Logout
       logout: () => {
+        ++authEpoch;
+        checkSessionPromise = null;
         adminNakama.logout();
         set({
           admin: null,
           isAuthenticated: false,
+          isLoading: false,
           error: null,
         });
 

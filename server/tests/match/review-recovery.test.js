@@ -33,9 +33,14 @@ test('review recovery is private to participants and empty before the first reve
 test('revealed timeout answers recover, while a surrendered unrevealed question stays private',()=>{
  const {state,dispatcher,messages}=setup();revealAnswer(state,600,dispatcher,logger);
  assert.equal(state.revealedQuestionCount,2);
- state.phase='ended';state.lastMatchEnd={reason:'forfeit'};state.currentQuestionIndex=2;
+ state.phase='ended';state.lastMatchEnd={reason:'forfeit'};state.completionOwnershipReleased=true;state.currentQuestionIndex=2;
  sendMatchStateSnapshot(state,601,dispatcher,{userId:'me'});
  const history=messages.filter(m=>m.code===22).flatMap(m=>m.data.questions);
  assert.equal(history.length,2);assert.equal(history[1].myAnswerIndex,null);assert.equal(history[1].myCorrect,false);
  assert.equal(history.some(q=>q.questionNumber===3),false);
+});
+test('pending completion sends no final snapshot before player ownership is released',()=>{
+ const {state,dispatcher,messages}=setup({phase:'ended',lastMatchEnd:{reason:'completed'},completionOwnershipReleased:false});
+ sendMatchStateSnapshot(state,601,dispatcher,{userId:'me'});
+ assert.deepEqual(messages,[]);
 });

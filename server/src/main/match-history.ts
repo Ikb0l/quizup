@@ -100,6 +100,16 @@ export function normalizeMatchHistoryRecords(matches: any): any[] {
   return normalized;
 }
 
+export function filterCurrentRankedHistory(nk: nkruntime.Nakama, matches: any[]): any[] {
+  if (typeof nk.sqlQuery !== 'function') return matches;
+  var cutoffRows: any = nk.sqlQuery(`SELECT COALESCE(
+    (SELECT history_cutoff_ms FROM ranked_reset_control WHERE singleton),9223372036854775807) AS history_cutoff_ms`);
+  var cutoff = cutoffRows.length ? Number(cutoffRows[0].history_cutoff_ms) || 0 : 0;
+  return matches.filter(function(match) {
+    return match.isBotMatch || match.isFriendChallenge || match.timestamp >= cutoff;
+  });
+}
+
 
 // One statement writes every participant or none. A delayed retry may upgrade a
 // legacy summary, but it can never overwrite an acknowledged question snapshot.
@@ -190,12 +200,15 @@ export function rpcGetMatchArchive(ctx: nkruntime.Context, logger: nkruntime.Log
     } catch (_) { throw new Error('Invalid match cursor'); }
   }
   importLegacyHistory(nk, userId);
-  var filter = `user_id = $1 AND ($2 = '' OR mode = $2) AND ($3 = '' OR result = $3) AND ($4 = '' OR category = $4)`;
+  var activeRanked = ` AND (mode <> 'ranked' OR (completed_at_ms >=
+    (SELECT history_cutoff_ms FROM ranked_reset_control WHERE singleton)
+    AND summary->>'reason' IS DISTINCT FROM 'ranked_reset'))`;
+  var filter = `user_id = $1 AND ($2 = '' OR mode = $2) AND ($3 = '' OR result = $3) AND ($4 = '' OR category = $4)` + activeRanked;
   var params: any[] = [userId, mode, result, category];
   var totalRows: any = nk.sqlQuery('SELECT COUNT(*)::int AS total FROM player_match_archive WHERE ' + filter, params);
   var total = totalRows.length ? Number(totalRows[0].total) : 0;
   // Keep archived/deleted topics selectable, even outside the current page/filter.
-  var categoryRows: any = nk.sqlQuery('SELECT DISTINCT category FROM player_match_archive WHERE user_id = $1 ORDER BY category', [userId]);
+  var categoryRows: any = nk.sqlQuery('SELECT DISTINCT category FROM player_match_archive WHERE user_id = $1' + activeRanked + ' ORDER BY category', [userId]);
   if (cursor) {
     params.push(cursor.timestamp, cursor.matchId);
     filter += ' AND (completed_at_ms, match_id) < ($5::bigint, $6::text)';
@@ -234,7 +247,11 @@ export function rpcGetMatchReview(ctx: nkruntime.Context, logger: nkruntime.Logg
       WHERE NOT $5 OR value->>'myCorrect' IS DISTINCT FROM 'true'
       ORDER BY ordinality LIMIT $4 OFFSET $3
     ) filtered)::text AS questions
-    FROM player_match_archive WHERE user_id = $1 AND match_id = $2`, [userId, request.matchId, offset, limit, request.incorrectOnly === true]);
+    FROM player_match_archive WHERE user_id = $1 AND match_id = $2
+    AND (mode <> 'ranked' OR (completed_at_ms >=
+      (SELECT history_cutoff_ms FROM ranked_reset_control WHERE singleton)
+      AND summary->>'reason' IS DISTINCT FROM 'ranked_reset'))`,
+    [userId, request.matchId, offset, limit, request.incorrectOnly === true]);
   if (!rows.length) throw new Error('Match review unavailable');
   var row = rows[0];
   var questions = readJson(row.questions, []);

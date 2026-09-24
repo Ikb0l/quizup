@@ -30,6 +30,83 @@ test('admin adapter retains bound values and stable operation steps, leaving tra
   assert.equal(calls.filter(c=>c.sql.includes('INSERT INTO runtime_locks')).length, 2);
 });
 
+test('repeated bot-fill inserts receive distinct retryable audit steps', () => {
+  const operationId = randomUUID();
+  const receipts = new Map();
+  const calls = [];
+  const nk = {
+    uuidv4: randomUUID,
+    sqlQuery(sql, params) {
+      assert.match(sql, /execute_admin_mutation/);
+      const [actor, , operation, step, , statement, values] = params;
+      const key = `${actor}:${operation}:${step}`;
+      const fingerprint = JSON.stringify([statement, values]);
+      const previous = receipts.get(key);
+      if (previous && previous !== fingerprint) throw new Error('Admin operation identity reused for a different mutation');
+      receipts.set(key, fingerprint);
+      calls.push({ step, statement, values });
+      return [{ result: JSON.stringify({ rows: [{ id: `bot_${calls.length}` }], rowsAffected: 1 }) }];
+    },
+  };
+  const actor = randomUUID();
+  const sql = 'INSERT INTO tournament_participants(tournament_id,seed_number) VALUES($1,$2) RETURNING id';
+  const otherSql = 'UPDATE tournaments SET updated_at=NOW() WHERE id=$1';
+  const first = withAdminMutationAudit(nk, actor, 42, 'start_tournament', { operationId });
+  first.sqlExec(otherSql, ['event']);
+  for (let seed = 1; seed <= 7; seed++) {
+    assert.equal(first.sqlQuery(sql, ['event', seed]).length, 1);
+  }
+  const initialSteps = calls.filter(call => call.statement === sql).map(call => call.step);
+  assert.equal(new Set(initialSteps).size, 7);
+  assert.ok(initialSteps.every(step => Number.isInteger(step) && step >= 0 && step <= 0x7fffffff));
+
+  // On retry, an unrelated completed statement may be skipped. The same SQL
+  // occurrence still resolves to the original receipt identity.
+  const retry = withAdminMutationAudit(nk, actor, 42, 'start_tournament', { operationId });
+  for (let seed = 1; seed <= 7; seed++) retry.sqlQuery(sql, ['event', seed]);
+  assert.deepEqual(calls.slice(-7).map(call => call.step), initialSteps);
+  assert.equal(receipts.size, 8);
+});
+
+test('a retry reuses pre-upgrade receipts for noncolliding occurrences', () => {
+  const sql = 'INSERT INTO tournament_participants(tournament_id,seed_number) VALUES($1,$2) RETURNING id';
+  const operationId = randomUUID(), actor = randomUUID();
+  function oldStep(occurrence) {
+    const identity = `${sql}:${occurrence}`;
+    let hash = 0;
+    for (let i = 0; i < identity.length; i++) hash = ((hash * 31) + identity.charCodeAt(i)) | 0;
+    return hash >>> 1;
+  }
+  assert.equal(oldStep(1), oldStep(2));
+  assert.equal(oldStep(3), oldStep(4));
+  const oldReceipts = new Map([
+    [oldStep(0), JSON.stringify(['event', 1])],
+    [oldStep(1), JSON.stringify(['event', 2])],
+  ]);
+  let newEffects = 0;
+  const usedSteps = [];
+  const nk = {
+    uuidv4: randomUUID,
+    sqlQuery(statement, params) {
+      assert.match(statement, /execute_admin_mutation/);
+      const step = params[3], values = params[6];
+      usedSteps.push(step);
+      const previous = oldReceipts.get(step);
+      if (previous && previous !== values) throw new Error('Admin operation identity reused for a different mutation');
+      if (!previous) {
+        oldReceipts.set(step, values);
+        newEffects++;
+      }
+      return [{ result: JSON.stringify({ rows: [{ id: `row_${step}` }], rowsAffected: 1 }) }];
+    },
+  };
+  const retry = withAdminMutationAudit(nk, actor, 42, 'start_tournament', { operationId });
+  for (let seed = 1; seed <= 4; seed++) retry.sqlQuery(sql, ['event', seed]);
+  assert.deepEqual([usedSteps[0], usedSteps[1]], [oldStep(0), oldStep(1)]);
+  assert.equal(new Set(usedSteps).size, 4);
+  assert.equal(newEffects, 2);
+});
+
 test('PostgreSQL audit failure rolls back mutations; retries and concurrent requests commit one row history',
   {skip:process.env.CONTENT_SQL_TESTS!=='1'}, async t => {
   const db = new Client(); await db.connect(); const schema='admin_audit_'+process.pid;

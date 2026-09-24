@@ -45,7 +45,7 @@ test('PostgreSQL enforces atomic Home publishing, content receipts, hierarchy an
   await client.query(`
     CREATE TABLE categories(id uuid PRIMARY KEY,category_key text UNIQUE,parent_id uuid REFERENCES categories(id));
     CREATE TABLE rank_tiers(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),min_mmr integer NOT NULL,max_mmr integer NOT NULL,is_active boolean);
-    CREATE TABLE questions(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),category text NOT NULL,difficulty text,question_text text,options jsonb,correct_index integer,explanation text,source_reference text,question_type text,passage_text text,is_active boolean DEFAULT true,created_by uuid,updated_at timestamptz);
+    CREATE TABLE questions(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),category text NOT NULL,difficulty text,question_text text,options jsonb,correct_index integer,explanation text,source_reference text,question_type text,passage_text text,image jsonb,is_active boolean DEFAULT true,created_by uuid,updated_at timestamptz);
     CREATE TABLE tournaments(id uuid PRIMARY KEY);
     CREATE TABLE home_banners(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),title varchar(255),body text,image_url text,action_url text,action_type text,action_data jsonb,start_date timestamptz,end_date timestamptz,display_order int,is_active boolean,created_by uuid,updated_at timestamptz);
     CREATE TABLE home_sections(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),section_key text UNIQUE,is_visible boolean,display_order int,updated_at timestamptz);
@@ -84,7 +84,7 @@ test('PostgreSQL enforces atomic Home publishing, content receipts, hierarchy an
   // Execute the real import statement twice; retry recognizes already committed rows.
   const source=fs.readFileSync(path.join(__dirname,'../../src/main/admin.ts'),'utf8');
   const importSql=source.slice(source.indexOf('export function rpcAdminBulkImportQuestions')).match(/`(INSERT INTO questions[\s\S]*?ON CONFLICT \(import_fingerprint\) DO NOTHING)`/)[1];
-  const params=[actor,'science','easy','Prompt',JSON.stringify(['A','B']),0,'Explanation','Source','','mcq',actor];
+  const params=[actor,'science','easy','Prompt',JSON.stringify(['A','B']),0,'Explanation','Source','','mcq',actor,null];
   assert.equal((await client.query(importSql,params)).rowCount,1);
   assert.equal((await client.query(importSql,params)).rowCount,0);
   const revision=Number((await client.query("SELECT revision FROM question_bank_revisions WHERE category='science'")).rows[0].revision);

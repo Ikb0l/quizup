@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useCommunityRead } from '../../hooks/useCommunity';
 import { useAuthStore } from '../../stores/authStore';
 import { useCommunityStore, communityError } from '../../stores/communityStore';
-import { readCommunityDraft, saveCommunityDraft, prepareCommunityDraft, type CommunityDraft } from '../../lib/community-drafts';
+import { readCommunityDraft, saveCommunityDraft, clearCommunityDraftIfUnchanged, prepareCommunityDraft, type CommunityDraft } from '../../lib/community-drafts';
 import { CommunityActions, CommunityAuthorLine, CommunityError, CommunityPostRow, CommunityStatus } from './CommunityUI';
 import type { CommunityComment, CommunityConfig, CommunityPage, CommunityPost } from '../../shared/types/community';
 
@@ -63,6 +63,8 @@ function CommentComposer({ postId, replyToId, replyName, comment, config, onDone
   const destination = comment ? 'comment-edit:' + comment.id : 'comment:' + postId + ':' + (replyToId || 'root');
   const [draft, setDraft] = useState<CommunityDraft>(() => readCommunityDraft(owner, destination) || { body: comment?.pendingRevision?.body ?? comment?.body ?? '', title: '', topicId: '', language: i18n.language.startsWith('uz') ? 'uz' : 'en', revision: comment?.revision, requestId: crypto.randomUUID() });
   const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null), [saved, setSaved] = useState<string | null>(null), [storageError, setStorageError] = useState(false);
+  const active = useRef(true);
+  useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   const stale = !!comment && draft.revision !== comment.revision;
   useEffect(() => { setStorageError(!saveCommunityDraft(owner, destination, draft)); }, [owner, destination, draft]);
   async function submit() {
@@ -70,8 +72,10 @@ function CommentComposer({ postId, replyToId, replyName, comment, config, onDone
     const prepared = prepareCommunityDraft(draft); setDraft(prepared); saveCommunityDraft(owner, destination, prepared); setBusy(true); setError(null);
     try {
       const result = await useCommunityStore.getState().write({ operation: comment ? 'comment_edit' : 'comment_create', targetId: comment?.id, postId, replyToId: replyToId || null, body: prepared.body.trim(), expectedRevision: prepared.revision, requestId: prepared.requestId });
-      saveCommunityDraft(owner, destination, null); setDraft({ ...draft, body: '', requestId: crypto.randomUUID(), signature: undefined }); setSaved(result.status || 'published'); onDone?.();
-    } catch (e) { const code = communityError(e); setError(code); if (code === 'COMMUNITY_STALE') refresh?.(); } finally { setBusy(false); }
+      clearCommunityDraftIfUnchanged(owner, destination, prepared);
+      if (!active.current || useAuthStore.getState().user?.userId !== owner) return;
+      setDraft({ ...draft, body: '', requestId: crypto.randomUUID(), signature: undefined }); setSaved(result.status || 'published'); onDone?.();
+    } catch (e) { if (active.current) { const code = communityError(e); setError(code); if (code === 'COMMUNITY_STALE') refresh?.(); } } finally { if (active.current) setBusy(false); }
   }
   return <form className="community-comment-form" onSubmit={e => { e.preventDefault(); void submit(); }}><label>{t(comment ? 'community.editComment' : replyToId ? 'community.replyTo' : 'community.joinConversation', { name: replyName || '' })}<textarea dir="auto" required rows={3} maxLength={config.limits.commentLength} disabled={busy} value={draft.body} onChange={e => { setDraft({ ...draft, body: e.target.value }); setSaved(null); }} /></label><small>{draft.body.length}/{config.limits.commentLength}</small>
     {stale && <div className="community-notice"><p>{t('community.staleDraft')}</p><p dir="auto">{comment?.pendingRevision?.body || comment?.body}</p><button type="button" onClick={() => { setDraft({ ...draft, revision: comment!.revision, signature: undefined }); setError(null); }}>{t('community.keepDraft')}</button></div>}

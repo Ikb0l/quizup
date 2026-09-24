@@ -358,6 +358,27 @@ test('admin_start_ranked_reset requires super admin privileges', () => {
   }, /Super admin access required/);
 });
 
+test('ranked reset uses the coordinated database path by default', () => {
+  resetCaches();
+  const nk = new RankedResetMockNakama({ adminTelegramId: 1, players: [{ userId: 'u1' }] });
+  const query = nk.sqlQuery.bind(nk); let attempted = false;
+  nk.sqlQuery = (sql, params) => { if (sql.includes('begin_ranked_reset')) attempted = true; return query(sql, params); };
+  const ctx = { userId: 'admin_user', env: { ADMIN_TELEGRAM_IDS: '1' } };
+  assert.throws(() => rpcAdminStartRankedReset(ctx, createLogger(), nk, createStartPayload()),
+    /No ranked reset job found/);
+  assert.equal(attempted, true);
+  assert.equal(nk.gameConfig.size, 0);
+});
+
+test('admin ranked reset status treats no job as an empty read, but an unknown requested job as an error', () => {
+  resetCaches();
+  const nk = new RankedResetMockNakama({ adminTelegramId: 1 });
+  const ctx = { userId: 'admin_user', env: { ADMIN_TELEGRAM_IDS: '1' } };
+  assert.equal(rpcAdminGetRankedResetStatus(ctx, createLogger(), nk, '{}'), 'null');
+  assert.throws(() => rpcAdminGetRankedResetStatus(ctx, createLogger(), nk,
+    JSON.stringify({ jobId: '00000000-0000-4000-8000-000000000001' })), /No ranked reset job found/);
+});
+
 test('admin_start_ranked_reset blocks while active matches exist', () => {
   resetCaches();
 
@@ -367,7 +388,7 @@ test('admin_start_ranked_reset blocks while active matches exist', () => {
     players: [{ userId: 'u1' }, { userId: 'u2' }],
   });
   const logger = createLogger();
-  const ctx = { userId: 'admin_user', env: { ADMIN_TELEGRAM_IDS: '1' } };
+  const ctx = { userId: 'admin_user', env: { ADMIN_TELEGRAM_IDS: '1', ALLOW_UNSAFE_RANKED_RESET: 'true' } };
 
   assert.throws(() => {
     rpcAdminStartRankedReset(ctx, logger, nk, createStartPayload());
@@ -420,7 +441,7 @@ test('ranked reset lifecycle resets MMR, clears history and category leaderboard
     categoryLeaderboardOwners: ['user_a', 'user_b'],
   });
   const logger = createLogger();
-  const ctx = { userId: 'admin_user', env: { ADMIN_TELEGRAM_IDS: '1' } };
+  const ctx = { userId: 'admin_user', env: { ADMIN_TELEGRAM_IDS: '1', ALLOW_UNSAFE_RANKED_RESET: 'true' } };
 
   const started = JSON.parse(rpcAdminStartRankedReset(ctx, logger, nk, createStartPayload()));
   assert.equal(started.status, 'in_progress');
@@ -485,7 +506,7 @@ test('admin_get_ranked_reset_status returns latest job and enforces job id match
     players: [{ userId: 'user_a' }],
   });
   const logger = createLogger();
-  const ctx = { userId: 'admin_user', env: { ADMIN_TELEGRAM_IDS: '1' } };
+  const ctx = { userId: 'admin_user', env: { ADMIN_TELEGRAM_IDS: '1', ALLOW_UNSAFE_RANKED_RESET: 'true' } };
 
   const started = JSON.parse(rpcAdminStartRankedReset(ctx, logger, nk, createStartPayload()));
 

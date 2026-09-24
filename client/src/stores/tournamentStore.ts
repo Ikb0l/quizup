@@ -6,7 +6,7 @@ export type TournamentStatus =
   'upcoming' | 'registration' | 'in_progress' | 'paused' | 'completed' | 'cancelled';
 
 export type TournamentParticipantStatus =
-  'registered' | 'checked_in' | 'active' | 'eliminated' | 'winner' | 'forfeited' | 'disqualified';
+  'registered' | 'checked_in' | 'active' | 'eliminated' | 'winner' | 'forfeited' | 'disqualified' | 'waiting';
 
 export type TournamentMatchStatus = 'pending' | 'ready' | 'in_progress' | 'completed' | 'bye' | 'forfeit';
 
@@ -53,6 +53,8 @@ export interface Tournament {
   bestOfByRound?: Record<string, unknown>;
   grandFinalReset?: boolean;
   isRegistered?: boolean;
+  waitlistPosition?: number | null;
+  registrationAvailable?: boolean;
   participantStatus?: TournamentParticipantStatus;
   finalPlacement?: number | null;
   eligibilityMmr?: number;
@@ -122,6 +124,7 @@ interface TournamentDetail {
   participants: TournamentParticipant[];
   matches: TournamentMatch[];
   isRegistered: boolean;
+  waitlistPosition?: number | null;
   userParticipant: { id: string; status: string } | null;
 }
 
@@ -169,8 +172,17 @@ export interface CurrentTournamentAction {
 
 interface TournamentState {
   tournaments: Tournament[];
+  hasMoreTournaments: boolean;
+  isLoadingMoreTournaments: boolean;
+  tournamentPageError: string | null;
+  tournamentNextOffset: number;
   currentTournament: TournamentDetail | null;
   myTournaments: Tournament[];
+  myResults: Tournament[];
+  hasMoreMyResults: boolean;
+  myResultsNextOffset: number;
+  isLoadingMoreMyResults: boolean;
+  myResultsError: string | null;
   spectatorMatches: SpectatorMatch[];
   lastStatusFilter: string | null;
   isLoading: boolean;
@@ -190,13 +202,16 @@ interface TournamentState {
 
   // Actions
   fetchTournaments: (status?: string, options?: { background?: boolean }) => Promise<void>;
+  loadMoreTournaments: () => Promise<void>;
   fetchTournamentDetails: (tournamentId: string, isRefresh?: boolean) => Promise<void>;
   fetchMyTournaments: (options?: { background?: boolean }) => Promise<void>;
+  fetchMyResults: (options?: { background?: boolean }) => Promise<void>;
+  loadMoreMyResults: () => Promise<void>;
   fetchCurrentTournamentAction: (options?: {
     background?: boolean;
   }) => Promise<CurrentTournamentAction | null>;
   fetchSpectatorMatches: (options?: { background?: boolean }) => Promise<void>;
-  registerForTournament: (tournamentId: string) => Promise<boolean>;
+  registerForTournament: (tournamentId: string) => Promise<'registered' | 'waitlisted' | false>;
   withdrawFromTournament: (tournamentId: string) => Promise<boolean>;
   startTournamentMatch: (tournamentId: string, matchId: string) => Promise<string | null>;
   initiateReadyCheck: (
@@ -265,7 +280,8 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
   let readyGeneration = 0;
   let readyQueue: Promise<unknown> = Promise.resolve();
   const dismissedReadyMatches = new Set<string>();
-  const requests = { list: 0, detail: 0, mine: 0, action: 0, spectators: 0 };
+  const requests = { list: 0, detail: 0, mine: 0, results: 0, action: 0, spectators: 0 };
+  const ownerId = () => nakama.getSession()?.user_id || null;
   let loadingScreen: 'list' | 'detail' | null = null;
 
   // Ready and cancel RPCs must arrive in the same order as the user's actions.
@@ -278,6 +294,7 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
   const refreshMembership = (tournamentId: string) => {
     void get().fetchTournaments(get().lastStatusFilter || undefined, { background: true });
     void get().fetchMyTournaments({ background: true });
+    void get().fetchMyResults({ background: true });
     void get().fetchCurrentTournamentAction({ background: true });
     if (get().currentTournament?.tournament.id === tournamentId) {
       void get().fetchTournamentDetails(tournamentId, true);
@@ -286,8 +303,17 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
 
   return {
     tournaments: [],
+    hasMoreTournaments: false,
+    isLoadingMoreTournaments: false,
+    tournamentPageError: null,
+    tournamentNextOffset: 0,
     currentTournament: null,
     myTournaments: [],
+    myResults: [],
+    hasMoreMyResults: false,
+    myResultsNextOffset: 0,
+    isLoadingMoreMyResults: false,
+    myResultsError: null,
     spectatorMatches: [],
     lastStatusFilter: null,
     isLoading: false,
@@ -305,27 +331,81 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
 
     fetchTournaments: async (status, options) => {
       const request = ++requests.list;
+      const owner = ownerId();
       const normalizedStatus = status || null;
+      const sameFilter = get().lastStatusFilter === normalizedStatus;
       if (!options?.background) {
         loadingScreen = 'list';
         set({ isLoading: true, error: null });
       }
-      set({ lastStatusFilter: normalizedStatus });
+      set({
+        lastStatusFilter: normalizedStatus,
+        isLoadingMoreTournaments: false,
+        ...(sameFilter ? {} : {
+          tournaments: [], hasMoreTournaments: false, tournamentNextOffset: 0,
+          tournamentPageError: null,
+        }),
+      });
       try {
-        const data = await nakama.rpc<{ tournaments: Tournament[] }>('get_tournaments', {
-          status: normalizedStatus || undefined,
-          limit: 50,
-        });
-        if (request !== requests.list) return;
-        set({
-          tournaments: data.tournaments || [],
+        // Refresh every loaded page, so removed cards and changed later-page cards converge.
+        const target = options?.background && sameFilter ? Math.max(50, get().tournamentNextOffset) : 50;
+        const refreshed: Tournament[] = [];
+        let hasMore = false;
+        do {
+          const data = await nakama.rpc<{ tournaments: Tournament[]; hasMore: boolean }>('get_tournaments', {
+            status: normalizedStatus || undefined,
+            limit: Math.min(100, target - refreshed.length),
+            offset: refreshed.length,
+          });
+          if (request !== requests.list || owner !== ownerId()) return;
+          const page = data.tournaments || [];
+          refreshed.push(...page);
+          hasMore = data.hasMore === true;
+          if (page.length === 0) break;
+        } while (refreshed.length < target && hasMore);
+        if (request !== requests.list || owner !== ownerId()) return;
+        set(() => ({
+          tournaments: refreshed,
+          hasMoreTournaments: hasMore,
+          tournamentNextOffset: refreshed.length,
+          tournamentPageError: null,
           ...(loadingScreen === 'list' ? { isLoading: false, error: null } : {}),
-        });
+        }));
       } catch {
-        if (request !== requests.list) return;
+        if (request !== requests.list || owner !== ownerId()) return;
         if (loadingScreen === 'list') {
           set({ isLoading: false, error: 'Failed to load tournaments' });
         }
+      }
+    },
+
+    loadMoreTournaments: async () => {
+      const state = get();
+      if (!state.hasMoreTournaments || state.isLoadingMoreTournaments) return;
+      const request = ++requests.list;
+      const owner = ownerId();
+      const status = state.lastStatusFilter;
+      const offset = state.tournamentNextOffset;
+      set({ isLoadingMoreTournaments: true, tournamentPageError: null });
+      try {
+        const data = await nakama.rpc<{ tournaments: Tournament[]; hasMore: boolean }>('get_tournaments', {
+          status: status || undefined, limit: 50, offset,
+        });
+        if (request !== requests.list || owner !== ownerId() || get().lastStatusFilter !== status) return;
+        set((current) => {
+          const known = new Set(current.tournaments.map(item => item.id));
+          return {
+            tournaments: [...current.tournaments, ...(data.tournaments || []).filter(item => !known.has(item.id))],
+            tournamentNextOffset: offset + (data.tournaments || []).length,
+            hasMoreTournaments: data.hasMore === true,
+            isLoadingMoreTournaments: false,
+            tournamentPageError: null,
+          };
+        });
+      } catch (error) {
+        if (request !== requests.list || owner !== ownerId() || get().lastStatusFilter !== status) return;
+        set({ isLoadingMoreTournaments: false,
+          tournamentPageError: error instanceof Error ? error.message : 'Failed to load more tournaments' });
       }
     },
 
@@ -333,6 +413,7 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
       // An old mounted screen may finish its timer after a different detail was opened.
       if (isRefresh && get().currentTournament?.tournament.id !== tournamentId) return;
       const request = ++requests.detail;
+      const owner = ownerId();
       if (isRefresh) set({ isRefreshing: true });
       else {
         loadingScreen = 'detail';
@@ -346,14 +427,14 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
       }
       try {
         const data = await nakama.rpc<TournamentDetail>('get_tournament_details', { tournamentId });
-        if (request !== requests.detail) return;
+        if (request !== requests.detail || owner !== ownerId()) return;
         set({
           currentTournament: data,
           isRefreshing: false,
           ...(loadingScreen === 'detail' ? { isLoading: false, error: null } : {}),
         });
       } catch {
-        if (request !== requests.detail) return;
+        if (request !== requests.detail || owner !== ownerId()) return;
         set({
           isRefreshing: false,
           ...(loadingScreen === 'detail' ? { error: 'Failed to load tournament', isLoading: false } : {}),
@@ -363,46 +444,120 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
 
     fetchMyTournaments: async (options) => {
       const request = ++requests.mine;
+      const owner = ownerId();
       if (!options?.background) set({ myTournamentsError: null });
       try {
-        const data = await nakama.rpc<{ tournaments: Tournament[] }>('get_my_tournaments', {});
-        if (request === requests.mine)
-          set({ myTournaments: data.tournaments || [], myTournamentsError: null });
+        const tournaments: Tournament[] = [];
+        let hasMore = false;
+        do {
+          const data = await nakama.rpc<{ tournaments: Tournament[]; hasMore?: boolean; nextOffset?: number }>('get_my_tournaments', {
+            filter: 'active', limit: 100, offset: tournaments.length,
+          });
+          if (request !== requests.mine || owner !== ownerId()) return;
+          const page = data.tournaments || [];
+          tournaments.push(...page);
+          hasMore = data.hasMore === true;
+          if (page.length === 0) break;
+        } while (hasMore);
+        if (request === requests.mine && owner === ownerId())
+          set({ myTournaments: tournaments, myTournamentsError: null });
       } catch (error) {
-        if (request === requests.mine)
+        if (request === requests.mine && owner === ownerId())
           set({
             myTournamentsError: error instanceof Error ? error.message : 'Failed to load your tournaments',
           });
       }
     },
 
+    fetchMyResults: async (options) => {
+      const request = ++requests.results;
+      const owner = ownerId();
+      const limit = options?.background ? Math.max(20, get().myResultsNextOffset) : 20;
+      if (!options?.background) set({ myResultsError: null });
+      try {
+        const results: Tournament[] = [];
+        let hasMore = false;
+        do {
+          const data = await nakama.rpc<{ tournaments: Tournament[]; hasMore: boolean }>('get_my_tournaments', {
+            filter: 'results', limit: Math.min(100, limit - results.length), offset: results.length,
+          });
+          if (request !== requests.results || owner !== ownerId()) return;
+          const page = data.tournaments || [];
+          results.push(...page);
+          hasMore = data.hasMore === true;
+          if (page.length === 0) break;
+        } while (results.length < limit && hasMore);
+        if (request === requests.results && owner === ownerId()) set({
+          myResults: results, myResultsNextOffset: results.length, hasMoreMyResults: hasMore,
+          myResultsError: null, isLoadingMoreMyResults: false,
+        });
+      } catch (error) {
+        if (request === requests.results && owner === ownerId()) set({
+          myResultsError: error instanceof Error ? error.message : 'Failed to load results',
+          isLoadingMoreMyResults: false,
+        });
+      }
+    },
+
+    loadMoreMyResults: async () => {
+      const state = get();
+      if (!state.hasMoreMyResults || state.isLoadingMoreMyResults) return;
+      const request = ++requests.results;
+      const owner = ownerId();
+      const offset = state.myResultsNextOffset;
+      set({ isLoadingMoreMyResults: true, myResultsError: null });
+      try {
+        const data = await nakama.rpc<{ tournaments: Tournament[]; hasMore: boolean }>('get_my_tournaments', {
+          filter: 'results', limit: 20, offset,
+        });
+        if (request !== requests.results || owner !== ownerId()) return;
+        set((current) => {
+          const known = new Set(current.myResults.map(item => item.id));
+          return {
+            myResults: [...current.myResults, ...(data.tournaments || []).filter(item => !known.has(item.id))],
+            myResultsNextOffset: offset + (data.tournaments || []).length,
+            hasMoreMyResults: data.hasMore === true,
+            isLoadingMoreMyResults: false,
+          };
+        });
+      } catch (error) {
+        if (request === requests.results && owner === ownerId()) set({
+          myResultsError: error instanceof Error ? error.message : 'Failed to load results',
+          isLoadingMoreMyResults: false,
+        });
+      }
+    },
+
     fetchCurrentTournamentAction: async (options) => {
       const request = ++requests.action;
+      const owner = ownerId();
       try {
         const data = await nakama.rpc<{ action?: CurrentTournamentAction }>(
           'get_current_tournament_action',
           {}
         );
-        if (request !== requests.action) return get().currentTournamentAction;
+        if (request !== requests.action || owner !== ownerId()) return null;
         const action = data.action || null;
         set({ currentTournamentAction: action });
         return action;
       } catch (error) {
+        if (request !== requests.action || owner !== ownerId()) return null;
         if (!options?.background) console.error('Error fetching current tournament action:', error);
-        // A transient failure must not erase the user's live next step.
+        set({ currentTournamentAction: null, actionError: error instanceof Error ? error.message : 'Failed to load your next tournament action' });
         return null;
       }
     },
 
     fetchSpectatorMatches: async (options) => {
       const request = ++requests.spectators;
+      const owner = ownerId();
       if (!options?.background) set({ isSpectatorLoading: true, spectatorError: null });
       try {
         const data = await nakama.rpc<{ matches: SpectatorMatch[] }>('get_spectator_matches', {});
-        if (request === requests.spectators)
+        if (request === requests.spectators && owner === ownerId())
           set({ spectatorMatches: data.matches || [], isSpectatorLoading: false, spectatorError: null });
       } catch (error) {
-        if (request === requests.spectators)
+        if (request === requests.spectators && owner === ownerId())
           set({
             isSpectatorLoading: false,
             spectatorError: error instanceof Error ? error.message : 'Failed to load live matches',
@@ -415,17 +570,23 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
       const operationEpoch = epoch;
       set({ isActionLoading: true, actionError: null });
       try {
-        await nakama.rpc('register_for_tournament', { tournamentId });
+        const outcome = await nakama.rpc<{ success: boolean; waitlisted?: boolean; position?: number }>(
+          'register_for_tournament', { tournamentId }
+        );
         if (operationEpoch !== epoch) return false;
+        const waitlisted = outcome.waitlisted === true;
         set((state) => {
-          const markRegistered = (tournament: Tournament): Tournament => {
-            if (tournament.id !== tournamentId || tournament.isRegistered) return tournament;
+          const markJoined = (tournament: Tournament): Tournament => {
+            if (tournament.id !== tournamentId) return tournament;
+            const addSeat = !waitlisted && !tournament.isRegistered;
             return {
               ...tournament,
-              isRegistered: true,
-              participantStatus: 'registered',
-              participantCount: tournament.participantCount + 1,
-              registeredCount: (tournament.registeredCount ?? tournament.participantCount) + 1,
+              isRegistered: !waitlisted,
+              waitlistPosition: waitlisted ? outcome.position ?? tournament.waitlistPosition ?? null : null,
+              participantStatus: waitlisted ? 'waiting' : 'registered',
+              participantCount: tournament.participantCount + (addSeat && tournament.participantCount < tournament.bracketSize ? 1 : 0),
+              registeredCount: (tournament.registeredCount ?? tournament.participantCount) +
+                (addSeat && (tournament.registeredCount ?? tournament.participantCount) < tournament.bracketSize ? 1 : 0),
             };
           };
           const source =
@@ -435,24 +596,26 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
               : null);
           return {
             isActionLoading: false,
-            tournaments: state.tournaments.map(markRegistered),
+            tournaments: state.tournaments.map(markJoined),
             myTournaments: state.myTournaments.some((item) => item.id === tournamentId)
-              ? state.myTournaments.map(markRegistered)
+              ? state.myTournaments.map(markJoined)
               : source
-                ? [markRegistered(source), ...state.myTournaments]
+                ? [markJoined(source), ...state.myTournaments]
                 : state.myTournaments,
             currentTournament:
               state.currentTournament?.tournament.id === tournamentId
                 ? {
                     ...state.currentTournament,
-                    isRegistered: true,
-                    tournament: markRegistered(state.currentTournament.tournament),
+                    isRegistered: !waitlisted,
+                    waitlistPosition: waitlisted ? outcome.position ?? null : null,
+                    userParticipant: waitlisted ? null : state.currentTournament.userParticipant,
+                    tournament: markJoined(state.currentTournament.tournament),
                   }
                 : state.currentTournament,
           };
         });
         refreshMembership(tournamentId);
-        return true;
+        return waitlisted ? 'waitlisted' : 'registered';
       } catch (error) {
         if (operationEpoch === epoch)
           set({
@@ -468,17 +631,34 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
       const operationEpoch = epoch;
       set({ isActionLoading: true, actionError: null });
       try {
-        await nakama.rpc('withdraw_from_tournament', { tournamentId });
+        const waiting = Boolean(
+          get().currentTournament?.tournament.id === tournamentId
+            ? get().currentTournament?.waitlistPosition ?? get().currentTournament?.tournament.waitlistPosition
+            : get().myTournaments.find(item => item.id === tournamentId)?.waitlistPosition
+              ?? get().tournaments.find(item => item.id === tournamentId)?.waitlistPosition
+        );
+        let withdrewRegistered = !waiting;
+        if (waiting) {
+          const result = await nakama.rpc<{ withdrawn?: boolean }>('withdraw_from_waitlist', { tournamentId });
+          if (result.withdrawn === false) {
+            await nakama.rpc('withdraw_from_tournament', { tournamentId });
+            withdrewRegistered = true;
+          }
+        } else {
+          await nakama.rpc('withdraw_from_tournament', { tournamentId });
+        }
         if (operationEpoch !== epoch) return false;
         set((state) => {
           const markWithdrawn = (tournament: Tournament): Tournament => {
-            if (tournament.id !== tournamentId || !tournament.isRegistered) return tournament;
+            if (tournament.id !== tournamentId) return tournament;
+            const hadSeat = withdrewRegistered && tournament.isRegistered;
             return {
               ...tournament,
               isRegistered: false,
+              waitlistPosition: null,
               participantStatus: undefined,
-              participantCount: Math.max(0, tournament.participantCount - 1),
-              registeredCount: Math.max(0, (tournament.registeredCount ?? tournament.participantCount) - 1),
+              participantCount: Math.max(0, tournament.participantCount - (hadSeat ? 1 : 0)),
+              registeredCount: Math.max(0, (tournament.registeredCount ?? tournament.participantCount) - (hadSeat ? 1 : 0)),
             };
           };
           return {
@@ -490,6 +670,7 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
                 ? {
                     ...state.currentTournament,
                     isRegistered: false,
+                    waitlistPosition: null,
                     userParticipant: null,
                     tournament: markWithdrawn(state.currentTournament.tournament),
                   }
@@ -856,8 +1037,17 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
       readyQueue = Promise.resolve();
       set({
         tournaments: [],
+        hasMoreTournaments: false,
+        isLoadingMoreTournaments: false,
+        tournamentPageError: null,
+        tournamentNextOffset: 0,
         currentTournament: null,
         myTournaments: [],
+        myResults: [],
+        hasMoreMyResults: false,
+        myResultsNextOffset: 0,
+        isLoadingMoreMyResults: false,
+        myResultsError: null,
         spectatorMatches: [],
         lastStatusFilter: null,
         isLoading: false,

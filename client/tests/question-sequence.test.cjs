@@ -6,13 +6,14 @@ const ts = require('typescript');
 const zustand = require('zustand');
 const source = fs.readFileSync(require.resolve('../src/stores/gameStore.ts'),'utf8');
 const compiled = ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-function fixture() {
- const exports={}, audio=[], submitted=[];
- const nakama={getSession:()=>({user_id:'me'}),getConnectionState:()=> 'connected', submitAnswer:async(...args)=>submitted.push(args)};
+function fixture(options={}) {
+ const exports={}, audio=[], submitted=[], mediaReady=[];
+ const nakama={getSession:()=>({user_id:'me'}),getConnectionState:()=> 'connected', submitAnswer:async(...args)=>submitted.push(args),reportMediaReadiness:async(...args)=>mediaReady.push(args)};
  vm.runInNewContext(compiled,{exports,console:{warn(){},error(){}},setTimeout,clearTimeout,setInterval,clearInterval,
   require(id) {
    if(id==='zustand') return zustand;
    if(id.includes('/nakama')) return {default:nakama};
+   if(id.includes('/questionImageCache')) return {preloadQuestionImage:options.preload || (async()=> 'data:image/jpeg;base64,AA==')};
    if(id.includes('/audio')) return {gameSounds:new Proxy({},{get:(_,key)=>()=>audio.push(key)})};
    if(id.includes('/notifications')) return {notifyIfAllowed(){}};
    if(id.endsWith('Store')) {const name=id.split('/').at(-1);return {['use'+name[0].toUpperCase()+name.slice(1)]:{getState:()=>({})}};}
@@ -21,13 +22,42 @@ function fixture() {
  });
  const store=exports.useGameStore;
  store.setState({matchId:'current.nakama',phase:'countdown',connectionState:'connected',players:[{userId:'me',score:0}],questionHistory:[]});
- return {store,audio,submitted};
+ return {store,audio,submitted,mediaReady};
 }
+test('essential image preflight acknowledges a decoded asset before question delivery',async()=>{
+ const {store,mediaReady}=fixture();
+ store.getState().handleRoundIntro({questionNumber:1,totalQuestions:7,category:'science',startsAtMs:Date.now(),endsAtMs:Date.now()+2000,scores:{me:0}});
+ await store.getState().handleMediaPreflight({questionNumber:1,questionId:'q1',imageId:'image-1',waitLimitMs:10000});
+ assert.equal(store.getState().phase,'round_intro');
+ assert.deepEqual(mediaReady,[[1,'q1','ready']]);
+ store.getState().handleQuestion(reading());
+ assert.equal(store.getState().mediaPreflight,null);
+});
+test('essential image decode failure acknowledges failure before the answer clock',async()=>{
+ const {store,mediaReady}=fixture({preload:async()=>{throw new Error('decode failed');}});
+ store.getState().handleRoundIntro({questionNumber:1,totalQuestions:7,category:'science',startsAtMs:Date.now(),endsAtMs:Date.now()+2000,scores:{me:0}});
+ await store.getState().handleMediaPreflight({questionNumber:1,questionId:'q1',imageId:'image-1',waitLimitMs:10000});
+ assert.deepEqual(mediaReady,[[1,'q1','failed']]);
+ assert.equal(store.getState().phase,'round_intro');
+});
 function reading(number=1) {
  const now=Date.now();
  return {questionNumber:number,totalQuestions:7,category:'science',question:{id:'q'+number,text:'Read this question',options:[],difficulty:'easy'},timeLimit:15,timeLimitMs:15000,questionStartTimeMs:now+2000,questionShownAtMs:now,answersOpenAtMs:now+2000,answersAvailable:false,serverTimeMs:now,scores:{me:0}};
 }
 const released = data => ({...data,answersAvailable:true,question:{...data.question,options:['A','B']}});
+test('cancelled games are void outcomes while a completed tie remains a draw',()=>{
+ const {store,audio}=fixture();
+ const base={matchId:'current.nakama',winnerId:null,finalScores:{me:0},mmrChanges:{},playerStats:{}};
+ store.getState().handleMatchEnd({...base,reason:'insufficient_questions',mode:'practice'});
+ assert.equal(store.getState().matchResult.outcome,'cancelled_void');
+ assert.equal(store.getState().matchResult.isDraw,false);
+ assert.equal(audio.length,0);
+ const second=fixture().store;
+ second.setState({isSpectator:true});
+ second.getState().handleMatchEnd({...base,reason:'completed',mode:'ranked'});
+ assert.equal(second.getState().matchResult.outcome,'completed_draw');
+ assert.equal(second.getState().matchResult.isDraw,true);
+});
 test('reading packets render immediately but cannot submit an answer or consume the timer',async()=>{
  const {store,submitted}=fixture();const data=reading();store.getState().handleQuestion(data);
  assert.equal(store.getState().phase,'question');assert.equal(store.getState().currentQuestion.question.text,data.question.text);
@@ -60,6 +90,27 @@ test('a reconnect with already-open options and an answered snapshot preserves t
  store.getState().handleQuestion(data);assert.equal(store.getState().answerSubmitted,true);
  await store.getState().submitAnswer(0);assert.equal(submitted.length,0);
 });
+test('same-round authoritative snapshots reconcile accepted and unanswered submissions',()=>{
+ const {store}=fixture();const data=released(reading());data.answersOpenAtMs=Date.now()-1000;data.questionStartTimeMs=data.answersOpenAtMs;
+ store.getState().handleQuestion(data);
+ store.setState({selectedAnswer:1,answerSubmitted:true,answerSentAtServerMs:data.serverTimeMs-1});
+ store.getState().handleQuestion({...data,authoritativeSnapshot:true,answeredBy:{me:true},scores:{me:150}});
+ assert.equal(store.getState().answerSubmitted,true);assert.equal(store.getState().players[0].score,150);
+ store.getState().handleQuestion({...data,authoritativeSnapshot:true,answeredBy:{me:false}});
+ assert.equal(store.getState().answerSubmitted,true,'an older unanswered packet cannot reverse acceptance');
+ const second=fixture().store;second.getState().handleQuestion(data);
+ second.setState({selectedAnswer:1,answerSubmitted:true,answerSentAtServerMs:data.serverTimeMs-1});
+ second.getState().handleQuestion({...data,authoritativeSnapshot:true,answeredBy:{me:false}});
+ assert.equal(second.getState().answerSubmitted,false);assert.equal(second.getState().selectedAnswer,null);
+});
+test('reveal reconnect does not queue the completed question',()=>{
+ const {store}=fixture();const data=released(reading());store.getState().handleQuestion(data);
+ store.setState({phase:'reveal'});
+ store.getState().handleQuestion({...data,authoritativeSnapshot:true});
+ assert.equal(store.getState().pendingQuestion,null);
+ store.getState().consumePendingQuestion();
+ assert.equal(store.getState().phase,'reveal');
+});
 test('future answer boundary and expired deadlines remain authoritative even when options have arrived',async()=>{
  const {store,submitted}=fixture();const data=released(reading());store.getState().handleQuestion(data);
  await store.getState().submitAnswer(0);assert.equal(submitted.length,0);
@@ -75,4 +126,15 @@ test('a delayed question preserves its expired deadline and accepts an authorita
  assert.equal(store.getState().questionTimeRemaining,0);
  assert.equal(store.getState().players[0].score,0);
  assert.equal(store.getState().serverTimeOffsetMs,0);
+});
+test('time synchronization preserves large valid device clock offsets',()=>{
+ for(const skew of [-300000,-120000,120000,300000]){
+  const {store}=fixture();const clientNow=Date.now();const serverNow=clientNow-skew;
+  store.getState().handleTimeSync({clientTimeMs:clientNow,serverReceiveTimeMs:serverNow,serverSendTimeMs:serverNow});
+  assert.ok(Math.abs(store.getState().serverTimeOffsetMs-skew)<1000);
+  const data=released(reading());data.serverTimeMs=serverNow;data.answersOpenAtMs=serverNow;
+  data.questionStartTimeMs=serverNow;
+  store.getState().handleQuestion(data);
+  assert.ok(store.getState().questionTimeRemaining>=14,'new round must not appear expired');
+ }
 });

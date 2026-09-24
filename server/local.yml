@@ -53,6 +53,10 @@ match:
   join_marker_deadline_ms: 15000
   max_empty_sec: 30
 
+tracker:
+  # A 10,000-client disconnect can enqueue one batched leave event per session.
+  event_queue_size: 32768
+
 matchmaker:
   max_tickets: 30000
   interval_sec: 1

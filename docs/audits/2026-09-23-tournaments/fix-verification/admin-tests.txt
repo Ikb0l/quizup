@@ -1,0 +1,15 @@
+
+> beneficial-knowledge-admin@1.0.0 test
+> vitest run
+
+
+ RUN  v4.1.0 /mnt/c/Users/IKBOLJ0N/Desktop/beneficial-knowlede/beneficial-knowledge/admin
+
+Browserslist: browsers data (caniuse-lite) is 9 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+
+ Test Files  23 passed (23)
+      Tests  107 passed (107)
+   Start at  19:11:59
+   Duration  52.20s (transform 9.04s, setup 60.04s, import 49.74s, tests 5.14s, environment 250.37s)

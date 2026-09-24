@@ -1,6 +1,6 @@
 import { prepareBackupTopics } from '../domains/categories/backupArtwork';
 import { useEffect, useRef, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useRBAC } from '../hooks/useRBAC';
 import { useCategories } from '../hooks/useCategories';
@@ -9,7 +9,7 @@ import {
   createImport,
   getImport,
   getImportRows,
-  listImports,
+  listImportPage,
   cancelImport,
   publishImport,
   uploadImportRows,
@@ -40,14 +40,18 @@ export default function QuestionImportsPage() {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [allowPartial, setAllowPartial] = useState(false);
-  const [offset, setOffset] = useState(0);
+  const [page, setPage] = useState<{ jobId: string | null; offset: number }>({ jobId: selected, offset: 0 });
+  const offset = page.jobId === selected ? page.offset : 0;
   const worker = useRef<Worker | null>(null);
   const stop = useRef(false);
   const mounted = useRef(true);
-  const jobs = useQuery({
+  const jobs = useInfiniteQuery({
     queryKey: ['admin', 'questionImports'],
-    queryFn: listImports,
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => listImportPage(pageParam),
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
   });
+  const jobRows = jobs.data?.pages.flatMap((page) => page.items) || [];
   const detail = useQuery({
     queryKey: ['admin', 'questionImport', selected],
     queryFn: () => getImport(selected!),
@@ -577,17 +581,17 @@ export default function QuestionImportsPage() {
                 <Button
                   variant="secondary"
                   disabled={offset === 0}
-                  onClick={() => setOffset(Math.max(0, offset - 100))}
+                  onClick={() => setPage({ jobId: selected, offset: Math.max(0, offset - 100) })}
                 >
                   Previous
                 </Button>
                 <span className="text-sm">
-                  Rows {offset + 1}–{Math.min(offset + 100, job.received_rows)}
+                  {job.received_rows === 0 ? 'Rows 0–0' : `Rows ${offset + 1}–${Math.min(offset + 100, job.received_rows)}`}
                 </span>
                 <Button
                   variant="secondary"
                   disabled={offset + 100 >= job.received_rows}
-                  onClick={() => setOffset(offset + 100)}
+                  onClick={() => setPage({ jobId: selected, offset: offset + 100 })}
                 >
                   Next
                 </Button>
@@ -605,7 +609,7 @@ export default function QuestionImportsPage() {
           {busy}
         </p>
       )}
-      {!selected && !!jobs.data?.length && (
+      {!selected && !!jobRows.length && (
         <section className="workspace-section">
           <h2>Recent imports</h2>
           <div className="workspace-table-wrap">
@@ -619,7 +623,7 @@ export default function QuestionImportsPage() {
                 </tr>
               </thead>
               <tbody>
-                {jobs.data.map((item) => (
+                {jobRows.map((item) => (
                   <tr key={item.id}>
                     <td>{item.name}</td>
                     <td>{item.status}</td>
@@ -639,6 +643,10 @@ export default function QuestionImportsPage() {
               </tbody>
             </table>
           </div>
+          {jobs.hasNextPage && <Button variant="secondary" disabled={jobs.isFetchingNextPage}
+            onClick={() => void jobs.fetchNextPage()}>
+            {jobs.isFetchingNextPage ? 'Loading…' : 'Load more imports'}
+          </Button>}
         </section>
       )}
     </div>

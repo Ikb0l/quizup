@@ -1,6 +1,7 @@
 import type { Category } from '../shared/types/game';
 import { useScreenScroll } from '../hooks/useScreenScroll';
 import { CommunityFeed } from '../components/community/CommunityFeed';
+import { CommunityError } from '../components/community/CommunityUI';
 import { useCommunityRead } from '../hooks/useCommunity';
 import type { CommunityConfig } from '../shared/types/community';
 import '../styles/community.css';
@@ -85,7 +86,12 @@ export function TopicDetailScreen({
     <main ref={scrollRef} className="discovery arena topic-page content-scrollable" id="topic-detail">
       <div className="discovery-wrap">
         <DiscoveryHeader title={topic?.name || t('discovery.topicDetails')} onBack={onBack} />
-        {!topic ? (
+        {!topic && section === 'community' && !community.data ? (
+          <div className="topic-community-content">
+            <CommunityError code={community.error} retry={() => void community.refresh()} />
+            {!community.error && <p role="status">{t('common.loading')}</p>}
+          </div>
+        ) : !topic ? (
           <DiscoveryState
             title={t(
               isLoading
@@ -143,8 +149,16 @@ export function TopicDetailScreen({
                 </p>
               )}
             </section>
-            <nav className="community-tabs topic-community-tabs" aria-label={t('community.sections')}><button aria-current={section === 'overview' ? 'page' : undefined} onClick={() => setTopicSection('overview')}>{t('community.overview')}</button>{community.data?.enabled && <button aria-current={section === 'community' ? 'page' : undefined} onClick={() => setTopicSection('community')}>{t('community.title')}</button>}<button onClick={() => onRankings(topicId)}>{t('discovery.rankings')}</button></nav>
-            {section === 'community' ? <div className="topic-community-content">{community.data?.enabled ? <CommunityFeed scope="topic" topicId={topicId} onOpenPlayer={onOpenPlayer} onOpenTopic={onOpenTopic} /> : <p className="community-notice">{t('community.disabled')}</p>}</div> : <>
+            <nav className="community-tabs topic-community-tabs" aria-label={t('community.sections')}><button aria-current={section === 'overview' ? 'page' : undefined} onClick={() => setTopicSection('overview')}>{t('community.overview')}</button>{(community.data?.enabled || section === 'community') && <button aria-current={section === 'community' ? 'page' : undefined} onClick={() => setTopicSection('community')}>{t('community.title')}</button>}<button onClick={() => onRankings(topicId)}>{t('discovery.rankings')}</button></nav>
+            {section === 'community' ? <div className="topic-community-content">
+              {!community.data ? <>
+                <CommunityError code={community.error} retry={() => void community.refresh()} />
+                {!community.error && <p role="status">{t('common.loading')}</p>}
+              </> : !community.data.enabled ? <p className="community-notice">{t('community.disabled')} <button onClick={() => void community.refresh()}>{t('common.retry')}</button></p> : <>
+                {(!community.data.writeEnabled || !community.data.actor.canWrite) && <p className="community-notice">{t(community.data.actor.restriction ? 'community.restricted' : 'community.readOnly')}</p>}
+                <CommunityFeed scope="topic" topicId={topicId} onOpenPlayer={onOpenPlayer} onOpenTopic={onOpenTopic} />
+              </>}
+            </div> : <>
             <TopicProgressionCard topicId={topicId} childIds={children.map(child => child.id)} onOpenTopic={onOpenTopic} />
             <section className="topic-record">
               <h2>{t('reference.yourRecord')}</h2>

@@ -21,6 +21,7 @@ class AdminNakamaClient {
   private readonly sessionKey = 'admin_session';
   private client: Client;
   private session: Session | null = null;
+  private authEpoch = 0;
   private adminInfo: AdminAuthResponse | null = null;
   private anonSession: Session | null = null;
   private readonly mutationIdentity = new AdminMutationIdentity();
@@ -80,6 +81,7 @@ class AdminNakamaClient {
 
   // Authenticate as admin using Telegram initData
   async authenticateAdmin(initData: string): Promise<AdminAuthResponse> {
+    const epoch = ++this.authEpoch;
     // Parse telegram user from initData
     const params = new URLSearchParams(initData);
     const userJson = params.get('user');
@@ -102,6 +104,7 @@ class AdminNakamaClient {
     // Pre-check admin authorization on an anonymous session to avoid creating
     // persistent user records for unauthorized login attempts.
     const precheckRaw = await this.client.rpc(await this.getOrCreateAnonSession(), 'admin_authenticate', { initData });
+    if (epoch !== this.authEpoch) throw new Error('Authentication cancelled');
     const precheck = typeof precheckRaw.payload === 'string'
       ? JSON.parse(precheckRaw.payload) as AdminAuthResponse
       : precheckRaw.payload as AdminAuthResponse;
@@ -111,10 +114,13 @@ class AdminNakamaClient {
 
     // Authenticate with Nakama using custom ID
     const customId = 'telegram_' + telegramUser.id.toString();
-    this.session = await this.client.authenticateCustom(customId, false, undefined, { initData });
+    const session = await this.client.authenticateCustom(customId, false, undefined, { initData });
+    if (epoch !== this.authEpoch) throw new Error('Authentication cancelled');
+    this.session = session;
 
     // Verify session-bound admin claims after auth.
     const verifyResponse = await this.rpc<{ valid: boolean; adminInfo?: AdminAuthResponse }>('admin_verify_session');
+    if (epoch !== this.authEpoch) throw new Error('Authentication cancelled');
     if (!verifyResponse.valid) {
       this.session = null;
       throw new Error('You are not authorized as an admin');
@@ -129,6 +135,7 @@ class AdminNakamaClient {
 
   // Authenticate as admin using a server-side token (self-hosted fallback)
   async authenticateAdminWithToken(telegramId: number, adminToken: string): Promise<AdminAuthResponse> {
+    const epoch = ++this.authEpoch;
     if (!telegramId || telegramId <= 0) {
       throw new Error('Valid Telegram ID required');
     }
@@ -137,9 +144,12 @@ class AdminNakamaClient {
     }
 
     const customId = 'admin_token_' + telegramId.toString();
-    this.session = await this.client.authenticateCustom(customId, true, undefined, { adminToken, adminTelegramId: telegramId.toString() });
+    const session = await this.client.authenticateCustom(customId, true, undefined, { adminToken, adminTelegramId: telegramId.toString() });
+    if (epoch !== this.authEpoch) throw new Error('Authentication cancelled');
+    this.session = session;
 
     const verifyResponse = await this.rpc<{ valid: boolean; adminInfo?: AdminAuthResponse }>('admin_verify_session');
+    if (epoch !== this.authEpoch) throw new Error('Authentication cancelled');
     if (!verifyResponse.valid) {
       this.session = null;
       throw new Error('You are not authorized as an admin');
@@ -255,9 +265,13 @@ class AdminNakamaClient {
   // Try to refresh the session token
   private async tryRefreshSession(): Promise<boolean> {
     if (!this.session) return false;
+    const epoch = this.authEpoch;
+    const session = this.session;
 
     try {
-      this.session = await this.client.sessionRefresh(this.session);
+      const refreshed = await this.client.sessionRefresh(session);
+      if (epoch !== this.authEpoch || this.session !== session) return false;
+      this.session = refreshed;
       this.saveSession();
       return true;
     } catch {
@@ -290,6 +304,7 @@ class AdminNakamaClient {
 
   // Logout
   logout(): void {
+    ++this.authEpoch;
     this.mutationIdentity.clear();
     this.session = null;
     this.adminInfo = null;
@@ -318,6 +333,7 @@ class AdminNakamaClient {
 
   // Restore session from localStorage (legacy sessionStorage migration supported)
   async restoreSession(): Promise<boolean> {
+    const epoch = ++this.authEpoch;
     const localSaved = this.safeGet(localStorage, this.sessionKey);
     const legacySaved = this.safeGet(sessionStorage, this.sessionKey);
     const saved = localSaved ?? legacySaved;
@@ -339,19 +355,23 @@ class AdminNakamaClient {
       const { token, refreshToken } = parsed;
 
       // Try to restore the session
-      this.session = await this.client.sessionRefresh(
+      const session = await this.client.sessionRefresh(
         Session.restore(token, refreshToken)
       );
+      if (epoch !== this.authEpoch) return false;
+      this.session = session;
 
       // Security: Re-verify admin status with server instead of using cached adminInfo
       // This prevents privilege escalation via sessionStorage manipulation
       const response = await this.rpc<{ valid: boolean; adminInfo?: AdminAuthResponse }>('admin_verify_session');
+      if (epoch !== this.authEpoch) return false;
       if (response.valid && response.adminInfo) {
         this.adminInfo = this.normalizeAdminInfo(response.adminInfo);
         this.saveSession(); // Save fresh admin info + migrate legacy storage
         return true;
       }
     } catch {
+      if (epoch !== this.authEpoch) return false;
       this.safeRemove(localStorage, this.sessionKey);
       this.safeRemove(sessionStorage, this.sessionKey);
     }

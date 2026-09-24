@@ -114,7 +114,7 @@ test('admin detail, listing, export and partial edits preserve UTF-8 options fro
 });
 
 const imageAsset = { id: '11111111-1111-4111-8111-111111111111', width: 800, height: 500 };
-const imageQuestion = { ...imageAsset, alt: 'A stone arch above a river' };
+const imageQuestion = { ...imageAsset, alt: 'A stone arch above a river', essential: false };
 function imageFixture() {
   const f = fixture(), query = f.nk.sqlQuery;
   f.nk.sqlQuery = (sql, params) => (sql.includes('FROM question_images') || sql.includes('UPDATE question_images')) && !sql.includes('FROM questions') ? [imageAsset] : query(sql, params);

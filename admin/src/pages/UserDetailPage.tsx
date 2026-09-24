@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useRBAC } from '../hooks/useRBAC';
 import { useCategories } from '../hooks/useCategories';
@@ -7,7 +7,9 @@ import {
   useUnbanUserMutation,
   useUpdateUserMmrMutation,
   useUserDetailQuery,
+  repairUserMmrProjection,
 } from '../domains/users/api';
+import { useAdminAuthStore } from '../stores/authStore';
 import { getErrorMessage } from '../lib/errors';
 import { confirmAction } from '../lib/confirm';
 import { toastError, toastSuccess } from '../lib/toast';
@@ -24,6 +26,7 @@ function formatDate(value: string | null | undefined) {
 export default function UserDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { canPerform } = useRBAC();
+  const adminId = useAdminAuthStore(state => state.admin?.userId);
   const { categories } = useCategories();
   const userQuery = useUserDetailQuery(id);
   const updateUserMmrMutation = useUpdateUserMmrMutation();
@@ -33,11 +36,70 @@ export default function UserDetailPage() {
   const [showBanModal, setShowBanModal] = useState(false);
   const [newMmr, setNewMmr] = useState('');
   const adjustmentAttempt = useRef<{ signature: string; id: string } | null>(null);
+  const [pendingProjection, setPendingProjection] = useState<{ key: string; id: string; newMmr?: number; reason?: string } | null>(null);
+  const [repairingProjection, setRepairingProjection] = useState(false);
   const [mmrReason, setMmrReason] = useState('');
   const [banReason, setBanReason] = useState('');
   const [banDuration, setBanDuration] = useState('permanent');
 
   const user = userQuery.data?.user || null;
+  const pendingKey = adminId && id ? `admin:mmr-projection:${adminId}:${id}` : null;
+  const pendingOperationId = pendingProjection?.key === pendingKey ? pendingProjection.id : null;
+  const pendingAdjustment = pendingProjection?.key === pendingKey ? pendingProjection : null;
+  useEffect(() => {
+    if (!pendingKey) { setPendingProjection(null); return; }
+    try {
+      const saved = localStorage.getItem(pendingKey);
+      if (!saved) { setPendingProjection(null); return; }
+      const parsed = saved.startsWith('{') ? JSON.parse(saved) : { id: saved };
+      setPendingProjection(typeof parsed.id === 'string' && parsed.id
+        ? { key: pendingKey, id: parsed.id,
+          newMmr: typeof parsed.newMmr === 'number' ? parsed.newMmr : undefined,
+          reason: typeof parsed.reason === 'string' ? parsed.reason : undefined }
+        : null);
+    } catch { setPendingProjection(null); }
+  }, [pendingKey]);
+
+  function rememberPendingProjection(operationId: string | null, adjustment?: { newMmr: number; reason: string }) {
+    if (!pendingKey) return;
+    setPendingProjection(operationId ? { key: pendingKey, id: operationId, ...adjustment } : null);
+    try {
+      if (operationId) localStorage.setItem(pendingKey, JSON.stringify({ id: operationId, ...adjustment }));
+      else localStorage.removeItem(pendingKey);
+    } catch { /* The current screen still retains the repair identity. */ }
+  }
+
+  async function handleRepairProjection() {
+    if (!id || !pendingOperationId || repairingProjection) return;
+    setRepairingProjection(true);
+    try {
+      const result = await repairUserMmrProjection(id, pendingOperationId);
+      if (!result.success || result.projectionPending) {
+        toastError('MMR reporting is still pending. Retry when the service recovers.');
+        return;
+      }
+      rememberPendingProjection(null);
+      await userQuery.refetch();
+      toastSuccess('MMR reporting repaired');
+    } catch (error) {
+      toastError('Failed to repair MMR reporting: ' + getErrorMessage(error));
+    } finally { setRepairingProjection(false); }
+  }
+
+  async function retryPendingAdjustment() {
+    if (!id || !pendingAdjustment || pendingAdjustment.newMmr === undefined || !pendingAdjustment.reason) return;
+    try {
+      const result = await updateUserMmrMutation.mutateAsync({ userId: id,
+        operationId: pendingAdjustment.id, newMmr: pendingAdjustment.newMmr, reason: pendingAdjustment.reason });
+      if (!result.projectionPending) {
+        rememberPendingProjection(null);
+        toastSuccess('MMR adjustment and reporting verified');
+      } else toastError('MMR applied. Reporting is still pending; use Repair reporting.');
+      await userQuery.refetch();
+    } catch (retryError) {
+      toastError('Adjustment outcome is still unknown: ' + getErrorMessage(retryError));
+    }
+  }
   const error = userQuery.error?.message || null;
   const categoryNameByKey = new Map(categories.map((category) => [category.categoryKey, category.name]));
   const categoryStatsEntries = Object.entries(user?.categoryStats || {}).sort(
@@ -69,9 +131,11 @@ export default function UserDetailPage() {
     try {
       const signature = JSON.stringify([id, mmrValue, reason]);
       if (adjustmentAttempt.current?.signature !== signature) adjustmentAttempt.current = { signature, id: crypto.randomUUID() };
-      await updateUserMmrMutation.mutateAsync({
+      const operationId = adjustmentAttempt.current.id;
+      rememberPendingProjection(operationId, { newMmr: mmrValue, reason });
+      const result = await updateUserMmrMutation.mutateAsync({
         userId: id,
-        operationId: adjustmentAttempt.current?.id,
+        operationId,
         newMmr: mmrValue,
         reason,
       });
@@ -79,9 +143,16 @@ export default function UserDetailPage() {
       setShowMmrModal(false);
       setNewMmr('');
       setMmrReason('');
-      toastSuccess('MMR updated');
+      if (result.projectionPending) {
+        rememberPendingProjection(operationId, { newMmr: mmrValue, reason });
+        toastError('MMR applied, but reporting is pending. Use Repair reporting when the service recovers.');
+      } else {
+        rememberPendingProjection(null);
+        toastSuccess('MMR updated');
+      }
     } catch (mutationError) {
-      toastError('Failed to adjust MMR: ' + getErrorMessage(mutationError));
+      setShowMmrModal(false);
+      toastError('Adjustment outcome is unknown. Retry the same operation or repair reporting: ' + getErrorMessage(mutationError));
     }
   }
 
@@ -171,11 +242,12 @@ export default function UserDetailPage() {
         <div className="flex gap-2">
           {canPerform('adjust_mmr') && (
             <button
+              disabled={!!pendingOperationId}
               onClick={() => {
                 setNewMmr(String(user.mmr));
                 setShowMmrModal(true);
               }}
-              className="px-4 py-2 text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50"
+              className="px-4 py-2 text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50"
             >
               Adjust MMR
             </button>
@@ -208,6 +280,23 @@ export default function UserDetailPage() {
           <p className="text-sm text-yellow-700">
             Showing the latest successful result. Refresh warning: {error}
           </p>
+        </div>
+      )}
+
+      {pendingOperationId && (
+        <div role="status" className="flex items-center justify-between gap-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          <span>The MMR adjustment outcome or reporting needs verification.</span>
+          <div className="flex gap-2">
+            {pendingAdjustment?.reason && <button type="button" onClick={() => void retryPendingAdjustment()}
+              disabled={updateUserMmrMutation.isPending || repairingProjection}
+              className="rounded-md border border-amber-500 px-3 py-2 font-medium disabled:opacity-50">
+              Retry same adjustment
+            </button>}
+            <button type="button" onClick={() => void handleRepairProjection()} disabled={repairingProjection || updateUserMmrMutation.isPending}
+              className="rounded-md border border-amber-500 px-3 py-2 font-medium disabled:opacity-50">
+              {repairingProjection ? 'Repairing...' : 'Repair reporting'}
+            </button>
+          </div>
         </div>
       )}
 

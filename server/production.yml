@@ -37,6 +37,10 @@ match:
   max_empty_sec: 30
   label_update_interval_ms: 1000
 
+tracker:
+  # Leave room for a 10,000-client reconnect or disconnect burst.
+  event_queue_size: 32768
+
 matchmaker:
   max_tickets: 50000
   interval_sec: 3

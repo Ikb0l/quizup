@@ -4,16 +4,14 @@ const { randomUUID } = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const { readFileSync, existsSync } = require('node:fs');
 const { Pool } = require('pg');
+const { reliabilityTestConnection } = require('./helpers/test-database.cjs');
 const follows = existsSync(__dirname + '/../../build/main/player-follows.js') ? require('../../build/main/player-follows.js') : {};
 const logger = { info() {}, warn() {}, error() {}, debug() {} };
 
 test('persistent player follows against PostgreSQL', { skip: process.env.RELIABILITY_SQL_TESTS !== '1' }, async t => {
   assert.equal(typeof follows.rpcSetPlayerFollow, 'function', 'persistent player follow RPC must exist');
-  const [container] = JSON.parse(execFileSync('docker', ['inspect', 'beneficial-knowledge-wsl-postgres'], { encoding: 'utf8' }));
-  const env = Object.fromEntries(container.Config.Env.map(v => [v.slice(0, v.indexOf('=')), v.slice(v.indexOf('=') + 1)]));
   const schema = 'player_follows_qa_' + randomUUID().replaceAll('-', '');
-  const pool = new Pool({ host: '127.0.0.1', port: 5433, database: env.POSTGRES_DB, user: env.POSTGRES_USER,
-    password: env.POSTGRES_PASSWORD, max: 5, options: '-c search_path=' + schema + ',public -c timezone=Pacific/Honolulu' });
+  const pool = new Pool(reliabilityTestConnection({ max: 5, options: '-c search_path=' + schema + ',public -c timezone=Pacific/Honolulu' }));
   const me = randomUUID(), rival = randomUUID(), outsider = randomUUID();
   async function rpc(fn, userId, payload = {}) {
     const results = [];

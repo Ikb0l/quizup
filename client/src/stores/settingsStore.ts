@@ -49,6 +49,8 @@ interface SettingsState {
   notificationSaving: boolean;
   notificationError: boolean;
   notificationRequestId: number;
+  notificationOwnerId: string | null;
+  setNotificationOwner: (ownerId: string | null) => void;
   saveNotificationPreferences: (preferences: Partial<UserSettings>) => Promise<void>;
 
   // Profile editing
@@ -110,19 +112,30 @@ export const useSettingsStore = create<SettingsState>()(
       notificationSaving: false,
       notificationError: false,
       notificationRequestId: 0,
+      notificationOwnerId: null,
       isEditingProfile: false,
       profileDraft: null,
       isSavingProfile: false,
 
+      setNotificationOwner: ownerId => {
+        if (get().notificationOwnerId === ownerId) return;
+        const accountDefaults: Partial<UserSettings> = {};
+        for (const key of NOTIFICATION_SETTING_KEYS) accountDefaults[key] = DEFAULT_SETTINGS[key];
+        set({ notificationOwnerId: ownerId, notificationRequestId: get().notificationRequestId + 1,
+          notificationSaving: false, notificationError: false,
+          settings: { ...get().settings, ...accountDefaults } });
+      },
+
       syncNotificationPreferences: async () => {
         const requestId = get().notificationRequestId;
         const userId = useAuthStore.getState().user?.userId;
+        if (!userId || get().notificationOwnerId !== userId) return;
         try {
           const result = await nakama.rpc<{ preferences?: Partial<UserSettings>; stored?: boolean }>(
             'get_notification_preferences',
             {}
           );
-          if (get().notificationSaving || get().notificationRequestId !== requestId || useAuthStore.getState().user?.userId !== userId) return;
+          if (get().notificationSaving || get().notificationRequestId !== requestId || get().notificationOwnerId !== userId || useAuthStore.getState().user?.userId !== userId) return;
           if (result?.stored) {
             const serverPrefs = result.preferences || {};
             const updates: Partial<Record<NotificationSettingKey, boolean>> = {};
@@ -139,10 +152,9 @@ export const useSettingsStore = create<SettingsState>()(
               }
             }
           } else {
-            const local = get().settings;
             const payload: Partial<Record<NotificationSettingKey, boolean>> = {};
             for (const key of NOTIFICATION_SETTING_KEYS) {
-              payload[key] = local[key];
+              payload[key] = DEFAULT_SETTINGS[key];
             }
             await nakama.rpc('update_notification_preferences', payload);
           }
@@ -155,12 +167,14 @@ export const useSettingsStore = create<SettingsState>()(
         if (get().notificationSaving) throw new Error('Save in progress');
         const requestId = get().notificationRequestId + 1;
         const userId = useAuthStore.getState().user?.userId;
+        if (!userId || get().notificationOwnerId !== userId) throw new Error('Account changed');
         set({ notificationSaving: true, notificationError: false, notificationRequestId: requestId });
         try {
           await nakama.rpc('update_notification_preferences', preferences);
-          if (useAuthStore.getState().user?.userId !== userId) throw new Error('Account changed');
+          if (get().notificationRequestId !== requestId || get().notificationOwnerId !== userId || useAuthStore.getState().user?.userId !== userId) return;
           set({ settings: { ...get().settings, ...preferences }, notificationSaving: false });
         } catch (error) {
+          if (get().notificationRequestId !== requestId || get().notificationOwnerId !== userId) return;
           set({ notificationSaving: false, notificationError: true });
           throw error;
         }

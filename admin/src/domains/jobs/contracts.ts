@@ -22,6 +22,7 @@ const rankedResetTotalsSchema = z.object({
 const rankedResetProgressSchema = z.object({
   playersProcessed: z.coerce.number(),
   playersTotal: z.coerce.number(),
+  playersProjected: z.coerce.number().optional().default(0),
   categoryBoardsProcessed: z.coerce.number(),
   categoryBoardsTotal: z.coerce.number(),
   categoryRecordsDeleted: z.coerce.number(),
@@ -39,13 +40,18 @@ export const rankedResetJobSchema = z.object({
   totals: rankedResetTotalsSchema,
   progress: rankedResetProgressSchema,
   error: z.string().nullable(),
+  failingStep: z.string().nullable().optional(),
 });
 
 export const aiGenerationJobSchema = z.object({
   id: z.string(),
   requestedBy: z.string(),
   triggerType: z.enum(['manual', 'scheduled', 'retry']),
-  status: z.enum(['scheduled', 'pending', 'running', 'completed', 'failed', 'cancelled']),
+  status: z.enum(['scheduled', 'pending', 'running', 'completed', 'failed', 'cancelled', 'paused', 'review_required']),
+  scheduleState: z.enum(['active', 'paused', 'cancelled']).optional().default('active'),
+  revision: z.coerce.number().optional().default(0),
+  leaseExpiresAt: z.string().nullable().optional().default(null),
+  lastAttemptAt: z.string().nullable().optional().default(null),
   categoryKey: z.string(),
   sourcePackId: z.string().nullable(),
   sourcePackKey: z.string().nullable(),

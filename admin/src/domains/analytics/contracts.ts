@@ -1,9 +1,20 @@
 import { z } from 'zod';
 
+const activityPipelineSchema = z.object({
+  coverageStartAt: z.string(),
+  coverageStartDate: z.string(),
+  lastActivityAt: z.string().nullable(),
+  lastMatchAt: z.string().nullable(),
+  lastRetentionAt: z.string().nullable(),
+  lastErrorAt: z.string().nullable(),
+  lastError: z.string().nullable(),
+});
+
 export const analyticsDashboardStatsSchema = z.object({
-  dau: z.coerce.number().optional().default(0),
-  wau: z.coerce.number().optional().default(0),
-  mau: z.coerce.number().optional().default(0),
+  dau: z.coerce.number().nullable(),
+  wau: z.coerce.number().nullable(),
+  mau: z.coerce.number().nullable(),
+  activityPipeline: activityPipelineSchema.nullable(),
   totalUsers: z.coerce.number().optional().default(0),
   matchesToday: z.coerce.number().optional().default(0),
   totalDonationsCents: z.coerce.number().optional().default(0),
@@ -15,7 +26,8 @@ export const engagementDataSchema = z.object({
   activeUsers: z.coerce.number().optional().default(0),
   totalMatches: z.coerce.number().optional().default(0),
   totalSessions: z.coerce.number().optional().default(0),
-  avgSessionSeconds: z.coerce.number().optional().default(0),
+  totalSessionSeconds: z.coerce.number().optional().default(0),
+  avgSessionSeconds: z.coerce.number().nullable().optional().default(null),
 });
 
 export const engagementResponseSchema = z.object({
@@ -51,9 +63,9 @@ export const questionStatsResponseSchema = z.object({
 export const retentionCohortSchema = z.object({
   cohortDate: z.string(),
   cohortSize: z.coerce.number().optional().default(0),
-  day1Pct: z.coerce.number().optional().default(0),
-  day7Pct: z.coerce.number().optional().default(0),
-  day30Pct: z.coerce.number().optional().default(0),
+  day1Pct: z.coerce.number().nullable(),
+  day7Pct: z.coerce.number().nullable(),
+  day30Pct: z.coerce.number().nullable(),
 });
 
 export const retentionCohortsResponseSchema = z.object({

@@ -6,16 +6,17 @@ const ts = require('typescript');
 const zustand = require('zustand');
 const crypto = require('node:crypto');
 const deferred = () => { let resolve, reject; const promise = new Promise((a, b) => { resolve = a; reject = b; }); return { promise, resolve, reject }; };
-function fixture(handler) {
+function fixture(handler, storage = new Map()) {
   const source = fs.readFileSync(__dirname + '/../src/stores/reportStore.ts', 'utf8');
   const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const exports = {}, calls = [];
-  vm.runInNewContext(compiled, { exports, crypto, require(id) {
+  const localStorage = { getItem: key => storage.get(key) || null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) };
+  vm.runInNewContext(compiled, { exports, crypto, localStorage, require(id) {
     if (id === 'zustand') return zustand;
     if (id.includes('nakama')) return { default: { rpc(...args) { calls.push(args); return handler(...args); } } };
     throw new Error(id);
   } });
-  return { store: exports.useReportStore, calls };
+  return { store: exports.useReportStore, calls, storage };
 }
 const target = { kind: 'question', matchId: 'saved.match', questionId: 'original', questionNumber: 1, subject: 'Original question' };
 const reasons = { reasons: [{ code: 'wrong_answer', labelEn: 'Wrong answer', labelUz: 'Xato javob' }] };
@@ -47,6 +48,34 @@ test('failed submission stays editable and retries use one request ID with dupli
   assert.equal(calls[1][1].requestId, calls[2][1].requestId); assert.equal(calls[2][1].note, 'Edited after failure');
   assert.equal('subject' in calls[2][1], false); assert.equal(store.getState().receipt.report.note, 'First attempt');
   await store.getState().submit(); assert.equal(sends, 2);
+});
+test('uncertain community report retries keep the original intent across edits and reopening', async () => {
+  const storage = new Map();
+  const reportTarget = { kind: 'community_post', targetId: 'post', subject: 'Post' };
+  const sent = [];
+  const first = fixture((id, payload) => {
+    if (id === 'get_report_reasons') return Promise.resolve(reasons);
+    sent.push(payload);
+    return Promise.reject(new Error('Response lost'));
+  }, storage).store;
+  first.getState().setOwner('owner'); await first.getState().open(reportTarget);
+  first.getState().edit({ reasonCode: 'wrong_answer', note: 'Original note' });
+  await first.getState().submit();
+  first.getState().edit({ reasonCode: 'other', note: 'Changed note' });
+  assert.equal(first.getState().note, 'Original note');
+  first.getState().close();
+
+  const second = fixture((id, payload) => {
+    if (id === 'get_report_reasons') return Promise.resolve(reasons);
+    sent.push(payload);
+    return Promise.resolve({ report: { id: 'accepted' }, duplicate: true });
+  }, storage).store;
+  second.getState().setOwner('owner'); await second.getState().open(reportTarget);
+  assert.equal(second.getState().note, 'Original note');
+  await second.getState().submit();
+  assert.equal(JSON.stringify(sent[1]), JSON.stringify(sent[0]));
+  assert.equal(second.getState().receipt.report.id, 'accepted');
+  assert.equal(storage.size, 0);
 });
 test('changing the target or closing its form ignores old reason loads', async () => {
   const old = deferred();

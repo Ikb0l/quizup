@@ -33,7 +33,9 @@ export function validateQuestionImage(nk: nkruntime.Nakama, userId: string, valu
     asset = assets[0];
   }
   if (!asset) throw new Error('Question image is unavailable. Upload it again.');
-  return { id: asset.id, width: Number(asset.width), height: Number(asset.height), alt: value.alt.trim() };
+  if (value.essential !== undefined && typeof value.essential !== 'boolean') throw new Error('Invalid essential image flag');
+  return { id: asset.id, width: Number(asset.width), height: Number(asset.height), alt: value.alt.trim(),
+    essential: value.essential === true };
 }
 
 export function rpcQuestionImage(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {

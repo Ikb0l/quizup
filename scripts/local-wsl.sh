@@ -35,7 +35,7 @@ case "${1:-up}" in
     "${COMPOSE[@]}" up -d --wait postgres redis
     table_count="$("${COMPOSE[@]}" exec -T postgres psql -U postgres -d nakama -Atc "SELECT count(*) FROM pg_tables WHERE schemaname='public'")"
     if [[ "$table_count" == 0 ]]; then
-      dump_file="$PROJECT_DIR/../database/beneficial-knowledge-postgres-prod/nakama.dump"
+      dump_file="${BK_LOCAL_DB_BACKUP:-$PROJECT_DIR/../database/beneficial-knowledge-postgres-prod/nakama.dump}"
       [[ -f "$dump_file" ]] || { echo "Database backup missing: $dump_file" >&2; exit 1; }
       echo 'Restoring the bundled backup into the new WSL database...'
       "${COMPOSE[@]}" exec -T postgres pg_restore -U postgres -d nakama --no-owner --no-privileges --single-transaction < "$dump_file"

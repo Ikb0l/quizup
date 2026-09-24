@@ -54,7 +54,27 @@ export function freezeProgressionQuestions(state: any, nk: nkruntime.Nakama, log
     var input = selected.map(function(question) {
       return { questionId: question.id, hash: rewardItemFingerprint(question, nk) };
     });
-    var result = rows(nk.sqlQuery(`WITH input AS MATERIALIZED (
+    var serializedInput = JSON.stringify(input);
+    // Most games reuse questions whose durable identity and alias are already
+    // settled. Reading those rows avoids rewriting the same question/alias rows
+    // and serializing concurrent match starts on their row locks.
+    var settled = rows(nk.sqlQuery(`WITH input AS MATERIALIZED (
+      SELECT DISTINCT ON ("questionId") "questionId",hash FROM jsonb_to_recordset($1::jsonb)
+        AS x("questionId" uuid,hash text)
+    ) SELECT q.id::text AS id,q.progression_item_id AS item_id,p.id::text AS topic_id,p.name
+      FROM input i JOIN questions q ON q.id=i."questionId"
+      JOIN progression_item_aliases a ON a.question_id=q.id
+      JOIN progression_topic_identity p ON p.category_id=q.category_id
+        OR (q.category_id IS NULL AND p.category_key=q.category AND NOT p.archived)
+      WHERE q.progression_item_id IS NOT NULL
+        AND a.item_id=q.progression_item_id AND a.content_hash=i.hash`, [serializedInput]));
+    var settledIds: {[id: string]: boolean} = {};
+    settled.forEach(function(row) { settledIds[row.id] = true; });
+    var allSettled = settled.length === input.length && input.every(function(item) { return !!settledIds[item.questionId]; });
+    // The write path remains authoritative for new, changed, or concurrently
+    // initializing content. It assigns the stable item ID and refreshes aliases
+    // in one statement before returning the identities used by this match.
+    var result = allSettled ? settled : rows(nk.sqlQuery(`WITH input AS MATERIALIZED (
       SELECT DISTINCT ON ("questionId") "questionId",hash FROM jsonb_to_recordset($1::jsonb)
         AS x("questionId" uuid,hash text)
     ), assigned AS (
@@ -67,7 +87,7 @@ export function freezeProgressionQuestions(state: any, nk: nkruntime.Nakama, log
       ON CONFLICT(question_id) DO UPDATE SET item_id=EXCLUDED.item_id,content_hash=EXCLUDED.content_hash,updated_at=NOW()
     ) SELECT a.id::text,a.progression_item_id AS item_id,p.id::text AS topic_id,p.name
       FROM assigned a JOIN progression_topic_identity p ON p.category_id=a.category_id
-        OR (a.category_id IS NULL AND p.category_key=a.category AND NOT p.archived)`, [JSON.stringify(input)]));
+        OR (a.category_id IS NULL AND p.category_key=a.category AND NOT p.archived)`, [serializedInput]));
     var byId: {[id: string]: any} = {};
     result.forEach(function(row) { byId[row.id] = row; });
     state.progressionQuestionFacts = selected.map(function(question, index) {
@@ -108,7 +128,7 @@ export function buildProgressionSources(state: any, outcome: any, nk: nkruntime.
   if (!config || !state.matchId) return [];
   if (!Array.isArray(state.progressionQuestionFacts)) throw new Error('Progression question context pending');
   var players: any[] = Object.keys(state.players || {}).map(function(id) { return state.players[id]; });
-  var completedAt = state.progressionCompletedAtMs || Date.now();
+  var completedAt = state.progressionCompletedAtMs || state.completedAtMs || Date.now();
   state.progressionCompletedAtMs = completedAt;
   return players.filter(function(player) { return !player.isBot; }).map(function(player) {
     var opponent = players.find(function(other) { return other.oderId !== player.oderId; });
@@ -153,7 +173,7 @@ export function prepareProgressionCompletion(state: any, outcome: any, nk: nkrun
   logger: nkruntime.Logger): void {
   if (!state.progressionContext || state.progressionSources) return;
   // The reward clock is an authoritative completion fact, including failed first captures.
-  if (!state.progressionCompletedAtMs) state.progressionCompletedAtMs = Date.now();
+  if (!state.progressionCompletedAtMs) state.progressionCompletedAtMs = state.completedAtMs || Date.now();
   freezeProgressionQuestions(state, nk, logger);
   try {
     state.progressionSources = buildProgressionSources(state, outcome, nk);

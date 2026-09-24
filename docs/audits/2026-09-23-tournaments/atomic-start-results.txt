@@ -1,0 +1,15 @@
+▶ PostgreSQL atomic start: concurrent starts, rollback, retries and pooled connection health
+  ✔ a failure after participant updates rolls everything back and permits a correct retry (15.268751ms)
+  ✔ two connections starting the same event commit only one bracket (7.385134ms)
+  ✔ 128 entrants create 254 rows and repeat starts preserve the bracket (10.268962ms)
+  ✔ a stale roster cannot partially activate participants (7.023763ms)
+  ✔ paused events are protected (6.723273ms)
+✔ PostgreSQL atomic start: concurrent starts, rollback, retries and pooled connection health (72.030079ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 495.445043

@@ -55,7 +55,7 @@ class RewardBotPolicyMockNakama {
 
     if (sql.includes('SELECT id, user_id, final_placement, is_bot, bot_influenced') &&
         sql.includes('FROM tournament_participants')) {
-      return this.participants.map((p) => ({ ...p }));
+      return this.participants.filter((p) => p.status !== 'disqualified').map((p) => ({ ...p }));
     }
 
     if (sql.includes('INSERT INTO tournament_reward_claims')) {

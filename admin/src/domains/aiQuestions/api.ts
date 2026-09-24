@@ -8,6 +8,7 @@ import {
   aiMutationSuccessSchema,
   aiOverrideResponseSchema,
   aiReviewQueueResponseSchema,
+  aiScheduleControlResponseSchema,
   aiRetryResponseSchema,
   aiSettingsResponseSchema,
   aiUpdateProfileResponseSchema,
@@ -60,6 +61,7 @@ export interface UpsertAiCategoryOverrideInput {
 }
 
 export interface GenerateAiQuestionsInput {
+  operationId: string;
   categoryKey: string;
   count: number;
   sourcePackId?: string;
@@ -209,6 +211,18 @@ export async function generateAiQuestions(input: GenerateAiQuestionsInput): Prom
     input,
     aiGenerateResponseSchema,
   );
+}
+
+export interface ControlAiScheduleInput {
+  jobId: string;
+  action: 'pause' | 'resume' | 'cancel';
+  expectedRevision: number;
+  operationId: string;
+  acknowledgeUncertain?: boolean;
+}
+
+export async function controlAiSchedule(input: ControlAiScheduleInput) {
+  return rpcWithSchema('admin_control_ai_schedule', input, aiScheduleControlResponseSchema);
 }
 
 export async function approveAiQuestion(candidateId: string) {

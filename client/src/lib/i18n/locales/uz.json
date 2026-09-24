@@ -185,6 +185,8 @@
     "matchMenu": "O'yin menyusi"
   },
   "results": {
+    "mediaUnavailable": "Kerakli savol rasmi barcha o‘yinchilarda yuklanmadi. Shu sabab o‘yin reyting o‘zgarishisiz bekor qilindi.",
+    "rankedReset": "Reytingli o‘yinlar texnik xizmat uchun to‘xtatildi. Bu o‘yin reyting o‘zgarishisiz bekor qilindi.",
     "victory": "G'ALABA!",
     "defeat": "MAG'LUBIYAT",
     "draw": "DURRANG",
@@ -429,6 +431,19 @@
     }
   },
   "tournaments": {
+    "waitlist": {
+      "leaveTitle": "Kutish ro‘yxatidan chiqasizmi?",
+      "leaveMessage": "Siz {{name}} turnirining kutish ro‘yxatidan chiqmoqchisiz.",
+      "position": "Kutish ro‘yxatida #{{position}}",
+      "promotionHint": "Joy bo‘shasa, ro‘yxatdan o‘tasiz.",
+      "joinedNotice": "{{name}} turnirining kutish ro‘yxatiga qo‘shildingiz.",
+      "leftNotice": "{{name}} turnirining kutish ro‘yxatidan chiqdingiz."
+    },
+    "rewards": {
+      "mmrBonus": "+{{amount}} MMR",
+      "coins": "{{count}} tanga",
+      "badge": "Nishon: {{badge}}"
+    },
     "title": "Turnirlar",
     "subtitle": "Jonli bellashing, tezroq o'sing va yangiliklardan xabardor bo'ling",
     "sectionLabel": "Turnir",
@@ -579,6 +594,8 @@
       "double_elimination": "Ikki martalik chiqarib tashlash"
     },
     "actions": {
+      "joinWaitlist": "Kutish ro‘yxatiga qo‘shilish",
+      "leaveWaitlist": "Kutish ro‘yxatidan chiqish",
       "register": "Ro'yxatdan o'tish",
       "registerNow": "Hozir ro'yxatdan o'tish",
       "join": "Qo'shilish",
@@ -2138,6 +2155,7 @@
     "roundOf": "{{total}} tadan {{number}}",
     "readQuestion": "Savolni o‘qing",
     "preparingAnswers": "Javob variantlari yuklanmoqda…",
+    "preparingImage": "Muhim rasm barcha o‘yinchilar uchun tayyorlanmoqda…",
     "startsIn": "Boshlanishiga",
     "introTitle": "Bahs oldidan",
     "practiceTitle": "Mashg‘ulotingiz",

@@ -185,6 +185,8 @@
     "matchMenu": "Match menu"
   },
   "results": {
+    "mediaUnavailable": "A required question image did not load for every player, so this match was cancelled without a rating change.",
+    "rankedReset": "Ranked play paused for maintenance. This match was cancelled without a rating change.",
     "victory": "VICTORY!",
     "defeat": "DEFEAT",
     "draw": "DRAW",
@@ -429,6 +431,19 @@
     }
   },
   "tournaments": {
+    "waitlist": {
+      "leaveTitle": "Leave the waitlist?",
+      "leaveMessage": "You are about to leave the waitlist for {{name}}.",
+      "position": "Waitlist position #{{position}}",
+      "promotionHint": "You will be registered if a place opens.",
+      "joinedNotice": "You joined the waitlist for {{name}}.",
+      "leftNotice": "You left the waitlist for {{name}}."
+    },
+    "rewards": {
+      "mmrBonus": "+{{amount}} MMR",
+      "coins": "{{count}} coins",
+      "badge": "Badge: {{badge}}"
+    },
     "title": "Tournaments",
     "subtitle": "Compete live, climb faster, stay informed",
     "sectionLabel": "Tournament",
@@ -579,6 +594,8 @@
       "double_elimination": "Double Elimination"
     },
     "actions": {
+      "joinWaitlist": "Join waitlist",
+      "leaveWaitlist": "Leave waitlist",
       "register": "Register",
       "registerNow": "Register now",
       "join": "Join",
@@ -2146,6 +2163,7 @@
     "roundOf": "{{number}} of {{total}}",
     "readQuestion": "Read the question",
     "preparingAnswers": "Getting answer choices…",
+    "preparingImage": "Preparing the essential image for all players…",
     "startsIn": "Starts in",
     "introTitle": "Match introduction",
     "practiceTitle": "Your practice session",

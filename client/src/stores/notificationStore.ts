@@ -103,6 +103,10 @@ type FetchOptions = { append?: boolean; background?: boolean };
 type FailedAction = { kind: 'fetch' | 'more' } | { kind: 'read'; id: string };
 interface NotificationPage { notifications: Notification[]; unreadCount: number; nextCursor?: string | null }
 
+function atOrPastNotification(a: Notification, b: Notification): boolean {
+  return a.createdAt < b.createdAt || (a.createdAt === b.createdAt && a.id <= b.id);
+}
+
 interface NotificationState {
   notifications: Notification[];
   unreadCount: number;
@@ -181,23 +185,32 @@ export const useNotificationStore = create<NotificationState>((set, get) => {
       });
       if (epoch !== currentEpoch || version !== requestVersion) return;
       const loaded = get().notifications;
-      const incoming = data.notifications || [];
-      let notifications: Notification[];
-      if (append || (background && !unreadOnly)) {
-        const incomingById = new Map(incoming.map(item => [item.id, item]));
-        if (append) {
-          const existingIds = new Set(loaded.map(item => item.id));
-          notifications = [...loaded.map(item => incomingById.get(item.id) || item), ...incoming.filter(item => !existingIds.has(item.id))];
-        } else {
-          notifications = [...incoming, ...loaded.filter(item => !incomingById.has(item.id))];
+      let incoming = data.notifications || [];
+      let nextCursor = data.nextCursor || null;
+      if (background && !unreadOnly && loaded.length) {
+        // A head refresh must reach the old tail before it may retain the old
+        // history cursor. Otherwise a burst larger than one page creates a
+        // permanent gap between the refreshed head and loaded history.
+        const oldTail = loaded[loaded.length - 1];
+        let pages = 1;
+        while (nextCursor && incoming.length && !atOrPastNotification(incoming[incoming.length - 1], oldTail) && pages < 50) {
+          const page = await nakama.rpc<NotificationPage>('get_notifications', { unreadOnly, limit: 30, cursor: nextCursor });
+          if (epoch !== currentEpoch || version !== requestVersion) return;
+          incoming = [...incoming, ...(page.notifications || [])];
+          nextCursor = page.nextCursor || null;
+          pages++;
         }
+      }
+      let notifications: Notification[];
+      if (append) {
+        const incomingById = new Map(incoming.map(item => [item.id, item]));
+        const existingIds = new Set(loaded.map(item => item.id));
+        notifications = [...loaded.map(item => incomingById.get(item.id) || item), ...incoming.filter(item => !existingIds.has(item.id))];
       } else notifications = incoming;
       set({
         notifications: unreadOnly ? notifications.filter(item => !item.isRead) : notifications,
         unreadCount: data.unreadCount,
-        // A background refresh updates the front of the inbox without losing the
-        // cursor for previously loaded history (including an exhausted cursor).
-        nextCursor: background && !unreadOnly && loaded.length ? get().nextCursor : data.nextCursor || null,
+        nextCursor,
         isLoading: false, isLoadingMore: false,
       });
     } catch (error) {

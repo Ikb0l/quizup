@@ -1065,7 +1065,7 @@ function publishFromCandidate(
   return questionId;
 }
 
-function updateJob(nk: nkruntime.Nakama, jobId: string, fields: any): void {
+function updateJob(nk: nkruntime.Nakama, jobId: string, fields: any, claimToken?: string): void {
   var sets: string[] = ['updated_at = NOW()'];
   var args: any[] = [];
   var idx = 1;
@@ -1074,7 +1074,10 @@ function updateJob(nk: nkruntime.Nakama, jobId: string, fields: any): void {
   for (var i = 0; i < keys.length; i++) {
     var key = keys[i];
     if (fields[key] !== undefined) {
-      sets.push(key + ' = $' + idx++);
+      if (key === 'status') sets.push("status = CASE WHEN trigger_type='scheduled' AND schedule_state='cancelled' THEN 'cancelled' WHEN trigger_type='scheduled' AND schedule_state='paused' AND $" + idx + " <> 'failed' THEN 'paused' ELSE $" + idx + ' END');
+      else if (key === 'next_run_at') sets.push("next_run_at = CASE WHEN trigger_type='scheduled' AND schedule_state<>'active' THEN NULL ELSE $" + idx + ' END');
+      else sets.push(key + ' = $' + idx);
+      idx++;
       args.push(fields[key]);
     }
   }
@@ -1084,8 +1087,21 @@ function updateJob(nk: nkruntime.Nakama, jobId: string, fields: any): void {
     args.push(JSON.stringify(fields.stats || {}));
   }
 
+  if (fields.status === 'failed') {
+    sets.push("schedule_state = CASE WHEN trigger_type='scheduled' AND schedule_state='active' THEN 'paused' ELSE schedule_state END");
+    sets.push("next_run_at = NULL");
+  }
+  if (claimToken) { sets.push('claim_token = NULL'); sets.push('lease_expires_at = NULL'); }
   args.push(jobId);
-  nk.sqlExec('UPDATE ai_generation_jobs SET ' + sets.join(', ') + ' WHERE id = $' + idx, args);
+  var where = ' WHERE id = $' + idx++;
+  if (claimToken) { where += ' AND claim_token = $' + idx++ + "::uuid AND status='running'"; args.push(claimToken); }
+  var result = nk.sqlExec('UPDATE ai_generation_jobs SET ' + sets.join(', ') + where, args);
+  if (claimToken && result && result.rowsAffected === 0) throw new Error('AI job claim was lost');
+}
+
+function renewAiJobClaim(nk: nkruntime.Nakama, jobId: string, claimToken: string): void {
+  var rows = getRows(nk.sqlQuery('SELECT renew_ai_generation_claim($1::uuid,$2::uuid) AS renewed', [jobId, claimToken]));
+  if (!rows.length || rows[0].renewed !== true) throw new Error('AI job claim expired or was replaced');
 }
 
 function jobById(nk: nkruntime.Nakama, jobId: string): any | null {
@@ -1097,6 +1113,10 @@ function jobById(nk: nkruntime.Nakama, jobId: string): any | null {
     requestedBy: row.requested_by,
     triggerType: row.trigger_type,
     status: row.status,
+    scheduleState: row.schedule_state || 'active',
+    revision: toInt(row.revision, 0),
+    leaseExpiresAt: row.lease_expires_at || null,
+    lastAttemptAt: row.last_attempt_at || null,
     categoryKey: row.category_key,
     sourcePackId: row.source_pack_id || null,
     profileId: row.profile_id || null,
@@ -1137,7 +1157,7 @@ function createJobRow(
   return rows.length > 0 ? rows[0].id : '';
 }
 
-function processJob(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, jobId: string): any {
+function processJob(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, jobId: string, claimToken: string): any {
   var job = jobById(nk, jobId);
   if (!job) throw new Error('Job not found');
   if (!isValidCategoryFromDb(nk, logger, job.categoryKey)) throw new Error('Invalid job category');
@@ -1196,7 +1216,9 @@ function processJob(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   var request = function(body: any, timeout: number, phase: string): any {
     return recordedProviderRequest(nk, job, profile, globalSettings(nk), settings, override, apiKey, body, timeout, phase);
   };
+  renewAiJobClaim(nk, jobId, claimToken);
   var model = deepSeekRequest(nk, logger, profile, apiKey, prompt, count, request);
+  renewAiJobClaim(nk, jobId, claimToken);
 
   var usage = model.usage || {};
   var promptTokens = toInt(usage.prompt_tokens, estimateTokens(prompt.system + '\n' + prompt.user));
@@ -1214,6 +1236,7 @@ function processJob(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   var publishedQuestionIds: string[] = [];
 
   for (var i = 0; i < model.questions.length; i++) {
+    renewAiJobClaim(nk, jobId, claimToken);
     var prepared = prepareQuestion(model.questions[i], job.categoryKey, allowedTypes);
     var question = prepared.question;
     var reasons = prepared.reasons.slice();
@@ -1307,11 +1330,14 @@ function processJob(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
       publishedQuestionIds: publishedQuestionIds,
     },
     error_summary: '',
-  });
+  }, claimToken);
+
+  var finalRows = getRows(nk.sqlQuery('SELECT status FROM ai_generation_jobs WHERE id=$1', [job.id]));
+  var finalStatus = finalRows.length ? finalRows[0].status : 'unknown';
 
   return {
     jobId: job.id,
-    status: recurring ? 'scheduled' : 'completed',
+    status: finalStatus,
     imported: imported,
     queuedForReview: queued,
     failed: failed,
@@ -1328,14 +1354,15 @@ function processJob(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
 function processJobSafe(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, jobId: string): any {
   var settings = globalSettings(nk);
   if (!settings.enabled || settings.killSwitch) return { jobId: jobId, status: 'disabled', processed: false };
-  var claim = getRows(nk.sqlQuery(`UPDATE ai_generation_jobs SET status='running',started_at=NOW(),updated_at=NOW(),error_summary=''
-    WHERE id=$1 AND (status='pending' OR (status='scheduled' AND next_run_at <= NOW())) RETURNING id`, [jobId]));
-  if (!claim.length) return { jobId: jobId, status: 'not_claimed', processed: false };
+  var claimToken = nk.uuidv4();
+  var claim = getRows(nk.sqlQuery('SELECT claim_ai_generation_job($1::uuid,$2::uuid) AS claimed', [jobId, claimToken]));
+  if (!claim.length || claim[0].claimed !== true) return { jobId: jobId, status: 'not_claimed', processed: false };
   try {
-    return processJob(ctx, logger, nk, jobId);
+    return processJob(ctx, logger, nk, jobId, claimToken);
   } catch (error) {
     var message = String(error || 'Unknown AI job error');
-    updateJob(nk, jobId, { status: 'failed', finished_at: new Date().toISOString(), error_summary: message });
+    try { updateJob(nk, jobId, { status: 'failed', finished_at: new Date().toISOString(), error_summary: message }, claimToken); }
+    catch (claimError) { logger.warn('AI job failure could not replace a reconciled claim: ' + claimError); }
     createFailure(nk, jobId, null, 'job_fail', message, {});
     return { jobId: jobId, status: 'failed', imported: 0, queuedForReview: 0, failed: 1, error: message };
   }
@@ -2180,12 +2207,16 @@ export function rpcAdminGenerateAiQuestions(
 ): string {
   try {
     var admin = requireAdminCapability(ctx, nk, logger, 'ai_questions.manage');
-    var rate = RateLimiter.isRateLimited(nk, ctx.userId || '', AI_JOB_RATE_KEY, logger);
-    if (rate.limited) {
-      throw new Error('Rate limit exceeded. Try again in ' + Math.ceil((rate.retryAfterMs || 0) / 1000) + ' seconds.');
-    }
-
     var request = safePayload(payload);
+    var operationId = request.operationId;
+    if (typeof operationId !== 'string' || !operationId || operationId.length > 128) throw new Error('Operation identity required');
+    var existingOperation = getRows(nk.sqlQuery('SELECT 1 FROM ai_generation_requests WHERE actor_id=$1 AND operation_id=$2', [ctx.userId, operationId]));
+    if (!existingOperation.length) {
+      var rate = RateLimiter.isRateLimited(nk, ctx.userId || '', AI_JOB_RATE_KEY, logger);
+      if (rate.limited) {
+        throw new Error('Rate limit exceeded. Try again in ' + Math.ceil((rate.retryAfterMs || 0) / 1000) + ' seconds.');
+      }
+    }
     var categoryKey = String(request.categoryKey || request.category_key || '').trim();
     if (!categoryKey || !isValidCategoryFromDb(nk, logger, categoryKey)) throw new Error('Valid categoryKey is required');
 
@@ -2203,34 +2234,26 @@ export function rpcAdminGenerateAiQuestions(
     var scheduled = request.scheduled === true;
     var runNow = request.runNow === true || request.run_now === true || request.executeNow === true || request.execute_now === true;
     var intervalMinutes = scheduled ? Math.floor(clamp(toInt(request.scheduleIntervalMinutes, 60), 5, 10080)) : null;
+    var planJobs: any[] = [];
+    var remaining = count;
+    do {
+      var partCount = !scheduled && !runNow ? Math.min(remaining, AI_MANUAL_BATCH_SIZE) : remaining;
+      planJobs.push({ triggerType: scheduled ? 'scheduled' : 'manual', status: scheduled ? 'scheduled' : 'pending',
+        categoryKey: categoryKey, sourcePackId: sourcePackEntity ? sourcePackEntity.id : null,
+        profileId: profileEntity ? profileEntity.id : null, count: partCount,
+        autoPublish: autoPublish, strictMode: strictMode, allowedTypes: allowedTypes,
+        intervalMinutes: intervalMinutes });
+      remaining -= partCount;
+    } while (remaining > 0);
+    var planRows = getRows(nk.sqlQuery('SELECT create_ai_generation_plan($1::uuid,$2,$3::jsonb) AS plan',
+      [ctx.userId, operationId, JSON.stringify({ intent: request, runNow: runNow, jobs: planJobs })]));
+    var createdPlan = planRows.length ? parseJson(planRows[0].plan, {}) : {};
+    var queuedJobIds: string[] = Array.isArray(createdPlan.jobIds) ? createdPlan.jobIds : [];
+    if (queuedJobIds.length !== planJobs.length) throw new Error('AI generation plan was not committed');
+    var jobId = queuedJobIds[0];
 
     if (!scheduled && !runNow && count > AI_MANUAL_BATCH_SIZE) {
-      var queuedJobIds: string[] = [];
-      var remaining = count;
-
-      while (remaining > 0) {
-        var partCount = Math.min(remaining, AI_MANUAL_BATCH_SIZE);
-        var partJobId = createJobRow(
-          nk,
-          ctx.userId,
-          'manual',
-          'pending',
-          categoryKey,
-          sourcePackEntity ? sourcePackEntity.id : null,
-          profileEntity ? profileEntity.id : null,
-          partCount,
-          autoPublish,
-          strictMode,
-          allowedTypes,
-          null,
-          null
-        );
-        if (!partJobId) throw new Error('Failed to create AI generation job');
-        queuedJobIds.push(partJobId);
-        remaining -= partCount;
-      }
-
-      logAdminAction(nk, logger, ctx.userId || '', admin.telegramId, 'ai_generation_job_queue_batch', 'ai_generation_jobs', queuedJobIds[0], null, {
+      if (!createdPlan.replayed) logAdminAction(nk, logger, ctx.userId || '', admin.telegramId, 'ai_generation_job_queue_batch', 'ai_generation_jobs', queuedJobIds[0], null, {
         categoryKey: categoryKey,
         requestedQuestionCount: count,
         batchSize: AI_MANUAL_BATCH_SIZE,
@@ -2254,26 +2277,8 @@ export function rpcAdminGenerateAiQuestions(
       });
     }
 
-    var jobId = createJobRow(
-      nk,
-      ctx.userId,
-      scheduled ? 'scheduled' : 'manual',
-      scheduled ? 'scheduled' : 'pending',
-      categoryKey,
-      sourcePackEntity ? sourcePackEntity.id : null,
-      profileEntity ? profileEntity.id : null,
-      count,
-      autoPublish,
-      strictMode,
-      allowedTypes,
-      intervalMinutes,
-      scheduled ? new Date().toISOString() : null
-    );
-
-    if (!jobId) throw new Error('Failed to create AI generation job');
-
     if (scheduled) {
-      logAdminAction(nk, logger, ctx.userId || '', admin.telegramId, 'ai_generation_job_schedule', 'ai_generation_jobs', jobId, null, {
+      if (!createdPlan.replayed) logAdminAction(nk, logger, ctx.userId || '', admin.telegramId, 'ai_generation_job_schedule', 'ai_generation_jobs', jobId, null, {
         categoryKey: categoryKey,
         questionTargetCount: count,
         scheduleIntervalMinutes: intervalMinutes,
@@ -2281,7 +2286,7 @@ export function rpcAdminGenerateAiQuestions(
       return JSON.stringify({ success: true, scheduled: true, jobId: jobId });
     }
 
-    logAdminAction(nk, logger, ctx.userId || '', admin.telegramId, 'ai_generation_job_queue', 'ai_generation_jobs', jobId, null, {
+    if (!createdPlan.replayed) logAdminAction(nk, logger, ctx.userId || '', admin.telegramId, 'ai_generation_job_queue', 'ai_generation_jobs', jobId, null, {
       categoryKey: categoryKey,
       questionTargetCount: count,
       sourcePackId: sourcePackEntity ? sourcePackEntity.id : null,
@@ -2291,10 +2296,18 @@ export function rpcAdminGenerateAiQuestions(
       strictMode: strictMode,
     });
 
-    if (runNow) {
+    if (runNow && !createdPlan.replayed) {
       var summary = processJobSafe(ctx, logger, nk, jobId);
       logAdminAction(nk, logger, ctx.userId || '', admin.telegramId, 'ai_generation_job_run', 'ai_generation_jobs', jobId, null, summary);
       return JSON.stringify(Object.assign({ success: true }, summary));
+    }
+
+    if (runNow && createdPlan.replayed) {
+      var existingRows = getRows(nk.sqlQuery('SELECT status,stats,error_summary FROM ai_generation_jobs WHERE id=$1', [jobId]));
+      var existing = existingRows.length ? existingRows[0] : null;
+      return JSON.stringify({ success: true, scheduled: false, queued: existing && existing.status === 'pending',
+        jobId: jobId, status: existing ? existing.status : 'unknown', replayed: true,
+        stats: existing ? parseJson(existing.stats, {}) : {}, error: existing ? existing.error_summary : '' });
     }
 
     return JSON.stringify({
@@ -2317,14 +2330,16 @@ export function rpcCronAiGenerationJobs(
   payload: string
 ): string {
   var settings = globalSettings(nk);
+  var recovered = getRows(nk.sqlQuery('SELECT reconcile_ai_generation_jobs() AS recovered'));
+  if (recovered.length && Number(recovered[0].recovered)>0) logger.warn('AI jobs need recovery review: ' + recovered[0].recovered);
   if (!settings.enabled || settings.killSwitch) return JSON.stringify({ success: true, processed: 0, disabled: true, jobs: [] });
   var request = safePayload(payload);
   var limit = Math.floor(clamp(toInt(request.limit, 3), 1, 20));
   var rows = getRows(nk.sqlQuery(
     `SELECT id
      FROM ai_generation_jobs
-     WHERE status = 'pending'
-        OR (status = 'scheduled' AND next_run_at IS NOT NULL AND next_run_at <= NOW())
+     WHERE schedule_state='active' AND (status = 'pending'
+        OR (status = 'scheduled' AND next_run_at IS NOT NULL AND next_run_at <= NOW()))
      ORDER BY CASE WHEN status = 'pending' THEN 0 ELSE 1 END, created_at ASC
      LIMIT $1`,
     [limit]
@@ -2389,6 +2404,10 @@ export function rpcAdminListAiGenerationJobs(
         requestedBy: rows[i].requested_by,
         triggerType: rows[i].trigger_type,
         status: rows[i].status,
+        scheduleState: rows[i].schedule_state || 'active',
+        revision: toInt(rows[i].revision, 0),
+        leaseExpiresAt: rows[i].lease_expires_at || null,
+        lastAttemptAt: rows[i].last_attempt_at || null,
         categoryKey: rows[i].category_key,
         sourcePackId: rows[i].source_pack_id,
         sourcePackKey: rows[i].pack_key || null,
@@ -2415,6 +2434,25 @@ export function rpcAdminListAiGenerationJobs(
     logger.error('admin_list_ai_generation_jobs error: ' + error);
     throw error;
   }
+}
+
+export function rpcAdminControlAiSchedule(
+  ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string
+): string {
+  var admin = requireAdminCapability(ctx, nk, logger, 'ai_questions.manage');
+  var request = safePayload(payload);
+  var uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (typeof request.jobId !== 'string' || !uuid.test(request.jobId)
+      || typeof request.operationId !== 'string' || !uuid.test(request.operationId)
+      || !Number.isSafeInteger(request.expectedRevision) || request.expectedRevision < 0
+      || ['pause','resume','cancel'].indexOf(request.action) < 0) throw new Error('Invalid AI schedule control request');
+  var rows = getRows(nk.sqlQuery(
+    'SELECT control_ai_schedule($1::uuid,$2,$3::uuid,$4,$5,$6::uuid,$7) AS result',
+    [ctx.userId, admin.telegramId, request.jobId, request.expectedRevision, request.action,
+      request.operationId, request.acknowledgeUncertain === true]
+  ));
+  if (!rows.length) throw new Error('AI schedule control receipt unavailable');
+  return JSON.stringify(Object.assign({ success: true }, parseJson(rows[0].result, {})));
 }
 
 export function rpcAdminGetAiGenerationJob(
@@ -2574,7 +2612,7 @@ export function rpcAdminRejectAiQuestion(
     var reason = String(request.reason || '').trim();
     if (!candidateId) throw new Error('candidateId is required');
 
-    nk.sqlExec(
+    var rejection = nk.sqlExec(
       `UPDATE ai_generated_candidates
        SET status = 'rejected',
            reviewed_by = $1,
@@ -2587,6 +2625,9 @@ export function rpcAdminRejectAiQuestion(
        WHERE id = $3 AND published_question_id IS NULL AND status IN ('needs_review','approved')`,
       [ctx.userId, reason, candidateId]
     );
+    if (!rejection || rejection.rowsAffected !== 1) {
+      throw new Error('Candidate is no longer awaiting review');
+    }
 
     logAdminAction(nk, logger, ctx.userId || '', admin.telegramId, 'ai_candidate_reject', 'ai_generated_candidates', candidateId, null, { reason: reason });
 

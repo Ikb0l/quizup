@@ -20,3 +20,32 @@ it('maps archived spreadsheet content without treating the string false as activ
   expect(mapped.isActive).toBe(false);
   expect(mapped.correctIndex).toBe(0);
 });
+
+it('preserves the answer identity when numbered option slots have gaps', () => {
+  for (const mode of ['zero', 'one']) {
+    const row = { questionText: 'Which?', option1: 'A', option2: '', option3: 'C', option4: 'D',
+      correctIndex: mode === 'one' ? 3 : 2 };
+    const mapped = mapImportRow(row, inferMapping(row), 'science', mode);
+    expect(mapped.options).toEqual(['A', 'C', 'D']);
+    expect(mapped.correctIndex).toBe(1);
+  }
+  const missing = { questionText: 'Missing?', option1: 'A', option2: '', option3: 'C', correctIndex: 1 };
+  expect(mapImportRow(missing, inferMapping(missing), 'science', 'zero').correctIndex).toBe(-1);
+});
+it('keeps the authored answer across all numbered slots and one-based or zero-based indexes', () => {
+  for (const slots of [2, 3, 4, 5, 6]) {
+    for (let missing = 0; missing < slots; missing++) {
+      const row: Record<string, unknown> = { questionText: 'Choose the answer' };
+      for (let slot = 0; slot < slots; slot++) row['option' + (slot + 1)] = slot === missing ? '' : 'Answer ' + slot;
+      for (let answer = 0; answer < slots; answer++) {
+        for (const mode of ['zero', 'one']) {
+          row.correctIndex = answer + (mode === 'one' ? 1 : 0);
+          const mapped = mapImportRow(row, inferMapping(row), 'science', mode);
+          const choices = mapped.options as string[];
+          if (answer === missing) expect(mapped.correctIndex).toBe(-1);
+          else expect(choices[mapped.correctIndex as number]).toBe('Answer ' + answer);
+        }
+      }
+    }
+  }
+});

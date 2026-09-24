@@ -40,6 +40,7 @@ export function CountdownScreen() {
 export function RoundIntroScreen() {
   const { t } = useTranslation();
   const round = useGameStore(state => state.roundIntro);
+  const mediaPreflight = useGameStore(state => state.mediaPreflight);
   const leave = useGameStore(state => state.openLeavePrompt);
   const { topic } = useMatchIdentity();
   if (!round) return <RoundLoadingScreen />;
@@ -50,6 +51,7 @@ export function RoundIntroScreen() {
       {topic && <span className="match-round-content__topic">{topic.name}</span>}
       <h1>{t('matchSequence.round', { number: round.questionNumber })}</h1>
       <span className="match-round-content__count">{t('matchSequence.roundOf', { number: round.questionNumber, total: round.totalQuestions })}</span>
+      {mediaPreflight?.questionNumber === round.questionNumber && <p>{t('matchSequence.preparingImage')}</p>}
     </div>
   </MatchShell>;
 }
@@ -185,7 +187,8 @@ export function ResultsScreen({
   const refreshProfile = useAuthStore((state) => state.refreshProfile);
   const automaticQueueEnabled = useSettingsStore((state) => state.settings.autoQueue);
   const tournamentId = matchResult?.tournamentId;
-  const autoQueue = automaticQueueEnabled && !tournamentId;
+  const cancelled = matchResult?.outcome === 'cancelled_void';
+  const autoQueue = automaticQueueEnabled && !tournamentId && !cancelled;
   const [showReview, setShowReview] = useState(false);
   const [autoQueueCancelled, setAutoQueueCancelled] = useState(false);
   const [now, setNow] = useState(Date.now);
@@ -221,7 +224,9 @@ export function ResultsScreen({
   ]);
   if (!matchResult) return null;
   const winner = matchResult.winnerId === user?.userId;
-  const resultText = practice
+  const resultText = cancelled
+    ? practice ? 'results.practiceCancelled' : 'results.matchCancelled'
+    : practice
     ? 'results.practiceComplete'
     : isSpectator
       ? 'results.final'
@@ -230,7 +235,9 @@ export function ResultsScreen({
         : matchResult.isDraw
           ? 'results.draw'
           : 'matchUi.wellPlayed';
-  const resultLabel = t(resultText);
+  const resultLabel = cancelled
+    ? t(resultText, practice ? 'Practice could not be completed' : 'Match cancelled')
+    : t(resultText);
   const stats = !isSpectator && user ? matchResult.playerStats[user.userId] : undefined;
   const leftChange = left && !practice && !matchResult.ratingPending ? mmrChange(matchResult.mmrChanges[left.userId]) : null;
   const rightChange = right && !practice && !matchResult.ratingPending ? mmrChange(matchResult.mmrChanges[right.userId]) : null;
@@ -251,7 +258,9 @@ export function ResultsScreen({
       title={topic?.name || t('results.final')}
       className={
         'duel--results ' +
-        (practice
+        (cancelled
+          ? 'duel--cancelled'
+          : practice
           ? 'duel--practice-result'
           : isSpectator
             ? 'duel--spectator-result'
@@ -263,12 +272,15 @@ export function ResultsScreen({
       }
       onBack={back}
     >
-      {!practice && !isSpectator && winner && <MatchCelebration />}
+      {!practice && !isSpectator && winner && !cancelled && <MatchCelebration />}
       <div className={'duel-result-heading' + (resultLabel.length > 9 ? ' duel-result-heading--long' : '')}>
         <span className="match-result-medallion" aria-hidden="true"><MatchMedallion /></span>
         <h1>{resultLabel}</h1>
       </div>
       {matchResult.ratingPending && <p role="status" className="duel-result-reason">{t('progression.ratingPending')}</p>}
+      {cancelled && <p className="duel-result-reason">{t('results.cancelledExplanation', 'This contest did not count toward your rating.')}</p>}
+      {matchResult.reason === 'media_unavailable' && <p className="duel-result-reason">{t('results.mediaUnavailable')}</p>}
+      {matchResult.reason === 'ranked_reset' && <p className="duel-result-reason">{t('results.rankedReset')}</p>}
       {['forfeit', 'surrender', 'no_show'].includes(matchResult.reason || '') && (
         <p className="duel-result-reason">
           {t(
@@ -285,7 +297,9 @@ export function ResultsScreen({
               ? undefined
               : matchResult.isDraw
                 ? 'draw'
-                : matchResult.winnerId === left?.userId
+                : cancelled
+                  ? undefined
+                  : matchResult.winnerId === left?.userId
                   ? 'win'
                   : 'loss'
           }
@@ -306,7 +320,7 @@ export function ResultsScreen({
               <BoltIcon size={30} />
             </span>
             <PlayerIdentity
-              outcome={matchResult.isDraw ? 'draw' : matchResult.winnerId === right?.userId ? 'win' : 'loss'}
+              outcome={cancelled ? undefined : matchResult.isDraw ? 'draw' : matchResult.winnerId === right?.userId ? 'win' : 'loss'}
               name={right?.username || t('game.playerTwo')}
               src={right?.avatarUrl}
               score={right ? (matchResult.finalScores[right.userId] ?? 0) : 0}
@@ -320,7 +334,7 @@ export function ResultsScreen({
           </>
         )}
       </div>
-      {!isSpectator && (
+      {!isSpectator && !cancelled && (
         <p className="duel-result-summary">
           {t(
             tournamentId
@@ -335,7 +349,7 @@ export function ResultsScreen({
           )}
         </p>
       )}
-      {!isSpectator && <ProgressionReceiptCard variant="match" matchId={matchId} onDetailsOpen={() => setAutoQueueCancelled(true)} deferCelebration={!!tournamentId || showReview || rematchRequested || opponentRematchRequested} />}
+      {!isSpectator && !cancelled && <ProgressionReceiptCard variant="match" matchId={matchId} onDetailsOpen={() => setAutoQueueCancelled(true)} deferCelebration={!!tournamentId || showReview || rematchRequested || opponentRematchRequested} />}
       <div className="duel-result-actions">
         {rematchOpen && (
           <button

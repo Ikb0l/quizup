@@ -211,6 +211,28 @@ test('catch-up pages every missing message after the saved cursor and only ackno
   store.getState().close(); read.resolve({ sequence: 6 }); await marking;
   assert.equal(store.getState().conversation, null);
 });
+test('catch-up includes a new message when forward pagination reaches the tail first', async () => {
+  const lateChange = deferred();
+  const current = { ...conversation, lastSequence: 40, lastRevision: 40 };
+  const { store } = fixture((id, payload) => {
+    if (id === 'get_direct_chat_context') return Promise.resolve({ available: true, conversation: current,
+      messages: Array.from({ length: 30 }, (_, i) => message(i + 1)), range: { start: 1, end: 30 },
+      nextBefore: null, nextAfter: 30 });
+    if (payload.after === 30) return Promise.resolve({ conversation: current,
+      messages: Array.from({ length: 10 }, (_, i) => message(i + 31)), nextAfter: null });
+    if (payload.changesAfter === 40) return lateChange.promise;
+    throw new Error('Unexpected request');
+  });
+  store.getState().setOwner('owner'); await store.getState().open(peer);
+  const syncing = store.getState().sync();
+  await store.getState().loadNewer();
+  lateChange.resolve({ conversation: { ...current, lastSequence: 41, lastRevision: 41 },
+    messages: [message(41)], nextChange: null, nextAfter: null });
+  await syncing;
+  assert.deepEqual(Array.from(store.getState().messages, item => item.sequence),
+    Array.from({ length: 41 }, (_, i) => i + 1));
+  assert.equal(store.getState().syncedRevision, 41);
+});
 test('a refresh signal during the initial request catches up and a late send cannot cross accounts', async () => {
   const initial = deferred(); const sent = deferred(); let gets = 0;
   const { store } = fixture(id => (id === 'get_direct_chat' || id === 'get_direct_chat_context') ? ++gets === 1 ? initial.promise : Promise.resolve(page([message(2)]))

@@ -18,6 +18,7 @@ function createLogger() {
 class GameSettingsMockNakama {
   constructor() {
     this.config = new Map();
+    this.revision = 0;
   }
 
   storageRead(reads) {
@@ -30,6 +31,12 @@ class GameSettingsMockNakama {
   }
 
   sqlQuery(sql, params = []) {
+    if (sql.includes('SELECT revision FROM game_settings_revision')) return [{ revision: this.revision }];
+    if (sql.includes('SELECT apply_game_settings_revision')) {
+      if (Number(params[0]) !== this.revision) throw new Error('GAME_SETTINGS_CONFLICT');
+      for (const [key,value] of Object.entries(JSON.parse(params[1]))) this.config.set(key,value);
+      return [{ revision: ++this.revision }];
+    }
     if (sql.includes('SELECT config_value FROM game_config WHERE config_key = $1')) {
       const key = params[0];
       if (!this.config.has(key)) return [];
@@ -110,6 +117,7 @@ test('admin tournament bot policy update is persisted and returned by get_game_s
     logger,
     nk,
     JSON.stringify({
+      expectedConfigRevision: 0,
       questionsPerMatch: 11,
       questionsPerMatchVocabulary: 45,
       timePerQuestion: 19,
@@ -254,6 +262,7 @@ test('admin update rejects invalid flow pacing presets', () => {
       logger,
       nk,
       JSON.stringify({
+        expectedConfigRevision: 0,
         flowPacingProfiles: {
           rankedPreset: 'warp',
           practicePreset: 'turbo',

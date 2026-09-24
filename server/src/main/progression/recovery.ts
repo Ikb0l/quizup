@@ -3,25 +3,46 @@ import { endMatch } from '../match-helpers';
 import { getProgressionConfig, reconcileProgression } from './service';
 import { captureTournamentProgression } from './sources';
 import { autoReportTournamentResult } from '../tournament-advance';
+import { clearPlayerGameState } from '../friends';
 
 function rows(value: any): any[] { return Array.isArray(value) ? value : []; }
+function canStartWork(deadlineMs: number): boolean { return Date.now() + 500 < deadlineMs; }
+function canStartProgressionBatch(deadlineMs: number): boolean { return Date.now() + 2500 < deadlineMs; }
 
-export function recoverProgressionTournamentReports(nk: nkruntime.Nakama, logger: nkruntime.Logger): number {
+export const PROGRESSION_TOURNAMENT_REPORT_QUERY = `SELECT tm.id,s.match_id,
+    s.user_id::text AS user_id,s.facts->>'opponentId' AS opponent_id,
+    (s.facts->'tournamentReport')::text AS report
+    FROM tournament_matches tm
+    JOIN tournaments t ON t.id=tm.tournament_id
+    JOIN LATERAL (
+      SELECT s.match_id,s.user_id,s.facts FROM progression_sources s
+      WHERE s.source_kind='match_completed' AND s.facts->'tournamentReport' IS NOT NULL
+        AND s.facts->>'tournamentMatchId'=tm.id::text
+        AND jsonb_typeof(s.facts->'tournamentReport')='object'
+        AND s.captured_at<=NOW()-INTERVAL '30 seconds'
+        AND (s.facts#>>'{tournamentReport,ordinal}')::integer=tm.series_game_count+1
+      ORDER BY s.sequence LIMIT 1
+    ) s ON true
+    WHERE tm.status NOT IN ('completed','bye') AND t.status IN ('in_progress','paused')
+    ORDER BY tm.id LIMIT 5`;
+
+export function recoverProgressionTournamentReports(nk: nkruntime.Nakama, logger: nkruntime.Logger,
+  deadlineMs = Infinity): number {
   // The result travels in the same immutable transaction as every participant's
   // progression source. Recovery survives a runtime crash before bracket advancement.
-  var pending = rows(nk.sqlQuery(`SELECT DISTINCT ON (tm.id) tm.id,
-    (s.facts->'tournamentReport')::text AS report FROM progression_sources s
-    JOIN tournament_matches tm ON tm.id::text=s.facts->>'tournamentMatchId'
-    JOIN tournaments t ON t.id=tm.tournament_id
-    WHERE s.source_kind='match_completed' AND s.facts->'tournamentReport' IS NOT NULL
-      AND jsonb_typeof(s.facts->'tournamentReport')='object'
-      AND tm.status NOT IN ('completed','bye') AND t.status IN ('in_progress','paused')
-      AND (s.facts#>>'{tournamentReport,ordinal}')::integer=tm.series_game_count+1
-    ORDER BY tm.id,s.sequence LIMIT 5`));
+  var pending = rows(nk.sqlQuery(PROGRESSION_TOURNAMENT_REPORT_QUERY));
   var completed = 0;
   for (var row of pending) {
+    if (!canStartWork(deadlineMs)) break;
     try {
       var report = JSON.parse(row.report);
+      var owners = [row.user_id, row.opponent_id].filter(function(id) { return !!id; });
+      if (owners.length && !row.match_id) throw new Error('Durable tournament report has no match owner');
+      var released = true;
+      owners.forEach(function(id) {
+        if (!clearPlayerGameState(nk, id, row.match_id)) released = false;
+      });
+      if (!released) throw new Error('Completed match ownership still held');
       autoReportTournamentResult(nk, logger, row.id, report.winnerId,
         report.player1Score, report.player2Score, true, false, false, report.ordinal, report.winnerSlot, report.runtimeId);
       completed++;
@@ -30,7 +51,8 @@ export function recoverProgressionTournamentReports(nk: nkruntime.Nakama, logger
   return completed;
 }
 
-export function deliverProgressionNotifications(nk: nkruntime.Nakama, logger: nkruntime.Logger, limit = 30): any {
+export function deliverProgressionNotifications(nk: nkruntime.Nakama, logger: nkruntime.Logger,
+  limit = 30, deadlineMs = Infinity): any {
   var config = getProgressionConfig(nk);
   if (!config || !config.notificationsEnabled) return { sent: 0, failed: 0 };
   var candidates = rows(nk.sqlQuery(`SELECT o.id FROM progression_delivery_outbox o
@@ -41,7 +63,7 @@ export function deliverProgressionNotifications(nk: nkruntime.Nakama, logger: nk
     ORDER BY o.next_attempt_at,o.id LIMIT $1`, [Math.min(50, Math.max(1, limit))]));
   var sent = 0, failed = 0, started = Date.now();
   for (var candidate of candidates) {
-    if (Date.now() - started > 1000) break;
+    if (Date.now() - started > 1000 || !canStartWork(deadlineMs)) break;
     try {
       var prepared = rows(nk.sqlQuery('SELECT prepare_progression_notification($1)::text AS delivery', [candidate.id]));
       var delivery = prepared.length && prepared[0].delivery ? JSON.parse(prepared[0].delivery) : null;
@@ -60,7 +82,8 @@ export function deliverProgressionNotifications(nk: nkruntime.Nakama, logger: nk
   return { sent: sent, failed: failed };
 }
 
-export function reconcileCompletedTournamentProgression(nk: nkruntime.Nakama, logger: nkruntime.Logger): number {
+export function reconcileCompletedTournamentProgression(nk: nkruntime.Nakama, logger: nkruntime.Logger,
+  deadlineMs = Infinity): number {
   var candidates = rows(nk.sqlQuery(`SELECT DISTINCT t.id FROM tournaments t
     JOIN progression_sources s ON s.facts->>'tournamentId'=t.id::text AND s.source_kind='match_completed'
     WHERE t.status='completed' AND t.progression_eligible=true
@@ -71,8 +94,13 @@ export function reconcileCompletedTournamentProgression(nk: nkruntime.Nakama, lo
         AND waiting.epoch_id=s.epoch_id AND waiting.facts->>'tournamentId'=t.id::text
         AND waiting.source_kind='match_completed' AND waiting.status IN ('pending','review_required'))
     ORDER BY t.id LIMIT 5`));
-  for (var candidate of candidates) captureTournamentProgression(nk, logger, candidate.id);
-  return candidates.length;
+  var attempted = 0;
+  for (var candidate of candidates) {
+    if (!canStartWork(deadlineMs)) break;
+    captureTournamentProgression(nk, logger, candidate.id);
+    attempted++;
+  }
+  return attempted;
 }
 
 export function rpcCronProgressionReconcile(ctx: nkruntime.Context, logger: nkruntime.Logger,
@@ -80,18 +108,41 @@ export function rpcCronProgressionReconcile(ctx: nkruntime.Context, logger: nkru
   // Nakama validates its runtime HTTP key for user-less RPC calls. A signed-in
   // player's session is deliberately insufficient for this maintenance endpoint.
   if (ctx.userId || ctx.executionMode !== 'rpc') throw new Error('Service authentication required');
+  // curl closes this maintenance request after 8s. Its HTTP/VM queue time
+  // precedes this function, so use a conservative 5s work budget and reserve
+  // a full batch allowance plus the aggregate heartbeat before starting one.
+  var deadlineMs = Date.now() + 5000;
   var recoveredMatches = recoverMatchCompletions(nk, logger, function(state, tick, winner, reason) {
     endMatch(state, tick, { broadcastMessage: function() {} } as any, nk, logger, winner, reason);
-  });
+  }, Math.min(deadlineMs, Date.now() + 2000));
   var config = getProgressionConfig(nk);
   if (!config) return JSON.stringify({ enabled: false, recoveredMatches: recoveredMatches });
   var result: any = { recoveredMatches: recoveredMatches, enabled: config.applyEnabled, processed: null, tournamentCandidates: 0, delivery: null };
-  result.tournamentReports = recoverProgressionTournamentReports(nk, logger);
-  if (config.applyEnabled) {
-    result.processed = reconcileProgression(nk, 50);
-    result.tournamentCandidates = reconcileCompletedTournamentProgression(nk, logger);
+  result.tournamentReports = canStartWork(deadlineMs)
+    ? recoverProgressionTournamentReports(nk, logger, deadlineMs) : 0;
+  if (config.applyEnabled && canStartWork(deadlineMs)) {
+    // The public reconciliation call retains its 50-source bound. During a
+    // burst, drain several fresh batches while the RPC still has time; each
+    // selection rechecks earlier pending sources for the same user.
+    for (var batch = 0; batch < 4 && canStartProgressionBatch(deadlineMs); batch++) {
+      var next = reconcileProgression(nk, 50, deadlineMs);
+      if (!result.processed) result.processed = { processed: 0, applied: 0, ineligible: 0,
+        retries: 0, reviewRequired: 0, pending: 0, paused: next.paused, batches: 0 };
+      result.processed.processed += next.processed;
+      result.processed.applied += next.applied;
+      result.processed.ineligible += next.ineligible;
+      result.processed.retries += next.retries;
+      result.processed.reviewRequired += next.reviewRequired;
+      result.processed.pending = next.pending;
+      result.processed.batches++;
+      if (next.interrupted) return JSON.stringify(result);
+      if (!next.processed) break;
+    }
+    if (canStartWork(deadlineMs)) {
+      result.tournamentCandidates = reconcileCompletedTournamentProgression(nk, logger, deadlineMs);
+    }
   }
-  result.delivery = deliverProgressionNotifications(nk, logger);
+  if (canStartWork(deadlineMs)) result.delivery = deliverProgressionNotifications(nk, logger, 30, deadlineMs);
   nk.sqlExec(`INSERT INTO progression_runner_health(singleton,last_run_at,summary)
     VALUES(true,NOW(),$1::jsonb) ON CONFLICT(singleton)
     DO UPDATE SET last_run_at=NOW(),summary=EXCLUDED.summary`, [JSON.stringify(result)]);

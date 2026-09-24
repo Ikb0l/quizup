@@ -85,7 +85,8 @@ for (const [name, change, bothAbsent, statuses] of scenarios) {
       ROLLBACK;
     `;
     const output = execFileSync('docker', [
-      'exec', '-i', process.env.TOURNAMENT_TEST_POSTGRES_CONTAINER || 'beneficial-knowledge-wsl-postgres',
+      'exec', '-i', '-e', 'PGPORT=' + (process.env.TOURNAMENT_TEST_PGPORT || '5432'),
+      process.env.TOURNAMENT_TEST_POSTGRES_CONTAINER || 'beneficial-knowledge-wsl-postgres',
       'sh', '-c', 'exec psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -X -qAt -v ON_ERROR_STOP=1',
     ], { input: sql, encoding: 'utf8', timeout: 15000 }).trim().split('\n');
     assert.deepEqual(JSON.parse(output.at(-1)), statuses);
@@ -163,7 +164,8 @@ for (const [name, change, expectedStatus] of [
       ROLLBACK;
     `;
     const output = execFileSync('docker', [
-      'exec', '-i', process.env.TOURNAMENT_TEST_POSTGRES_CONTAINER || 'beneficial-knowledge-wsl-postgres',
+      'exec', '-i', '-e', 'PGPORT=' + (process.env.TOURNAMENT_TEST_PGPORT || '5432'),
+      process.env.TOURNAMENT_TEST_POSTGRES_CONTAINER || 'beneficial-knowledge-wsl-postgres',
       'sh', '-c', 'exec psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -X -qAt -v ON_ERROR_STOP=1',
     ], { input: sql, encoding: 'utf8', timeout: 15000 }).trim();
     const result = JSON.parse(output);

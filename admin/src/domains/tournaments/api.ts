@@ -36,7 +36,8 @@ export interface UpdateParticipantSeedInput {
 export interface ReportTournamentMatchResultInput {
   tournamentId: string;
   tournamentMatchId: string;
-  winnerId: string | null;
+  winnerSlot: 1 | 2;
+  winnerId?: string | null;
   player1Score: number;
   player2Score: number;
 }
@@ -261,7 +262,8 @@ export async function reportTournamentMatchResult(
     'report_tournament_match_result',
     {
       tournamentMatchId: input.tournamentMatchId,
-      winnerId: input.winnerId,
+      winnerSlot: input.winnerSlot,
+      winnerId: input.winnerId ?? null,
       player1Score: input.player1Score,
       player2Score: input.player2Score,
     },

@@ -5,6 +5,12 @@ export function acceptMatchCompletion(state: any, tick: number, nk: nkruntime.Na
   state.completionRequest = state.completionRequest || { tick: tick,
     forcedWinnerId: forcedWinnerId, endReason: endReason };
   state.completedAtMs = state.completedAtMs || Date.now();
+  // Recovery rebuilds progression from this durable snapshot. Pin its reward
+  // clock here, before the live settlement can capture a source, so both paths
+  // use the same immutable completion time and source hash.
+  if (state.progressionContext && !state.progressionCompletedAtMs) {
+    state.progressionCompletedAtMs = state.completedAtMs;
+  }
   var snapshot = JSON.parse(JSON.stringify(state));
   delete snapshot.ending;
   delete snapshot.completionPending;
@@ -12,8 +18,10 @@ export function acceptMatchCompletion(state: any, tick: number, nk: nkruntime.Na
   delete snapshot.archiveSaved;
   delete snapshot.archivePayload;
   snapshot.completionAccepted = true;
-  nk.sqlExec(`INSERT INTO accepted_match_results(match_id,input)
-    VALUES($1,$2::jsonb) ON CONFLICT(match_id) DO NOTHING`,
+  // Give live settlement time to finish before maintenance can claim its
+  // durable intent. An explicit failed settlement advances retry_at to 5s.
+  nk.sqlExec(`INSERT INTO accepted_match_results(match_id,input,retry_at)
+    VALUES($1,$2::jsonb,NOW()+INTERVAL '30 seconds') ON CONFLICT(match_id) DO NOTHING`,
     [state.matchId, JSON.stringify({ state: snapshot, request: state.completionRequest })]);
   state.completionAccepted = true;
 }
@@ -37,24 +45,47 @@ export function completionEffect(state: any, logger: nkruntime.Logger, name: str
 }
 
 export function recoverMatchCompletions(nk: nkruntime.Nakama, logger: nkruntime.Logger,
-  settle: (state: any, tick: number, winner?: string | null, reason?: string) => void): number {
-  var pending = nk.sqlQuery(`WITH candidates AS (
-    SELECT match_id FROM accepted_match_results WHERE NOT completed AND retry_at<=NOW()
-    ORDER BY retry_at LIMIT 5 FOR UPDATE SKIP LOCKED
-  ) UPDATE accepted_match_results r SET retry_at=NOW()+INTERVAL '30 seconds',attempts=attempts+1
-    FROM candidates c WHERE r.match_id=c.match_id RETURNING r.input::text AS input`);
-  var recovered = 0;
-  (Array.isArray(pending) ? pending : []).forEach(function(row: any) {
+  settle: (state: any, tick: number, winner?: string | null, reason?: string) => void,
+  deadlineMs = Date.now() + 2000): number {
+  var recovered = 0, claimed = 0;
+  // Claim one at a time so a bounded RPC never leases work it cannot start.
+  // A slow individual settlement remains durable and is retried on the next run.
+  while (claimed < 5 && Date.now() < deadlineMs) {
+    var pending = nk.sqlQuery(`WITH candidates AS (
+      SELECT match_id FROM accepted_match_results WHERE NOT completed AND retry_at<=NOW()
+      ORDER BY retry_at LIMIT 1 FOR UPDATE SKIP LOCKED
+    ) UPDATE accepted_match_results r SET retry_at=NOW()+INTERVAL '30 seconds',attempts=attempts+1
+      FROM candidates c WHERE r.match_id=c.match_id RETURNING r.input::text AS input`);
+    if (!Array.isArray(pending) || !pending.length) break;
+    claimed++;
+    var row = pending[0];
     try {
       var input = typeof row.input === 'string' ? JSON.parse(row.input) : row.input;
       var state = input.state, request = input.request;
+      // Intents accepted before the reward clock was frozen may already have
+      // captured sources a few milliseconds after acceptance. Reuse that
+      // durable clock; changing it would turn an idempotent replay into a
+      // source-hash conflict. Match sources from one game must agree.
+      if (state.progressionContext && !state.progressionCompletedAtMs) {
+        var userIds = Object.keys(state.players || {}).filter(function(id) {
+          return !state.players[id].isBot;
+        });
+        var clockResult = userIds.length ? nk.sqlQuery(`SELECT DISTINCT completed_at_ms FROM progression_sources
+          WHERE user_id=ANY($1::uuid[]) AND match_id=$2 AND epoch_id=$3
+            AND source_kind='match_completed' LIMIT 2`,
+          [userIds, state.matchId, state.progressionContext.epochId]) : [];
+        var clocks: any[] = Array.isArray(clockResult) ? clockResult : [];
+        if (clocks.length > 1) throw new Error('Inconsistent captured progression completion clocks');
+        state.progressionCompletedAtMs = clocks.length
+          ? Number(clocks[0].completed_at_ms) : state.completedAtMs || Date.now();
+      }
       state.completionAccepted = true;
       state.completionPending = true;
       state.recoveringCompletion = true;
       settle(state, request.tick, request.forcedWinnerId, request.endReason);
       if (!state.completionPending) recovered++;
     } catch (error) { logger.warn('Accepted match completion will retry: ' + error); }
-  });
+  }
   return recovered;
 }
 

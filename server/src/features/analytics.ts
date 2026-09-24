@@ -15,8 +15,14 @@ export function rpcAdminGetAnalyticsDashboard(
 
     // Get today's stats
     var today = new Date().toISOString().split('T')[0];
-    var weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-    var monthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+    var weekAgo = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+    var monthAgo = new Date(Date.now() - 29 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+    var pipelineRows = nk.sqlQuery(`SELECT coverage_start_at::text AS coverage_start_at,coverage_start_date::text AS coverage_start_date,
+      last_activity_at::text AS last_activity_at,
+      GREATEST(last_match_at,(SELECT completed_at FROM match_history ORDER BY completed_at DESC LIMIT 1))::text AS last_match_at,
+      last_retention_at::text AS last_retention_at,last_error_at::text AS last_error_at,last_error
+      FROM analytics_pipeline_state WHERE singleton=true`);
+    var pipeline = Array.isArray(pipelineRows) && pipelineRows.length > 0 ? pipelineRows[0] : null;
 
     // DAU - users active today
     var dauResult = nk.sqlQuery(
@@ -72,9 +78,18 @@ export function rpcAdminGetAnalyticsDashboard(
     var activeTournaments = tournamentsRows.length > 0 ? parseInt(tournamentsRows[0].count) || 0 : 0;
 
     return JSON.stringify({
-      dau: dau,
-      wau: wau,
-      mau: mau,
+      dau: pipeline && pipeline.last_activity_at && Date.parse(pipeline.coverage_start_at) <= Date.parse(today + 'T00:00:00Z') ? dau : null,
+      wau: pipeline && pipeline.last_activity_at && Date.parse(pipeline.coverage_start_at) <= Date.parse(weekAgo + 'T00:00:00Z') ? wau : null,
+      mau: pipeline && pipeline.last_activity_at && Date.parse(pipeline.coverage_start_at) <= Date.parse(monthAgo + 'T00:00:00Z') ? mau : null,
+      activityPipeline: pipeline ? {
+        coverageStartAt: pipeline.coverage_start_at,
+        coverageStartDate: pipeline.coverage_start_date,
+        lastActivityAt: pipeline.last_activity_at,
+        lastMatchAt: pipeline.last_match_at,
+        lastRetentionAt: pipeline.last_retention_at,
+        lastErrorAt: pipeline.last_error_at,
+        lastError: pipeline.last_error,
+      } : null,
       totalUsers: totalUsers,
       matchesToday: matchesToday,
       donationCurrency: 'USD',
@@ -100,19 +115,21 @@ export function rpcAdminGetUserEngagement(
 
     var days = request.days === undefined ? 30 : request.days;
     if (!Number.isInteger(days) || days < 1 || days > 365) throw new Error('days must be an integer from 1 to 365');
-    var startDate = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+    // Inclusive UTC calendar window: today and the preceding days-1 dates.
+    var startDate = new Date(Date.now() - (days - 1) * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+    var endDate = new Date().toISOString().split('T')[0];
 
     var result = nk.sqlQuery(
       `SELECT activity_date,
               COUNT(DISTINCT user_id) as active_users,
               SUM(matches_played) as total_matches,
               SUM(session_count) as total_sessions,
-              AVG(total_session_seconds) as avg_session_seconds
+              SUM(total_session_seconds) as total_session_seconds
        FROM user_activity_daily
-       WHERE activity_date >= $1
+       WHERE activity_date >= $1 AND activity_date <= $2
        GROUP BY activity_date
        ORDER BY activity_date`,
-      [startDate]
+      [startDate, endDate]
     );
     var rows = Array.isArray(result) ? result : [];
 
@@ -122,7 +139,9 @@ export function rpcAdminGetUserEngagement(
         activeUsers: parseInt(row.active_users) || 0,
         totalMatches: parseInt(row.total_matches) || 0,
         totalSessions: parseInt(row.total_sessions) || 0,
-        avgSessionSeconds: Math.round(parseFloat(row.avg_session_seconds) || 0),
+        totalSessionSeconds: parseFloat(row.total_session_seconds) || 0,
+        avgSessionSeconds: Number(row.total_sessions) > 0
+          ? (parseFloat(row.total_session_seconds) || 0) / Number(row.total_sessions) : null,
       };
     });
 
@@ -280,22 +299,28 @@ export function rpcAdminGetRetentionCohorts(
   try {
     requireAdminCapability(ctx, nk, logger, 'analytics.view');
 
+    nk.sqlExec('SELECT refresh_retention_cohorts()');
+
     var result = nk.sqlQuery(
       `SELECT cohort_date, cohort_size, day_1_retained, day_7_retained, day_30_retained
        FROM retention_cohorts
+       WHERE cohort_date >= (SELECT coverage_start_date FROM analytics_pipeline_state WHERE singleton=true)
        ORDER BY cohort_date DESC
        LIMIT 12`
     );
     var rows = Array.isArray(result) ? result : [];
 
+    var todayMs = Date.parse(new Date().toISOString().split('T')[0] + 'T00:00:00Z');
     var cohorts = rows.map(function(row: any) {
       var size = parseInt(row.cohort_size) || 1;
+      var date = String(row.cohort_date).slice(0, 10);
+      var age = Math.floor((todayMs - Date.parse(date + 'T00:00:00Z')) / 86400000);
       return {
-        cohortDate: row.cohort_date,
+        cohortDate: date,
         cohortSize: size,
-        day1Pct: Math.round((parseInt(row.day_1_retained) || 0) / size * 100),
-        day7Pct: Math.round((parseInt(row.day_7_retained) || 0) / size * 100),
-        day30Pct: Math.round((parseInt(row.day_30_retained) || 0) / size * 100),
+        day1Pct: age >= 1 ? Math.round((parseInt(row.day_1_retained) || 0) / size * 100) : null,
+        day7Pct: age >= 7 ? Math.round((parseInt(row.day_7_retained) || 0) / size * 100) : null,
+        day30Pct: age >= 30 ? Math.round((parseInt(row.day_30_retained) || 0) / size * 100) : null,
       };
     });
 

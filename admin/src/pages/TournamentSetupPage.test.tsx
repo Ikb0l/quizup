@@ -16,8 +16,8 @@ const tournament = tournamentDetailSchema.parse({ tournament: {
   registrationStart: '2026-01-01T10:00:00Z', registrationEnd: '2026-01-01T11:00:00Z', tournamentStart: '2026-01-01T12:00:00Z', status: 'paused',
 }, participants: [], matches: [], isRegistered: false, userParticipant: null }).tournament;
 beforeEach(() => { sessionStorage.clear(); vi.clearAllMocks(); update.mockResolvedValue({ success: true }); });
-function open() {
-  return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}><MemoryRouter><TournamentSetup tournament={tournament}/></MemoryRouter></QueryClientProvider>);
+function open(event = tournament) {
+  return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}><MemoryRouter><TournamentSetup tournament={event}/></MemoryRouter></QueryClientProvider>);
 }
 it('paused events send only editable fields and the expected revision', async () => {
   open(); fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Renamed event' } });
@@ -39,4 +39,41 @@ it('stale edits require explicit field choices before rebasing onto the latest r
   fireEvent.click(screen.getByRole('button', { name: 'Continue' })); fireEvent.click(screen.getByRole('button', { name: 'Save tournament' }));
   await waitFor(() => expect(update).toHaveBeenCalledTimes(2));
   expect(update.mock.calls[1][0]).toMatchObject({ expectedRevision: 8, name: 'My edited name', description: 'Other editor description' });
+});
+it('removes a discarded draft and restores a real unsaved draft on reopen', async () => {
+  const first = open();
+  const name = screen.getByLabelText('Name');
+  fireEvent.change(name, { target: { value: 'Temporary name' } });
+  await waitFor(() => expect(sessionStorage.length).toBe(1));
+  fireEvent.change(name, { target: { value: 'Paused event' } });
+  await waitFor(() => expect(sessionStorage.length).toBe(0));
+  first.unmount();
+
+  const second = open();
+  expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Paused event');
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Actual unsaved name' } });
+  await waitFor(() => expect(sessionStorage.length).toBe(1));
+  second.unmount();
+
+  open();
+  expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Actual unsaved name');
+  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save tournament' }));
+  await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+  expect(sessionStorage.length).toBe(0);
+});
+it('preserves existing coin and badge rewards while editing rating rewards', async () => {
+  rpc.mockResolvedValue({ ready: true, available: 30, required: 7, errors: [], topics: [] });
+  const event = { ...tournament, status: 'upcoming', rewards: { '1st': { mmr_bonus: 100, coins: 25, badge: 'champion' } } };
+  open(event);
+  for (let step = 0; step < 4; step += 1) fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  expect(screen.getByText('Existing reward: 25 coins · badge champion')).toBeTruthy();
+  fireEvent.change(screen.getByLabelText(/1st.*MMR/), { target: { value: '150' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  expect(screen.getByText('1st: +150 MMR · 25 coins · badge champion')).toBeTruthy();
+  const save = screen.getByRole('button', { name: 'Save tournament' });
+  await waitFor(() => expect((save as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(save);
+  await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+  expect(update.mock.calls[0][0].rewards['1st']).toEqual({ mmr_bonus: 150, coins: 25, badge: 'champion' });
 });

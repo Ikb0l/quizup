@@ -8,6 +8,7 @@ const history = require('../../build/main/match-history.js');
 const helpers = require('../../build/main/match-helpers.js');
 const handlers = require('../../build/main/match-handlers.js');
 const tournament = require('../../build/main/tournament-advance.js');
+const completion = require('../../build/main/match-completion.js');
 
 const owner = '11111111-1111-4111-8111-111111111111';
 const peer = '22222222-2222-4222-8222-222222222222';
@@ -66,6 +67,232 @@ function pendingTournament(overrides = {}) {
     pendingProgressionTournamentResult: { winnerId: owner, player1Score: 120, player2Score: 80, ordinal: 2 },
     ...overrides });
 }
+
+test('accepted completion freezes the progression source clock before live and delayed recovery', t => {
+  const time = clock(t);
+  const saved = [], writes = [], insertSql = [];
+  const nk = database({ sqlExec: (sql, args) => {
+    insertSql.push(sql); saved.push(JSON.parse(args[1])); return { rowsAffected: 1 };
+  } });
+  replace(t, service, 'captureProgressionSources', (...args) => {
+    writes.push(structuredClone(args[2]));
+    return capturedRecords(...args);
+  });
+  const state = runtime({ progressionQuestionFacts: [{ questionId, itemId: 'item-reading',
+    topicId: topic, topicName: 'Reading', contentHash: 'frozen', index: 0 }] });
+  completion.acceptMatchCompletion(state, 25, nk, owner, 'completed');
+  assert.equal(saved.length, 1);
+  assert.match(insertSql[0], /retry_at[\s\S]*30 seconds/,
+    'the recovery runner must not race a newly accepted live settlement');
+  assert.equal(saved[0].state.completedAtMs, time.now());
+  assert.equal(saved[0].state.progressionCompletedAtMs, time.now());
+  time.advance(21);
+  sources.prepareProgressionCompletion(state, outcome, nk, logger);
+  time.advance(30_000);
+  sources.prepareProgressionCompletion(saved[0].state, outcome, nk, logger);
+  assert.equal(writes.length, 2);
+  assert.deepEqual(writes[1], writes[0], 'recovery must preserve every source fact and hash');
+  assert.equal(writes[1][0].completedAtMs, saved[0].state.completedAtMs);
+});
+
+test('legacy accepted intent reuses its already captured source clock on recovery', t => {
+  const time = clock(t);
+  const state = runtime({ completedAtMs: time.now(), progressionQuestionFacts: [{ questionId,
+    itemId: 'item-reading', topicId: topic, topicName: 'Reading', contentHash: 'frozen', index: 0 }] });
+  const capturedAt = state.completedAtMs + 4;
+  state.progressionCompletedAtMs = capturedAt;
+  const nk = database();
+  const captured = sources.buildProgressionSources(state, outcome, nk);
+  delete state.progressionCompletedAtMs;
+  const intent = { state: structuredClone(state), request: { tick: 25, forcedWinnerId: owner, endReason: 'completed' } };
+  const queries = [], replayed = [];
+  let claimed = false;
+  nk.sqlQuery = (sql, args) => {
+    queries.push({ sql, args });
+    if (sql.includes('FROM progression_sources')) return [{ completed_at_ms: capturedAt }];
+    if (claimed) return [];
+    claimed = true;
+    return [{ input: JSON.stringify(intent) }];
+  };
+  time.advance(30_000);
+  const recovered = completion.recoverMatchCompletions(nk, logger, rebuilt => {
+    replayed.push(sources.buildProgressionSources(rebuilt, outcome, nk));
+    rebuilt.completionPending = false;
+  });
+  assert.equal(recovered, 1);
+  assert.equal(queries.filter(q => q.sql.includes('FROM progression_sources')).length, 1);
+  assert.deepEqual(replayed[0], captured, 'pre-upgrade source hashes must remain idempotent');
+});
+
+test('recovery leaves inconsistent legacy source clocks pending for review', t => {
+  clock(t);
+  let claimed = false, settled = false, warnings = [];
+  const state = runtime({ completedAtMs: Date.now() - 100 });
+  const nk = database({ sqlQuery: sql => {
+    if (sql.includes('FROM progression_sources')) return [{ completed_at_ms: state.completedAtMs + 1 },
+      { completed_at_ms: state.completedAtMs + 2 }];
+    if (claimed) return [];
+    claimed = true;
+    return [{ input: JSON.stringify({ state, request: { tick: 25 } }) }];
+  } });
+  const recovered = completion.recoverMatchCompletions(nk, { ...logger, warn: message => warnings.push(message) },
+    () => { settled = true; });
+  assert.equal(recovered, 0);
+  assert.equal(settled, false);
+  assert.ok(warnings.some(message => message.includes('Inconsistent captured progression completion clocks')));
+});
+
+test('deadline-bound completion recovery leaves unclaimed work for the next cron tick', t => {
+  const time = clock(t);
+  let claimed = 0, settled = 0;
+  const nk = database({ sqlQuery: () => {
+    if (claimed === 10) return [];
+    claimed++;
+    return [{ input: { state: runtime({ matchId: 'pending-' + claimed, progressionContext: null }),
+      request: { tick: 25 } } }];
+  } });
+  const recovered = completion.recoverMatchCompletions(nk, logger, state => {
+    settled++;
+    state.completionPending = false;
+    time.advance(1200);
+  }, time.now() + 2000);
+  assert.equal(recovered, 2);
+  assert.equal(settled, 2);
+  assert.equal(claimed, 2, 'unstarted intents must not be leased by this cron call');
+});
+
+test('cron skips unstarted phases near its HTTP deadline and still records a heartbeat', t => {
+  const time = clock(t);
+  const statements = [];
+  replace(t, completion, 'recoverMatchCompletions', () => { time.advance(6300); return 1; });
+  replace(t, service, 'getProgressionConfig', () => ({ applyEnabled: true, notificationsEnabled: true }));
+  replace(t, service, 'reconcileProgression', () => { assert.fail('Accounting should wait for the next cron tick'); });
+  const nk = database({ sqlQuery: () => { assert.fail('A new phase should not start near the deadline'); },
+    sqlExec: (sql, args) => { statements.push({ sql, args }); return { rowsAffected: 1 }; } });
+  const result = JSON.parse(recovery.rpcCronProgressionReconcile({ executionMode: 'rpc' }, logger, nk, ''));
+  assert.equal(result.recoveredMatches, 1);
+  assert.equal(result.tournamentReports, 0);
+  assert.equal(result.processed, null);
+  assert.equal(result.delivery, null);
+  assert.equal(statements.length, 1);
+  assert.match(statements[0].sql, /progression_runner_health/);
+});
+
+test('cron keeps a full accounting batch allowance before the HTTP deadline', t => {
+  const time = clock(t);
+  const heartbeats = [];
+  replace(t, completion, 'recoverMatchCompletions', () => { time.advance(2600); return 0; });
+  replace(t, service, 'getProgressionConfig', () => ({ applyEnabled: true, notificationsEnabled: false }));
+  replace(t, service, 'reconcileProgression', () => assert.fail('A two-second batch cannot fit safely'));
+  const nk = database({ sqlQuery: () => [], sqlExec: (sql, args) => {
+    if (sql.includes('progression_runner_health')) heartbeats.push(JSON.parse(args[0]));
+    return { rowsAffected: 1 };
+  } });
+  const result = JSON.parse(recovery.rpcCronProgressionReconcile({ executionMode: 'rpc' }, logger, nk, ''));
+  assert.equal(result.processed, null);
+  assert.equal(heartbeats.length, 1);
+});
+
+test('cron drains several ordered 50-source batches but stops before its HTTP deadline', t => {
+  const time = clock(t);
+  const limits = [], heartbeats = [];
+  replace(t, completion, 'recoverMatchCompletions', () => 0);
+  replace(t, service, 'getProgressionConfig', () => ({ applyEnabled: true, notificationsEnabled: false }));
+  replace(t, service, 'reconcileProgression', (_nk, limit, deadline) => {
+    limits.push(limit);
+    assert.equal(limit, 50, 'each fresh selection retains the per-user ordering bound');
+    assert.ok(time.now() + 500 < deadline);
+    time.advance(1200);
+    return { processed: 50, applied: 50, ineligible: 0, retries: 0,
+      reviewRequired: 0, pending: 300 - limits.length * 50, paused: false };
+  });
+  const nk = database({ sqlQuery: () => [], sqlExec: (sql, args) => {
+    if (sql.includes('progression_runner_health')) heartbeats.push(JSON.parse(args[0]));
+    return { rowsAffected: 1 };
+  } });
+  const result = JSON.parse(recovery.rpcCronProgressionReconcile({ executionMode: 'rpc' }, logger, nk, ''));
+  assert.deepEqual(limits, [50, 50, 50]);
+  assert.equal(result.processed.applied, 150);
+  assert.equal(result.processed.batches, 3);
+  assert.equal(result.processed.pending, 150);
+  assert.equal(heartbeats.length, 1);
+
+  limits.length = 0;
+  service.reconcileProgression = (_nk, limit) => {
+    limits.push(limit); time.advance(6100);
+    return { processed: 50, applied: 50, ineligible: 0, retries: 0,
+      reviewRequired: 0, pending: 250, paused: false };
+  };
+  const budgeted = JSON.parse(recovery.rpcCronProgressionReconcile({ executionMode: 'rpc' }, logger, nk, ''));
+  assert.deepEqual(limits, [50]);
+  assert.equal(budgeted.processed.batches, 1);
+});
+
+test('deadline-bound accounting leaves an interrupted source queued without recording a false attempt', t => {
+  const time = clock(t);
+  const writes = [];
+  const nk = database({ sqlQuery: sql => {
+    if (sql.includes("to_regclass('progression_control')")) return [{ present: true }];
+    if (sql.includes('progression_get_config()')) return [{ result: JSON.stringify({ epochId: 'test', applyEnabled: true }) }];
+    if (sql.includes('ORDER BY s.next_attempt_at')) return [{ id: 'queued-source', attempts: 0 }];
+    if (sql.includes('SELECT apply_progression_source')) {
+      time.advance(4600);
+      throw new Error('failed to exec db query: context canceled');
+    }
+    assert.fail('A canceled context must not run later SQL: ' + sql);
+  },
+  sqlExec: sql => { writes.push(sql); return { rowsAffected: 1 }; } });
+  const result = service.reconcileProgression(nk, 50, time.now() + 5000);
+  assert.equal(result.interrupted, true);
+  assert.equal(result.processed, 0);
+  assert.equal(result.retries, 0);
+  assert.deepEqual(writes, [], 'a canceled request must not increment attempts or write health');
+});
+
+test('deadline-bound accounting defers its heartbeat to cron while public accounting still retries failures', t => {
+  clock(t);
+  const writes = [];
+  const nk = database({ sqlQuery: sql => {
+    if (sql.includes("to_regclass('progression_control')")) return [{ present: true }];
+    if (sql.includes('progression_get_config()')) return [{ result: JSON.stringify({ epochId: 'test', applyEnabled: true }) }];
+    if (sql.includes('ORDER BY s.next_attempt_at')) return [{ id: 'queued-source', attempts: 0 }];
+    if (sql.includes('SELECT apply_progression_source')) throw new Error('temporary database failure');
+    if (sql.includes('SELECT count(*) count')) return [{ count: 1 }];
+    assert.fail('Unexpected accounting SQL: ' + sql);
+  },
+  sqlExec: sql => { writes.push(sql); return { rowsAffected: 1 }; } });
+  const budgeted = service.reconcileProgression(nk, 50, Date.now() + 5000);
+  assert.equal(budgeted.retries, 1);
+  assert.equal(writes.filter(sql => sql.includes('UPDATE progression_sources')).length, 1);
+  assert.equal(writes.filter(sql => sql.includes('progression_runner_health')).length, 0);
+  writes.length = 0;
+  const publicResult = service.reconcileProgression(nk, 50);
+  assert.equal(publicResult.retries, 1);
+  assert.equal(writes.filter(sql => sql.includes('UPDATE progression_sources')).length, 1);
+  assert.equal(writes.filter(sql => sql.includes('progression_runner_health')).length, 1);
+});
+
+test('cron does not run later SQL phases after an interrupted accounting source', t => {
+  clock(t);
+  replace(t, completion, 'recoverMatchCompletions', () => 0);
+  replace(t, service, 'getProgressionConfig', () => ({ applyEnabled: true, notificationsEnabled: false }));
+  replace(t, service, 'reconcileProgression', () => ({ processed: 0, applied: 0, ineligible: 0,
+    retries: 0, reviewRequired: 0, pending: 0, paused: false, interrupted: true }));
+  const nk = database({ sqlQuery: () => [], sqlExec: () => assert.fail('Canceled context cannot accept a heartbeat') });
+  const result = JSON.parse(recovery.rpcCronProgressionReconcile({ executionMode: 'rpc' }, logger, nk, ''));
+  assert.equal(result.processed.batches, 1);
+  assert.equal(result.processed.retries, 0);
+});
+
+test('accepted intents without a progression clock reuse their durable completion time', t => {
+  const time = clock(t);
+  const state = runtime({ completedAtMs: time.now(), progressionQuestionFacts: [{ questionId,
+    itemId: 'item-reading', topicId: topic, topicName: 'Reading', contentHash: 'frozen', index: 0 }] });
+  time.advance(30_000);
+  const rebuilt = sources.buildProgressionSources(state, outcome, database());
+  assert.equal(state.progressionCompletedAtMs, state.completedAtMs);
+  assert.equal(rebuilt[0].completedAtMs, state.completedAtMs);
+});
 
 test('an identity lookup outage across UTC midnight preserves the first completion clock through archive retry', t => {
   const time = clock(t);
@@ -286,10 +513,14 @@ test('shutdown captures and attempts the result even during backoff, preserving 
 
 test('durable tournament reports recover authoritative scores and ordinal independently after a runtime crash', t => {
   const calls = [];
-  const nk = database({ sqlQuery: () => [
+  const nk = database({ sqlQuery: sql => {
+    assert.match(sql, /s\.captured_at<=NOW\(\)-INTERVAL '30 seconds'/,
+      'durable recovery must give live settlement its initial retry window');
+    return [
     { id: 'failed-series', report: JSON.stringify({ winnerId: owner, player1Score: 45, player2Score: 10, ordinal: 1 }) },
     { id: 'healthy-series', report: JSON.stringify({ winnerId: peer, player1Score: 80, player2Score: 120, ordinal: 2 }) },
-  ] });
+    ];
+  } });
   replace(t, tournament, 'autoReportTournamentResult', (...args) => {
     calls.push(args.slice(2));
     if (args[2] === 'failed-series') throw new Error('One tournament is temporarily unavailable');
@@ -299,6 +530,29 @@ test('durable tournament reports recover authoritative scores and ordinal indepe
     ['failed-series', owner, 45, 10, true, false, false, 1, undefined, undefined],
     ['healthy-series', peer, 80, 120, true, false, false, 2, undefined, undefined],
   ]);
+});
+
+test('durable tournament report waits until both completed-match owners can be released', t => {
+  const records = new Map([owner, peer].map(id => [id, { value: { phase: 'playing', matchId: 'old-runtime' }, version: 'v1' }]));
+  const reports = [];
+  let writeBlocked = true;
+  const nk = database({
+    sqlQuery: () => [{ id: 'series', match_id: 'old-runtime', user_id: owner, opponent_id: peer,
+      report: JSON.stringify({ winnerId: owner, player1Score: 45, player2Score: 10, ordinal: 1 }) }],
+    storageRead: requests => [records.get(requests[0].userId)],
+    storageWrite: requests => {
+      if (writeBlocked && requests[0].userId === peer) throw new Error('Temporary owner version conflict');
+      records.set(requests[0].userId, { value: requests[0].value, version: 'v2' });
+    },
+  });
+  replace(t, tournament, 'autoReportTournamentResult', (...args) => reports.push(args));
+  assert.equal(recovery.recoverProgressionTournamentReports(nk, logger), 0);
+  assert.equal(records.get(peer).value.phase, 'playing');
+  assert.equal(reports.length, 0);
+  writeBlocked = false;
+  assert.equal(recovery.recoverProgressionTournamentReports(nk, logger), 1);
+  assert.equal(records.get(peer).value.phase, 'idle');
+  assert.equal(reports.length, 1);
 });
 
 test('auto-report rejects future ordinals and ignores committed ordinals before any bracket or score writes', () => {

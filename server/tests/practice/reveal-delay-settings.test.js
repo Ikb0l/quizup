@@ -20,11 +20,24 @@ function createSettings(initialFlow) {
   CATEGORIES_CACHE_STORE.cache.value = null;
   CATEGORIES_CACHE_STORE.cache.expiresAt = 0;
   const config = new Map(initialFlow === undefined ? [] : [['flow_pacing_profiles', initialFlow]]);
+  let revision = 0;
   const writes = [];
   const audits = [];
+  const commitPayloads = [];
   const nk = {
     storageRead: () => [{ value: { telegramId: 1 } }],
     sqlQuery(sql, params = []) {
+      if (sql.includes('SELECT revision FROM game_settings_revision')) return [{ revision }];
+      if (sql.includes('SELECT apply_game_settings_revision')) {
+        commitPayloads.push(params[1]);
+        if (Number(params[0]) !== revision) throw new Error(`GAME_SETTINGS_CONFLICT: current revision ${revision}`);
+        for (const [key,value] of Object.entries(JSON.parse(params[1]))) { config.set(key,value); writes.push(key); }
+        revision++;
+        return [{ revision }];
+      }
+      if (sql.includes('FROM categories WHERE is_active = true')) {
+        return [{ id: 'grammar-id', category_key: 'grammar', name: 'Grammar', category_type: 'standard', is_active: true }];
+      }
       if (sql.includes('SELECT config_value FROM game_config WHERE config_key = $1')) {
         return config.has(params[0]) ? [{ config_value: config.get(params[0]) }] : [];
       }
@@ -42,9 +55,9 @@ function createSettings(initialFlow) {
     },
   };
   return {
-    nk, config, writes, audits,
+    nk, config, writes, audits, commitPayloads,
     get: () => JSON.parse(rpcGetGameSettings(admin, logger, nk, '{}')),
-    update: payload => JSON.parse(rpcAdminUpdateGameSettings(admin, logger, nk, JSON.stringify(payload))),
+    update: payload => JSON.parse(rpcAdminUpdateGameSettings(admin, logger, nk, JSON.stringify({ expectedConfigRevision: revision, ...payload }))),
   };
 }
 
@@ -52,6 +65,14 @@ function withoutRevealDelay(profile) {
   const { revealDelayMs, ...rest } = profile;
   return rest;
 }
+
+test('an unavailable explicit topic is rejected instead of silently choosing another topic', () => {
+  const settings = createSettings(classicPresets);
+  assert.throws(
+    () => matchInit({ matchId: 'removed-topic' }, logger, settings.nk, { category: 'removed' }),
+    /Selected topic is no longer available/
+  );
+});
 
 test('legacy settings retain each mode preset timing without an override', () => {
   const settings = createSettings();
@@ -104,7 +125,7 @@ for (const revealDelayMs of [0, 1000, 10000]) {
     const settings = createSettings(classicPresets);
     const before = settings.get();
 
-    assert.deepEqual(settings.update({ flowPacingProfiles: { revealDelayMs } }), { success: true });
+    assert.deepEqual(settings.update({ flowPacingProfiles: { revealDelayMs } }), { success: true, configRevision: 1 });
     const after = settings.get();
 
     assert.deepEqual(settings.config.get('flow_pacing_profiles'), { ...classicPresets, revealDelayMs });
@@ -112,7 +133,7 @@ for (const revealDelayMs of [0, 1000, 10000]) {
     assert.deepEqual(settings.audits.map(audit => ({
       action: audit.action, before: audit.old.flowPacingProfiles, after: audit.next.flowPacingProfiles,
     })), [{ action: 'game_settings_update', before: classicPresets, after: { ...classicPresets, revealDelayMs } }]);
-    const omitFlow = ({ flowPacingProfiles, flowPacingResolved, ...rest }) => rest;
+    const omitFlow = ({ flowPacingProfiles, flowPacingResolved, configRevision, ...rest }) => rest;
     assert.deepEqual(omitFlow(after), omitFlow(before));
   });
 }
@@ -144,6 +165,16 @@ test('explicit null clears an override and restores each selected preset timing'
   assert.equal(result.flowPacingResolved.tournament.revealDelayMs, 5000);
   assert.equal(settings.audits[0].old.flowPacingProfiles.revealDelayMs, 1000);
   assert.equal(settings.audits[0].next.flowPacingProfiles.revealDelayMs, null);
+});
+
+test('identical settings retry keeps the same canonical commit payload after the first save', () => {
+  const settings = createSettings(classicPresets);
+  settings.config.set('question_counts', { max_vocabulary: 30, default_normal: 5, max_normal: 20, custom: true });
+  const update = { questionsPerMatchNormal: 7, questionsPerMatchVocabulary: 8,
+    maxQuestionsPerMatchNormal: 20, maxQuestionsPerMatchVocabulary: 30 };
+  settings.update(update);
+  assert.equal(settings.update({ ...update, expectedConfigRevision: 0 }).conflict, true);
+  assert.equal(settings.commitPayloads[0], settings.commitPayloads[1]);
 });
 
 for (const mode of Object.keys(modeParams)) {
@@ -196,19 +227,20 @@ function createMatchJourney(mode, revealDelayMs) {
 for (const mode of ['ranked', 'tournament']) {
   test(`${mode} keeps reveal delay separate from countdown, round slate and reading`, () => {
     const journey = createMatchJourney(mode, 1000);
-    journey.tick(29); assert.equal(journey.state.phase, 'countdown');
-    journey.tick(30); assert.equal(journey.state.phase, 'round_intro');
-    journey.tick(42); assert.equal(journey.state.phase, 'question');
-    journey.tick(62);
-    journey.tick(67, [journey.answer('u1')]);
+    assert.equal(journey.state.tickRate, 5);
+    journey.tick(14); assert.equal(journey.state.phase, 'countdown');
+    journey.tick(15); assert.equal(journey.state.phase, 'round_intro');
+    journey.tick(21); assert.equal(journey.state.phase, 'question');
+    journey.tick(31);
+    journey.tick(34, [journey.answer('u1')]);
     assert.equal(journey.state.phase, 'question', 'One answer must not advance a two-player round');
-    journey.tick(69, [journey.answer('u2')]); assert.equal(journey.state.phase, 'reveal');
-    journey.tick(78); assert.equal(journey.state.phase, 'reveal');
-    journey.tick(79); assert.equal(journey.state.phase, 'round_intro');
+    journey.tick(35, [journey.answer('u2')]); assert.equal(journey.state.phase, 'reveal');
+    journey.tick(39); assert.equal(journey.state.phase, 'reveal');
+    journey.tick(40); assert.equal(journey.state.phase, 'round_intro');
     assert.equal(journey.state.currentQuestionIndex, 1);
-    journey.tick(91); assert.equal(journey.state.phase, 'question');
-    assert.equal(journey.state.questionShownTick, 91);
-    assert.equal(journey.state.questionStartTick, 111);
+    journey.tick(46); assert.equal(journey.state.phase, 'question');
+    assert.equal(journey.state.questionShownTick, 46);
+    assert.equal(journey.state.questionStartTick, 56);
     assert.equal(journey.messages.filter(message => message.code === 21).length, 1);
     assert.equal(journey.messages.filter(message => message.code === 23).length, 2);
     assert.equal(journey.messages.filter(message => message.code === 20).length, 3);
@@ -217,10 +249,10 @@ for (const mode of ['ranked', 'tournament']) {
 
 test('zero reveal override proceeds into the next round without falling back to five seconds', () => {
   const journey = createMatchJourney('ranked', 0);
-  journey.tick(30); journey.tick(42); journey.tick(62);
-  journey.tick(67, [journey.answer('u1'), journey.answer('u2')]);
+  journey.tick(15); journey.tick(21); journey.tick(31);
+  journey.tick(34, [journey.answer('u1'), journey.answer('u2')]);
   assert.equal(journey.state.phase, 'reveal');
-  journey.tick(68);
+  journey.tick(35);
   assert.equal(journey.state.phase, 'round_intro');
   assert.equal(journey.state.currentQuestionIndex, 1);
   assert.equal(journey.state.revealDelayMs, 0);

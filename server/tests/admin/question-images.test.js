@@ -17,6 +17,6 @@ test('imports can recreate portable immutable assets and resolve server-owned di
   const asset = { id: '11111111-1111-4111-8111-111111111111', width: 256, height: 256 }; let calls = 0;
   const nk = { uuidv4: () => asset.id, sha256Hash: () => 'a'.repeat(64), sqlQuery(sql, params) { calls++; assert.ok(sql.includes('ON CONFLICT(content_hash)')); assert.equal(params[2], jpeg.slice(23)); return [asset]; } };
   assert.deepEqual(storeQuestionImage(nk, 'author', jpeg), asset);
-  assert.deepEqual(validateQuestionImage(nk, 'author', { id: 'old-server-id', alt: ' A blue square ', dataUrl: jpeg }), { ...asset, alt: 'A blue square' });
+  assert.deepEqual(validateQuestionImage(nk, 'author', { id: 'old-server-id', alt: ' A blue square ', dataUrl: jpeg }), { ...asset, alt: 'A blue square', essential: false });
   assert.equal(calls, 2);
 });

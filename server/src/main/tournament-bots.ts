@@ -546,7 +546,8 @@ function createUsedSeedMap(
   var result = nk.sqlQuery(
     `SELECT seed_number
      FROM tournament_participants
-     WHERE tournament_id = $1 AND seed_number IS NOT NULL`,
+     WHERE tournament_id = $1 AND seed_number IS NOT NULL
+       AND status IN ('registered', 'checked_in', 'active')`,
     [tournamentId]
   );
   var rows = Array.isArray(result) ? result : [];
@@ -668,7 +669,7 @@ export function fillTournamentWithBots(
 
 function isInactiveStatus(status: string | null | undefined): boolean {
   if (!status) return false;
-  return status === 'forfeited' || status === 'disqualified' || status === 'eliminated';
+  return status === 'forfeited' || status === 'disqualified';
 }
 
 function parsePgBoolean(value: any): boolean {
@@ -778,40 +779,12 @@ export function reconcileTournamentMatchBots(
   }
 
   var bracketSize = Number(row.bracket_size) || 0;
-  var replacementSlotsNeeded = (needsReplacePlayer1 ? 1 : 0) + (needsReplacePlayer2 ? 1 : 0);
-  if (bracketSize > 0 && replacementSlotsNeeded > 0) {
-    var participantCountResult = nk.sqlQuery(
-      `SELECT COUNT(*) as total_count
-       FROM tournament_participants
-       WHERE tournament_id = $1`,
-      [row.tournament_id]
-    );
-    var participantCountRows = Array.isArray(participantCountResult) ? participantCountResult : [];
-    var participantCount = participantCountRows.length > 0
-      ? parseInt(participantCountRows[0].total_count, 10) || 0
-      : 0;
-    if (participantCount + replacementSlotsNeeded > bracketSize) {
-      logger.warn(
-        'Tournament bot replacement skipped for match ' + tournamentMatchId +
-        ': bracket is at capacity (' + participantCount + '/' + bracketSize + ')'
-      );
-      return {
-        replacedCount: 0,
-        player1IsBot: player1IsBot,
-        player2IsBot: player2IsBot,
-        player1ParticipantId: player1ParticipantId,
-        player2ParticipantId: player2ParticipantId,
-        matchStatus: matchStatus,
-        policy: policy,
-      };
-    }
-  }
+  // Replacements occupy the existing match slots. Historical participant rows
+  // remain for audit and must not consume another bracket position.
 
   var usedSeeds = createUsedSeedMap(nk, row.tournament_id);
   var cursor = Math.floor(Math.random() * profiles.length);
   var replacedCount = 0;
-  var oldPlayer1ParticipantId = player1ParticipantId;
-  var oldPlayer2ParticipantId = player2ParticipantId;
 
   if (needsReplacePlayer1) {
     var player1Seed = parseInt(row.player1_seed, 10);
@@ -867,7 +840,7 @@ export function reconcileTournamentMatchBots(
 
   if (replacedCount > 0) {
     var nextStatus = player1ParticipantId && player2ParticipantId ? 'ready' : 'pending';
-    nk.sqlExec(
+    var swapResult = nk.sqlExec(
       `UPDATE tournament_matches
        SET player1_participant_id = $1,
            player2_participant_id = $2,
@@ -879,28 +852,35 @@ export function reconcileTournamentMatchBots(
            started_at = NULL,
            spectator_count = 0,
            last_activity_at = NOW()
-       WHERE id = $4 AND status IN ('pending', 'ready')`,
-      [player1ParticipantId, player2ParticipantId, nextStatus, tournamentMatchId]
+       WHERE id = $4 AND status IN ('pending', 'ready')
+         AND player1_participant_id IS NOT DISTINCT FROM $5::uuid
+         AND player2_participant_id IS NOT DISTINCT FROM $6::uuid`,
+      [player1ParticipantId, player2ParticipantId, nextStatus, tournamentMatchId,
+        row.player1_participant_id || null, row.player2_participant_id || null]
     );
+    if (!swapResult || !swapResult.rowsAffected) {
+      // Another reconciliation or a runtime start won the slot. Remove only
+      // newly inserted, unreferenced bots; the removed human's row is history.
+      var insertedIds = [player1ParticipantId, player2ParticipantId];
+      for (var cleanupIndex = 0; cleanupIndex < insertedIds.length; cleanupIndex++) {
+        var insertedId = insertedIds[cleanupIndex];
+        if (insertedId && insertedId !== row.player1_participant_id && insertedId !== row.player2_participant_id) {
+          nk.sqlExec(`DELETE FROM tournament_participants p WHERE p.id = $1 AND p.is_bot = true
+            AND NOT EXISTS (SELECT 1 FROM tournament_matches tm
+              WHERE tm.player1_participant_id = p.id OR tm.player2_participant_id = p.id)`, [insertedId]);
+        }
+      }
+      return {
+        replacedCount: 0,
+        player1IsBot: parsePgBoolean(row.player1_is_bot),
+        player2IsBot: parsePgBoolean(row.player2_is_bot),
+        player1ParticipantId: row.player1_participant_id || null,
+        player2ParticipantId: row.player2_participant_id || null,
+        matchStatus: row.status || 'pending',
+        policy: policy,
+      };
+    }
     matchStatus = nextStatus;
-
-    // Remove old seed assignments when a human has been replaced by a bot.
-    if (needsReplacePlayer1 && oldPlayer1ParticipantId) {
-      nk.sqlExec(
-        `UPDATE tournament_participants
-         SET seed_number = NULL
-         WHERE id = $1`,
-        [oldPlayer1ParticipantId]
-      );
-    }
-    if (needsReplacePlayer2 && oldPlayer2ParticipantId) {
-      nk.sqlExec(
-        `UPDATE tournament_participants
-         SET seed_number = NULL
-         WHERE id = $1`,
-        [oldPlayer2ParticipantId]
-      );
-    }
 
     logger.info(
       'Reconciled tournament match ' +

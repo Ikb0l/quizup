@@ -1,0 +1,6 @@
+PASS: local Nakama healthcheck
+PASS: player and admin HTTP pages
+PASS: admin login, completed tournament pagination/detail and protected deletion DTO
+PASS: player proxy category and personal tournament RPCs
+PASS: both tournament migrations applied; local event counts [{"status":"completed","count":62}]
+PASS: Windows localhost player and admin both returned HTTP 200

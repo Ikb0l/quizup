@@ -1,14 +1,20 @@
-# Continue here — September 20, 2026
+# Continue here — September 24, 2026
 
 ## Latest deployed checkpoint
 
-The complete local application is now deployed to the **standalone** VPS as `/home/quizup/releases/bk-20260920-01`: [player](https://app.quizupuz.chat), [admin](https://admin.quizupuz.chat), [API](https://api.quizupuz.chat). Read [September 20 deployment and recovery notes](VPS-DEPLOYMENT-2026-09-20.md) before server work. All 91 migrations are verified; community reading/writing is enabled with moderation and privacy defaults preserved. Production still has 436 users, 27,520 questions, 62 topics and two tournaments. The owner's max-level collection remains intact.
+The current application is deployed to the **standalone** VPS as `/home/quizup/releases/bk-20260923-01`: [player](https://app.quizupuz.chat), [admin](https://admin.quizupuz.chat), [API](https://api.quizupuz.chat). Read [September 23 deployment and recovery notes](VPS-DEPLOYMENT-2026-09-23.md) before server work. Nakama is **3.21.1**, with application runtime **`1.0.0+da1ea5ce83c6c9cd`** and the regular five-tick match loop. All **100 migration files** are verified, including new migrations 093–101. At deployment, production retained **442 users, 27,520 questions, 62 topics and two tournaments**; these are dated counts.
 
-The live runtime is mounted from the **new release directory**, not the old `/opt/.../server/build`. Only the standalone services were updated; 34 unaffected containers retained their IDs/start times. The shared proxy gained one exact `/admin-preview` route so the real question preview reaches QuizUp without changing school routes. Backups, final browser checks, artifact hashes and recovery instructions are recorded in the deployment notes. The release source and handoff are synchronized through the existing private [GitHub production branch](https://github.com/Ikb0l/beneficial-knowledge/tree/production); use its latest commit and CI run for the repository checkpoint.
+The live runtime is mounted from the current release directory. Only standalone services changed; **34 unaffected containers** retained their IDs/start times, and shared proxy routes stayed unchanged. Tournament, progression, notification and AI maintenance workers are present; AI generation remains disabled with its kill switch active. Backend/worker authentication now uses a separate private service key in the release's `.env.runtime`; operations require both environment files shown in the deployment record. Backups, artifact hashes, browser checks and recovery instructions are recorded there. The repository checkpoint lives on the existing private [GitHub production branch](https://github.com/Ikb0l/beneficial-knowledge/tree/production); check its latest commit and CI run. A GitHub push does not deploy to the VPS.
 
-The implementation checkpoints below preserve their original local validation results. Their old “VPS unchanged” statements are historical and are superseded by this deployment.
+The release includes tournament lifecycle/readiness/results/reward fixes, trusted answer receipt timing, delayed-question deadline correction, progression recovery, admin job/reset handling, analytics ingestion and player session/store fixes. Acceptance also fixed nullable question explanations and reading ranked-reset status before any coordinated reset exists. Question-bank replacement remains outside scope.
 
-## Latest implementation work
+Release verification passed **533 server tests** (54 opt-in skips), **112 admin tests**, frontend checks/builds, seven functional groups on a restored production database, and **22 live browser checks**. A stable player session completed all 32 RPC requests successfully. The local 2,500-match experiment used different resources and an experimental lean bundle; it is **not a capacity guarantee for the shared four-CPU, 4 GB VPS**. See [capacity results](capacity-test-2026-09-23.md).
+
+The implementation checkpoints below preserve their original validation results. Older “VPS unchanged” statements are historical and are superseded by the September 23 deployment.
+
+## Earlier implementation checkpoints
+
+### September 20 topic artwork
 
 Topic image uploads and the scalable topic library are now implemented. Admins can upload, crop, preview and reuse their own images; players see the saved artwork across topic surfaces. The library uses compact rows, pagination, global search, filters and group drill-down. Portable backups retain image bytes. Read [topic artwork delivery notes](CATEGORY-ARTWORK-2026-09-20.md) for limits and operations.
 
@@ -80,45 +86,46 @@ This is **synthetic test progression**, not real performance. Do not use it for 
 
 ## Working preferences
 
-- Work autonomously and **without agents** unless the owner changes that instruction. Make routine decisions without optional confirmation questions. Preserve unrelated settings and applications.
+- Work autonomously without optional confirmation questions. The owner authorized GPT-6 Sol agents with xhigh reasoning for the audit/fix work. Follow the current task's delegation instructions and preserve unrelated settings and applications.
 - Provide concise progress updates during work. For a substantial implementation, give occasional percentages against an explicit scope; do not imply the entire product is finished.
 - Prioritize complete player/backend/admin journeys. Avoid filling every screen with small cards and generic icons. Preserve the reference-based typography, art, animation and accessibility/reduced-motion behavior.
 - Main navigation remains Home / People / Play / Topics / Activity. Progression stays integrated with it and returns with one Back. Preserve EN/UZ and small-screen spacing.
 - Owner and searched-player profiles deliberately have different approved compositions. Preserve custom photos, covers, titles and visibility rules across both.
 - Keep the original gameplay sounds. Match timing is server/configuration controlled; decoration must not shorten answering time or delay a newer question.
-- Question cleanup/replacement, database reset, AI activation, Nakama upgrade and credential rotation remain deferred. General chat attachments/voice, topic communities and broad discovery extensions are separate future scopes.
+- Question cleanup/replacement, database reset, AI activation and a Nakama engine upgrade remain deferred. The private service key separation is already deployed; avoid unrelated credential changes. Topic communities are implemented. General chat attachments/voice and further discovery extensions require separate scope.
 
 ## Workspace and local operation
 
-Canonical root: `/mnt/c/Users/IKBOLJ0N/Desktop/beneficial-knowledge/workspace`.
+Current workspace: `/mnt/c/Users/IKBOLJ0N/Desktop/beneficial-knowlede/beneficial-knowledge`.
 
-The last verified development stack for this checkout is player `http://localhost:5201`, admin `http://localhost:3002`, Nakama `http://localhost:7360`, PostgreSQL `127.0.0.1:5443`. Local container names include `beneficial-knowledge-beta-nakama` and `beneficial-knowledge-beta-postgres`; configuration is `docker/docker-compose.beta.yml` with private `logs/beta-local.env`. Check actual processes and configured mounts when resuming; running services are not guaranteed to survive a session or machine restart.
+The current checkout's WSL launcher and private environment are documented in [LOCAL_WSL.md](../LOCAL_WSL.md): player `http://localhost:5200`, admin `http://localhost:3001`, Nakama API `http://localhost:7350`. Inspect actual processes and configured mounts when resuming; services may not survive a machine restart. The Docker socket was unavailable during the September 24 GitHub synchronization; no local services were started as part of that repository update.
 
-Ports 5200/3001/7350 and the WSL stack serve a different checkout. Do not use the generic `local:up`/old startup instructions blindly or restart that stack for this project. The ignored `logs/progression-{client,admin}-dev.*` files record the last Vite startup; private login fixtures also live under ignored `logs/`.
+Older notes reference a separate beta checkout on ports 5201/3002/7360 and temporary verification stacks. Confirm paths before using those historical commands. The September 23 isolated deployment rehearsal containers, networks and database volume were removed; backups and verification evidence were retained. Private login fixtures and generated logs stay outside Git.
 
 Build/check entry points are the existing package scripts: `npm run check`, `npm run build:client`, `npm run build:server`, `npm run build:admin`; client tests use `node --test tests/*.test.cjs` from `client`, server/admin use their `npm test`. Select checks for the actual change. A backend rebuild does not reload a running Nakama runtime; inspect active matches and the correct mount before restarting the relevant service. Production preparation uses locked dependencies and environment-specific builds.
 
 ## Production continuation and recovery
 
 - SSH: configured alias `ssh quizup-vps` uses key login. Credentials remain outside Git and this document.
-- Images: `bk-client:20260914-01`, `bk-admin:20260914-01`; runtime bind mount: `/opt/quizup/beneficial-knowledge/server/build`.
-- Runtime SHA256: `dcd554011595d391bb45a219ede8c93e774f6e55f0f271c7dfcebfeb839395c7` (use the authoritative hash in the deployment record when verifying).
-- Release override: `/home/quizup/releases/bk-20260914-01/compose.release.yml`; Compose project `docker`. Existing production environment/base Compose remain in `/opt/quizup/beneficial-knowledge`. That older directory is not the authoritative latest source tree; build from the current repository/release snapshot.
+- Images: `bk-client:20260923-01`, `bk-admin:20260923-01`; runtime bind mount: `/home/quizup/releases/bk-20260923-01/server/build`.
+- Runtime SHA256: `3a1d488368aafe884c61c2399020afa48da6704f678d14cc9dbd49f4d480571d`.
+- Release override: `/home/quizup/releases/bk-20260923-01/compose.release.yml`; Compose project `docker`. Existing production environment/base Compose remain in `/opt/quizup/beneficial-knowledge`. Include the release's private `.env.runtime` after the base environment file; copy the exact command from the September 23 deployment record. Build from the current repository/release snapshot.
 - Progression-v1 / xp-v1 / identity-v1 is active for 100% of players, with capture/application/UI/notifications enabled. Migrations 060–064 are installed. No historical XP was backfilled apart from the explicit owner's test fixture.
-- Restricted backup: `/home/quizup/deploy-backups/bk-20260914-01`. **After epoch activation, do not run the old September 9 rollback or restore the pre-progression runtime.** The prepared September 14 `rollback.py` takes the compatible recovery branch, retaining runtime/facts/schema and pausing application/UI/notifications through an audited publication. Read the deployment record first.
+- Restricted backup: `/home/quizup/deploy-backups/bk-20260923-01`, with local private database copies. `rollback-ui.sh` restores the previous frontends while keeping the current runtime, private service key, schema and new writes. Do not restore an older runtime/database automatically after new writes; read the current recovery instructions first.
 - Preserve the shared VPS's school services and other apps. Existing Caddy routing, including school paths under the app domain, must remain intact. No production action is needed just to resume local feature work.
 
-## Verification and further reading
+## Historical verification and further reading
 
-The deployed-source suites passed **403 server tests** (30 optional skips), **120 client tests** and **58 admin tests**, plus builds/lint and the documented browser/SDK cases. The final deployment verified 1,060 source files / 297 artifacts, healthy services, a restored full database backup and unchanged IDs/start times for 34 unaffected containers. Counts at cleanup were 436 users, 27,520 questions, 62 categories and two tournaments; these are dated observations, not permanent live counts.
+The September 14 deployed-source suites passed **403 server tests** (30 optional skips), **120 client tests** and **58 admin tests**, plus builds/lint and the documented browser/SDK cases. The final deployment verified 1,060 source files / 297 artifacts, healthy services, a restored full database backup and unchanged IDs/start times for 34 unaffected containers. Counts at cleanup were 436 users, 27,520 questions, 62 categories and two tournaments; these are dated observations, not permanent live counts.
 
 Production checks covered a completed practice award, reading/answer timing, legacy clients, progression routes, image crop/save/reload and public profile media/showcase. A real phone pilot, 24–72-hour operational observation and a recruited human beta have not been completed. Earlier synthetic concurrency results are not production capacity or human-retention guarantees.
 
-- [Deployment and owner test fixture](VPS-DEPLOYMENT-2026-09-14.md)
+- [Current deployment and recovery](VPS-DEPLOYMENT-2026-09-23.md)
+- [Historical deployment and owner test fixture](VPS-DEPLOYMENT-2026-09-14.md)
 - [Next major work](NEXT-STEPS-2026-09-14.md)
 - [Profile and match sequence](PROFILE-AND-MATCH-SEQUENCE-2026-09-14.md), [progression UI](PROGRESSION-UI-REDESIGN-2026-09-14.md)
 - [Progression delivery](PROGRESSION-DELIVERY-2026-09-14.md), [specification](plans/progression/PLAN.md), [contract](plans/progression/CONTRACT.md), [admin guide](PROGRESSION-ADMIN.md)
 - [Chat delivery](COMPLETE-CHAT-DELIVERY-2026-09-08.md), [screen/reference catalog](QUIZUP_2026_SCREEN_PLAN.md)
 - [Beta runbook](BETA-RUNBOOK-2026-09-13.md), [synthetic rehearsal](BETA-REHEARSAL-2026-09-13.md)
 
-Suggested next-session prompt: **“Read docs/CONTINUE-HERE.md and docs/NEXT-STEPS-2026-09-14.md. Resume from the September 14 checkpoint, preserve the approved profile/match designs, work without agents, and leave the database rebuild and other VPS apps alone.”**
+Suggested next-session prompt: **“Read docs/CONTINUE-HERE.md and docs/VPS-DEPLOYMENT-2026-09-23.md. Resume from the deployed September 23 checkpoint and current GitHub production branch, preserve the approved profile/match designs, and leave question-bank replacement and other VPS apps outside scope.”**

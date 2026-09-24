@@ -92,26 +92,30 @@ export const isTournamentFull = (tournament: Tournament): boolean => {
   return registeredCount >= tournament.bracketSize;
 };
 
-const isWithinRegistrationWindow = (tournament: Tournament, nowMs: number = Date.now()): boolean => {
-  const startMs = new Date(tournament.registrationStart).getTime();
-  const endMs = new Date(tournament.registrationEnd).getTime();
-  if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) return false;
-  return nowMs >= startMs && nowMs <= endMs;
-};
+const registrationAvailable = (tournament: Tournament): boolean =>
+  tournament.status === 'registration' && tournament.registrationAvailable !== false;
 
 export const canRegisterForTournament = (tournament: Tournament, userMmr: number): boolean => {
   const isRegistered = Boolean(tournament.isRegistered);
   return (
-    tournament.status === 'registration' &&
-    isWithinRegistrationWindow(tournament) &&
+    registrationAvailable(tournament) &&
     !isRegistered &&
+    !tournament.waitlistPosition &&
     isTournamentEligibleForMmr(tournament, userMmr) &&
     !isTournamentFull(tournament)
   );
 };
 
+export const canJoinTournamentWaitlist = (tournament: Tournament, userMmr: number): boolean =>
+  registrationAvailable(tournament) &&
+  !tournament.isRegistered &&
+  !tournament.waitlistPosition &&
+  isTournamentEligibleForMmr(tournament, userMmr) &&
+  isTournamentFull(tournament);
+
 export const canWithdrawFromTournament = (tournament: Tournament): boolean => {
-  return Boolean(tournament.isRegistered) && (tournament.status === 'registration' || tournament.status === 'upcoming');
+  return Boolean(tournament.isRegistered || tournament.waitlistPosition) &&
+    (tournament.status === 'registration' || tournament.status === 'upcoming');
 };
 
 export const getTournamentCapacityPercent = (participantCount: number, bracketSize: number): number => {
@@ -126,6 +130,10 @@ export const getTournamentPrimaryAction = (tournament: Tournament, userMmr: numb
 
   if (canRegisterForTournament(tournament, userMmr)) {
     return { kind: 'register', labelKey: 'tournaments.actions.register', fallbackLabel: 'Register', variant: 'gaming' };
+  }
+
+  if (canJoinTournamentWaitlist(tournament, userMmr)) {
+    return { kind: 'register', labelKey: 'tournaments.actions.joinWaitlist', fallbackLabel: 'Join waitlist', variant: 'gaming' };
   }
 
   if (tournament.status === 'in_progress') {

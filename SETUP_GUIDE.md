@@ -45,7 +45,7 @@ npm run dev:admin
 ```
 
 ## 6) Development workflow
-- To rebuild runtime code: `npm run server:watch` then `npm run docker:restart`.
+- To rebuild runtime code: `npm run server:watch` watches and rebuilds `server/build/index.js`; run `npm run docker:restart` to load each changed bundle. Run `npm run type-check:server` separately for type checking. The watcher prints the bundle hash after each successful build.
 - To apply app migrations manually (without restart): `npm run db:migrate`.
 - Seed questions: `npm run db:seed`.
 

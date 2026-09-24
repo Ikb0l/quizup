@@ -3,13 +3,12 @@ const assert=require('node:assert/strict');
 const {randomUUID}=require('node:crypto');
 const {execFileSync}=require('node:child_process');
 const {Pool}=require('pg');
+const {reliabilityTestConnection}=require('./helpers/test-database.cjs');
 const {rpcGetNotifications,rpcMarkNotificationRead}=require('../../build/features/notifications.js');
 const logger={info(){},warn(){},error(){}};
 test('notification pagination and read state against local PostgreSQL', {skip:process.env.RELIABILITY_SQL_TESTS!=='1'},async t=>{
- const [container]=JSON.parse(execFileSync('docker',['inspect','beneficial-knowledge-wsl-postgres'],{encoding:'utf8'}));
- const env=Object.fromEntries(container.Config.Env.map(v=>[v.slice(0,v.indexOf('=')),v.slice(v.indexOf('=')+1)]));
  const schema='notification_qa_'+randomUUID().replaceAll('-','');
- const pool=new Pool({host:'127.0.0.1',port:5433,database:env.POSTGRES_DB,user:env.POSTGRES_USER,password:env.POSTGRES_PASSWORD,max:2,options:'-c search_path='+schema+',public'});
+ const pool=new Pool(reliabilityTestConnection({max:2,options:'-c search_path='+schema+',public'}));
  try {
   await pool.query('CREATE SCHEMA '+schema);
   await pool.query(`CREATE TABLE notifications(id uuid PRIMARY KEY, user_id uuid,type text,title text,body text,data jsonb,action_url text,is_read boolean DEFAULT false,created_at timestamptz,expires_at timestamptz,read_at timestamptz)`);

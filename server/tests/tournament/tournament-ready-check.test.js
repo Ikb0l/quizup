@@ -23,6 +23,8 @@ class ReadyCheckMockNakama {
       started_at: null,
       ready_player1: true,
       ready_player2: false,
+      ready_revision: 0,
+      series_game_count: 0,
       player1_id: 'u1',
       player2_id: 'u2',
       p1_is_bot: false,
@@ -37,6 +39,16 @@ class ReadyCheckMockNakama {
   }
 
   sqlQuery(sql, params = []) {
+    if (sql.includes('UPDATE tournament_matches SET') && sql.includes('RETURNING ready_revision')) {
+      const ownFlag = sql.includes('ready_player1 = $2') ? 'ready_player1' : 'ready_player2';
+      if (this.match.status !== 'ready' || this.match[ownFlag] === params[1]) return [];
+      this.match[ownFlag] = params[1];
+      this.match.ready_revision += 1;
+      return [{ ready_revision: this.match.ready_revision,
+        series_game_count: this.match.series_game_count,
+        ready_player1: this.match.ready_player1,
+        ready_player2: this.match.ready_player2 }];
+    }
     if (sql.includes('FROM tournament_matches tm') && sql.includes('tm.tournament_id = $2')) {
       return [{ ...this.match }];
     }
@@ -148,6 +160,22 @@ test('rpcTournamentReadyCheck cancel clears only cancelling player ready flag', 
   assert.equal(nk.match.ready_player2, false);
 });
 
+test('ready notification uses revision returned by its transition despite a later change', () => {
+  const nk = new ReadyCheckMockNakama();
+  nk.match.ready_player1 = false;
+  const query = nk.sqlQuery.bind(nk);
+  nk.sqlQuery = (sql, params) => {
+    const result = query(sql, params);
+    if (sql.includes('SELECT ready_player1, ready_player2 FROM tournament_matches')) {
+      nk.match.ready_revision = 2; // A cancellation committed before delivery.
+    }
+    return result;
+  };
+  tournamentExperience.rpcTournamentReadyCheck({ userId: 'u1' }, createLogger(), nk,
+    JSON.stringify({ tournamentId: 't1', matchId: 'm1', ready: true }));
+  assert.equal(nk.notifications[0].payload.readyRevision, 1);
+});
+
 test('rpcTournamentReadyCheck refuses forfeited player before bot-opponent start path', () => {
   const nk = new ReadyCheckMockNakama();
   nk.match.player2_id = null;
@@ -222,6 +250,63 @@ test('createTournamentNotification updates deduped ready-check event with runtim
   assert.equal(updateParams[7], 'm1');
   assert.equal(notificationSends.length, 1);
   assert.equal(notificationSends[0][2].nakamaMatchId, 'nakama_live_1');
+});
+
+test('readiness transitions and later series games each reach the opponent once', () => {
+  let stored = null;
+  const delivered = [];
+  const nk = {
+    storageRead: () => [],
+    notificationSend: (_user, _title, data) => delivered.push(data),
+    sqlQuery: (sql, params = []) => {
+      if (sql.includes('INSERT INTO notifications')) {
+        if (stored) return [];
+        stored = JSON.parse(params[4]);
+        return [{ id: 'n1' }];
+      }
+      if (sql.includes('UPDATE notifications')) {
+        const next = JSON.parse(params[4]);
+        const previousRevision = Number(stored.readyRevision ?? -1);
+        if (Number(next.readyRevision) <= previousRevision) return [];
+        stored = next;
+        return [{ id: 'n1' }];
+      }
+      return [];
+    },
+  };
+  const send = (readyRevision, opponentReady, gameOrdinal) =>
+    tournamentExperience.createTournamentNotification(nk, createLogger(), 'u2',
+      'tournament_ready_check', 'Ready state', 'Ready state',
+      { tournamentId: 't1', matchId: 'm1', readyRevision, opponentReady, gameOrdinal });
+  send(1, true, 1);
+  send(1, true, 1);
+  send(2, false, 1);
+  send(2, false, 1);
+  send(3, true, 1);
+  send(4, true, 2);
+  send(2, false, 1); // Delayed delivery from before the next series game.
+  assert.deepEqual(delivered.map((data) => [data.readyRevision, data.opponentReady, data.gameOrdinal]),
+    [[1, true, 1], [2, false, 1], [3, true, 1], [4, true, 2]]);
+});
+
+test('paused current action hides an unstarted game but permits a live rejoin', () => {
+  const row = {
+    tournament_id: 't1', tournament_name: 'Open', tournament_status: 'paused',
+    participant_id: 'p1', participant_status: 'active',
+    player1_participant_id: 'p1', player2_participant_id: 'p2',
+    player2_is_bot: true, match_id: 'm1', match_status: 'ready',
+  };
+  const nk = {
+    sqlQuery: (sql) => sql.includes('SELECT t.id as tournament_id') ? [row] : [],
+    matchGet: () => ({ matchId: 'live1' }),
+  };
+  const action = () => JSON.parse(tournamentExperience.rpcGetCurrentTournamentAction(
+    { userId: 'u1' }, createLogger(), nk, '{}')).action;
+  assert.equal(action().kind, 'view');
+  assert.equal(action().label, 'Tournament paused');
+  row.match_status = 'in_progress';
+  row.nakama_match_id = 'live1';
+  assert.equal(action().kind, 'rejoin_match');
 });
 
 for (const botOpponent of [false, true]) {

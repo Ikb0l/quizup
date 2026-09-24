@@ -360,14 +360,15 @@ export const useChatStore = create<ChatState>((set, get) => {
           if (epoch !== viewEpoch) return;
           const next = changes ? page.nextChange : page.nextAfter;
           const range = get().historyRange;
-          const incoming = page.messages.filter(message => message.sequence >= range.start && (state.nextAfter == null || message.sequence <= range.end)
+          const atTail = get().nextAfter == null;
+          const incoming = page.messages.filter(message => message.sequence >= range.start && (atTail || message.sequence <= range.end)
             || message.id === get().replyId);
           // Keep an off-window reply current without adding it to the visible interval.
           const updatedReply = incoming.find(message => message.id === get().replyId);
           if (updatedReply) set({ replyTarget: updatedReply });
-          if (!applyMessages(page.conversation, incoming.filter(message => message.sequence >= range.start && (state.nextAfter == null || message.sequence <= range.end)), page.removedIds)) { syncDirty = true; break; }
+          if (!applyMessages(page.conversation, incoming.filter(message => message.sequence >= range.start && (atTail || message.sequence <= range.end)), page.removedIds)) { syncDirty = true; break; }
           set({
-            ...(state.nextAfter == null ? { historyRange: { ...get().historyRange, end: changes && next != null ? range.end : page.nextAfter ?? page.conversation.lastSequence } } : {}),
+            ...(atTail ? { historyRange: { ...get().historyRange, end: changes && next != null ? range.end : page.nextAfter ?? page.conversation.lastSequence } } : {}),
             syncedThrough: changes && next != null ? get().syncedThrough : page.nextAfter ?? page.conversation.lastSequence,
             syncedRevision: changes ? next ?? page.conversation.lastRevision ?? null : null,
             clockOffset: page.serverTime ? Date.parse(page.serverTime) - Date.now() : get().clockOffset, readError: false });

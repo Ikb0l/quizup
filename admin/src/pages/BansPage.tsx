@@ -180,6 +180,8 @@ export default function BansPage() {
                   <td className="px-4 py-3">
                     {ban.isPermanent ? (
                       <span className="badge badge-error">Permanent</span>
+                    ) : ban.status === 'expired' ? (
+                      <span className="badge badge-warning">Expired</span>
                     ) : (
                       <div>
                         <span className="badge badge-warning">Temporary</span>

@@ -249,6 +249,15 @@ function claimTournamentRewardGrant(
   rewardKey: string,
   rewardType: string
 ): boolean {
+  if (rewardType === 'mmr_bonus') {
+    var oldEpoch: any = nk.sqlQuery(`SELECT 1 FROM ranked_reset_control c JOIN tournaments t ON t.id=$1
+      WHERE c.singleton AND (c.active OR
+        (extract(epoch FROM t.tournament_start)*1000)::bigint < c.history_cutoff_ms) LIMIT 1`, [tournamentId]);
+    if (Array.isArray(oldEpoch) && oldEpoch.length) {
+      logger.info('Tournament MMR bonus belongs to a closed ranked epoch: ' + tournamentId);
+      return false;
+    }
+  }
   var result = nk.sqlQuery(
     `INSERT INTO tournament_reward_claims (tournament_id, user_id, reward_key, reward_type, grant_status)
      VALUES ($1, $2, $3, $4, 'pending')
@@ -301,6 +310,7 @@ export function autoReportTournamentResult(
               tm.best_of, tm.series_wins_player1, tm.series_wins_player2, tm.series_game_count,
               p1.user_id as player1_id, p2.user_id as player2_id,
               p1.is_bot as player1_is_bot, p2.is_bot as player2_is_bot,
+              p1.status as player1_status, p2.status as player2_status,
               p1.seed_number as player1_seed, p2.seed_number as player2_seed,
               p1.losses_count as player1_losses, p2.losses_count as player2_losses,
               t.total_rounds, t.current_round, t.format, t.rewards, t.bracket_size, t.status as tournament_status,
@@ -387,6 +397,12 @@ export function autoReportTournamentResult(
       }
       winnerId = null;
     }
+    if (winnerSlot !== undefined && winnerSlot !== null && winnerSlot !== 1 && winnerSlot !== 2) {
+      throw new Error('winnerSlot must be 1 or 2');
+    }
+    if (winnerSlot && winnerId && winnerId !== (winnerSlot === 1 ? match.player1_id : match.player2_id)) {
+      throw new Error('winnerId and winnerSlot identify different players');
+    }
 
     var player1Seed = Number(match.player1_seed);
     var player2Seed = Number(match.player2_seed);
@@ -443,6 +459,14 @@ export function autoReportTournamentResult(
       }
     }
 
+    var selectedWinnerStatus = winnerParticipantId === match.player1_participant_id
+      ? match.player1_status : match.player2_status;
+    if (selectedWinnerStatus === 'disqualified' || selectedWinnerStatus === 'forfeited') {
+      logger.warn('Removed participant cannot win tournament match ' + tournamentMatchId);
+      if (isStrict) throw new Error('Disqualified or forfeited participant cannot win');
+      return;
+    }
+
     // Series handling (best-of)
     var requiredWins = Math.ceil(bestOf / 2);
     // seriesGameCount already read above alongside seriesWinsP1/seriesWinsP2
@@ -469,11 +493,14 @@ export function autoReportTournamentResult(
     var seriesComplete = forceSeriesComplete || seriesWinsP1 >= requiredWins || seriesWinsP2 >= requiredWins;
 
     var winnerIsPlayer1 = winnerParticipantId === match.player1_participant_id;
+    var loserStatus = winnerIsPlayer1 ? match.player2_status : match.player1_status;
+    var loserRemoved = loserStatus === 'disqualified' || loserStatus === 'forfeited';
     var loserLossesCount = winnerIsPlayer1 ? player2Losses : player1Losses;
     var isGrandFinal = match.bracket_type === 'grand_final';
     var shouldResetGrandFinal = isDoubleElimination && isGrandFinal &&
-      (match.match_number || 1) === 1 && parsePgBoolean(match.grand_final_reset) && loserLossesCount === 0;
-    var loserContinues = isDoubleElimination && (match.bracket_type === 'winners' || shouldResetGrandFinal);
+      (match.match_number || 1) === 1 && parsePgBoolean(match.grand_final_reset) && loserLossesCount === 0 && !loserRemoved;
+    var loserContinues = isDoubleElimination && !loserRemoved &&
+      (match.bracket_type === 'winners' || shouldResetGrandFinal);
     var loserBracket = match.bracket_type === 'winners' ? 'losers' : 'grand_final';
     var eliminationRound = isGrandFinal
       ? Math.max(0, (match.total_rounds - 1) * 2) + (match.match_number || 1)
@@ -484,35 +511,43 @@ export function autoReportTournamentResult(
     var updateResult = nk.sqlQuery(
       `WITH event_state AS MATERIALIZED (
          SELECT t.id FROM tournaments t JOIN tournament_matches m ON m.tournament_id=t.id
-         WHERE m.id=$7 AND t.status IN ('in_progress', 'paused') FOR UPDATE OF t
+         WHERE m.id=$7::uuid AND t.status IN ('in_progress', 'paused') FOR UPDATE OF t
+       ), winner_state AS MATERIALIZED (
+         SELECT wp.id FROM tournament_participants wp
+         WHERE wp.id = $1::uuid AND wp.status NOT IN ('disqualified', 'forfeited')
+         FOR UPDATE
        ), accepted AS (
          UPDATE tournament_matches tm SET
-           status = CASE WHEN $9 THEN 'completed' ELSE 'ready' END,
-           winner_participant_id = CASE WHEN $9 THEN $1::uuid ELSE NULL END,
-           player1_score = $2, player2_score = $3,
-           series_wins_player1 = $4, series_wins_player2 = $5, series_game_count = $6,
+           status = CASE WHEN $9::boolean THEN 'completed' ELSE 'ready' END,
+           winner_participant_id = CASE WHEN $9::boolean THEN $1::uuid ELSE NULL END,
+           player1_score = $2::integer, player2_score = $3::integer,
+           series_wins_player1 = $4::integer, series_wins_player2 = $5::integer,
+           series_game_count = $6::integer,
            nakama_match_id = NULL, spectator_count = 0,
            ready_player1 = false, ready_player2 = false,
-           ready_at = CASE WHEN $9 THEN ready_at ELSE NOW() END,
-           started_at = CASE WHEN $9 THEN started_at ELSE NULL END,
-           completed_at = CASE WHEN $9 THEN NOW() ELSE NULL END,
+           ready_at = CASE WHEN $9::boolean THEN ready_at ELSE NOW() END,
+           started_at = CASE WHEN $9::boolean THEN started_at ELSE NULL END,
+           completed_at = CASE WHEN $9::boolean THEN NOW() ELSE NULL END,
            last_activity_at = NOW()
-         WHERE tm.id = $7 AND tm.status IN ('ready', 'in_progress')
-           AND tm.series_game_count = $8
+         WHERE tm.id = $7::uuid AND tm.status IN ('ready', 'in_progress')
+           AND tm.series_game_count = $8::integer
            AND ($15::text IS NULL OR tm.nakama_match_id = $15)
+           AND EXISTS (SELECT 1 FROM winner_state)
            AND EXISTS (SELECT 1 FROM event_state t WHERE t.id = tm.tournament_id)
          RETURNING tm.id, tm.player1_participant_id, tm.player2_participant_id
        ), accounting AS (
          UPDATE tournament_participants p SET
-           total_score = p.total_score + CASE WHEN p.id = a.player1_participant_id THEN $2 ELSE $3 END,
-           matches_won = p.matches_won + CASE WHEN $9 AND p.id = $1::uuid THEN 1 ELSE 0 END,
-           matches_played = p.matches_played + CASE WHEN $9 THEN 1 ELSE 0 END,
-           losses_count = p.losses_count + CASE WHEN $9 AND $10 AND p.id <> $1::uuid THEN 1 ELSE 0 END,
-           bracket_position = CASE WHEN $9 AND $11 AND p.id <> $1::uuid THEN $12 ELSE p.bracket_position END,
-           status = CASE WHEN $9 AND NOT $11 AND p.id <> $1::uuid THEN 'eliminated' ELSE p.status END,
-           eliminated_at = CASE WHEN $9 AND NOT $11 AND p.id <> $1::uuid THEN NOW() ELSE p.eliminated_at END,
-           elimination_round = CASE WHEN $9 AND NOT $11 AND p.id <> $1::uuid THEN $13 ELSE p.elimination_round END,
-           bot_influenced = p.bot_influenced OR ($14 AND NOT COALESCE(p.is_bot, false))
+           total_score = p.total_score + CASE WHEN p.id = a.player1_participant_id THEN $2::integer ELSE $3::integer END,
+           matches_won = p.matches_won + CASE WHEN $9::boolean AND p.id = $1::uuid THEN 1 ELSE 0 END,
+           matches_played = p.matches_played + CASE WHEN $9::boolean THEN 1 ELSE 0 END,
+           losses_count = p.losses_count + CASE WHEN $9::boolean AND $10::boolean AND p.id <> $1::uuid THEN 1 ELSE 0 END,
+           bracket_position = CASE WHEN $9::boolean AND $11::boolean AND p.id <> $1::uuid THEN $12::varchar ELSE p.bracket_position END,
+           status = CASE WHEN $9::boolean AND NOT $11::boolean AND p.id <> $1::uuid
+                           AND p.status NOT IN ('disqualified', 'forfeited')
+                         THEN 'eliminated' ELSE p.status END,
+           eliminated_at = CASE WHEN $9::boolean AND NOT $11::boolean AND p.id <> $1::uuid THEN NOW() ELSE p.eliminated_at END,
+           elimination_round = CASE WHEN $9::boolean AND NOT $11::boolean AND p.id <> $1::uuid THEN $13::integer ELSE p.elimination_round END,
+           bot_influenced = p.bot_influenced OR ($14::boolean AND NOT COALESCE(p.is_bot, false))
          FROM accepted a
          WHERE p.id IN (a.player1_participant_id, a.player2_participant_id)
          RETURNING p.id
@@ -563,6 +598,14 @@ export function autoResolveReadyBotMatches(
   tournamentId: string,
   maxMatchesToResolve?: number
 ): number {
+  // Human-only events have no bot lanes to resolve. Avoid contending on the
+  // tournament-wide lease after every reported game in those events.
+  var botRows = nk.sqlQuery(`SELECT EXISTS (
+    SELECT 1 FROM tournament_participants WHERE tournament_id=$1 AND is_bot=true
+  ) AS has_bots`, [tournamentId]);
+  if (Array.isArray(botRows) && botRows.length
+    && Object.prototype.hasOwnProperty.call(botRows[0], 'has_bots')
+    && !parsePgBoolean(botRows[0].has_bots)) return 0;
   var lockKey = 'tournament_bot_auto_resolve:' + tournamentId;
   var lock = tryAcquireTournamentLock(nk, logger, lockKey, TOURNAMENT_LOCK_LEASE_MS);
   if (!lock) {
@@ -1162,9 +1205,21 @@ export function getLosersFromWinnersRound(
       continue;
     }
     if (row.winner_participant_id === row.player1_participant_id) {
-      losers.push(row.player2_participant_id || null);
+      var loser2 = row.player2_participant_id || null;
+      if (loser2) {
+        var status2 = nk.sqlQuery(`SELECT status FROM tournament_participants WHERE id = $1`, [loser2]);
+        if (Array.isArray(status2) && status2.length &&
+            (status2[0].status === 'disqualified' || status2[0].status === 'forfeited')) loser2 = null;
+      }
+      losers.push(loser2);
     } else if (row.winner_participant_id === row.player2_participant_id) {
-      losers.push(row.player1_participant_id || null);
+      var loser1 = row.player1_participant_id || null;
+      if (loser1) {
+        var status1 = nk.sqlQuery(`SELECT status FROM tournament_participants WHERE id = $1`, [loser1]);
+        if (Array.isArray(status1) && status1.length &&
+            (status1[0].status === 'disqualified' || status1[0].status === 'forfeited')) loser1 = null;
+      }
+      losers.push(loser1);
     } else {
       // Unresolved winner (NULL or neither player) — push null to preserve slot.
       losers.push(null as any);
@@ -2027,9 +2082,10 @@ export function distributeTournamentRewards(
 
     // Get participants with placements
     var participantsResult = nk.sqlQuery(
-      `SELECT id, user_id, final_placement, is_bot, bot_influenced
+      `SELECT id, user_id, final_placement, is_bot, bot_influenced, status
        FROM tournament_participants
        WHERE tournament_id = $1 AND final_placement IS NOT NULL
+         AND status <> 'disqualified'
        ORDER BY final_placement`,
       [tournamentId]
     );
@@ -2041,18 +2097,22 @@ export function distributeTournamentRewards(
       var isBot = parsePgBoolean(p.is_bot);
       var botInfluenced = parsePgBoolean(p.bot_influenced);
 
-      if (isBot || !p.user_id) {
+      if (isBot || !p.user_id || p.status === 'disqualified') {
         continue;
       }
 
-      humanPlacement += 1;
       var rewardKey = '';
-
-      if (humanPlacement === 1) rewardKey = '1st';
-      else if (humanPlacement === 2) rewardKey = '2nd';
-      else if (humanPlacement === 3) rewardKey = '3rd';
-      else if (humanPlacement <= 8) rewardKey = 'top8';
-      else rewardKey = 'participant';
+      if (p.status === 'forfeited') {
+        // A forfeit retains its participation reward, never a podium award.
+        rewardKey = 'participant';
+      } else {
+        humanPlacement += 1;
+        if (humanPlacement === 1) rewardKey = '1st';
+        else if (humanPlacement === 2) rewardKey = '2nd';
+        else if (humanPlacement === 3) rewardKey = '3rd';
+        else if (humanPlacement <= 8) rewardKey = 'top8';
+        else rewardKey = 'participant';
+      }
 
       var reward = rewards[rewardKey];
       if (!reward) continue;

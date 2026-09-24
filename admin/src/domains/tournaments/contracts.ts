@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
 const rewardEntrySchema = z.object({
+  coins: z.number().optional(),
+  badge: z.string().optional(),
   mmr_bonus: z.coerce.number().optional(),
 }).passthrough();
 
@@ -42,6 +44,7 @@ export const tournamentSummarySchema = z.object({
   eligibilityMmr: z.coerce.number().optional(),
   eligibilityMmrBasis: z.string().optional(),
   isEligible: z.boolean().optional(),
+  canDelete: z.boolean().optional().default(false),
 });
 
 export const tournamentsListResponseSchema = z.object({

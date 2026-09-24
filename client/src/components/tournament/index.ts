@@ -29,6 +29,7 @@ export {
   getTournamentFormatLabel,
   getTournamentFormatLabelKey,
   canRegisterForTournament,
+  canJoinTournamentWaitlist,
   canWithdrawFromTournament,
   getTournamentPrimaryAction,
   formatTournamentDateTime,

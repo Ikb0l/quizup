@@ -4,6 +4,7 @@ import nakama, {
   type MatchmakerMatched,
   type QuestionData,
   type RoundIntroData,
+  type MediaPreflightData,
   type MatchCountdownData,
   type AnswerRevealData,
   type MatchEndData,
@@ -14,6 +15,7 @@ import nakama, {
   type MatchMode,
 } from '../shared/lib/nakama';
 import { gameSounds } from '../lib/audio';
+import { preloadQuestionImage } from '../shared/lib/questionImageCache';
 import { notifyIfAllowed } from '../lib/notifications';
 import { useSettingsStore } from './settingsStore';
 import { useProfileStore } from './profileStore';
@@ -38,6 +40,19 @@ const MANUAL_RECONNECT_WINDOW_MS = DISCONNECT_GRACE_MS;
 const SURRENDER_SEND_TIMEOUT_MS = 1200;
 
 let searchGeneration = 0;
+
+const newStartupOperationId = (): string => (
+  typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `${Date.now()}_${Math.random().toString(36).slice(2)}_${Math.random().toString(36).slice(2)}`
+);
+
+const abandonStartup = (owner: string | null, operationId: string, matchId?: string): void => {
+  if (!owner || owner !== getSessionUserId()) return;
+  void nakama.abandonMatchStartup(operationId, matchId).catch(error => {
+    console.warn('Could not immediately abandon an unjoined match startup:', error);
+  });
+};
 
 const MATCH_STORAGE_KEY = 'iqb:active_match';
 const TOURNAMENT_REJOIN_SUPPRESS_KEY = 'iqb:tournament_rejoin_suppress';
@@ -368,6 +383,7 @@ export interface MmrChange {
 }
 
 export interface MatchResult {
+  outcome?: 'completed_win' | 'completed_loss' | 'completed_draw' | 'cancelled_void' | 'no_show' | 'result_pending';
   resultRevision?: number;
   ratingPending?: boolean;
   tournamentId?: string;
@@ -429,6 +445,7 @@ interface GameState {
   countdownStartedAtMs: number | null;
   countdownEndsAtMs: number | null;
   roundIntro: RoundIntroData | null;
+  mediaPreflight: MediaPreflightData | null;
   matchPacing: GameMatchPacing;
   isSpectator: boolean;
 
@@ -436,6 +453,7 @@ interface GameState {
   currentQuestion: QuestionData | null;
   selectedAnswer: number | null;
   answerSubmitted: boolean;
+  answerSentAtServerMs: number | null;
   questionTimeRemaining: number;
   questionStartServerMs: number | null;
   serverTimeOffsetMs: number | null;
@@ -506,6 +524,7 @@ interface GameState {
   handleCountdown: (data: MatchCountdownData) => void;
   handleQuestion: (data: QuestionData) => void;
   handleRoundIntro: (data: RoundIntroData) => void;
+  handleMediaPreflight: (data: MediaPreflightData) => Promise<void>;
   handlePlayerLeft: (data: { userId: string }) => void;
   handleOpponentAnswered: (data: { userId: string; questionNumber?: number }) => void;
   handleReveal: (data: AnswerRevealData) => void;
@@ -546,10 +565,12 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   currentQuestion: null,
   roundIntro: null,
+  mediaPreflight: null,
   countdownStartedAtMs: null,
   countdownEndsAtMs: null,
   selectedAnswer: null,
   answerSubmitted: false,
+  answerSentAtServerMs: null,
   questionTimeRemaining: 15,
   questionStartServerMs: null,
   serverTimeOffsetMs: null,
@@ -617,6 +638,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       onPlayerLeft: state.handlePlayerLeft,
       onQuestion: state.handleQuestion,
       onRoundIntro: state.handleRoundIntro,
+      onMediaPreflight: (data) => { void state.handleMediaPreflight(data); },
       onOpponentAnswered: state.handleOpponentAnswered,
       onAnswerReveal: state.handleReveal,
       onMatchEnd: state.handleMatchEnd,
@@ -640,7 +662,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const state = get();
     const queueParentCategory = state.queueParentCategory;
     let queueSubcategories = state.queueSubcategories.slice();
-    let queueAllInCategory = state.queueAllInCategory;
+    const queueAllInCategory = state.queueAllInCategory;
 
     if (!queueParentCategory) {
       set({ error: 'Please select a category first', phase: 'error' });
@@ -687,8 +709,12 @@ export const useGameStore = create<GameState>((set, get) => ({
         const validSubcategories = queueSubcategories.filter((subId) => (
           availableCategories.some((category) => category.id === subId && category.parentId === queueParentCategory)
         ));
+        if (validSubcategories.length !== queueSubcategories.length || validSubcategories.length === 0) {
+          set({ phase: 'error', error: 'Selected topic is no longer available. Please choose again.',
+            matchmakingRequested: false, matchJoinInProgress: false });
+          return;
+        }
         queueSubcategories = validSubcategories;
-        queueAllInCategory = validSubcategories.length === 0;
       }
 
       clearMatchmakingTimers();
@@ -834,6 +860,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         const state = get();
         if (!isCurrent() || state.phase !== 'searching' || state.matchJoinInProgress || !state.queueParentCategory) return;
         (async () => {
+          const startupOperationId = newStartupOperationId();
+          let startupMatchId: string | undefined;
           try {
             const botParentCategory = state.queueParentCategory;
             if (!botParentCategory) return;
@@ -843,8 +871,9 @@ export const useGameStore = create<GameState>((set, get) => ({
             clearMatchmakingTimers();
             await nakama.cancelMatchmaking();
             if (!isCurrent()) return;
-            const matchId = await nakama.startBotMatch(botParentCategory, botSubcategories, botAllInCategory);
-            if (!isCurrent()) return;
+            const matchId = await nakama.startBotMatch(botParentCategory, botSubcategories, botAllInCategory, startupOperationId);
+            startupMatchId = matchId;
+            if (!isCurrent()) { abandonStartup(owner, startupOperationId, matchId); return; }
             set({
               phase: 'matched',
               matchmakerTicket: null,
@@ -864,11 +893,12 @@ export const useGameStore = create<GameState>((set, get) => ({
               isSpectator: false,
             });
             await nakama.joinMatch(matchId);
-            if (!isCurrent()) return;
+            if (!isCurrent()) { abandonStartup(owner, startupOperationId, matchId); return; }
             set({ matchId, matchJoinInProgress: false });
             saveStoredMatch(matchId);
             requestTimeSyncSafe();
           } catch (botError) {
+            if (startupMatchId) abandonStartup(owner, startupOperationId, startupMatchId);
             if (!isCurrent()) return;
             console.error('Error starting bot match:', botError);
             set({
@@ -899,10 +929,12 @@ export const useGameStore = create<GameState>((set, get) => ({
     const generation = ++searchGeneration;
     const owner = getSessionUserId();
     const isCurrent = () => generation === searchGeneration && owner === getSessionUserId();
+    const startupOperationId = newStartupOperationId();
+    let startupMatchId: string | undefined;
     const state = get();
     const queueParentCategory = state.queueParentCategory;
     let queueSubcategories = state.queueSubcategories.slice();
-    let queueAllInCategory = state.queueAllInCategory;
+    const queueAllInCategory = state.queueAllInCategory;
 
     if (!queueParentCategory) {
       set({ error: 'Please select a category first', phase: 'error' });
@@ -948,8 +980,12 @@ export const useGameStore = create<GameState>((set, get) => ({
         const validSubcategories = queueSubcategories.filter((subId) => (
           availableCategories.some((category) => category.id === subId && category.parentId === queueParentCategory)
         ));
+        if (validSubcategories.length !== queueSubcategories.length || validSubcategories.length === 0) {
+          set({ phase: 'error', error: 'Selected topic is no longer available. Please choose again.',
+            matchmakingRequested: false, matchJoinInProgress: false });
+          return;
+        }
         queueSubcategories = validSubcategories;
-        queueAllInCategory = validSubcategories.length === 0;
       }
 
       clearMatchmakingTimers();
@@ -989,8 +1025,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         matchMode: 'practice',
       });
 
-      const matchId = await nakama.startPracticeMatch(queueParentCategory, queueSubcategories, queueAllInCategory);
-      if (!isCurrent()) return;
+      const matchId = await nakama.startPracticeMatch(queueParentCategory, queueSubcategories, queueAllInCategory, startupOperationId);
+      startupMatchId = matchId;
+      if (!isCurrent()) { abandonStartup(owner, startupOperationId, matchId); return; }
       set({
         lastMatchId: matchId,
         lastMatchToken: null,
@@ -1004,11 +1041,12 @@ export const useGameStore = create<GameState>((set, get) => ({
       });
 
       await nakama.joinMatch(matchId);
-      if (!isCurrent()) return;
+      if (!isCurrent()) { abandonStartup(owner, startupOperationId, matchId); return; }
       set({ matchId, matchJoinInProgress: false });
       saveStoredMatch(matchId, null, null);
       requestTimeSyncSafe();
     } catch (error) {
+      if (startupMatchId) abandonStartup(owner, startupOperationId, startupMatchId);
       if (!isCurrent()) return;
       console.error('Error starting practice match:', error);
       clearStoredMatch();
@@ -1154,7 +1192,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     const answerStart = currentQuestion.answersOpenAtMs ?? currentQuestion.questionStartTimeMs;
     const serverNow = Date.now() - (state.serverTimeOffsetMs || 0);
     if (currentQuestion.answersAvailable === false || (Number.isFinite(answerStart) && serverNow < answerStart)) return;
-    if (Number.isFinite(answerStart) && serverNow >= answerStart + state.timeLimitMs) return;
+    const answerDeadline = currentQuestion.answerDeadlineMs ?? (answerStart + state.timeLimitMs);
+    if (Number.isFinite(answerDeadline) && serverNow >= answerDeadline) return;
     const optionsCount = currentQuestion?.question.options?.length || 0;
     if (answerIndex < 0 || answerIndex >= optionsCount) {
       console.warn('Invalid answer index:', answerIndex);
@@ -1164,7 +1203,8 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     // Immediately lock to prevent race condition from rapid taps
     // Set selectedAnswer first for immediate visual feedback
-    set({ selectedAnswer: answerIndex, answerSubmitted: true, error: null });
+    set({ selectedAnswer: answerIndex, answerSubmitted: true,
+      answerSentAtServerMs: Date.now() - (state.serverTimeOffsetMs || 0), error: null });
     gameSounds.onAnswerSelect();
 
     try {
@@ -1178,6 +1218,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       // Only unlock the question whose submission failed.
       set({
         answerSubmitted: false,
+        answerSentAtServerMs: null,
         error: 'Failed to submit answer. Tap again to retry.'
       });
     }
@@ -1197,6 +1238,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       countdown: 3,
       currentQuestion: null,
       roundIntro: null,
+      mediaPreflight: null,
       countdownStartedAtMs: null,
       countdownEndsAtMs: null,
       selectedAnswer: null,
@@ -1256,6 +1298,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       countdown: 3,
       currentQuestion: null,
       roundIntro: null,
+      mediaPreflight: null,
       countdownStartedAtMs: null,
       countdownEndsAtMs: null,
       selectedAnswer: null,
@@ -1354,6 +1397,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       countdown: 3,
       currentQuestion: null,
       roundIntro: null,
+      mediaPreflight: null,
       countdownStartedAtMs: null,
       countdownEndsAtMs: null,
       selectedAnswer: null,
@@ -1703,6 +1747,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       // Leave current match and join the rematch
       await nakama.leaveMatch();
       if (!isCurrent()) return;
+      await nakama.joinMatch(rematchMatchId);
+      if (!isCurrent()) return;
       set({
         matchId: rematchMatchId,
         phase: 'matched',
@@ -1744,10 +1790,6 @@ export const useGameStore = create<GameState>((set, get) => ({
         error: null,
         matchJoinInProgress: false,
       });
-      set({ matchJoinInProgress: true });
-      await nakama.joinMatch(rematchMatchId);
-      if (!isCurrent()) return;
-      set({ matchJoinInProgress: false });
       saveStoredMatch(rematchMatchId, null, null);
       requestTimeSyncSafe();
     } catch (error) {
@@ -1917,11 +1959,31 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (!Number.isInteger(data.questionNumber) || data.questionNumber < 1 || data.questionNumber > data.totalQuestions) return;
     if (data.questionNumber <= (state.currentQuestion?.questionNumber || 0) || data.questionNumber < (state.roundIntro?.questionNumber || 0)) return;
     if (state.phase === 'ended' || state.phase === 'error') return;
-    set({ phase: 'round_intro', roundIntro: data, pendingQuestion: null, selectedAnswer: null, answerSubmitted: false,
+    set({ phase: 'round_intro', roundIntro: data, mediaPreflight: null, pendingQuestion: null, selectedAnswer: null, answerSubmitted: false,
       matchCategory: data.category || state.matchCategory, matchPacing: normalizeMatchPacing(data.matchPacing, state.matchPacing),
       ...(Number.isFinite(data.serverTimeMs) ? { serverTimeOffsetMs: Date.now() - data.serverTimeMs - (state.estimatedRttMs || 0) / 2 } : {}),
       players: state.players.map(player => ({ ...player, score: data.scores?.[player.userId] ?? player.score, hasAnswered: false })),
     });
+  },
+
+  handleMediaPreflight: async (data: MediaPreflightData) => {
+    const state = get();
+    if (state.isSpectator || !state.matchId || ['ended', 'idle', 'searching', 'error'].includes(state.phase)
+      || !Number.isInteger(data.questionNumber) || data.questionNumber < 1
+      || typeof data.questionId !== 'string' || typeof data.imageId !== 'string'
+      || data.questionNumber < (state.roundIntro?.questionNumber || 0)
+      || (['question', 'reveal'].includes(state.phase) && data.questionNumber <= (state.currentQuestion?.questionNumber || 0))) return;
+    const matchId = state.matchId;
+    const ownerId = nakama.getSession()?.user_id;
+    if (!ownerId) return;
+    set({ phase: 'round_intro', mediaPreflight: data });
+    let status: 'ready' | 'failed' = 'ready';
+    try { await preloadQuestionImage(data.imageId); }
+    catch { status = 'failed'; }
+    if (get().matchId !== matchId || get().phase !== 'round_intro'
+      || get().mediaPreflight?.questionId !== data.questionId || nakama.getSession()?.user_id !== ownerId) return;
+    try { await nakama.reportMediaReadiness(data.questionNumber, data.questionId, status); }
+    catch { /* The server's bounded timeout resolves an unacknowledged preflight. */ }
   },
 
   handleQuestion: (data: QuestionData) => {
@@ -1941,6 +2003,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     // If we're in reveal phase, queue the question instead of transitioning immediately
     // RevealScreen consumes it immediately, following the server pacing.
     if (state.phase === 'reveal') {
+      if (incomingQuestionNumber <= currentQuestionNumber) return;
       const pendingNumber = state.pendingQuestion?.questionNumber ?? 0;
       if (pendingNumber === 0 || incomingQuestionNumber >= pendingNumber) {
         set({ pendingQuestion: data, matchPacing: resolvedPacing });
@@ -1952,9 +2015,25 @@ export const useGameStore = create<GameState>((set, get) => ({
       if (data.question.id !== state.currentQuestion?.question.id) return;
       // The second packet opens this round's options. Replays must never reset a selection,
       // replay sounds, move the clock or hide already released options.
-      if (state.currentQuestion.answersAvailable === false && data.answersAvailable === true) {
-        set({ currentQuestion: data });
-      }
+      const accepted = data.answeredBy?.[nakama.getSession()?.user_id || ''] === true;
+      const previouslyAccepted = state.currentQuestion.answeredBy?.[nakama.getSession()?.user_id || ''] === true;
+      const freshUnanswered = data.authoritativeSnapshot && !accepted && !previouslyAccepted
+        && state.answerSentAtServerMs != null && Number.isFinite(data.serverTimeMs)
+        && data.serverTimeMs >= state.answerSentAtServerMs;
+      const released = state.currentQuestion.answersAvailable === false && data.answersAvailable === true;
+      set({
+        ...(released || accepted || freshUnanswered ? { currentQuestion: {
+          ...state.currentQuestion,
+          ...(released ? { question: data.question, answersAvailable: true } : {}),
+          ...(accepted || freshUnanswered ? { answeredBy: data.answeredBy, scores: data.scores } : {}),
+        } } : {}),
+        ...(accepted ? { answerSubmitted: true, answerSentAtServerMs: null } : {}),
+        ...(freshUnanswered ? { answerSubmitted: false, selectedAnswer: null, answerSentAtServerMs: null } : {}),
+        ...(accepted || freshUnanswered ? { players: state.players.map(player => ({ ...player,
+          score: data.scores?.[player.userId] ?? player.score,
+          hasAnswered: data.answeredBy?.[player.userId] ?? player.hasAnswered,
+        })) } : {}),
+      });
       return;
     }
     // The server may advance early after both players answer. A missing reveal
@@ -1991,17 +2070,19 @@ export const useGameStore = create<GameState>((set, get) => ({
     const serverTimeOffsetMs = Number.isFinite(currentOffset)
       ? currentOffset
       : fallbackOffsetMs;
-    const remainingMs = Math.max(0, ((data.answersOpenAtMs ?? questionStartTimeMs) + timeLimitMs) - (Date.now() - serverTimeOffsetMs));
+    const remainingMs = Math.max(0, (data.answerDeadlineMs ?? ((data.answersOpenAtMs ?? questionStartTimeMs) + timeLimitMs)) - (Date.now() - serverTimeOffsetMs));
 
     // Reset answer state for new question
     set({
       phase: 'question',
       roundIntro: null,
+      mediaPreflight: null,
       currentQuestion: data,
       matchCategory: typeof data.category === 'string' && data.category.length > 0 ? data.category : state.matchCategory,
       matchPacing: resolvedPacing,
       selectedAnswer: null,
       answerSubmitted: alreadyAnswered,
+      answerSentAtServerMs: null,
       questionTimeRemaining: Math.ceil(remainingMs / 1000),
       questionStartServerMs: questionStartTimeMs,
       // Reset serverTimeOffsetMs to recalculate from fresh data for new questions
@@ -2022,9 +2103,11 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   // Called by RevealScreen when countdown completes - transitions to the pending question
   consumePendingQuestion: () => {
-    const { pendingQuestion } = get();
-    if (pendingQuestion) {
+    const { pendingQuestion, currentQuestion, phase } = get();
+    if (pendingQuestion && phase === 'reveal' && pendingQuestion.questionNumber > (currentQuestion?.questionNumber || 0)) {
       get()._processQuestion(pendingQuestion);
+    } else if (pendingQuestion) {
+      set({ pendingQuestion: null });
     }
   },
 
@@ -2137,6 +2220,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     set({
       phase: 'reveal',
       lastReveal: data,
+      pendingQuestion: state.pendingQuestion?.questionNumber && state.pendingQuestion.questionNumber > currentQuestion.questionNumber
+        ? state.pendingQuestion : null,
       matchCategory: typeof data.category === 'string' && data.category.length > 0 ? data.category : state.matchCategory,
       matchPacing: resolvedPacing,
       questionHistory: [...state.questionHistory.filter(item => item.questionNumber !== reviewItem.questionNumber), reviewItem],
@@ -2176,8 +2261,17 @@ export const useGameStore = create<GameState>((set, get) => ({
     // Play victory or defeat sound
     const session = nakama.getSession();
     const myUserId = session?.user_id;
+    const cancelled = ['all_disconnected', 'waiting_timeout', 'insufficient_questions', 'media_unavailable', 'ranked_reset',
+      'terminated', 'tournament_cancelled', 'configuration_unavailable'].includes(data.reason || '');
+    const outcome: NonNullable<MatchResult['outcome']> = cancelled ? 'cancelled_void'
+      : data.reason === 'no_show' ? 'no_show'
+        : data.resultRevision === 0 || data.ratingPending ? 'result_pending'
+          : data.winnerId === null ? 'completed_draw'
+            : data.winnerId === myUserId ? 'completed_win' : 'completed_loss';
     if (!isSpectator && !previousResult) {
-      if (data.winnerId === myUserId) {
+      if (cancelled) {
+        // A void contest is not a win, loss or played draw.
+      } else if (data.winnerId === myUserId) {
         gameSounds.onVictory();
       } else if (data.winnerId === null) {
         // Draw - no special sound
@@ -2190,6 +2284,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       phase: 'ended',
       matchmakingRequested: false,
       matchResult: {
+        outcome,
         resultRevision: data.resultRevision,
         ratingPending: data.ratingPending,
         tournamentId: typeof get().lastMatchMetadata?.tournamentId === 'string'
@@ -2198,7 +2293,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         rematchAvailable: data.rematchAvailable,
         rematchExpiresAt: data.rematchExpiresAt,
         winnerId: data.winnerId,
-        isDraw: data.winnerId === null,
+        isDraw: outcome === 'completed_draw',
         finalScores: data.finalScores,
         mmrChanges: data.mmrChanges,
         playerStats: data.playerStats,
@@ -2285,28 +2380,18 @@ export const useGameStore = create<GameState>((set, get) => ({
       return;
     }
 
-    // Validate timestamps are reasonable (within 5 minutes of current time)
-    const MAX_TIME_DRIFT_MS = 5 * 60 * 1000;
-    const now = Date.now();
-    if (Math.abs(t0 - now) > MAX_TIME_DRIFT_MS ||
-        Math.abs(t1 - now) > MAX_TIME_DRIFT_MS ||
-        Math.abs(t2 - now) > MAX_TIME_DRIFT_MS) {
-      console.warn('Time sync: timestamps too far from current time, ignoring');
-      return;
-    }
-
-    const processingMs = Math.max(0, t2 - t1);
+    // Validate exchange duration without assuming device and server clocks agree.
+    const processingMs = t2 - t1;
     // RTT calculation: ensure it's positive and reasonable (max 10 seconds)
     const rawRttMs = (t3 - t0) - processingMs;
+    if (processingMs < 0 || processingMs > 10000 || rawRttMs < 0 || rawRttMs > 10000) return;
     const rttMs = Math.max(0, Math.min(rawRttMs, 10000));
 
-    // Offset calculation with bounds checking (max +/- 60 seconds)
+    // A valid device offset can exceed one minute.
     const rawOffsetMs = ((t0 - t1) + (t3 - t2)) / 2;
-    const MAX_OFFSET_MS = 60000;
-    const boundedOffsetMs = Math.max(-MAX_OFFSET_MS, Math.min(rawOffsetMs, MAX_OFFSET_MS));
 
     const safetyMs = 50;
-    const conservativeOffsetMs = boundedOffsetMs - safetyMs;
+    const conservativeOffsetMs = rawOffsetMs - safetyMs;
 
     const prevOffset = get().serverTimeOffsetMs;
     const prevRtt = get().estimatedRttMs;

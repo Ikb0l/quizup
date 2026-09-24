@@ -15,6 +15,8 @@ while "$progression_running"; do
   else
     echo 'Progression maintenance did not complete; retrying next cycle.' >&2
   fi
-  sleep 10 &
+  # Calls are sequential; a short pause drains result bursts without parallel
+  # workers racing the same per-user source queue.
+  sleep 1 &
   wait "$!" || true
 done

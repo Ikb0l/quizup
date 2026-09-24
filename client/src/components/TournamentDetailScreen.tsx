@@ -19,6 +19,7 @@ import {
 } from './ui/Icons';
 import {
   canRegisterForTournament,
+  canJoinTournamentWaitlist,
   canWithdrawFromTournament,
   getTournamentFormatLabel,
   getTournamentFormatLabelKey,
@@ -26,6 +27,7 @@ import {
   isTournamentEligibleForMmr,
   isTournamentFull,
 } from './tournament/viewModels';
+import { getTournamentRewardEntries } from './tournament/rewards';
 import { getTournamentJoinErrorMessage } from './tournament/joinErrors';
 import { TournamentRounds } from './tournament/detail/TournamentRounds';
 import '../styles/tournament-detail.css';
@@ -261,10 +263,12 @@ export function TournamentDetailScreen({
     );
 
   const isRegistered = Boolean(detail?.isRegistered);
-  const effectiveTournament = { ...tournament, isRegistered };
+  const waitlistPosition = detail?.waitlistPosition ?? tournament.waitlistPosition ?? null;
+  const effectiveTournament = { ...tournament, isRegistered, waitlistPosition };
   const userMmr = user?.profile?.mmr ?? 1000;
   const eligible = isTournamentEligibleForMmr(tournament, userMmr);
   const canRegister = canRegisterForTournament(effectiveTournament, userMmr);
+  const canWaitlist = canJoinTournamentWaitlist(effectiveTournament, userMmr);
   const canWithdraw = canWithdrawFromTournament(effectiveTournament);
   const live = tournament.status === 'in_progress';
   const completed = tournament.status === 'completed';
@@ -318,12 +322,14 @@ export function TournamentDetailScreen({
       : (myMatch.bracketType === 'losers' ? t('tournaments.bracket.losers', 'Losers bracket') + ' · ' : '') +
         t('tournaments.bracket.round', { round: myMatch.roundNumber, defaultValue: 'Round {{round}}' })
     : '';
-  const joinHint = !eligible
-    ? t('tournament2026.ratingRequired', {
+  const joinHint = tournament.registrationAvailable === false
+    ? t('tournament2026.registrationClosed', 'Registration is not open. Follow the schedule below.')
+    : !eligible
+      ? t('tournament2026.ratingRequired', {
         min: tournament.minMmr,
         max: tournament.maxMmr,
         defaultValue: 'Open to players with {{min}}–{{max}} MMR.',
-      })
+        })
     : isTournamentFull(tournament)
       ? t('tournament2026.eventFull', 'All places are taken. You can still follow the bracket.')
       : t('tournament2026.registrationClosed', 'Registration is not open. Follow the schedule below.');
@@ -338,9 +344,9 @@ export function TournamentDetailScreen({
         .toLocaleLowerCase(i18n.language)
         .includes(search.toLocaleLowerCase(i18n.language))
     );
-  const rewardEntries = Object.entries(tournament.rewards || {})
-    .flatMap(([placement, value]) => {
-      const bonus = value && typeof value === 'object' && 'mmr_bonus' in value ? Number(value.mmr_bonus) : 0;
+  const rewardEntries = getTournamentRewardEntries(tournament.rewards)
+    .map((reward) => {
+      const { placement } = reward;
       const ordinal = placement.match(/^(\d+)(?:st|nd|rd|th)?$/)?.[1];
       const top = placement.match(/^top(\d+)$/)?.[1];
       const label = ordinal
@@ -350,11 +356,8 @@ export function TournamentDetailScreen({
           : placement === 'participant'
             ? t('tournament2026.participationReward', 'Participation')
             : placement.replaceAll('_', ' ');
-      return Number.isFinite(bonus) && bonus > 0
-        ? [{ placement, label, bonus, order: ordinal ? Number(ordinal) : top ? Number(top) : Infinity }]
-        : [];
-    })
-    .sort((a, b) => a.order - b.order);
+      return { ...reward, label };
+    });
 
   return (
     <main
@@ -437,7 +440,7 @@ export function TournamentDetailScreen({
                 aria-label={t('tournaments.detail.yourStanding', 'Your standing')}
               >
                 <span className="tdetail-action__icon">
-                  {isRegistered ? <CheckIcon size={24} /> : <TrophyIcon size={25} />}
+                  {isRegistered || waitlistPosition ? <CheckIcon size={24} /> : <TrophyIcon size={25} />}
                 </span>
                 <div>
                   <h2>
@@ -450,7 +453,9 @@ export function TournamentDetailScreen({
                         })
                       : myParticipant
                         ? participantStatus(myParticipant.status)
-                        : canRegister
+                        : waitlistPosition
+                          ? t('tournaments.waitlist.position', { position: waitlistPosition, defaultValue: 'Waitlist position #{{position}}' })
+                        : canRegister || canWaitlist
                           ? t('tournament2026.registrationCloses', 'Registration closes')
                           : completed
                             ? t('tournaments.celebration.completedTitle', 'Tournament completed')
@@ -482,7 +487,9 @@ export function TournamentDetailScreen({
                                 : t('tournamentDetail.startsAt', {
                                     date: date(tournament.tournamentStart), defaultValue: 'Starts {{date}}',
                                   })
-                            : canRegister
+                            : waitlistPosition
+                              ? t('tournaments.waitlist.promotionHint', 'You will be registered if a place opens.')
+                            : canRegister || canWaitlist
                               ? <time dateTime={tournament.registrationEnd}>{date(tournament.registrationEnd)}</time>
                               : joinHint}
                   </p>
@@ -496,7 +503,7 @@ export function TournamentDetailScreen({
                     {playLabel}
                     <ChevronRightIcon size={18} />
                   </button>
-                ) : canRegister ? (
+                ) : canRegister || canWaitlist ? (
                   <button
                     className="tdetail-button"
                     disabled={state.isActionLoading}
@@ -504,7 +511,9 @@ export function TournamentDetailScreen({
                   >
                     {state.isActionLoading
                       ? t('tournaments.actions.joining', 'Joining…')
-                      : t('tournament2026.joinTournament', 'Join tournament')}
+                      : canWaitlist
+                        ? t('tournaments.actions.joinWaitlist', 'Join waitlist')
+                        : t('tournament2026.joinTournament', 'Join tournament')}
                     <ChevronRightIcon size={18} />
                   </button>
                 ) : canWithdraw ? (
@@ -513,7 +522,9 @@ export function TournamentDetailScreen({
                     disabled={state.isActionLoading}
                     onClick={() => setShowWithdrawConfirm(true)}
                   >
-                    {t('tournaments.actions.withdraw', 'Withdraw')}
+                    {waitlistPosition
+                      ? t('tournaments.actions.leaveWaitlist', 'Leave waitlist')
+                      : t('tournaments.actions.withdraw', 'Withdraw')}
                   </button>
                 ) : null}
               </section>
@@ -677,7 +688,19 @@ export function TournamentDetailScreen({
                       {rewardEntries.map((reward) => (
                         <p key={reward.placement}>
                           <span>{reward.label}</span>
-                          <strong>+{reward.bonus} MMR</strong>
+                          <strong>
+                            {[
+                              reward.mmrBonus > 0
+                                ? t('tournaments.rewards.mmrBonus', { amount: reward.mmrBonus, defaultValue: '+{{amount}} MMR' })
+                                : null,
+                              reward.coins > 0
+                                ? t('tournaments.rewards.coins', { count: reward.coins, defaultValue: '{{count}} coins' })
+                                : null,
+                              reward.badge
+                                ? t('tournaments.rewards.badge', { badge: reward.badge, defaultValue: 'Badge: {{badge}}' })
+                                : null,
+                            ].filter(Boolean).join(' · ')}
+                          </strong>
                         </p>
                       ))}
                     </div>
@@ -819,7 +842,9 @@ export function TournamentDetailScreen({
       </div>
       {showWithdrawConfirm && (
         <SocialDialog
-          title={t('tournaments.withdrawConfirm.title', 'Withdraw from tournament?')}
+          title={waitlistPosition
+            ? t('tournaments.waitlist.leaveTitle', 'Leave the waitlist?')
+            : t('tournaments.withdrawConfirm.title', 'Withdraw from tournament?')}
           busy={state.isActionLoading}
           onClose={() => setShowWithdrawConfirm(false)}
           footer={
@@ -838,16 +863,20 @@ export function TournamentDetailScreen({
               >
                 {state.isActionLoading
                   ? t('tournaments.actions.withdrawing', 'Withdrawing…')
-                  : t('tournaments.withdrawConfirm.confirm', 'Yes, withdraw')}
+                  : waitlistPosition
+                    ? t('tournaments.actions.leaveWaitlist', 'Leave waitlist')
+                    : t('tournaments.withdrawConfirm.confirm', 'Yes, withdraw')}
               </button>
             </>
           }
         >
           <p>
-            {t('tournaments.withdrawConfirm.message', {
-              name: tournament.name,
-              defaultValue: 'You are about to withdraw from "{{name}}".',
-            })}
+            {waitlistPosition
+              ? t('tournaments.waitlist.leaveMessage', { name: tournament.name, defaultValue: 'You are about to leave the waitlist for {{name}}.' })
+              : t('tournaments.withdrawConfirm.message', {
+                  name: tournament.name,
+                  defaultValue: 'You are about to withdraw from "{{name}}".',
+                })}
           </p>
           {state.actionError && (
             <p role="alert" className="tdetail-dialog-error">

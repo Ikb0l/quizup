@@ -43,3 +43,8 @@ test('queue admission requires a valid authenticated envelope',()=>{
  assert.throws(()=>beforeMatchmakerAdd({},logger,{},{}),e=>e.code===16);
  assert.throws(()=>beforeMatchmakerAdd({userId},logger,{},{}),e=>e.code===3);
 });
+test('ranked queue admission stops during the reset maintenance barrier',()=>{
+ const nk=fixture(), query=nk.sqlQuery.bind(nk);
+ nk.sqlQuery=(sql,params)=>sql.includes('ranked_reset_control')?[{epoch:1,active:true}]:query(sql,params);
+ assert.throws(()=>queue(nk),/paused for maintenance/);
+});

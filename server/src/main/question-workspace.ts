@@ -58,7 +58,36 @@ export function rpcAdminQuestionWorkspace(ctx: nkruntime.Context, logger: nkrunt
   var req = requestObject(payload);
   var admin = requireAdminCapability(ctx, nk, logger, 'questions.view');
   var actor = ctx.userId || '';
+  if (req.action === 'listPage') {
+    var draftLimit = Math.max(1, Math.min(100, Math.floor(Number(req.limit) || 50)));
+    var draftCursor = req.cursor ? JSON.parse(String(req.cursor)) : null;
+    if (draftCursor && (!Array.isArray(draftCursor) || draftCursor.length !== 2 ||
+        !Number.isFinite(Date.parse(String(draftCursor[0]))) || typeof draftCursor[1] !== 'string')) throw new Error('Invalid draft cursor');
+    var draftRows = rows(nk, `SELECT to_jsonb(d)::text AS data FROM admin_question_drafts d
+      WHERE owner_id=$1 AND published_revision IS NULL
+        AND ($2::timestamptz IS NULL OR (d.updated_at,d.id) < ($2::timestamptz,$3::uuid))
+      ORDER BY d.updated_at DESC,d.id DESC LIMIT $4`,
+      [actor, draftCursor ? draftCursor[0] : null, draftCursor ? uuid(draftCursor[1]) : null, draftLimit + 1]);
+    var draftItems: any[] = draftRows.slice(0, draftLimit).map(function(row: any) { return parseJsonb(row.data, {}); });
+    var lastDraft = draftItems[draftItems.length - 1];
+    return answer({ items: draftItems, nextCursor: draftRows.length > draftLimit && lastDraft
+      ? JSON.stringify([lastDraft.updated_at, lastDraft.id]) : null });
+  }
   if (req.action === 'list') return answer(rows(nk, 'SELECT to_jsonb(d)::text AS data FROM admin_question_drafts d WHERE owner_id=$1 AND published_revision IS NULL ORDER BY updated_at DESC LIMIT 100', [actor]).map(function(row: any) { return parseJsonb(row.data, {}); }));
+  if (req.action === 'historyPage') {
+    var historyLimit = Math.max(1, Math.min(100, Math.floor(Number(req.limit) || 50)));
+    var historyCursor = req.cursor == null ? null : Number(req.cursor);
+    if (historyCursor !== null && (!Number.isSafeInteger(historyCursor) || historyCursor < 1)) throw new Error('Invalid revision cursor');
+    var historyRows = rows(nk, `SELECT revision,created_at,content::text AS content FROM question_revisions
+      WHERE question_id=$1 AND ($2::integer IS NULL OR revision<$2::integer)
+      ORDER BY revision DESC LIMIT $3`, [uuid(req.questionId), historyCursor, historyLimit + 1]);
+    var historyItems = historyRows.slice(0, historyLimit).map(function(row: any) {
+      return { revision: Number(row.revision), createdAt: row.created_at, content: parseJsonb(row.content, {}) };
+    });
+    var lastRevision = historyItems[historyItems.length - 1];
+    return answer({ items: historyItems, nextCursor: historyRows.length > historyLimit && lastRevision
+      ? String(lastRevision.revision) : null });
+  }
   if (req.action === 'history') {
     return answer(rows(nk, 'SELECT revision,created_at,content::text AS content FROM question_revisions WHERE question_id=$1 ORDER BY revision DESC LIMIT 100', [uuid(req.questionId)]).map(function(row: any) {
       return { revision: Number(row.revision), createdAt: row.created_at, content: parseJsonb(row.content, {}) };
@@ -110,6 +139,20 @@ export function rpcAdminQuestionImports(ctx: nkruntime.Context, logger: nkruntim
   var req = requestObject(payload);
   var admin = requireAdminCapability(ctx, nk, logger, 'questions.import');
   var actor = ctx.userId || '';
+  if (req.action === 'listPage') {
+    var importLimit = Math.max(1, Math.min(100, Math.floor(Number(req.limit) || 50)));
+    var importCursor = req.cursor ? JSON.parse(String(req.cursor)) : null;
+    if (importCursor && (!Array.isArray(importCursor) || importCursor.length !== 2 ||
+        !Number.isFinite(Date.parse(String(importCursor[0]))) || typeof importCursor[1] !== 'string')) throw new Error('Invalid import cursor');
+    var importRows = rows(nk, `SELECT to_jsonb(j)::text AS data FROM admin_question_imports j
+      WHERE owner_id=$1 AND ($2::timestamptz IS NULL OR (j.created_at,j.id) < ($2::timestamptz,$3::uuid))
+      ORDER BY j.created_at DESC,j.id DESC LIMIT $4`,
+      [actor, importCursor ? importCursor[0] : null, importCursor ? uuid(importCursor[1]) : null, importLimit + 1]);
+    var importItems: any[] = importRows.slice(0, importLimit).map(function(row: any) { return parseJsonb(row.data, {}); });
+    var lastImport = importItems[importItems.length - 1];
+    return answer({ items: importItems, nextCursor: importRows.length > importLimit && lastImport
+      ? JSON.stringify([lastImport.created_at, lastImport.id]) : null });
+  }
   if (req.action === 'list') return answer(rows(nk, 'SELECT to_jsonb(j)::text AS data FROM admin_question_imports j WHERE owner_id=$1 ORDER BY created_at DESC LIMIT 100', [actor]).map(function(row: any) { return parseJsonb(row.data, {}); }));
   var id = uuid(req.id);
   if (req.action === 'create') {

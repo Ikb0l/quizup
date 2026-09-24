@@ -147,7 +147,7 @@ function AppContent() {
   );
   const [playModalOpen, setPlayModalOpen] = useState(false);
   const handledStartParamRef = useRef<string>('');
-  const { syncNotificationPreferences } = useSettingsStore();
+  const { syncNotificationPreferences, setNotificationOwner } = useSettingsStore();
   const isInGamePhase = !['idle', 'selecting'].includes(phase);
   const isTabBarVisible = (activeFeatureScreen === 'none' || activeFeatureScreen === 'progression' || activeFeatureScreen === 'community') && !isInGamePhase && !selectedTournamentId;
 
@@ -264,9 +264,10 @@ function AppContent() {
   }, [notificationUserId, subscribeToNotifications, fetchNotifications, resetNotifications]);
 
   useEffect(() => {
-    if (!user) return;
+    setNotificationOwner(notificationUserId || null);
+    if (!notificationUserId) return;
     void syncNotificationPreferences();
-  }, [user, syncNotificationPreferences]);
+  }, [notificationUserId, syncNotificationPreferences, setNotificationOwner]);
 
   useEffect(() => {
     if (phase === 'searching' || phase === 'matched' || phase === 'countdown') {

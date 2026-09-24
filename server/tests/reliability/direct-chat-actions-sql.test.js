@@ -4,15 +4,13 @@ const { randomUUID } = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const { readFileSync, existsSync } = require('node:fs');
 const { Pool } = require('pg');
+const { reliabilityTestConnection } = require('./helpers/test-database.cjs');
 
 test('chat message actions against PostgreSQL', { skip: process.env.RELIABILITY_SQL_TESTS !== '1' }, async t => {
   const migration = __dirname + '/../../migrations/056_direct_chat_message_actions.sql';
   assert.ok(existsSync(migration), 'chat needs persistent edit/delete actions with a server-enforced time window');
-  const [container] = JSON.parse(execFileSync('docker', ['inspect', 'beneficial-knowledge-wsl-postgres'], { encoding: 'utf8' }));
-  const env = Object.fromEntries(container.Config.Env.map(v => [v.slice(0, v.indexOf('=')), v.slice(v.indexOf('=') + 1)]));
   const schema = 'chat_actions_qa_' + randomUUID().replaceAll('-', '');
-  const pool = new Pool({ host: '127.0.0.1', port: 5433, database: env.POSTGRES_DB, user: env.POSTGRES_USER,
-    password: env.POSTGRES_PASSWORD, max: 5, options: '-c search_path=' + schema + ',public' });
+  const pool = new Pool(reliabilityTestConnection({ max: 5, options: '-c search_path=' + schema + ',public' }));
   const me = randomUUID(), peer = randomUUID(), outsider = randomUUID();
   const send = async (owner, target, body, reply = null, requestId = randomUUID()) =>
     (await pool.query('SELECT send_direct_message($1,$2,$3,$4,$5) AS result', [owner, target, requestId, body, reply])).rows[0].result;

@@ -22,7 +22,9 @@ const flush = async () => {
 };
 function fixture(handler) {
   const calls = [];
+  let owner = 'A';
   const nakama = {
+    getSession: () => ({ user_id: owner }),
     rpc: (...args) => {
       calls.push(args);
       return handler(...args);
@@ -41,13 +43,14 @@ function fixture(handler) {
     setTimeout,
     clearTimeout,
   });
-  return { store: exports.useTournamentStore, calls, nakama };
+  return { store: exports.useTournamentStore, calls, nakama, setOwner: next => { owner = next; } };
 }
 const tournament = (id, extra = {}) => ({
   id,
   name: id,
   participantCount: 2,
   registeredCount: 2,
+  bracketSize: 8,
   isRegistered: false,
   ...extra,
 });
@@ -72,6 +75,126 @@ test('latest list filter wins when responses arrive out of order', async () => {
   await a;
   assert.equal(store.getState().tournaments[0].id, 'new');
   assert.equal(store.getState().lastStatusFilter, 'registration');
+});
+test('an old account tournament response cannot populate a new owner and a failed action refresh clears the card', async () => {
+  const old = deferred();
+  const { store, setOwner } = fixture(id => {
+    if (id === 'get_my_tournaments') return old.promise;
+    return Promise.reject(new Error('Refresh failed'));
+  });
+  const pending = store.getState().fetchMyTournaments();
+  setOwner('B');
+  store.getState().reset();
+  store.setState({ currentTournamentAction: { kind: 'ready_up', label: 'Old action' } });
+  await store.getState().fetchCurrentTournamentAction();
+  old.resolve({ tournaments: [tournament('A-only')] });
+  await pending;
+  assert.equal(store.getState().myTournaments.length, 0);
+  assert.equal(store.getState().currentTournamentAction, null);
+  assert.match(store.getState().actionError, /Refresh failed/);
+});
+test('tournament browse reaches the second page and discards a stale page after changing filters', async () => {
+  const oldPage = deferred();
+  const { store, calls } = fixture((id, args) => {
+    if (id !== 'get_tournaments') return Promise.resolve({});
+    if (args.status === 'upcoming' && args.offset === 50) return oldPage.promise;
+    if (args.status === 'registration') return Promise.resolve({ tournaments: [tournament('registration')], hasMore: false });
+    return Promise.resolve({ tournaments: Array.from({ length: 50 }, (_, i) => tournament('event-' + i)), hasMore: true });
+  });
+  await store.getState().fetchTournaments('upcoming');
+  assert.equal(store.getState().hasMoreTournaments, true);
+  const loading = store.getState().loadMoreTournaments();
+  await store.getState().fetchTournaments('registration');
+  oldPage.resolve({ tournaments: [tournament('old-page')], hasMore: false });
+  await loading;
+  assert.equal(store.getState().tournaments.map(item => item.id).join(','), 'registration');
+  assert.equal(store.getState().hasMoreTournaments, false);
+  assert.equal(calls.filter(([id]) => id === 'get_tournaments')[1][1].offset, 50);
+});
+test('tournament browse deduplicates page overlap while advancing its server offset', async () => {
+  const { store } = fixture((id, args) => Promise.resolve(args.offset === 0
+    ? { tournaments: Array.from({ length: 50 }, (_, i) => tournament('event-' + i)), hasMore: true }
+    : { tournaments: [tournament('event-49'), tournament('event-50')], hasMore: false }));
+  await store.getState().fetchTournaments('upcoming');
+  await store.getState().loadMoreTournaments();
+  assert.equal(store.getState().tournaments.length, 51);
+  assert.equal(store.getState().tournamentNextOffset, 52);
+  assert.equal(store.getState().hasMoreTournaments, false);
+});
+test('background refresh replaces deleted cards and refreshes all loaded pages', async () => {
+  let version = 0;
+  const { store, calls } = fixture((id, args) => {
+    if (id !== 'get_tournaments') return Promise.resolve({});
+    if (version === 0) return Promise.resolve(args.offset === 0
+      ? { tournaments: Array.from({ length: 50 }, (_, i) => tournament('event-' + i)), hasMore: true }
+      : { tournaments: [tournament('later', { status: 'upcoming' })], hasMore: false });
+    return Promise.resolve({
+      tournaments: [tournament('event-1', { status: 'in_progress' }), tournament('later', { status: 'paused' })],
+      hasMore: false,
+    });
+  });
+  await store.getState().fetchTournaments();
+  await store.getState().loadMoreTournaments();
+  version = 1;
+  await store.getState().fetchTournaments(undefined, { background: true });
+  assert.equal(store.getState().tournaments.map(item => item.id).join(','), 'event-1,later');
+  assert.equal(store.getState().tournaments[1].status, 'paused');
+  assert.equal(store.getState().tournamentNextOffset, 2);
+  assert.equal(store.getState().hasMoreTournaments, false);
+  assert.equal(calls.filter(([id]) => id === 'get_tournaments').at(-1)[1].limit, 51);
+});
+test('waitlist join keeps seats unchanged, withdraws from queue, and refresh can show promotion', async () => {
+  const pending = deferred();
+  const { store, calls } = fixture((id) => {
+    if (id === 'register_for_tournament') return Promise.resolve({ success: true, waitlisted: true, position: 2 });
+    if (id === 'withdraw_from_waitlist') return Promise.resolve({ success: true, withdrawn: true });
+    if (id === 'get_my_tournaments' || id === 'get_tournaments' || id === 'get_current_tournament_action' || id === 'get_tournament_details') return pending.promise;
+    return Promise.resolve({});
+  });
+  store.setState({ tournaments: [tournament('full', { participantCount: 8, registeredCount: 8 })], currentTournament: detail('full', { tournament: tournament('full', { participantCount: 8, registeredCount: 8 }) }) });
+  assert.equal(await store.getState().registerForTournament('full'), 'waitlisted');
+  assert.equal(store.getState().tournaments[0].waitlistPosition, 2);
+  assert.equal(store.getState().tournaments[0].participantCount, 8);
+  assert.equal(store.getState().currentTournament.isRegistered, false);
+  assert.equal(store.getState().myTournaments[0].participantStatus, 'waiting');
+  assert.equal(await store.getState().withdrawFromTournament('full'), true, store.getState().actionError);
+  assert.equal(store.getState().tournaments[0].waitlistPosition, null);
+  assert.equal(store.getState().tournaments[0].participantCount, 8);
+  assert.ok(calls.some(([id]) => id === 'withdraw_from_waitlist'));
+  pending.resolve({ tournaments: [tournament('full', { isRegistered: true, waitlistPosition: null, participantStatus: 'registered' })], hasMore: false, action: null });
+  await flush();
+  await store.getState().fetchMyTournaments();
+  assert.equal(store.getState().myTournaments[0].isRegistered, true);
+});
+test('a registered last-slot response never shows more players than the bracket allows', async () => {
+  const pending = deferred();
+  const { store } = fixture((id) => id === 'register_for_tournament'
+    ? Promise.resolve({ success: true }) : pending.promise);
+  store.setState({ tournaments: [tournament('race', { participantCount: 8, registeredCount: 8 })] });
+  assert.equal(await store.getState().registerForTournament('race'), 'registered');
+  assert.equal(store.getState().tournaments[0].participantCount, 8);
+  assert.equal(store.getState().tournaments[0].registeredCount, 8);
+  assert.equal(store.getState().tournaments[0].isRegistered, true);
+});
+test('results use a separate paginated list and background refresh preserves its loaded range', async () => {
+  const { store, calls } = fixture((id, args) => {
+    if (id !== 'get_my_tournaments') return Promise.resolve({});
+    if (args.filter === 'active') return Promise.resolve({ tournaments: [tournament('active')], hasMore: false });
+    const total = Array.from({ length: 25 }, (_, i) => tournament('result-' + i));
+    const page = total.slice(args.offset, args.offset + args.limit);
+    return Promise.resolve({ tournaments: page, hasMore: args.offset + page.length < total.length });
+  });
+  await store.getState().fetchMyTournaments();
+  await store.getState().fetchMyResults();
+  assert.equal(store.getState().myTournaments.length, 1);
+  assert.equal(store.getState().myResults.length, 20);
+  assert.equal(store.getState().hasMoreMyResults, true);
+  await store.getState().loadMoreMyResults();
+  assert.equal(store.getState().myResults.length, 25);
+  assert.equal(new Set(store.getState().myResults.map(item => item.id)).size, 25);
+  await store.getState().fetchMyResults({ background: true });
+  assert.equal(store.getState().myResults.length, 25);
+  assert.ok(calls.some(([id, args]) => id === 'get_my_tournaments' && args.filter === 'results' && args.offset === 20));
 });
 test('old detail/background completion cannot replace another tournament', async () => {
   const old = deferred(),
@@ -108,13 +231,14 @@ test('duplicate membership requests are blocked synchronously', async () => {
   pending.reject(new Error('capacity'));
   await a;
 });
-test('background action failure retains the last known action', async () => {
+test('background action failure clears an unverified next action', async () => {
   const { store } = fixture(async () => {
     throw new Error('network');
   });
   store.setState({ currentTournamentAction: { kind: 'ready_up', matchId: 'match' } });
   await store.getState().fetchCurrentTournamentAction({ background: true });
-  assert.equal(store.getState().currentTournamentAction.kind, 'ready_up');
+  assert.equal(store.getState().currentTournamentAction, null);
+  assert.match(store.getState().actionError, /network/);
 });
 test('ready confirmation merges an opponent notification received during RPC', async () => {
   const pending = deferred();

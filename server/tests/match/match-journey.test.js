@@ -9,7 +9,7 @@ function setup(overrides = {}) {
   const dispatcher = { broadcastMessage: (code, data, recipients) => messages.push({ code, data: JSON.parse(data), recipients }) };
   const state = { phase: 'question', tickRate: 10, questionStartTick: 0, phaseStartTick: 0,
     currentQuestionIndex: 1, questions: [null, { id: 'q2', options: ['A', 'B', 'C'], correctIndex: 1 }],
-    players: { u1: player('u1'), u2: player('u2') }, timePerQuestionMs: 15000, ...overrides };
+    players: { u1: player('u1'), u2: player('u2') }, timePerQuestionMs: 15000, questionReadMs: 2000, ...overrides };
   return { state, dispatcher, messages };
 }
 test('delayed answers cannot select an option in another round', () => {

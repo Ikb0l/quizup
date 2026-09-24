@@ -23,13 +23,46 @@ function fixture(overrides = {}, provider = 'web') {
     if (id === 'zustand') return zustand;
     if (id === 'zustand/middleware') return { persist: config => config };
     if (id.includes('nakama')) return { nakama: api, isAuthenticationRejected: error => [401, 403].includes(error?.status) };
+    if (id.includes('tournamentStore')) return { useTournamentStore: { getState: () => ({ reset() {} }) } };
     if (id.includes('telegram')) return { telegram: {} };
     throw new Error(id);
   } });
   const store = exports.useAuthStore;
   store.setState({ user: { userId: 'cached-user' } });
-  return { store, api, clears };
+  return { store, api, clears, localStorage };
 }
+const deferred = () => { let resolve; const promise = new Promise(done => { resolve = done; }); return { promise, resolve }; };
+test('a delayed login cannot restore the account after logout', async () => {
+  const old = deferred();
+  const {store} = fixture({loginWeb: () => old.promise, logoutWeb: async () => {}, disconnect() {} });
+  store.setState({isAuthenticated:true,authProvider:'web'});
+  const login = store.getState().webLogin('old','secret');
+  await store.getState().logout();
+  old.resolve({userId:'old',username:'old',globalMmr:{mmr:1000}});
+  await login;
+  assert.equal(store.getState().isAuthenticated,false);
+  assert.equal(store.getState().user,null);
+});
+test('storage failures cannot interrupt local login or logout state', async () => {
+  const {store,localStorage} = fixture({loginWeb:async()=>({userId:'user',username:'user',globalMmr:{mmr:1000}}),
+    logoutWeb:async()=>{},disconnect(){} });
+  localStorage.setItem = () => { throw new Error('Storage denied'); };
+  await store.getState().webLogin('user','secret');
+  assert.equal(store.getState().isAuthenticated,true);
+  localStorage.removeItem = () => { throw new Error('Storage denied'); };
+  await store.getState().logout();
+  assert.equal(store.getState().isAuthenticated,false);
+  assert.equal(store.getState().user,null);
+});
+test('an earlier account referral response cannot populate a replacement account', async () => {
+  const old = deferred();
+  const {store} = fixture({getMyReferralCode:()=>old.promise});
+  store.setState({user:{userId:'A'},isAuthenticated:true});
+  const loading=store.getState().fetchMyReferralCode();
+  store.setState({user:{userId:'B'},myReferralCode:null});
+  old.resolve({code:'A-CODE'});await loading;
+  assert.equal(store.getState().myReferralCode,null);
+});
 for (const provider of ['web', 'telegram']) {
   test(provider + ' restoration preserves saved credentials during network failure, then retries', async () => {
     const { store, api, clears } = fixture({ rpc: async () => { throw new Error('Failed to fetch'); } }, provider);

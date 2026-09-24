@@ -44,6 +44,27 @@ function buildTournamentActionLabel(action: string, row: any, opponentName: stri
   return context;
 }
 
+function updateTournamentReadyTransition(
+  nk: nkruntime.Nakama,
+  matchId: string,
+  isPlayer1: boolean,
+  ready: boolean
+): any | null {
+  var ownFlag = isPlayer1 ? 'ready_player1' : 'ready_player2';
+  var opponentFlag = isPlayer1 ? 'ready_player2' : 'ready_player1';
+  var result = nk.sqlQuery(
+    `UPDATE tournament_matches SET
+       ${ownFlag} = $2,
+       ready_revision = ready_revision + 1,
+       ready_at = CASE WHEN $2 OR ${opponentFlag} THEN COALESCE(ready_at, NOW()) ELSE NULL END
+     WHERE id = $1 AND status = 'ready' AND ${ownFlag} IS DISTINCT FROM $2
+     RETURNING ready_revision, series_game_count, ready_player1, ready_player2`,
+    [matchId, ready]
+  );
+  var rows = Array.isArray(result) ? result : [];
+  return rows.length > 0 ? rows[0] : null;
+}
+
 export function rpcTournamentReadyCheck(
   ctx: nkruntime.Context,
   logger: nkruntime.Logger,
@@ -67,6 +88,7 @@ export function rpcTournamentReadyCheck(
     // Get the match details to verify user is a participant
     var matchResult = nk.sqlQuery(
       `SELECT tm.id, tm.status, tm.ready_player1, tm.ready_player2,
+              tm.ready_revision, tm.series_game_count,
               tm.nakama_match_id, tm.started_at,
               p1.user_id as player1_id, p2.user_id as player2_id,
               p1.is_bot as p1_is_bot, p2.is_bot as p2_is_bot,
@@ -168,17 +190,17 @@ export function rpcTournamentReadyCheck(
         if (isPlayer1) {
           nk.sqlExec(
             `UPDATE tournament_matches
-             SET ready_player1 = false,
+             SET ready_player1 = false, ready_revision = ready_revision + 1,
                  ready_at = CASE WHEN ready_player2 = true THEN COALESCE(ready_at, NOW()) ELSE NULL END
-             WHERE id = $1 AND status = 'ready'`,
+             WHERE id = $1 AND status = 'ready' AND ready_player1 = true`,
             [matchId]
           );
         } else {
           nk.sqlExec(
             `UPDATE tournament_matches
-             SET ready_player2 = false,
+             SET ready_player2 = false, ready_revision = ready_revision + 1,
                  ready_at = CASE WHEN ready_player1 = true THEN COALESCE(ready_at, NOW()) ELSE NULL END
-             WHERE id = $1 AND status = 'ready'`,
+             WHERE id = $1 AND status = 'ready' AND ready_player2 = true`,
             [matchId]
           );
         }
@@ -214,19 +236,10 @@ export function rpcTournamentReadyCheck(
       throw new Error('Match is not in ready state');
     }
 
-    // Update ready status for this player - use explicit queries for clarity and safety
+    // The returned revision belongs to this exact state transition. A later
+    // cancellation cannot be mislabeled by a delayed ready notification.
     if (ready) {
-      if (isPlayer1) {
-        nk.sqlExec(
-          `UPDATE tournament_matches SET ready_player1 = true, ready_at = COALESCE(ready_at, NOW()) WHERE id = $1`,
-          [matchId]
-        );
-      } else {
-        nk.sqlExec(
-          `UPDATE tournament_matches SET ready_player2 = true, ready_at = COALESCE(ready_at, NOW()) WHERE id = $1`,
-          [matchId]
-        );
-      }
+      var readyTransition = updateTournamentReadyTransition(nk, matchId, isPlayer1, true);
 
       // Check if both players are now ready
       var checkResult = nk.sqlQuery(
@@ -270,7 +283,7 @@ export function rpcTournamentReadyCheck(
 
       // Notify opponent that we're ready
       var opponentId = isPlayer1 ? match.player2_id : match.player1_id;
-      if (opponentId) {
+      if (opponentId && readyTransition) {
         var senderName = isPlayer1 ? match.p1_name : match.p2_name;
         var readyTitle = 'Opponent is ready!';
         var readyBody = (senderName ? senderName : 'Your opponent') + ' is ready to play.';
@@ -287,6 +300,8 @@ export function rpcTournamentReadyCheck(
               tournamentId: tournamentId,
               opponentName: senderName || 'Opponent',
               opponentReady: true,
+              readyRevision: Number(readyTransition.ready_revision) || 0,
+              gameOrdinal: (Number(readyTransition.series_game_count) || 0) + 1,
               bothReady: bothReady,
               nakamaMatchId: startResult ? startResult.matchId : null,
               tournamentMatchId: matchId,
@@ -311,27 +326,11 @@ export function rpcTournamentReadyCheck(
       });
     } else {
       // User cancelled ready check - clear only this user's ready flag.
-      if (isPlayer1) {
-        nk.sqlExec(
-          `UPDATE tournament_matches
-           SET ready_player1 = false,
-               ready_at = CASE WHEN ready_player2 = true THEN COALESCE(ready_at, NOW()) ELSE NULL END
-           WHERE id = $1 AND status = 'ready'`,
-          [matchId]
-        );
-      } else {
-        nk.sqlExec(
-          `UPDATE tournament_matches
-           SET ready_player2 = false,
-               ready_at = CASE WHEN ready_player1 = true THEN COALESCE(ready_at, NOW()) ELSE NULL END
-           WHERE id = $1 AND status = 'ready'`,
-          [matchId]
-        );
-      }
+      var cancelTransition = updateTournamentReadyTransition(nk, matchId, isPlayer1, false);
 
       // Notify opponent that ready check was cancelled
       var opponentId = isPlayer1 ? match.player2_id : match.player1_id;
-      if (opponentId) {
+      if (opponentId && cancelTransition) {
         var cancelSenderName = isPlayer1 ? match.p1_name : match.p2_name;
         var cancelTitle = 'Ready check cancelled';
         var cancelBody = (cancelSenderName ? cancelSenderName : 'Your opponent') + ' cancelled the ready check.';
@@ -348,6 +347,8 @@ export function rpcTournamentReadyCheck(
               tournamentId: tournamentId,
               opponentName: cancelSenderName || 'Opponent',
               opponentReady: false,
+              readyRevision: Number(cancelTransition.ready_revision) || 0,
+              gameOrdinal: (Number(cancelTransition.series_game_count) || 0) + 1,
               cancelled: true,
             },
             '/tournament/' + tournamentId
@@ -755,7 +756,7 @@ export function rpcGetCurrentTournamentAction(
              AND tm.nakama_match_id IS NOT NULL
              AND tm.nakama_match_id NOT LIKE '__starting__:%'
              AND (tm.last_activity_at IS NULL OR tm.last_activity_at <= NOW() - INTERVAL '180 seconds') THEN 9
-           WHEN tm.status = 'ready' THEN 1
+           WHEN tm.status = 'ready' AND t.status = 'in_progress' THEN 1
            WHEN t.status = 'in_progress' AND tp.status = 'active' THEN 2
            WHEN t.status = 'paused' AND tp.status = 'active' THEN 3
            WHEN t.status = 'registration' THEN 4
@@ -812,6 +813,9 @@ export function rpcGetCurrentTournamentAction(
         label = buildTournamentActionLabel(kind, row, opponentName);
       }
       // If stale/unknown, keep the default view action.
+    } else if (row.tournament_status === 'paused') {
+      kind = 'view';
+      label = 'Tournament paused';
     } else if (row.match_status === 'ready') {
       if (opponentIsBot) {
         kind = 'play_match';
@@ -1301,7 +1305,7 @@ export function createTournamentNotification(
     );
     var insertRows = Array.isArray(insertResult) ? insertResult : [];
     var persisted = insertRows.length > 0;
-    if (!persisted && type === 'tournament_ready_check' && payloadData.nakamaMatchId && payloadData.tournamentId && payloadData.matchId) {
+    if (!persisted && type === 'tournament_ready_check' && payloadData.tournamentId && payloadData.matchId) {
       var updateResult = nk.sqlQuery(
         `UPDATE notifications
          SET title = $3,
@@ -1315,6 +1319,12 @@ export function createTournamentNotification(
            AND type = $2
            AND data->>'tournamentId' = $7
            AND data->>'matchId' = $8
+           AND (
+             COALESCE((data->>'readyRevision')::bigint, -1) < $10::bigint
+             OR (COALESCE((data->>'readyRevision')::bigint, -1) = $10::bigint
+                 AND NULLIF(data->>'nakamaMatchId', '') IS NULL
+                 AND $11::text IS NOT NULL)
+           )
          RETURNING id`,
         [
           userId,
@@ -1326,6 +1336,8 @@ export function createTournamentNotification(
           String(payloadData.tournamentId),
           String(payloadData.matchId),
           expiresAt,
+          Number(payloadData.readyRevision) || 0,
+          payloadData.nakamaMatchId || null,
         ]
       );
       var updateRows = Array.isArray(updateResult) ? updateResult : [];

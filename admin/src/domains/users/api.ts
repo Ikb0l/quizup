@@ -4,6 +4,7 @@ import {
   banMutationSuccessSchema,
   bansListResponseSchema,
   mutationSuccessSchema,
+  mmrProjectionSchema,
   userDetailResponseSchema,
   usersListResponseSchema,
   type BansListResponse,
@@ -139,8 +140,8 @@ export async function fetchUserDetail(userId: string): Promise<UserDetailRespons
   );
 }
 
-export async function updateUserMmr(input: UpdateUserMmrInput): Promise<void> {
-  await rpcWithSchema(
+export async function updateUserMmr(input: UpdateUserMmrInput) {
+  return rpcWithSchema(
     'admin_update_user_mmr',
     {
       userId: input.userId,
@@ -148,8 +149,12 @@ export async function updateUserMmr(input: UpdateUserMmrInput): Promise<void> {
       operationId: input.operationId,
       reason: input.reason,
     },
-    mutationSuccessSchema,
+    mmrProjectionSchema,
   );
+}
+
+export async function repairUserMmrProjection(userId: string, operationId: string) {
+  return rpcWithSchema('admin_repair_user_mmr_projection', { userId, operationId }, mmrProjectionSchema);
 }
 
 export async function banUser(input: BanUserInput): Promise<void> {

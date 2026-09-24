@@ -15,6 +15,7 @@ function fixture(options = {}){
   require(id){
    if(id==='zustand')return zustand;
    if(id.includes('/nakama'))return{default:nk};
+   if(id.includes('/questionImageCache'))return{preloadQuestionImage:async()=> 'data:image/jpeg;base64,AA=='};
    if(id.includes('/audio'))return{gameSounds:new Proxy({},{get:(_,key)=>()=>audio.push(key)})};
    if(id.includes('/notifications'))return{notifyIfAllowed(){}};
    if(id.endsWith('Store')){const name=id.split('/').at(-1);return{['use'+name[0].toUpperCase()+name.slice(1)]:{getState:()=>options[name] || ({})}};}
@@ -68,8 +69,8 @@ test('a resume record remains discoverable after several minutes of active play'
  assert.equal(loadStoredMatch('other'),null);
 });
 test('cancelling during bot creation ignores the late match without losing the newer screen',async()=>{
- const timers=[];let resolveBot;let joins=0;
- const {store,localStorage}=fixture({setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},categoryStore:{fetchCategories:async()=>{},categories:[{id:'science',parentId:null}]},nakama:{getSocket:()=>({}),setMatchEventCallbacks(){},findMatch:async()=>({ticket:'ticket'}),cancelMatchmaking:async()=>{},startBotMatch:()=>new Promise(resolve=>{resolveBot=resolve}),joinMatch:async()=>{joins++}}});
+ const timers=[];let resolveBot;let joins=0;const abandoned=[];
+ const {store,localStorage}=fixture({setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},categoryStore:{fetchCategories:async()=>{},categories:[{id:'science',parentId:null}]},nakama:{getSocket:()=>({}),setMatchEventCallbacks(){},findMatch:async()=>({ticket:'ticket'}),cancelMatchmaking:async()=>{},startBotMatch:()=>new Promise(resolve=>{resolveBot=resolve}),abandonMatchStartup:async(...args)=>{abandoned.push(args)},joinMatch:async()=>{joins++}}});
  store.setState({phase:'selecting',queueParentCategory:'science'});
  await store.getState().startSearching();timers.find(t=>t.ms===60000).fn();
  for(let i=0;i<10;i++)await Promise.resolve();
@@ -77,6 +78,16 @@ test('cancelling during bot creation ignores the late match without losing the n
  await store.getState().cancelSearching();resolveBot('late-bot');
  for(let i=0;i<10;i++)await Promise.resolve();
  assert.equal(store.getState().phase,'idle');assert.equal(joins,0);assert.equal(localStorage.getItem('iqb:active_match'),null);
+ assert.equal(abandoned.length,1);assert.equal(abandoned[0][1],'late-bot');assert.ok(abandoned[0][0].length>=12);
+});
+
+test('leaving during practice creation abandons only its late unjoined startup',async()=>{
+ let resolvePractice;const abandoned=[];let joins=0;
+ const {store}=fixture({categoryStore:{fetchCategories:async()=>{},categories:[{id:'science',parentId:null}]},nakama:{getSocket:()=>({}),setMatchEventCallbacks(){},clearMatchEventCallbacks(){},leaveMatch:async()=>{},cancelMatchmaking:async()=>{},startPracticeMatch:()=>new Promise(resolve=>{resolvePractice=resolve}),abandonMatchStartup:async(...args)=>{abandoned.push(args)},joinMatch:async()=>{joins++}}});
+ store.setState({phase:'selecting',queueParentCategory:'science'});
+ const startup=store.getState().startPractice();for(let i=0;i<10;i++)await Promise.resolve();
+ assert.equal(typeof resolvePractice,'function');store.getState().returnToHome();resolvePractice('late-practice');await startup;
+ assert.equal(store.getState().phase,'idle');assert.equal(joins,0);assert.equal(abandoned.length,1);assert.equal(abandoned[0][1],'late-practice');
 });
 
 test('successful bot fallback persists a resumable match and its mode',async()=>{

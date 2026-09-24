@@ -4,6 +4,9 @@ import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { categoryForQuestion } = require('../server/scripts/seed-category.cjs');
 
 const TYPES = ['mcq', 'true_false', 'true_false_not_given', 'heading_match'];
 const DIFFICULTIES = ['easy', 'medium', 'hard'];
@@ -17,13 +20,6 @@ export const visibleText = value => text(value).replace(/\s+/gu, ' ').trim();
 const placeholderExplanation = value => /^(?:no explanation(?: provided| available)?|none|n\/?a|not available|tbd|todo|-)\.?$/i.test(visibleText(value));
 const draftingNotes = value => /\bwait,? let['’]s|\bactually,? ['’]?is going to|\blet['’]s provide a better|\bif we adapt\b/i.test(text(value));
 const pick = (row, snake, camel) => row[snake] ?? row[camel];
-
-function seedCategory(row) {
-  if (row.question_type === 'true_false_not_given') {
-    return row.metadata?.variant === 'yes_no_not_given' ? 'ielts_ynng' : 'ielts_tfng';
-  }
-  return { mcq: 'ielts_mcq', heading_match: 'ielts_headings' }[row.question_type];
-}
 
 /** Accept a raw array or {questions:[...], categories?:[{category_key,is_active}]}. */
 export function loadQuestions(inputPaths) {
@@ -41,20 +37,21 @@ export function loadQuestions(inputPaths) {
       if (!Array.isArray(rows)) throw new Error(`${file}: expected an array or {questions: [...]}`);
       const source = path.relative(ROOT, file).split(path.sep).join('/');
       const isIeltsSeed = path.basename(file).startsWith('ielts-');
-      const importedCategory = isIeltsSeed ? seedCategory(rows[0] || {}) : undefined;
       rows.forEach((row, index) => {
         if (!row || typeof row !== 'object' || Array.isArray(row)) {
           questions.push({ _audit: { source, index: index + 1, invalidRow: true } });
           return;
         }
-        const inferred = isIeltsSeed ? seedCategory(row) : undefined;
+        let inferred;
+        if (isIeltsSeed) {
+          try { inferred = categoryForQuestion(row); } catch { /* Invalid type is reported below. */ }
+        }
         questions.push({
           ...row,
-          category: row.category ?? importedCategory,
+          category: row.category ?? inferred,
           _audit: {
             source, index: index + 1,
-            categoryInferred: row.category == null && importedCategory != null,
-            seedCategoryMismatch: inferred != null && importedCategory !== inferred,
+            categoryInferred: row.category == null && inferred != null,
           },
         });
       });
@@ -62,7 +59,7 @@ export function loadQuestions(inputPaths) {
         if (!Array.isArray(document.categories)) throw new Error(`${file}: categories must be an array`);
         categories = [...(categories || []), ...document.categories];
       }
-      sources.push({ source, count: rows.length });
+      sources.push({ source, count: rows.length, sha256: createHash('sha256').update(fs.readFileSync(file)).digest('hex') });
     }
   }
   return { questions, sources, categories };
@@ -138,7 +135,6 @@ export function auditQuestions(rows, { categories, sources = [], includeInactive
       add(q, 'warning', 'instruction_only_explanation', 'Explanation appears to repeat instructions or an answer label; review the reasoning.');
     }
     if (!present(q.source)) add(q, 'warning', 'missing_source_reference', 'No reference for editorial verification.');
-    if (q.audit?.seedCategoryMismatch) add(q, 'warning', 'mixed_seed_category', 'IELTS seeder uses the first row to assign this whole file; this row maps to a different category.');
     if (q.metadata && Object.hasOwn(q.metadata, 'correct_answers')) {
       const expected = q.metadata.correct_answers;
       if (!Array.isArray(expected) || expected.length !== 1 || !present(expected[0])) {
@@ -206,7 +202,7 @@ export function auditQuestions(rows, { categories, sources = [], includeInactive
   for (const issue of issues) issueCounts[issue.code] = (issueCounts[issue.code] || 0) + 1;
   const invalidIds = new Set(issues.filter(i => i.severity === 'error').map(i => i.id));
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     scope: includeInactive ? 'all questions' : 'active questions (missing active flag treated as active)',
     limitations: [
       'This audit does not verify factual correctness, explanation quality, reading-context sufficiency, or empirical difficulty.',

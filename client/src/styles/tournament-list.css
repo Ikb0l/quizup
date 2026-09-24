@@ -93,7 +93,7 @@
   color: var(--reference-muted);
   font-size: 0.77rem;
   font-weight: 500;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 .tournament-list-tabs > button[aria-selected='true'] {
   color: var(--reference-red);
@@ -390,6 +390,14 @@
   border-color: var(--reference-line);
   color: var(--reference-ink);
   background: var(--reference-paper);
+}
+.tournament-list-more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 0;
+  color: var(--reference-muted);
 }
 .tournament-list-button--watch {
   background: var(--reference-ink);

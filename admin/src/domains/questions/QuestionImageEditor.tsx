@@ -27,7 +27,7 @@ export function QuestionImageEditor({ value, onChange, onBusy }: {
     try {
       const dataUrl = await prepareQuestionImage(file);
       const result = await adminNakama.rpc<{ image: Omit<QuestionImage, 'alt'> }>('question_image', { operation: 'upload', dataUrl });
-      if (mounted.current) onChange({ ...result.image, alt: '' });
+      if (mounted.current) onChange({ ...result.image, alt: '', essential: value?.essential === true });
     } catch (e) {
       const message = e instanceof Error ? e.message : '';
       if (mounted.current) setError(({ imageSize: 'Choose an image under 8 MB.', imageType: 'Choose a JPEG, PNG or WebP image.', imageDimensions: 'Use an image at least 32 pixels wide and tall, up to 20 megapixels.' } as Record<string, string>)[message] || message || 'Upload failed. Try again.');
@@ -47,6 +47,9 @@ export function QuestionImageEditor({ value, onChange, onBusy }: {
       <label className="block text-sm font-medium text-slate-700" htmlFor="question-image-alt">Image description</label>
       <input id="question-image-alt" value={value.alt} maxLength={300} required className="w-full rounded-lg border border-slate-300 px-3 py-2" onChange={e => onChange({ ...value, alt: e.target.value })} aria-describedby="question-image-help" />
       <p id="question-image-help" className="text-sm text-slate-500">Describe visible details for screen readers without giving away the answer. Use images you have permission to share; add attribution in Source Reference.</p>
+      <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={value.essential === true}
+        onChange={event => onChange({ ...value, essential: event.target.checked })} />Image is essential to answering</label>
+      <p className="text-sm text-slate-500">Essential images must load for every player before the timed question begins. An unavailable image cancels the match fairly.</p>
     </> : <p className="text-sm text-slate-500">JPEG, PNG or WebP · up to 8 MB. The full picture is kept.</p>}
   </section>;
 }

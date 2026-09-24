@@ -74,6 +74,12 @@ test('drafts survive retries with stable IDs, isolate accounts/destinations and 
   assert.equal(module.readCommunityDraft('bob', 'edit:post'), null);
   assert.equal(module.readCommunityDraft('alice', 'new:post'), null);
   assert.notEqual(module.prepareCommunityDraft({ ...restored, body: 'Changed' }).requestId, draft.requestId);
+  const replacement = module.prepareCommunityDraft({ ...restored, body: 'Replacement text' });
+  module.saveCommunityDraft('alice', 'edit:post', replacement);
+  assert.equal(module.clearCommunityDraftIfUnchanged('alice', 'edit:post', draft), false);
+  assert.equal(module.readCommunityDraft('alice', 'edit:post').body, 'Replacement text');
+  assert.equal(module.clearCommunityDraftIfUnchanged('alice', 'edit:post', replacement), true);
+  assert.equal(module.readCommunityDraft('alice', 'edit:post'), null);
 });
 test('community navigation replaces feed modes, keeps return history and encodes only internal anchors', () => {
   const calls = [];

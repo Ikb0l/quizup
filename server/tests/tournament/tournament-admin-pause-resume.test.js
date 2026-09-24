@@ -90,6 +90,8 @@ class AdminControlNakama {
     }
     if (query.startsWith('UPDATE runtime_locks')) return this.locks.has(params[0]) ? [{ lock_key: params[0] }] : [];
     if (query.startsWith('SELECT config_value FROM game_config')) return [];
+    if (query.startsWith('SELECT EXISTS ( SELECT 1 FROM tournament_participants WHERE tournament_id=$1 AND is_bot=true'))
+      return [{ has_bots: this.participants.some((row) => row.tournament_id === params[0] && row.is_bot === true) }];
     if (query.startsWith('SELECT bot_policy FROM tournaments')) return [{ bot_policy: { enabled: false } }];
     if (query.startsWith('SELECT id, status, format, bracket_size') ||
         query.startsWith('SELECT status, total_rounds, rewards') ||

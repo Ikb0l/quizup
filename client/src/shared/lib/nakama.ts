@@ -61,6 +61,7 @@ export const OpCode = {
   ANSWER_REVEAL: 21,
   MATCH_REVIEW: 22,
   ROUND_INTRO: 23,
+  MEDIA_PREFLIGHT: 24,
   MATCH_END: 30,
   OPPONENT_ANSWERED: 11,
   TIME_SYNC_RESPONSE: 13,
@@ -70,6 +71,7 @@ export const OpCode = {
 
   // Client -> Server
   SUBMIT_ANSWER: 10,
+  MEDIA_READINESS: 24,
   TIME_SYNC_REQUEST: 12,
   SURRENDER: 14,
   REMATCH_REQUEST: 40,
@@ -108,6 +110,13 @@ export interface RoundIntroData {
   scores: Record<string, number>;
 }
 
+export interface MediaPreflightData {
+  questionNumber: number;
+  questionId: string;
+  imageId: string;
+  waitLimitMs: number;
+}
+
 export interface QuestionData {
   questionNumber: number;
   totalQuestions: number;
@@ -127,10 +136,12 @@ export interface QuestionData {
   questionStartTimeMs: number;
   questionShownAtMs?: number;
   answersOpenAtMs?: number;
+  answerDeadlineMs?: number;
   answersAvailable?: boolean;
   serverTimeMs: number;
   scores: Record<string, number>;
   answeredBy?: Record<string, boolean>;
+  authoritativeSnapshot?: boolean;
 }
 
 export interface TimeSyncData {
@@ -332,6 +343,7 @@ export interface MatchmakerTicket {
 }
 
 export interface MatchmakerMatched {
+  ticket?: string;
   matchId: string;
   token: string;
   users: Array<{
@@ -352,6 +364,7 @@ type MatchEventCallback = {
   onPlayerLeft?: (data: { userId: string }) => void;
   onQuestion?: (data: QuestionData) => void;
   onRoundIntro?: (data: RoundIntroData) => void;
+  onMediaPreflight?: (data: MediaPreflightData) => void;
   onOpponentAnswered?: (data: { userId: string; questionNumber?: number }) => void;
   onAnswerReveal?: (data: AnswerRevealData) => void;
   onMatchEnd?: (data: MatchEndData) => void;
@@ -408,12 +421,16 @@ class NakamaClient {
   private socketSession: Session | null = null;
   private connectionAttempt: { session: Session; promise: Promise<Socket> } | null = null;
   private session: Session | null = null;
+  private authGeneration = 0;
   private currentMatchId: string | null = null;
   private joiningMatchId: string | null = null;
   private currentMatchToken: string | null = null;
   private currentMatchMetadata: Record<string, unknown> | null = null;
   private currentMatchmakerTicket: string | null = null;
   private matchmakingGeneration = 0;
+  private matchmakingOperation: { generation: number; socket: Socket; ticket: string | null;
+    pending: Array<{ ticket: string; data: MatchmakerMatched }> } | null = null;
+  private abandonedMatchmakerTickets = new Map<string, Socket>();
   private matchMembershipValid = false;
   private matchJoinGeneration = 0;
   private refreshAttempt: Promise<boolean> | null = null;
@@ -425,6 +442,12 @@ class NakamaClient {
   private maxReconnectAttempts = 5;
   private reconnectBaseDelay = 1000;
   private followedUserIds: Set<string> = new Set();
+  private presenceSessions = new Map<string, Map<string, string>>();
+  private pendingPresenceSnapshots = new Map<string, {
+    token: number;
+    events: Array<{ join: boolean; sessionId: string; username: string }>;
+  }>();
+  private presenceSnapshotToken = 0;
   private suppressDisconnectHandler = false;
 
   private constructor() {
@@ -436,6 +459,13 @@ class NakamaClient {
     );
   }
 
+  private async adoptSession(promise: Promise<Session>, generation: number): Promise<Session> {
+    const session = await promise;
+    if (generation !== this.authGeneration) throw new Error('Authentication superseded');
+    this.session = session;
+    return session;
+  }
+
   static getInstance(): NakamaClient {
     if (!NakamaClient.instance) {
       NakamaClient.instance = new NakamaClient();
@@ -445,8 +475,15 @@ class NakamaClient {
 
   private disposeSocketSilently(): void {
     this.matchMembershipValid = false;
+    this.presenceSessions.clear();
+    this.pendingPresenceSnapshots.clear();
     if (!this.socket) {
       return;
+    }
+    if (this.matchmakingOperation?.socket === this.socket) this.matchmakingOperation = null;
+    this.currentMatchmakerTicket = null;
+    for (const [ticket, owner] of this.abandonedMatchmakerTickets) {
+      if (owner === this.socket) this.abandonedMatchmakerTickets.delete(ticket);
     }
 
     try {
@@ -488,29 +525,31 @@ class NakamaClient {
   private authResponse: TelegramAuthResponse | null = null;
 
   async authenticateWithTelegram(initData: string): Promise<TelegramAuthResponse> {
+    const generation = ++this.authGeneration;
     const telegramUser = parseTelegramUser(initData);
     if (!telegramUser?.id) {
       throw new Error('Invalid Telegram initData');
     }
 
     const telegramId = 'telegram_' + telegramUser.id.toString();
-    this.session = await this.client.authenticateCustom(telegramId, true, undefined, { initData });
+    const session = await this.adoptSession(this.client.authenticateCustom(telegramId, true, undefined, { initData }), generation);
 
     let profile: ProfileResponse;
 
     try {
       profile = await this.rpc<ProfileResponse>('get_profile');
     } catch (error) {
-      this.session = null;
+      if (generation === this.authGeneration && this.session === session) this.session = null;
       throw error;
     }
+    if (generation !== this.authGeneration) throw new Error('Authentication superseded');
 
     const authResult: TelegramAuthResponse = {
-      userId: profile.userId || this.session.user_id || '',
-      username: profile.username || this.session.username || '',
-      created: this.session.created,
+      userId: profile.userId || session.user_id || '',
+      username: profile.username || session.username || '',
+      created: session.created,
       telegramId: telegramUser.id,
-      displayName: profile.displayName || profile.username || this.session.username || '',
+      displayName: profile.displayName || profile.username || session.username || '',
       photoUrl: profile.avatarUrl || '',
       profile: {
         mmr: profile.globalMmr.mmr,
@@ -529,6 +568,7 @@ class NakamaClient {
   }
 
   async authenticateWithTelegramLogin(payload: TelegramLoginPayload): Promise<TelegramAuthResponse> {
+    const generation = ++this.authGeneration;
     let response;
     try {
       response = await this.client.rpc(
@@ -555,29 +595,30 @@ class NakamaClient {
       throw new Error('Telegram login failed');
     }
 
-    this.session = await this.client.authenticateCustom(
+    const session = await this.adoptSession(this.client.authenticateCustom(
       result.authToken,
       true,
       undefined,
       { telegramSessionToken: result.sessionToken }
-    );
+    ), generation);
 
     let profile: ProfileResponse;
     try {
       profile = await this.rpc<ProfileResponse>('get_profile');
     } catch (error) {
-      this.session = null;
+      if (generation === this.authGeneration && this.session === session) this.session = null;
       throw error;
     }
+    if (generation !== this.authGeneration) throw new Error('Authentication superseded');
 
     this.saveTelegramWebSession(result.telegramId);
 
     const authResult: TelegramAuthResponse = {
-      userId: profile.userId || this.session.user_id || '',
-      username: profile.username || this.session.username || '',
-      created: this.session.created,
+      userId: profile.userId || session.user_id || '',
+      username: profile.username || session.username || '',
+      created: session.created,
       telegramId: result.telegramId,
-      displayName: profile.displayName || profile.username || this.session.username || '',
+      displayName: profile.displayName || profile.username || session.username || '',
       photoUrl: profile.avatarUrl || '',
       profile: {
         mmr: profile.globalMmr.mmr,
@@ -698,32 +739,12 @@ class NakamaClient {
 
     // Handle status presence updates (friend online/offline)
     this.socket.onstatuspresence = (statusPresence) => {
-      const updates: PresenceUpdate[] = [];
-
-      // Process joins (users coming online)
-      if (statusPresence.joins) {
-        for (const join of statusPresence.joins) {
-          updates.push({
-            userId: join.user_id,
-            username: join.username,
-            online: true,
-          });
-        }
+      if (this.socket !== socket) return;
+      for (const presence of statusPresence.joins || []) {
+        this.receivePresenceEvent(presence.user_id, presence.session_id, presence.username, true);
       }
-
-      // Process leaves (users going offline)
-      if (statusPresence.leaves) {
-        for (const leave of statusPresence.leaves) {
-          updates.push({
-            userId: leave.user_id,
-            username: leave.username,
-            online: false,
-          });
-        }
-      }
-
-      if (updates.length > 0) {
-        this.socialCallbacks.onPresenceUpdate?.(updates);
+      for (const presence of statusPresence.leaves || []) {
+        this.receivePresenceEvent(presence.user_id, presence.session_id, presence.username, false);
       }
     };
 
@@ -753,12 +774,10 @@ class NakamaClient {
       if (notification.code === 100) { // Custom code for challenges
         const rawChallengeId = (content.challengeId as string | number | undefined) ?? notification.id ?? '';
         const challengeId = typeof rawChallengeId === 'string' ? rawChallengeId : String(rawChallengeId);
-        // Calculate expiresAt - use server value if valid, otherwise calculate from now
-        let expiresAtMs = Date.now() + 60000; // Default: 60 seconds from now
-        const serverExpiresAt = content.expiresAt as number;
-        if (serverExpiresAt && serverExpiresAt > Date.now()) {
-          expiresAtMs = serverExpiresAt;
-        }
+        const serverExpiresAt = Number(content.expiresAt);
+        const expiresAtMs = Number.isFinite(serverExpiresAt) && serverExpiresAt > 0
+          ? serverExpiresAt : Date.now();
+        if (expiresAtMs <= Date.now()) return;
 
         const challenge: ChallengeNotification = {
           challengeId,
@@ -796,9 +815,14 @@ class NakamaClient {
 
     // Handle matchmaker matched event
     this.socket.onmatchmakermatched = (matched) => {
-      this.currentMatchmakerTicket = null;
+      if (socket !== this.socket) return;
+      const ticket = (matched as typeof matched & { ticket?: string }).ticket;
+      if (ticket) this.abandonedMatchmakerTickets.delete(ticket);
+      const operation = this.matchmakingOperation;
+      if (!ticket || !operation || operation.socket !== socket) return;
 
       const matchData: MatchmakerMatched = {
+        ticket,
         matchId: matched.match_id || '',
         token: matched.token || '',
         users: (matched.users || []).map((u: { presence: { user_id: string; session_id: string; username: string }; party_id?: string; string_properties?: Record<string, string>; numeric_properties?: Record<string, number> }) => ({
@@ -813,6 +837,13 @@ class NakamaClient {
         })),
       };
 
+      if (!operation.ticket) {
+        if (operation.pending.length < 8) operation.pending.push({ ticket, data: matchData });
+        return;
+      }
+      if (operation.ticket !== ticket) return;
+      this.matchmakingOperation = null;
+      this.currentMatchmakerTicket = null;
       this.eventCallbacks.onMatchmakerMatched?.(matchData);
     };
 
@@ -838,6 +869,9 @@ class NakamaClient {
           break;
         case OpCode.ROUND_INTRO:
           this.eventCallbacks.onRoundIntro?.(data);
+          break;
+        case OpCode.MEDIA_PREFLIGHT:
+          this.eventCallbacks.onMediaPreflight?.(data);
           break;
         case OpCode.QUESTION:
           this.eventCallbacks.onQuestion?.(data);
@@ -896,12 +930,18 @@ class NakamaClient {
         await this.connect();
         if (!this.reconnecting) return;
         if (this.currentMatchId) {
-          await this.joinMatch(this.currentMatchId, this.currentMatchToken || undefined,
-            this.currentMatchMetadata || undefined);
+          try {
+            await this.joinMatch(this.currentMatchId, this.currentMatchToken || undefined,
+              this.currentMatchMetadata || undefined);
+          } catch (error) {
+            // A live transport can outlast the match runtime. Let the game store
+            // query the durable result and show the actual membership outcome.
+            console.warn('Transport restored, but match rejoin failed', error);
+          }
         }
         this.reconnecting = false;
         this.setConnectionState('connected');
-        await this.reFollowUsers();
+        await this.reFollowUsers().catch((error) => console.warn('Presence restoration failed', error));
         this.eventCallbacks.onReconnected?.();
         return;
       } catch {
@@ -952,16 +992,83 @@ class NakamaClient {
     this.socialCallbacks = {};
   }
 
+  private emitPresence(userId: string): void {
+    if (!this.followedUserIds.has(userId)) return;
+    const sessions = this.presenceSessions.get(userId);
+    this.socialCallbacks.onPresenceUpdate?.([{
+      userId,
+      username: sessions?.values().next().value || '',
+      online: !!sessions?.size,
+    }]);
+  }
+
+  private applyPresenceEvent(userId: string, sessionId: string, username: string, join: boolean): void {
+    if (!this.followedUserIds.has(userId) || !sessionId) return;
+    let sessions = this.presenceSessions.get(userId);
+    if (!sessions) {
+      sessions = new Map();
+      this.presenceSessions.set(userId, sessions);
+    }
+    if (join) {
+      if (sessions.has(sessionId)) return;
+      sessions.set(sessionId, username);
+    } else {
+      if (!sessions.delete(sessionId)) return;
+    }
+    this.emitPresence(userId);
+  }
+
+  private receivePresenceEvent(userId: string, sessionId: string, username: string, join: boolean): void {
+    if (!this.followedUserIds.has(userId)) return;
+    const pending = this.pendingPresenceSnapshots.get(userId);
+    if (pending) {
+      pending.events.push({ join, sessionId, username });
+      return;
+    }
+    this.applyPresenceEvent(userId, sessionId, username, join);
+  }
+
   // Follow users for presence updates
   async followUsers(userIds: string[]): Promise<void> {
-    if (!this.socket) {
+    const socket = this.socket;
+    if (!socket) {
       throw new Error('Socket not connected');
     }
 
     if (userIds.length === 0) return;
-
-    await this.socket.followUsers(userIds);
-    userIds.forEach(id => this.followedUserIds.add(id));
+    const token = ++this.presenceSnapshotToken;
+    for (const id of userIds) {
+      this.followedUserIds.add(id);
+      this.pendingPresenceSnapshots.set(id, { token, events: [] });
+    }
+    try {
+      const snapshot = await socket.followUsers(userIds);
+      if (this.socket !== socket) return;
+      for (const id of userIds) {
+        const pending = this.pendingPresenceSnapshots.get(id);
+        if (pending?.token !== token || !this.followedUserIds.has(id)) continue;
+        this.pendingPresenceSnapshots.delete(id);
+        const sessions = new Map<string, string>();
+        for (const presence of snapshot.presences || []) {
+          if (presence.user_id === id) sessions.set(presence.session_id, presence.username);
+        }
+        this.presenceSessions.set(id, sessions);
+        for (const event of pending.events) {
+          this.applyPresenceEvent(id, event.sessionId, event.username, event.join);
+        }
+        this.emitPresence(id);
+      }
+    } catch (error) {
+      for (const id of userIds) {
+        const pending = this.pendingPresenceSnapshots.get(id);
+        if (pending?.token !== token) continue;
+        this.pendingPresenceSnapshots.delete(id);
+        for (const event of pending.events) {
+          this.applyPresenceEvent(id, event.sessionId, event.username, event.join);
+        }
+      }
+      throw error;
+    }
   }
 
   // Unfollow users (stop receiving presence updates)
@@ -970,7 +1077,11 @@ class NakamaClient {
 
     // Always remove from local tracking even if socket call fails
     // This prevents memory leaks in the followedUserIds Set
-    userIds.forEach(id => this.followedUserIds.delete(id));
+    userIds.forEach(id => {
+      this.followedUserIds.delete(id);
+      this.presenceSessions.delete(id);
+      this.pendingPresenceSnapshots.delete(id);
+    });
 
     if (!this.socket) {
       // Socket not connected - just clean up local state
@@ -993,11 +1104,7 @@ class NakamaClient {
   // Re-follow all users after reconnection
   private async reFollowUsers(): Promise<void> {
     if (this.followedUserIds.size > 0 && this.socket) {
-      try {
-        await this.socket.followUsers(Array.from(this.followedUserIds));
-      } catch {
-        // Failed to re-follow users - ignore
-      }
+      await this.followUsers(Array.from(this.followedUserIds));
     }
   }
 
@@ -1027,10 +1134,14 @@ class NakamaClient {
     const generation = ++this.matchmakingGeneration;
     const socket = this.socket;
     const previousTicket = this.currentMatchmakerTicket;
+    const operation = { generation, socket, ticket: null as string | null,
+      pending: [] as Array<{ ticket: string; data: MatchmakerMatched }> };
+    this.matchmakingOperation = operation;
     this.currentMatchmakerTicket = null;
     if (previousTicket) {
-      await socket.removeMatchmaker(previousTicket).catch(() => undefined);
+      await this.removeSearchTicket(socket, previousTicket);
     }
+    void this.retryAbandonedSearchTickets();
     if (generation !== this.matchmakingGeneration) throw new Error('Search superseded');
 
     // Join matchmaker queue with MMR-based matching
@@ -1061,24 +1172,37 @@ class NakamaClient {
       stringProperties.region = region;
     }
 
-    const ticket = await socket.addMatchmaker(
-      query, // Query - must match category and MMR range
-      2, // Min count
-      2, // Max count
-      stringProperties, // String properties
-      { mmr, range } // Server replaces MMR with the current stored rating
-    );
+    let ticket: MatchmakerTicket;
+    try {
+      ticket = await socket.addMatchmaker(
+        query, // Query - must match category and MMR range
+        2, // Min count
+        2, // Max count
+        stringProperties, // String properties
+        { mmr, range } // Server replaces MMR with the current stored rating
+      );
+    } catch (error) {
+      if (this.matchmakingOperation === operation) this.matchmakingOperation = null;
+      throw error;
+    }
 
     if (generation !== this.matchmakingGeneration || socket !== this.socket) {
-      await socket.removeMatchmaker(ticket.ticket).catch(() => undefined);
+      await this.removeSearchTicket(socket, ticket.ticket);
       throw new Error('Search superseded');
+    }
+    operation.ticket = ticket.ticket;
+    const earlyMatch = operation.pending.find((pending) => pending.ticket === ticket.ticket);
+    if (earlyMatch) {
+      this.matchmakingOperation = null;
+      this.eventCallbacks.onMatchmakerMatched?.(earlyMatch.data);
+      return { ticket: ticket.ticket };
     }
     this.currentMatchmakerTicket = ticket.ticket;
 
     return { ticket: ticket.ticket };
   }
 
-  async startBotMatch(parentCategory: string, subcategories?: string[], allInCategory: boolean = true): Promise<string> {
+  async startBotMatch(parentCategory: string, subcategories?: string[], allInCategory: boolean = true, startupOperationId?: string): Promise<string> {
     const normalizedSubcategories = Array.from(
       new Set((subcategories || []).map((sub) => sub.trim()).filter((sub) => sub.length > 0))
     );
@@ -1087,18 +1211,19 @@ class NakamaClient {
       parentCategory,
       allInCategory: isAllInCategory,
       subcategories: isAllInCategory ? [] : normalizedSubcategories,
+      ...(startupOperationId ? { startupOperationId } : {}),
     };
     if (!isAllInCategory && normalizedSubcategories.length === 1) {
       payload.subcategory = normalizedSubcategories[0];
     }
-    const response = await this.rpc<{ matchId: string }>('start_bot_match', payload);
+    const response = await this.startSoloMatchRpc('start_bot_match', payload, startupOperationId);
     if (!response.matchId) {
       throw new Error('Failed to start bot match');
     }
     return response.matchId;
   }
 
-  async startPracticeMatch(parentCategory: string, subcategories?: string[], allInCategory: boolean = true): Promise<string> {
+  async startPracticeMatch(parentCategory: string, subcategories?: string[], allInCategory: boolean = true, startupOperationId?: string): Promise<string> {
     const normalizedSubcategories = Array.from(
       new Set((subcategories || []).map((sub) => sub.trim()).filter((sub) => sub.length > 0))
     );
@@ -1107,28 +1232,65 @@ class NakamaClient {
       parentCategory,
       allInCategory: isAllInCategory,
       subcategories: isAllInCategory ? [] : normalizedSubcategories,
+      ...(startupOperationId ? { startupOperationId } : {}),
     };
     if (!isAllInCategory && normalizedSubcategories.length === 1) {
       payload.subcategory = normalizedSubcategories[0];
     }
-    const response = await this.rpc<{ matchId: string }>('start_practice_match', payload);
+    const response = await this.startSoloMatchRpc('start_practice_match', payload, startupOperationId);
     if (!response.matchId) {
       throw new Error('Failed to start practice match');
     }
     return response.matchId;
   }
 
-  async cancelMatchmaking(): Promise<void> {
-    ++this.matchmakingGeneration;
-    const ticket = this.currentMatchmakerTicket;
-    this.currentMatchmakerTicket = null;
-    if (this.socket && ticket) {
-      await this.socket.removeMatchmaker(ticket).catch(() => undefined);
+  private async startSoloMatchRpc(rpcId: string, payload: Record<string, unknown>, startupOperationId?: string): Promise<{ matchId: string }> {
+    const owner = this.session?.user_id;
+    try {
+      return await this.rpc<{ matchId: string }>(rpcId, payload);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (!startupOperationId || !/timed out|network|fetch|connection|offline|unavailable/i.test(message)
+          || owner !== this.session?.user_id) throw error;
+      return this.rpc<{ matchId: string }>(rpcId, payload);
     }
   }
 
+  async abandonMatchStartup(startupOperationId: string, matchId?: string): Promise<boolean> {
+    const result = await this.rpc<{ abandoned: boolean }>('abandon_match_startup', {
+      startupOperationId, ...(matchId ? { matchId } : {}),
+    });
+    return result.abandoned === true;
+  }
+
+  async cancelMatchmaking(): Promise<void> {
+    ++this.matchmakingGeneration;
+    const ticket = this.currentMatchmakerTicket;
+    const socket = this.matchmakingOperation?.socket || this.socket;
+    this.matchmakingOperation = null;
+    this.currentMatchmakerTicket = null;
+    if (socket && ticket) await this.removeSearchTicket(socket, ticket);
+    await this.retryAbandonedSearchTickets();
+  }
+
   isInMatchmaking(): boolean {
-    return this.currentMatchmakerTicket !== null;
+    return this.matchmakingOperation !== null || this.abandonedMatchmakerTickets.size > 0;
+  }
+
+  private async removeSearchTicket(socket: Socket, ticket: string): Promise<void> {
+    this.abandonedMatchmakerTickets.set(ticket, socket);
+    try {
+      await socket.removeMatchmaker(ticket);
+      if (this.abandonedMatchmakerTickets.get(ticket) === socket) this.abandonedMatchmakerTickets.delete(ticket);
+    } catch (error) {
+      console.warn('Matchmaker removal could not be confirmed; retaining ticket for retry', error);
+    }
+  }
+
+  private async retryAbandonedSearchTickets(): Promise<void> {
+    for (const [ticket, socket] of this.abandonedMatchmakerTickets) {
+      if (socket === this.socket) await this.removeSearchTicket(socket, ticket);
+    }
   }
 
   getCurrentMatchId(): string | null {
@@ -1147,6 +1309,13 @@ class NakamaClient {
     try {
       await socket.joinMatch(matchId, token, joinMetadata);
       if (socket !== this.socket || generation !== this.matchJoinGeneration) {
+        // The server accepted a join whose client intent has since been cancelled.
+        // A newer join to this same match owns the membership and must survive.
+        if (this.currentMatchId !== matchId && this.joiningMatchId !== matchId) {
+          try { await socket.leaveMatch(matchId); } catch (error) {
+            console.warn('Could not leave an obsolete match join', error);
+          }
+        }
         throw new Error('Match join was cancelled');
       }
       this.currentMatchId = matchId;
@@ -1206,6 +1375,12 @@ class NakamaClient {
       OpCode.SUBMIT_ANSWER,
       new TextEncoder().encode(data)
     );
+  }
+
+  async reportMediaReadiness(questionNumber: number, questionId: string, status: 'ready' | 'failed'): Promise<void> {
+    if (!this.socket || !this.currentMatchId) throw new Error('Not in a match');
+    await this.socket.sendMatchState(this.currentMatchId, OpCode.MEDIA_READINESS,
+      new TextEncoder().encode(JSON.stringify({ questionNumber, questionId, status })));
   }
 
   async requestTimeSync(): Promise<void> {
@@ -1294,6 +1469,7 @@ class NakamaClient {
 
   // Register a new web user with nickname, password, and referral code
   async registerWeb(nickname: string, password: string, referralCode: string): Promise<WebAuthResponse> {
+    const generation = ++this.authGeneration;
     let response;
     try {
       response = await this.client.rpc(
@@ -1321,12 +1497,12 @@ class NakamaClient {
     }
 
     // Authenticate with Nakama using the web session token
-    this.session = await this.client.authenticateCustom(
+    await this.adoptSession(this.client.authenticateCustom(
       result.authToken,
       false,
       undefined,
       { webSessionToken: result.sessionToken }
-    );
+    ), generation);
 
     // Save session for persistence
     this.saveWebSession(result.authToken, nickname);
@@ -1336,6 +1512,7 @@ class NakamaClient {
 
   // Login an existing web user
   async loginWeb(nickname: string, password: string): Promise<WebAuthResponse> {
+    const generation = ++this.authGeneration;
     let response;
     try {
       response = await this.client.rpc(
@@ -1363,12 +1540,12 @@ class NakamaClient {
     }
 
     // Authenticate with Nakama using the web session token
-    this.session = await this.client.authenticateCustom(
+    await this.adoptSession(this.client.authenticateCustom(
       result.authToken,
       false,
       undefined,
       { webSessionToken: result.sessionToken }
-    );
+    ), generation);
 
     // Save session for persistence
     this.saveWebSession(result.authToken, nickname);
@@ -1378,6 +1555,7 @@ class NakamaClient {
 
   // Auto-login for trusted host app handoff
   async loginBridge(payload: BridgeAuthPayload): Promise<WebAuthResponse> {
+    const generation = ++this.authGeneration;
     const bridgeUserId = payload.bridgeUserId?.trim();
     if (!bridgeUserId) {
       throw new Error('Bridge user id is required');
@@ -1394,14 +1572,15 @@ class NakamaClient {
       authVars.displayName = bridgeDisplayName;
     }
 
-    this.session = await this.client.authenticateCustom(
+    const session = await this.adoptSession(this.client.authenticateCustom(
       customId,
       true,
       undefined,
       authVars
-    );
+    ), generation);
 
     const profile = await this.rpc<ProfileResponse>('get_profile');
+    if (generation !== this.authGeneration || this.session !== session) throw new Error('Authentication superseded');
     const resolvedDisplayName = (
       profile.displayName ||
       bridgeDisplayName ||
@@ -1533,6 +1712,7 @@ class NakamaClient {
   // Invalid credentials and a temporary outage need different recovery paths.
   // Only an explicit rejection or invalid/expired stored token removes credentials.
   private async restoreSavedSession(provider: 'web' | 'telegram'): Promise<boolean> {
+    const generation = ++this.authGeneration;
     const isWeb = provider === 'web';
     const clear = () => isWeb ? this.clearWebSession() : this.clearTelegramWebSession();
     const authToken = isWeb ? localStorage.getItem('web_auth_token') : null;
@@ -1557,7 +1737,9 @@ class NakamaClient {
       }
       try {
         session = await this.client.sessionRefresh(session);
+        if (generation !== this.authGeneration) return false;
       } catch (error) {
+        if (generation !== this.authGeneration) return false;
         if (isAuthenticationRejected(error) || (error instanceof Response && error.status === 400)) {
           clear();
           return false;
@@ -1568,6 +1750,7 @@ class NakamaClient {
       if (isWeb) this.saveWebSession(authToken!, localStorage.getItem('web_nickname') || '');
       else this.saveTelegramWebSession(this.getStoredTelegramId() || 0);
     }
+    if (generation !== this.authGeneration) return false;
     this.session = session;
     return true;
   }
@@ -1652,6 +1835,7 @@ class NakamaClient {
   }
 
   disconnect(): void {
+    ++this.authGeneration;
     ++this.matchmakingGeneration;
     ++this.matchJoinGeneration;
     this.refreshAttempt = null;
@@ -1664,6 +1848,8 @@ class NakamaClient {
     this.currentMatchToken = null;
     this.currentMatchMetadata = null;
     this.currentMatchmakerTicket = null;
+    this.matchmakingOperation = null;
+    this.abandonedMatchmakerTickets.clear();
     this.eventCallbacks = {};
     this.socialCallbacks = {};
     this.followedUserIds.clear();

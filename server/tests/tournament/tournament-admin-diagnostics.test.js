@@ -133,6 +133,8 @@ class DiagnosticsNakama {
     }
     if (query.startsWith('UPDATE runtime_locks')) return [{ lock_key: params[0] }];
     if (query.startsWith('SELECT pg_sleep')) return [];
+    if (query.startsWith('SELECT EXISTS ( SELECT 1 FROM tournament_participants WHERE tournament_id=$1 AND is_bot=true'))
+      return [{ has_bots: this.participants.some((row) => row.tournament_id === params[0] && row.is_bot === true) }];
     if (query.startsWith('SELECT id, status, format, bracket_size') || query.startsWith('SELECT status, total_rounds, rewards') ||
         query.startsWith('SELECT status, winner_id')) return this.events.filter((row) => row.id === params[0]).map((row) => ({ ...row }));
     if (query.startsWith('SELECT bracket_type, status, COUNT(*)')) {

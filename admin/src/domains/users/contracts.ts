@@ -44,6 +44,7 @@ export const banSchema = z.object({
   isPermanent: z.boolean().optional().default(false),
   expiresAt: nullableStringSchema.default(null),
   isActive: z.boolean().optional().default(false),
+  status: z.enum(['active', 'expired', 'lifted']).optional(),
   createdAt: stringValueSchema,
   unbannedAt: nullableStringSchema.default(null),
   unbannedBy: nullableStringSchema.default(null),
@@ -100,6 +101,13 @@ export const bansListResponseSchema = z.object({
 
 export const mutationSuccessSchema = z.object({
   success: z.boolean(),
+});
+
+export const mmrProjectionSchema = mutationSuccessSchema.extend({
+  operationId: z.string().optional(),
+  projectionPending: z.boolean().optional().default(false),
+  reportingPending: z.boolean().optional().default(false),
+  leaderboardPending: z.boolean().optional().default(false),
 });
 
 export const banMutationSuccessSchema = mutationSuccessSchema.extend({

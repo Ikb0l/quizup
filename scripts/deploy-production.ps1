@@ -50,6 +50,10 @@ if ($PrepareOnly) {
 }
 
 Write-Host 'Building Nakama runtime bundle...'
+$env:BUILD_REVISION = (node server/scripts/runtime-release-id.cjs).Trim()
+if ($LASTEXITCODE -ne 0 -or $env:BUILD_REVISION -notmatch '^[0-9a-f]{16}$') {
+  throw 'Failed to calculate runtime release ID.'
+}
 npm run server:build
 if ($LASTEXITCODE -ne 0) {
   throw 'Failed to build server runtime bundle.'
@@ -74,12 +78,56 @@ if ($tunnelEnabled) {
   Write-Host 'Cloudflare named tunnel profile enabled.'
   $composeArgs += @('--profile', 'tunnel')
 }
-$composeArgs += @('up', '-d', '--build')
+$env:RUNTIME_BUNDLE_PATH = "../server/releases/$($env:BUILD_REVISION)"
+$env:VITE_APP_VERSION = $env:BUILD_REVISION
+if ([string]::IsNullOrWhiteSpace($env:NAKAMA_API_PORT)) { $env:NAKAMA_API_PORT = '7350' }
 
-docker compose @composeArgs
-if ($LASTEXITCODE -ne 0) {
-  throw 'Failed to deploy docker production stack.'
+$runningNakama = docker compose @composeArgs ps -q nakama
+if ($LASTEXITCODE -ne 0) { throw 'Failed to inspect existing Nakama service.' }
+if (-not [string]::IsNullOrWhiteSpace($runningNakama)) {
+  node scripts/verify-runtime-release.mjs idle
+  if ($LASTEXITCODE -ne 0) { throw 'Active matches or unknown runtime state prevented deployment.' }
 }
+
+$releaseDir = Join-Path 'server/releases' $env:BUILD_REVISION
+if (Test-Path $releaseDir) {
+  $builtHash = (Get-FileHash 'server/build/index.js' -Algorithm SHA256).Hash
+  $releaseHash = (Get-FileHash (Join-Path $releaseDir 'index.js') -Algorithm SHA256).Hash
+  if ($builtHash -ne $releaseHash) { throw 'Existing release ID has different contents.' }
+} else {
+  New-Item -ItemType Directory -Force -Path 'server/releases' | Out-Null
+  $stagingDir = Join-Path 'server/releases' ('.staging.' + [guid]::NewGuid().ToString('N'))
+  New-Item -ItemType Directory -Path $stagingDir | Out-Null
+  Copy-Item -Path 'server/build/*' -Destination $stagingDir -Recurse
+  Move-Item -Path $stagingDir -Destination $releaseDir
+}
+
+Write-Host 'Starting database and applying release migrations...'
+docker compose @composeArgs up -d postgres redis
+if ($LASTEXITCODE -ne 0) { throw 'Database startup failed.' }
+docker compose @composeArgs run --rm nakama-db-migrate
+if ($LASTEXITCODE -ne 0) { throw 'Nakama migration failed.' }
+docker compose @composeArgs build app-migrations
+if ($LASTEXITCODE -ne 0) { throw 'App migration image build failed.' }
+docker compose @composeArgs run --rm --no-deps app-migrations
+if ($LASTEXITCODE -ne 0) { throw 'App migration failed.' }
+
+Write-Host "Replacing Nakama with release $($env:BUILD_REVISION)..."
+docker compose @composeArgs up -d --no-deps --force-recreate nakama
+if ($LASTEXITCODE -ne 0) { throw 'Nakama replacement failed.' }
+node scripts/verify-runtime-release.mjs release $env:BUILD_REVISION
+if ($LASTEXITCODE -ne 0) { throw 'Runtime release verification failed.' }
+
+docker compose @composeArgs up -d --build --no-deps client admin tournament-cron notification-cron ai-generation-cron progression-cron prometheus
+if ($LASTEXITCODE -ne 0) { throw 'Web app or worker startup failed.' }
+if ($tunnelEnabled) {
+  docker compose @composeArgs up -d --no-deps cloudflared
+  if ($LASTEXITCODE -ne 0) { throw 'Cloudflare tunnel startup failed.' }
+}
+node scripts/verify-runtime-release.mjs release $env:BUILD_REVISION
+if ($LASTEXITCODE -ne 0) { throw 'Final runtime release verification failed.' }
+node scripts/verify-runtime-release.mjs web
+if ($LASTEXITCODE -ne 0) { throw 'Client or admin web health check failed.' }
 
 Write-Host 'Production deployment finished successfully.'
 Write-Host "Env file used: $envOutputFile"

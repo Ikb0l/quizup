@@ -8,7 +8,7 @@
     "build": "node ./node_modules/typescript/bin/tsc -b && node ./node_modules/vite/bin/vite.js build",
     "lint": "node ./node_modules/eslint/bin/eslint.js .",
     "preview": "node ./node_modules/vite/bin/vite.js preview",
-    "test:tournaments": "node --test tests/tournament-store.test.cjs tests/nakama-connection.test.cjs",
+    "test:tournaments": "node --test tests/tournament-store.test.cjs tests/tournament-view-models.test.cjs tests/tournament-rewards.test.cjs tests/nakama-connection.test.cjs",
     "test:auth-browser": "node --test tests/auth-entry.browser.cjs"
   },
   "dependencies": {

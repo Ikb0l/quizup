@@ -258,7 +258,7 @@ export default function TournamentsPage() {
                           Cancel
                         </button>
                       )}
-                      {tournament.status !== 'in_progress' && canPerform('delete_tournament') && (
+                      {tournament.canDelete && canPerform('delete_tournament') && (
                         <button
                           onClick={() => setDeleteConfirm({ tournament, confirmName: '' })}
                           disabled={startTournamentMutation.isPending && startTournamentMutation.variables === tournament.id}
@@ -284,7 +284,7 @@ export default function TournamentsPage() {
           <div className="bg-white rounded-lg p-6 w-full max-w-md">
             <h2 className="text-xl font-bold text-red-600 mb-4">Delete Tournament</h2>
             <p className="text-slate-600 mb-4">
-              This action is permanent and cannot be undone. All participants and matches will be deleted.
+              This permanently deletes an unplayed tournament and its registration data. Played matches and reward history are preserved; deletion will be refused if the tournament has gained history since this page loaded.
             </p>
             <p className="text-sm text-slate-700 mb-2">
               To confirm, type the tournament name: <strong>{deleteConfirm.tournament.name}</strong>

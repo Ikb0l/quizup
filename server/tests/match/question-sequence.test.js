@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { startRoundIntro, startQuestion, buildQuestionPayload, sendMatchStateSnapshot, handleAnswer } = require('../../build/main/match-helpers.js');
+const { startRoundIntro, startQuestion, publishQuestionOptions, buildQuestionPayload, sendMatchStateSnapshot, handleAnswer, acceptMediaReadiness } = require('../../build/main/match-helpers.js');
 const { matchLoop } = require('../../build/main/match-handlers.js');
 const { normalizeFlowPacingProfiles, getResolvedMatchPacingForMode, CONFIG_CACHE_STORE } = require('../../build/main/config.js');
 const logger = { info() {}, warn() {}, error() {}, debug() {} };
@@ -37,19 +37,37 @@ test('input during reading never consumes an answer; scored response time starts
  const {state,messages,dispatcher}=fixture(); startQuestion(state,100,dispatcher,logger);
  handleAnswer(state,'u1',1,119,dispatcher,logger,1,'q1');
  assert.equal(state.players.u1.answeredCurrent,false); assert.equal(state.players.u1.answers.length,0); assert.equal(state.players.u1.suspiciousActions,undefined);
+ publishQuestionOptions(state,120,dispatcher);
  handleAnswer(state,'u1',1,130,dispatcher,logger,1,'q1');
  assert.equal(state.players.u1.answers[0].timeMs,1000); assert.ok(state.players.u1.score>0);
  assert.equal(messages.at(-1).code,11);
 });
 test('a reconnect in reading gets remaining reading time; an answering reconnect immediately gets options', () => {
- const {state,dispatcher,messages}=fixture(); startQuestion(state,100,dispatcher,logger);
- const reading=buildQuestionPayload(state,115);
- assert.equal(reading.answersAvailable,false); assert.equal(reading.answersOpenAtMs-reading.serverTimeMs,500); assert.deepEqual(reading.question.options,[]);
- const answering=buildQuestionPayload(state,145);
- assert.equal(answering.answersAvailable,true); assert.equal(answering.serverTimeMs-answering.answersOpenAtMs,2500);
- assert.equal(answering.answersOpenAtMs+answering.timeLimitMs-answering.serverTimeMs,12500);
- state.phase='round_intro';state.phaseStartTick=200; sendMatchStateSnapshot(state,205,dispatcher,{userId:'u1'});
- assert.equal(messages.at(-1).code,23); assert.equal(messages.at(-1).data.endsAtMs-messages.at(-1).data.serverTimeMs,700);
+ const realNow=Date.now; let now=realNow(); Date.now=()=>now;
+ try {
+  const {state,dispatcher,messages}=fixture(); startQuestion(state,100,dispatcher,logger);
+  now+=1500;
+  const reading=buildQuestionPayload(state,115);
+  assert.equal(reading.answersAvailable,false); assert.equal(reading.answersOpenAtMs-reading.serverTimeMs,500); assert.deepEqual(reading.question.options,[]);
+  now+=3000;
+  const answering=buildQuestionPayload(state,145);
+  assert.equal(answering.answersAvailable,true); assert.equal(answering.serverTimeMs-answering.answersOpenAtMs,2500);
+  assert.equal(answering.answerDeadlineMs-answering.serverTimeMs,12500);
+  state.phase='round_intro';state.phaseStartTick=200; sendMatchStateSnapshot(state,205,dispatcher,{userId:'u1'});
+  assert.equal(messages.at(-1).code,23); assert.equal(messages.at(-1).data.endsAtMs-messages.at(-1).data.serverTimeMs,700);
+ } finally { Date.now=realNow; }
+});
+test('a delayed tick cannot move an existing round deadline', () => {
+ const realNow=Date.now; let now=realNow(); Date.now=()=>now;
+ try {
+  const {state,dispatcher}=fixture(); startQuestion(state,100,dispatcher,logger);
+  const first=buildQuestionPayload(state,100);
+  now+=5000;
+  const delayed=buildQuestionPayload(state,110);
+  assert.equal(delayed.questionShownAtMs,first.questionShownAtMs);
+  assert.equal(delayed.answersOpenAtMs,first.answersOpenAtMs);
+  assert.equal(delayed.answerDeadlineMs,first.answerDeadlineMs);
+ } finally { Date.now=realNow; }
 });
 test('timeout and next round progression exclude the reading interval', () => {
  const {state,dispatcher,messages}=fixture();startQuestion(state,0,dispatcher,logger);
@@ -63,6 +81,24 @@ test('bot answer schedule begins after options release', () => {
  startQuestion(state,100,dispatcher,logger);
  assert.ok(state.players.u2.botAnswerTick > state.questionStartTick);
  assert.equal(state.questionStartTick,120);
+});
+test('five-tick matches keep the two-second reading gate and ten-second media deadline', () => {
+ const {state,dispatcher}=fixture({tickRate:5,botMatch:true,botId:'u2'});
+ state.players.u2.isBot=true;
+ state.questions[0].image={id:'11111111-1111-4111-8111-111111111111',essential:true};
+ startRoundIntro(state,100,dispatcher,logger);
+ matchLoop({},logger,{},dispatcher,106,state,[]);
+ assert.equal(state.phase,'media_ready');
+ assert.equal(state.mediaDeadlineTick,156);
+ assert.equal(acceptMediaReadiness(state,'u1','ready',1,'q1'),'ready');
+ startQuestion(state,107,dispatcher,logger);
+ assert.equal(state.questionStartTick,117);
+ assert.equal(state.answersOpenAtMs-state.questionShownAtMs,2000);
+ assert.ok(state.players.u2.botAnswerTick>117);
+ matchLoop({},logger,{},dispatcher,116,state,[]);
+ assert.equal(state.optionsBroadcast,false);
+ matchLoop({},logger,{},dispatcher,117,state,[]);
+ assert.equal(state.optionsBroadcast,true);
 });
 test('configuration resolves fixed two-second reading and retains other valid partial overrides', () => {
  CONFIG_CACHE_STORE.cache={};
@@ -94,10 +130,17 @@ test('stored reading overrides cannot extend or remove the authoritative two-sec
 
 test('reading time permits a prompt legitimate choice without subtracting from speed scoring', () => {
  const {state,dispatcher}=fixture();startQuestion(state,100,dispatcher,logger);
+ publishQuestionOptions(state,120,dispatcher);
  handleAnswer(state,'u1',1,121,dispatcher,logger,1,'q1');
  assert.equal(state.players.u1.answers[0].correct,true);
  assert.equal(state.players.u1.answers[0].timeMs,100);
  assert.equal(state.players.u1.answers[0].flagged,undefined);
+});
+test('an instant round scores a prompt correct answer normally', () => {
+ const {state,dispatcher}=fixture({questionReadMs:0});startQuestion(state,100,dispatcher,logger);
+ handleAnswer(state,'u1',1,100,dispatcher,logger,1,'q1');
+ assert.equal(state.players.u1.answers[0].correct,true);
+ assert.ok(state.players.u1.score>0);
 });
 
 test('mixed client versions send reading only to opted-in connected sessions and release choices to everyone', () => {
@@ -165,4 +208,31 @@ test('image rounds preserve the two-second gate and image identity through shuff
   state.revealedQuestionCount = 1;
   assert.deepEqual(buildParticipantReview(state, 'u1')[0].image, image);
   assert.equal(buildParticipantReview(state, 'spectator').length, 0);
+});
+
+test('essential image waits for both decoded acknowledgements before starting the full answer clock', () => {
+  const image = { id: '11111111-1111-4111-8111-111111111111', width: 800, height: 500, alt: 'Diagram', essential: true };
+  const { state, dispatcher, messages } = fixture();
+  state.questions[0].image = image;
+  startRoundIntro(state,30,dispatcher,logger);
+  matchLoop({},logger,{},dispatcher,42,state,[]);
+  assert.equal(state.phase,'media_ready');
+  assert.equal(messages.some(message => message.code === 20),false);
+  assert.equal(messages.at(-1).code,24);
+  assert.equal(messages.at(-1).data.imageId,image.id);
+  sendMatchStateSnapshot(state,43,dispatcher,{userId:'u1'});
+  assert.equal(messages.at(-1).code,24);
+  assert.equal(messages.at(-2).code,23);
+  assert.equal(acceptMediaReadiness(state,'spectator','ready',1,'q1'),'ignored');
+  assert.equal(acceptMediaReadiness(state,'u1','ready',2,'q1'),'ignored');
+  const answer = (userId,status,questionId='q1') => ({opCode:24,sender:{userId},data:JSON.stringify({questionNumber:1,questionId,status})});
+  matchLoop({},logger,{},dispatcher,43,state,[answer('u1','ready')]);
+  assert.equal(state.phase,'media_ready');
+  assert.equal(messages.some(message => message.code === 20),false);
+  matchLoop({},logger,{},dispatcher,44,state,[answer('u2','ready')]);
+  assert.equal(state.phase,'question');
+  const question = messages.filter(message => message.code === 20).at(-1).data;
+  assert.equal(question.question.image.essential,true);
+  assert.equal(question.answerDeadlineMs-question.answersOpenAtMs,15000);
+  assert.equal(acceptMediaReadiness(state,'u1','ready',1,'q1'),'ignored');
 });

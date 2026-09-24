@@ -116,6 +116,35 @@ test('matchJoinAttempt accepts spectator when below cap and marks pending specta
   assert.equal(state.pendingSpectators.viewer_ok, true);
 });
 
+for (const [storedPolicy, expectedAccept] of [[false, false], [true, true]]) {
+  test(`active tournament uses current spectator policy ${storedPolicy} for direct joins`, () => {
+    const state = {
+      phase: 'question', isTournament: true, tournamentOwnsRuntime: true,
+      tournamentMatchId: 'tm1', matchId: 'runtime1',
+      allowSpectators: !storedPolicy, spectators: {}, pendingSpectators: {},
+      players: {}, expectedPlayers: [],
+    };
+    const nk = { sqlQuery: () => [{ id: 'tm1', allow_spectators: storedPolicy }] };
+    const result = matchJoinAttempt({}, createLogger(), nk, {}, 0, state,
+      { userId: 'viewer', username: 'viewer' }, { role: 'spectator' });
+    assert.equal(result.accept, expectedAccept);
+    assert.equal(state.allowSpectators, storedPolicy);
+  });
+}
+
+test('a paused policy change rejects spectator reconnect to an existing runtime', () => {
+  const state = {
+    phase: 'question', isTournament: true, tournamentOwnsRuntime: true,
+    tournamentMatchId: 'tm1', matchId: 'runtime1',
+    allowSpectators: true, spectators: { viewer: { connected: false } },
+    pendingSpectators: {}, players: {}, expectedPlayers: [],
+  };
+  const result = matchJoinAttempt({}, createLogger(),
+    { sqlQuery: () => [{ id: 'tm1', allow_spectators: false }] }, {}, 0, state,
+    { userId: 'viewer', username: 'viewer' }, { role: 'spectator' });
+  assert.equal(result.accept, false);
+});
+
 test('matchJoinAttempt does not mark an expected tournament player as spectator', () => {
   const logger = createLogger();
   const state = {

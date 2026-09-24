@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCommunityRead } from '../../hooks/useCommunity';
 import { useAuthStore } from '../../stores/authStore';
 import { useCommunityStore, communityError } from '../../stores/communityStore';
-import { readCommunityDraft, saveCommunityDraft, prepareCommunityDraft, type CommunityDraft } from '../../lib/community-drafts';
+import { readCommunityDraft, saveCommunityDraft, clearCommunityDraftIfUnchanged, prepareCommunityDraft, type CommunityDraft } from '../../lib/community-drafts';
 import { communityPostPath, openCommunity } from '../../lib/community-navigation';
 import { CommunityPhotoPicker } from './CommunityPhotoPicker';
 import { CommunityGallery } from './CommunityMedia';
@@ -25,6 +25,8 @@ function ComposerForm({ owner, config, post, topicId, onBack, refresh }: { owner
   const [draft, setDraft] = useState<CommunityDraft>(() => readCommunityDraft(owner, destination) || { title: post?.pendingRevision?.title ?? post?.title ?? '', body: post?.pendingRevision?.body ?? post?.body ?? '', topicId: post?.topicId || config.topics.find(t => t.id === topicId || t.key === topicId)?.id || '', language: (post?.pendingRevision?.language || post?.language || (i18n.language.startsWith('uz') ? 'uz' : 'en')) as CommunityDraft['language'], images: post?.pendingRevision?.images ?? post?.images ?? [], revision: post?.revision, requestId: crypto.randomUUID() });
   const [pendingPhotos, setPendingPhotos] = useState(false);
   const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null), [storageError, setStorageError] = useState(false);
+  const active = useRef(true);
+  useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   useEffect(() => { setStorageError(!saveCommunityDraft(owner, destination, draft)); }, [owner, destination, draft]);
   const topic = config.topics.find(t => t.id === draft.topicId);
   const stale = !!post && draft.revision !== post.revision;
@@ -35,10 +37,11 @@ function ComposerForm({ owner, config, post, topicId, onBack, refresh }: { owner
     try {
       const result = await useCommunityStore.getState().write({ operation: post ? 'post_edit' : 'post_create', requestId: prepared.requestId, targetId: post?.id, expectedRevision: prepared.revision, topicId: prepared.topicId, title: prepared.title.trim(), body: prepared.body.trim(), language: prepared.language, images: (prepared.images || []).map(({ id, alt }) => ({ id, alt })) });
       if (!result.id && !post?.id) throw new Error('COMMUNITY_FAILED');
-      saveCommunityDraft(owner, destination, null);
+      clearCommunityDraftIfUnchanged(owner, destination, prepared);
+      if (!active.current || useAuthStore.getState().user?.userId !== owner) return;
       if (post && window.history.state?.communityEditOrigin === post.id) window.history.back();
       else openCommunity(communityPostPath(result.id || post!.id), true);
-    } catch (e) { const code = communityError(e); setError(code); if (code === 'COMMUNITY_STALE') refresh(); } finally { setBusy(false); }
+    } catch (e) { if (active.current) { const code = communityError(e); setError(code); if (code === 'COMMUNITY_STALE') refresh(); } } finally { if (active.current) setBusy(false); }
   }
   return <form className="community-composer" onSubmit={e => { e.preventDefault(); void submit(); }}>
     <h1>{t(post ? 'community.editPost' : 'community.writePost')}</h1><p>{t('community.composerHint')}</p>

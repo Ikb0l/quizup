@@ -51,6 +51,7 @@ const flowPacingResolvedSchema = z.object({
 });
 
 export const gameSettingsResponseSchema = z.object({
+  configRevision: z.coerce.number().int().nonnegative(),
   questionsPerMatch: z.coerce.number().optional(),
   questionsPerMatchNormal: z.coerce.number().optional(),
   questionsPerMatchVocabulary: z.coerce.number().optional(),

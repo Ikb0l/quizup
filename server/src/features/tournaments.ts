@@ -1,5 +1,6 @@
 import { expectedContentRevision } from '../main/content-revision';
 import { withAdminMutationAudit } from '../main/admin-mutation-audit';
+import { sanitizeTournamentRewards } from '../main/tournament-rewards';
 import { RuntimeLeaseLock, tryAcquireRuntimeLock, releaseRuntimeLock } from '../main/runtime-locks';
 import {
   advanceDoubleElimination,
@@ -40,6 +41,14 @@ function toPgUuidArrayLiteral(values: string[]): string {
     quoted.push('"' + v.replace(/"/g, '') + '"');
   }
   return '{' + quoted.join(',') + '}';
+}
+
+function validateTournamentMmrRange(minMmr: any, maxMmr: any): { min: number; max: number } {
+  if (!Number.isInteger(minMmr) || !Number.isInteger(maxMmr)
+      || minMmr < 0 || maxMmr > 10000 || minMmr > maxMmr) {
+    throw new Error('minMmr and maxMmr must be whole numbers between 0 and 10000, with minMmr no greater than maxMmr');
+  }
+  return { min: minMmr, max: maxMmr };
 }
 
 function parseQuestionPoolIds(value: any): string[] | null {
@@ -109,7 +118,8 @@ function getTournamentBrowseOrderSql(): string {
       WHEN t.status IN ('registration', 'in_progress', 'upcoming', 'paused') THEN t.tournament_start
       ELSE NULL
     END ASC NULLS LAST,
-    t.tournament_start DESC NULLS LAST`;
+    t.tournament_start DESC NULLS LAST,
+    t.id ASC`;
 }
 
 function formatRankTierName(nk: nkruntime.Nakama, logger: nkruntime.Logger, mmr: number): string {
@@ -218,30 +228,6 @@ function getQuestionCountDefaultForCategory(
   return getQuestionsPerMatchForCategory(nk, logger, normalizedCategory);
 }
 
-function sanitizeTournamentRewards(rewards: any): {[key: string]: any} {
-  if (!rewards || typeof rewards !== 'object') {
-    return {};
-  }
-
-  var sanitized: {[key: string]: any} = {};
-  for (var rewardKey in rewards) {
-    if (!Object.prototype.hasOwnProperty.call(rewards, rewardKey)) continue;
-    var rewardEntry = rewards[rewardKey];
-    if (!rewardEntry || typeof rewardEntry !== 'object') {
-      sanitized[rewardKey] = {};
-      continue;
-    }
-    var mmrBonus = Number((rewardEntry as {[key: string]: any}).mmr_bonus);
-    if (Number.isFinite(mmrBonus) && mmrBonus > 0) {
-      sanitized[rewardKey] = { mmr_bonus: Math.floor(mmrBonus) };
-    } else {
-      sanitized[rewardKey] = {};
-    }
-  }
-
-  return sanitized;
-}
-
 function getExpectedBestOfForPersistedMatch(
   bestOfConfig: any,
   seedingMode: string,
@@ -347,11 +333,22 @@ export function rpcGetTournaments(
                         t.seeding_mode, t.best_of_by_round, t.grand_final_reset,
                         COALESCE(t.frozen_bot_policy,t.bot_policy) AS bot_policy,
                         t.registered_count,
-                        (SELECT COUNT(*) FROM tournament_participants tp WHERE tp.tournament_id = t.id AND tp.status IN ('registered', 'checked_in', 'active', 'eliminated', 'winner', 'forfeited', 'disqualified')) as participant_count`;
+                        (t.status = 'registration' AND NOW() BETWEEN t.registration_start AND t.registration_end) AS registration_available,
+                        (SELECT COUNT(*) FROM tournament_participants tp WHERE tp.tournament_id = t.id AND tp.status IN ('registered', 'checked_in', 'active', 'eliminated', 'winner')) as participant_count,
+                        (t.status IN ('upcoming', 'registration', 'cancelled')
+                         AND NOT EXISTS (SELECT 1 FROM match_history h WHERE h.tournament_id = t.id)
+                         AND NOT EXISTS (SELECT 1 FROM tournament_reward_claims c WHERE c.tournament_id = t.id)
+                         AND NOT EXISTS (SELECT 1 FROM tournament_matches m WHERE m.tournament_id = t.id
+                           AND (m.status IN ('in_progress', 'completed', 'forfeit') OR m.started_at IS NOT NULL
+                                OR m.nakama_match_id IS NOT NULL OR m.series_game_count > 0))
+                         AND NOT EXISTS (SELECT 1 FROM tournament_participants p WHERE p.tournament_id = t.id
+                           AND (p.matches_played > 0 OR p.matches_won > 0))) AS can_delete`;
     var params: any[] = [];
 
     if (ctx.userId) {
-      query += `, tpu.id as user_participant_id`;
+      query += `, tpu.id as user_participant_id,
+                 (SELECT COUNT(*)::int FROM tournament_waitlist q
+                  WHERE q.tournament_id = tw.tournament_id AND q.status = 'waiting' AND q.position <= tw.position) AS waitlist_position`;
     }
 
     query += ` FROM tournaments t`;
@@ -359,7 +356,9 @@ export function rpcGetTournaments(
     if (ctx.userId) {
       params.push(ctx.userId);
       query += ` LEFT JOIN tournament_participants tpu
-                 ON tpu.tournament_id = t.id AND tpu.user_id = $` + params.length;
+                 ON tpu.tournament_id = t.id AND tpu.user_id = $` + params.length + `
+                 LEFT JOIN tournament_waitlist tw
+                 ON tw.tournament_id = t.id AND tw.user_id = $` + params.length + ` AND tw.status = 'waiting'`;
     }
 
     query += ` WHERE 1=1`;
@@ -436,6 +435,7 @@ export function rpcGetTournaments(
         questionCount: parseInt(row.question_count),
         registrationStart: row.registration_start,
         registrationEnd: row.registration_end,
+        registrationAvailable: row.registration_available === true,
         tournamentStart: row.tournament_start,
         status: row.status,
         currentRound: parseInt(row.current_round) || 0,
@@ -449,9 +449,11 @@ export function rpcGetTournaments(
         registeredCount: parseInt(row.registered_count) || 0,
         participantCount: parseInt(row.participant_count),
         isRegistered: !!row.user_participant_id,
+        waitlistPosition: row.waitlist_position === null || row.waitlist_position === undefined ? null : Number(row.waitlist_position),
         eligibilityMmr: ctx.userId ? eligibility.mmr : undefined,
         eligibilityMmrBasis: ctx.userId ? eligibility.basis : undefined,
         isEligible: ctx.userId ? isEligible : undefined,
+        canDelete: row.can_delete === true,
       };
     });
 
@@ -493,7 +495,8 @@ export function rpcGetTournamentDetails(
 
     // Get tournament
     var tourResult = nk.sqlQuery(
-      `SELECT * FROM tournaments WHERE id = $1`,
+      `SELECT *, (status = 'registration' AND NOW() BETWEEN registration_start AND registration_end) AS registration_available
+       FROM tournaments WHERE id = $1`,
       [request.tournamentId]
     );
     var tourRows = Array.isArray(tourResult) ? tourResult : [];
@@ -649,7 +652,7 @@ export function rpcGetTournamentDetails(
         for (var sr = 0; sr < storageResults.length; sr++) {
           var sRow = storageResults[sr];
           if (sRow.key === 'global_mmr' && sRow.value && typeof sRow.value.mmr === 'number') {
-            globalMmr = sRow.value.mmr || globalMmr;
+            globalMmr = sRow.value.mmr;
           } else if (sRow.key === 'category_mmr') {
             categoryMmr = sRow.value || null;
           }
@@ -670,8 +673,8 @@ export function rpcGetTournamentDetails(
           eligibilityMmr = globalMmr;
           eligibilityMmrBasis = 'global';
         }
-        var minMmr = parseInt(tour.min_mmr) || 0;
-        var maxMmr = parseInt(tour.max_mmr) || 10000;
+        var minMmr = Number(tour.min_mmr);
+        var maxMmr = Number(tour.max_mmr);
         isEligible = eligibilityMmr >= minMmr && eligibilityMmr <= maxMmr;
       } catch (mmrErr) {
         logger.warn('Failed to compute tournament eligibility: ' + mmrErr);
@@ -692,6 +695,7 @@ export function rpcGetTournamentDetails(
         timePerQuestionMs: tour.time_per_question_ms ? parseInt(tour.time_per_question_ms) : null,
         registrationStart: tour.registration_start,
         registrationEnd: tour.registration_end,
+        registrationAvailable: tour.registration_available === true,
         tournamentStart: tour.tournament_start,
         status: tour.status,
         currentRound: parseInt(tour.current_round) || 0,
@@ -708,8 +712,11 @@ export function rpcGetTournamentDetails(
         revision: Number(tour.revision || 1),
         contentFrozenAt: tour.content_frozen_at || null,
         botPolicyOverride: sanitizeTournamentBotPolicyOverride(tour.bot_policy),
-        registeredCount: parseInt(tour.registered_count) || participants.length,
-        participantCount: participants.length,
+        registeredCount: tour.registered_count === null || tour.registered_count === undefined
+          ? participants.length : Number(tour.registered_count),
+        participantCount: tour.registered_count === null || tour.registered_count === undefined
+          ? participants.length : Number(tour.registered_count),
+        historicalParticipantCount: participants.length,
         eligibilityMmr: eligibilityMmr !== null ? eligibilityMmr : undefined,
         eligibilityMmrBasis: eligibilityMmrBasis !== null ? eligibilityMmrBasis : undefined,
         isEligible: isEligible !== null ? isEligible : undefined,
@@ -1034,8 +1041,10 @@ export function rpcWithdrawFromWaitlist(
        RETURNING id`,
       [request.tournamentId, ctx.userId]
     );
+    var withdrawnRows = Array.isArray(deleteResult) ? deleteResult : [];
     return JSON.stringify({
       success: true,
+      withdrawn: withdrawnRows.length > 0,
       tournamentId: request.tournamentId,
     });
   } catch (error) {
@@ -1057,6 +1066,18 @@ export function rpcGetMyTournaments(
   try {
     // Status sync is handled by the cron job every 20s — read-only RPCs
     // skip the expensive progression pass to stay fast at scale.
+    var request = JSON.parse(payload || '{}');
+    var limit = Math.max(1, Math.min(Number.isFinite(Number(request.limit)) ? Math.floor(Number(request.limit)) : 20, 100));
+    var offset = Math.max(0, Number.isFinite(Number(request.offset)) ? Math.floor(Number(request.offset)) : 0);
+    var filter = request.filter || 'all';
+    if (filter !== 'all' && filter !== 'active' && filter !== 'results') {
+      throw new Error('Invalid personal tournament filter');
+    }
+    var filterSql = filter === 'results'
+      ? ` AND tp.id IS NOT NULL AND (t.status IN ('completed', 'cancelled') OR tp.final_placement IS NOT NULL OR tp.status IN ('eliminated', 'forfeited', 'disqualified', 'winner'))`
+      : filter === 'active'
+        ? ` AND t.status NOT IN ('completed', 'cancelled') AND (tp.status IN ('registered', 'checked_in', 'active') OR tw.id IS NOT NULL)`
+        : '';
     var result = nk.sqlQuery(
       `SELECT t.id, t.name, t.description, t.format, t.bracket_size,
               t.category, t.min_mmr, t.max_mmr, t.question_count,
@@ -1065,18 +1086,24 @@ export function rpcGetMyTournaments(
               t.seeding_mode, t.best_of_by_round, t.grand_final_reset,
               COALESCE(t.frozen_bot_policy,t.bot_policy) AS bot_policy,
               t.registered_count,
-              (SELECT COUNT(*) FROM tournament_participants tp2 WHERE tp2.tournament_id = t.id AND tp2.status IN ('registered', 'checked_in', 'active', 'eliminated', 'winner', 'forfeited', 'disqualified')) as participant_count,
-              tp.status as participant_status, tp.final_placement
+              (t.status = 'registration' AND NOW() BETWEEN t.registration_start AND t.registration_end) AS registration_available,
+              (SELECT COUNT(*) FROM tournament_participants tp2 WHERE tp2.tournament_id = t.id AND tp2.status IN ('registered', 'checked_in', 'active', 'eliminated', 'winner')) as participant_count,
+              COALESCE(tp.status, CASE WHEN tw.id IS NOT NULL THEN 'waiting' END) as participant_status, tp.final_placement,
+              (SELECT COUNT(*)::int FROM tournament_waitlist q
+               WHERE q.tournament_id = tw.tournament_id AND q.status = 'waiting' AND q.position <= tw.position) AS waitlist_position,
+              tp.id AS user_participant_id
        FROM tournaments t
-       JOIN tournament_participants tp ON tp.tournament_id = t.id
-       WHERE tp.user_id = $1
-       ORDER BY ${getTournamentBrowseOrderSql()}
-       LIMIT 20`,
-      [ctx.userId]
+       LEFT JOIN tournament_participants tp ON tp.tournament_id = t.id AND tp.user_id = $1
+       LEFT JOIN tournament_waitlist tw ON tw.tournament_id = t.id AND tw.user_id = $1 AND tw.status = 'waiting' AND tp.id IS NULL
+       WHERE (tp.id IS NOT NULL OR tw.id IS NOT NULL)${filterSql}
+       ORDER BY t.tournament_start DESC, t.id DESC
+       LIMIT $2 OFFSET $3`,
+      [ctx.userId, limit + 1, offset]
     );
     var rows = Array.isArray(result) ? result : [];
+    var hasMore = rows.length > limit;
 
-    var tournaments = rows.map(function(row: any) {
+    var tournaments = rows.slice(0, limit).map(function(row: any) {
       return {
         id: row.id,
         name: row.name,
@@ -1089,6 +1116,7 @@ export function rpcGetMyTournaments(
         questionCount: parseInt(row.question_count),
         registrationStart: row.registration_start,
         registrationEnd: row.registration_end,
+        registrationAvailable: row.registration_available === true,
         tournamentStart: row.tournament_start,
         status: row.status,
         currentRound: parseInt(row.current_round) || 0,
@@ -1103,12 +1131,15 @@ export function rpcGetMyTournaments(
         participantCount: parseInt(row.participant_count) || 0,
         participantStatus: row.participant_status,
         finalPlacement: row.final_placement ? parseInt(row.final_placement) : null,
-        isRegistered: true,
+        isRegistered: !!row.user_participant_id,
+        waitlistPosition: row.waitlist_position === null || row.waitlist_position === undefined ? null : Number(row.waitlist_position),
       };
     });
 
     return JSON.stringify({
       tournaments: tournaments,
+      hasMore: hasMore,
+      nextOffset: hasMore ? offset + tournaments.length : null,
     });
   } catch (error) {
     logger.error('Error getting my tournaments: ' + error);
@@ -1136,6 +1167,11 @@ export function rpcAdminCreateTournament(
     if (validSizes.indexOf(request.bracketSize) === -1) {
       throw new Error('bracketSize must be one of: ' + validSizes.join(', '));
     }
+
+    var mmrRange = validateTournamentMmrRange(
+      request.minMmr === undefined ? 0 : request.minMmr,
+      request.maxMmr === undefined ? 10000 : request.maxMmr
+    );
 
     var seedingMode = request.seedingMode || request.seeding_mode || 'mmr';
     var validSeedingModes = ['mmr', 'random_opening_round', 'manual'];
@@ -1215,8 +1251,8 @@ export function rpcAdminCreateTournament(
         request.format || 'single_elimination',
         request.bracketSize,
         resolvedCategory,
-        request.minMmr || 0,
-        request.maxMmr || 10000,
+        mmrRange.min,
+        mmrRange.max,
         questionCountValue,
         request.timePerQuestionMs || 15000,
         request.registrationStart,
@@ -1277,7 +1313,7 @@ export function rpcAdminUpdateTournament(
 
     // The event lease coordinates edits with manual and scheduled starts.
     var checkResult = nk.sqlQuery(
-      `SELECT status, bracket_size, format, seeding_mode, category, progression_eligible, registration_start
+      `SELECT status, bracket_size, format, seeding_mode, category, progression_eligible, registration_start, min_mmr, max_mmr
        FROM tournaments
        WHERE id = $1`,
       [request.tournamentId]
@@ -1299,6 +1335,15 @@ export function rpcAdminUpdateTournament(
 
     if (request.status !== undefined) {
       throw new Error('Use the tournament lifecycle actions to change status');
+    }
+
+    if (request.minMmr !== undefined || request.maxMmr !== undefined) {
+      var updatedMmrRange = validateTournamentMmrRange(
+        request.minMmr === undefined ? Number(checkRows[0].min_mmr) : request.minMmr,
+        request.maxMmr === undefined ? Number(checkRows[0].max_mmr) : request.maxMmr
+      );
+      if (request.minMmr !== undefined) request.minMmr = updatedMmrRange.min;
+      if (request.maxMmr !== undefined) request.maxMmr = updatedMmrRange.max;
     }
 
     if (request.timePerQuestionMs !== undefined) {
@@ -1529,12 +1574,16 @@ export function generateTournamentBracket(
   var usedSeeds: {[key: number]: boolean} = {};
 
   for (var i = 0; i < participants.length; i++) {
-    var seedNum = participants[i].seed_number ? parseInt(participants[i].seed_number) : 0;
-    if (seedNum && seedNum > 0) {
+    var seedNum = participants[i].seed_number === null || participants[i].seed_number === undefined
+      ? 0 : Number(participants[i].seed_number);
+    if (seedNum !== 0) {
+      if (!Number.isInteger(seedNum) || seedNum < 1 || seedNum > bracketSize || usedSeeds[seedNum]) {
+        throw new Error('Invalid or duplicate tournament seed ' + seedNum);
+      }
       usedSeeds[seedNum] = true;
-      seededParticipants.push({ ...participants[i], seed_number: seedNum });
+      seededParticipants.push({ ...participants[i], seed_number: seedNum, expected_seed_number: seedNum });
     } else {
-      unseededParticipants.push(participants[i]);
+      unseededParticipants.push({ ...participants[i], expected_seed_number: null });
     }
   }
 
@@ -1575,8 +1624,13 @@ export function generateTournamentBracket(
     usedSeeds[nextSeed] = true;
   }
 
-  // Merge and sort by seed number
+  // Keep seed identity separate from array position. Sparse manual seeds must
+  // leave their corresponding bracket slots empty.
   var allSeeded = seededParticipants.concat(orderedUnseeded);
+  var participantBySeed: {[key: number]: any} = {};
+  for (var placed = 0; placed < allSeeded.length; placed++) {
+    participantBySeed[allSeeded[placed].seed_number] = allSeeded[placed];
+  }
   allSeeded.sort(function(a: any, b: any) {
     return (parseInt(a.seed_number) || 0) - (parseInt(b.seed_number) || 0);
   });
@@ -1621,11 +1675,8 @@ export function generateTournamentBracket(
 
   for (var matchNum = 1; matchNum <= round1Matches; matchNum++) {
     var pair = seededPairs[matchNum - 1] || [matchNum * 2 - 1, matchNum * 2];
-    var seed1 = pair[0] - 1; // Convert to 0-indexed
-    var seed2 = pair[1] - 1;
-
-    var player1 = seed1 < allSeeded.length ? allSeeded[seed1] : null;
-    var player2 = seed2 < allSeeded.length ? allSeeded[seed2] : null;
+    var player1 = participantBySeed[pair[0]] || null;
+    var player2 = participantBySeed[pair[1]] || null;
 
     var status = 'pending';
     var winnerParticipantId = null;
@@ -1695,7 +1746,7 @@ export function generateTournamentBracket(
   nk.sqlQuery(
     'SELECT initialize_tournament_bracket($1::uuid, $2::jsonb, $3::jsonb, $4::jsonb) AS initialized',
     [tournamentId, JSON.stringify(allSeeded.map(function(p: any) {
-      return { id: p.id, seed_number: p.seed_number };
+      return { id: p.id, seed_number: p.seed_number, expected_seed_number: p.expected_seed_number };
     })), JSON.stringify(matchPlan), JSON.stringify(getTournamentBotPolicy(nk, logger, tournamentId))]
   );
 
@@ -1903,34 +1954,23 @@ export function rpcAdminDeleteTournament(
       throw new Error('tournamentId is required');
     }
 
-    // Check tournament status - only allow deletion of non-in_progress tournaments
-    var tourResult = nk.sqlQuery(
-      `SELECT status, name FROM tournaments WHERE id = $1`,
+    var adminInfo = getAdminInfoForFeatures(ctx, nk, logger);
+    // The function locks and rechecks the event, then deletes every dependent
+    // row in one transaction. Linked or played history is retained by refusing
+    // deletion, including a paused event with a live runtime.
+    var deletedResult = nk.sqlQuery(
+      `SELECT name, status FROM delete_unplayed_tournament($1::uuid)`,
       [request.tournamentId]
     );
-    var tourRows = Array.isArray(tourResult) ? tourResult : [];
-
-    if (tourRows.length === 0) {
-      throw new Error('Tournament not found');
-    }
-
-    if (tourRows[0].status === 'in_progress') {
-      throw new Error('Cannot delete a tournament that is in progress. Cancel or complete it first.');
-    }
-
-    var tournamentName = tourRows[0].name;
-    var adminInfo = getAdminInfoForFeatures(ctx, nk, logger);
-
-    // Delete related records first (cascade delete)
-    nk.sqlExec(`DELETE FROM tournament_matches WHERE tournament_id = $1`, [request.tournamentId]);
-    nk.sqlExec(`DELETE FROM tournament_participants WHERE tournament_id = $1`, [request.tournamentId]);
-    nk.sqlExec(`DELETE FROM tournaments WHERE id = $1`, [request.tournamentId]);
+    var deletedRows = Array.isArray(deletedResult) ? deletedResult : [];
+    if (deletedRows.length === 0) throw new Error('Tournament not found');
+    var tournamentName = deletedRows[0].name;
 
     // Log the admin action
     logAdminActionFeatures(
       nk, logger, adminInfo.adminId, adminInfo.telegramId,
       'delete_tournament', 'tournament', request.tournamentId,
-      { name: tournamentName, status: tourRows[0].status }, null, null
+      { name: tournamentName, status: deletedRows[0].status }, null, null
     );
 
     logger.info('Tournament deleted: ' + request.tournamentId + ' (' + tournamentName + ')');
@@ -2166,9 +2206,8 @@ export function rpcAdminDisqualifyParticipant(
           );
           var opponentRows = Array.isArray(opponentResult) ? opponentResult : [];
           var opponentUserId = opponentRows.length > 0 ? opponentRows[0].user_id : null;
-          if (opponentUserId) {
-            autoReportTournamentResult(nk, logger, replacementResult.matchId, opponentUserId, 0, 0, false, true);
-          }
+          var opponentSlot: 1 | 2 = opponentParticipantId === inProgressMatch.player1_participant_id ? 1 : 2;
+          autoReportTournamentResult(nk, logger, replacementResult.matchId, opponentUserId, 0, 0, false, true, false, undefined, opponentSlot);
         }
       }
     } else if (replacementResult.replaced) {
@@ -2292,9 +2331,8 @@ export function rpcAdminForfeitParticipant(
           );
           var opponentRows = Array.isArray(opponentResult) ? opponentResult : [];
           var opponentUserId = opponentRows.length > 0 ? opponentRows[0].user_id : null;
-          if (opponentUserId) {
-            autoReportTournamentResult(nk, logger, replacementResult.matchId, opponentUserId, 0, 0, false, true);
-          }
+          var opponentSlot: 1 | 2 = opponentParticipantId === inProgressMatch.player1_participant_id ? 1 : 2;
+          autoReportTournamentResult(nk, logger, replacementResult.matchId, opponentUserId, 0, 0, false, true, false, undefined, opponentSlot);
         }
       }
     } else if (replacementResult.replaced) {
@@ -2340,8 +2378,8 @@ export function rpcAdminUpdateParticipantSeed(
     if (!request.participantId) {
       throw new Error('participantId is required');
     }
-    if (typeof request.newSeed !== 'number' || request.newSeed < 1) {
-      throw new Error('newSeed must be a positive number');
+    if (!Number.isInteger(request.newSeed) || request.newSeed < 1) {
+      throw new Error('newSeed must be a positive whole number');
     }
 
     // Check tournament status
@@ -2393,37 +2431,15 @@ export function rpcAdminUpdateParticipantSeed(
       ? getTournamentBotDisplayName(participantRows[0].bot_key, participantRows[0].id, participantRows[0].display_name)
       : participantRows[0].display_name;
 
-    // Atomic update with seed uniqueness check to prevent race conditions
-    // Uses NOT EXISTS subquery to ensure atomicity
-    var updateResult = nk.sqlExec(
-      `UPDATE tournament_participants
-       SET seed_number = $1
-       WHERE id = $2
-         AND tournament_id = $3
-         AND NOT EXISTS (
-           SELECT 1 FROM tournament_participants
-           WHERE tournament_id = $3 AND seed_number = $1 AND id != $2
-         )`,
-      [request.newSeed, request.participantId, request.tournamentId]
+    // The database function locks the event and rechecks status, bracket and
+    // seed ownership in the same transaction used for the update.
+    var updateResult = nk.sqlQuery(
+      `SELECT old_seed, new_seed FROM assign_tournament_seed($1::uuid, $2::uuid, $3::integer)`,
+      [request.tournamentId, request.participantId, request.newSeed]
     );
-
-    // Check if update succeeded (row count > 0)
-    // If no rows were updated, the seed was already taken
-    if (updateResult && typeof updateResult === 'object' && 'rowsAffected' in updateResult) {
-      if ((updateResult as { rowsAffected: number }).rowsAffected === 0) {
-        throw new Error('Seed ' + request.newSeed + ' is already assigned to another participant');
-      }
-    } else {
-      // If we can't check rows affected, verify with a query
-      var verifyResult = nk.sqlQuery(
-        `SELECT seed_number FROM tournament_participants WHERE id = $1`,
-        [request.participantId]
-      );
-      var verifyRows = Array.isArray(verifyResult) ? verifyResult : [];
-      if (verifyRows.length === 0 || verifyRows[0].seed_number !== request.newSeed) {
-        throw new Error('Seed ' + request.newSeed + ' is already assigned to another participant');
-      }
-    }
+    var updatedRows = Array.isArray(updateResult) ? updateResult : [];
+    if (updatedRows.length === 0) throw new Error('Participant not found in this tournament');
+    oldSeed = updatedRows[0].old_seed;
 
     var adminInfo = getAdminInfoForFeatures(ctx, nk, logger);
     logAdminActionFeatures(
@@ -2516,14 +2532,16 @@ export function rpcAdminShuffleTournamentSeeds(
       participants[j] = tmp;
     }
 
-    nk.sqlExec(
-      `UPDATE tournament_participants p SET seed_number = plan.seed_number
-       FROM jsonb_to_recordset($2::jsonb) AS plan(id uuid, seed_number integer)
-       WHERE p.tournament_id = $1 AND p.id = plan.id AND p.status = 'registered'`,
+    var shuffledResult = nk.sqlQuery(
+      `SELECT shuffled_count FROM shuffle_tournament_seeds($1::uuid, $2::jsonb)`,
       [request.tournamentId, JSON.stringify(participants.map(function(p: any, index: number) {
         return { id: p.id, seed_number: index + 1 };
       }))]
     );
+    var shuffledRows = Array.isArray(shuffledResult) ? shuffledResult : [];
+    if (shuffledRows.length === 0 || Number(shuffledRows[0].shuffled_count) !== participants.length) {
+      throw new Error('Tournament entrants changed; retry shuffle');
+    }
 
     var adminInfo = getAdminInfoForFeatures(ctx, nk, logger);
     logAdminActionFeatures(

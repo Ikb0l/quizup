@@ -28,9 +28,33 @@ test('read requests cannot double-decrement and use the authoritative total',asy
  const first=store.getState().markAsRead('one'),second=store.getState().markAsRead('one');pending.resolve({success:true,unreadCount:6});await Promise.all([first,second]);assert.equal(calls.filter(([id])=>id==='mark_notification_read').length,1);assert.equal(store.getState().unreadCount,6);
 });
 test('pagination appends unique rows and preserves history on realtime refresh',async()=>{
- const {store}=fixture((_,p)=>Promise.resolve(p.cursor?page([item('b'),item('c')],3):page([item('a'),item('b')],3,'cursor')));
- await store.getState().fetchNotifications();await store.getState().loadMore();assert.deepEqual(Array.from(store.getState().notifications,n=>n.id),['a','b','c']);
- await store.getState().fetchNotifications(false,{background:true});assert.deepEqual(Array.from(store.getState().notifications,n=>n.id),['a','b','c']);assert.equal(store.getState().nextCursor,null);
+ const {store}=fixture((_,p)=>Promise.resolve(p.cursor?page([item('x')],3):page([item('z'),item('y')],3,'cursor')));
+ await store.getState().fetchNotifications();await store.getState().loadMore();assert.deepEqual(Array.from(store.getState().notifications,n=>n.id),['z','y','x']);
+ await store.getState().fetchNotifications(false,{background:true});assert.deepEqual(Array.from(store.getState().notifications,n=>n.id),['z','y','x']);assert.equal(store.getState().nextCursor,null);
+});
+test('background refresh bridges a multi-page burst and removes hidden rows in the covered range',async()=>{
+ let all=Array.from({length:60},(_,i)=>item(String(100-i).padStart(3,'0')));
+ const {store,calls}=fixture((_,p)=>{
+  const eligible=p.cursor?all.filter(row=>row.id<p.cursor):all;
+  const rows=eligible.slice(0,p.limit);
+  return Promise.resolve(page(rows,all.length,eligible.length>p.limit?rows.at(-1).id:null));
+ });
+ await store.getState().fetchNotifications();
+ assert.equal(store.getState().notifications.length,30);
+ all=[...Array.from({length:60},(_,i)=>item(String(160-i).padStart(3,'0'))),...all];
+ await store.getState().fetchNotifications(false,{background:true});
+ assert.equal(store.getState().notifications.length,90);
+ assert.equal(store.getState().nextCursor,'071');
+ assert.deepEqual(Array.from(store.getState().notifications,row=>row.id),Array.from({length:90},(_,i)=>String(160-i).padStart(3,'0')));
+ await store.getState().loadMore();
+ assert.equal(store.getState().notifications.length,120);
+ assert.equal(store.getState().nextCursor,null);
+ all=all.filter(row=>row.id!=='055');
+ await store.getState().fetchNotifications(false,{background:true});
+ assert.equal(store.getState().notifications.length,119);
+ assert.equal(store.getState().notifications.some(row=>row.id==='055'),false);
+ assert.equal(store.getState().nextCursor,null);
+ assert.ok(calls.filter(([id])=>id==='get_notifications').length>6);
 });
 test('failed mark-read preserves unread state and retries the failed action',async()=>{
  let fail=true;const {store,calls}=fixture(id=>id==='mark_notification_read'?(fail?Promise.reject(new Error('offline')):Promise.resolve({success:true,unreadCount:0})):Promise.resolve(page([item('a',true)],0)));

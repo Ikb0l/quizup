@@ -73,18 +73,17 @@ environment files stay outside version control.
 - Activity inbox and question, player and message reports with admin review.
 - Administration for questions, users, categories, tournaments and game settings.
 
-AI question generation is present but disabled and requires further work before
-use. It has no configured provider credential or source packs in the recorded
-September 9 deployment. Generated content should go through an explicit review
-workflow before enabling publication. XP and additional community features remain
-deferred.
+XP/progression and community features are included in the deployed application.
+AI question generation remains disabled in production; its maintenance worker
+honors the existing feature flag and kill switch. Provider-backed generation was
+not exercised during the latest deployment.
 
 ## Production and deployment
 
 The standalone player app is at [app.quizupuz.chat](https://app.quizupuz.chat),
 with administration at [admin.quizupuz.chat](https://admin.quizupuz.chat).
 
-[The September 9 deployment record](docs/VPS-DEPLOYMENT-2026-09-09.md) documents
+[The September 23 deployment record](docs/VPS-DEPLOYMENT-2026-09-23.md) documents
 the active release, verification, migration handling and rollback. Treat the
 older deployment helpers as operator tools that require review for the target
 environment; the restored database must not have all historical migrations or

@@ -16,6 +16,8 @@ export function withAdminMutationAudit(
   }
   var wrapped = Object.create(nk) as nkruntime.Nakama;
   var statementCounts: { [sql: string]: number } = {};
+  var stepIdentities: { [step: number]: string } = {};
+  var legacyStepOwners: { [step: number]: string } = {};
   var generatedId = 0;
   // Stable IDs keep multi-row create/import parameters identical on an operation retry.
   wrapped.uuidv4 = function(): string {
@@ -30,7 +32,33 @@ export function withAdminMutationAudit(
     // template independently of unrelated statements that happened before it.
     var identity = sql + ':' + occurrence, step = 0;
     for (var i = 0; i < identity.length; i++) step = ((step * 31) + identity.charCodeAt(i)) | 0;
-    step = step >>> 1;
+    // Keep the old step for the first identity at each legacy hash so an
+    // in-flight operation can reuse its pre-upgrade receipt. Repeated SQL
+    // occurrences sometimes shared that step because >>> 1 dropped the low
+    // bit. Give only those later occurrences a separate stable hash.
+    var legacyStep = step >>> 1;
+    var legacyOwner = legacyStepOwners[legacyStep];
+    if (legacyOwner && legacyOwner !== sql) {
+      // Resolving this across SQL templates would depend on call order. Fail
+      // explicitly rather than risk replaying a pre-upgrade mutation.
+      throw new Error('Admin mutation step hash collision across SQL templates');
+    }
+    if (legacyOwner) {
+      var alternateIdentity = identity + ':receipt-v2';
+      step = 0;
+      for (var alt = 0; alt < alternateIdentity.length; alt++) {
+        step = ((step * 31) + alternateIdentity.charCodeAt(alt)) | 0;
+      }
+      step = step & 0x7fffffff;
+      if (step === legacyStep) throw new Error('Admin mutation alternate step hash collision');
+    } else {
+      legacyStepOwners[legacyStep] = sql;
+      step = legacyStep;
+    }
+    if (stepIdentities[step] && stepIdentities[step] !== identity) {
+      throw new Error('Admin mutation step hash collision');
+    }
+    stepIdentities[step] = identity;
     var result = nk.sqlQuery('SELECT execute_admin_mutation($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9)::text AS result', [
       actorId, telegramId, operationId, step, action, sql, JSON.stringify(parameters || []), returnsRows, request.reason || null,
     ]);
@@ -53,7 +81,7 @@ export function withAdminMutationAudit(
   };
   var isMutation = function(sql: string): boolean {
     return /\b(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+(questions|categories|rank_tiers|game_config|tournaments|tournament_participants|tournament_matches|tournament_waitlist|user_bans)\b/i.test(sql)
-      || /^\s*SELECT\b[\s\S]*\b(cancel_tournament|initialize_tournament_bracket|resume_tournament|publish_question_draft|commit_question_import|set_question_publication)\s*\(/i.test(sql);
+      || /^\s*SELECT\b[\s\S]*\b(cancel_tournament|initialize_tournament_bracket|resume_tournament|delete_unplayed_tournament|assign_tournament_seed|shuffle_tournament_seeds|publish_question_draft|commit_question_import|set_question_publication|apply_game_settings_revision)\s*\(/i.test(sql);
   };
   wrapped.sqlQuery = function(sql: string, parameters?: any[]): nkruntime.SqlQueryResult {
     return isMutation(sql) ? run(sql, parameters, true) : nk.sqlQuery(sql, parameters);

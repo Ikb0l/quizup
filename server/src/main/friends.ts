@@ -97,7 +97,7 @@ export function cleanupExpiredChallenges(nk: nkruntime.Nakama, logger: nkruntime
 }
 
 // Helper function to set player's current game state
-export function setPlayerGameState(nk: nkruntime.Nakama, userId: string, phase: string, matchId?: string): void {
+export function setPlayerGameState(nk: nkruntime.Nakama, userId: string, phase: string, matchId?: string, startupOperationId?: string): void {
   for (var attempt = 0; attempt < 3; attempt++) {
     var records = nk.storageRead([{ collection: 'player_state', key: 'game_state', userId: userId }]);
     var record = records[0], old = record?.value;
@@ -106,22 +106,36 @@ export function setPlayerGameState(nk: nkruntime.Nakama, userId: string, phase: 
     }
     try {
       nk.storageWrite([{ collection: 'player_state', key: 'game_state', userId: userId,
-        value: { phase: phase, matchId: matchId || null, updatedAt: Date.now() },
+        value: { phase: phase, matchId: matchId || null, startupOperationId: startupOperationId || null, updatedAt: Date.now() },
         version: record?.version || '*', permissionRead: 0, permissionWrite: 0 }]);
       return;
     } catch (error) { if (attempt === 2) throw error; }
   }
 }
 
-export function clearPlayerGameState(nk: nkruntime.Nakama, userId: string, matchId?: string): void {
-  try {
-    var records = nk.storageRead([{ collection: 'player_state', key: 'game_state', userId: userId }]);
-    var record = records[0];
-    if (!record?.value || record.value.phase === 'idle' || (matchId && record.value.matchId && record.value.matchId !== matchId)) return;
-    nk.storageWrite([{ collection: 'player_state', key: 'game_state', userId: userId,
-      value: { phase: 'idle', matchId: null, updatedAt: Date.now() }, version: record.version || '*',
-      permissionRead: 0, permissionWrite: 0 }]);
-  } catch (_) { /* The owner expires or is reconciled from authoritative liveness. */ }
+export function clearPlayerGameState(nk: nkruntime.Nakama, userId: string, matchId?: string): boolean {
+  // Re-read after a conflicting version or lost write acknowledgement. A
+  // different owner must never be cleared by this completed match.
+  for (var attempt = 0; attempt < 3; attempt++) {
+    try {
+      var records = nk.storageRead([{ collection: 'player_state', key: 'game_state', userId: userId }]);
+      var record = records[0];
+      if (!record?.value || record.value.phase === 'idle'
+        || (matchId && record.value.matchId && record.value.matchId !== matchId)) return true;
+      nk.storageWrite([{ collection: 'player_state', key: 'game_state', userId: userId,
+        value: { phase: 'idle', matchId: null, updatedAt: Date.now() }, version: record.version || '*',
+        permissionRead: 0, permissionWrite: 0 }]);
+      return true;
+    } catch (_) { /* Retry a version conflict; retain the owner if all attempts fail. */ }
+  }
+  return false;
+}
+
+export function playerOwnsAnotherLiveMatch(nk: nkruntime.Nakama, userId: string, matchId: string): boolean {
+  var records = nk.storageRead([{ collection: 'player_state', key: 'game_state', userId: userId }]);
+  var old = records[0]?.value;
+  return !!(old?.matchId && old.matchId !== matchId && old.phase !== 'idle'
+    && (typeof nk.matchGet !== 'function' || nk.matchGet(old.matchId)));
 }
 
 export function getFriendsCursor(result: any): string {
@@ -476,7 +490,10 @@ export function rpcSearchUsers(
 
     var users: any[] = [];
     var queryLower = query.toLowerCase();
-    var queryPattern = '%' + queryLower.replace(/[!%_]/g, '!$&') + '%';
+    var escapedQuery = queryLower.replace(/[!%_]/g, '!$&');
+    var queryPattern = '%' + escapedQuery + '%';
+    var cursor = request.cursor == null ? 0 : Number(request.cursor);
+    if (!Number.isSafeInteger(cursor) || cursor < 0 || cursor > 1000) throw new Error('Invalid search cursor');
 
     // Search users directly from users table and join with telegram data
     // This is much more efficient than iterating through storage objects
@@ -503,11 +520,15 @@ export function rpcSearchUsers(
                 OR LOWER(COALESCE(s.value->>'firstName', '')) LIKE $2 ESCAPE '!'
                 OR LOWER(COALESCE(s.value->>'lastName', '')) LIKE $2 ESCAPE '!'
                 OR LOWER(COALESCE(s.value->>'username', '')) LIKE $2 ESCAPE '!')
-         ORDER BY u.username
-         LIMIT 15`,
-        [ctx.userId, queryPattern]
+         ORDER BY CASE WHEN LOWER(u.username) = $3 THEN 0
+                       WHEN LOWER(u.username) LIKE $4 ESCAPE '!' THEN 1 ELSE 2 END,
+                  LOWER(u.username), u.id
+         LIMIT 11 OFFSET $5`,
+        [ctx.userId, queryPattern, queryLower, escapedQuery + '%', cursor]
       );
       rows = Array.isArray(result) ? result : [];
+    var hasMore = rows.length > 10;
+    rows = rows.slice(0, 10);
     var batchReads: nkruntime.StorageReadRequest[] = [];
     for (var ri=0;ri<rows.length;ri++) {
       batchReads.push({collection:'player_data',key:'global_mmr',userId:rows[ri].id});
@@ -537,7 +558,7 @@ export function rpcSearchUsers(
     }
 
     logger.info('User search returned ' + users.length + ' users');
-    return JSON.stringify({ users: users.slice(0, 10) });
+    return JSON.stringify({ users: users, nextCursor: hasMore ? String(cursor + 10) : null });
   } catch (error) {
     logger.error('Error searching users: ' + error);
     throw error;
@@ -897,7 +918,7 @@ export function rpcChallengeFriend(
     }
 
     logger.info('Challenge sent from ' + ctx.userId + ' to ' + targetUserId + ' (id: ' + challengeId + ')');
-    return JSON.stringify({ success: true, challengeId: challengeId });
+    return JSON.stringify({ success: true, challengeId: challengeId, expiresAt: expiresAt.getTime() });
   } catch (error) {
     logger.error('Error challenging friend: ' + error);
     throw error;

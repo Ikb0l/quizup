@@ -1,0 +1,8 @@
+
+ RUN  v4.1.0 /mnt/c/Users/IKBOLJ0N/Desktop/beneficial-knowlede/beneficial-knowledge/admin
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  18:43:44
+   Duration  19.07s (transform 895ms, setup 2.52s, import 2.12s, tests 43ms, environment 12.86s)

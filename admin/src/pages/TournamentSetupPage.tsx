@@ -97,6 +97,7 @@ export function TournamentSetup({
     }
   });
   const [form, setForm] = useState(recovered?.form || initial);
+  const [baseline, setBaseline] = useState(initial);
   const [baseRevision, setBaseRevision] = useState(
     recovered?.revision ?? tournament?.revision ?? 0
   );
@@ -131,6 +132,7 @@ export function TournamentSetup({
       if (choices[key] === 'latest')
         Object.assign(merged, { [key]: remote[key] });
     setForm(merged);
+    setBaseline(remote);
     setCustomPool(merged.questionPoolIds.length > 0);
     setBaseRevision(latest.revision);
     setCurrentStatus(latest.status);
@@ -149,7 +151,7 @@ export function TournamentSetup({
   const submitting = useRef(false);
   const stepsRef=useRef<HTMLOListElement>(null);
   useEffect(()=>{stepsRef.current?.querySelector('[aria-current="step"]')?.scrollIntoView?.({block:'nearest',inline:'center',behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});},[step]);
-  const dirty = JSON.stringify(form) !== JSON.stringify(initial);
+  const dirty = JSON.stringify(form) !== JSON.stringify(baseline);
   const steps = paused
     ? ['Details', 'Review']
     : [
@@ -178,6 +180,12 @@ export function TournamentSetup({
         );
       } catch {
         /* Private mode/quota must not block editing. */
+      }
+    else
+      try {
+        sessionStorage.removeItem(backupKey);
+      } catch {
+        /* Optional recovery storage. */
       }
     const guard = (e: BeforeUnloadEvent) => {
       if (dirty) {
@@ -453,6 +461,9 @@ export function TournamentSetup({
               {check('Allow spectators', form.allowSpectators, (value) =>
                 set('allowSpectators', value)
               )}
+              <p className="text-sm text-slate-500">
+                Changes to spectator access apply immediately to new joins and reconnects. Viewers already in a game can finish watching that game.
+              </p>
             </section>
           )}
           {!paused && step === 1 && (
@@ -756,10 +767,18 @@ export function TournamentSetup({
                       onChange={(e) =>
                         set('rewards', {
                           ...form.rewards,
-                          [key]: { mmr_bonus: Number(e.target.value) },
+                          [key]: { ...form.rewards[key], mmr_bonus: Number(e.target.value) },
                         })
                       }
                     />
+                    {Boolean(form.rewards[key]?.coins || form.rewards[key]?.badge) && (
+                      <small className="text-slate-500">
+                        Existing reward: {[
+                          form.rewards[key]?.coins ? `${form.rewards[key].coins} coins` : '',
+                          form.rewards[key]?.badge ? `badge ${form.rewards[key].badge}` : '',
+                        ].filter(Boolean).join(' · ')}
+                      </small>
+                    )}
                   </label>
                 ))}
               </div>
@@ -796,6 +815,17 @@ export function TournamentSetup({
                     {form.tournamentStart.replace('T', ' ')} (
                     {Intl.DateTimeFormat().resolvedOptions().timeZone})
                   </dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">Rewards</dt>
+                  <dd>{Object.entries(form.rewards).map(([place, reward]) => {
+                    const parts = [
+                      reward.mmr_bonus ? `+${reward.mmr_bonus} MMR` : '',
+                      reward.coins ? `${reward.coins} coins` : '',
+                      reward.badge ? `badge ${reward.badge}` : '',
+                    ].filter(Boolean);
+                    return parts.length ? <span className="block" key={place}>{place}: {parts.join(' · ')}</span> : null;
+                  })}</dd>
                 </div>
               </dl>
               {!!issues.length && (

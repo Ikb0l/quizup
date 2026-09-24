@@ -147,11 +147,14 @@ test('matchInit resolves ranked/practice/tournament pacing profiles', () => {
   const logger = createLogger();
 
   const ranked = matchInit({ matchId: 'm_ranked' }, logger, nk, { category: 'grammar' });
+  assert.equal(ranked.tickRate, 5);
+  assert.equal(ranked.state.tickRate, ranked.tickRate);
   assert.equal(ranked.state.countdownSeconds, 2);
   assert.equal(ranked.state.revealDelayMs, 700);
   assert.equal(ranked.state.matchPacing.preset, 'balanced');
 
   const practice = matchInit({ matchId: 'm_practice' }, logger, nk, { category: 'grammar', practice: 'true' });
+  assert.equal(practice.tickRate, ranked.tickRate);
   assert.equal(practice.state.countdownSeconds, 0);
   assert.equal(practice.state.revealDelayMs, 120);
   assert.equal(practice.state.matchPacing.preset, 'turbo');
@@ -162,6 +165,7 @@ test('matchInit resolves ranked/practice/tournament pacing profiles', () => {
     nk,
     { category: 'grammar', isTournament: 'true', tournamentId: 't1' }
   );
+  assert.equal(tournament.tickRate, ranked.tickRate);
   assert.equal(tournament.state.countdownSeconds, 3);
   assert.equal(tournament.state.revealDelayMs, 5000);
   assert.equal(tournament.state.matchPacing.preset, 'classic');
@@ -207,4 +211,17 @@ test('matchLoop uses revealDelayMs from state before advancing', () => {
     dispatcher.messages.some((message) => message.opCode === 20),
     'Expected next question broadcast after reveal delay'
   );
+});
+
+test('five ticks per second preserves the twenty-second end grace and five-minute recovery cap', () => {
+  const logger = createLogger();
+  const dispatcher = new MatchDispatcherMock();
+  const ended = createLoopState({ phase: 'ended', tickRate: 5, phaseStartTick: 0, archiveSaved: true });
+  assert.deepEqual(matchLoop({}, logger, {}, dispatcher, 99, ended, []), { state: ended });
+  assert.equal(matchLoop({}, logger, {}, dispatcher, 100, ended, []), null);
+
+  const recovering = createLoopState({ phase: 'ended', tickRate: 5, phaseStartTick: 0,
+    archiveSaved: true, completionPending: true, completionRetryAt: Date.now() + 600000 });
+  assert.deepEqual(matchLoop({}, logger, {}, dispatcher, 1499, recovering, []), { state: recovering });
+  assert.equal(matchLoop({}, logger, {}, dispatcher, 1500, recovering, []), null);
 });

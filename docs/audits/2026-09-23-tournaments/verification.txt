@@ -1,0 +1,52 @@
+Server build
+
+> beneficial-knowledge-server@1.0.0 build
+> node scripts/generate-schema-manifest.cjs && node ./node_modules/typescript/bin/tsc && node scripts/bundle.js
+
+
+  build/index.js  1.3mb ⚠️
+
+⚡ Done in 164ms
+Runtime bundle ready: build/index.js (9b53e9215eb5, 1299.01 KB)
+
+Player tournament suite
+✔ current server readiness is restored when opening a ready action (0.469206ms)
+✔ readiness polling recovers runtime, paused and finished states without local timeout (0.516428ms)
+✔ stale readiness poll cannot overwrite newer notification or cancellation (0.435548ms)
+✔ reset invalidates in-flight reads and ready confirmations (0.508207ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 32
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 414.244925
+
+Admin tournament suite
+> beneficial-knowledge-admin@1.0.0 test
+> vitest run src/pages/TournamentSetupPage.test.tsx src/domains/tournaments
+
+
+ RUN  v4.1.0 /mnt/c/Users/IKBOLJ0N/Desktop/beneficial-knowlede/beneficial-knowledge/admin
+
+
+ Test Files  3 passed (3)
+      Tests  17 passed (17)
+   Start at  18:35:19
+   Duration  17.38s (transform 1.45s, setup 4.78s, import 5.20s, tests 339ms, environment 21.97s)
+
+
+Server tournament suite with SQL reliability enabled
+✔ buildBestOfByRound supports legacy object round maps and default fallback (0.195045ms)
+✔ admin_update_tournament rejects structural changes after bracket creation, including paused events (0.756022ms)
+✔ admin_repair_tournament_best_of dry-run reports deltas without mutating rows (0.454058ms)
+✔ admin_repair_tournament_best_of updates eligible rows and logs repair action (0.479971ms)
+ℹ tests 216
+ℹ suites 0
+ℹ pass 201
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 15
+ℹ todo 0
+ℹ duration_ms 1172.669125

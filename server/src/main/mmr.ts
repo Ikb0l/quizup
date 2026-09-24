@@ -77,7 +77,15 @@ export function refreshPlayerRatingLeaderboards(nk: nkruntime.Nakama, logger: nk
         nk.leaderboardRecordWrite('category_' + category + suffix, userId, name, Math.round(topics[category].mmr));
       });
     }
-    if (JSON.stringify(values) === JSON.stringify(nk.storageRead(reads))) return;
+    var latest = nk.storageRead(reads);
+    // Storage reads may return records in a different order or with changed
+    // metadata. Only a changed record version requires another projection.
+    var unchanged = reads.every(function(read) {
+      var before = values.find(function(row) { return row.collection === read.collection && row.key === read.key && row.userId === read.userId; });
+      var after = latest.find(function(row) { return row.collection === read.collection && row.key === read.key && row.userId === read.userId; });
+      return (before ? before.version : null) === (after ? after.version : null);
+    });
+    if (unchanged) return;
   }
   throw new Error('Concurrent rating changes require projection retry');
 }

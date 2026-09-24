@@ -178,6 +178,21 @@ services:
       - ./tournament-cron.sh:/scripts/tournament-cron.sh:ro
     entrypoint: ["/bin/sh", "/scripts/tournament-cron.sh"]
 
+  notification-cron:
+    image: curlimages/curl:8.6.0
+    container_name: beneficial-knowledge-notification-cron
+    restart: unless-stopped
+    depends_on:
+      nakama:
+        condition: service_healthy
+    environment:
+      - NAKAMA_HOST=nakama
+      - NAKAMA_PORT=7350
+      - NAKAMA_HTTP_KEY=${NAKAMA_HTTP_KEY:-local_http_key}
+    volumes:
+      - ./notification-cron.sh:/scripts/notification-cron.sh:ro
+    entrypoint: ["/bin/sh", "/scripts/notification-cron.sh"]
+
   ai-generation-cron:
     image: curlimages/curl:8.6.0
     container_name: beneficial-knowledge-ai-generation-cron

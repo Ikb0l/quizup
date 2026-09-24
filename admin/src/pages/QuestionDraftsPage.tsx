@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import {
-  listDrafts,
+  listDraftPage,
   discardDraft,
   type QuestionDraft,
 } from '../domains/questions/workspaceApi';
@@ -13,10 +13,13 @@ export default function QuestionDraftsPage() {
   const queryClient = useQueryClient();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
-  const drafts = useQuery({
+  const drafts = useInfiniteQuery({
     queryKey: ['admin', 'questionDrafts'],
-    queryFn: listDrafts,
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => listDraftPage(pageParam),
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
   });
+  const draftRows = drafts.data?.pages.flatMap((page) => page.items) || [];
   async function discard(draft: QuestionDraft) {
     if (
       !(await confirmAction({
@@ -57,7 +60,7 @@ export default function QuestionDraftsPage() {
       )}
       {drafts.isLoading ? (
         <p>Loading drafts…</p>
-      ) : !drafts.data?.length ? (
+      ) : !draftRows.length ? (
         <p className="text-slate-600 py-8">
           No saved drafts.{' '}
           <Link className="underline" to="/questions/new">
@@ -66,7 +69,7 @@ export default function QuestionDraftsPage() {
         </p>
       ) : (
         <div className="divide-y border-y">
-          {drafts.data.map((draft) => (
+          {draftRows.map((draft) => (
             <article
               className="flex flex-wrap justify-between items-center gap-4 py-5"
               key={draft.id}
@@ -98,6 +101,10 @@ export default function QuestionDraftsPage() {
               </Button>
             </article>
           ))}
+          {drafts.hasNextPage && <Button variant="secondary" disabled={drafts.isFetchingNextPage}
+            onClick={() => void drafts.fetchNextPage()}>
+            {drafts.isFetchingNextPage ? 'Loading…' : 'Load more drafts'}
+          </Button>}
         </div>
       )}
     </div>

@@ -82,7 +82,7 @@ test('flags shared short heading excerpts as review candidates, not proven inval
   assert.equal(report.duplicateGroups.length, 0);
 });
 
-test('loads seed category exactly as seeder does and flags mixed TFNG/YN/NG files', async t => {
+test('loads mixed seed categories per row exactly as the importer does', async t => {
   const { loadQuestions, auditQuestions } = await modulePromise;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'question-audit-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -93,9 +93,10 @@ test('loads seed category exactly as seeder does and flags mixed TFNG/YN/NG file
   fs.writeFileSync(path.join(dir, 'ielts-fixture.json'), JSON.stringify(rows));
   const input = loadQuestions([dir]);
   assert.equal(input.questions[0].category, 'ielts_tfng');
-  assert.equal(input.questions[1].category, 'ielts_tfng');
-  assert.equal(auditQuestions(input.questions).issueCounts.mixed_seed_category, 1);
+  assert.equal(input.questions[1].category, 'ielts_ynng');
+  assert.equal(auditQuestions(input.questions).issueCounts.mixed_seed_category, undefined);
   assert.equal(input.questions[0]._audit.categoryInferred, true);
+  assert.match(input.sources[0].sha256, /^[0-9a-f]{64}$/);
 });
 
 test('CLI is deterministic, preserves files, and uses exit codes for errors', async t => {

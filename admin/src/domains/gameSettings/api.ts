@@ -17,11 +17,14 @@ export async function fetchGameSettings(): Promise<GameSettingsResponseContract>
 }
 
 export async function updateGameSettings(payload: Record<string, unknown>) {
-  return rpcWithSchema(
+  const result = await rpcWithSchema(
     'admin_update_game_settings',
     payload,
     gameSettingsMutationSuccessSchema,
   );
+  if (result.conflict === true) throw new Error(`GAME_SETTINGS_CONFLICT: current revision ${result.currentRevision ?? 'unknown'}`);
+  if (!result.success) throw new Error('Game settings save was not confirmed');
+  return result;
 }
 
 export function useGameSettingsQuery() {

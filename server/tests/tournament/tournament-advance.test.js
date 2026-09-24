@@ -5,6 +5,7 @@ const {
   autoReportTournamentResult,
   completeTournament,
   runInitialTournamentProgressionPass,
+  getLosersFromWinnersRound,
 } = require('../../build/main/tournament-advance.js');
 
 function createLogger() {
@@ -150,12 +151,13 @@ class RewardMockNakama {
     if (sql.includes('SELECT id, user_id, final_placement, is_bot, bot_influenced') &&
         sql.includes('FROM tournament_participants')) {
       return this.participants
-        .filter((p) => p.final_placement !== null)
+        .filter((p) => p.final_placement !== null && p.status !== 'disqualified')
         .sort((a, b) => a.final_placement - b.final_placement)
         .map((p) => ({
           id: p.id,
           user_id: p.user_id,
           final_placement: p.final_placement,
+          status: p.status,
           is_bot: p.is_bot,
           bot_influenced: p.bot_influenced,
         }));
@@ -313,6 +315,8 @@ class BotWinnerSelectionMockNakama {
       player2_id: null,
       player1_is_bot: true,
       player2_is_bot: true,
+      player1_status: 'active',
+      player2_status: 'active',
       player1_seed: 16,
       player2_seed: 3,
       player1_losses: 0,
@@ -494,6 +498,28 @@ test('completeTournament is idempotent and reward grants are deduped', () => {
   assert.equal(nk.notifications.length, 2);
 });
 
+test('disqualified entrant cannot receive placement rewards on finalization retry', () => {
+  const nk = new RewardMockNakama();
+  nk.participants[1].status = 'disqualified';
+  const rewards = { '1st': { coins: 1000 }, '2nd': { coins: 500 } };
+  completeTournament(nk, createLogger(), 't1', 'p1', rewards);
+  completeTournament(nk, createLogger(), 't1', 'p1', rewards);
+  assert.equal(nk.walletCredits.get('u1'), 1000);
+  assert.equal(nk.walletCredits.get('u2') || 0, 0);
+  assert.equal(nk.participants[1].status, 'disqualified');
+});
+
+test('forfeited entrant can receive only the participation reward', () => {
+  const nk = new RewardMockNakama();
+  nk.participants[1].status = 'forfeited';
+  const rewards = { '1st': { coins: 1000 }, '2nd': { coins: 500 }, participant: { coins: 50 } };
+  completeTournament(nk, createLogger(), 't1', 'p1', rewards);
+  completeTournament(nk, createLogger(), 't1', 'p1', rewards);
+  assert.equal(nk.walletCredits.get('u1'), 1000);
+  assert.equal(nk.walletCredits.get('u2'), 50);
+  assert.equal(nk.participants[1].status, 'forfeited');
+});
+
 test('completeTournament skips invalid tournament statuses', () => {
   const nk = new RewardMockNakama();
   const logger = createLogger();
@@ -542,6 +568,50 @@ test('autoReportTournamentResult chooses score winner for bot-only matches witho
   assert.equal(nk.match.winner_participant_id, 'p2');
   assert.equal(nk.match.player1_score, 4);
   assert.equal(nk.match.player2_score, 5);
+});
+
+for (const winnerSlot of [1, 2]) {
+  test(`manual result honors bot slot ${winnerSlot} on a 0-0 score`, () => {
+    const nk = new BotWinnerSelectionMockNakama();
+    autoReportTournamentResult(nk, createLogger(), 'tm_bot', null, 0, 0,
+      true, true, true, undefined, winnerSlot);
+    assert.equal(nk.match.winner_participant_id, `p${winnerSlot}`);
+  });
+}
+
+test('manual result rejects a winner ID that conflicts with its slot', () => {
+  const nk = new BotWinnerSelectionMockNakama();
+  nk.match.player1_id = 'human_1';
+  assert.throws(() => autoReportTournamentResult(nk, createLogger(), 'tm_bot',
+    'human_1', 0, 0, true, true, true, undefined, 2), /different players/);
+  assert.equal(nk.match.status, 'ready');
+});
+
+test('a removed entrant cannot win a stale runtime or manual result', () => {
+  const nk = new BotWinnerSelectionMockNakama();
+  nk.match.player2_status = 'disqualified';
+  autoReportTournamentResult(nk, createLogger(), 'tm_bot', null, 0, 9,
+    false, true, true, undefined, 2);
+  assert.equal(nk.match.status, 'ready');
+  assert.throws(() => autoReportTournamentResult(nk, createLogger(), 'tm_bot', null, 0, 9,
+    true, true, true, undefined, 2), /cannot win/);
+  assert.equal(nk.match.winner_participant_id, null);
+});
+
+test('double-elimination losers routing omits removed entrants without shifting slots', () => {
+  const nk = {
+    sqlQuery: (sql, params) => {
+      if (sql.includes("bracket_type = 'winners'")) return [
+        { match_number: 1, player1_participant_id: 'winner1', player2_participant_id: 'dq', winner_participant_id: 'winner1', status: 'completed' },
+        { match_number: 2, player1_participant_id: 'winner2', player2_participant_id: 'normal', winner_participant_id: 'winner2', status: 'completed' },
+      ];
+      if (sql.includes('SELECT status FROM tournament_participants')) {
+        return [{ status: params[0] === 'dq' ? 'disqualified' : 'active' }];
+      }
+      return [];
+    },
+  };
+  assert.deepEqual(getLosersFromWinnersRound(nk, 't1', 1), [null, 'normal']);
 });
 
 test('runInitialTournamentProgressionPass reconciles double-elimination tournaments with completed grand final', () => {

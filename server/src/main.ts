@@ -24,15 +24,15 @@ import {
   rpcCronTournamentStatusSync,
 } from './main/cron';
 import { getCategoriesFromDb } from './main/config';
-import { rpcGetCategories, rpcGetCategoryMmr, rpcGetDetailedProfile, rpcGetLeaderboard, rpcGetMatchHistory, rpcGetOnlineStats, rpcGetProfile, rpcGetQuestionStats, rpcGetQuestions, rpcHealthCheck, rpcOnlinePing, rpcServerStatus, rpcStartBotMatch, rpcStartPracticeMatch } from './main/rpc-core';
+import { rpcAbandonMatchStartup, rpcGetCategories, rpcGetCategoryMmr, rpcGetDetailedProfile, rpcGetLeaderboard, rpcGetMatchHistory, rpcGetOnlineStats, rpcGetProfile, rpcGetQuestionStats, rpcGetQuestions, rpcHealthCheck, rpcOnlinePing, rpcServerStatus, rpcStartBotMatch, rpcStartPracticeMatch } from './main/rpc-core';
 import { afterAuthenticateCustom, beforeAuthenticateCustom, rpcTelegramAuth } from './main/auth-telegram';
 import { rpcAcceptFriendRequest, rpcChallengeFriend, rpcGetFriendActivity, rpcGetFriendRequests, rpcGetFriends, rpcRejectFriendRequest, rpcRemoveFriend, rpcSearchUsers, rpcSendFriendRequest } from './main/friends';
 import { rpcGetPlayerProfile } from './main/player-profile';
 import { rpcGetPlayerFollows, rpcListPlayerFollows, rpcSetPlayerFollow } from './main/player-follows';
 import { rpcUpdateProfile, rpcGetProfileEditor, rpcGetProfileMedia } from './main/profile';
 import { rpcGetTopicFollows, rpcSetTopicFollow } from './main/topic-follows';
-import { rpcAdminAuthenticate, rpcAdminBanUser, rpcAdminBulkDeleteQuestions, rpcAdminBulkImportQuestions, rpcAdminContinueRankedReset, rpcAdminCreateCategory, rpcAdminCreateQuestion, rpcAdminDeleteCategory, rpcAdminDeleteQuestion, rpcAdminDeleteSavedView, rpcAdminExportQuestions, rpcAdminGetActivityChart, rpcAdminGetDashboardSnapshot, rpcAdminGetDashboardStats, rpcAdminGetJobsSnapshot, rpcAdminGetMatch, rpcAdminGetPreferences, rpcAdminGetQuestion, rpcAdminGetRankedResetStatus, rpcAdminGetUser, rpcAdminListCategories, rpcAdminListMatches, rpcAdminListQuestions, rpcAdminListUsers, rpcAdminRefreshQuestionCache, rpcAdminReorderCategories, rpcAdminStartRankedReset, rpcAdminToggleQuestion, rpcAdminUnbanUser, rpcAdminUpdateCategory, rpcAdminUpdatePreferences, rpcAdminUpdateQuestion, rpcAdminUpdateUserMmr, rpcAdminUpsertSavedView, rpcAdminVerifySession } from './main/admin';
-import { rpcAdminApproveAiQuestion, rpcAdminCreateAiProviderProfile, rpcAdminCreateAiSourcePack, rpcAdminDeleteAiCategoryOverride, rpcAdminDeleteAiProviderProfile, rpcAdminDeleteAiSourcePack, rpcAdminGenerateAiQuestions, rpcAdminGetAiGenerationJob, rpcAdminGetAiSettings, rpcAdminListAiGenerationJobs, rpcAdminListAiProviderProfiles, rpcAdminListAiReviewQueue, rpcAdminListAiSourcePacks, rpcAdminRejectAiQuestion, rpcAdminRetryAiQuestion, rpcAdminSetAiProviderCredential, rpcAdminToggleAiKillSwitch, rpcAdminUpdateAiProviderProfile, rpcAdminUpdateAiSettings, rpcAdminUpdateAiSourcePack, rpcAdminUpsertAiCategoryOverride, rpcCronAiGenerationJobs } from './main/ai-questions';
+import { rpcAdminAuthenticate, rpcAdminBanUser, rpcAdminBulkDeleteQuestions, rpcAdminBulkImportQuestions, rpcAdminContinueRankedReset, rpcAdminCreateCategory, rpcAdminCreateQuestion, rpcAdminDeleteCategory, rpcAdminDeleteQuestion, rpcAdminDeleteSavedView, rpcAdminExportQuestions, rpcAdminGetActivityChart, rpcAdminGetDashboardSnapshot, rpcAdminGetDashboardStats, rpcAdminGetJobsSnapshot, rpcAdminGetMatch, rpcAdminGetPreferences, rpcAdminGetQuestion, rpcAdminGetRankedResetStatus, rpcAdminGetUser, rpcAdminListCategories, rpcAdminListMatches, rpcAdminListQuestions, rpcAdminListUsers, rpcAdminRefreshQuestionCache, rpcAdminRepairUserMmrProjection, rpcAdminReorderCategories, rpcAdminStartRankedReset, rpcAdminToggleQuestion, rpcAdminUnbanUser, rpcAdminUpdateCategory, rpcAdminUpdatePreferences, rpcAdminUpdateQuestion, rpcAdminUpdateUserMmr, rpcAdminUpsertSavedView, rpcAdminVerifySession } from './main/admin';
+import { rpcAdminApproveAiQuestion, rpcAdminControlAiSchedule, rpcAdminCreateAiProviderProfile, rpcAdminCreateAiSourcePack, rpcAdminDeleteAiCategoryOverride, rpcAdminDeleteAiProviderProfile, rpcAdminDeleteAiSourcePack, rpcAdminGenerateAiQuestions, rpcAdminGetAiGenerationJob, rpcAdminGetAiSettings, rpcAdminListAiGenerationJobs, rpcAdminListAiProviderProfiles, rpcAdminListAiReviewQueue, rpcAdminListAiSourcePacks, rpcAdminRejectAiQuestion, rpcAdminRetryAiQuestion, rpcAdminSetAiProviderCredential, rpcAdminToggleAiKillSwitch, rpcAdminUpdateAiProviderProfile, rpcAdminUpdateAiSettings, rpcAdminUpdateAiSourcePack, rpcAdminUpsertAiCategoryOverride, rpcCronAiGenerationJobs } from './main/ai-questions';
 import { rpcAdminCreateRankTier, rpcAdminDeleteRankTier, rpcAdminListRankTiers, rpcAdminUpdateRankTier, rpcGetRankTiers } from './main/rank-tiers';
 import { rpcAdminPublishHome, rpcAdminCreateBanner, rpcAdminDeleteBanner, rpcAdminGetHomeControlSnapshot, rpcAdminListBanners, rpcAdminListFeaturedItems, rpcAdminListHomeSections, rpcAdminSetFeaturedItems, rpcAdminUpdateBanner, rpcAdminUpdateHomeSections, rpcGetHomeConfig } from './main/home-page';
 import { rpcAdminGetAuditLog, rpcAdminListAuditLogs, rpcAdminListBans } from './main/audit-logs';
@@ -327,6 +327,7 @@ export const InitModule: nkruntime.InitModule = function(
     rpcAdminUpdateRankTier: rpcAdminUpdateRankTier,
     rpcAdminUpdateTournament: rpcAdminUpdateTournament,
     rpcAdminUpdateUserMmr: rpcAdminUpdateUserMmr,
+    rpcAdminRepairUserMmrProjection: rpcAdminRepairUserMmrProjection,
     rpcAdminVerifySession: rpcAdminVerifySession,
     rpcAdminRejectAiQuestion: rpcAdminRejectAiQuestion,
     rpcAdminRetryAiQuestion: rpcAdminRetryAiQuestion,
@@ -384,6 +385,7 @@ export const InitModule: nkruntime.InitModule = function(
     rpcServerStatus: rpcServerStatus,
     rpcStartBotMatch: rpcStartBotMatch,
     rpcStartPracticeMatch: rpcStartPracticeMatch,
+    rpcAbandonMatchStartup: rpcAbandonMatchStartup,
     rpcStartTournamentMatch: rpcStartTournamentMatch,
     rpcTelegramAuth: rpcTelegramAuth,
     rpcTelegramWebLogin: rpcTelegramWebLogin,
@@ -506,6 +508,7 @@ export const InitModule: nkruntime.InitModule = function(
   initializer.registerRpc('get_question_stats', rpcGetQuestionStats);
   initializer.registerRpc('start_bot_match', rpcStartBotMatch);
   initializer.registerRpc('start_practice_match', rpcStartPracticeMatch);
+  initializer.registerRpc('abandon_match_startup', rpcAbandonMatchStartup);
 
   // Register RPCs - Friends System (with rate limiting for abuse-prone operations)
   initializer.registerRpc('get_friends', rpcGetFriends);
@@ -560,6 +563,7 @@ export const InitModule: nkruntime.InitModule = function(
   initializer.registerRpc('admin_list_users', rpcAdminListUsers);
   initializer.registerRpc('admin_get_user', rpcAdminGetUser);
   initializer.registerRpc('admin_update_user_mmr', rpcAdminUpdateUserMmr);
+  initializer.registerRpc('admin_repair_user_mmr_projection', rpcAdminRepairUserMmrProjection);
   initializer.registerRpc('admin_start_ranked_reset', rpcAdminStartRankedReset);
   initializer.registerRpc('admin_continue_ranked_reset', rpcAdminContinueRankedReset);
   initializer.registerRpc('admin_get_ranked_reset_status', rpcAdminGetRankedResetStatus);
@@ -591,6 +595,7 @@ export const InitModule: nkruntime.InitModule = function(
   initializer.registerRpc('admin_update_ai_source_pack', rpcAdminUpdateAiSourcePack);
   initializer.registerRpc('admin_delete_ai_source_pack', rpcAdminDeleteAiSourcePack);
   initializer.registerRpc('admin_generate_ai_questions', rpcAdminGenerateAiQuestions);
+  initializer.registerRpc('admin_control_ai_schedule', rpcAdminControlAiSchedule);
   initializer.registerRpc('admin_list_ai_generation_jobs', rpcAdminListAiGenerationJobs);
   initializer.registerRpc('admin_get_ai_generation_job', rpcAdminGetAiGenerationJob);
   initializer.registerRpc('admin_list_ai_review_queue', rpcAdminListAiReviewQueue);

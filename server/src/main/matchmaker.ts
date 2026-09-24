@@ -2,6 +2,7 @@ import { assertPlayerProvisioningReady } from './auth-telegram';
 import { getCategoriesFromDb, getDefaultCategoryKey, getMatchmakingMmrTolerance, getMmrCeiling, getMmrFloor, getPlayableCategoryKeys, isValidCategoryFromDb } from './config';
 import { GAME_CONFIG, normalizeCategory } from './constants';
 import { clearPlayerGameState, getPlayerGameState, setPlayerGameState } from './friends';
+import { rankedResetEpoch } from './ranked-reset';
 
 interface MatchmakerAddEnvelope {
   matchmakerAdd?: {
@@ -29,6 +30,7 @@ export function beforeMatchmakerAdd(
 
   assertPlayerProvisioningReady(_nk, ctx.userId);
   var nk = _nk, logger = _logger;
+  if (rankedResetEpoch(nk).active) throw new Error('Ranked play is paused for maintenance');
   var properties = request.stringProperties || {};
   var category = normalizeCategory(properties.category || '');
   var categories = getCategoriesFromDb(nk, logger), parent = categories[category];
@@ -75,6 +77,7 @@ export function onMatchmakerMatched(
   nk: nkruntime.Nakama,
   matches: nkruntime.MatchmakerResult[]
 ): string {
+  if (rankedResetEpoch(nk).active) throw new Error('Ranked play is paused for maintenance');
   // matches is an array of MatchmakerResult; each result has a users[] list
   if (!matches || !Array.isArray(matches) || matches.length === 0) {
     logger.warn('onMatchmakerMatched: empty match result');

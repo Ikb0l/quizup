@@ -65,6 +65,7 @@ interface FlowPacingResolved {
 }
 
 interface GameSettingsResponse {
+  configRevision?: number;
   questionsPerMatch?: number;
   questionsPerMatchNormal?: number;
   questionsPerMatchVocabulary?: number;
@@ -122,6 +123,7 @@ interface GameSettings {
 interface RankedResetProgress {
   playersProcessed: number;
   playersTotal: number;
+  playersProjected?: number;
   categoryBoardsProcessed: number;
   categoryBoardsTotal: number;
   categoryRecordsDeleted: number;
@@ -146,9 +148,11 @@ interface RankedResetJobStatus {
   totals: RankedResetTotals;
   progress: RankedResetProgress;
   error: string | null;
+  failingStep?: string | null;
 }
 
 const RANKED_RESET_CONFIRM_TEXT = 'RESET RANKED DATA';
+const RANKED_RESET_SUSPENDED = false;
 
 const DEFAULT_BOT_POLICY: TournamentBotPolicy = {
   enabled: true,
@@ -184,7 +188,9 @@ const SETTINGS_SECTION_LINKS = [
 ] as const;
 
 function formatRankedResetStage(stage: string): string {
+  if (stage === 'drain_matches') return 'Drain active matches';
   if (stage === 'reset_players') return 'Reset player MMR';
+  if (stage === 'project_players') return 'Rebuild global leaderboards';
   if (stage === 'wipe_ranked_history') return 'Clear match history';
   if (stage === 'clear_category_leaderboards') return 'Clear category leaderboards';
   if (stage === 'complete') return 'Completed';
@@ -195,6 +201,7 @@ function formatRankedResetStatus(status: RankedResetStatusValue): string {
   if (status === 'in_progress') return 'In Progress';
   if (status === 'completed') return 'Completed';
   if (status === 'failed') return 'Failed';
+  if (status === 'retryable_failure') return 'Retryable failure';
   if (status === 'pending') return 'Pending';
   return 'Unknown';
 }
@@ -308,10 +315,14 @@ export default function GameSettingsPage() {
   const startRankedResetMutation = useStartRankedResetMutation();
   const continueRankedResetMutation = useContinueRankedResetMutation();
   const [settings, setSettings] = useState<GameSettings>(() => normalizeGameSettingsState(null));
+  const currentSettings = useRef(settings);
+  currentSettings.current = settings;
   const [revealDelayInput, setRevealDelayInput] = useState('');
   const [revealDelayBadInput, setRevealDelayBadInput] = useState(false);
   const revealDelayEdited = useRef(false);
   const lastSnapshot = useRef<GameSettings>(normalizeGameSettingsState(null));
+  const baselineRevision = useRef<number | null>(null);
+  const settingsSaveAttempt = useRef<{ signature: string; id: string } | null>(null);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [rankedResetReason, setRankedResetReason] = useState('');
   const [rankedResetConfirmText, setRankedResetConfirmText] = useState('');
@@ -334,21 +345,15 @@ export default function GameSettingsPage() {
     const incoming = normalizeGameSettingsState(gameSettingsQuery.data);
     const previous = lastSnapshot.current;
     const preserveReveal = revealDelayEdited.current;
-    lastSnapshot.current = incoming;
+    const hasUnsavedInput = preserveReveal || JSON.stringify(currentSettings.current) !== JSON.stringify(previous);
     setSettings((current) => {
-      if (preserveReveal || JSON.stringify(current) !== JSON.stringify(previous)) {
-        return {
-          ...current,
-          flowPacingResolved: incoming.flowPacingResolved,
-          flowPacingProfiles: {
-            ...current.flowPacingProfiles,
-            revealDelayMs: preserveReveal ? current.flowPacingProfiles.revealDelayMs : incoming.flowPacingProfiles.revealDelayMs,
-          },
-        };
-      }
-      return incoming;
+      return hasUnsavedInput || JSON.stringify(current) !== JSON.stringify(previous)
+        ? { ...current, flowPacingResolved: incoming.flowPacingResolved }
+        : incoming;
     });
-    if (!preserveReveal) {
+    if (!hasUnsavedInput) {
+      lastSnapshot.current = incoming;
+      baselineRevision.current = gameSettingsQuery.data.configRevision;
       setRevealDelayInput(revealDelaySeconds(incoming.flowPacingProfiles.revealDelayMs));
       setRevealDelayBadInput(false);
     }
@@ -373,7 +378,7 @@ export default function GameSettingsPage() {
     try {
       const status = await fetchRankedResetStatus();
       setRankedResetJob(status);
-      if (status.status === 'in_progress' && status.jobId && !continueRankedResetMutation.isPending) {
+      if (status && !RANKED_RESET_SUSPENDED && status.status === 'in_progress' && status.stage !== 'drain_matches' && status.jobId && !continueRankedResetMutation.isPending) {
         void continueRankedReset(status.jobId);
       }
     } catch (error) {
@@ -499,11 +504,16 @@ export default function GameSettingsPage() {
       setMessage({ type: 'error', text: 'Enter a time from 0 to 10 seconds, or leave it blank for preset timing.' });
       return;
     }
+    if (baselineRevision.current === null) {
+      setMessage({ type: 'error', text: 'Load the current settings revision before saving.' });
+      return;
+    }
     try {
       setMessage(null);
 
       const policy = settings.tournamentBotPolicy;
-      await updateGameSettingsMutation.mutateAsync({
+      const update = {
+        expectedConfigRevision: baselineRevision.current,
         questionsPerMatch: settings.questionsPerMatchNormal,
         questionsPerMatchNormal: settings.questionsPerMatchNormal,
         questionsPerMatchVocabulary: settings.questionsPerMatchVocabulary,
@@ -532,13 +542,20 @@ export default function GameSettingsPage() {
         tournamentBotMaxDelayMs: policy.difficulty.maxDelayMs,
         tournamentBotRoundDelayReductionMs: policy.difficulty.roundDelayReductionMs,
         tournamentBotNearMissChance: policy.difficulty.nearMissChance,
-      });
+      };
+      const signature = JSON.stringify(update);
+      if (settingsSaveAttempt.current?.signature !== signature) {
+        settingsSaveAttempt.current = { signature, id: crypto.randomUUID() };
+      }
+      await updateGameSettingsMutation.mutateAsync({ ...update, operationId: settingsSaveAttempt.current.id });
+      settingsSaveAttempt.current = null;
 
       const refreshed = await gameSettingsQuery.refetch();
       if (refreshed.data) {
         const saved = normalizeGameSettingsState(refreshed.data);
         revealDelayEdited.current = false;
         lastSnapshot.current = saved;
+        baselineRevision.current = refreshed.data.configRevision;
         setSettings(saved);
         setRevealDelayInput(revealDelaySeconds(saved.flowPacingProfiles.revealDelayMs));
         setRevealDelayBadInput(false);
@@ -546,12 +563,21 @@ export default function GameSettingsPage() {
       setMessage({ type: 'success', text: 'Settings saved successfully!' });
     } catch (error) {
       console.error('Error saving settings:', error);
-      setMessage({ type: 'error', text: 'Failed to save settings: ' + getErrorMessage(error) });
+      const details = getErrorMessage(error);
+      if (details.includes('GAME_SETTINGS_CONFLICT')) {
+        void gameSettingsQuery.refetch();
+        setMessage({ type: 'error', text: 'Settings changed in another admin session. Your edits are preserved; review the latest values before resetting or saving again.' });
+      } else {
+        setMessage({ type: 'error', text: 'Failed to save settings: ' + details });
+      }
     }
   }
 
   function handleResetChanges() {
     revealDelayEdited.current = false;
+    settingsSaveAttempt.current = null;
+    lastSnapshot.current = baselineSettings;
+    baselineRevision.current = gameSettingsQuery.data?.configRevision ?? null;
     setSettings(baselineSettings);
     setRevealDelayInput(revealDelaySeconds(baselineSettings.flowPacingProfiles.revealDelayMs));
     setRevealDelayBadInput(false);
@@ -1201,8 +1227,11 @@ export default function GameSettingsPage() {
           <div>
             <h2 className="text-lg font-semibold text-red-900">Danger Zone: Full Ranked Reset</h2>
             <p className="text-sm text-red-700 mt-1">
-              Resets all player ranked MMR to defaults, clears ranked match history, and wipes category ranked leaderboards.
+              Starts a new ranked epoch: resets ratings, hides earlier ranked history while preserving evidence, and clears category leaderboards.
             </p>
+            {RANKED_RESET_SUSPENDED && <p className="text-sm font-semibold text-red-900 mt-2" role="status">
+              Ranked reset is currently unavailable.
+            </p>}
           </div>
 
           {rankedResetMessage && (
@@ -1253,7 +1282,7 @@ export default function GameSettingsPage() {
                     className="w-full px-3 py-2 border border-red-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
                   />
                   <p className="mt-2 text-xs text-red-700">
-                    Use only during maintenance with zero active matches.
+                    Ranked play pauses immediately. Continue after existing matches drain.
                   </p>
                 </div>
               </div>
@@ -1261,7 +1290,7 @@ export default function GameSettingsPage() {
               <div className="flex flex-wrap gap-3">
                 <Button
                   onClick={() => void handleStartRankedReset()}
-                  disabled={isRankedResetBusy}
+                  disabled={RANKED_RESET_SUSPENDED || isRankedResetBusy || ['in_progress', 'retryable_failure'].includes(rankedResetJob?.status || '')}
                   variant="danger"
                 >
                   {startRankedResetMutation.isPending ? 'Starting...' : 'Start Full Ranked Reset'}
@@ -1272,7 +1301,7 @@ export default function GameSettingsPage() {
                       void continueRankedReset(rankedResetJob.jobId);
                     }
                   }}
-                  disabled={!rankedResetJob?.jobId || rankedResetJob?.status !== 'in_progress' || isRankedResetBusy}
+                  disabled={RANKED_RESET_SUSPENDED || !rankedResetJob?.jobId || !['in_progress', 'retryable_failure'].includes(rankedResetJob?.status || '') || isRankedResetBusy}
                   variant="secondary"
                 >
                   {continueRankedResetMutation.isPending ? 'Continuing...' : 'Continue Reset'}
@@ -1327,20 +1356,12 @@ export default function GameSettingsPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-slate-700">
-                <p>
-                  <span className="font-medium">Category records deleted:</span>{' '}
-                  {rankedResetJob.progress.categoryRecordsDeleted}
-                </p>
-                <p>
-                  <span className="font-medium">Match history rows deleted:</span>{' '}
-                  {rankedResetJob.progress.matchHistoryRowsDeleted}
-                </p>
-              </div>
+              <p className="text-sm text-slate-700">Global leaderboard projections: {rankedResetJob.progress.playersProjected || 0} / {rankedResetPlayersTotal}</p>
+              <p className="text-sm text-slate-600">Earlier ranked history is hidden from player views and retained for reconciliation.</p>
 
               {rankedResetJob.error && (
                 <p className="text-sm text-red-700">
-                  <span className="font-medium">Error:</span> {rankedResetJob.error}
+                  <span className="font-medium">Retry at {rankedResetJob.failingStep || rankedResetJob.stage}:</span> {rankedResetJob.error}
                 </p>
               )}
             </div>

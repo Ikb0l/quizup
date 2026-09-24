@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { rpcGetCategories, rpcStartBotMatch, rpcStartPracticeMatch } = require('../../build/main/rpc-core.js');
+const { rpcAbandonMatchStartup, rpcGetCategories, rpcStartBotMatch, rpcStartPracticeMatch } = require('../../build/main/rpc-core.js');
 const { CATEGORIES_CACHE_STORE, CONFIG_CACHE_STORE } = require('../../build/main/config.js');
 
 function createLogger() {
@@ -145,6 +145,56 @@ test('rpcStartPracticeMatch requires an authenticated user', () => {
       })
     );
   }, /User ID required/);
+});
+
+test('solo startup retries recover its first match and owner-scoped abandon releases only an unjoined match', () => {
+  resetCategoryCache();
+  const nk = new PracticeMatchMockNakama();
+  const live = new Set();
+  let state = null;
+  let creates = 0;
+  nk.matchCreate = () => { const id = `match_${++creates}`; live.add(id); return id; };
+  nk.matchGet = id => live.has(id) ? { id } : null;
+  nk.storageRead = requests => requests.some(r => r.key === 'provisioning')
+    ? [{ key: 'provisioning', value: { status: 'complete', schemaVersion: 1 } }]
+    : state ? [{ value: state, version: String(creates) }] : [];
+  nk.storageWrite = writes => { state = writes[0].value; return []; };
+  nk.matchSignal = (id, signal) => {
+    assert.equal(signal, 'discard_unjoined_match');
+    live.delete(id);
+    throw new Error('match stopped');
+  };
+  const ctx = { userId: 'owner' }, logger = createLogger();
+  const op = 'startup_1234567890';
+  const request = JSON.stringify({ parentCategory: 'science', allInCategory: true, startupOperationId: op });
+  const first = JSON.parse(rpcStartPracticeMatch(ctx, logger, nk, request)).matchId;
+  assert.equal(JSON.parse(rpcStartPracticeMatch(ctx, logger, nk, request)).matchId, first);
+  assert.equal(creates, 1);
+  assert.equal(JSON.parse(rpcAbandonMatchStartup(ctx, logger, nk, JSON.stringify({ startupOperationId: 'other_1234567890' }))).abandoned, false);
+  assert.ok(live.has(first));
+  assert.equal(JSON.parse(rpcAbandonMatchStartup(ctx, logger, nk, JSON.stringify({ startupOperationId: op, matchId: first }))).abandoned, true);
+  assert.equal(state.phase, 'idle');
+  const second = JSON.parse(rpcStartPracticeMatch(ctx, logger, nk, JSON.stringify({ parentCategory: 'science', allInCategory: true, startupOperationId: 'startup_new_123456' }))).matchId;
+  assert.notEqual(second, first);
+  assert.equal(state.matchId, second);
+  assert.equal(JSON.parse(rpcAbandonMatchStartup(ctx, logger, nk, JSON.stringify({ startupOperationId: op, matchId: first }))).abandoned, false);
+  assert.equal(state.matchId, second);
+});
+
+test('startup cleanup cannot discard a match after a player joins', () => {
+  resetCategoryCache();
+  const nk = new PracticeMatchMockNakama();
+  let state = null;
+  nk.matchGet = id => id === 'm_practice_1' ? { id } : null;
+  nk.storageRead = requests => requests.some(r => r.key === 'provisioning')
+    ? [{ key: 'provisioning', value: { status: 'complete', schemaVersion: 1 } }]
+    : state ? [{ value: state, version: '1' }] : [];
+  nk.storageWrite = writes => { state = writes[0].value; return []; };
+  nk.matchSignal = () => 'ok';
+  const ctx = { userId: 'owner' }, logger = createLogger(), op = 'startup_1234567890';
+  rpcStartPracticeMatch(ctx, logger, nk, JSON.stringify({ parentCategory: 'science', allInCategory: true, startupOperationId: op }));
+  assert.equal(JSON.parse(rpcAbandonMatchStartup(ctx, logger, nk, JSON.stringify({ startupOperationId: op }))).abandoned, false);
+  assert.equal(state.phase, 'matched');
 });
 
 test('all-subcategory practice and bot matches skip underfilled categories', () => {

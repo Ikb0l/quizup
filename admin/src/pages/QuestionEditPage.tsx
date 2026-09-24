@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Link,
   useNavigate,
@@ -16,7 +16,7 @@ import {
 } from '../domains/questions/api';
 import {
   getDraft,
-  getQuestionHistory,
+  getQuestionHistoryPage,
   saveDraft,
   publishDraft,
   type QuestionDraft,
@@ -149,14 +149,19 @@ function QuestionEditor({
   const [latest, setLatest] = useState<QuestionContract | null>(null);
   const [choices, setChoices] = useState<Record<string, 'mine' | 'latest'>>({});
   const [showHistory, setShowHistory] = useState(false);
-  const history = useQuery({
+  const history = useInfiniteQuery({
     queryKey: ['admin', 'questionHistory', questionId],
-    queryFn: () => getQuestionHistory(questionId!),
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => getQuestionHistoryPage(questionId!, pageParam),
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
     enabled: !!questionId && showHistory,
   });
+  const revisions = history.data?.pages.flatMap((page) => page.items) || [];
   const chain = useRef<Promise<unknown>>(Promise.resolve());
   const active = useRef(true);
   const serialized = JSON.stringify(content);
+  const currentContent = useRef(serialized);
+  currentContent.current = serialized;
   const dirty =
     serialized !== saved ||
     baseRevision !==
@@ -251,6 +256,7 @@ function QuestionEditor({
     }));
   }
   async function save(publish: boolean) {
+    const submittedContent = serialized;
     setBusy(true);
     setError('');
     try {
@@ -259,15 +265,20 @@ function QuestionEditor({
         const result = await publishDraft(next);
         draftRef.current = result;
         try {
-          sessionStorage.removeItem(backupKey);
+          const stored = sessionStorage.getItem(backupKey);
+          if (stored) {
+            const snapshot = JSON.parse(stored) as { content?: Content };
+            if (JSON.stringify(snapshot.content) === submittedContent) sessionStorage.removeItem(backupKey);
+          }
         } catch {
           /* Optional recovery storage. */
         }
         await queries.invalidateQueries({ queryKey: ['admin', 'questions'] });
-        navigate('/questions' + (params.get('return') || ''));
+        if (active.current && currentContent.current === submittedContent)
+          navigate('/questions' + (params.get('return') || ''));
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      if (active.current) setError(e instanceof Error ? e.message : String(e));
     } finally {
       if (active.current) setBusy(false);
     }
@@ -612,7 +623,7 @@ function QuestionEditor({
           </button>
           {history.error && <p role="alert">{history.error.message}</p>}
           {showHistory &&
-            history.data?.map((revision) => (
+            revisions.map((revision) => (
               <details key={revision.revision} className="py-4 border-b">
                 <summary className="cursor-pointer">
                   Revision {revision.revision} ·{' '}
@@ -631,6 +642,10 @@ function QuestionEditor({
                 </Button>
               </details>
             ))}
+          {showHistory && history.hasNextPage && <Button type="button" variant="secondary"
+            disabled={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>
+            {history.isFetchingNextPage ? 'Loading…' : 'Load older revisions'}
+          </Button>}
         </section>
       )}
     </div>

@@ -59,7 +59,8 @@ export function useQuestionClock() {
   const { questionStartServerMs, timeLimitMs, currentQuestion } = useGameStore();
   const now = useServerNow();
   const answerStart = currentQuestion?.answersOpenAtMs ?? questionStartServerMs;
-  const remaining = answerStart == null ? timeLimitMs : Math.max(0, Math.min(timeLimitMs, answerStart + timeLimitMs - now));
+  const deadline = currentQuestion?.answerDeadlineMs ?? (answerStart == null ? null : answerStart + timeLimitMs);
+  const remaining = deadline == null ? timeLimitMs : Math.max(0, Math.min(timeLimitMs, deadline - now));
   const reading = currentQuestion?.answersOpenAtMs != null && now < currentQuestion.answersOpenAtMs;
   const answersReady = currentQuestion?.answersAvailable !== false && !reading && (currentQuestion?.question.options.length || 0) > 0;
   const readStart = currentQuestion?.questionShownAtMs;

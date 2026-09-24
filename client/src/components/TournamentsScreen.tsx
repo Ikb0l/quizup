@@ -10,6 +10,7 @@ import { PlayerPortrait, SocialDialog } from './social/SocialUI';
 import { BoltIcon, CalendarIcon, CheckIcon, ChevronRightIcon, TrophyIcon, UsersIcon } from './ui/Icons';
 import {
   canRegisterForTournament,
+  canJoinTournamentWaitlist,
   canWithdrawFromTournament,
   getTournamentCapacityPercent,
   getTournamentFormatLabel,
@@ -42,7 +43,6 @@ const FILTERS: TournamentFilter[] = [
   'completed',
   'cancelled',
 ];
-const RESULT_STATUSES = new Set(['eliminated', 'winner', 'forfeited', 'disqualified']);
 const ACTIVE_STATUSES = new Set(['registered', 'checked_in', 'active']);
 
 function readListLocation(): { view: TournamentView; status: TournamentFilter } {
@@ -100,6 +100,7 @@ function TournamentRow({
   const topic = categories.find((category) => category.id === tournament.category);
   const status = getTournamentStatusPresentation(tournament.status);
   const canJoin = canRegisterForTournament(tournament, userMmr);
+  const canWaitlist = canJoinTournamentWaitlist(tournament, userMmr);
   const canWithdraw = canWithdrawFromTournament(tournament);
   const eligible = isTournamentEligibleForMmr(tournament, userMmr);
   const full = isTournamentFull(tournament);
@@ -109,9 +110,11 @@ function TournamentRow({
   const format = formatKey ? t(formatKey) : getTournamentFormatLabel(tournament.format);
   const winner = tournament.participantStatus === 'winner' || tournament.finalPlacement === 1;
   let joinHint: string | undefined;
-  if (!tournament.isRegistered && tournament.status === 'registration' && !canJoin) {
-    joinHint = !eligible
-      ? t('tournaments.eligibility.outOfRange', { min: tournament.minMmr, max: tournament.maxMmr })
+  if (!tournament.isRegistered && !tournament.waitlistPosition && tournament.status === 'registration' && !canJoin && !canWaitlist) {
+    joinHint = tournament.registrationAvailable === false
+      ? t('tournament2026.registrationUnavailable', 'Registration is not open right now.')
+      : !eligible
+        ? t('tournaments.eligibility.outOfRange', { min: tournament.minMmr, max: tournament.maxMmr })
       : full
         ? t('tournaments.eligibility.full', 'Bracket is full for this tournament.')
         : t('tournament2026.registrationUnavailable', 'Registration is not open right now.');
@@ -197,13 +200,20 @@ function TournamentRow({
             )}
           </p>
         )}
+        {Boolean(tournament.waitlistPosition) && (
+          <p className="tournament-row__registration">
+            {t('tournaments.waitlist.position', { position: tournament.waitlistPosition, defaultValue: 'Waitlist position #{{position}}' })}
+          </p>
+        )}
         {joinHint && <p className="tournament-row__hint">{joinHint}</p>}
         <div className="tournament-row__actions">
-          {canJoin ? (
+          {canJoin || canWaitlist ? (
             <button className="tournament-list-button" disabled={busy} onClick={onRegister}>
               {pending === 'register'
                 ? t('tournaments.actions.joining', 'Joining...')
-                : t('tournament2026.joinTournament', 'Join tournament')}
+                : canWaitlist
+                  ? t('tournaments.actions.joinWaitlist', 'Join waitlist')
+                  : t('tournament2026.joinTournament', 'Join tournament')}
               <ChevronRightIcon size={17} />
             </button>
           ) : (
@@ -216,7 +226,7 @@ function TournamentRow({
               <ChevronRightIcon size={17} />
             </button>
           )}
-          {canJoin && (
+          {(canJoin || canWaitlist) && (
             <button className="tournament-list-link" onClick={onView}>
               {t('tournaments.actions.viewDetails', 'View details')}
             </button>
@@ -225,7 +235,9 @@ function TournamentRow({
             <button className="tournament-list-link" disabled={busy} onClick={onWithdraw}>
               {pending === 'withdraw'
                 ? t('tournaments.actions.withdrawing', 'Withdrawing...')
-                : t('tournaments.actions.withdraw', 'Withdraw')}
+                : tournament.waitlistPosition
+                  ? t('tournaments.actions.leaveWaitlist', 'Leave waitlist')
+                  : t('tournaments.actions.withdraw', 'Withdraw')}
             </button>
           )}
         </div>
@@ -239,7 +251,14 @@ export function TournamentsScreen({ onBack, onViewTournament }: TournamentsScree
   const userMmr = useAuthStore((state) => state.user?.profile?.mmr ?? 1000);
   const {
     tournaments,
+    hasMoreTournaments,
+    isLoadingMoreTournaments,
+    tournamentPageError,
     myTournaments,
+    myResults,
+    hasMoreMyResults,
+    isLoadingMoreMyResults,
+    myResultsError,
     spectatorMatches,
     spectatorError,
     error,
@@ -249,7 +268,10 @@ export function TournamentsScreen({ onBack, onViewTournament }: TournamentsScree
     currentTournamentAction,
     clearActionError,
     fetchTournaments,
+    loadMoreTournaments,
     fetchMyTournaments,
+    fetchMyResults,
+    loadMoreMyResults,
     fetchCurrentTournamentAction,
     fetchSpectatorMatches,
     registerForTournament,
@@ -278,12 +300,13 @@ export function TournamentsScreen({ onBack, onViewTournament }: TournamentsScree
       await Promise.allSettled([
         fetchTournaments(view === 'browse' ? status || undefined : undefined, { background }),
         fetchMyTournaments({ background }),
+        ...(view === 'results' ? [fetchMyResults({ background })] : []),
         fetchCurrentTournamentAction({ background }),
         fetchSpectatorMatches({ background }),
       ]);
       if (requestId === request.current) setLoading(false);
     },
-    [fetchTournaments, fetchMyTournaments, fetchCurrentTournamentAction, fetchSpectatorMatches, view, status]
+    [fetchTournaments, fetchMyTournaments, fetchMyResults, fetchCurrentTournamentAction, fetchSpectatorMatches, view, status]
   );
 
   useEffect(() => {
@@ -331,27 +354,22 @@ export function TournamentsScreen({ onBack, onViewTournament }: TournamentsScree
   const nowTournaments = useMemo(() => {
     const mine = myTournaments.filter(
       (event) =>
-        event.isRegistered &&
+        (event.isRegistered || Boolean(event.waitlistPosition)) &&
         !['completed', 'cancelled'].includes(event.status) &&
-        (!event.participantStatus || ACTIVE_STATUSES.has(event.participantStatus))
+        (Boolean(event.waitlistPosition) || !event.participantStatus || ACTIVE_STATUSES.has(event.participantStatus))
     );
     const ordered = action && currentEvent ? [currentEvent, ...mine] : mine;
     return ordered.filter(
       (event, index) => ordered.findIndex((candidate) => candidate.id === event.id) === index
     );
   }, [myTournaments, action, currentEvent]);
-  const resultTournaments = myTournaments.filter(
-    (event) =>
-      ['completed', 'cancelled'].includes(event.status) ||
-      event.finalPlacement != null ||
-      RESULT_STATUSES.has(event.participantStatus || '')
-  );
+  const resultTournaments = myResults;
   const browseTournaments = status
     ? tournaments.filter((event) => event.status === status)
     : tournaments.filter((event) => !['completed', 'cancelled'].includes(event.status));
   const displayed =
     view === 'now' ? nowTournaments : view === 'results' ? resultTournaments : browseTournaments;
-  const listError = view === 'browse' ? error : myTournamentsError;
+  const listError = view === 'browse' ? error : view === 'results' ? myResultsError : myTournamentsError;
   const hasLivePanel = spectatorMatches.length > 0 || !!spectatorError;
   const scrollRef = useScreenScroll(`tournaments:${view}:${status}`);
   const busy = isActionLoading || !!pending || !!joining;
@@ -365,11 +383,12 @@ export function TournamentsScreen({ onBack, onViewTournament }: TournamentsScree
     setNotice(null);
     setPending({ id: event.id, action: 'register' });
     try {
-      if (await registerForTournament(event.id)) {
+      const outcome = await registerForTournament(event.id);
+      if (outcome) {
         setNotice(
-          t('tournament2026.joinedNotice', {
+          t(outcome === 'waitlisted' ? 'tournaments.waitlist.joinedNotice' : 'tournament2026.joinedNotice', {
             name: event.name,
-            defaultValue: 'You’re registered for {{name}}.',
+            defaultValue: outcome === 'waitlisted' ? 'You joined the waitlist for {{name}}.' : 'You’re registered for {{name}}.',
           })
         );
         void refresh(true);
@@ -391,9 +410,9 @@ export function TournamentsScreen({ onBack, onViewTournament }: TournamentsScree
       if (await withdrawFromTournament(event.id)) {
         setWithdrawConfirm(null);
         setNotice(
-          t('tournament2026.withdrawnNotice', {
+          t(event.waitlistPosition ? 'tournaments.waitlist.leftNotice' : 'tournament2026.withdrawnNotice', {
             name: event.name,
-            defaultValue: 'You’ve withdrawn from {{name}}.',
+            defaultValue: event.waitlistPosition ? 'You left the waitlist for {{name}}.' : 'You’ve withdrawn from {{name}}.',
           })
         );
         void refresh(true);
@@ -725,6 +744,33 @@ export function TournamentsScreen({ onBack, onViewTournament }: TournamentsScree
                 </div>
               )
             )}
+            {view === 'browse' && hasMoreTournaments && !loading && (
+              <div className="tournament-list-more">
+                {tournamentPageError && <p role="alert">{tournamentPageError}</p>}
+                <button
+                  className="tournament-list-button tournament-list-button--secondary"
+                  disabled={isLoadingMoreTournaments}
+                  onClick={() => void loadMoreTournaments()}
+                >
+                  {isLoadingMoreTournaments
+                    ? t('loading.tournaments', 'Loading tournaments...')
+                    : t('common.loadMore', 'Load more')}
+                </button>
+              </div>
+            )}
+            {view === 'results' && hasMoreMyResults && !loading && (
+              <div className="tournament-list-more">
+                <button
+                  className="tournament-list-button tournament-list-button--secondary"
+                  disabled={isLoadingMoreMyResults}
+                  onClick={() => void loadMoreMyResults()}
+                >
+                  {isLoadingMoreMyResults
+                    ? t('loading.tournaments', 'Loading tournaments...')
+                    : t('common.loadMore', 'Load more')}
+                </button>
+              </div>
+            )}
           </section>
           {hasLivePanel && (
             <aside
@@ -793,7 +839,9 @@ export function TournamentsScreen({ onBack, onViewTournament }: TournamentsScree
       </div>
       {withdrawConfirm && (
         <SocialDialog
-          title={t('tournaments.withdrawConfirm.title', 'Withdraw from tournament?')}
+          title={withdrawConfirm.waitlistPosition
+            ? t('tournaments.waitlist.leaveTitle', 'Leave the waitlist?')
+            : t('tournaments.withdrawConfirm.title', 'Withdraw from tournament?')}
           onClose={() => setWithdrawConfirm(null)}
           busy={!!pending}
           footer={
@@ -803,21 +851,27 @@ export function TournamentsScreen({ onBack, onViewTournament }: TournamentsScree
                 disabled={!!pending}
                 onClick={() => setWithdrawConfirm(null)}
               >
-                {t('tournaments.withdrawConfirm.cancel', 'Keep registration')}
+                {withdrawConfirm.waitlistPosition
+                  ? t('common.cancel', 'Cancel')
+                  : t('tournaments.withdrawConfirm.cancel', 'Keep registration')}
               </button>
               <button className="duel-button" disabled={!!pending} onClick={() => void withdraw()}>
                 {pending
                   ? t('tournaments.actions.withdrawing', 'Withdrawing...')
-                  : t('tournaments.actions.withdraw', 'Withdraw')}
+                  : withdrawConfirm.waitlistPosition
+                    ? t('tournaments.actions.leaveWaitlist', 'Leave waitlist')
+                    : t('tournaments.actions.withdraw', 'Withdraw')}
               </button>
             </>
           }
         >
           <p>
-            {t('tournaments.withdrawConfirm.message', {
-              name: withdrawConfirm.name,
-              defaultValue: 'You are about to withdraw from “{{name}}”.',
-            })}
+            {withdrawConfirm.waitlistPosition
+              ? t('tournaments.waitlist.leaveMessage', { name: withdrawConfirm.name, defaultValue: 'You are about to leave the waitlist for {{name}}.' })
+              : t('tournaments.withdrawConfirm.message', {
+                  name: withdrawConfirm.name,
+                  defaultValue: 'You are about to withdraw from “{{name}}”.',
+                })}
           </p>
           {actionError && (
             <p className="tournament-list-dialog-error" role="alert">

@@ -21,6 +21,8 @@ type SettingsPayload = Record<string, unknown> & {
 };
 let saved: SettingsPayload;
 let updates: SettingsPayload[];
+let loseNextSaveResponse = false;
+let completedOperations: Map<string, number>;
 
 function response() {
   const pacing = {
@@ -43,7 +45,10 @@ function response() {
 
 beforeEach(() => {
   updates = [];
+  loseNextSaveResponse = false;
+  completedOperations = new Map();
   saved = {
+    configRevision: 0,
     questionsPerMatchNormal: 7,
     questionsPerMatchVocabulary: 9,
     timePerQuestion: 20,
@@ -55,8 +60,15 @@ beforeEach(() => {
     if (name === 'get_game_settings') return response();
     if (name === 'admin_update_game_settings') {
       updates.push(structuredClone(payload));
-      saved = structuredClone(payload);
-      return { success: true };
+      const operationId = String(payload.operationId);
+      if (completedOperations.has(operationId)) return { success: true, configRevision: completedOperations.get(operationId) };
+      if (payload.expectedConfigRevision !== saved.configRevision) {
+        return { success: false, conflict: true, currentRevision: saved.configRevision };
+      }
+      saved = { ...structuredClone(payload), configRevision: Number(saved.configRevision) + 1 };
+      completedOperations.set(operationId, Number(saved.configRevision));
+      if (loseNextSaveResponse) { loseNextSaveResponse = false; throw new Error('Network response lost'); }
+      return { success: true, configRevision: saved.configRevision };
     }
     throw new Error(`Unexpected RPC: ${name}`);
   });
@@ -95,6 +107,7 @@ async function save() {
 describe('Round reveal override contract', () => {
   it.each([undefined, null, 0, 1000, 10000])('retains %s without coercing zero or null', (value) => {
     const data = gameSettingsResponseSchema.parse({
+      configRevision: 0,
       flowPacingProfiles: { ...profiles, revealDelayMs: value },
     });
     expect(data.flowPacingProfiles?.revealDelayMs).toBe(value);
@@ -102,13 +115,34 @@ describe('Round reveal override contract', () => {
 
   it.each([-1, 10001, 0.5, '1000', NaN])('rejects invalid API delay %s', (value) => {
     expect(
-      gameSettingsResponseSchema.safeParse({ flowPacingProfiles: { ...profiles, revealDelayMs: value } })
+      gameSettingsResponseSchema.safeParse({ configRevision: 0, flowPacingProfiles: { ...profiles, revealDelayMs: value } })
         .success
     ).toBe(false);
   });
 });
 
 describe('Time between rounds control', () => {
+  it('retries a lost save response with the same operation identity', async () => {
+    const { input } = await openPage();
+    fireEvent.change(input, { target: { value: '2' } });
+    loseNextSaveResponse = true;
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save Settings' })[0]);
+    await screen.findByText(/Failed to save settings: Network response lost/);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save Settings' })[0]);
+    await screen.findByText('Settings saved successfully!');
+    expect(updates[0].operationId).toBe(updates[1].operationId);
+    expect(saved.configRevision).toBe(1);
+  });
+  it('preserves edited input when another admin saved the loaded revision first', async () => {
+    const { input } = await openPage();
+    fireEvent.change(input, { target: { value: '2' } });
+    saved.configRevision = 1;
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save Settings' })[0]);
+    await screen.findByText(/Settings changed in another admin session/);
+    expect(input.value).toBe('2');
+    expect(updates[0].expectedConfigRevision).toBe(0);
+    expect(saved.flowPacingProfiles.revealDelayMs).toBeUndefined();
+  });
   it.each([
     ['0', 0],
     ['1', 1000],
@@ -219,9 +253,9 @@ describe('Question reading and round introduction timing', () => {
     expect(screen.getByLabelText('Question reading time').textContent).toBe('2 seconds');
   });
   it('retains explicit zero and rejects malformed sequence timing in the API contract', () => {
-    const result = gameSettingsResponseSchema.parse({ flowPacingProfiles: { ...profiles, questionReadMs: 0, roundIntroMs: null } });
+    const result = gameSettingsResponseSchema.parse({ configRevision: 0, flowPacingProfiles: { ...profiles, questionReadMs: 0, roundIntroMs: null } });
     expect(result.flowPacingProfiles?.questionReadMs).toBe(0);
     expect(result.flowPacingProfiles?.roundIntroMs).toBeNull();
-    expect(gameSettingsResponseSchema.safeParse({ flowPacingProfiles: { ...profiles, questionReadMs: -1 } }).success).toBe(false);
+    expect(gameSettingsResponseSchema.safeParse({ configRevision: 0, flowPacingProfiles: { ...profiles, questionReadMs: -1 } }).success).toBe(false);
   });
 });

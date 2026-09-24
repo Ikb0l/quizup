@@ -21,6 +21,16 @@ export interface Friend {
   rankTier: string;
 }
 
+type SearchUser = { id?: string; userId?: string; username: string; displayName: string;
+  avatarUrl?: string; mmr: number; rankTier: string };
+const toSearchFriends = (users: SearchUser[]): Friend[] => users.flatMap((u) => {
+  const id = u.userId || u.id;
+  if (!id) return [];
+  return [{ id, username: u.username, displayName: u.displayName || u.username,
+    online: false, mmr: u.mmr ?? 1000, rankTier: u.rankTier || 'bronze',
+    ...(u.avatarUrl ? { avatarUrl: u.avatarUrl } : {}) }];
+});
+
 export interface BlockedUser {
   id: string;
   username: string;
@@ -62,6 +72,7 @@ interface FriendsState {
   activityFeed: ActivityItem[];
   searchResults: Friend[];
   searchQuery: string;
+  searchNextCursor: string | null;
   isLoading: boolean;
   isSearching: boolean;
   isSendingFriendRequest: boolean;
@@ -77,6 +88,7 @@ interface FriendsState {
   // Challenge state (outgoing) - for button disable safety
   hasPendingOutgoingChallenge: boolean;
   outgoingChallengeTargetId: string | null;
+  outgoingChallengeId: string | null;
   outgoingChallengeTimeout: ReturnType<typeof setTimeout> | null;
 
   // Cooldown state - for rematch cooldown display
@@ -95,11 +107,13 @@ interface FriendsState {
   fetchActivityFeed: () => Promise<void>;
   fetchBlockedUsers: () => Promise<void>;
   searchUsers: (query: string) => Promise<void>;
+  loadMoreSearchUsers: () => Promise<void>;
   sendFriendRequest: (userId: string) => Promise<void>;
   acceptRequest: (userId: string) => Promise<void>;
   rejectRequest: (userId: string) => Promise<void>;
   removeFriend: (userId: string) => Promise<void>;
   challengeFriend: (userId: string, category?: string) => Promise<ChallengeFriendResult>;
+  handleOutgoingChallengeEvent: (event: { type: 'accepted' | 'declined' | 'expired'; challengeId: string; matchId?: string }) => void;
   blockUser: (userId: string) => Promise<void>;
   unblockUser: (userId: string) => Promise<void>;
 
@@ -120,6 +134,9 @@ interface FriendsState {
 }
 
 let socialEpoch = 0;
+let relationshipRevision = 0;
+let friendFetchGeneration = 0;
+let earlyOutgoingEvents: Array<{ type: 'accepted' | 'declined' | 'expired'; challengeId: string; matchId?: string }> = [];
 
 export const useFriendsStore = create<FriendsState>((set, get) => ({
   // Initial state
@@ -131,6 +148,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
   activityFeed: [],
   searchResults: [],
   searchQuery: '',
+  searchNextCursor: null,
   isLoading: false,
   isSearching: false,
   isSendingFriendRequest: false,
@@ -142,6 +160,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
   isAcceptingChallenge: false,
   hasPendingOutgoingChallenge: false,
   outgoingChallengeTargetId: null,
+  outgoingChallengeId: null,
   outgoingChallengeTimeout: null,
   cooldownEndTime: null,
   cooldownTargetId: null,
@@ -159,8 +178,11 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
 
   fetchFriends: async () => {
     const epoch = socialEpoch;
+    const revision = relationshipRevision;
+    const request = ++friendFetchGeneration;
     const owner = nakama.getSession()?.user_id;
-    const isCurrent = () => epoch === socialEpoch && owner === nakama.getSession()?.user_id;
+    const isCurrent = () => epoch === socialEpoch && owner === nakama.getSession()?.user_id
+      && revision === relationshipRevision && request === friendFetchGeneration;
     set({ isLoading: true, error: null });
     try {
       const data = await nakama.rpc<{
@@ -175,7 +197,11 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
           rankTier: string;
         }>;
       }>('get_friends', {});
-      if (!isCurrent()) return;
+      if (!isCurrent()) {
+        if (epoch === socialEpoch && owner === nakama.getSession()?.user_id && request === friendFetchGeneration)
+          set({ isLoading: false });
+        return;
+      }
 
       const previousFriends = get().friends;
       const friends: Friend[] = (data.friends || []).map(f => ({
@@ -219,7 +245,11 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
         }
       }
     } catch (error) {
-      if (!isCurrent()) return;
+      if (!isCurrent()) {
+        if (epoch === socialEpoch && owner === nakama.getSession()?.user_id && request === friendFetchGeneration)
+          set({ isLoading: false });
+        return;
+      }
       console.error('Error fetching friends:', error);
       set({
         isLoading: false,
@@ -325,46 +355,26 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
     const owner = nakama.getSession()?.user_id;
     const isCurrent = () => epoch === socialEpoch && owner === nakama.getSession()?.user_id;
     if (query.length < 2) {
-      set(state => ({ searchResults: [], searchQuery: query, isSearching: false, searchRequestId: state.searchRequestId + 1 }));
+      set(state => ({ searchResults: [], searchQuery: query, searchNextCursor: null, isSearching: false, searchRequestId: state.searchRequestId + 1 }));
       return;
     }
 
     const requestId = get().searchRequestId + 1;
-    set({ isSearching: true, searchQuery: query, searchRequestId: requestId });
+    set({ isSearching: true, searchQuery: query, searchNextCursor: null, searchRequestId: requestId });
     try {
       const data = await nakama.rpc<{
-        users: Array<{
-          id?: string;
-          userId?: string;
-          username: string;
-          displayName: string;
-          avatarUrl?: string;
-          mmr: number;
-          rankTier: string;
-        }>;
+        users: SearchUser[];
+        nextCursor?: string | null;
       }>('search_users', { query });
       if (!isCurrent()) return;
 
-      const searchResults: Friend[] = (data.users || []).flatMap((u) => {
-        const resolvedId = u.userId || u.id;
-        if (!resolvedId) return [];
-        const result: Friend = {
-          id: resolvedId,
-          username: u.username,
-          displayName: u.displayName || u.username,
-          online: false,
-          mmr: u.mmr ?? 1000,
-          rankTier: u.rankTier || 'bronze',
-          ...(u.avatarUrl ? { avatarUrl: u.avatarUrl } : {}),
-        };
-        return [result];
-      });
+      const searchResults = toSearchFriends(data.users || []);
 
       if (get().searchRequestId !== requestId) {
         return;
       }
 
-      set({ searchResults, isSearching: false });
+      set({ searchResults, searchNextCursor: data.nextCursor || null, isSearching: false });
     } catch (error) {
       if (!isCurrent()) return;
       console.error('Error searching users:', error);
@@ -372,7 +382,31 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
         return;
       }
       const errorMessage = error instanceof Error ? error.message : 'Failed to search users';
-      set({ isSearching: false, searchResults: [], error: errorMessage });
+      set({ isSearching: false, searchResults: [], searchNextCursor: null, error: errorMessage });
+    }
+  },
+
+  loadMoreSearchUsers: async () => {
+    const { searchQuery, searchNextCursor, searchRequestId, isSearching } = get();
+    if (!searchNextCursor || isSearching) return;
+    const epoch = socialEpoch;
+    const owner = nakama.getSession()?.user_id;
+    set({ isSearching: true, error: null });
+    try {
+      const data = await nakama.rpc<{ users: SearchUser[]; nextCursor?: string | null }>(
+        'search_users', { query: searchQuery, cursor: searchNextCursor });
+      if (epoch !== socialEpoch || owner !== nakama.getSession()?.user_id ||
+          searchRequestId !== get().searchRequestId || searchQuery !== get().searchQuery) return;
+      const incoming = toSearchFriends(data.users || []);
+      set(state => {
+        const known = new Set(state.searchResults.map(item => item.id));
+        return { searchResults: [...state.searchResults, ...incoming.filter(item => !known.has(item.id))],
+          searchNextCursor: data.nextCursor || null, isSearching: false };
+      });
+    } catch (error) {
+      if (epoch !== socialEpoch || owner !== nakama.getSession()?.user_id ||
+          searchRequestId !== get().searchRequestId || searchQuery !== get().searchQuery) return;
+      set({ isSearching: false, error: error instanceof Error ? error.message : 'Failed to load more users' });
     }
   },
 
@@ -447,6 +481,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
 
       await nakama.rpc('accept_friend_request', { userId });
       if (!isCurrent()) return;
+      ++relationshipRevision;
 
       // Optimistically add to friends list immediately so user sees feedback
       if (request) {
@@ -522,6 +557,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
     try {
       await nakama.rpc('remove_friend', { userId });
       if (!isCurrent()) return;
+      ++relationshipRevision;
       set({
         friends: get().friends.filter(f => f.id !== userId),
       });
@@ -571,8 +607,10 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
     set({
       hasPendingOutgoingChallenge: true,
       outgoingChallengeTargetId: userId,
+      outgoingChallengeId: null,
       error: null,
     });
+    earlyOutgoingEvents = [];
 
     try {
       const gameState = useGameStore.getState();
@@ -583,19 +621,28 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
         : (gameCategory || '');
       const payload = requestedCategory ? { userId, category: requestedCategory } : { userId };
 
-      await nakama.rpc('challenge_friend', payload);
+      const response = await nakama.rpc<{ challengeId: string; expiresAt?: number }>('challenge_friend', payload);
       if (!isCurrent()) return { ok: false, message: 'Account changed.' };
+      if (!response.challengeId) throw new Error('Challenge creation returned no identity');
+      if (!get().hasPendingOutgoingChallenge || get().outgoingChallengeTargetId !== userId) return { ok: false, message: 'Challenge superseded.' };
+      set({ outgoingChallengeId: response.challengeId });
 
       // Set timeout to auto-clear after 60 seconds (challenge expiry)
       const timeout = setTimeout(() => {
+        if (get().outgoingChallengeId !== response.challengeId) return;
         set({
           hasPendingOutgoingChallenge: false,
           outgoingChallengeTargetId: null,
+          outgoingChallengeId: null,
           outgoingChallengeTimeout: null,
         });
-      }, 60000);
+      }, Math.max(0, (response.expiresAt || Date.now() + 60000) - Date.now()));
 
       set({ outgoingChallengeTimeout: timeout });
+      const queued = earlyOutgoingEvents;
+      earlyOutgoingEvents = [];
+      queued.filter(event => event.challengeId === response.challengeId)
+        .forEach(event => get().handleOutgoingChallengeEvent(event));
       return { ok: true };
     } catch (error) {
       if (!isCurrent()) return { ok: false, message: 'Account changed.' };
@@ -616,6 +663,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
         set({
           hasPendingOutgoingChallenge: false,
           outgoingChallengeTargetId: null,
+          outgoingChallengeId: null,
           outgoingChallengeTimeout: null,
           cooldownEndTime: cooldownEndTime,
           cooldownTargetId: userId,
@@ -650,6 +698,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
         set({
           hasPendingOutgoingChallenge: false,
           outgoingChallengeTargetId: null,
+          outgoingChallengeId: null,
           outgoingChallengeTimeout: null,
           error: errorMessage,
         });
@@ -700,6 +749,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
     try {
       await nakama.rpc('block_user', { userId });
       if (!isCurrent()) return;
+      ++relationshipRevision;
       useCommunityStore.getState().invalidate(true);
       void usePlayerFollowStore.getState().invalidatePlayer(userId);
       const { friends, searchResults } = get();
@@ -753,6 +803,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
     try {
       await nakama.rpc('unblock_user', { userId });
       if (!isCurrent()) return;
+      ++relationshipRevision;
       set({
         blockedUsers: get().blockedUsers.filter(u => u.id !== userId),
       });
@@ -781,78 +832,9 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
       onChallenge: (challenge) => {
         get().handleIncomingChallenge(challenge);
       },
-      onChallengeAccepted: async (data) => {
-        const epoch = socialEpoch;
-        const owner = nakama.getSession()?.user_id;
-        const isCurrent = () => epoch === socialEpoch && owner === nakama.getSession()?.user_id;
-        // When our challenge is accepted by the other player, join the match
-        // Clear pending outgoing challenge state
-        const state = get();
-        if (state.outgoingChallengeTimeout) {
-          clearTimeout(state.outgoingChallengeTimeout);
-        }
-        set({
-          hasPendingOutgoingChallenge: false,
-          outgoingChallengeTargetId: null,
-          outgoingChallengeTimeout: null,
-        });
-
-        if (!data.matchId) {
-          return;
-        }
-
-        const gameStore = useGameStore.getState();
-
-        // Prevent duplicate joins
-        if (gameStore.matchId === data.matchId) {
-          return;
-        }
-
-        // Check game state - don't join if already in a game
-        if (!['idle', 'selecting'].includes(gameStore.phase)) {
-          return;
-        }
-
-        try {
-          await gameStore.joinDirectMatch(data.matchId);
-          if (!isCurrent()) return;
-        } catch {
-          if (!isCurrent()) return;
-          useGameStore.setState({
-            phase: 'error',
-            error: 'Failed to join challenge match',
-            matchJoinInProgress: false,
-          });
-        }
-      },
-      onChallengeDeclined: (data) => {
-        void data;
-        // When our challenge is declined by the other player
-        // Clear pending outgoing challenge state
-        const state = get();
-        if (state.outgoingChallengeTimeout) {
-          clearTimeout(state.outgoingChallengeTimeout);
-        }
-        set({
-          hasPendingOutgoingChallenge: false,
-          outgoingChallengeTargetId: null,
-          outgoingChallengeTimeout: null,
-        });
-      },
-      onChallengeExpired: (data) => {
-        void data;
-        // When our challenge expired (timeout)
-        // Clear pending outgoing challenge state
-        const state = get();
-        if (state.outgoingChallengeTimeout) {
-          clearTimeout(state.outgoingChallengeTimeout);
-        }
-        set({
-          hasPendingOutgoingChallenge: false,
-          outgoingChallengeTargetId: null,
-          outgoingChallengeTimeout: null,
-        });
-      },
+      onChallengeAccepted: data => get().handleOutgoingChallengeEvent({ type: 'accepted', ...data }),
+      onChallengeDeclined: data => get().handleOutgoingChallengeEvent({ type: 'declined', ...data }),
+      onChallengeExpired: data => get().handleOutgoingChallengeEvent({ type: 'expired', ...data }),
     });
 
     // Follow all friends for presence updates
@@ -861,6 +843,28 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
       nakama.followUsers(friendIds).catch(console.error);
     }
     // Note: isPresenceSubscribed already set at start to prevent race conditions
+  },
+
+  handleOutgoingChallengeEvent: event => {
+    const state = get();
+    if (!state.hasPendingOutgoingChallenge) return;
+    if (!state.outgoingChallengeId) {
+      if (earlyOutgoingEvents.length < 8) earlyOutgoingEvents.push(event);
+      return;
+    }
+    if (event.challengeId !== state.outgoingChallengeId) return;
+    if (state.outgoingChallengeTimeout) clearTimeout(state.outgoingChallengeTimeout);
+    set({ hasPendingOutgoingChallenge: false, outgoingChallengeTargetId: null,
+      outgoingChallengeId: null, outgoingChallengeTimeout: null });
+    if (event.type !== 'accepted' || !event.matchId) return;
+    const epoch = socialEpoch;
+    const owner = nakama.getSession()?.user_id;
+    const gameStore = useGameStore.getState();
+    if (gameStore.matchId === event.matchId || !['idle', 'selecting'].includes(gameStore.phase)) return;
+    void gameStore.joinDirectMatch(event.matchId).catch(() => {
+      if (epoch === socialEpoch && owner === nakama.getSession()?.user_id)
+        useGameStore.setState({ phase: 'error', error: 'Failed to join challenge match', matchJoinInProgress: false });
+    });
   },
 
   unsubscribeFromPresence: () => {
@@ -914,6 +918,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
 
   // Challenge handling
   handleIncomingChallenge: (challenge: ChallengeNotification) => {
+    if (challenge.expiresAt <= Date.now()) return;
     const { settings } = useSettingsStore.getState();
     if (!settings.challengeNotification) return;
     // Safety: Auto-decline if user is busy (in a game)
@@ -959,12 +964,13 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
     const clampedTimeout = Math.max(MIN_TIMEOUT_MS, Math.min(timeUntilExpiry, MAX_TIMEOUT_MS));
 
     const timeout = setTimeout(() => {
-      get().clearPendingChallenge();
+      if (get().pendingChallenge?.challengeId === challenge.challengeId) get().clearPendingChallenge();
     }, clampedTimeout);
 
     set({
       pendingChallenge: challenge,
       challengeTimeout: timeout,
+      isAcceptingChallenge: false,
     });
   },
 
@@ -982,6 +988,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
     try {
       const result = await nakama.acceptChallenge(pendingChallenge.challengeId);
       if (!isCurrent()) return null;
+      if (get().pendingChallenge?.challengeId !== pendingChallenge.challengeId) return null;
 
       if (result.success === false) {
         const reasonMessage = result.reason === 'auto_declined_busy'
@@ -1003,6 +1010,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
       return result.matchId;
     } catch (error) {
       if (!isCurrent()) return null;
+      if (get().pendingChallenge?.challengeId !== pendingChallenge.challengeId) return null;
       const message = error instanceof Error ? error.message : 'Failed to accept challenge';
       console.error('Error accepting challenge:', error);
       const shouldClear =
@@ -1056,7 +1064,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
       if (!isCurrent()) return;
       console.error('Error declining challenge:', error);
     } finally {
-      if (isCurrent()) {
+      if (isCurrent() && get().pendingChallenge?.challengeId === pendingChallenge.challengeId) {
         if (challengeTimeout) clearTimeout(challengeTimeout);
         set({ pendingChallenge: null, challengeTimeout: null });
       }
@@ -1068,11 +1076,11 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
     if (challengeTimeout) {
       clearTimeout(challengeTimeout);
     }
-    set({ pendingChallenge: null, challengeTimeout: null });
+    set({ pendingChallenge: null, challengeTimeout: null, isAcceptingChallenge: false });
   },
 
   clearSearch: () => {
-    set(state => ({ searchResults: [], searchQuery: '', isSearching: false, searchRequestId: state.searchRequestId + 1 }));
+    set(state => ({ searchResults: [], searchQuery: '', searchNextCursor: null, isSearching: false, searchRequestId: state.searchRequestId + 1 }));
   },
 
   clearError: () => {
@@ -1081,6 +1089,9 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
 
   cleanup: () => {
     ++socialEpoch;
+    ++relationshipRevision;
+    ++friendFetchGeneration;
+    earlyOutgoingEvents = [];
     const state = get();
 
     // Clear challenge timeout
@@ -1102,7 +1113,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
     set({
       currentTab: 'friends',
       friends: [], blockedUsers: [], incomingRequests: [], outgoingRequests: [],
-      activityFeed: [], searchResults: [], searchQuery: '',
+      activityFeed: [], searchResults: [], searchQuery: '', searchNextCursor: null,
       isLoading: false, isSearching: false, isSendingFriendRequest: false,
       sendingFriendRequestTo: null, searchRequestId: state.searchRequestId + 1,
       error: null, isAcceptingChallenge: false, isPresenceSubscribed: false,
@@ -1112,6 +1123,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
       pendingChallenge: null,
       hasPendingOutgoingChallenge: false,
       outgoingChallengeTargetId: null,
+      outgoingChallengeId: null,
       cooldownEndTime: null,
       cooldownTargetId: null,
       cooldownRemainingSeconds: null,

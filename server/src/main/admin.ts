@@ -26,6 +26,7 @@ import { getRankTierKeyForMmr, refreshPlayerRatingLeaderboards } from './mmr';
 import { rpcGetOnlineStats, rpcHealthCheck, rpcServerStatus } from './rpc-core';
 import { updateTimeBasedLeaderboards } from './tournament-advance';
 import { enqueueCategoryNotificationCampaign } from '../features/notification-campaigns';
+import { coordinatedRankedResetStatus, continueCoordinatedRankedReset, findCoordinatedRankedResetStatus, startCoordinatedRankedReset } from './ranked-reset';
 
 // ADMIN PANEL RPC FUNCTIONS
 // ============================================================================
@@ -428,6 +429,14 @@ var RANKED_RESET_CONFIRM_TEXT = 'RESET RANKED DATA';
 var RANKED_RESET_PLAYER_BATCH_SIZE = 100;
 var RANKED_RESET_LEADERBOARD_DELETE_BATCH_SIZE = 200;
 
+function requireRankedResetRecoveryOverride(ctx: nkruntime.Context): void {
+  // The legacy reset lacks a cluster admission barrier and atomic worker claim.
+  // Keep it inaccessible in normal deployments until A01-A05 are repaired.
+  if (ctx.env?.ALLOW_UNSAFE_RANKED_RESET !== 'true') {
+    throw new Error('Ranked reset is suspended pending coordinated reset repair');
+  }
+}
+
 function parseDbJsonValue(value: any): any {
   if (Array.isArray(value) && value.length > 0 && typeof value[0] === 'number') {
     var str = decodeData(new Uint8Array(value));
@@ -450,6 +459,8 @@ function parseDbJsonValue(value: any): any {
 }
 
 function getRankedResetJob(nk: nkruntime.Nakama, logger: nkruntime.Logger): any | null {
+  try { return coordinatedRankedResetStatus(nk); }
+  catch (error) { if (String(error).indexOf('No ranked reset job found') < 0) throw error; }
   try {
     var result = nk.sqlQuery(
       `SELECT config_value FROM game_config WHERE config_key = $1`,
@@ -560,6 +571,12 @@ function getRankedResetCategoryLeaderboardIds(
       }
     }
   }
+  // Include boards for retired categories as well as currently playable ones.
+  var existing: any = nk.sqlQuery("SELECT id FROM leaderboard WHERE left(id,9) = 'category_'");
+  (Array.isArray(existing) ? existing : []).forEach(function(board: any) {
+    var id = String(board.id || '');
+    if (id && !seen[id]) { seen[id] = true; ids.push(id); }
+  });
   return ids;
 }
 
@@ -568,6 +585,7 @@ function getRankedResetResponse(job: any): any {
   var totals = job?.totals || {};
   return {
     jobId: job?.jobId || '',
+    epoch: Number(job?.epoch) || 0,
     status: job?.status || 'unknown',
     stage: job?.stage || 'unknown',
     reason: job?.reason || '',
@@ -581,12 +599,14 @@ function getRankedResetResponse(job: any): any {
     progress: {
       playersProcessed: Number(progress.playersProcessed) || 0,
       playersTotal: Number(progress.playersTotal) || 0,
+      playersProjected: Number(progress.playersProjected) || 0,
       categoryBoardsProcessed: Number(progress.categoryBoardsProcessed) || 0,
       categoryBoardsTotal: Number(progress.categoryBoardsTotal) || 0,
       categoryRecordsDeleted: Number(progress.categoryRecordsDeleted) || 0,
       matchHistoryRowsDeleted: Number(progress.matchHistoryRowsDeleted) || 0,
     },
     error: job?.error || null,
+    failingStep: job?.failingStep || null,
   };
 }
 
@@ -716,6 +736,10 @@ function getRecentAiGenerationJobs(
         requestedBy: safeRows[i].requested_by,
         triggerType: safeRows[i].trigger_type,
         status: safeRows[i].status,
+        scheduleState: safeRows[i].schedule_state || 'active',
+        revision: parseInt(safeRows[i].revision, 10) || 0,
+        leaseExpiresAt: safeRows[i].lease_expires_at || null,
+        lastAttemptAt: safeRows[i].last_attempt_at || null,
         categoryKey: safeRows[i].category_key,
         sourcePackId: safeRows[i].source_pack_id,
         sourcePackKey: safeRows[i].pack_key || null,
@@ -762,19 +786,19 @@ function buildJobsSnapshot(
   }
 
   var failedJobs = aiCounts.failed || 0;
-  if (rankedReset && rankedReset.status === 'failed') {
+  if (rankedReset && (rankedReset.status === 'failed' || rankedReset.status === 'retryable_failure')) {
     failedJobs += 1;
   }
 
   var queuedJobs = (aiCounts.pending || 0) + (aiCounts.scheduled || 0);
 
   var warnings: Array<{ id: string; tone: string; title: string; description: string }> = [];
-  if (rankedReset && rankedReset.status === 'failed') {
+  if (rankedReset && (rankedReset.status === 'failed' || rankedReset.status === 'retryable_failure')) {
     warnings.push({
       id: 'ranked-reset-failed',
       tone: 'danger',
       title: 'Ranked reset failed',
-      description: 'The latest ranked reset job failed and needs super-admin attention.',
+      description: 'The ranked reset is paused at a recoverable failure. Repair the dependency and Continue the same job.',
     });
   } else if (rankedReset && rankedReset.status === 'in_progress') {
     warnings.push({
@@ -2651,7 +2675,8 @@ export function rpcAdminGetUser(
           reason: row.reason || '',
           isPermanent: row.is_permanent === true,
           expiresAt: row.expires_at,
-          isActive: row.is_active === true,
+          isActive: row.is_active === true && (row.is_permanent === true
+            || (row.expires_at && Date.parse(row.expires_at) > Date.now())),
           createdAt: row.created_at,
           unbannedAt: row.unbanned_at,
           unbannedBy: row.unbanned_by || null,
@@ -2780,26 +2805,60 @@ export function rpcAdminUpdateUserMmr(
     if (applied.actorId !== ctx.userId || applied.newMmr !== newMmr || applied.reason !== reason) throw new Error('Operation identity was already used for a different adjustment');
     var oldMmr = applied.oldMmr;
     var value = { telegramId: applied.telegramId };
-    // The storage receipt is the durable adjustment/audit fact even when this
-    // SQL reporting projection or leaderboard is temporarily unavailable.
-    refreshPlayerRatingLeaderboards(nk, logger, userId);
+    // The storage receipt is the durable adjustment fact. Each projection can
+    // be retried from that receipt without applying the rating again.
+    var leaderboardPending = false;
+    try { refreshPlayerRatingLeaderboards(nk, logger, userId); }
+    catch (e) { leaderboardPending = true; logger.warn('MMR leaderboard projection pending: ' + e); }
 
     // Project the durable storage receipt into SQL exactly once, including its audit.
+    var reportingPending = false;
     try {
       nk.sqlQuery('SELECT project_admin_mmr_adjustment($1,$2,$3,$4,$5,$6,$7,$8)', [
         ctx.userId, admin.telegramId, userId, value.telegramId || 0, oldMmr, newMmr, reason, operationId,
       ]);
     } catch (e) {
-      logger.warn('MMR projection is pending; retry the same operation to repair it: ' + e);
+      reportingPending = true;
+      logger.warn('MMR reporting projection is pending: ' + e);
     }
 
     logger.info('MMR adjusted for user ' + userId + ': ' + oldMmr + ' -> ' + newMmr + ' by admin: ' + admin.telegramId);
 
-    return JSON.stringify({ success: true, oldMmr: oldMmr, newMmr: newMmr, operationId: operationId });
+    return JSON.stringify({ success: true, oldMmr: oldMmr, newMmr: newMmr, operationId: operationId,
+      projectionPending: reportingPending || leaderboardPending, reportingPending: reportingPending,
+      leaderboardPending: leaderboardPending });
   } catch (error) {
     logger.error('Update MMR error: ' + error);
     throw error;
   }
+}
+
+export function rpcAdminRepairUserMmrProjection(
+  ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string
+): string {
+  var admin = requireAdminCapability(ctx, nk, logger, 'users.adjust_mmr');
+  var request = JSON.parse(payload || '{}');
+  var userId = request.userId, operationId = request.operationId;
+  if (typeof userId !== 'string' || !/^[0-9a-f-]{36}$/i.test(userId)
+      || typeof operationId !== 'string' || operationId.length < 1 || operationId.length > 128) {
+    throw new Error('Valid user and operation identity required');
+  }
+  var records = nk.storageRead([{ collection: 'effect_receipts', userId: userId, key: 'mmr_adjust:' + operationId }]);
+  var receipt = records.length ? records[0].value : null;
+  if (!receipt || receipt.actorId !== ctx.userId || receipt.operationId !== operationId
+      || !Number.isFinite(receipt.oldMmr) || !Number.isFinite(receipt.newMmr)
+      || typeof receipt.reason !== 'string') throw new Error('MMR adjustment receipt unavailable');
+  var leaderboardPending = false, reportingPending = false;
+  try { refreshPlayerRatingLeaderboards(nk, logger, userId); }
+  catch (e) { leaderboardPending = true; logger.warn('MMR leaderboard repair pending: ' + e); }
+  try {
+    nk.sqlQuery('SELECT project_admin_mmr_adjustment($1,$2,$3,$4,$5,$6,$7,$8)', [
+      ctx.userId, admin.telegramId, userId, receipt.telegramId || 0,
+      receipt.oldMmr, receipt.newMmr, receipt.reason, operationId,
+    ]);
+  } catch (e) { reportingPending = true; logger.warn('MMR reporting repair pending: ' + e); }
+  return JSON.stringify({ success: true, projectionPending: reportingPending || leaderboardPending,
+    reportingPending: reportingPending, leaderboardPending: leaderboardPending, operationId: operationId });
 }
 
 // RPC: Start full ranked reset job
@@ -2828,6 +2887,16 @@ export function rpcAdminStartRankedReset(
     if (reason.length > 500) {
       throw new Error('Reason must be less than 500 characters');
     }
+
+    if (ctx.env?.ALLOW_UNSAFE_RANKED_RESET !== 'true') {
+      var coordinated = startCoordinatedRankedReset(nk, ctx.userId || '', reason,
+        getRankedResetCategoryLeaderboardIds(nk, logger));
+      logAdminAction(nk, logger, ctx.userId || '', admin.telegramId, 'mmr_reset_all',
+        'ranked_reset_jobs', coordinated.jobId, null, coordinated,
+        { maintenanceConfirmed: true, epoch: coordinated.epoch });
+      return JSON.stringify(coordinated);
+    }
+    requireRankedResetRecoveryOverride(ctx);
 
     var existingJob = getRankedResetJob(nk, logger);
     if (existingJob && (existingJob.status === 'pending' || existingJob.status === 'in_progress')) {
@@ -2912,6 +2981,11 @@ export function rpcAdminContinueRankedReset(
   if (!requestedJobId) {
     throw new Error('jobId is required');
   }
+
+  if (ctx.env?.ALLOW_UNSAFE_RANKED_RESET !== 'true') {
+    return JSON.stringify(continueCoordinatedRankedReset(nk, logger, requestedJobId));
+  }
+  requireRankedResetRecoveryOverride(ctx);
 
   var job = getRankedResetJob(nk, logger);
   if (!job) {
@@ -3130,8 +3204,14 @@ export function rpcAdminGetRankedResetStatus(
     requireSuperAdmin(ctx, nk, logger);
     var request = JSON.parse(payload || '{}');
     var requestedJobId = String(request.jobId || '').trim();
+    if (ctx.env?.ALLOW_UNSAFE_RANKED_RESET !== 'true') {
+      return JSON.stringify(requestedJobId
+        ? coordinatedRankedResetStatus(nk, requestedJobId)
+        : findCoordinatedRankedResetStatus(nk));
+    }
     var job = getRankedResetJob(nk, logger);
     if (!job) {
+      if (!requestedJobId) return JSON.stringify(null);
       throw new Error('No ranked reset job found');
     }
     if (requestedJobId && requestedJobId !== job.jobId) {
@@ -3158,10 +3238,13 @@ export function rpcAdminBanUser(
     var userId = request.userId;
     var reason = request.reason;
     var permanent = request.permanent || false;
-    var duration = request.duration; // in seconds
+    var duration = Number(request.duration); // in seconds
 
     if (!userId || !reason) {
       throw new Error('User ID and reason required');
+    }
+    if (!permanent && (!Number.isSafeInteger(duration) || duration <= 0)) {
+      throw new Error('Temporary ban duration must be a positive number of seconds');
     }
 
     // Get user telegram ID
@@ -3173,23 +3256,21 @@ export function rpcAdminBanUser(
     var results = nk.storageRead(reads);
     var telegramId = results && results.length > 0 ? results[0].value.telegramId : null;
 
-    var expiresAt = null;
-    if (!permanent && duration) {
-      expiresAt = new Date(Date.now() + duration * 1000).toISOString();
-    }
-
     var banId = nk.uuidv4();
-    nk.sqlExec(
+    var banRows = nk.sqlQuery(
       `INSERT INTO user_bans (id, user_id, telegram_id, banned_by, reason, is_permanent, expires_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [banId, userId, telegramId, ctx.userId, reason, permanent, expiresAt]
+       VALUES ($1, $2, $3, $4, $5, $6,
+         CASE WHEN $6::boolean THEN NULL ELSE NOW() + ($7::bigint * INTERVAL '1 second') END)
+       RETURNING id, expires_at`,
+      [banId, userId, telegramId, ctx.userId, reason, permanent, permanent ? 0 : duration]
     );
+    if (!Array.isArray(banRows) || banRows.length !== 1) throw new Error('Ban receipt unavailable');
 
     logAdminAction(nk, logger, ctx.userId || '', admin.telegramId, 'user_ban', 'user', userId, null, { reason: reason, permanent: permanent });
 
     logger.info('User banned: ' + userId + ' by admin: ' + admin.telegramId);
 
-    return JSON.stringify({ success: true, banId: banId });
+    return JSON.stringify({ success: true, banId: banId, expiresAt: banRows[0].expires_at || null });
   } catch (error) {
     logger.error('Ban user error: ' + error);
     throw error;
@@ -3954,4 +4035,3 @@ export function rpcAdminReorderCategories(
     throw error;
   }
 }
-

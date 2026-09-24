@@ -1,0 +1,42 @@
+▶ PostgreSQL atomic start: concurrent starts, rollback, retries and pooled connection health
+  ✔ a failure after participant updates rolls everything back and permits a correct retry (16.057144ms)
+  ✔ two connections starting the same event commit only one bracket (8.639793ms)
+  ✔ 128 entrants create 254 rows and repeat starts preserve the bracket (12.185708ms)
+  ✔ a stale roster cannot partially activate participants (7.346539ms)
+  ✔ paused events are protected (6.716573ms)
+✔ PostgreSQL atomic start: concurrent starts, rollback, retries and pooled connection health (84.251139ms)
+▶ tournament lifecycle SQL preserves history, serializes seeds, and ranks DQ entrants safely
+  ✔ linked history blocks deletion without removing matches or participants; retry deletes all (20.797145ms)
+  ✔ paused runtime and concurrent start prevent deletion (17.335082ms)
+  ✔ conflicting assignments cannot share a seed; shuffle and stale start are safe (20.175869ms)
+  ✔ finalization leaves DQ unplaced and retains forfeit status (6.967816ms)
+  ✔ full bracket accepts a replacement bot while retaining removed history and rejects an extra slot (14.561049ms)
+✔ tournament lifecycle SQL preserves history, serializes seeds, and ranks DQ entrants safely (81.128953ms)
+✔ tournament liveness preserves occupied runtime (0.426924ms)
+✔ tournament liveness preserves temporarily empty runtime (0.075818ms)
+✔ tournament liveness preserves missing runtime (0.071137ms)
+✔ tournament liveness preserves lookup outage (0.075686ms)
+✔ stale database activity repairs only a missing runtime and fences the scanned owner (2.35329ms)
+▶ PostgreSQL tournament reliability boundaries
+  ✔ result acceptance rolls back all accounting, deduplicates ordinal, fences stale runtimes, and respects bot winning slot (35.122132ms)
+  ✔ coin payout failure leaves no claim or credit; successful replay grants exactly once (42.068676ms)
+  ✔ resume preserves remaining time, including readiness created during pause (28.25127ms)
+  ✔ cancellation atomically closes live matches, participants and waitlist, and rejects late results (24.531682ms)
+  ✔ concurrent waitlist allocation is unique, rejoin works, and promotion skips a no-op conflict (35.00265ms)
+  ✔ completion persists placements together and cannot complete a cancelled event (49.979104ms)
+✔ PostgreSQL tournament reliability boundaries (281.312074ms)
+▶ accepted results preserve disciplinary status in both bracket formats
+  ✔ single_elimination disqualified (19.965231ms)
+  ✔ single_elimination forfeited (10.565384ms)
+  ✔ double_elimination disqualified (9.251301ms)
+  ✔ double_elimination forfeited (11.028465ms)
+  ✔ audited bot result accepts integer score accounting (8.93962ms)
+✔ accepted results preserve disciplinary status in both bracket formats (66.94857ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 567.162269

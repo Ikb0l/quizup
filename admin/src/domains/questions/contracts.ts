@@ -5,6 +5,7 @@ export const questionTypeSchema = z.enum(['mcq', 'true_false', 'true_false_not_g
 
 export const questionImageSchema = z.object({
   id: z.string().uuid(), width: z.number().int(), height: z.number().int(), alt: z.string(),
+  essential: z.boolean().optional().default(false),
   dataUrl: z.string().optional(), // Portable JSON exports include the asset bytes.
 });
 export type QuestionImage = z.infer<typeof questionImageSchema>;
@@ -20,7 +21,8 @@ export const questionSchema = z.object({
   options: z.array(z.string()),
   questionType: questionTypeSchema.optional().default('mcq'),
   correctIndex: z.coerce.number(),
-  explanation: z.string(),
+  // Historical questions may have no explanation; keep edit/preview fields as strings.
+  explanation: z.string().nullish().transform(value => value ?? ''),
   sourceReference: z.string().nullable().optional(),
   timesShown: z.coerce.number(),
   timesCorrect: z.coerce.number(),

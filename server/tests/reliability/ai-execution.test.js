@@ -6,7 +6,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const config=require('../../build/main/config');
 config.isValidCategoryFromDb=()=>true;
-const {rpcCronAiGenerationJobs,rpcAdminListAiReviewQueue,recordedProviderRequest,validateCandidatePublication}=require('../../build/main/ai-questions');
+const {rpcCronAiGenerationJobs,rpcAdminListAiReviewQueue,rpcAdminRejectAiQuestion,recordedProviderRequest,validateCandidatePublication}=require('../../build/main/ai-questions');
 const logger={info(){},warn(){},error(){},debug(){}};
 const settings={enabled:true,killSwitch:false,autoPublish:true,strictMode:true,requireCitation:true,maxInputTokensPerRun:6000,maxOutputTokensPerRun:4000,dailyBudgetUsd:5,monthlyBudgetUsd:150};
 const question={category:'fixture',questionType:'mcq',questionText:'What follows from the supplied grammar?',options:['A','B','C','D'],correctIndex:0,difficulty:'medium',explanation:'This follows from the supplied source.',sourceReference:'Fixture',citations:[{chunkId:'chunk',quote:'source evidence'}]};
@@ -14,10 +14,11 @@ const question={category:'fixture',questionType:'mcq',questionText:'What follows
 test('disabled AI leaves pending work untouched; losing a claim cannot fail another worker',()=>{
   for(const enabled of [false,true]) {
     let claims=0;
-    const nk={sqlQuery(sql){
+    const nk={uuidv4:randomUUID,sqlQuery(sql){
       if(sql.includes('FROM ai_generation_settings'))return[{settings:{...settings,enabled}}];
+      if(sql.includes('reconcile_ai_generation_jobs'))return[{recovered:0}];
       if(sql.includes('SELECT id')&&sql.includes('FROM ai_generation_jobs'))return[{id:'job'}];
-      if(sql.includes("SET status='running'")){claims++;return[];}
+      if(sql.includes('claim_ai_generation_job')){claims++;return[{claimed:false}];}
       throw Error('Unexpected SQL '+sql);
     },sqlExec(){throw Error('A losing worker may not mutate a job');},httpRequest(){throw Error('No provider call permitted');}};
     const result=JSON.parse(rpcCronAiGenerationJobs({},logger,nk,''));
@@ -27,10 +28,13 @@ test('disabled AI leaves pending work untouched; losing a claim cannot fail anot
 
 test('job publication/strictness snapshots survive changed defaults; retries and JSON repair each retain usage',()=>{
   const attempts=[],receipts=[],candidateWrites=[];let http=0,published=0;
-  const nk={sha256Hash:()=> 'hash',sqlQuery(sql,args=[]){
+  const nk={uuidv4:randomUUID,sha256Hash:()=> 'hash',sqlQuery(sql,args=[]){
     if(sql.includes('FROM ai_generation_settings'))return[{settings}];
+    if(sql.includes('reconcile_ai_generation_jobs'))return[{recovered:0}];
     if(sql.includes('SELECT id')&&sql.includes('FROM ai_generation_jobs'))return[{id:'job'}];
-    if(sql.includes("SET status='running'"))return[{id:'job'}];
+    if(sql.includes('claim_ai_generation_job'))return[{claimed:true}];
+    if(sql.includes('renew_ai_generation_claim'))return[{renewed:true}];
+    if(sql.includes('SELECT status FROM ai_generation_jobs'))return[{status:'completed'}];
     if(sql.includes('SELECT * FROM ai_generation_jobs'))return[{id:'job',requested_by:'user',category_key:'fixture',profile_id:'profile',source_pack_id:'source',auto_publish:false,strict_mode:false,allowed_question_types:['mcq'],question_target_count:1}];
     if(sql.includes('FROM ai_category_overrides'))return[{override_config:{autoPublish:true,strictMode:true}}];
     if(sql.includes('FROM ai_provider_profiles'))return[{id:'profile',profile_key:'fixture',provider_key:'fixture',is_active:true,max_retries:1,timeout_ms:1000,config:{inputUsdPer1M:1,outputUsdPer1M:1}}];
@@ -86,6 +90,22 @@ test('AI review JSONB byte arrays and indexed byte objects preserve multilingual
     const response=JSON.parse(rpcAdminListAiReviewQueue({userId:'admin'},logger,nk,''));
     assert.deepEqual(response.items[0].question,multilingual);
     assert.equal(response.items[0].questionText,multilingual.questionText);
+  }
+});
+
+test('a stale AI rejection reports conflict and does not write a success audit', t=>{
+  t.mock.method(require('../../build/main/admin'),'requireAdminCapability',()=>({telegramId:1}));
+  for(const affected of [0,1]){
+    let audits=0;
+    const nk={sqlExec(sql){
+      if(sql.includes('UPDATE ai_generated_candidates'))return{rowsAffected:affected};
+      if(sql.includes('INSERT INTO admin_audit_log'))audits++;
+      return{rowsAffected:1};
+    }};
+    const request=()=>rpcAdminRejectAiQuestion({userId:'admin'},logger,nk,JSON.stringify({candidateId:'candidate',reason:'duplicate'}));
+    if(affected===0)assert.throws(request,/no longer awaiting review/);
+    else assert.equal(JSON.parse(request()).success,true);
+    assert.equal(audits,affected);
   }
 });
 

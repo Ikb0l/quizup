@@ -1,9 +1,7 @@
 # Running in Ubuntu / WSL
 
-The editable project is `workspace/`. The sibling `source/`, `database/`, and
-`data/` directories hold the original backup. The local database was restored
-from `database/beneficial-knowledge-postgres-prod/nakama.dump` on September 5,
-2026, with 27,520 questions and 62 categories, including inactive entries.
+The local database lives in a separate Docker volume. Its content depends on
+the backup used when that volume was first created and subsequent local edits.
 
 ## Open the apps
 
@@ -24,7 +22,7 @@ The admin credentials come from `.env.wsl`. These credentials are for local use.
 In Ubuntu:
 
 ```bash
-cd /mnt/c/Users/IKBOLJ0N/Desktop/beneficial-knowledge/workspace
+cd /mnt/c/Users/IKBOLJ0N/Desktop/beneficial-knowlede/beneficial-knowledge
 npm run local:up
 npm run local:status
 ```
@@ -34,6 +32,9 @@ server, starts PostgreSQL and Redis, and restores the backup only if the local
 database is empty. It loads the server bundle into Nakama and starts both Vite
 apps in the background. Run it again after restarting WSL or editing server code.
 React changes reload automatically while the apps are running.
+For an empty local database, the default backup path is
+`../database/beneficial-knowledge-postgres-prod/nakama.dump`. If your backup is
+elsewhere, set `BK_LOCAL_DB_BACKUP=/absolute/path/to/nakama.dump` for `local:up`.
 
 ```bash
 npm run local:down

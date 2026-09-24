@@ -51,6 +51,10 @@ export async function fetchAnalyticsSnapshot(
 
   const stats = results[0].status === 'fulfilled' ? results[0].value : null;
   if (results[0].status === 'rejected') warnings.push('dashboard stats');
+  if (stats?.activityPipeline?.lastError) warnings.push('activity ingestion: ' + stats.activityPipeline.lastError);
+  if (stats?.activityPipeline && !stats.activityPipeline.lastActivityAt) warnings.push('activity ingestion has not received a successful ping');
+  if (stats?.activityPipeline && Date.parse(stats.activityPipeline.coverageStartAt) >
+      Date.now() - (engagementDays - 1) * 86400000) warnings.push('engagement window begins before telemetry coverage');
 
   const engagement = results[1].status === 'fulfilled' ? results[1].value.data : [];
   if (results[1].status === 'rejected') warnings.push('engagement data');

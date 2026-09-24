@@ -130,6 +130,32 @@ test('generateTournamentBracket uses shrinking winners rounds for non-power-of-t
   assert.equal(bestOfByRound[4], 5);
 });
 
+test('sparse manual seeds keep their bracket slots in both formats', () => {
+  for (const size of [8, 16, 32]) {
+    for (const format of ['single_elimination', 'double_elimination']) {
+      const nk = new BracketGenerationMockNakama(3);
+      nk.participants[0].seed_number = 1;
+      nk.participants[1].seed_number = size;
+      generateTournamentBracket(nk, createLogger(), `sparse_${size}_${format}`, size, format, 'manual');
+      const opening = nk.matchRows.filter(m => m.round_number === 1);
+      assert.equal(opening.length, size / 2);
+      assert.deepEqual([opening[0].player1_participant_id, opening[0].player2_participant_id], ['p1', 'p2']);
+      assert.equal(opening[0].status, 'ready');
+      assert.equal(opening.filter(m => m.winner_participant_id === 'p3').length, 1);
+    }
+  }
+});
+
+test('bracket generation rejects duplicate and out-of-range stored seeds', () => {
+  for (const seeds of [[1, 1], [1, 9], [1, -1]]) {
+    const nk = new BracketGenerationMockNakama(2);
+    nk.participants[0].seed_number = seeds[0];
+    nk.participants[1].seed_number = seeds[1];
+    assert.throws(() => generateTournamentBracket(nk, createLogger(), 'invalid', 8, 'single_elimination', 'manual'),
+      /Invalid or duplicate tournament seed/);
+  }
+});
+
 test('isRoundComplete blocks pending unassigned placeholders until the round is populated', () => {
   const nk = new RoundCompleteGuardMockNakama(true);
 

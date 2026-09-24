@@ -4,8 +4,12 @@ import { persist } from 'zustand/middleware';
 import { nakama, isAuthenticationRejected } from '../shared/lib/nakama';
 import { telegram } from '../shared/lib/telegram';
 import type { ReferralCodeInfo, TelegramLoginPayload } from '../shared/lib/nakama';
+import { useTournamentStore } from './tournamentStore';
 
 export type AuthProvider = 'telegram' | 'web' | null;
+let authEpoch = 0;
+const safeStorage = (operation: () => void) => { try { operation(); } catch { /* In-memory auth remains usable. */ } };
+const safeStoredProvider = () => { try { return localStorage.getItem('auth_provider'); } catch { return null; } };
 
 export interface AuthUser {
   userId: string;
@@ -71,6 +75,7 @@ export const useAuthStore = create<AuthState>()(
 
       // Authenticate using Telegram initData
       authenticate: async () => {
+        const epoch = ++authEpoch;
         set({ isLoading: true, error: null });
 
         try {
@@ -84,6 +89,7 @@ export const useAuthStore = create<AuthState>()(
 
           // Authenticate with server
           const authResult = await nakama.authenticateWithTelegram(initData);
+          if (epoch !== authEpoch) return;
 
           // Transform to AuthUser
           const user: AuthUser = {
@@ -105,6 +111,7 @@ export const useAuthStore = create<AuthState>()(
 
           // Connect socket
           await nakama.connect();
+          if (epoch !== authEpoch) return;
 
           set({
             user,
@@ -115,11 +122,12 @@ export const useAuthStore = create<AuthState>()(
             authProvider: 'telegram',
             showLoginPage: false,
           });
-          localStorage.setItem('auth_provider', 'telegram');
+          safeStorage(() => localStorage.setItem('auth_provider', 'telegram'));
 
           // Signal Telegram that app is ready
           telegram.ready();
         } catch (error) {
+          if (epoch !== authEpoch) return;
           set({
             user: null,
             isAuthenticated: false,
@@ -133,6 +141,7 @@ export const useAuthStore = create<AuthState>()(
 
       // Bridge login from external host app
       bridgeLogin: async (bridgeUserId: string, displayName?: string) => {
+        const epoch = ++authEpoch;
         set({ isLoading: true, error: null });
 
         try {
@@ -141,6 +150,7 @@ export const useAuthStore = create<AuthState>()(
             displayName,
             bridgeDisplayName: displayName,
           });
+          if (epoch !== authEpoch) return;
           const fallbackName = displayName || bridgeUserId;
           const preferredName = result.displayName || result.username || fallbackName;
 
@@ -162,6 +172,7 @@ export const useAuthStore = create<AuthState>()(
           };
 
           await nakama.connect();
+          if (epoch !== authEpoch) return;
 
           set({
             user,
@@ -172,8 +183,9 @@ export const useAuthStore = create<AuthState>()(
             authProvider: 'web',
             showLoginPage: false,
           });
-          localStorage.setItem('auth_provider', 'web');
+          safeStorage(() => localStorage.setItem('auth_provider', 'web'));
         } catch (error) {
+          if (epoch !== authEpoch) return;
           set({
             isLoading: false,
             error: error instanceof Error ? error.message : 'Bridge login failed',
@@ -184,10 +196,12 @@ export const useAuthStore = create<AuthState>()(
 
       // Web login
       webLogin: async (nickname: string, password: string) => {
+        const epoch = ++authEpoch;
         set({ isLoading: true, error: null });
 
         try {
           const result = await nakama.loginWeb(nickname, password);
+          if (epoch !== authEpoch) return;
 
           const user: AuthUser = {
             userId: result.userId || '',
@@ -207,6 +221,7 @@ export const useAuthStore = create<AuthState>()(
           };
 
           await nakama.connect();
+          if (epoch !== authEpoch) return;
 
           set({
             user,
@@ -217,8 +232,9 @@ export const useAuthStore = create<AuthState>()(
             authProvider: 'web',
             showLoginPage: false,
           });
-          localStorage.setItem('auth_provider', 'web');
+          safeStorage(() => localStorage.setItem('auth_provider', 'web'));
         } catch (error) {
+          if (epoch !== authEpoch) return;
           set({
             isLoading: false,
             error: error instanceof Error ? error.message : 'Login failed',
@@ -229,10 +245,12 @@ export const useAuthStore = create<AuthState>()(
 
       // Web registration
       webRegister: async (nickname: string, password: string, referralCode: string) => {
+        const epoch = ++authEpoch;
         set({ isLoading: true, error: null });
 
         try {
           const result = await nakama.registerWeb(nickname, password, referralCode);
+          if (epoch !== authEpoch) return;
 
           const user: AuthUser = {
             userId: result.userId || '',
@@ -252,6 +270,7 @@ export const useAuthStore = create<AuthState>()(
           };
 
           await nakama.connect();
+          if (epoch !== authEpoch) return;
 
           set({
             user,
@@ -269,8 +288,9 @@ export const useAuthStore = create<AuthState>()(
               createdAt: new Date().toISOString(),
             } : null,
           });
-          localStorage.setItem('auth_provider', 'web');
+          safeStorage(() => localStorage.setItem('auth_provider', 'web'));
         } catch (error) {
+          if (epoch !== authEpoch) return;
           set({
             isLoading: false,
             error: error instanceof Error ? error.message : 'Registration failed',
@@ -281,10 +301,12 @@ export const useAuthStore = create<AuthState>()(
 
       // Telegram web login via widget
       telegramWebLogin: async (payload: TelegramLoginPayload) => {
+        const epoch = ++authEpoch;
         set({ isLoading: true, error: null });
 
         try {
           const authResult = await nakama.authenticateWithTelegramLogin(payload);
+          if (epoch !== authEpoch) return;
 
           const user: AuthUser = {
             userId: authResult.userId,
@@ -304,6 +326,7 @@ export const useAuthStore = create<AuthState>()(
           };
 
           await nakama.connect();
+          if (epoch !== authEpoch) return;
 
           set({
             user,
@@ -314,8 +337,9 @@ export const useAuthStore = create<AuthState>()(
             authProvider: 'telegram',
             showLoginPage: false,
           });
-          localStorage.setItem('auth_provider', 'telegram');
+          safeStorage(() => localStorage.setItem('auth_provider', 'telegram'));
         } catch (error) {
+          if (epoch !== authEpoch) return;
           set({
             isLoading: false,
             error: error instanceof Error ? error.message : 'Telegram login failed',
@@ -326,10 +350,12 @@ export const useAuthStore = create<AuthState>()(
 
       // Check for stored session (web or Telegram)
       checkStoredSession: async () => {
+        const epoch = ++authEpoch;
         set({ user: null, isAuthenticated: false, isConnected: false, myReferralCode: null });
-        const preferred = localStorage.getItem('auth_provider');
+        const preferred = safeStoredProvider();
 
         const restoreTelegram = async (): Promise<boolean> => {
+          if (epoch !== authEpoch) return false;
           if (!nakama.hasStoredTelegramSession()) {
             return false;
           }
@@ -338,6 +364,7 @@ export const useAuthStore = create<AuthState>()(
 
           try {
             const restored = await nakama.restoreTelegramWebSession();
+            if (epoch !== authEpoch) return false;
             if (!restored) {
               set({ isLoading: false });
               return false;
@@ -358,6 +385,7 @@ export const useAuthStore = create<AuthState>()(
                 peakMmr: number;
               };
             }>('get_profile');
+            if (epoch !== authEpoch) return false;
 
             const telegramId = nakama.getStoredTelegramId() || 0;
             const user: AuthUser = {
@@ -378,6 +406,7 @@ export const useAuthStore = create<AuthState>()(
             };
 
             await nakama.connect();
+            if (epoch !== authEpoch) return false;
 
             set({
               user,
@@ -389,9 +418,10 @@ export const useAuthStore = create<AuthState>()(
               showLoginPage: false,
             });
 
-            localStorage.setItem('auth_provider', 'telegram');
+            safeStorage(() => localStorage.setItem('auth_provider', 'telegram'));
             return true;
           } catch (error) {
+            if (epoch !== authEpoch) return false;
             set({ isLoading: false });
             if (isAuthenticationRejected(error)) {
               nakama.clearTelegramWebSession();
@@ -402,6 +432,7 @@ export const useAuthStore = create<AuthState>()(
         };
 
         const restoreWeb = async (): Promise<boolean> => {
+          if (epoch !== authEpoch) return false;
           if (!nakama.hasStoredWebSession()) {
             return false;
           }
@@ -410,6 +441,7 @@ export const useAuthStore = create<AuthState>()(
 
           try {
             const restored = await nakama.restoreWebSession();
+            if (epoch !== authEpoch) return false;
             if (!restored) {
               set({ isLoading: false });
               return false;
@@ -430,6 +462,7 @@ export const useAuthStore = create<AuthState>()(
                 peakMmr: number;
               };
             }>('get_profile');
+            if (epoch !== authEpoch) return false;
 
             const user: AuthUser = {
               userId: profile.userId,
@@ -449,6 +482,7 @@ export const useAuthStore = create<AuthState>()(
             };
 
             await nakama.connect();
+            if (epoch !== authEpoch) return false;
 
             set({
               user,
@@ -460,9 +494,10 @@ export const useAuthStore = create<AuthState>()(
               showLoginPage: false,
             });
 
-            localStorage.setItem('auth_provider', 'web');
+            safeStorage(() => localStorage.setItem('auth_provider', 'web'));
             return true;
           } catch (error) {
+            if (epoch !== authEpoch) return false;
             set({ isLoading: false });
             if (isAuthenticationRejected(error)) {
               nakama.clearWebSession();
@@ -491,9 +526,12 @@ export const useAuthStore = create<AuthState>()(
 
       // Fetch user's referral code
       fetchMyReferralCode: async () => {
+        const epoch = authEpoch;
+        const owner = get().user?.userId;
+        if (!owner) return;
         try {
           const code = await nakama.getMyReferralCode();
-          set({ myReferralCode: code });
+          if (epoch === authEpoch && get().user?.userId === owner) set({ myReferralCode: code });
         } catch (error) {
           console.error('Failed to fetch referral code:', error);
         }
@@ -506,19 +544,18 @@ export const useAuthStore = create<AuthState>()(
 
       // Logout
       logout: async () => {
+        ++authEpoch;
         const { authProvider } = get();
-        if (authProvider === 'web') {
-          await nakama.logoutWeb();
-        }
+        const remoteLogout = authProvider === 'web' ? nakama.logoutWeb() : Promise.resolve();
         const isTelegramApp = telegram.isAvailable && telegram.initData;
         nakama.disconnect();
-        localStorage.removeItem('nakama_session');
+        safeStorage(() => localStorage.removeItem('nakama_session'));
         if (authProvider === 'web') {
           nakama.clearWebSession();
         } else if (authProvider === 'telegram') {
           nakama.clearTelegramWebSession();
         }
-        localStorage.removeItem('auth_provider');
+        safeStorage(() => localStorage.removeItem('auth_provider'));
         set({
           user: null,
           isAuthenticated: false,
@@ -528,6 +565,7 @@ export const useAuthStore = create<AuthState>()(
           myReferralCode: null,
           showLoginPage: !isTelegramApp,
         });
+        await remoteLogout.catch(() => undefined);
       },
 
       // Clear error
@@ -607,3 +645,11 @@ export const useAuthStore = create<AuthState>()(
 );
 
 export default useAuthStore;
+
+// Account changes invalidate personal tournament data and every in-flight
+// tournament operation before the replacement account can render.
+useAuthStore.subscribe((state, previous) => {
+  if (state.user?.userId !== previous.user?.userId) {
+    useTournamentStore.getState().reset();
+  }
+});

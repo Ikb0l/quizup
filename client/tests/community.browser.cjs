@@ -237,7 +237,7 @@ test('photo limit, unsupported input and account-scoped image drafts are enforce
   await expect(page.locator('.community-photo-edit')).toHaveCount(0);
   await page.getByLabel('Add photos', { exact: true }).setInputFiles([file,file,file,file]);
   await expect(page.locator('.community-photo-edit')).toHaveCount(4);
-  await expect(page.getByRole('button', { name: 'Add photos', exact: true })).toBeDisabled();
+  await expect(page.locator('button.community-add-photos')).toBeDisabled();
   await page.getByRole('button', { name: 'Remove photo 2', exact: true }).click(); await expect(page.locator('.community-photo-edit')).toHaveCount(3);
   await page.evaluate(() => window.communityFixture.switchAccount()); await expect(page.locator('.community-photo-edit')).toHaveCount(0);
 });

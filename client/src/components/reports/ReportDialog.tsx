@@ -35,7 +35,7 @@ export function ReportDialog({ onOpenReports }: { onOpenReports: () => void }) {
             : state.reasonsError ? <div className="duel-notice" role="alert">{t('reports.reasonsFailed')}
               <button type="button" className="duel-text-button" onClick={() => void state.loadReasons()}>{t('common.retry')}</button></div>
             : !state.reasons.length ? <p className="duel-notice" role="status">{t('reports.noReasons')}</p>
-            : <fieldset className="report-form__reasons" disabled={state.sending}>
+            : <fieldset className="report-form__reasons" disabled={state.sending || !!state.pendingCommunityIntent}>
               <legend>{t('reports.reason')}</legend>
               {state.reasons.map(reason => <label key={reason.code}>
                 <input type="radio" name="report-reason" value={reason.code} checked={state.reasonCode === reason.code} onChange={() => state.edit({ reasonCode: reason.code })} />
@@ -43,11 +43,15 @@ export function ReportDialog({ onOpenReports }: { onOpenReports: () => void }) {
               </label>)}
             </fieldset>}
           <label className="report-form__note" htmlFor={noteId}><span>{t('reports.note')}</span>
-            <textarea id={noteId} rows={4} maxLength={1000} disabled={state.sending} value={state.note} aria-describedby={noteId + '-count'} onChange={event => state.edit({ note: event.target.value })} />
+            <textarea id={noteId} rows={4} maxLength={1000} disabled={state.sending || !!state.pendingCommunityIntent} value={state.note} aria-describedby={noteId + '-count'} onChange={event => state.edit({ note: event.target.value })} />
             <small id={noteId + '-count'}>{state.note.length}/1000</small>
           </label>
-          {state.sendError && <div className="duel-notice" role="alert">{t('reports.errors.' + state.sendError)}
+          {state.pendingCommunityIntent && <p className="report-dialog__hint" role="status">{t('reports.pendingConfirmation', 'Your earlier report may have been sent. Retry the same details to confirm it before editing.')}</p>}
+          {state.sendError && <div className="duel-notice" role="alert">{state.sendError === 'requestConflict'
+            ? t('reports.errors.requestConflict', 'The earlier report could not be reconciled. Please check My Reports before trying again.')
+            : t('reports.errors.' + state.sendError)}
             {state.sendError === 'reasonUnavailable' && <button type="button" className="duel-text-button" onClick={() => void state.loadReasons()}>{t('reports.refreshReasons')}</button>}
+            {state.sendError === 'requestConflict' && <button type="button" className="duel-text-button" onClick={() => { state.close(); onOpenReports(); }}>{t('reports.myReports')}</button>}
           </div>}
           <p className="report-dialog__hint">{t('reports.privateHint')}</p>
         </form>}
@@ -57,7 +61,7 @@ export function ReportDialog({ onOpenReports }: { onOpenReports: () => void }) {
           <button className="duel-button duel-button--secondary" onClick={() => { state.close(); onOpenReports(); }}>{t('reports.myReports')}</button>
           <button className="duel-button" onClick={close}>{t('reports.done')}</button>
         </div> : <button className="duel-button duel-button--wide" type="submit" form={formId}
-          disabled={state.sending || state.reasonsLoading || state.reasonsError || !state.reasonCode || !state.reasons.length}>
+          disabled={state.sending || (!state.pendingCommunityIntent && (state.reasonsLoading || state.reasonsError || !state.reasonCode || !state.reasons.length))}>
           {t(state.sending ? 'reports.sending' : 'reports.submit')}
         </button>}
       </footer>

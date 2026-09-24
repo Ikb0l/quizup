@@ -261,6 +261,13 @@ export function FriendsScreen({
                 onAction={currentTab === 'friends' ? () => switchTab('add') : undefined}
               />
             )}
+            {currentTab === 'add' && state.searchNextCursor && (
+              <button className="duel-button duel-button--secondary duel-button--wide"
+                disabled={state.isSearching}
+                onClick={() => void state.loadMoreSearchUsers()}>
+                {state.isSearching ? t('common.loading', 'Loading...') : t('common.loadMore', 'Load more')}
+              </button>
+            )}
             {currentTab === 'add' && myReferralCode?.code && (
               <details className="social-invite">
                 <summary>{t('social.inviteCode')}</summary>

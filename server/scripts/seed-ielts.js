@@ -5,16 +5,8 @@ const fs = require('fs');
 const path = require('path');
 const { createHash } = require('crypto');
 const { Client } = require('pg');
+const { categoryForQuestion } = require('./seed-category.cjs');
 const SEEDS_DIR = path.join(__dirname, '..', 'seeds');
-
-function categoryForQuestion(q) {
-  if (q.question_type === 'true_false_not_given') {
-    return q.metadata?.variant === 'yes_no_not_given' ? 'ielts_ynng' : 'ielts_tfng';
-  }
-  if (q.question_type === 'mcq') return 'ielts_mcq';
-  if (q.question_type === 'heading_match') return 'ielts_headings';
-  throw new Error('Unknown IELTS question type: ' + q.question_type);
-}
 
 function loadSeedQuestions(directory = SEEDS_DIR) {
   const files = fs.readdirSync(directory).filter(f => /^ielts-.*\.json$/.test(f)).sort();
@@ -87,6 +79,10 @@ async function importIeltsQuestions(client, records) {
 
 async function main() {
   const records = loadSeedQuestions();
+  if (!process.argv.includes('--apply')) {
+    console.log(`Validated ${records.length} IELTS source items; database unchanged. Run npm run seed:apply to import.`);
+    return;
+  }
   const client = new Client({
     host: process.env.POSTGRES_HOST || 'localhost', port: Number(process.env.POSTGRES_PORT || 5432),
     database: process.env.POSTGRES_DB || 'nakama', user: process.env.POSTGRES_USER || 'postgres',

@@ -3,11 +3,13 @@ import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  reportTournamentMatchResult,
   startTournament,
   useStartTournamentMutation,
   useTournamentDetailQuery,
   useTournamentsQuery,
 } from './api';
+import { tournamentDetailSchema } from './contracts';
 
 const { rpc } = vi.hoisted(() => ({
   rpc: vi.fn<(rpcId: string, payload?: object) => Promise<unknown>>(),
@@ -231,4 +233,22 @@ it('preserves the already-started acknowledgement while allowing ordinary start 
   });
   rpc.mockResolvedValueOnce({ success: true, tournamentId: 'cup-128' });
   await expect(startTournament('cup-128')).resolves.toEqual({ success: true, tournamentId: 'cup-128' });
+});
+
+it('sends the selected bot slot in a manual result with tied scores', async () => {
+  rpc.mockResolvedValueOnce({ success: true, tournamentMatchId: 'm1' });
+  await reportTournamentMatchResult({ tournamentId: 'cup-128', tournamentMatchId: 'm1',
+    winnerSlot: 2, winnerId: null, player1Score: 0, player2Score: 0 });
+  expect(rpc).toHaveBeenCalledWith('report_tournament_match_result', {
+    tournamentMatchId: 'm1', winnerSlot: 2, winnerId: null,
+    player1Score: 0, player2Score: 0,
+  });
+});
+
+it('keeps legacy coin and badge values visible in tournament detail', () => {
+  const parsed = tournamentDetailSchema.parse({
+    tournament: { ...tournament(), rewards: { '1st': { mmr_bonus: 50, coins: 100, badge: 'champion' } } },
+    participants: [], matches: [], isRegistered: false, userParticipant: null,
+  });
+  expect(parsed.tournament.rewards['1st']).toEqual({ mmr_bonus: 50, coins: 100, badge: 'champion' });
 });

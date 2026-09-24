@@ -179,7 +179,8 @@ export function rpcAdminListBans(
     var limit = Math.min(request.limit || 20, 100);
     var offset = request.offset || 0;
 
-    var whereClause = activeOnly ? 'WHERE is_active = true' : '';
+    var whereClause = activeOnly
+      ? 'WHERE is_active = true AND (is_permanent = true OR expires_at > NOW())' : '';
 
     var countResult = nk.sqlQuery('SELECT COUNT(*) as count FROM user_bans ' + whereClause);
     var countRows = Array.isArray(countResult) ? countResult : [];
@@ -190,13 +191,15 @@ export function rpcAdminListBans(
        FROM user_bans b
        LEFT JOIN users u ON b.user_id = u.id
        LEFT JOIN users admin ON b.banned_by = admin.id
-       ${whereClause.replace('is_active', 'b.is_active')}
+       ${whereClause.replace(/\b(is_active|is_permanent|expires_at)\b/g, 'b.$1')}
        ORDER BY b.created_at DESC LIMIT $1 OFFSET $2`,
       [limit, offset]
     );
 
     var rows = Array.isArray(result) ? result : [];
     var bans = rows.map(function(row: any) {
+      var effectiveActive = row.is_active === true && (row.is_permanent === true
+        || (row.expires_at && Date.parse(row.expires_at) > Date.now()));
       return {
         id: row.id,
         userId: row.user_id,
@@ -207,7 +210,8 @@ export function rpcAdminListBans(
         reason: row.reason,
         isPermanent: row.is_permanent,
         expiresAt: row.expires_at,
-        isActive: row.is_active,
+        isActive: !!effectiveActive,
+        status: effectiveActive ? 'active' : row.is_active === true ? 'expired' : 'lifted',
         createdAt: row.created_at,
         unbannedAt: row.unbanned_at,
         unbannedBy: row.unbanned_by,

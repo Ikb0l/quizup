@@ -72,7 +72,11 @@ export const aiGenerationJobSchema = z.object({
   id: z.string(),
   requestedBy: stringValueSchema,
   triggerType: z.enum(['manual', 'scheduled', 'retry']).optional().default('manual'),
-  status: z.enum(['scheduled', 'pending', 'running', 'completed', 'failed', 'cancelled']).optional().default('pending'),
+  status: z.enum(['scheduled', 'pending', 'running', 'completed', 'failed', 'cancelled', 'paused', 'review_required']).optional().default('pending'),
+  scheduleState: z.enum(['active', 'paused', 'cancelled']).optional().default('active'),
+  revision: z.coerce.number().optional().default(0),
+  leaseExpiresAt: z.string().nullable().optional().default(null),
+  lastAttemptAt: z.string().nullable().optional().default(null),
   categoryKey: z.string(),
   sourcePackId: nullableStringSchema,
   sourcePackKey: nullableStringSchema,
@@ -187,6 +191,15 @@ export const aiGenerateResponseSchema = aiMutationSuccessSchema.extend({
   imported: z.coerce.number().optional(),
   queuedForReview: z.coerce.number().optional(),
   failed: z.coerce.number().optional(),
+});
+
+export const aiScheduleControlResponseSchema = aiMutationSuccessSchema.extend({
+  jobId: z.string(),
+  status: z.string(),
+  scheduleState: z.enum(['active', 'paused', 'cancelled']),
+  revision: z.coerce.number(),
+  nextRunAt: z.string().nullable(),
+  changed: z.boolean(),
 });
 
 export const aiRetryResponseSchema = aiMutationSuccessSchema.extend({

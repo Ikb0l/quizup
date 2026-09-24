@@ -72,7 +72,7 @@ export default function AnalyticsPage() {
   const tournamentAnalyticsQuery = useTournamentAnalyticsQuery();
 
   const partialError = analyticsQuery.data?.warnings?.length
-    ? `Failed to load: ${analyticsQuery.data.warnings.join(', ')}`
+    ? `Analytics notice: ${analyticsQuery.data.warnings.join(', ')}`
     : null;
 
   const stats = analyticsQuery.data?.stats || null;
@@ -115,15 +115,14 @@ export default function AnalyticsPage() {
     );
     const totalMatches = engagement.reduce((sum, row) => sum + row.totalMatches, 0);
     const totalSessions = engagement.reduce((sum, row) => sum + row.totalSessions, 0);
-    const avgSessionSeconds = engagement.length
-      ? engagement.reduce((sum, row) => sum + row.avgSessionSeconds, 0) / engagement.length
-      : 0;
+    const totalSessionSeconds = engagement.reduce((sum, row) => sum + row.totalSessionSeconds, 0);
+    const avgSessionSeconds = totalSessions > 0 ? totalSessionSeconds / totalSessions : null;
     const weakestQuestion = filteredQuestionAnalytics.reduce<(typeof filteredQuestionAnalytics)[number] | null>(
       (best, row) => (!best || row.accuracyPct < best.accuracyPct ? row : best),
       null,
     );
     const strongestRetention = retentionCohorts.reduce<(typeof retentionCohorts)[number] | null>(
-      (best, row) => (!best || row.day7Pct > best.day7Pct ? row : best),
+      (best, row) => (row.day7Pct == null ? best : !best || best.day7Pct == null || row.day7Pct > best.day7Pct ? row : best),
       null,
     );
 
@@ -180,6 +179,14 @@ export default function AnalyticsPage() {
       {partialError && (
         <div className="rounded-2xl border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-800">
           {partialError}
+        </div>
+      )}
+      {stats?.activityPipeline && (
+        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+          Activity coverage starts {stats.activityPipeline.coverageStartAt} UTC.
+          {' '}Last ping: {stats.activityPipeline.lastActivityAt || 'none'}.
+          {' '}Retention refresh: {stats.activityPipeline.lastRetentionAt || 'none'}.
+          {(stats.wau == null || stats.mau == null) && ' Incomplete windows are shown as unavailable.'}
         </div>
       )}
 
@@ -256,7 +263,7 @@ function OverviewTab({
     peakDay: AnalyticsSnapshotContract['engagement'][number] | null;
     avgMatchesPerDay: number;
     avgSessionsPerDay: number;
-    avgSessionSeconds: number;
+    avgSessionSeconds: number | null;
     weakestQuestion: AnalyticsSnapshotContract['questionAnalytics'][number] | null;
     strongestRetention: AnalyticsSnapshotContract['retentionCohorts'][number] | null;
   };
@@ -270,9 +277,9 @@ function OverviewTab({
   return (
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-4">
-        <MetricCard title="Daily Active Users" value={stats.dau.toLocaleString()} subtitle="Today" color="blue" />
-        <MetricCard title="Weekly Active Users" value={stats.wau.toLocaleString()} subtitle="Last 7 days" color="green" />
-        <MetricCard title="Monthly Active Users" value={stats.mau.toLocaleString()} subtitle="Last 30 days" color="purple" />
+        <MetricCard title="Daily Active Users" value={stats.dau?.toLocaleString() ?? 'Unavailable'} subtitle="Today" color="blue" />
+        <MetricCard title="Weekly Active Users" value={stats.wau?.toLocaleString() ?? 'Unavailable'} subtitle="Last 7 days" color="green" />
+        <MetricCard title="Monthly Active Users" value={stats.mau?.toLocaleString() ?? 'Unavailable'} subtitle="Last 30 days" color="purple" />
         <MetricCard title="Total Users" value={stats.totalUsers.toLocaleString()} subtitle="All time" color="slate" />
         <MetricCard title="Matches Today" value={stats.matchesToday.toLocaleString()} color="yellow" />
         <MetricCard title="Active Tournaments" value={stats.activeTournaments.toString()} color="pink" />
@@ -297,7 +304,7 @@ function OverviewTab({
           />
           <InsightRow label="Average matches / day" value={round(insights.avgMatchesPerDay)} />
           <InsightRow label="Average sessions / day" value={round(insights.avgSessionsPerDay)} />
-          <InsightRow label="Average session length" value={`${round(insights.avgSessionSeconds / 60)} min`} />
+          <InsightRow label="Average session length" value={insights.avgSessionSeconds == null ? 'Unavailable' : `${round(insights.avgSessionSeconds / 60)} min`} />
         </Section>
 
         <Section title="Content Health" subtitle="Spot difficult or brittle content without changing tabs.">
@@ -408,7 +415,7 @@ function EngagementTab({
                       <td className="px-4 py-3 text-sm font-medium text-slate-900">{day.activeUsers.toLocaleString()}</td>
                       <td className="px-4 py-3 text-sm text-slate-700">{day.totalMatches.toLocaleString()}</td>
                       <td className="px-4 py-3 text-sm text-slate-700">{day.totalSessions.toLocaleString()}</td>
-                      <td className="px-4 py-3 text-sm text-slate-700">{round(day.avgSessionSeconds / 60)} min</td>
+                      <td className="px-4 py-3 text-sm text-slate-700">{day.avgSessionSeconds == null ? 'Unavailable' : `${round(day.avgSessionSeconds / 60)} min`}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -630,22 +637,17 @@ function RetentionTab({
 }: {
   retentionCohorts: AnalyticsSnapshotContract['retentionCohorts'];
 }) {
-  const avgDay1 = retentionCohorts.length
-    ? retentionCohorts.reduce((sum, row) => sum + row.day1Pct, 0) / retentionCohorts.length
-    : 0;
-  const avgDay7 = retentionCohorts.length
-    ? retentionCohorts.reduce((sum, row) => sum + row.day7Pct, 0) / retentionCohorts.length
-    : 0;
-  const avgDay30 = retentionCohorts.length
-    ? retentionCohorts.reduce((sum, row) => sum + row.day30Pct, 0) / retentionCohorts.length
-    : 0;
+  const average = (key: 'day1Pct' | 'day7Pct' | 'day30Pct') => {
+    const mature = retentionCohorts.map((row) => row[key]).filter((value): value is number => value != null);
+    return mature.length ? `${round(mature.reduce((sum, value) => sum + value, 0) / mature.length)}%` : 'Unavailable';
+  };
 
   return (
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-3">
-        <MetricCard title="Average Day 1" value={`${round(avgDay1)}%`} color="blue" />
-        <MetricCard title="Average Day 7" value={`${round(avgDay7)}%`} color="green" />
-        <MetricCard title="Average Day 30" value={`${round(avgDay30)}%`} color="purple" />
+        <MetricCard title="Average Day 1" value={average('day1Pct')} color="blue" />
+        <MetricCard title="Average Day 7" value={average('day7Pct')} color="green" />
+        <MetricCard title="Average Day 30" value={average('day30Pct')} color="purple" />
       </div>
 
       <Section title="Retention Cohorts" subtitle="Recent cohort performance across key checkpoints.">
@@ -668,9 +670,9 @@ function RetentionTab({
                   <tr key={cohort.cohortDate}>
                     <td className="px-4 py-3 text-sm text-slate-700">{cohort.cohortDate}</td>
                     <td className="px-4 py-3 text-sm font-medium text-slate-900">{cohort.cohortSize}</td>
-                    <td className="px-4 py-3 text-sm text-slate-700">{cohort.day1Pct}%</td>
-                    <td className="px-4 py-3 text-sm text-slate-700">{cohort.day7Pct}%</td>
-                    <td className="px-4 py-3 text-sm text-slate-700">{cohort.day30Pct}%</td>
+                    <td className="px-4 py-3 text-sm text-slate-700">{cohort.day1Pct == null ? 'Pending' : `${cohort.day1Pct}%`}</td>
+                    <td className="px-4 py-3 text-sm text-slate-700">{cohort.day7Pct == null ? 'Pending' : `${cohort.day7Pct}%`}</td>
+                    <td className="px-4 py-3 text-sm text-slate-700">{cohort.day30Pct == null ? 'Pending' : `${cohort.day30Pct}%`}</td>
                   </tr>
                 ))}
               </tbody>

@@ -5,10 +5,22 @@ const { generateTournamentBracket } = require('../../build/features/tournaments.
 const { endMatch } = require('../../build/main/match-helpers.js');
 const {
   autoReportTournamentResult,
+  autoResolveReadyBotMatches,
   completeTournament,
   distributeTournamentRewards,
   runTournamentMaintenanceCycle,
 } = require('../../build/main/tournament-advance.js');
+
+test('human-only tournament skips bot resolution before taking the shared lease', () => {
+  const queries = [];
+  const nk = { sqlQuery: sql => {
+    queries.push(sql);
+    if (sql.includes('SELECT EXISTS') && sql.includes('tournament_participants')) return [{ has_bots: false }];
+    throw new Error('No bot event should acquire a lock or scan ready matches');
+  } };
+  assert.equal(autoResolveReadyBotMatches(nk, createLogger(), 'human-event'), 0);
+  assert.equal(queries.length, 1);
+});
 
 function createLogger() {
   return {
@@ -1577,6 +1589,60 @@ test('endMatch rejects reentrant and old-runtime callbacks throughout a conteste
   assert.equal(nk.participant(match.player1_participant_id).total_score, 28);
   assert.equal(nk.participant(match.player2_participant_id).total_score, 26);
   assert.equal(nk.participants.every((p) => p.matches_played === 1), true);
+});
+
+test('completed ownership is released before the final result can advance a tournament', () => {
+  const { nk, logger, match } = createSingleSeries('completed_ownership_handoff', 1);
+  const p1 = nk.participant(match.player1_participant_id).user_id;
+  const p2 = nk.participant(match.player2_participant_id).user_id;
+  const matchId = 'completed_ownership_runtime';
+  const owners = new Map([p1, p2].map(id => [id, { phase: 'playing', matchId }]));
+  const observed = [];
+  let releaseBlocked = true;
+  const baseRead = nk.storageRead.bind(nk), baseWrite = nk.storageWrite.bind(nk), baseQuery = nk.sqlQuery.bind(nk);
+  nk.storageRead = reads => reads.length === 1 && reads[0].collection === 'player_state'
+    ? [{ value: owners.get(reads[0].userId), version: 'owner-v1' }] : baseRead(reads);
+  nk.storageWrite = writes => {
+    if (releaseBlocked && writes.some(write => write.collection === 'player_state' && write.userId === p1)) {
+      throw new Error('Temporary owner version conflict');
+    }
+    for (const write of writes) if (write.collection === 'player_state') owners.set(write.userId, write.value);
+    baseWrite(writes);
+  };
+  nk.sqlQuery = (sql, params) => {
+    if (sql.includes('SELECT status,series_game_count FROM tournament_matches')) {
+      observed.push([owners.get(p1).phase, owners.get(p2).phase]);
+    }
+    return baseQuery(sql, params);
+  };
+  nk.accountGetId = userId => ({ user: { username: userId, displayName: userId } });
+  match.status = 'in_progress';
+  match.nakama_match_id = matchId;
+  const state = {
+    matchId, phase: 'reveal', tournamentMatchId: match.id, tournamentGameOrdinal: 1,
+    isTournament: true, tournamentPlayer1UserId: p1, tournamentPlayer2UserId: p2,
+    category: 'science', tickRate: 10, questionStartTick: 0, matchStartTick: 0,
+    currentQuestionIndex: 0, questionsAsked: 1, questions: [{ id: 'q1' }],
+    players: Object.fromEntries([p1, p2].map((id, index) => [id, {
+      oderId: id, username: id, connected: true, isBot: false,
+      score: index === 0 ? 10 : 8, mmr: 1000, rd: 60, volatility: 0.06,
+      globalMmr: 1000, globalRd: 60, globalVolatility: 0.06,
+      answers: [{ questionIndex: 0, answerIndex: 0, timeMs: 1000, correct: true }],
+    }])),
+  };
+  const broadcasts = [];
+  endMatch(state, 150, { broadcastMessage: opcode => broadcasts.push(opcode) }, nk, logger);
+  assert.equal(state.completionPending, true);
+  assert.equal(match.status, 'in_progress', 'a held owner must block bracket publication');
+  assert.deepEqual(broadcasts.filter(opcode => opcode === 30), [], 'final socket result must wait for ownership release');
+  assert.deepEqual(observed, []);
+  releaseBlocked = false;
+  state.progressionReportRetryAt = 0;
+  endMatch(state, 151, { broadcastMessage: opcode => broadcasts.push(opcode) }, nk, logger);
+  assert.deepEqual(observed, [['idle', 'idle']], 'the bracket must not advance while the previous game owns either player');
+  assert.equal(match.status, 'completed');
+  assert.equal(state.completionOwnershipReleased, true);
+  assert.deepEqual(broadcasts.filter(opcode => opcode === 30), [30]);
 });
 
 test('paused grand finals defer reset creation and crowning until their respective resumes', () => {

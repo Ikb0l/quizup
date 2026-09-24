@@ -1,7 +1,7 @@
 import { assertPlayerProvisioningReady } from './auth-telegram';
-import { setPlayerGameState } from './friends';
+import { clearPlayerGameState, setPlayerGameState } from './friends';
 import { APPLICATION_VERSION, readSchemaReadiness } from './schema-readiness';
-import { normalizeMatchHistoryRecords } from './match-history';
+import { normalizeMatchHistoryRecords, filterCurrentRankedHistory } from './match-history';
 import { profilePublicFields } from './profile-policy';
 import { getLeaderboardIdentities } from './leaderboard-identities';
 import { requireAdmin } from './admin';
@@ -140,6 +140,15 @@ export function rpcOnlinePing(
       permissionWrite: 0,
     };
     nk.storageWrite([write]);
+    try {
+      nk.sqlExec('SELECT record_user_activity_ping($1::uuid)', [ctx.userId]);
+    } catch (analyticsError) {
+      logger.error('Activity ingestion failed for online ping: ' + analyticsError);
+      try {
+        nk.sqlExec(`UPDATE analytics_pipeline_state SET last_error=$1,last_error_at=now() WHERE singleton=true`,
+          [String(analyticsError).substring(0, 500)]);
+      } catch (_stateError) { /* The ping remains useful when telemetry is unavailable. */ }
+    }
     return JSON.stringify({ ok: true, timestamp: now });
   } catch (error) {
     logger.error('Online ping error: ' + error);
@@ -265,7 +274,7 @@ export function rpcGetDetailedProfile(
     var telegramData = findByKey('telegram') || {};
     var matchHistoryData = findByKey('match_history');
     var overrides = findByKey('profile_overrides') || {};
-    var matchHistory = normalizeMatchHistoryRecords(matchHistoryData?.matches);
+    var matchHistory = filterCurrentRankedHistory(nk, normalizeMatchHistoryRecords(matchHistoryData?.matches));
 
     // Calculate win rate
     var winRate = globalMmr.gamesPlayed > 0
@@ -409,7 +418,7 @@ export function rpcGetMatchHistory(
       { collection: 'player_data', key: 'match_history', userId: userId },
     ];
     var storageResults = nk.storageRead(storageRead);
-    var matchHistory = normalizeMatchHistoryRecords(storageResults[0]?.value?.matches);
+    var matchHistory = filterCurrentRankedHistory(nk, normalizeMatchHistoryRecords(storageResults[0]?.value?.matches));
 
     // Apply pagination
     var paginatedHistory = matchHistory.slice(offset, offset + limit);
@@ -1042,6 +1051,43 @@ function resolveMatchCategoryFromSelection(
 }
 
 // RPC: Start a bot match (fallback when matchmaking is slow)
+function parseStartupOperationId(request: any): string | null {
+  if (request.startupOperationId === undefined) return null; // Older clients may still be open.
+  if (typeof request.startupOperationId !== 'string' || !/^[A-Za-z0-9_-]{12,100}$/.test(request.startupOperationId)) {
+    throw new Error('Invalid startup operation ID');
+  }
+  return request.startupOperationId;
+}
+
+function readOwnedStartupMatch(nk: nkruntime.Nakama, userId: string, operationId: string): string | null {
+  var rows = nk.storageRead([{ collection: 'player_state', key: 'game_state', userId: userId }]);
+  var value = rows[0]?.value;
+  if (!value || value.phase !== 'matched' || value.startupOperationId !== operationId
+      || typeof value.matchId !== 'string' || !value.matchId) return null;
+  return nk.matchGet(value.matchId) ? value.matchId : null;
+}
+
+export function rpcAbandonMatchStartup(
+  ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string
+): string {
+  if (!ctx.userId) throw new Error('User ID required');
+  var request = JSON.parse(payload || '{}');
+  var operationId = parseStartupOperationId(request);
+  if (!operationId) throw new Error('Startup operation ID required');
+  var matchId = readOwnedStartupMatch(nk, ctx.userId, operationId);
+  if (!matchId || (request.matchId && request.matchId !== matchId)) return JSON.stringify({ abandoned: false });
+  try {
+    // An unjoined runtime stops itself on this signal. Nakama reports that
+    // termination as a signal error, so liveness is checked afterward.
+    nk.matchSignal(matchId, 'discard_unjoined_match');
+  } catch (error) {
+    logger.info('Startup discard signal for ' + matchId + ': ' + error);
+  }
+  if (nk.matchGet(matchId)) return JSON.stringify({ abandoned: false });
+  clearPlayerGameState(nk, ctx.userId, matchId);
+  return JSON.stringify({ abandoned: true });
+}
+
 export function rpcStartBotMatch(
   ctx: nkruntime.Context,
   logger: nkruntime.Logger,
@@ -1055,6 +1101,9 @@ export function rpcStartBotMatch(
   assertPlayerProvisioningReady(nk, ctx.userId);
 
   var request = JSON.parse(payload || '{}');
+  var operationId = parseStartupOperationId(request);
+  var existing = operationId && readOwnedStartupMatch(nk, ctx.userId, operationId);
+  if (existing) return JSON.stringify({ matchId: existing });
   var selection = resolveMatchCategoryFromSelection(nk, logger, request);
   var matchId = nk.matchCreate('quiz_match', {
     category: selection.chosenCategory,
@@ -1062,9 +1111,11 @@ export function rpcStartBotMatch(
     bot: 'true',
     player1: ctx.userId,
   });
-  try { setPlayerGameState(nk, ctx.userId, 'matched', matchId); }
+  try { setPlayerGameState(nk, ctx.userId, 'matched', matchId, operationId || undefined); }
   catch (error) {
     try { nk.matchSignal(matchId, 'discard_unjoined_match'); } catch (_) { /* Unjoined runtime expires. */ }
+    var concurrent = operationId && readOwnedStartupMatch(nk, ctx.userId, operationId);
+    if (concurrent) return JSON.stringify({ matchId: concurrent });
     throw error;
   }
   logger.info(
@@ -1089,6 +1140,9 @@ export function rpcStartPracticeMatch(
   assertPlayerProvisioningReady(nk, ctx.userId);
 
   var request = JSON.parse(payload || '{}');
+  var operationId = parseStartupOperationId(request);
+  var existing = operationId && readOwnedStartupMatch(nk, ctx.userId, operationId);
+  if (existing) return JSON.stringify({ matchId: existing });
   var selection = resolveMatchCategoryFromSelection(nk, logger, request);
   var matchId = nk.matchCreate('quiz_match', {
     category: selection.chosenCategory,
@@ -1097,9 +1151,11 @@ export function rpcStartPracticeMatch(
     player1: ctx.userId,
     allowSpectators: 'false',
   });
-  try { setPlayerGameState(nk, ctx.userId, 'matched', matchId); }
+  try { setPlayerGameState(nk, ctx.userId, 'matched', matchId, operationId || undefined); }
   catch (error) {
     try { nk.matchSignal(matchId, 'discard_unjoined_match'); } catch (_) { /* Unjoined runtime expires. */ }
+    var concurrent = operationId && readOwnedStartupMatch(nk, ctx.userId, operationId);
+    if (concurrent) return JSON.stringify({ matchId: concurrent });
     throw error;
   }
   logger.info(
@@ -1110,4 +1166,3 @@ export function rpcStartPracticeMatch(
   );
   return JSON.stringify({ matchId: matchId });
 }
-

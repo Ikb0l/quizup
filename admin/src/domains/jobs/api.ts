@@ -33,11 +33,11 @@ async function sleep(ms: number): Promise<void> {
   });
 }
 
-export async function fetchRankedResetStatus(jobId?: string): Promise<RankedResetJob> {
+export async function fetchRankedResetStatus(jobId?: string): Promise<RankedResetJob | null> {
   return rpcWithSchema(
     'admin_get_ranked_reset_status',
     jobId ? { jobId } : {},
-    rankedResetJobSchema,
+    rankedResetJobSchema.nullable(),
   );
 }
 
@@ -53,7 +53,8 @@ export async function continueRankedResetJob(jobId: string): Promise<RankedReset
   );
 
   for (let step = 0; step < RANKED_RESET_MAX_CONTINUE_STEPS; step += 1) {
-    if (latest.status === 'completed' || latest.status === 'failed') {
+    if (latest.status === 'completed' || latest.status === 'failed' || latest.status === 'retryable_failure'
+      || latest.stage === 'drain_matches') {
       return latest;
     }
 

@@ -40,7 +40,7 @@ export function buildCompletedMatchArchive(state: any, completedAt: number): any
   var players = Object.keys(state.players || {}).map(function(id) { return state.players[id]; });
   var mode = state.isTournament ? 'tournament' : state.practiceMode ? 'practice'
     : state.isChallenge ? 'challenge' : state.botMatch ? 'bot' : 'ranked';
-  var cancelled = ['all_disconnected', 'waiting_timeout', 'insufficient_questions'].indexOf(outcome.reason) >= 0
+  var cancelled = ['all_disconnected', 'waiting_timeout', 'insufficient_questions', 'media_unavailable', 'ranked_reset'].indexOf(outcome.reason) >= 0
     || (mode === 'practice' && outcome.reason !== 'completed');
   return players.filter(function(player) { return !player.isBot; }).map(function(player) {
     var opponent = players.find(function(other) { return other.oderId !== player.oderId; });
