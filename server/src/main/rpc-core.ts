@@ -3,6 +3,7 @@ import { clearPlayerGameState, setPlayerGameState } from './friends';
 import { APPLICATION_VERSION, readSchemaReadiness } from './schema-readiness';
 import { normalizeMatchHistoryRecords, filterCurrentRankedHistory } from './match-history';
 import { profilePublicFields } from './profile-policy';
+import { resolveCategoryRatingPolicy } from './rating-policy';
 import { getLeaderboardIdentities } from './leaderboard-identities';
 import { requireAdmin } from './admin';
 import { getCategoriesFromDb, getPlayableCategoryKeys, getQuestionsPerMatch, getTimePerQuestionMs, isValidCategoryFromDb } from './config';
@@ -482,6 +483,9 @@ export function rpcGetCategories(
       }
     }
 
+    var questionCounts: {[key: string]: number} = {};
+    var countRows = nk.sqlQuery('SELECT category, COUNT(*) AS count FROM questions WHERE is_active = true GROUP BY category', []) as any;
+    countRows.forEach(function(row: any) { questionCounts[row.category] = Number(row.count); });
     var effectiveTimePerQuestionSeconds = Math.floor(Math.max(5000, Math.min(60000, getTimePerQuestionMs(nk, logger)))) / 1000;
     for (var catKey in dbCategories) {
       var cat = dbCategories[catKey];
@@ -489,6 +493,7 @@ export function rpcGetCategories(
       var isPlayableParent = !cat.parentId && !!parentIdsWithPlayableChildren[String(cat.id)];
       if (!isPlayable && !isPlayableParent) continue;
       var parentKey = cat.parentId ? (uuidToKey[String(cat.parentId)] || null) : null;
+      var ratingPolicy = resolveCategoryRatingPolicy(dbCategories, catKey);
       categoryList.push({
         id: cat.categoryKey || catKey,
         databaseId: String(cat.id),
@@ -499,6 +504,12 @@ export function rpcGetCategories(
         artworkId: cat.artworkId || null,
         parentId: parentKey,
         categoryType: cat.categoryType || 'normal',
+        ratingPolicy: cat.ratingPolicy || 'global',
+        ratingPolicyVersion: cat.ratingPolicyVersion || 1,
+        effectiveRatingPolicy: ratingPolicy.mode,
+        ratingPolicySource: ratingPolicy.source,
+        overtimeAvailable: ratingPolicy.mode !== 'learning' && isPlayable && Number(cat.questionsPerMatch) + 15 <= 1000
+          && questionCounts[catKey] >= Number(cat.questionsPerMatch) + 15,
         questionsPerMatch: cat.questionsPerMatch,
         questionsPerMatchOverride: cat.questionsPerMatchOverride !== undefined
           ? cat.questionsPerMatchOverride

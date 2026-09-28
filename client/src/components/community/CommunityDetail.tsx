@@ -1,7 +1,9 @@
+import { CommunityContentMenu } from './CommunityContentMenu';
 import { openCommunity, communityPostPath } from '../../lib/community-navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCommunityRead } from '../../hooks/useCommunity';
+import { useAutosizeTextarea } from '../../hooks/useAutosizeTextarea';
 import { useAuthStore } from '../../stores/authStore';
 import { useCommunityStore, communityError } from '../../stores/communityStore';
 import { readCommunityDraft, saveCommunityDraft, clearCommunityDraftIfUnchanged, prepareCommunityDraft, type CommunityDraft } from '../../lib/community-drafts';
@@ -47,9 +49,9 @@ function CommentRow({ comment, config, locked, expanded, anchorId, onOpenPlayer,
   const [replies, setReplies] = useState(expanded), [reply, setReply] = useState(false), [editing, setEditing] = useState(false);
   const root = comment.rootId || comment.id;
   return <article id={'community-comment-' + comment.id} tabIndex={-1} className={'community-comment' + (anchorId === comment.id ? ' community-comment--anchor' : '')}>
-    {comment.tombstone ? <p className="community-muted">{t('community.removedComment')}</p> : <><CommunityAuthorLine author={comment.author} date={comment.createdAt} onOpenPlayer={onOpenPlayer} />
+    {comment.tombstone ? <p className="community-muted">{t('community.removedComment')}</p> : <><div className="community-comment-header"><CommunityAuthorLine author={comment.author} date={comment.createdAt} onOpenPlayer={onOpenPlayer} /><CommunityContentMenu type="comment" item={comment} onEdit={() => { setEditing(true); setReply(false); }} onDeleted={() => { setEditing(false); setReply(false); refresh(); }} /></div>
       <p className="community-body" dir="auto">{comment.body}</p><CommunityStatus item={comment} />
-      <CommunityActions type="comment" item={comment} onEdit={() => { setEditing(true); setReply(false); }} onDeleted={refresh} onReply={!locked ? () => { setReply(!reply); setEditing(false); } : undefined} />
+      <CommunityActions type="comment" item={comment} onReply={!locked ? () => { setReply(!reply); setEditing(false); } : undefined} />
       {editing && config && <CommentComposer key={'edit:' + comment.id} postId={comment.postId} config={config} comment={comment} onDone={() => setEditing(false)} refresh={refresh} />}
       {reply && config && <CommentComposer key={'reply:' + comment.id} postId={comment.postId} config={config} replyToId={comment.id} replyName={comment.author?.displayName} onDone={() => { setReply(false); setReplies(true); }} />}
     </>}
@@ -62,6 +64,8 @@ function CommentComposer({ postId, replyToId, replyName, comment, config, onDone
   const owner = useAuthStore(s => s.user?.userId || '');
   const destination = comment ? 'comment-edit:' + comment.id : 'comment:' + postId + ':' + (replyToId || 'root');
   const [draft, setDraft] = useState<CommunityDraft>(() => readCommunityDraft(owner, destination) || { body: comment?.pendingRevision?.body ?? comment?.body ?? '', title: '', topicId: '', language: i18n.language.startsWith('uz') ? 'uz' : 'en', revision: comment?.revision, requestId: crypto.randomUUID() });
+  const input = useAutosizeTextarea(draft.body);
+  const counterId = useId();
   const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null), [saved, setSaved] = useState<string | null>(null), [storageError, setStorageError] = useState(false);
   const active = useRef(true);
   useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
@@ -77,8 +81,9 @@ function CommentComposer({ postId, replyToId, replyName, comment, config, onDone
       setDraft({ ...draft, body: '', requestId: crypto.randomUUID(), signature: undefined }); setSaved(result.status || 'published'); onDone?.();
     } catch (e) { if (active.current) { const code = communityError(e); setError(code); if (code === 'COMMUNITY_STALE') refresh?.(); } } finally { if (active.current) setBusy(false); }
   }
-  return <form className="community-comment-form" onSubmit={e => { e.preventDefault(); void submit(); }}><label>{t(comment ? 'community.editComment' : replyToId ? 'community.replyTo' : 'community.joinConversation', { name: replyName || '' })}<textarea dir="auto" required rows={3} maxLength={config.limits.commentLength} disabled={busy} value={draft.body} onChange={e => { setDraft({ ...draft, body: e.target.value }); setSaved(null); }} /></label><small>{draft.body.length}/{config.limits.commentLength}</small>
+  return <form className="community-comment-form" onSubmit={e => { e.preventDefault(); void submit(); }}><label>{t(comment ? 'community.editComment' : replyToId ? 'community.replyTo' : 'community.joinConversation', { name: replyName || '' })}<textarea ref={input} dir="auto" required rows={1} aria-describedby={counterId} maxLength={config.limits.commentLength} disabled={busy} value={draft.body} onChange={e => { setDraft({ ...draft, body: e.target.value }); setSaved(null); }} /></label>
     {stale && <div className="community-notice"><p>{t('community.staleDraft')}</p><p dir="auto">{comment?.pendingRevision?.body || comment?.body}</p><button type="button" onClick={() => { setDraft({ ...draft, revision: comment!.revision, signature: undefined }); setError(null); }}>{t('community.keepDraft')}</button></div>}
-    {storageError && <p role="status">{t('community.draftMemoryOnly')}</p>}<CommunityError code={error} />{saved && <p role="status">{t('community.status.' + saved)}</p>}<div className="community-toolbar"><button className="community-primary" disabled={busy || stale || !draft.body.trim() || !config.writeEnabled || !config.actor.canWrite}>{t(busy ? 'community.saving' : comment ? 'community.saveChanges' : 'community.sendComment')}</button>{onDone && <button type="button" disabled={busy} onClick={onDone}>{t('common.cancel')}</button>}</div>
+    {storageError && <p role="status">{t('community.draftMemoryOnly')}</p>}<CommunityError code={error} />{saved && <p role="status">{t('community.status.' + saved)}</p>}
+    <div className="community-comment-footer"><small id={counterId}>{draft.body.length}/{config.limits.commentLength}</small><div className="community-toolbar"><button className="community-primary" disabled={busy || stale || !draft.body.trim() || !config.writeEnabled || !config.actor.canWrite}>{t(busy ? 'community.saving' : comment ? 'community.saveChanges' : 'community.sendComment')}</button>{onDone && <button type="button" disabled={busy} onClick={onDone}>{t('common.cancel')}</button>}</div></div>
   </form>;
 }

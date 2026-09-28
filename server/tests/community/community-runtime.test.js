@@ -66,6 +66,23 @@ test('community RPCs on real Nakama with independent player/admin sessions', {
       const evidence = await rpc(accounts.admin, 'admin_get_report', { id: report.reportId });assert.equal(evidence.context.community.postId, post.id);assert.equal(typeof evidence.context.reporter.username, 'string');
       const personalReports = await rpc(accounts.reader, 'get_my_reports', { kind: 'community_post' });assert.equal(personalReports.reports[0].id, report.reportId);
     });
+    await t.test('reactions and saves return current counts, including receipt replay and comment targets', async () => {
+      const request = { operation: 'reaction', targetType: 'post', targetId: post.id, reaction: 'like', requestId: randomUUID() };
+      const first = await write(accounts.reader, request);
+      assert.deepEqual(first.interaction, { myReaction: 'like', reactionCounts: { like: 1, helpful: 0, celebrate: 0 } });
+      await write(accounts.owner, { ...request, requestId: randomUUID() });
+      const replay = await write(accounts.reader, request);
+      assert.equal(replay.interaction.reactionCounts.like, 2, 'replaying a receipt reads current totals');
+      const changed = await write(accounts.reader, { ...request, reaction: 'helpful', requestId: randomUUID() });
+      assert.deepEqual(changed.interaction.reactionCounts, { like: 1, helpful: 1, celebrate: 0 });
+      const reply = await write(accounts.owner, { operation: 'reaction', targetType: 'comment', targetId: comment.id, reaction: 'celebrate' });
+      assert.equal(reply.interaction.myReaction, 'celebrate'); assert.equal(reply.interaction.reactionCounts.celebrate, 1);
+      for (const value of [true, false]) {
+        const saved = await write(accounts.reader, { operation: 'bookmark', targetId: post.id, value });
+        assert.equal(saved.interaction.bookmarked, value);
+        assert.equal(saved.interaction.body, undefined); assert.equal(saved.interaction.authorId, undefined);
+      }
+    });
     await t.test('archive navigation, preferences and banned-session enforcement remain authoritative', async () => {
       await write(accounts.reader, { operation: 'preferences', expectedRevision: 0, followTopicIds: [topic], publicTopicIds: [topic], discoverable: true, onboardingComplete: true });
       const following = await rpc(accounts.reader, 'get_topic_follows');assert.ok(following.topicIds.includes(topicKey));

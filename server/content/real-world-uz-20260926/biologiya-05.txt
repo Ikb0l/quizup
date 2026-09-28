@@ -1,0 +1,110 @@
+@mcq|hayvonlar guruhlari|easy
+Qaysi hayvon sudralib yuruvchilar guruhiga kiradi?|Toshbaqa|Baqa|Salamandra|Delfin|Toshbaqa sudralib yuruvchi umurtqali hayvondir.
+Qaysi hayvon suvda va quruqlikda yashovchilar guruhiga kiradi?|Baqa|Timsoh|Ilon|Toshbaqa|Baqa amfibiyalar guruhiga mansub.
+Qaysi hayvon qush hisoblanadi?|Tuyaqush|Ko‘rshapalak|Kaltakesak|O‘rdakburun|Tuyaqush ucha olmasa ham qushdir.
+Qaysi dengiz hayvoni bolalarini sut bilan oziqlantiradi?|Kit|Akula|Sakkizoyoq|Skat|Kit bolalarini sut bilan boqadi va o‘pka bilan nafas oladi.
+Qaysi hayvon mollyuskalar guruhiga kiradi?|Salyangoz|Chumoli|O‘rgimchak|Yomg‘ir chuvalchangi|Salyangoz yumshoq tanali mollyuskadir.
+Qaysi hayvon qisqichbaqasimon hisoblanadi?|Krab|Kapalak|O‘rgimchak|Salyangoz|Krab bo‘g‘imoyoqlilarning qisqichbaqasimon guruhiga kiradi.
+Qaysi hayvon hasharot hisoblanadi?|Chumoli|Chayon|O‘rgimchak|Krab|Chumoli olti oyoqli hasharotdir.
+Qaysi hayvon o‘rgimchaksimon hisoblanadi?|Chayon|Chigirtka|Asalari|Ninachi|Chayon o‘rgimchaksimonlar guruhiga mansub.
+Qaysi hayvonning tanasi bo‘g‘imlardan tashkil topgan tashqi skelet bilan qoplangan?|Chumoli|Yomg‘ir chuvalchangi|Meduza|Baqa|Hasharotlar bo‘g‘imoyoqlilar bo‘lib, tashqi skeletga ega.
+Qaysi hayvonda umurtqa pog‘onasi mavjud?|Ilon|Salyangoz|Sakkizoyoq|Meduza|Ilonning oyoqlari bo‘lmasa ham umurtqa pog‘onasi bor.
+@mcq|suv hayvonlari|easy
+Kit suv yuziga chiqib asosan nima qiladi?|Havo oladi|Jabrasidan suv o‘tkazadi|Oziqni faqat yuzada chaynaydi|Tanasidan tuz chiqaradi|Kit o‘pka orqali nafas oladi, shuning uchun yuzaga chiqadi.
+Delfinning bosh tepasidagi teshik asosan nima uchun kerak?|Nafas olish uchun|Hid sezish uchun|Tovush eshitish uchun|Suv ichish uchun|Nafas teshigi orqali delfin havoni o‘pkasiga oladi.
+Baliqning suzgichlari asosan nimaga yordam beradi?|Harakat va muvozanatga|Gaz almashinuviga|Oziqni maydalashga|Tuz chiqarishga|Suzgichlar suzish, yo‘nalish va muvozanatni boshqaradi.
+Ko‘p suyakli baliqlardagi suzish pufagi nimani boshqarishga yordam beradi?|Suvdagi suzuvchanlikni|Faqat yurak tezligini|Faqat oziq hazmini|Faqat qon guruhini|Pufakdagi gaz baliqning suvda turish chuqurligiga ta’sir qiladi.
+Sakkizoyoqning odatdagi asosiy paypaslagichlari nechta?|8 ta|6 ta|10 ta|12 ta|Sakkizoyoq sakkizta qo‘lga o‘xshash paypaslagichga ega.
+Meduzaning chaquvchi hujayralari asosan nima uchun ishlatiladi?|O‘ljani tutish va himoya|Oziqni chaynash va ezish|Faqat gaz almashinuvi|Faqat suzish yo‘nalishi|Chaquvchi hujayralar oziqlanish va himoyaga xizmat qiladi.
+Akulaning skeleti asosan nimadan iborat?|Tog‘aydan|Asosan qattiq suyakdan|Asosan xitin qobiqdan|Faqat ohakli chig‘anoqdan|Akulalar tog‘ayli baliqlar guruhiga kiradi.
+Baliqlar yon chizig‘i orqali asosan nimani sezadi?|Suv tebranishlarini|Faqat oziqning hidini|Faqat yorug‘lik rangini|Faqat gaz tarkibini|Yon chiziq suvdagi harakat va bosim o‘zgarishlarini sezadi.
+Suv qushining patidagi yog‘li qoplama ko‘pincha qanday foyda beradi?|Patga suv kirishini cheklaydi|Patga suv kirishini oshiradi|Patlarni to‘liq birlashtiradi|Patning barcha havosini chiqaradi|Pat tuzilishi va yog‘li qoplama suvning kirishini cheklaydi.
+Qurbaqa katta yoshida havodan kislorodni qaysi yo‘llar bilan olishi mumkin?|O‘pka va teri orqali|Faqat jabra orqali|Faqat o‘pka orqali|Hasharot traxeyasi orqali|Ko‘plab baqalar o‘pka va nam teri orqali nafas oladi.
+@mcq|hasharotlar va rivojlanish|easy
+To‘liq o‘zgarib rivojlanadigan hasharot qaysi?|Kapalak|Chigirtka|Suvarak|Ninachi|Kapalak hayotida g‘umbak bosqichi mavjud.
+G‘umbak bosqichisiz rivojlanadigan hasharot qaysi?|Chigirtka|Kapalak|Asalari|Qo‘ng‘iz|Chigirtka chala o‘zgarish bilan rivojlanadi.
+Hasharotning tana bo‘limlari qaysi tartibda keladi?|Bosh, ko‘krak, qorin|Boshko‘krak va qorin|Bosh, tana, dum|Ko‘krak, qorin, dum|Hasharot tanasi uch asosiy bo‘limdan iborat.
+Hasharotning oyoqlari asosan qaysi bo‘limga birikadi?|Ko‘krakka|Boshga|Qoringa|Mo‘ylovga|Hasharotlarning uch juft oyog‘i ko‘krak bo‘limida joylashadi.
+Hasharot mo‘ylovlari ko‘pincha qaysi vazifaga xizmat qiladi?|Sezishga|Gaz almashinuviga|Oziq hazmiga|Qon haydashga|Mo‘ylovlar hid va tegish kabi ta’sirlarni sezishi mumkin.
+Hasharot tashqi skeleti o‘sishda qanday yangilanadi?|Po‘st tashlash bilan|Qoplamani doim cho‘zib|Qoplamasiz o‘sib|Suyakni uzaytirib|Qattiq tashqi qoplama davriy almashtiriladi.
+Asalari uyasidagi ishchi asalarilar odatda qaysi jinsga mansub?|Urg‘ochi|Erkak|Ikkala jins teng|Jinsi yo‘q|Ishchi asalarilar ko‘payishi cheklangan urg‘ochilardir.
+Chumolilar bir-biriga kimyoviy iz bilan xabar berishda nimadan foydalanadi?|Feromonlardan|Gemoglobindan|Xlorofilldan|Kraxmaldan|Feromonlar boshqa chumolilar qabul qiladigan kimyoviy signallardir.
+O‘rgimchak to‘ri asosan qaysi moddadan tuzilgan?|Oqsil tolalardan|Selluloza tolalardan|Mineral kristallardan|Faqat yog‘ qatlamidan|O‘rgimchak ipak tolalari oqsil asosida hosil bo‘ladi.
+Kapalakning uzun xartumi asosan nimaga qulay?|Nektar ichishga|Bargni kesishga|Urug‘ni chaqishga|Oziqni qattiq chaynashga|Ko‘plab kapalaklar xartumi bilan suyuq oziq oladi.
+@mcq|sutemizuvchilar va qushlar|easy
+Ko‘rshapalak yo‘l topishda tovush qaytishidan foydalanishi nima deyiladi?|Exolokatsiya|Fotosintez|Transpiratsiya|Mutatsiya|Aks-sado yordamida atrofdagi obyektlarning holati aniqlanadi.
+Ko‘p sutemizuvchilarning mo‘ylov tuklari nimaga yordam beradi?|Tegishni sezishga|Hidni nafas bilan olishga|Ko‘rish nurini yig‘ishga|Oziqni maydalashga|Sezuvchi tuklar yaqin jismlar va harakatni aniqlashga yordam beradi.
+Kenguruning bolasi rivojlanishining muhim qismi qayerda davom etadi?|Onaning xaltasida|Qattiq qobiqli tuxumda|Onaning bachadonida tug‘ilgungacha|Tashqi g‘umbakda|Kenguru xaltali sutemizuvchidir.
+Qaysi belgi sutemizuvchilarga eng xos?|Sut bezlari|Tuxum qo‘yish|Umurtqa pog‘onasi|O‘pka bilan nafas|Sut bezlari bolalarni oziqlantirish uchun sut hosil qiladi.
+Tuyaqushning uzun kuchli oyoqlari asosan nimaga moslashgan?|Yugurishga|Suzishga|Tirmashishga|Uchishga|Tuyaqush uchmaydigan, tez yugurishga moslashgan qushdir.
+Qush tumshug‘ining shakli ko‘pincha nima bilan bog‘liq?|Oziq turiga|Faqat pat rangiga|Faqat tuxum rangiga|Faqat yoshiga|Turli oziqni olish turli tumshuq shakliga mos keladi.
+Chumchuqning qisqa mustahkam tumshug‘i qaysi oziqqa qulay?|Urug‘larni chaqishga|Nektarni so‘rishga|Suvdan oziq filtrlashga|Go‘shtni katta uzishga|Bunday tumshuq mayda urug‘larni ushlash va ochishga yordam beradi.
+Pelikan tumshug‘idagi xalta nimaga yordam beradi?|O‘ljani tutishga|Oziqni qattiq chaynashga|Gaz almashinuviga|Tana issiqligini saqlashga|Tumshuq xaltasi baliq tutishda ishlatiladi.
+Qushlar tuxumini bosib yotishi asosan nimani ta’minlaydi?|Rivojlanish uchun issiqlik|Faqat qobiqni mustahkamlash|Faqat tuxum rangini o‘zgartirish|Faqat qobiqni tozalash|Tegishli harorat embrion rivojlanishiga yordam beradi.
+Qush tuxumi qobig‘idagi mayda teshiklar nimaga imkon beradi?|Gaz almashinuviga|Faqat suyuq oziq kirishiga|Embrion chiqishidan oldin o‘sishga|Faqat suvni to‘liq ushlashga|Qobiqdagi g‘ovaklar embrionning gaz almashinuvida qatnashadi.
+@mcq|hayvon xulqi va oziqlanish|medium
+Qish oldidan oziq zaxiralash ayrim hayvonlarga nimada yordam beradi?|Oziq tanqisligida yashashga|Faqat ko‘proq hudud egallashga|Faqat dushmanni jalb qilishga|Faqat teri rangini saqlashga|Zaxira sovuq yoki oziq kam davrda foydalaniladi.
+Qurt va meva bilan oziqlanadigan qush qanday oziqlanishga misol?|Hammaxo‘rlik|Faqat go‘shtxo‘rlik|Faqat o‘simlikxo‘rlik|Faqat parchalanish|Hammaxo‘rlar hayvon va o‘simlik oziqdan foydalanadi.
+Quyon kabi o‘simlikxo‘rda qaysi tishlar oziqni ezishga yordam beradi?|Keng oziq tishlar|Faqat qoziq tishlar|Faqat oldingi kurak tishlar|Faqat tish ildizlari|Oziq tishlarning yuzasi o‘simlik qismlarini maydalaydi.
+Yirtqichning oldinga qaragan ko‘zlari qanday foyda berishi mumkin?|Masofani baholashga|Ko‘rish maydonini to‘liq aylantirishga|Hidni aniqroq sezishga|Quloq bilan yo‘l topishga|Ikki ko‘z ko‘rish maydonining ustma-ust tushishi chuqurlikni baholashga yordam beradi.
+O‘ljaning yon tomonlarda joylashgan ko‘zlari qanday foyda berishi mumkin?|Kengroq atrofni ko‘rishga|Faqat masofani aniq o‘lchashga|Faqat ranglarni ko‘paytirishga|Faqat qorong‘ida nur chiqarishga|Keng ko‘rish maydoni yaqinlashayotgan xavfni sezishga yordam beradi.
+Hayvonning tajriba natijasida xulqini o‘zgartirishi nima?|O‘rganish|Tug‘ma refleks|Tabiiy tanlanish|Tana o‘sishi|O‘rganish tajriba asosida xulqning o‘zgarishidir.
+Takroriy zararsiz tovushga hayvonning javobi kamayishi nimaga misol?|Ko‘nikishga|Shartli signalga kuchli javobga|Faol qochishni kuchaytirishga|Irsiy mutatsiyaga|Ko‘nikishda takroriy zararsiz ta’sirga javob susayadi.
+O‘lja kamaysa, unga bog‘liq yirtqichga odatda nima ta’sir qiladi?|Oziq imkoniyati kamayadi|Oziq imkoniyati ortadi|Ov ehtiyoji to‘liq yo‘qoladi|Ko‘payish doimo kuchayadi|Oziq yetishmasligi yirtqichning yashashi va ko‘payishiga ta’sir qiladi.
+Hayvonlarning hudud belgilashi nimaga xizmat qilishi mumkin?|Resursni himoyalashga|Oziqni bevosita hazm qilishga|Tana haroratini pasaytirishga|Suyakni mustahkamlashga|Hudud oziq, boshpana yoki ko‘payish resurslarini ta’minlashi mumkin.
+Qushlarning juft topish davridagi sayrashi ko‘pincha nima uchun kerak?|Aloqa va juft jalb qilish|Faqat oziqning hazm bo‘lishi|Faqat tuxumni isitish|Faqat patning yangilanishi|Sayrash hamkor jalb qilish va hudud signalida qatnashishi mumkin.
+@tf|hayvonlar guruhlari|easy
+Toshbaqa sudralib yuruvchilar guruhiga kiradi.|T|U tangachali teriga ega umurtqali hayvondir.
+Baqa sudralib yuruvchilar guruhiga mansub.|F|Baqa amfibiya, ya’ni suvda va quruqlikda yashovchidir.
+Kit sutemizuvchi hisoblanadi.|T|U bolasini sut bilan oziqlantiradi va o‘pka bilan nafas oladi.
+Tuyaqush sutemizuvchi hisoblanadi.|F|Tuyaqush patli va tuxum qo‘yadigan qushdir.
+Salyangoz mollyuskalar guruhiga mansub.|T|U yumshoq tanali umurtqasiz hayvondir.
+Krab hasharotlar guruhiga kiradi.|F|Krab qisqichbaqasimon bo‘g‘imoyoqlidir.
+Chayon o‘rgimchaksimon hisoblanadi.|T|Chayon hasharot emas.
+Ilonda umurtqa pog‘onasi bo‘lmaydi.|F|Ilon oyoqsiz umurtqali hayvondir.
+Chumolilar tashqi skeletga ega.|T|Ularning tanasini mustahkam tashqi qoplama o‘rab turadi.
+Yomg‘ir chuvalchangi sutemizuvchilar guruhiga mansub.|F|U halqali chuvalchanglar guruhiga kiradi.
+@tf|suv hayvonlari|easy
+Kitlar havodagi kislorod bilan nafas oladi.|T|Ular nafas olish uchun suv yuziga chiqadi.
+Delfinning nafas teshigi jabra vazifasini bajaradi.|F|U teshik orqali havoni o‘pkasiga oladi.
+Baliq suzgichlari yo‘nalish va muvozanatda qatnashadi.|T|Turli suzgichlar turli harakat vazifasini bajaradi.
+Akulalar skeleti odatda qattiq suyakdan iborat.|F|Akulaning skeleti asosan tog‘aydan tuzilgan.
+Sakkizoyoq odatda sakkizta asosiy paypaslagichga ega.|T|Nomi ham shu belgi bilan bog‘liq.
+Meduzaning chaquvchi hujayralari asosan gaz almashinuvi uchun xizmat qiladi.|F|Ular o‘ljani tutish va himoyada ishlatiladi.
+Baliq yon chizig‘i suv tebranishlarini sezadi.|T|Bu atrofdagi harakatni aniqlashga yordam beradi.
+Har bir baliqda suzish pufagi mavjud.|F|Akulalar kabi ayrim baliqlarda suzish pufagi yo‘q.
+Ko‘plab baqalarning nam terisi gaz almashinuvida qatnashadi.|T|Teri orqali kislorod olish nafasning bir qismidir.
+Kit suvdagi erigan kislorodni o‘pkasi bilan to‘g‘ridan ajratib oladi.|F|Kit suv yuzasiga chiqib tashqi havodan nafas oladi.
+@tf|hasharotlar va rivojlanish|easy
+Hasharot oyoqlari ko‘krak bo‘limiga birikadi.|T|Uch juft oyoq ko‘krakda joylashadi.
+Hasharotning asosiy tana bo‘limlari boshko‘krak va qorindir.|F|Hasharotlarda bosh, ko‘krak va qorin; o‘rgimchaklarda esa boshko‘krak va qorin mavjud.
+Kapalak g‘umbak bosqichidan o‘tadi.|T|Bu to‘liq o‘zgarish bilan rivojlanishdir.
+Chigirtka kapalak kabi g‘umbak bosqichiga ega.|F|Chigirtkada chala o‘zgarish kuzatiladi.
+Hasharotlarning mo‘ylovlari sezishda yordam beradi.|T|Ular hid va tegish kabi signallarni qabul qiladi.
+Hasharot tashqi skeleti odatda cheksiz cho‘zilib o‘sadi.|F|Ko‘p hasharotlar o‘sishda po‘st tashlaydi.
+Ishchi asalarilar odatda urg‘ochidir.|T|Ular uyadagi turli ishlarni bajaradi.
+Chumolilar oziq yo‘lini faqat tovush signali bilan belgilaydi.|F|Chumolilar ko‘pincha feromon izlari va boshqa signallardan foydalanadi.
+O‘rgimchak ipagi oqsil asosidagi tolalardan tuzilgan.|T|Ipak maxsus bezlarda hosil qilinadi.
+Kapalak xartumi asosan barglarni tishlab maydalashga moslashgan.|F|Ko‘plab kapalaklarning xartumi suyuq oziq olishga moslashgan.
+@tf|sutemizuvchilar va qushlar|easy
+Ko‘p ko‘rshapalaklar aks-sado yordamida yo‘l topadi.|T|Bu usul exolokatsiya deyiladi.
+Sutemizuvchi mo‘ylov tuklari sezish vazifasiga ega bo‘la olmaydi.|F|Ayrim mo‘ylovlar juda sezgir tegish retseptorlariga bog‘langan.
+Kenguru xaltali sutemizuvchi hisoblanadi.|T|Yosh bola rivojlanishining bir qismi onaning xaltasida kechadi.
+Sut bezlari qushlarning umumiy belgisi.|F|Sut bezlari sutemizuvchilarga xos.
+Tuyaqushning kuchli oyoqlari yugurishga yordam beradi.|T|Tuyaqush uchishdan ko‘ra yugurishga moslashgan.
+Qush tumshug‘i shakli oziq turidan mutlaqo mustaqil.|F|Tumshuq ko‘pincha oziqni olish usuliga moslashgan.
+Pelikan tumshug‘idagi xaltadan baliq tutishda foydalanadi.|T|Xalta suv va o‘ljani tutib olishga yordam beradi.
+Qush tuxumi qobig‘i gazlarni umuman o‘tkazmaydi.|F|Mayda teshiklar gaz almashinuviga imkon beradi.
+Tuxumdagi embrionning rivojlanishi uchun tegishli harorat muhim.|T|Harorat biologik rivojlanish tezligiga ta’sir qiladi.
+Qush tuxumini bosib yotish faqat qobiq mustahkamligi uchun kerak.|F|Asosiy vazifa embrion rivojlanishi uchun mos issiqlikni ta’minlashdir.
+@tf|hayvon xulqi va oziqlanish|medium
+Hammaxo‘r hayvon o‘simlik va hayvon oziqdan foydalanishi mumkin.|T|Hammaxo‘rlik turli oziq manbalarini qamrab oladi.
+O‘simlikxo‘rning keng oziq tishlari asosan go‘shtni sanchishga moslashgan.|F|Ular o‘simlik qismlarini ezib maydalashga qulay.
+Oldinga qaragan ikki ko‘z masofani baholashga yordam berishi mumkin.|T|Ko‘rish maydonlarining ustma-ust tushishi chuqurlikni sezishga yordam beradi.
+O‘lja kamayganda unga bog‘liq yirtqichning oziqi odatda ko‘payadi.|F|Oziq manbai kamayib, yirtqichga qiyinchilik tug‘ilishi mumkin.
+Hayvon tajribadan o‘rganishi mumkin.|T|Tajriba xulq-atvorning o‘zgarishiga olib keladi.
+Takroriy zararsiz tovushga javobning kamayishi mutatsiya deyiladi.|F|Bu xulqiy ko‘nikish, DNK o‘zgarishi emas.
+Hudud belgilash resurslarni himoyalashga xizmat qilishi mumkin.|T|Hudud oziq va ko‘payish imkoniyatini ta’minlashi mumkin.
+Juft topish davridagi qush sayrashi faqat oziqning hazm bo‘lishiga yordam beradi.|F|Sayrash aloqa, juft jalb qilish va hudud signalida qatnashadi.
+Oziq zaxiralash tanqis davrda yordam berishi mumkin.|T|Zaxira keyinchalik energiya va oziq manbai bo‘ladi.
+Hayvon xulqi genlar va tajribadan hech qanday ta’sir olmaydi.|F|Xulqqa irsiy xususiyatlar ham, o‘rganish va muhit ham ta’sir qiladi.

@@ -1,0 +1,232 @@
+@mcq|tovush va eshitish|easy
+Gitara tovushini dastlab nima hosil qiladi?|Torning tebranishi|Faqat korpusning tebranishi|Faqat tashqi havo oqimi|Faqat barmoqning harakati|Tovush manbai tebranadi; gitara tori tebranishini havo va korpusga uzatadi.
+Karnay tovush chiqarayotganda uning membranasi nima qiladi?|Oldinga-orqaga tebranadi|Bir yo‘nalishda aylanadi|Bir tomonga doimiy egiladi|Harakatsiz turadi|Membrana tebranishlari havoda bosim o‘zgarishlarini hosil qiladi.
+Bir xil tor tarangroq tortilsa, uning ohangi odatda qanday o‘zgaradi?|Yuqorilashadi|Pasayadi|O‘zgarmaydi|Faqat tovush kuchi ortadi|Torning uzunligi va yo‘g‘onligi o‘zgarmasa, taranglik ortishi chastotani oshiradi.
+Bir xil taranglikdagi gitara torining tebranuvchi qismi qisqartirilsa, ohang nima qiladi?|Yuqorilashadi|Pasayadi|O‘zgarmaydi|Faqat amplitudasi ortadi|Qisqaroq tor bir xil sharoitda tezroq tebranadi.
+Bir xil uzunlik va taranglikda yo‘g‘onroq gitara tori odatda qanday ohang beradi?|Pastroq|Yuqoriroq|Aynan bir xil|Faqat kuchliroq|Yo‘g‘onroq bir xil materialli torning uzunlik birligidagi massasi kattaroq bo‘lib, chastotasi pastroq bo‘ladi.
+Bir xil notadagi pianino va skripka tovushini nega farqlash mumkin?|Tembrlari turlicha|Asosiy chastotalari turlicha|Havodagi tezliklari turlicha|Tovush yo‘nalishlari bir xil|Qo‘shimcha chastotalar va tovushning vaqt bo‘yicha o‘zgarishi tembrni belgilaydi.
+Pianino tugmasini kuchliroq chalish bir xil notaning asosan qaysi xususiyatini oshiradi?|Tovush kuchini|Asosiy chastotasini|Havodagi tezligini|Notaning davrini|Kuchliroq zarba tebranish amplitudasini oshiradi, nota esa asosan o‘sha chastotada qoladi.
+Bo‘sh zalda aks-sado yumshoq mebelli xonadan nega ko‘proq seziladi?|Tovush kamroq yutiladi|Tovush ko‘proq yutiladi|Havoda tovush tezroq yuradi|Manba chastotasi yuqoriroq bo‘ladi|Yumshoq sirtlar tovush energiyasining ko‘proq qismini yutadi.
+Studiyadagi g‘ovak akustik panellar asosan nimani kamaytiradi?|Tovushning qaytishini|Tovushning asosiy chastotasini|Tovushning havodagi tezligini|Karnaydagi elektr kuchlanishni|G‘ovak material tovush energiyasini yutib, xonadagi ko‘p qaytishlarni kamaytiradi.
+Quloq tiqini tovushga asosan qanday ta’sir qiladi?|Yetib kelgan tovushni susaytiradi|Manbadagi tebranishni to‘xtatadi|Tovush ohangini almashtiradi|Qaytgan tovushni kuchaytiradi|Tiqin quloqqa yetadigan tovush energiyasini kamaytiradi.
+Tovush yutuvchi qoplama va tovushni tashqariga o‘tkazmaydigan devorning vazifalari qanday?|Bir-biridan farq qiladi|Aynan bir xil|Faqat manbani o‘chirishdan iborat|Faqat chastotani o‘zgartirishdan iborat|Yutish xonadagi qaytishlarni kamaytiradi; to‘sish tovushning devor orqali o‘tishini cheklaydi.
+Bir xil tovush manbaidan ochiq joyda uzoqlashsak, tovush odatda qanday eshitiladi?|Kuchsizroq|Kuchliroq|Yuqori ohangliroq|Past ohangliroq|Tovush energiyasi kattaroq maydonga tarqaladi va manbadan uzoqda kuchsizroq eshitiladi.
+Qo‘shni xonadagi tovush eshikning kichik tirqishidan ham eshitilishiga nima yordam beradi?|Tovushning yoyilishi|Faqat tovushning yutilishi|Faqat tovush tezligining ortishi|Faqat manba ohangining pasayishi|Tovush to‘lqinlari tirqishdan o‘tib yoyilishi mumkin; bu difraksiya bilan bog‘liq.
+Poyezd yaqinlashayotganda hushtak ohangi uzoqlashayotgandagidan qanday eshitiladi?|Yuqoriroq|Pastroq|Aynan teng|Faqat kuchsizroq|Doppler hodisasida yaqinlashuvchi manba tovushining kuzatiladigan chastotasi oshadi.
+Havoda tarqalayotgan tovushdagi siqilishlar nimani anglatadi?|Bosimning davriy ortishini|Bosimning o‘zgarmas qolishini|Haroratning doimiy pasayishini|Faqat havo oqimining yo‘nalishini|Tovushda siqilish va siyraklashish hududlari almashib boradi.
+Ultratovush oddiy eshitiladigan tovushdan asosan nimasi bilan farq qiladi?|Chastotasi yuqoriroq|Chastotasi pastroq|Faqat amplitudasi kattaroq|Faqat tarqalish tezligi kattaroq|Ultratovush chastotasi insonning odatiy eshitish chegarasidan yuqori.
+Infratovushning chastotasi odatiy eshitiladigan tovushga nisbatan qanday?|Pastroq|Yuqoriroq|Aynan bir xil|Har doim nol|Infratovush inson eshitishining quyi chegarasidan past chastotali tovushdir.
+Tovushning qattiq jism orqali ham tarqalishini qaysi misol ko‘rsatadi?|Devordan taqillash eshitilishi|Qarsakning ochiq havoda eshitilishi|Karnayning xonada eshitilishi|Hushtakning shamolda eshitilishi|Taqillash tebranishlari devor materiali orqali uzatilishi mumkin.
+Mikrofon asosan qanday o‘zgarishni bajaradi?|Tovushni elektr signaliga|Elektrni tovush signaliga|Tovushni faqat issiqlikka|Elektrni mexanik aylanishga|Mikrofon tovush tebranishlariga mos elektr signal hosil qiladi.
+Tovush darajasini dB bilan ifodalashda qanday shkala ishlatiladi?|Logarifmik shkala|Oddiy chiziqli shkala|Faqat chastota shkalasi|Faqat vaqt shkalasi|Detsibel nisbatlarni logarifmik ko‘rinishda ifodalaydi; ikki baravar dB ikki baravar tovush degani emas.
+@mcq|to‘lqin va tebranish|medium
+Suzayotgan po‘kak suv to‘lqini o‘tganda asosan nima qiladi?|O‘z joyi atrofida tebranadi|To‘lqin bilan birga uzoqqa ketadi|Faqat suv tubiga tushadi|Butunlay harakatsiz qoladi|To‘lqin energiya tashiydi; suv zarralari va po‘kak esa asosan mahalliy tebranadi.
+To‘lqin tarqalishida asosan nima bir joydan boshqasiga uzatiladi?|Energiya|Barcha muhit zarralari|Muhitning umumiy massasi|Faqat doimiy modda oqimi|To‘lqin energiya va tebranishni uzatadi; muhitning barcha zarralari birga ko‘chishi shart emas.
+Arqondagi ko‘ndalang to‘lqinda arqon qismlari tarqalish yo‘nalishiga nisbatan qanday tebranadi?|Perpendikulyar|Parallel|Faqat aylana bo‘ylab|Faqat tarqalish tomoniga|Ko‘ndalang to‘lqinda tebranish tarqalish yo‘nalishiga ko‘ndalang bo‘ladi.
+Havodagi tovush qanday mexanik to‘lqinga misol?|Bo‘ylama|Ko‘ndalang|Faqat elektromagnit|Faqat sirt to‘lqini|Havo zarralari tovush tarqalish yo‘nalishi bo‘ylab tebranadi.
+Tebranish davri nimani bildiradi?|Bir to‘liq tebranish vaqtini|Bir soniyadagi tebranish sonini|Eng katta og‘ish masofasini|To‘lqin bosgan jami yo‘lni|Davr bitta to‘liq tebranishga ketadigan vaqtdir.
+Tebranish amplitudasi nimani bildiradi?|Muvozanatdan eng katta og‘ishni|Bir tebranishga ketgan vaqtni|Bir soniyadagi tebranish sonini|Ketma-ket cho‘qqilar oralig‘ini|Amplituda tebranuvchi jismning muvozanat holatidan maksimal og‘ishidir.
+To‘lqin uzunligi qaysi masofaga mos keladi?|Ketma-ket ikki cho‘qqi oralig‘i|Cho‘qqining muvozanatdan balandligi|Cho‘qqidan qo‘shni botiqqacha|Manbaning bir soniyalik yo‘li|Bir xil fazadagi ketma-ket nuqtalar oralig‘i to‘lqin uzunligidir.
+Bir xil muhitda to‘lqin chastotasi oshsa, tezligi o‘zgarmaganda uzunligi nima qiladi?|Kamayadi|Ortadi|O‘zgarmaydi|Chastotaga teng ortadi|To‘lqin uzunligi tezlikning chastotaga nisbatidir.
+Tebranish chastotasi ikki baravar oshsa, bitta tebranish davri qanday o‘zgaradi?|Ikki baravar kamayadi|Ikki baravar ortadi|O‘zgarmaydi|To‘rt baravar ortadi|Davr chastotaga teskari mutanosib.
+Arg‘imchoqni har safar mos paytda turtish nega tebranishni kuchaytiradi?|Energiya mos ritmda qo‘shiladi|Davr har turtishda ikki baravar oshadi|Turtki doimo tebranishga qarshi bo‘ladi|Ishqalanish har turtishda ortadi|Mos ritmdagi turtki tebranishga energiya qo‘shadi va rezonansga yaqin holat yaratadi.
+Sekinlashib borayotgan arg‘imchoq energiyasi asosan qayerga ketadi?|Ichki energiyaga o‘tadi|Faqat potensial energiyada qoladi|Faqat kinetik energiyada qoladi|To‘liq keyingi tebranishga qaytadi|Havo qarshiligi va ishqalanish mexanik energiyani asosan ichki energiyaga aylantiradi.
+Arg‘imchoq eng past nuqtadan o‘tayotganda uning tezligi odatda qanday?|Eng katta|Eng kichik|Nol|Tebranish bo‘ylab o‘zgarmas|Ishqalanish kichik bo‘lsa, pastda potensial energiyaning ko‘p qismi kinetik energiyaga aylangan bo‘ladi.
+Mayatnik chekka nuqtaga yetganda uning oniy tezligi qanday?|Nol|Eng katta|O‘rtadagi tezlikka teng|Butun tebranishdagi o‘rtacha tezlik|Chekka holatda mayatnik yo‘nalishini almashtirishdan oldin bir lahza to‘xtaydi.
+Kichik tebranishlarda mayatnik ipi uzaytirilsa, davri qanday o‘zgaradi?|Ortadi|Kamayadi|O‘zgarmaydi|Uzunlikka teskari o‘zgaradi|Uzunroq oddiy mayatnikning tebranish davri kattaroq.
+Bir xil ipli oddiy mayatnikning yukini og‘irlashtirish kichik tebranish davriga qanday ta’sir qiladi?|Ideal holatda ta’sir qilmaydi|Davrni doimo oshiradi|Davrni doimo kamaytiradi|Davrni massaga teng qiladi|Oddiy mayatnikning kichik tebranish davri yuk massasiga bog‘liq emas.
+Prujinadagi yuk massasi ortsa, bir xil prujinada tebranish odatda qanday bo‘ladi?|Sekinroq|Tezroq|Aynan bir xil|Faqat amplitudasi o‘zgaradi|Prujinali tebranish tizimida massa ortishi davrni uzaytiradi.
+Tebranishning asta so‘nishi nimani bildiradi?|Amplituda kamayishini|Amplituda ortishini|Chastota doimo ortishini|Davrning doimo kamayishini|Qarshiliklar energiyani olib ketganda tebranish amplitudasi pasayadi.
+Suvdagi ikki to‘lqin ustma-ust kelganda nima kuzatilishi mumkin?|Kuchayish yoki susayish|Faqat kuchayish|Faqat susayish|Faqat to‘lqinlarning to‘xtashi|Superpozitsiyada to‘lqin og‘ishlari qo‘shilib, interferensiya hosil qilishi mumkin.
+Bir xil chastotali ikki to‘lqinning cho‘qqilari bir joyda mos kelsa, nima yuz beradi?|Og‘ishlar qo‘shiladi|Og‘ishlar o‘zaro qoplanadi|Chastotalar doimo qo‘shiladi|To‘lqin tezligi ikki baravar bo‘ladi|Bir fazadagi to‘lqinlarning amplitudalari qo‘shilishi mumkin.
+Zilziladagi tebranishlarni qayd etuvchi asbob qaysi?|Seysmograf|Barometr|Anemometr|Gidrometr|Seysmograf Yer sirtining tebranishlarini qayd etadi.
+@mcq|suv va sirt hodisalari|medium
+Suvning mayda tomchilari nega yumaloq shaklga intiladi?|Sirt tarangligi tufayli|Faqat tomchi massasi tufayli|Faqat havo bosimi tufayli|Faqat yorug‘lik bosimi tufayli|Sirt tarangligi sirt yuzasini kamaytirishga intiladi; kichik tomchilar sharga yaqinlashadi.
+Suv ustidagi ayrim hasharotlarni sirt asosan nima yordamida tutib turadi?|Sirt tarangligi|Faqat Arximed kuchi|Faqat havo qarshiligi|Faqat suvning oqimi|Oyoqlar suv sirtini buzmasdan bosganda sirt tarangligi tayanch bo‘lishi mumkin.
+Yuvish vositasi suvning sirt tarangligini odatda qanday o‘zgartiradi?|Kamaytiradi|Oshiradi|O‘zgartirmaydi|Faqat qovushqoqlikni oshiradi|Sirt faol moddalar suvning sirt tarangligini kamaytiradi.
+Qog‘oz sochiqqa suvning shimilishi asosan qaysi hodisaga bog‘liq?|Kapillyarlikka|Konveksiyaga|Bosimning tenglashishiga|Faqat bug‘lanishga|Suv qog‘ozdagi mayda bo‘shliqlar bo‘ylab kapillyar ta’sir orqali ko‘tariladi.
+Bir xil toza shisha naychalardan qaysisida suv balandroq ko‘tariladi?|Ichki diametri kichikrog‘ida|Ichki diametri kattarog‘ida|Har doim bir xil balandlikda|Faqat tashqi devori qalinida|Namlanadigan tor naychada kapillyar ko‘tarilish balandroq bo‘ladi.
+Mum bilan qoplangan yuzada suv yoyilmay tomchi bo‘lib qolishi nimaga bog‘liq?|Suv sirtni yaxshi namlamaydi|Suv sirtni juda yaxshi namlaydi|Suvning zichligi doimo ortadi|Suvning sirt tarangligi yo‘q|Suvning mum bilan tortishishi uning o‘z zarralari orasidagi tortishishga nisbatan kichikroq.
+Suvni aralashtirgach idishda girdob paydo bo‘lishi qanday harakatni ko‘rsatadi?|Aylanma oqimni|Faqat vertikal tebranishni|Faqat to‘g‘ri chiziqli oqimni|Harakatsiz suyuqlikni|Girdobda suyuqlik aylanish yo‘nalishida oqadi.
+Suv sathi teng bo‘lgan ikkita keng, ochiq tutash idishda bosim qanday muvozanatlanadi?|Bir xil chuqurlikda teng|Faqat idish eni bo‘yicha teng|Faqat tub yuzalarida teng|Turli chuqurliklarda ham teng|Bir xil tinch suyuqlikda bir balandlikdagi bosim teng bo‘ladi.
+Ochiq idish yonidagi chuqurroq teshikdan suv sayozroq teshikka nisbatan odatda qanday chiqadi?|Tezroq|Sekinroq|Bir xil tezlikda|Faqat yuqoriga|Kattaroq suv ustuni teshikda ko‘proq bosim hosil qiladi.
+Suv bir xil hajmiy sarf bilan oqsa, quvurning tor qismida oqim tezligi qanday bo‘ladi?|Kattaroq|Kichikroq|Aynan teng|Faqat bosimga teng kamayadi|Siqilmaydigan suyuqlikda bir xil sarfni tor kesimdan o‘tkazish uchun tezlik ortadi.
+Jo‘mrakdan suvning uzluksiz oqishi nimaga bog‘liq?|Bosimlar farqiga|Faqat suvning zichligiga|Faqat quvurning uzunligiga|Faqat sirt tarangligiga|Oqimni yuqori va past bosimli nuqtalar orasidagi farq harakatga keltiradi.
+Bir xil haroratda asalning suvdan sekinroq oqishi asosan nimaga bog‘liq?|Qovushqoqligi kattaroq|Qovushqoqligi kichikroq|Faqat zichligi kichikroq|Faqat sirt tarangligi kichikroq|Qovushqoqlik suyuqlikning oqishga ichki qarshiligini ifodalaydi.
+Suvga bir xil jism to‘liq botirilsa, chuchuk suv va zichroq sho‘r suvdan qaysisi ko‘proq ko‘taruvchi kuch beradi?|Sho‘r suv|Chuchuk suv|Ikkalasi doimo teng|Jism massasi yagona omil|To‘liq botgan bir xil hajmda suyuqlik zichligi ortishi Arximed kuchini oshiradi.
+Bir xil jism suyuqlik ichiga chuqurroq to‘liq botirilsa, zichlik o‘zgarmaganda Arximed kuchi qanday bo‘ladi?|Deyarli o‘zgarmaydi|Chuqurlik bilan ortadi|Chuqurlik bilan kamayadi|Sirtga yaqin joyda kattaroq|Ko‘taruvchi kuch asosan suyuqlik zichligi va siqib chiqarilgan hajmga bog‘liq.
+Suvda suzayotgan po‘kakni ko‘proq botguncha pastga bossak, qaysi kuch ortadi?|Ko‘taruvchi kuch|Po‘kakning massasi|Po‘kakning og‘irlik kuchi|Suvning umumiy zichligi|Ko‘proq hajm botganda ko‘proq suv siqib chiqariladi va Arximed kuchi ortadi.
+Bir xil haroratdagi toza suvda muzning suzishi nimani ko‘rsatadi?|Muz zichligi kichikroq|Muz zichligi kattaroq|Muzga og‘irlik kuchi ta’sir qilmaydi|Muz massasi har doim kichikroq|Oddiy muzning zichligi suyuq suvnikidan kichikroq.
+Suvga to‘liq botgan osilgan toshni ko‘tarish havodagidan nega osonroq tuyuladi?|Suv ko‘taruvchi kuch beradi|Toshning haqiqiy massasi kamayadi|Toshning hajmi keskin ortadi|Tortishish tezlanishi kamayadi|Arximed kuchi toshning ko‘rinma og‘irligini kamaytiradi, massasini emas.
+Ochiq idishdagi suv yuzasiga atmosfera bosimi nima qiladi?|Suvga ham uzatiladi|Faqat devorga ta’sir qiladi|Faqat sirtning o‘zida qoladi|Faqat tubga yetib yo‘qoladi|Sirtga tushgan havo bosimi suyuqlikdagi umumiy bosimga qo‘shiladi.
+Bir xil chuqurlikdagi suv bosimi idish shakliga qanday bog‘liq?|Shaklga bog‘liq emas|Faqat idish eni bilan ortadi|Faqat idish hajmi bilan ortadi|Faqat tub maydoni bilan kamayadi|Tinch suyuqlik bosimi sirt bosimi, zichlik va chuqurlik bilan belgilanadi.
+Bir xil chelaklar suvga botirildi: biri ochiq va suvga to‘la, biri yopiq va havoli. Ochiq chelakning ko‘taruvchi kuchi nega kichikroq?|Havo saqlagan hajm kamroq|Faqat chelakning massasi kamayadi|Faqat tashqi bosim kamayadi|Faqat suv zichligi ortadi|Chelak ichida havo qolmasa, katta ichki hajm suvni siqib chiqaradigan yopiq hajm bo‘lmaydi.
+@mcq|havo va ob-havo fizikasi|easy
+Shamol paydo bo‘lishiga asosan nima sabab bo‘ladi?|Havo bosimlari farqi|Faqat haroratning tengligi|Faqat havoning namligi|Faqat balandlikning bir xilligi|Bosim farqi havoni harakatga keltiradi; Yer aylanishi va sirt bilan ishqalanish oqimga ham ta’sir qiladi.
+Kunduzgi dengiz shabadasida qirg‘oq yaqinidagi havo odatda qayerga oqadi?|Dengizdan quruqlikka|Quruqlikdan dengizga|Faqat tik pastga|Faqat sohil bo‘ylab|Quruqlik suvdan tezroq qizib, uning ustida iliq havo ko‘tariladi va salqinroq dengiz havosi keladi.
+Tungi quruqlik shabadasi odatda qaysi yo‘nalishda esadi?|Quruqlikdan suvga|Suvdan quruqlikka|Faqat tik yuqoriga|Faqat sohil bo‘ylab|Quruqlik kechasi tezroq sovishi quruqlikdan suv tomonga yaqin sirt oqimini hosil qilishi mumkin.
+Havo harorati pasayib shudring nuqtasiga yetsa, nima yuz berishi mumkin?|Suv bug‘i kondensatsiyalanadi|Suv tomchilari bug‘lanadi|Suv bug‘i miqdori ortishi shart|Havo namligi doimo kamayadi|Shudring nuqtasida havo suv bug‘iga to‘yinib, sovish davom etsa tomchilar paydo bo‘ladi.
+Tuman asosan nimalardan iborat?|Havodagi mayda suv tomchilari|Faqat ko‘rinmas suv bug‘i|Faqat quruq havo zarralari|Faqat havodagi chang zarralari|Tuman yer yaqinidagi suv tomchilari, ayrim sharoitda muz kristallaridan tashkil topadi.
+Odatdagi bulutni ko‘rishimizga nimalar sabab?|Tomchi va muz kristallari|Faqat ko‘rinmas suv bug‘i|Faqat quruq havo molekulalari|Faqat chang va qum donalari|Bulutdagi tomchilar va muz kristallari yorug‘likni sochadi.
+Havoning hajmi va suv bug‘i miqdori saqlanib qizisa, nisbiy namligi odatda qanday o‘zgaradi?|Kamayadi|Ortadi|O‘zgarmaydi|Har doim 100 % bo‘ladi|Qizigan havoda to‘yingan bug‘ bosimi kattalashadi, shu sabab nisbiy namlik kamayadi.
+Nisbiy namlik 100 % bo‘lishi nimani bildiradi?|Havo bug‘ga to‘yinganini|Havo albatta yomg‘ir berishini|Bug‘ning harorati 100 °C ekanini|Havo namligi haroratga bog‘liq emasligini|Bu berilgan haroratda suv bug‘ining to‘yingan holatga yetganini anglatadi.
+Havo namligini o‘lchaydigan asbob qaysi?|Gigrometr|Barometr|Anemometr|Dinamometr|Gigrometr namlikni o‘lchash uchun ishlatiladi.
+Shamol tezligini o‘lchaydigan asbob qaysi?|Anemometr|Gigrometr|Barometr|Altimetr|Anemometr havo oqimi tezligini o‘lchaydi.
+Qishda tashqaridan kelgan havo xonada isitilsa, nega quruqroq seziladi?|Nisbiy namligi kamayadi|Nisbiy namligi ortadi|Suv bug‘i miqdori doimo ortadi|Harorat pasayadi|Isitish suv bug‘i qo‘shmasa, nisbiy namlikni pasaytiradi.
+Shudring nega ko‘pincha sovigan o‘t ustida paydo bo‘ladi?|Bug‘ sirtga kondensatsiyalanadi|O‘t ichidagi suv qaynaydi|Sirtdagi suv bug‘lanadi|Yomg‘ir har kecha yog‘adi|Sirt shudring nuqtasigacha soviganda suv bug‘i unda tomchiga aylanadi.
+Ochiq osmonli tunlarda yer sirtining sovishiga nima katta hissa qo‘shadi?|Issiqlik nurlanishi|Faqat havoning siqilishi|Faqat suvning erishi|Faqat Quyoshdan nur kelishi|Sirt infraqizil nurlanish chiqarib energiya yo‘qotadi; bulutlar bu yo‘qotishni kamaytirishi mumkin.
+Bosim bir xil bo‘lsa, sovuq havo iliq havoga nisbatan odatda qanday?|Zichroq|Siyrakroq|Bir xil zichlikda|Faqat namligi bilan farqlanadi|Bir xil bosimda harorat pasayishi gaz zichligini oshiradi.
+Issiq havo sharida havoni isitish nega ko‘tarilishga yordam beradi?|Ichki havoning zichligi kamayadi|Ichki havoning zichligi ortadi|Ichki bosim doimo kamayadi|Tashqi havo zichligi kamayadi|Shar ichidagi iliq havo yengilroq bo‘lib, ko‘taruvchi kuch umumiy og‘irlikdan oshishi mumkin.
+Yopiq qattiq idishdagi gaz isitilsa, hajm o‘zgarmaganda bosimi nima qiladi?|Ortadi|Kamayadi|O‘zgarmaydi|Hajmi bilan birga kamayadi|Gaz zarralari tezroq harakatlanib, devorga kuchliroq va tez-tez uriladi.
+Porshenli idishdagi gaz siqilsa, harorati saqlanganda bosimi nima qiladi?|Ortadi|Kamayadi|O‘zgarmaydi|Hajm bilan birga kamayadi|Bir xil gaz miqdori va haroratda hajm kamayishi bosimni oshiradi.
+Yopilgan plastik shisha ichidagi iliq havo sovisa, shisha nega ezilishi mumkin?|Ichki bosim kamayadi|Ichki bosim ortadi|Tashqi bosim doimo kamayadi|Ichki gaz miqdori ortadi|Ichki gaz soviganda bosim pasayib, atmosfera shishani ichkariga bosishi mumkin.
+Atmosfera bosimi balandlik oshgan sari odatda nima qiladi?|Kamayadi|Ortadi|O‘zgarmaydi|Faqat harorat bilan ortadi|Yuqorida ustimizdagi havo ustuni kichikroq bo‘lgani uchun bosim pasayadi.
+Yomg‘ir tomchisi uzoq tushgach tezligi nega cheklanishi mumkin?|Havo qarshiligi kuchayadi|Og‘irlik kuchi ortadi|Havo qarshiligi kamayadi|Tomchi hajmi doimo ortadi|Tezlik ortganda qarshilik ortadi; u og‘irlikni muvozanatlasa, tezlik barqarorlashadi.
+@mcq|harakat va muvozanat|easy
+Avtobus oldinga tezlana boshlaganda tik yo‘lovchi dastlab qaysi tomonga og‘adi?|Orqaga|Oldinga|Chapga|O‘ngga|Yo‘lovchining tanasi avvalgi tinchlik holatini saqlashga intiladi.
+Burilayotgan mashinada yo‘lovchi tashqariga og‘ayotgandek tuyulishi nimaga bog‘liq?|To‘g‘ri yo‘lni saqlash intilishiga|Faqat tashqariga tortuvchi yangi kuchga|Faqat ichkariga havo oqishiga|Faqat og‘irlik kuchining burilishiga|Inersiya sabab tana to‘g‘ri chiziqli harakatni saqlashga intiladi; mashina esa buriladi.
+To‘g‘ri chiziqda o‘zgarmas tezlikda ketayotgan mashinada natijaviy kuch qanday?|Nol|Harakat tomon yo‘nalgan|Harakatga qarshi yo‘nalgan|Og‘irlik kuchiga teng|Tezlik vektori o‘zgarmasa, tezlanish va natijaviy kuch nol bo‘ladi.
+Muvozanatdagi kitob stolga yotibdi. Stolning kitobga tayanch kuchi qaysi tomonga?|Yuqoriga|Pastga|Gorizontal oldinga|Gorizontal orqaga|Stol kitobni yuqoriga itarib, pastga yo‘nalgan og‘irlik kuchini muvozanatlaydi.
+Odam devorni itarganda devor odamga qanday kuch beradi?|Qarama-qarshi teng kuch|Xuddi shu yo‘nalishdagi teng kuch|Qarama-qarshi kichikroq kuch|Qarama-qarshi kattaroq kuch|Nyutonning uchinchi qonunida ta’sir va aks ta’sir turli jismlarga yo‘nalgan teng kuchlardir.
+Raketa vakuumda ham qanday oldinga tezlanadi?|Gazni orqaga chiqaradi|Faqat tashqi havodan itariladi|Gazni oldinga chiqaradi|Faqat og‘irlik kuchi bilan tortiladi|Gaz bir tomonga otilsa, raketa qarama-qarshi tomonga impuls oladi.
+Bir xil tezlikdagi yengil va og‘ir to‘plardan qaysisining impulsi kattaroq?|Og‘ir to‘pning|Yengil to‘pning|Ikkalasiniki teng|Faqat to‘p hajmi belgilaydi|Impuls massa bilan tezlik ko‘paytmasidir.
+To‘pni tutishda qo‘lni biroz orqaga siljitish nega foydali?|To‘xtash vaqtini uzaytiradi|To‘xtash vaqtini qisqartiradi|To‘pning boshlang‘ich impulsini oshiradi|To‘xtatuvchi kuchni oshiradi|Bir xil impuls o‘zgarishi uzoqroq vaqtga taqsimlansa, o‘rtacha kuch kichikroq bo‘ladi.
+Yumshoq gilamga tushgan tuxum qattiq polga tushgandan nega kamroq sinadi?|To‘xtash masofasi uzunroq|To‘xtash vaqti qisqaroq|Tushish energiyasi doimo kichikroq|Tuxum massasi doimo kamayadi|Yumshoq sirt to‘xtash vaqtini uzaytirib, tuxumga tushadigan kuchni kamaytiradi.
+Bir xil yo‘lda tezroq kelgan mashinaga to‘xtash uchun odatda nima kerak?|Uzunroq masofa|Qisqaroq masofa|Bir xil masofa|Tezlikka bog‘liq bo‘lmagan masofa|Tezlik ortishi kinetik energiyani oshiradi; bir xil tormoz kuchida uni kamaytirishga uzunroq yo‘l kerak.
+Yukning og‘irlik markazi pasaytirilsa, arava odatda qanday bo‘ladi?|Ag‘darilishga chidamliroq|Ag‘darilishga moyilroq|Har doim yengilroq|Har doim tezroq|Pastroq og‘irlik markazi aravaning muvozanatini odatda barqarorlashtiradi.
+Og‘ir yukni aravaning yuqorisiga qo‘yish qanday xavfni oshiradi?|Ag‘darilish|Ag‘darilishsiz sirpanish|G‘ildirakning aylanish tezligi ortishi|Yukning massasining kamayishi|Og‘irlik markazining ko‘tarilishi ag‘darilishga moyillikni oshiradi.
+Tayanchlari bir-biridan kengroq bo‘lgan bir xil stul odatda qanday?|Barqarorroq|Beqarorroq|Faqat massasi ortgan bo‘ladi|Barqarorligi doimo o‘zgarmaydi|Kengroq tayanch sohasi og‘irlik markazi proyeksiyasini uning ichida saqlashga yordam beradi.
+Turgan odam oldinga haddan tashqari egilsa, nega yiqilishi mumkin?|Og‘irlik markazi tayanchdan chiqadi|Og‘irlik markazi doimo pastlaydi|Tayanch sohasi kengayadi|Og‘irlik kuchi kamayadi|Og‘irlik markazining proyeksiyasi tayanch sohasi tashqarisiga chiqsa, ag‘daruvchi ta’sir paydo bo‘ladi.
+Bir xil qutini surishni boshlash ko‘pincha surib davom ettirishdan nega qiyinroq?|Tinchlik ishqalanishi kattaroq bo‘lishi mumkin|Tinchlik ishqalanishi kichikroq bo‘ladi|Sirpanish ishqalanishi kattaroq bo‘ladi|Qutining massasi harakatda kamayadi|Ko‘p sirtlarda maksimal tinchlik ishqalanishi sirpanish ishqalanishidan kattaroq.
+Tormozlangan velosiped g‘ildiragi sirpansa, yo‘l bilan qanday ishqalanish yuz beradi?|Sirpanish ishqalanishi|Tinchlik ishqalanishi|Dumalash qarshiligi|Faqat havo qarshiligi|G‘ildirakning yo‘lga tegib turgan qismi sirt bo‘ylab sirpanadi.
+Velosiped sirpanmay yurganda g‘ildirakning yerga tegayotgan nuqtasi yo‘lga nisbatan qanday?|Bir lahza tinch|Markaz tezligida oldinga harakatda|Markazdan ikki marta tezroq|Markaz tezligida orqaga harakatda|Sirpanmasdan dumalashda tegish nuqtasining oniy tezligi yo‘lga nisbatan nol.
+Tinch turgan jismning muvozanatini tekshirishda kuchlardan tashqari yana nima muhim?|Aylantiruvchi ta’sirlar|Faqat og‘irlik markazi balandligi|Faqat tayanch bosimi|Faqat jismning umumiy hajmi|Qattiq jism tinch qolishi uchun natijaviy kuch ham, kuchlarning natijaviy momenti ham nol bo‘lishi kerak.
+Gorizontal yo‘lda sumka ko‘tarib yurganda tayanch kuchining sumkaga ishi ideal holatda qancha?|Nol|Og‘irlik kuchi va yo‘l ko‘paytmasi|Doimo musbat|Doimo manfiy|Tayanch kuchi vertikal, siljish gorizontal bo‘lsa, ular perpendikulyar va ish nol bo‘ladi.
+Havosiz muhitda bir balandlikdan tashlangan ikki turli massali jism qanday tushadi?|Bir xil tezlanish bilan|Og‘iri kattaroq tezlanish bilan|Yengili kattaroq tezlanish bilan|Og‘iri o‘zgarmas tezlik bilan|Bir joydagi erkin tushish tezlanishi jismlarning massasiga bog‘liq emas.
+@mcq|mashina va energiya almashinuvi|medium
+Bir xil balandlikka yuk ko‘targan ideal mexanizm kuchni kamaytirsa, nimani oshiradi?|Kuch ta’siridagi yo‘lni|Bajarilgan foydali ishni|Yukning balandligini albatta|Yukning og‘irlik kuchini|Ideal oddiy mashina ishni kamaytirmaydi: kichikroq kuch uzunroq yo‘l bilan qoplanadi.
+Uzun dastali kalit gaykani burashni nega yengillashtiradi?|Kuch yelkasi ortadi|Kuch yelkasi qisqaradi|Kerakli moment kamayadi|Gaykaning og‘irligi kamayadi|Bir xil kuch uzunroq yelkada kattaroq aylantiruvchi moment beradi.
+Bitta ideal qo‘zg‘aluvchi blok yukni ushlab turuvchi ikki arqon qismiga ega. Kerakli kuch og‘irlikka nisbatan qanday?|Ikki baravar kichik|Ikki baravar katta|Og‘irlikka teng|To‘rt baravar katta|Ikki arqon qismi yuk og‘irligini birgalikda ushlab turadi; har birining tarangligi yarim og‘irlikka teng.
+Oddiy tishli uzatmada kichik g‘ildirak kattasini aylantirsa, katta g‘ildirak odatda qanday aylanadi?|Sekinroq|Tezroq|Aynan teng tezlikda|Har safar tezlanib|Bir xil vaqt ichida teng tish soni o‘tadi, ko‘proq tishli g‘ildirak kamroq aylanadi.
+Bir-biriga bevosita ilashgan ikki tishli g‘ildirak qanday yo‘nalishda aylanadi?|Qarama-qarshi|Bir xil|Bir-biridan mustaqil|Ikkalasi faqat bir tomonga|Tishlarning bevosita tegishi ikkinchi g‘ildirakni qarama-qarshi yo‘nalishda aylantiradi.
+Bir xil mexanizmda podshipnik ishlatish odatda nimani kamaytiradi?|Aylanish qarshiligini|Yukning massasini|Motorning kuchlanishini albatta|O‘qning aylanish sonini albatta|Podshipnik ko‘p hollarda sirpanish o‘rniga dumalashni qo‘llab qarshilikni kamaytiradi.
+Qaychining tutqichi va tig‘i aylanish nuqtasi atrofida qaysi oddiy mashina sifatida ishlaydi?|Richag|Qo‘zg‘almas blok|Vintli uzatma|Tishli g‘ildirak|Qaychi bo‘laklari aylanish nuqtasi atrofida richag sifatida ishlaydi; tig‘lar esa pona vazifasini ham bajaradi.
+Boltning rezbasi qanday oddiy mashina tamoyiliga yaqin?|O‘ralgan qiya tekislik|Oddiy qo‘zg‘almas blok|Oddiy qo‘zg‘aluvchi blok|Tekis richag|Vint rezbasi silindr atrofida o‘ralgan qiya tekislikka o‘xshaydi.
+Bolta tig‘i yog‘ochni yorishda qanday oddiy mashina vazifasini bajaradi?|Pona|Blok|Richag|G‘ildirak|Pona kuchni ikki yon tomonga yo‘naltirib materialni ajratadi.
+Motorning foydali ish koeffitsiyenti nimani solishtiradi?|Foydali va sarflangan energiyani|Sarflangan va foydali vaqtni|Faqat quvvat va vaqtni|Faqat kuch va tezlanishni|FIK foydali chiqish energiyasining kirish energiyasiga nisbatidir.
+Oddiy motorning FIK qiymati nega 100 % dan kichik bo‘ladi?|Energiya boshqa yo‘llarga ham ketadi|Foydali chiqish energiyasi ko‘proq|Barcha sarf foydali ishga o‘tadi|Ishqalanish foydali ishni ko‘paytiradi|Ishqalanish, qizish va tovush tufayli kirish energiyasining hammasi foydali mexanik ishga aylanmaydi.
+Elektr generatoriga ulangan shamol turbinasida dastlab qaysi energiya olinadi?|Havoning kinetik energiyasi|Havoning ichki energiyasi|Yerning potensial energiyasi|Qanotning elastik energiyasi|Harakatlanuvchi havo turbina qanotlariga energiya beradi.
+Gidroelektr stansiyada balanddagi suvning qaysi energiyasidan foydalaniladi?|Tortishish potensial energiyasidan|Kimyoviy energiyasidan|Elastik energiyasidan|Ichki energiyasidan|Balandlikdan tushayotgan suv energiyasi turbina va generator orqali elektr energiyasiga aylanadi.
+Quyoshda zaryadlanuvchi fonarda panel va akkumulyatorning vazifalari qanday?|Panel oladi, akkumulyator saqlaydi|Panel saqlaydi, akkumulyator oladi|Ikkalasi faqat elektr ishlab chiqaradi|Ikkalasi faqat energiya zaxiralaydi|Panel nurdan elektr energiyasi oladi, akkumulyator esa uni kimyoviy ko‘rinishda zaxiralaydi.
+Tormozlash energiyasini qayta oladigan transport nimani kamaytirishi mumkin?|Keyingi energiya sarfini|Harakatdagi umumiy energiyani doimo|G‘ildirakning aylana uzunligini|Transportning haqiqiy massasini|Regenerativ tormoz kinetik energiyaning bir qismini qayta ishlatish uchun zaxiralaydi.
+Suvni yuqoridagi bakka haydaydigan nasos asosan nimani oshiradi?|Suvning potensial energiyasini|Suvning kimyoviy energiyasini|Suvning elastik energiyasini|Suvning umumiy massasini|Nasos suvni balandlikka ko‘tarib unga tortishish potensial energiyasi beradi.
+Bir xil massali to‘pning tezligi ikki baravar ortsa, kinetik energiyasi qanday o‘zgaradi?|To‘rt baravar ortadi|Ikki baravar ortadi|Ikki baravar kamayadi|O‘zgarmaydi|Kinetik energiya tezlik kvadratiga mutanosib.
+Bir xil tezlikda jism massasi ikki baravar ortsa, kinetik energiyasi qanday o‘zgaradi?|Ikki baravar ortadi|To‘rt baravar ortadi|Ikki baravar kamayadi|O‘zgarmaydi|Kinetik energiya massaga to‘g‘ri mutanosib.
+To‘p tepaga otilganda ko‘tarilish paytida kinetik energiyasining bir qismi nimaga o‘tadi?|Potensial energiyaga|Faqat ichki energiyaga|Elastik energiyaga|Faqat tovush energiyasiga|To‘p balandlashib sekinlashadi; qarshilik kichik bo‘lsa, kinetik energiya potensial energiyaga aylanadi.
+Ishqalanishsiz tebranayotgan tizimda kinetik va potensial energiyalar yig‘indisi qanday?|O‘zgarmas|Doimo ortadi|Doimo kamayadi|Har doim nol|Faqat konservativ kuchlar ta’sir qilsa, mexanik energiya saqlanadi.
+@mcq|harorat va issiqlik jarayonlari|easy
+Harorat va issiqlik miqdorining asosiy farqi nima?|Turli fizik kattaliklar|Aynan bir xil kattaliklar|Faqat birliklari turli bir kattalik|Faqat issiqlik manbalari nomi|Harorat jismning issiqlik holatini, issiqlik esa harorat farqi tufayli uzatilgan energiyani ifodalaydi.
+Bir xil haroratdagi ikki suv idishida qaysi suvning ichki energiyasi ko‘proq?|Katta suv massalisida|Kichik suv massalisida|Ikkalasida doimo teng|Faqat suv sathiga bog‘liq|Bir xil modda va haroratda kattaroq massa ko‘proq ichki energiyaga ega.
+Issiqlik miqdori qaysi SI birligida ifodalanadi?|Joul|Kelvin|Vatt|Paskal|Issiqlik uzatilgan energiya bo‘lgani uchun joul bilan o‘lchanadi.
+Haroratning SI birligi qaysi?|Kelvin|Joul|Vatt|Nyuton|SI tizimida termodinamik haroratning asosiy birligi kelvin.
+Ikki jism issiqlik muvozanatiga kelganda ularning nimasi tenglashadi?|Harorati|Massasi|Ichki energiyasi|Issiqlik sig‘imi|Issiqlik muvozanatida haroratlar teng bo‘lib, ular orasida sof issiqlik oqimi bo‘lmaydi.
+Bir xil massali suv va metallni bir xil darajaga isitish uchun energiya nega turlicha kerak?|Solishtirma issiqlik sig‘imi turlicha|Boshlang‘ich massalari turlicha|Harorat o‘zgarishi turlicha|Ikkalasining energiya sarfi teng|Solishtirma issiqlik sig‘imi moddaning bir birlik massasini isitishga kerak energiyani belgilaydi.
+Solishtirma issiqlik sig‘imi katta modda bir xil energiya va massada qanday qiziydi?|Harorati kamroq oshadi|Harorati ko‘proq oshadi|Harorati bir xil oshadi|Harorati doimo pasayadi|Bir xil issiqlik miqdorida katta issiqlik sig‘imi kichikroq harorat o‘zgarishini beradi.
+Toza muz eriyotganda, bosim o‘zgarmasa, to‘liq eriguncha harorati odatda qanday?|Deyarli o‘zgarmaydi|Doimo ortadi|Doimo kamayadi|Atrof haroratiga darhol tenglashadi|Erish vaqtida kelgan energiya asosan faza o‘zgarishiga sarflanadi.
+Suv muzlash paytida atrofga qanday ta’sir qiladi?|Issiqlik beradi|Faqat issiqlik oladi|Issiqlik almashmaydi|Avval bug‘lanish issiqligini oladi|Qotishda yashirin issiqlik ajralib chiqadi.
+Suv bug‘i tomchiga aylanganda nima yuz beradi?|Atrofga issiqlik beradi|Atrofdan issiqlik oladi|Issiqlik almashmaydi|Faqat harorati doimo ortadi|Kondensatsiyada bug‘ suyuqlikka o‘tib yashirin issiqlik ajratadi.
+Terlash tanani sovitishda qaysi payt ayniqsa foydali?|Ter bug‘langanda|Ter faqat tomchi bo‘lib turganda|Ter teriga qayta singganda|Ter miqdori ortib, bug‘lanmaganda|Bug‘lanish teri atrofidan energiya oladi.
+Bir xil sharoitda nam havo kiyim qurishini qanday o‘zgartiradi?|Sekinlashtiradi|Tezlashtiradi|O‘zgartirmaydi|Qurish vaqti faqat massaga bog‘liq|Havo suv bug‘iga yaqinroq to‘yingan bo‘lsa, sof bug‘lanish sekinlashadi.
+Bosimli qozonda suv odatdagi ochiq qozondan nega yuqoriroq haroratda qaynaydi?|Ichki bosim yuqoriroq|Ichki bosim pastroq|Suvning issiqlik sig‘imi kichikroq|Suvning boshlang‘ich massasi ko‘proq|Yuqoriroq bosim qaynash haroratini oshiradi.
+Oddiy metall ko‘prikdagi kengayish tirqishlari nima uchun kerak?|Haroratdagi uzunlik o‘zgarishi uchun|Foydali yukni doimo oshirish uchun|Og‘irlik markazini ko‘tarish uchun|Kengayishni butunlay to‘xtatish uchun|Metall qizishda kengayadi, sovishda qisqaradi; tirqishlar ortiqcha deformatsiyani cheklaydi.
+Bir xil metall sim sovisa, erkin holda uzunligi odatda nima qiladi?|Qisqaradi|Uzayadi|O‘zgarmaydi|Hajmi kamayib, uzunligi ortadi|Ko‘p metallar harorat pasayganda qisqaradi.
+Termometrning suyuqlik ustuni qiziganda ko‘tarilishi nimaga asoslangan?|Suyuqlikning kengayishiga|Shishaning siqilishiga|Suyuqlikning bug‘lanishiga|Suyuqlik massasining ortishiga|Suyuqlik hajmi qizishda oshib, tor naychadagi ustun yuqoriga chiqadi.
+Ikki qatlamli bimetall tasma qizishda nega egiladi?|Qatlamlar turlicha kengayadi|Qatlamlar bir xil kengayadi|Faqat qatlam massasi ortadi|Faqat qatlamlar sirpanib ketadi|Metallarning issiqlikdan kengayishi turlicha bo‘lgani uchun tasma egiladi.
+Termostatning asosiy vazifasi nima?|Haroratni boshqarish|Faqat haroratni bir marta o‘lchash|Faqat isitish vaqtini sanash|Faqat elektr kuchlanishni saqlash|Termostat belgilangan haroratga qarab isitish yoki sovitish tizimini boshqaradi.
+Muzlatkichning orqa qismi xonaga issiqlik chiqarishi qaysi jarayonga bog‘liq?|Ichidan olgan issiqlikni tashiydi|Ichki issiqlikni yo‘q qilib tashlaydi|Faqat tashqi havoni ichiga sovitadi|Faqat ichidagi energiyani saqlaydi|Muzlatkich ichidan issiqlik oladi va sarflangan elektr energiyasi bilan birga uni tashqariga chiqaradi.
+Yopiq, issiqlik almashmaydigan xonada muzlatkich eshigi ochiq ishlasa, xona harorati vaqt o‘tishi bilan nima qiladi?|Ko‘tariladi|Pasayadi|O‘zgarmaydi|Dastlabki qiymatga qaytadi|Yopiq xonada elektr energiyasi oxir-oqibat issiqlikka aylanadi; ochiq eshik doimiy xona sovitish bermaydi.
+@mcq|o‘lchov va fizik ma’no|easy
+O‘lchashdagi nol xatosi qaysi holatga misol?|Bo‘sh tarozi nol ko‘rsatmaydi|Takroriy natijalar tasodifan farqlanadi|Asbob bo‘linmalari juda yirik|Natija ortiqcha raqam bilan yoziladi|Nol xatosi asbob nol holatda ham siljigan ko‘rsatkich berishidir.
+Chizg‘ichni qiya ko‘z bilan o‘qishda paydo bo‘ladigan xato nima deyiladi?|Parallaks xatosi|Faqat yaxlitlash xatosi|Faqat vaqtni o‘qish xatosi|Faqat harorat xatosi|Ko‘z ko‘rsatkichga tik qaramasa, belgining o‘rni siljigandek ko‘rinishi mumkin.
+Bir uzunlikni bir necha marta o‘lchab o‘rtachasini olish asosan nimani kamaytiradi?|Tasodifiy xatoni|Doimiy nol xatosini albatta|Asbobning eng kichik bo‘linmasini|O‘lchanayotgan uzunlikni|Mustaqil tasodifiy og‘ishlar o‘rtachalashda qisman qoplanadi; sistematik xato esa saqlanishi mumkin.
+Chizg‘ichning eng kichik bo‘linmasi nimani bildiradi?|Shkalaning ajrata olish chegarasini|Buyumning haqiqiy uzunligini|Asbobning eng katta ko‘rsatkichini|O‘lchovning mutlaq to‘g‘riligini|Mayda bo‘linma kichikroq farqni o‘qishga yordam beradi, lekin barcha xatolarni yo‘q qilmaydi.
+Suyuqlik hajmini menzurkada o‘qishda ko‘z qayerda bo‘lishi kerak?|Suyuqlik sathi balandligida|Sathdan ancha yuqorida|Sathdan ancha pastda|Faqat idish tubi qarshisida|Sath balandligidan qarash parallaks xatosini kamaytiradi.
+Suv hajmini toza shisha menzurkada qaysi joydan o‘qiymiz?|Meniskning pastki qismidan|Meniskning yuqori chetidan|Idishning tashqi tagidan|Faqat idish yuqori chetidan|Suv shishani namlagani uchun botiq menisk hosil qiladi; hajm pastki nuqtadan o‘qiladi.
+Noto‘g‘ri shakldagi, suvni yutmaydigan tosh hajmini qanday aniqlash mumkin?|Suv sathi ko‘tarilishidan|Faqat tosh massasidan|Faqat tosh balandligidan|Faqat toshning tashqi yuzasidan|To‘liq botgan tosh siqib chiqargan suv hajmi uning hajmiga teng.
+Zichlikni topish uchun qaysi ikkita kattalik kerak?|Massa va hajm|Kuch va vaqt|Tezlik va masofa|Harorat va bosim|Zichlik massa hajmga bo‘linganda topiladi.
+Paskal qanday fizik kattalik birligi?|Bosim|Quvvat|Energiya|Elektr zaryadi|Bir paskal bir kvadrat metrga bir nyuton kuchga mos keladigan bosimdir.
+Gers qanday kattalikning birligi?|Chastota|Davr|Amplituda|To‘lqin uzunligi|Bir gers bir soniyada bir to‘liq takrorlanishni bildiradi.
+Bir nyuton kuchning ma’nosiga qaysi ta’rif mos?|1 kg ga 1 m/s² tezlanish beradi|1 kg ni 1 m/s tezlikda saqlaydi|1 m yo‘lni 1 s da bosadi|1 J energiyani 1 s da beradi|Nyuton massa va tezlanish ko‘paytmasi orqali aniqlanadi.
+Bir vatt quvvat nimaga teng?|Har soniyada 1 J|Har soniyada 1 N|Har metrga 1 J|Har litrga 1 kg|Vatt sekundiga joul, ya’ni energiya uzatilish tezligidir.
+Tezlik vektori qanday ma’lumotlarni beradi?|Kattalik va yo‘nalishni|Faqat son qiymatini|Faqat bosilgan jami yo‘lni|Faqat harakat vaqtini|Vektor kattalikning son qiymati va yo‘nalishi bo‘ladi.
+Yo‘l va ko‘chishning asosiy farqi nimada?|Ko‘chish boshlanish va oxirga bog‘liq|Yo‘l doimo yo‘nalishga ega|Ko‘chish doimo yo‘ldan katta|Ikkalasi doimo aynan teng|Yo‘l traektoriya uzunligi, ko‘chish esa boshlang‘ich nuqtadan oxirgi nuqtaga vektordir.
+Odam aylana yo‘lni to‘liq bosib boshlagan joyiga qaytsa, ko‘chishi qancha?|Nol|Aylana uzunligicha|Aylana radiusicha|Aylana diametricha|Oxirgi va boshlang‘ich nuqtalar bir xil bo‘lgani uchun ko‘chish nol.
+O‘rtacha tezlikni yo‘l orqali topishda qaysi vaqt hisobga olinadi?|Jami o‘tgan vaqt|Faqat harakatdagi vaqt|Faqat tanaffus vaqti|Faqat eng tez yurgan vaqt|Yo‘l bo‘yicha o‘rtacha tezlik jami masofaning jami vaqtga nisbatidir.
+Vaqt birligida tezlikning o‘zgarishini qaysi kattalik ifodalaydi?|Tezlanish|Impuls|Quvvat|Yo‘l|Tezlanish tezlik vektori qanchalik tez o‘zgarishini ko‘rsatadi.
+Harakatni tavsiflashda sanoq jismi nima uchun kerak?|Holat va harakatni solishtirish uchun|Faqat massani o‘lchash uchun|Faqat kuchni hisoblash uchun|Faqat haroratni taqqoslash uchun|Jismning joyi va harakati tanlangan boshqa jismga nisbatan aniqlanadi.
+Poyezdda o‘tirgan yo‘lovchi vagonga nisbatan qanday holatda bo‘lishi mumkin?|Tinch|Doimo tezlanishda|Doimo orqaga harakatda|Doimo vagon tezligida harakatda|Yo‘lovchi vagonga nisbatan tinch, yerga nisbatan esa poyezd bilan birga harakatda bo‘lishi mumkin.
+Yerdan Oyga olib borilgan jismning qaysi kattaligi odatda o‘zgarmaydi?|Massasi|Og‘irlik kuchi|Erkin tushish tezlanishi|Tayanchga bosish kuchi|Modda yo‘qotilmasa, massa saqlanadi; Oyda tortishish kuchi kichikroq.
+@tf|tovush va eshitish|easy
+Gitara torining tebranishi tovush manbai bo‘la oladi.|T|Tor tebranishi havo va gitara korpusi orqali tovushni uzatadi.
+Bir xil torni tarangroq qilish uning ohangini odatda pasaytiradi.|F|Uzunlik va yo‘g‘onlik o‘zgarmasa, taranglik ortishi ohangni yuqorilashtiradi.
+Bir xil notadagi pianino va skripka tembri bilan farqlanishi mumkin.|T|Asosiy chastota teng bo‘lsa ham, qo‘shimcha chastotalar va tovush shakli farq qiladi.
+Karnayni balandroq qo‘yish bir xil notaning chastotasini albatta oshiradi.|F|Ovoz balandligi asosan amplitudaga bog‘liq; notaning chastotasi o‘zgarmasligi mumkin.
+Mikrofon tovushga mos elektr signalini hosil qilishi mumkin.|T|Mikrofon tovush tebranishlarini elektr signaliga aylantiradi.
+Tovush yutuvchi qoplama qo‘yish xonadan tashqariga tovush o‘tishini har doim butunlay to‘xtatadi.|F|Tovushni yutish va boshqa xonaga o‘tishini to‘sish turli vazifalardir.
+Yaqinlashayotgan tovush manbai ohangi kuzatuvchiga odatda pastroq eshitiladi.|F|Doppler hodisasida yaqinlashuvchi manbaning kuzatiladigan chastotasi yuqoriroq bo‘ladi.
+Ultratovush inson odatda eshitadigan chegaradan yuqori chastotali tovushdir.|T|U ham mexanik to‘lqin bo‘lib, tarqalish uchun moddiy muhit talab qiladi.
+Infratovushning chastotasi ultratovushnikidan yuqori.|F|Infratovush past, ultratovush esa yuqori chastotali tovushdir.
+Yumshoq pardalar xonadagi tovush qaytishini odatda kuchaytiradi.|F|Ular tovush energiyasining bir qismini yutib, qaytishlarni kamaytirishi mumkin.
+@tf|to‘lqin va tebranish|medium
+Mexanik to‘lqin energiyani muhit bo‘ylab uzatishi mumkin.|T|Muhit zarralari odatda o‘z muvozanat holati atrofida tebranadi.
+Suv to‘lqinidagi barcha zarralar to‘lqin bilan birga uzoq masofaga albatta ko‘chadi.|F|To‘lqin energiya tashiydi, zarralar esa asosan mahalliy tebranishda qatnashadi.
+Tebranish davri bitta to‘liq tebranishga ketgan vaqtdir.|T|Davr vaqt birliklarida, odatda soniyada ifodalanadi.
+Tebranish amplitudasi bir soniyadagi tebranishlar soniga teng.|F|Bu chastotaning ta’rifi; amplituda muvozanatdan eng katta og‘ishdir.
+Chastota ikki baravar ortsa, tebranish davri ham ikki baravar ortadi.|F|Davr chastotaga teskari mutanosib va ikki baravar kamayadi.
+Bir xil muhitda tezligi o‘zgarmas to‘lqinning chastotasi ortsa, uzunligi kamayadi.|T|To‘lqin uzunligi tezlikning chastotaga nisbatidir.
+Mayatnik chekka holatda bir lahza to‘xtab, harakat yo‘nalishini almashtiradi.|T|Chekka holatda oniy tezlik nol bo‘ladi.
+Oddiy mayatnik yukining massasini oshirish kichik tebranish davrini albatta uzaytiradi.|F|Ideal oddiy mayatnik davri yuk massasiga bog‘liq emas.
+Uzunroq ipli mayatnik kichik tebranishlarda odatda sekinroq tebranadi.|T|Ip uzunligi ortishi davrni kattalashtiradi.
+So‘nuvchi tebranishda amplituda vaqt o‘tishi bilan ortib boradi.|F|Energiya yo‘qotilishi natijasida amplituda odatda kamayadi.
+@tf|suv va sirt hodisalari|medium
+Sirt tarangligi kichik suv tomchisining yumaloqlashishiga yordam beradi.|T|Bu sirt yuzasining kamayishga intilishi bilan bog‘liq.
+Yuvish vositasi suvning sirt tarangligini odatda oshiradi.|F|Sirt faol moddalar sirt tarangligini kamaytiradi.
+Qog‘ozning suvni shimishida kapillyar hodisalar qatnashadi.|T|Suv qog‘oz tolalari orasidagi mayda bo‘shliqlar bo‘ylab harakatlanadi.
+Bir xil shisha naychalarda ichki diametri katta bo‘lganida suv balandroq kapillyar ko‘tariladi.|F|Namlanadigan naychada kichikroq ichki diametr kattaroq ko‘tarilish beradi.
+Bir xil suv sarfida quvurning torroq qismida oqim tezligi kattaroq bo‘ladi.|T|Siqilmaydigan suyuqlikda kesim va tezlik ko‘paytmasi saqlanadi.
+Bir xil haroratdagi asal suvdan sekinroq oqishi qovushqoqlik bilan bog‘liq bo‘lishi mumkin.|T|Asalning oqishga ichki qarshiligi odatda kattaroq.
+To‘liq botgan bir xil jismga zichroq suyuqlik kichikroq Arximed kuchi beradi.|F|Ko‘taruvchi kuch suyuqlik zichligi bilan ortadi.
+Bir xil zichlikdagi suyuqlikda to‘liq botgan qattiq jismni chuqurlashtirish Arximed kuchini doimo oshiradi.|F|Botgan hajm va zichlik o‘zgarmasa, ko‘taruvchi kuch deyarli o‘zgarmaydi.
+Bir xil chuqurlikdagi tinch suv bosimi kengroq idishda albatta kattaroq bo‘ladi.|F|Sirt bosimi va zichlik teng bo‘lsa, bosim idish eniga bog‘liq emas.
+Suv ichida toshni ko‘tarish osonlashsa, uning haqiqiy massasi kamaygan bo‘ladi.|F|Arximed kuchi ko‘rinma og‘irlikni kamaytiradi; massa esa saqlanadi.
+@tf|havo va ob-havo fizikasi|easy
+Bosimlar farqi shamol paydo bo‘lishida muhim rol o‘ynaydi.|T|Havo bosim farqi ta’sirida harakatga keladi.
+Tuman faqat ko‘rinmas suv bug‘idan iborat.|F|Tuman ko‘rinadigan mayda suv tomchilari yoki muz kristallaridan tashkil topadi.
+Nisbiy namlik 100 % bo‘lsa, havoning hammasi suvdan iborat bo‘ladi.|F|Bu havo berilgan haroratda suv bug‘iga to‘yinganini bildiradi.
+Suv bug‘i qo‘shilmasa, havoni isitish uning nisbiy namligini odatda kamaytiradi.|T|Harorat ko‘tarilganda to‘yingan bug‘ bosimi ortadi.
+Yopiq qattiq idishdagi gazni isitish odatda bosimini oshiradi.|T|Hajm va gaz miqdori o‘zgarmasa, bosim mutlaq harorat bilan ortadi.
+Gaz miqdori va harorati saqlansa, uni siqish bosimini kamaytiradi.|F|Hajm kamayishi bosimni oshiradi.
+Atmosfera bosimi tog‘ga ko‘tarilgan sari odatda ortadi.|F|Balandlik oshganda ustimizdagi havo ustuni kichrayib bosim pasayadi.
+Bir xil bosimdagi iliq havo sovuq havodan odatda siyrakroq.|T|Harorat ko‘tarilishi gazning zichligini kamaytiradi.
+Anemometr havo namligini o‘lchash uchun ishlatiladi.|F|Anemometr shamol tezligini, gigrometr esa namlikni o‘lchaydi.
+Ochiq osmonli tunlarda sirt nurlanish orqali issiqlik yo‘qotishi mumkin.|T|Sirtning infraqizil nurlanishi sovishga hissa qo‘shadi.
+@tf|harakat va muvozanat|easy
+Devorga kuch bilan itarilganda devor ham odamga qarama-qarshi kuch beradi.|T|Bu Nyutonning uchinchi qonuniga misol; kuchlar turli jismlarga ta’sir qiladi.
+Ta’sir va aks ta’sir kuchlari bitta jismga ta’sir qilib doimo bir-birini yo‘q qiladi.|F|Ular turli jismlarga ta’sir qiladi, shu sabab bitta jism uchun o‘zaro muvozanatlashmaydi.
+Raketa harakatlanishi uchun albatta tashqi havoga suyanishi kerak.|F|Raketa gazni orqaga chiqarish orqali vakuumda ham tezlana oladi.
+To‘pni uzoqroq vaqtda to‘xtatish bir xil impuls o‘zgarishida o‘rtacha kuchni kamaytiradi.|T|O‘rtacha kuch impuls o‘zgarishining vaqtga nisbatidir.
+Aravaning og‘irlik markazini yuqoriga ko‘tarish uni odatda barqarorroq qiladi.|F|Og‘irlik markazining ko‘tarilishi ag‘darilishga moyillikni oshiradi.
+Havoning qarshiligi bo‘lmasa, erkin tushish tezlanishi jism massasiga bog‘liq emas.|T|Bir joyda turli massali jismlar bir xil tortishish tezlanishida tushadi.
+Bir xil massali jism tezligi ikki baravar ortsa, kinetik energiyasi ham faqat ikki baravar ortadi.|F|Kinetik energiya tezlik kvadratiga bog‘liq va to‘rt baravar ortadi.
+Ideal oddiy mashina kuchdan yutuq bersa, kuch ta’siridagi yo‘l uzayadi.|T|Ish saqlanishi kichikroq kuchni uzunroq yo‘l bilan qoplaydi.
+@tf|harorat va o‘lchov|easy
+Erish jarayonida berilgan energiya faza o‘zgarishiga sarflanishi mumkin.|T|Shu sabab toza moddaning erish harorati bosim o‘zgarmasa deyarli o‘zgarmaydi.
+Suv muzlayotganda atrofidan yashirin issiqlik oladi.|F|Qotishda suv atrofga issiqlik beradi.
+Issiqlik muvozanatidagi ikki jismning ichki energiyalari albatta teng.|F|Muvozanatda haroratlar teng; ichki energiya massa va moddaga ham bog‘liq.
+Termostat belgilangan haroratga qarab isitish yoki sovitishni boshqarishi mumkin.|T|U haroratni ushlab turuvchi boshqaruv qurilmasidir.
+Bir kattalikni takror o‘lchash asbobning doimiy nol xatosini albatta yo‘qotadi.|F|O‘rtachalash tasodifiy xatoni kamaytirishi mumkin; doimiy siljish saqlanadi.
+Hajmni menzurkada yuqoridan qiya qarab o‘qish har doim aniqroq natija beradi.|F|Ko‘zni sath balandligida tutish parallaks xatosini kamaytiradi.
+Jism boshlagan joyiga qaytsa, uning ko‘chishi nol bo‘ladi.|T|Bosib o‘tilgan yo‘l esa noldan katta bo‘lishi mumkin.
+Yerdan Oyga olib borilgan jismning massasi tortishish kuchi bilan birga kamayadi.|F|Modda yo‘qotilmasa, massa saqlanadi; Oyda og‘irlik kuchi kamayadi.
+Bir xil sharoitda hajm va massani o‘lchash jism zichligini aniqlashga imkon beradi.|T|Zichlik massaning hajmga nisbatidir.
+Haroratning SI birligi joul hisoblanadi.|F|SI harorat birligi kelvin; joul esa energiya birligidir.

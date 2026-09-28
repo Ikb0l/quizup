@@ -13,8 +13,11 @@ import nakama, {
   type ConnectionState,
   type MatchPacingData,
   type MatchMode,
+  type MatchRatingPolicyData,
+  type QueueRatingMode,
 } from '../shared/lib/nakama';
 import { gameSounds } from '../lib/audio';
+import { isStreakMilestone, streakLength, streakTier } from '../lib/gameplay/streakMilestones';
 import { preloadQuestionImage } from '../shared/lib/questionImageCache';
 import { notifyIfAllowed } from '../lib/notifications';
 import { useSettingsStore } from './settingsStore';
@@ -22,16 +25,6 @@ import { useProfileStore } from './profileStore';
 import { useLeaderboardStore } from './leaderboardStore';
 import { useCategoryStore } from './categoryStore';
 
-const MATCHMAKING_BASE_RANGE = 100;
-const MATCHMAKING_EXPANSION = [
-  { afterMs: 10000, range: 200, useRegion: true },
-  { afterMs: 20000, range: 400, useRegion: true },
-  { afterMs: 30000, range: 800, useRegion: false },
-  { afterMs: 45000, range: 1200, useRegion: false },
-];
-const STRICT_SELECTION_BROADEN_TIMEOUT_MS = 30000;
-const STRICT_SELECTION_BROADEN_RANGE = 800;
-const BOT_MATCH_TIMEOUT_MS = 60000;
 export const DISCONNECT_GRACE_MS = 60000;
 const MANUAL_RECONNECT_COOLDOWN_MS = 2000;
 const MANUAL_RECONNECT_WINDOW_MS = DISCONNECT_GRACE_MS;
@@ -317,16 +310,7 @@ const isTerminalReconnectError = (error: unknown): boolean => {
   );
 };
 
-const getRegionBucket = (): string | undefined => {
-  try {
-    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-    const parts = timeZone.split('/');
-    if (!parts[0]) return undefined;
-    return parts[0].toLowerCase();
-  } catch {
-    return undefined;
-  }
-};
+
 
 let matchmakingTimers: Array<ReturnType<typeof setTimeout>> = [];
 
@@ -429,6 +413,8 @@ interface GameState {
   queueSubcategories: string[]; // empty when all subcategories are allowed
   queueAllInCategory: boolean;
   queueMode: QueueMode;
+  queueRatingMode: QueueRatingMode | null;
+  searchRecoveryAttempts: number;
   matchmakingRequested: boolean;
   searchStartTime: number | null;
   searchBroadenedToAllInCategory: boolean;
@@ -439,6 +425,7 @@ interface GameState {
   matchId: string | null;
   matchCategory: string | null; // Server-authoritative categoryKey used for questions/MMR
   matchMode: MatchMode | null;
+  matchRatingPolicy: MatchRatingPolicyData | null;
   players: Player[];
   opponentId: string | null;
   countdown: number;
@@ -497,10 +484,11 @@ interface GameState {
   leavePromptOpen: boolean;
 
   // Actions
-  selectCategory: (parentCategory: string, subcategories?: string[] | null, allInCategory?: boolean) => void;
+  selectCategory: (parentCategory: string, subcategories?: string[] | null, allInCategory?: boolean, ratingMode?: QueueRatingMode | null) => void;
   setQueueMode: (mode: QueueMode) => void;
   startSearching: () => Promise<void>;
   startPractice: () => Promise<void>;
+  startBotFromSearch: () => Promise<void>;
   cancelSearching: () => Promise<void>;
   joinDirectMatch: (matchId: string, token?: string, options?: { spectator?: boolean; tournamentId?: string }) => Promise<void>;
   submitAnswer: (answerIndex: number) => Promise<void>;
@@ -520,7 +508,7 @@ interface GameState {
 
   // Internal handlers (called by nakama event listeners)
   handleMatchFound: (data: MatchmakerMatched) => Promise<void>;
-  handlePlayersJoined: (data: { mode?: MatchMode; category?: string; parentCategory?: string | null; players: Array<{ userId?: string; oderId?: string; username: string; mmr: number; rankTier: string; connected?: boolean; avatarUrl?: string; customCoverUrl?: string; countryCode?: string | null; isBot?: boolean }> }) => void;
+  handlePlayersJoined: (data: { mode?: MatchMode; ratingPolicy?: MatchRatingPolicyData | null; category?: string; parentCategory?: string | null; players: Array<{ userId?: string; oderId?: string; username: string; mmr: number; rankTier: string; connected?: boolean; avatarUrl?: string; customCoverUrl?: string; countryCode?: string | null; isBot?: boolean }> }) => void;
   handleCountdown: (data: MatchCountdownData) => void;
   handleQuestion: (data: QuestionData) => void;
   handleRoundIntro: (data: RoundIntroData) => void;
@@ -548,6 +536,8 @@ export const useGameStore = create<GameState>((set, get) => ({
   queueSubcategories: [],
   queueAllInCategory: true,
   queueMode: 'ranked',
+  queueRatingMode: null,
+  searchRecoveryAttempts: 0,
   matchmakingRequested: false,
   searchStartTime: null,
   searchBroadenedToAllInCategory: false,
@@ -555,7 +545,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   matchJoinInProgress: false,
 
   matchId: null,
-  matchCategory: null,
+  matchCategory: null, matchRatingPolicy: null,
   matchMode: null,
   players: [],
   opponentId: null,
@@ -603,7 +593,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   leavePromptOpen: false,
 
   // Actions
-  selectCategory: (parentCategory: string, subcategories?: string[] | null, allInCategory?: boolean) => {
+  selectCategory: (parentCategory: string, subcategories?: string[] | null, allInCategory?: boolean, ratingMode?: QueueRatingMode | null) => {
     const normalizedSubcategories = Array.from(
       new Set(
         (subcategories || [])
@@ -616,10 +606,11 @@ export const useGameStore = create<GameState>((set, get) => ({
       queueParentCategory: parentCategory,
       queueSubcategories: useAllInCategory ? [] : normalizedSubcategories,
       queueAllInCategory: useAllInCategory,
+      queueRatingMode: ratingMode || null,
       matchmakingRequested: false,
       searchBroadenedToAllInCategory: false,
       phase: 'selecting',
-      matchCategory: null,
+      matchCategory: null, matchRatingPolicy: null,
       matchPacing: DEFAULT_MATCH_PACING,
       error: null,
     });
@@ -750,168 +741,48 @@ export const useGameStore = create<GameState>((set, get) => ({
         leavePromptOpen: false,
         isSpectator: false,
         lastMatchMetadata: null,
-        matchCategory: null,
+        matchCategory: null, matchRatingPolicy: null,
         matchPacing: DEFAULT_MATCH_PACING,
         matchMode: 'ranked',
       });
 
-      // Get user's MMR for the selected category
-      const profile = useProfileStore.getState().profile;
-      let mmr = profile?.userId === getSessionUserId() ? (profile?.globalStats.mmr ?? 1000) : 1000;
-
-      if (!queueAllInCategory && queueSubcategories.length > 0) {
-        const mmrCategory = queueSubcategories[0];
-        try {
-          const categoryMmr = await nakama.rpc<{ mmr: number }>('get_category_mmr', {
-            category: mmrCategory,
-          });
-          if (typeof categoryMmr.mmr === 'number') {
-            mmr = categoryMmr.mmr;
-          }
-        } catch (mmrError) {
-          console.warn('Falling back to global MMR for matchmaking:', mmrError);
-        }
-      }
-
-      const region = getRegionBucket();
-      const startedWithStrictSelection = !queueAllInCategory && queueSubcategories.length > 0;
-
-      const findMatchForCurrentQueue = async (range: number, regionOverride?: string) => {
-        const latest = get();
-        if (!isCurrent() || !latest.matchmakingRequested || latest.phase !== 'searching' || !latest.queueParentCategory) {
-          return null;
-        }
-        return nakama.findMatch(
-          latest.queueParentCategory,
-          mmr,
-          range,
-          regionOverride,
-          latest.queueSubcategories,
-          latest.queueAllInCategory
-        );
-      };
-
-      // Start matchmaking
-      const ticket = await findMatchForCurrentQueue(MATCHMAKING_BASE_RANGE, region);
-      if (!ticket || !isCurrent()) return;
-
-      // User may have canceled while request was in flight.
-      const latest = get();
-      if (!isCurrent() || !latest.matchmakingRequested || latest.phase !== 'searching') {
-        await nakama.cancelMatchmaking();
+      const started = await nakama.beginMatchmaking(queueParentCategory, queueSubcategories,
+        queueAllInCategory, state.queueRatingMode);
+      if (!isCurrent()) return;
+      if (started.matchId) {
+        await get().handleMatchFound({ matchId: started.matchId, token: '', users: [] });
         return;
       }
-
-      set({
-        matchmakerTicket: ticket.ticket,
-      });
-
-      MATCHMAKING_EXPANSION.forEach((step) => {
-        const timer = setTimeout(() => {
+      set({ searchStartTime: started.startedAt || Date.now(), queueRatingMode: started.mode || state.queueRatingMode,
+        searchRecoveryAttempts: 0 });
+      const renew = async (): Promise<void> => {
+        if (!isCurrent() || get().phase !== 'searching' || !get().matchmakingRequested) return;
+        try {
+          const ticket = await nakama.findMatch(queueParentCategory, undefined, undefined, undefined,
+            queueSubcategories, queueAllInCategory);
+          if (!isCurrent() || get().phase !== 'searching' || !get().matchmakingRequested) return;
+          set({ matchmakerTicket: ticket.ticket });
+          const elapsed = Date.now() - (get().searchStartTime || Date.now());
+          const delay = elapsed < 15000 ? 15000 - elapsed : elapsed < 30000 ? 30000 - elapsed : 20000;
+          matchmakingTimers.push(setTimeout(() => void renew(), Math.max(100, delay)));
+        } catch (error) {
           if (!isCurrent() || get().phase !== 'searching') return;
-          (async () => {
-            try {
-              const expandedRegion = step.useRegion ? region : undefined;
-              const expandedTicket = await findMatchForCurrentQueue(step.range, expandedRegion);
-              if (!expandedTicket || !isCurrent()) return;
-              set({ matchmakerTicket: expandedTicket.ticket });
-            } catch (expandError) {
-              console.warn('Error expanding matchmaking:', expandError);
-            }
-          })();
-        }, step.afterMs);
-
-        matchmakingTimers.push(timer);
-      });
-
-      if (startedWithStrictSelection) {
-        const broadenTimer = setTimeout(() => {
-          const latest = get();
-          if (
-            !isCurrent() || latest.phase !== 'searching'
-            || !latest.matchmakingRequested
-            || !latest.queueParentCategory
-            || latest.queueAllInCategory
-          ) {
-            return;
-          }
-
-          set({
-            queueSubcategories: [],
-            queueAllInCategory: true,
-            searchBroadenedToAllInCategory: true,
-          });
-
-          (async () => {
-            try {
-              const broadenedTicket = await findMatchForCurrentQueue(STRICT_SELECTION_BROADEN_RANGE);
-              if (!broadenedTicket || !isCurrent()) return;
-              set({ matchmakerTicket: broadenedTicket.ticket });
-            } catch (broadenError) {
-              console.warn('Error broadening strict matchmaking search:', broadenError);
-            }
-          })();
-        }, STRICT_SELECTION_BROADEN_TIMEOUT_MS);
-
-        matchmakingTimers.push(broadenTimer);
-      }
-
-      const botTimer = setTimeout(() => {
-        const state = get();
-        if (!isCurrent() || state.phase !== 'searching' || state.matchJoinInProgress || !state.queueParentCategory) return;
-        (async () => {
-          const startupOperationId = newStartupOperationId();
-          let startupMatchId: string | undefined;
+          clearMatchmakingTimers();
+          // A callback may have committed a match while a replacement was in
+          // flight. Cancellation returns that match so it can be recovered.
           try {
-            const botParentCategory = state.queueParentCategory;
-            if (!botParentCategory) return;
-            const botSubcategories = state.queueSubcategories.slice();
-            const botAllInCategory = state.queueAllInCategory;
-            set({ matchJoinInProgress: true, matchmakerTicket: null, matchmakingRequested: false });
-            clearMatchmakingTimers();
-            await nakama.cancelMatchmaking();
+            const cancelled = await nakama.cancelMatchmaking();
             if (!isCurrent()) return;
-            const matchId = await nakama.startBotMatch(botParentCategory, botSubcategories, botAllInCategory, startupOperationId);
-            startupMatchId = matchId;
-            if (!isCurrent()) { abandonStartup(owner, startupOperationId, matchId); return; }
-            set({
-              phase: 'matched',
-              matchmakerTicket: null,
-              matchmakingRequested: false,
-              queueMode: 'ranked',
-              matchMode: 'bot',
-            });
-            set({
-              lastMatchId: matchId,
-              lastMatchToken: null,
-              lastMatchMetadata: null,
-              lastMatchUserId: getSessionUserId(),
-              leftIntentionally: false,
-              manualReconnectError: null,
-              lastDisconnectAt: null,
-              leavePromptOpen: false,
-              isSpectator: false,
-            });
-            await nakama.joinMatch(matchId);
-            if (!isCurrent()) { abandonStartup(owner, startupOperationId, matchId); return; }
-            set({ matchId, matchJoinInProgress: false });
-            saveStoredMatch(matchId);
-            requestTimeSyncSafe();
-          } catch (botError) {
-            if (startupMatchId) abandonStartup(owner, startupOperationId, startupMatchId);
-            if (!isCurrent()) return;
-            console.error('Error starting bot match:', botError);
-            set({
-              phase: 'error',
-              error: botError instanceof Error ? botError.message : 'Failed to start bot match',
-              matchJoinInProgress: false,
-              matchmakingRequested: false,
-            });
-          }
-        })();
-      }, BOT_MATCH_TIMEOUT_MS);
-
-      matchmakingTimers.push(botTimer);
+            if (cancelled?.matchId) {
+              await get().handleMatchFound({ matchId: cancelled.matchId, token: '', users: [] });
+              return;
+            }
+          } catch { /* Preserve a visible retry path when the connection failed. */ }
+          if (isCurrent()) set({ phase: 'error', error: error instanceof Error ? error.message : 'Search disconnected. Please try again.',
+            matchmakingRequested: false, matchmakerTicket: null, matchJoinInProgress: false });
+        }
+      };
+      await renew();
     } catch (error) {
       if (!isCurrent()) return;
       console.error('Error starting matchmaking:', error);
@@ -922,6 +793,42 @@ export const useGameStore = create<GameState>((set, get) => ({
         matchJoinInProgress: false,
         matchmakingRequested: false,
       });
+    }
+  },
+
+  startBotFromSearch: async () => {
+    const state = get();
+    if (state.phase !== 'searching' || state.matchJoinInProgress || !state.queueParentCategory) return;
+    const generation = ++searchGeneration, owner = getSessionUserId();
+    const isCurrent = () => generation === searchGeneration && owner === getSessionUserId();
+    const startupOperationId = newStartupOperationId();
+    let startupMatchId: string | undefined;
+    clearMatchmakingTimers();
+    set({ matchJoinInProgress: true, matchmakingRequested: false });
+    try {
+      const cancelled = await nakama.cancelMatchmaking();
+      if (!isCurrent()) return;
+      if (cancelled?.matchId) {
+        set({ matchmakingRequested: true, matchJoinInProgress: false });
+        await get().handleMatchFound({ matchId: cancelled.matchId, token: '', users: [] });
+        return;
+      }
+      const matchId = await nakama.startBotMatch(state.queueParentCategory, state.queueSubcategories,
+        state.queueAllInCategory, startupOperationId);
+      startupMatchId = matchId;
+      if (!isCurrent()) { abandonStartup(owner, startupOperationId, matchId); return; }
+      set({ phase: 'matched', matchMode: 'bot', matchRatingPolicy: null, matchmakerTicket: null,
+        lastMatchId: matchId, lastMatchToken: null, lastMatchMetadata: null, lastMatchUserId: owner,
+        leftIntentionally: false, manualReconnectError: null, lastDisconnectAt: null, leavePromptOpen: false, isSpectator: false });
+      await nakama.joinMatch(matchId);
+      if (!isCurrent()) { abandonStartup(owner, startupOperationId, matchId); return; }
+      set({ matchId, matchJoinInProgress: false });
+      saveStoredMatch(matchId);
+      requestTimeSyncSafe();
+    } catch (error) {
+      if (startupMatchId) abandonStartup(owner, startupOperationId, startupMatchId);
+      if (isCurrent()) set({ phase: 'error', error: error instanceof Error ? error.message : 'Could not start bot game',
+        matchJoinInProgress: false, matchmakingRequested: false });
     }
   },
 
@@ -989,8 +896,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       }
 
       clearMatchmakingTimers();
-      await nakama.cancelMatchmaking();
+      const cancelled = await nakama.cancelMatchmaking();
       if (!isCurrent()) return;
+      if (cancelled?.matchId) { await get().joinDirectMatch(cancelled.matchId); return; }
 
       if (!nakama.getSocket() || nakama.getConnectionState() !== 'connected') {
         await nakama.connect();
@@ -1020,7 +928,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         leavePromptOpen: false,
         isSpectator: false,
         lastMatchMetadata: null,
-        matchCategory: null,
+        matchCategory: null, matchRatingPolicy: null,
         matchPacing: DEFAULT_MATCH_PACING,
         matchMode: 'practice',
       });
@@ -1065,15 +973,16 @@ export const useGameStore = create<GameState>((set, get) => ({
     set({ matchmakingRequested: false });
     try {
       clearMatchmakingTimers();
-      await nakama.cancelMatchmaking();
+      const cancelled = await nakama.cancelMatchmaking();
       if (generation !== searchGeneration) return;
+      if (cancelled?.matchId) { await get().joinDirectMatch(cancelled.matchId); return; }
       set({
         phase: 'idle',
         matchmakingRequested: false,
         searchStartTime: null,
         searchBroadenedToAllInCategory: false,
         matchmakerTicket: null,
-        matchCategory: null,
+        matchCategory: null, matchRatingPolicy: null,
         matchId: null,
         matchMode: null,
         matchPacing: DEFAULT_MATCH_PACING,
@@ -1093,6 +1002,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         leavePromptOpen: false,
       });
     } catch (error) {
+      if (generation === searchGeneration) set({ phase: 'error', matchmakingRequested: false, error: error instanceof Error ? error.message : 'Cancellation failed. Reconnect and try again.' });
       console.error('Error cancelling matchmaking:', error);
     }
   },
@@ -1205,10 +1115,12 @@ export const useGameStore = create<GameState>((set, get) => ({
     // Set selectedAnswer first for immediate visual feedback
     set({ selectedAnswer: answerIndex, answerSubmitted: true,
       answerSentAtServerMs: Date.now() - (state.serverTimeOffsetMs || 0), error: null });
-    gameSounds.onAnswerSelect();
-
     try {
-      await nakama.submitAnswer(answerIndex, currentQuestion.questionNumber, currentQuestion.question.id);
+      // Start transport in the tap handler. Optional feedback must never hold up
+      // a time-sensitive answer, nor turn an audio/haptic failure into a retry.
+      const submission = nakama.submitAnswer(answerIndex, currentQuestion.questionNumber, currentQuestion.question.id);
+      try { gameSounds.onAnswerSelect(); } catch { /* Feedback is best-effort. */ }
+      await submission;
     } catch (error) {
       console.error('Error submitting answer:', error);
       const latest = get();
@@ -1221,6 +1133,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         answerSentAtServerMs: null,
         error: 'Failed to submit answer. Tap again to retry.'
       });
+      try { gameSounds.onError(); } catch { /* Optional retry feedback. */ }
     }
   },
 
@@ -1230,7 +1143,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       phase: 'selecting',
       matchmakingRequested: false,
       matchId: null,
-      matchCategory: null,
+      matchCategory: null, matchRatingPolicy: null,
       matchMode: null,
       matchPacing: DEFAULT_MATCH_PACING,
       players: [],
@@ -1286,7 +1199,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     set({
       phase: 'idle',
       matchmakingRequested: false,
-      matchCategory: null,
+      matchCategory: null, matchRatingPolicy: null,
       searchStartTime: null,
       searchBroadenedToAllInCategory: false,
       matchmakerTicket: null,
@@ -1377,10 +1290,14 @@ export const useGameStore = create<GameState>((set, get) => ({
     nakama.clearMatchEventCallbacks();
     void nakama.leaveMatch();
     clearStoredMatch();
-    void nakama.cancelMatchmaking();
+    void nakama.cancelMatchmaking().then(result => {
+      if (result?.matchId && get().phase === 'idle') { saveStoredMatch(result.matchId); set({ lastMatchId: result.matchId, lastMatchUserId: getSessionUserId(), leftIntentionally: false }); }
+    }).catch(error => console.warn('Search cleanup will expire:', error));
     set({
       phase: 'idle',
       queueParentCategory: null,
+      queueRatingMode: null,
+      searchRecoveryAttempts: 0,
       queueSubcategories: [],
       queueAllInCategory: true,
       queueMode: 'ranked',
@@ -1389,7 +1306,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       searchBroadenedToAllInCategory: false,
       matchmakerTicket: null,
       matchId: null,
-      matchCategory: null,
+      matchCategory: null, matchRatingPolicy: null,
       matchMode: null,
       matchPacing: DEFAULT_MATCH_PACING,
       players: [],
@@ -1811,13 +1728,25 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (!state.matchmakingRequested) {
       return;
     }
-    clearMatchmakingTimers();
     if (!data.matchId) {
+      if (state.searchRecoveryAttempts < 2 && state.queueParentCategory) {
+        set({ searchRecoveryAttempts: state.searchRecoveryAttempts + 1, matchmakerTicket: null });
+        try {
+          const ticket = await nakama.findMatch(state.queueParentCategory, undefined, undefined, undefined,
+            state.queueSubcategories, state.queueAllInCategory);
+          if (isCurrent() && get().phase === 'searching') set({ matchmakerTicket: ticket.ticket });
+          return;
+        } catch { /* Bound authoritative allocation failures; never join a relay token. */ }
+        if (!isCurrent() || get().phase !== 'searching' || !get().matchmakingRequested) return;
+      }
+      clearMatchmakingTimers();
+      void nakama.cancelMatchmaking().catch(() => undefined);
       clearStoredMatch();
       set({ phase: 'error', error: 'A compatible match could not be created. Please search again.',
         matchmakingRequested: false, matchmakerTicket: null, matchJoinInProgress: false });
       return;
     }
+    clearMatchmakingTimers();
     gameSounds.onMatchFound();
     const { settings } = useSettingsStore.getState();
     if (settings.matchFoundNotification) {
@@ -1854,7 +1783,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       leavePromptOpen: false,
       isSpectator: false,
       lastMatchMetadata: null,
-      matchCategory: null,
+      matchCategory: null, matchRatingPolicy: null,
       matchPacing: DEFAULT_MATCH_PACING,
       queueMode: 'ranked',
       matchMode: 'ranked',
@@ -1880,7 +1809,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
   },
 
-  handlePlayersJoined: (data: { mode?: MatchMode; category?: string; parentCategory?: string | null; players: Array<{ userId?: string; oderId?: string; username: string; mmr: number; rankTier: string; connected?: boolean; avatarUrl?: string; customCoverUrl?: string; countryCode?: string | null; isBot?: boolean }> }) => {
+  handlePlayersJoined: (data: { mode?: MatchMode; ratingPolicy?: MatchRatingPolicyData | null; category?: string; parentCategory?: string | null; players: Array<{ userId?: string; oderId?: string; username: string; mmr: number; rankTier: string; connected?: boolean; avatarUrl?: string; customCoverUrl?: string; countryCode?: string | null; isBot?: boolean }> }) => {
     const session = nakama.getSession();
     const myUserId = session?.user_id;
     const existingPlayers = new Map(get().players.map(p => [p.userId, p]));
@@ -1919,6 +1848,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     set({
       players: mappedPlayers,
+      ...(data.ratingPolicy ? { matchRatingPolicy: data.ratingPolicy } : {}),
       ...(data.mode ? { matchMode: data.mode, queueMode: data.mode === 'practice' ? 'practice' : 'ranked' } as const : {}),
       ...(data.category ? { matchCategory: data.category } : {}),
       ...(!matchState.queueParentCategory && data.category ? {
@@ -1935,11 +1865,13 @@ export const useGameStore = create<GameState>((set, get) => ({
   handleCountdown: (data: MatchCountdownData) => {
     void data.parentCategory;
     if (['round_intro', 'question', 'reveal', 'ended'].includes(get().phase)) return;
-    gameSounds.onCountdown();
+    const firstCountdown = get().phase !== 'countdown';
     const previous = get().matchPacing;
     const resolvedPacing = normalizeMatchPacing(data.matchPacing, previous);
     set({
       phase: 'countdown',
+      ...(data.ratingPolicy ? { matchRatingPolicy: data.ratingPolicy } : {}),
+      ...(data.mode ? { matchMode: data.mode } : {}),
       countdownStartedAtMs: Number.isFinite(data.startsAtMs) ? data.startsAtMs! : null,
       countdownEndsAtMs: Number.isFinite(data.endsAtMs) ? data.endsAtMs! : null,
       ...(Number.isFinite(data.serverTimeMs) ? { serverTimeOffsetMs: Date.now() - data.serverTimeMs! } : {}),
@@ -1952,6 +1884,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       matchCategory: typeof data.category === 'string' ? data.category : get().matchCategory,
       matchPacing: resolvedPacing,
     });
+    if (firstCountdown && !get().isSpectator && !data.authoritativeSnapshot) {
+      try { gameSounds.onCountdown(get().matchMode === 'tournament'); } catch { /* Optional feedback. */ }
+    }
   },
 
   handleRoundIntro: (data: RoundIntroData) => {
@@ -1959,11 +1894,21 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (!Number.isInteger(data.questionNumber) || data.questionNumber < 1 || data.questionNumber > data.totalQuestions) return;
     if (data.questionNumber <= (state.currentQuestion?.questionNumber || 0) || data.questionNumber < (state.roundIntro?.questionNumber || 0)) return;
     if (state.phase === 'ended' || state.phase === 'error') return;
-    set({ phase: 'round_intro', roundIntro: data, mediaPreflight: null, pendingQuestion: null, selectedAnswer: null, answerSubmitted: false,
+    set({ phase: 'round_intro', roundIntro: data,
+      ...(data.ratingPolicy ? { matchRatingPolicy: data.ratingPolicy } : {}),
+      ...(data.mode ? { matchMode: data.mode } : {}), mediaPreflight: null, pendingQuestion: null, selectedAnswer: null, answerSubmitted: false,
       matchCategory: data.category || state.matchCategory, matchPacing: normalizeMatchPacing(data.matchPacing, state.matchPacing),
       ...(Number.isFinite(data.serverTimeMs) ? { serverTimeOffsetMs: Date.now() - data.serverTimeMs - (state.estimatedRttMs || 0) / 2 } : {}),
       players: state.players.map(player => ({ ...player, score: data.scores?.[player.userId] ?? player.score, hasAnswered: false })),
     });
+    if (!state.isSpectator && !data.authoritativeSnapshot && state.roundIntro?.questionNumber !== data.questionNumber && data.serverTimeMs < data.endsAtMs) {
+      try {
+        const key = `${state.matchId}:round:${data.questionNumber}`;
+        if (data.stage === 'overtime' && data.blockQuestionNumber === 1) gameSounds.onDecisiveRound(key, true);
+        else if (data.stage === 'regulation' && data.lastQuestionOfStage) gameSounds.onDecisiveRound(key, false);
+        else gameSounds.onRoundIntro(key);
+      } catch { /* Optional feedback. */ }
+    }
   },
 
   handleMediaPreflight: async (data: MediaPreflightData) => {
@@ -2045,7 +1990,6 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   // Internal method to process a question (either immediately or after countdown)
   _processQuestion: (data: QuestionData) => {
-    gameSounds.onQuestionReveal();
     const state = get();
     const resolvedPacing = normalizeMatchPacing(data.matchPacing, state.matchPacing);
     const currentQuestionNumber = state.currentQuestion?.questionNumber ?? 0;
@@ -2078,6 +2022,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       roundIntro: null,
       mediaPreflight: null,
       currentQuestion: data,
+      ...(data.ratingPolicy ? { matchRatingPolicy: data.ratingPolicy } : {}),
+      ...(data.mode ? { matchMode: data.mode } : {}),
       matchCategory: typeof data.category === 'string' && data.category.length > 0 ? data.category : state.matchCategory,
       matchPacing: resolvedPacing,
       selectedAnswer: null,
@@ -2099,6 +2045,11 @@ export const useGameStore = create<GameState>((set, get) => ({
         hasAnswered: typeof answeredBy[p.userId] === 'boolean' ? answeredBy[p.userId] : false,
       })),
     });
+    const age = serverTimeMs - (data.questionShownAtMs ?? questionStartTimeMs);
+    if (!isSpectator && !alreadyAnswered && !data.authoritativeSnapshot && age <= 1000
+      && (state.currentQuestion?.question.id !== data.question.id || data.questionNumber > currentQuestionNumber)) {
+      try { gameSounds.onQuestionReveal(); } catch { /* Commit the question even if audio fails. */ }
+    }
   },
 
   // Called by RevealScreen when countdown completes - transitions to the pending question
@@ -2125,6 +2076,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const isOpponent = data.userId !== myUserId;
     const isSpectator = get().isSpectator;
     if (get().phase !== 'question' || (data.questionNumber != null && data.questionNumber !== get().currentQuestion?.questionNumber)) return;
+    const wasAnswered = get().players.find(player => player.userId === data.userId)?.hasAnswered;
 
     set({
       players: get().players.map(p =>
@@ -2134,6 +2086,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         opponentAnswered: true,
       } : {}),
     });
+    if (!isSpectator && !isOpponent && !wasAnswered && get().selectedAnswer != null) {
+      try { gameSounds.onAnswerReceived(); } catch { /* Receipt feedback is optional. */ }
+    }
   },
 
   handleReveal: (data: AnswerRevealData) => {
@@ -2194,16 +2149,6 @@ export const useGameStore = create<GameState>((set, get) => ({
       return;
     }
 
-    // Reconnects can replay a reveal; feedback belongs to the first delivery.
-    if (!alreadyRevealed) {
-      if (myResult?.correct) {
-        // One cue per confirmed milestone; reconnect replays use the guard above.
-        if (myResult.streak === 3 || (myResult.streak >= 5 && myResult.streak % 5 === 0)) gameSounds.onStreak();
-        else gameSounds.onAnswerCorrect();
-      }
-      else gameSounds.onAnswerWrong();
-    }
-
     // Build review item for question history
     const reviewItem: QuestionReviewItem = {
       questionId: currentQuestion?.question.id,
@@ -2234,6 +2179,18 @@ export const useGameStore = create<GameState>((set, get) => ({
         score: resolveScore(p),
       })),
     });
+    // Commit the authoritative result before optional feedback. Replayed
+    // reveals neither repeat the cue nor award the same visual twice.
+    if (!alreadyRevealed && !data.authoritativeSnapshot) {
+      try {
+        if (myResult?.correct) {
+          const length = streakLength(currentQuestion);
+          if (isStreakMilestone(myResult.streak, length)) gameSounds.onStreak(streakTier(myResult.streak, length));
+          else gameSounds.onAnswerCorrect();
+        } else if (myResult && myResult.answerIndex == null) gameSounds.onTimeout();
+        else gameSounds.onAnswerWrong();
+      } catch { /* A failed sound or vibration cannot interrupt the match. */ }
+    }
   },
 
   handleMatchReview: (data: MatchReviewData) => {
@@ -2272,18 +2229,6 @@ export const useGameStore = create<GameState>((set, get) => ({
         : data.resultRevision === 0 || data.ratingPending ? 'result_pending'
           : data.winnerId === null ? 'completed_draw'
             : data.winnerId === myUserId ? 'completed_win' : 'completed_loss';
-    if (!isSpectator && !previousResult) {
-      if (cancelled) {
-        // A void contest is not a win, loss or played draw.
-      } else if (data.winnerId === myUserId) {
-        gameSounds.onVictory();
-      } else if (data.winnerId === null) {
-        // Draw - no special sound
-      } else {
-        gameSounds.onDefeat();
-      }
-    }
-
     set({
       phase: 'ended',
       matchmakingRequested: false,
@@ -2312,6 +2257,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       lastMatchUserId: null,
       matchCategory: typeof data.category === 'string' && data.category.length > 0 ? data.category : get().matchCategory,
       matchMode: resolvedMode,
+      ...(data.ratingPolicy ? { matchRatingPolicy: data.ratingPolicy } : {}),
       queueMode: resolvedMode === 'practice' ? 'practice' : 'ranked',
       leftIntentionally: true,
       lastDisconnectAt: null,
@@ -2321,6 +2267,14 @@ export const useGameStore = create<GameState>((set, get) => ({
       leavePromptOpen: false,
     });
     const pendingResult = data.resultRevision === 0 || data.ratingPending;
+    // Only a confirmed outcome earns a result cue, after the state is committed.
+    if (!isSpectator && !cancelled && !pendingResult && (!previousResult || previousResult.outcome === 'result_pending')) {
+      try {
+        if (data.winnerId === myUserId || resolvedMode === 'practice') gameSounds.onVictory(resolvedMode === 'tournament');
+        else if (data.winnerId === null) gameSounds.onDraw();
+        else gameSounds.onDefeat(resolvedMode === 'tournament');
+      } catch { /* Results remain available even if feedback fails. */ }
+    }
     if (pendingResult && get().matchId && !isSpectator) {
       const matchId = get().matchId!, owner = getSessionUserId();
       saveStoredMatch(matchId, null, get().matchResult?.tournamentId ? { tournamentId: get().matchResult!.tournamentId } : null);

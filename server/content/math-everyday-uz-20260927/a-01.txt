@@ -1,0 +1,140 @@
+@mcq|xarid|easy|pasta_qadoq
+Makaronning 3 qadoqli to‘plami 27 000 so‘m. Shu to‘plamda bir qadoq necha so‘mga tushadi?|9 000 so‘m|8 000 so‘m|13 500 so‘m|27 000 so‘m|27 000 ni 3 ga bo‘lamiz.|27000/3
+Bir qadoq makaron 10 000 so‘m, 3 qadoqli to‘plam 27 000 so‘m. Uchta olishda to‘plam qancha tejaydi?|3 000 so‘m|1 000 so‘m|7 000 so‘m|9 000 so‘m|Alohida narxdan to‘plam narxini ayiramiz.|10000*3-27000
+Oila 6 qadoq makaron uchun ikkita 27 000 so‘mlik to‘plam oldi. Jami xarajat qancha?|54 000 so‘m|27 000 so‘m|60 000 so‘m|81 000 so‘m|Ikki to‘plam narxi qo‘shiladi.|27000*2
+27 000 so‘mlik makaron to‘plamini olishga 20 000 so‘m bor. Kassada yana qancha kerak?|7 000 so‘m|9 000 so‘m|17 000 so‘m|47 000 so‘m|Narxdan bor pul ayriladi.|27000-20000
+@tf|xarid|easy|pasta_qadoq
+Uch makaron qadoqli 27 000 so‘mlik to‘plamda har qadoq 9 000 so‘mga tushadi.|T|27 000 ÷ 3 = 9 000.|27000/3|9000
+@mcq|xarid|easy|suv_litr_narxi
+6 litrli suv 18 000 so‘m. Ushbu idishdagi bir litrning narxi qancha?|3 000 so‘m|6 000 so‘m|9 000 so‘m|18 000 so‘m|Idish narxini litrlar soniga bo‘lamiz.|18000/6
+2 litrli suv 8 000 so‘m, 6 litrli suv 18 000 so‘m. Katta idishning har litri qancha arzon?|1 000 so‘m|2 000 so‘m|3 000 so‘m|4 000 so‘m|Ikki litr narxini solishtiramiz.|8000/2-18000/6
+12 litr suv kerak. 6 litrli idishlar 18 000 so‘mdan bo‘lsa, kerakli suv qancha turadi?|36 000 so‘m|18 000 so‘m|48 000 so‘m|54 000 so‘m|12 litr uchun ikkita idish olinadi.|12/6*18000
+6 litr suvni uchta 8 000 so‘mlik kichik idishda olish o‘rniga 18 000 so‘mlik katta idish olindi. Tejam qancha?|6 000 so‘m|4 000 so‘m|8 000 so‘m|10 000 so‘m|Uch kichik idish xarajatidan katta idish ayriladi.|8000*3-18000
+@tf|xarid|easy|suv_litr_narxi
+2 litr suv 8 000 so‘m bo‘lsa, bir litr 2 000 so‘m turadi.|F|8 000 ÷ 2 = 4 000.|8000/2|2000
+@mcq|xarid|easy|tuxum_lotok
+10 tuxumli quti 25 000 so‘m. Bir tuxumning qutidagi narxi nechaga teng?|2 500 so‘m|2 000 so‘m|5 000 so‘m|25 000 so‘m|25 000 ni 10 ga bo‘lamiz.|25000/10
+Bozorda 12 tuxum 30 000 so‘m, do‘konda 10 tuxum 28 000 so‘m. Bozor tuxumi donasiga qancha arzon?|300 so‘m|200 so‘m|500 so‘m|2 000 so‘m|Har joyning dona narxini topamiz.|28000/10-30000/12
+Oshxonaga 24 tuxum kerak. 12 talik qutilar 30 000 so‘mdan sotilsa, xarajat qancha?|60 000 so‘m|30 000 so‘m|72 000 so‘m|90 000 so‘m|Ikki quti kerak.|24/12*30000
+30 000 so‘mlik tuxum qutisining 12 donasidan 4 tasi ishlatildi. Qolgan tuxumlar dastlabki narxda qancha turadi?|20 000 so‘m|10 000 so‘m|22 500 so‘m|25 000 so‘m|Qolgan 8 dona narxini hisoblaymiz.|30000/12*(12-4)
+@tf|xarid|easy|tuxum_lotok
+12 tuxum 30 000 so‘m tursa, oltita tuxumning ulushi 15 000 so‘m bo‘ladi.|T|Qutining yarmi olinmoqda.|30000/12*6|15000
+@mcq|xarid|easy|choy_paket
+20 choy paketli quti 16 000 so‘m. Bir paket choy uchun qancha to‘langan?|800 so‘m|400 so‘m|1 600 so‘m|8 000 so‘m|Narxni 20 ga bo‘lamiz.|16000/20
+40 paket choy 28 000 so‘m. 20 paketli 16 000 so‘mlik qutiga nisbatan bitta paket qancha arzon?|100 so‘m|200 so‘m|400 so‘m|700 so‘m|800 so‘mdan 700 so‘mni ayiramiz.|16000/20-28000/40
+Har kuni 2 paket choy ichilsa, 40 paketli 28 000 so‘mlik quti bo‘yicha kunlik choy xarajati qancha?|1 400 so‘m|700 so‘m|800 so‘m|2 800 so‘m|Bir paket narxini ikkiga ko‘paytiramiz.|28000/40*2
+40 paket choyni ikkita kichik qutida 32 000 so‘mga yoki katta qutida 28 000 so‘mga olish mumkin. Katta quti qancha tejaydi?|4 000 so‘m|2 000 so‘m|8 000 so‘m|16 000 so‘m|Ikki xarajat orasidagi farq olinadi.|32000-28000
+@tf|xarid|easy|choy_paket
+40 paketli 28 000 so‘mlik choy qutisida bitta paket 800 so‘mga tushadi.|F|28 000 ÷ 40 = 700.|28000/40|800
+@mcq|xarid|easy|qogoz_varaq
+500 varaq qog‘oz 50 000 so‘m turadi. Shu narxda bir varaq qancha?|100 so‘m|50 so‘m|500 so‘m|1 000 so‘m|Qog‘oz narxi varaqlar soniga bo‘linadi.|50000/500
+100 varaq 12 000 so‘m, 500 varaq 50 000 so‘m. Katta o‘ramda har varaq qancha arzon?|20 so‘m|10 so‘m|50 so‘m|100 so‘m|120 va 100 so‘mni solishtiramiz.|12000/100-50000/500
+Printer uchun 1 000 varaq olindi. Har 500 varaqli o‘ram 50 000 so‘m bo‘lsa, qancha to‘landi?|100 000 so‘m|50 000 so‘m|120 000 so‘m|150 000 so‘m|Ming varaq uchun ikki o‘ram kerak.|1000/500*50000
+50 000 so‘mlik 500 varaqning 150 tasi ishlatildi. Ishlatilgan qog‘oz narxi qancha?|15 000 so‘m|10 000 so‘m|30 000 so‘m|35 000 so‘m|150 ni bir varaq narxiga ko‘paytiramiz.|50000/500*150
+@tf|xarid|easy|qogoz_varaq
+500 varaq qog‘oz 50 000 so‘m tursa, 200 varaqning qiymati 20 000 so‘m.|T|Har varaq 100 so‘m.|50000/500*200|20000
+@mcq|xarid|easy|sovun_dona
+Bir xil 4 sovunli o‘ram 24 000 so‘m. O‘ramdagi bitta sovun narxi qancha?|6 000 so‘m|4 000 so‘m|8 000 so‘m|12 000 so‘m|24 000 ni to‘rtga bo‘lamiz.|24000/4
+Sovun alohida 7 000 so‘m, 4 talik o‘ram 24 000 so‘m. To‘rtta sovunda qancha tejaladi?|4 000 so‘m|1 000 so‘m|3 000 so‘m|7 000 so‘m|Alohida to‘rtta narxidan o‘ram ayriladi.|7000*4-24000
+Mehmonxona 8 sovun oldi, har 4 talik o‘ram 24 000 so‘m. Sovunlar uchun jami qancha sarflandi?|48 000 so‘m|24 000 so‘m|56 000 so‘m|72 000 so‘m|Sakkiz sovun ikki o‘ram bo‘ladi.|8/4*24000
+Bir sovun 7 000 so‘m. Mijoz 5 dona o‘rniga 4 talik 24 000 so‘mlik o‘ram va bitta sovun oldi. Jami qancha?|31 000 so‘m|28 000 so‘m|35 000 so‘m|38 000 so‘m|O‘ram va bitta sovun narxi qo‘shiladi.|24000+7000
+@tf|xarid|easy|sovun_dona
+7 000 so‘mdan to‘rtta sovun olish 24 000 so‘mlik o‘ramdan 7 000 so‘m qimmat.|F|28 000 − 24 000 = 4 000.|7000*4-24000|7000
+@mcq|xarid|medium|kir_yuvish_hajm
+2 kg kir kukuni 48 000 so‘m, 3 kg qop 66 000 so‘m. Katta qopning kilogrammi qancha arzon?|2 000 so‘m|1 000 so‘m|4 000 so‘m|6 000 so‘m|24 000 dan 22 000 ni ayiramiz.|48000/2-66000/3
+3 kg kir kukuni 66 000 so‘m. Har yuvishda 100 g sarflansa, bitta yuvish kukuni qancha turadi?|2 200 so‘m|660 so‘m|3 300 so‘m|6 600 so‘m|3 kg da 30 marta yuvish ulushi bor.|66000/(3000/100)
+Oila 6 kg kir kukuni oladi. 2 kg qop 48 000 so‘m, 3 kg qop 66 000 so‘m. Arzon variantga qancha to‘lanadi?|132 000 so‘m|96 000 so‘m|144 000 so‘m|198 000 so‘m|Ikki katta qop uch kichikdan arzon.|66000*2
+48 000 so‘mlik 2 kg kukunning yarmi qoldi. Qolgan kukunning dastlabki qiymati nechaga teng?|24 000 so‘m|12 000 so‘m|22 000 so‘m|48 000 so‘m|Qiymatning yarmi olinadi.|48000/2
+@tf|xarid|medium|kir_yuvish_hajm
+3 kg kukun 66 000 so‘m bo‘lsa, 500 g kukun 11 000 so‘mga to‘g‘ri keladi.|T|Kilogrammi 22 000, yarimi 11 000.|66000/3/2|11000
+@mcq|xarid|easy|sharbat_hajm
+Bir litr sharbat 14 000 so‘m, 2 litrli idish 24 000 so‘m. Ikki litrni katta idishda olish qancha tejaydi?|4 000 so‘m|2 000 so‘m|10 000 so‘m|14 000 so‘m|Ikki kichik idish narxidan katta idish ayriladi.|14000*2-24000
+2 litr sharbat 24 000 so‘m. Uning 250 ml stakandagi ulushi necha so‘m?|3 000 so‘m|2 000 so‘m|6 000 so‘m|12 000 so‘m|Ikki litr sakkiz stakanga teng.|24000/(2000/250)
+Bayramga 4 litr sharbat uchun ikkita 24 000 so‘mlik idish olindi. To‘lov qancha bo‘ldi?|48 000 so‘m|24 000 so‘m|56 000 so‘m|96 000 so‘m|Ikkita idish narxi hisoblanadi.|24000*2
+14 000 so‘mlik bir litr sharbatdan 500 ml ichildi. Ichilgan qism narxi qancha?|7 000 so‘m|3 500 so‘m|12 000 so‘m|14 000 so‘m|500 ml bir litrning yarmi.|14000/2
+@tf|xarid|easy|sharbat_hajm
+24 000 so‘mlik 2 litr sharbatning 250 ml ulushi 6 000 so‘m turadi.|F|Ikki litrda sakkizta 250 ml bor.|24000/(2000/250)|6000
+@mcq|xarid|easy|guruch_qop
+5 kg guruch 75 000 so‘m, 10 kg guruch 140 000 so‘m. Katta qopda kilogrammiga qancha tejaladi?|1 000 so‘m|2 000 so‘m|5 000 so‘m|7 000 so‘m|15 000 va 14 000 farqini olamiz.|75000/5-140000/10
+10 kg guruch 140 000 so‘m. Qopning 3 kg qismi narxi qancha?|42 000 so‘m|14 000 so‘m|45 000 so‘m|70 000 so‘m|Bir kilogramm narxi uchga ko‘payadi.|140000/10*3
+Oshpaz 10 kg guruchni ikkita 75 000 so‘mlik kichik qop o‘rniga 140 000 so‘mlik qopda oldi. Qancha tejadi?|10 000 so‘m|5 000 so‘m|15 000 so‘m|20 000 so‘m|150 000 dan 140 000 ayriladi.|75000*2-140000
+75 000 so‘mlik guruch qopini uch oila teng bo‘lishdi. Har oilaning to‘lovi qancha?|25 000 so‘m|15 000 so‘m|30 000 so‘m|37 500 so‘m|Qop narxi uchga bo‘linadi.|75000/3
+@tf|xarid|easy|guruch_qop
+140 000 so‘mlik 10 kg guruchning 2 kg ulushi 28 000 so‘mga teng.|T|Har kilogramm 14 000 so‘m.|140000/10*2|28000
+@mcq|xarid|medium|pishloq_gramm
+200 g pishloq 18 000 so‘m, 500 g pishloq 40 000 so‘m. Katta qadoqdan 100 g necha so‘mga tushadi?|8 000 so‘m|4 000 so‘m|9 000 so‘m|20 000 so‘m|500 g ichida beshta 100 g bor.|40000/5
+Pishloqning 200 g qadoqi 18 000 so‘m, 500 g qadoqi 40 000 so‘m. 100 grammlik narxlar farqi qancha?|1 000 so‘m|2 000 so‘m|4 000 so‘m|9 000 so‘m|9 000 dan 8 000 ni ayiramiz.|18000/2-40000/5
+500 g pishloq 40 000 so‘m turadi. 1 kg olish uchun shu qadoqlardan qancha to‘lanadi?|80 000 so‘m|40 000 so‘m|90 000 so‘m|100 000 so‘m|Bir kilogramm ikki qadoq.|40000*2
+40 000 so‘mlik 500 g pishloqdan 300 g ishlatildi. Qolgan 200 g ning qiymati qancha?|16 000 so‘m|8 000 so‘m|18 000 so‘m|24 000 so‘m|Qolgan massa narxi hisoblanadi.|40000/500*(500-300)
+@tf|xarid|medium|pishloq_gramm
+200 g pishloq 18 000 so‘m bo‘lsa, 100 g narxi 8 000 so‘m.|F|200 g narxining yarmi 9 000.|18000/2|8000
+@mcq|hisob|easy|kafe_choy_ulush
+Uch do‘stning taomi 90 000 so‘m, umumiy choy 12 000 so‘m. Hammasini teng bo‘lishsa, biri qancha to‘laydi?|34 000 so‘m|30 000 so‘m|32 000 so‘m|36 000 so‘m|Taom va choy yig‘indisi uchga bo‘linadi.|(90000+12000)/3
+Kafeda to‘rt kishi jami 120 000 so‘mlik taom va 20 000 so‘mlik ichimlik oldi. Teng ulush qancha?|35 000 so‘m|30 000 so‘m|40 000 so‘m|45 000 so‘m|Umumiy 140 000 to‘rtga bo‘linadi.|(120000+20000)/4
+Ikki hamkasbning teng bo‘lingan tushligi jami 70 000 so‘m. Biri 50 000 so‘m berdi. Unga qancha qaytariladi?|15 000 so‘m|20 000 so‘m|30 000 so‘m|35 000 so‘m|To‘langan puldan 35 000 ulush ayriladi.|50000-70000/2
+Uch kishining umumiy hisobiga har biri 40 000 so‘m qo‘shdi. Hisob 105 000 so‘m bo‘lsa, qancha ortdi?|15 000 so‘m|5 000 so‘m|10 000 so‘m|35 000 so‘m|120 000 yig‘imdan hisob ayriladi.|40000*3-105000
+@tf|hisob|easy|kafe_choy_ulush
+Taom 90 000 va choy 12 000 so‘m bo‘lsa, uch kishining teng ulushi 34 000 so‘m.|T|102 000 ÷ 3 = 34 000.|(90000+12000)/3|34000
+@mcq|hisob|medium|kafe_xizmat_foizi
+Kafe taomi 200 000 so‘m. Xizmat haqi taom narxining 10% i bo‘lsa, to‘liq hisob qancha?|220 000 so‘m|200 000 so‘m|210 000 so‘m|240 000 so‘m|Taomga 20 000 xizmat qo‘shiladi.|200000+200000*10/100
+180 000 so‘mlik kafe hisobiga 10% xizmat qo‘shiladi. Uch kishi teng to‘lasa, bittasi qancha beradi?|66 000 so‘m|60 000 so‘m|63 000 so‘m|72 000 so‘m|198 000 so‘m uchga bo‘linadi.|180000*110/100/3
+Restoranda taom 160 000 so‘m, xizmat 5%. Xizmatning o‘zi qancha turadi?|8 000 so‘m|5 000 so‘m|16 000 so‘m|32 000 so‘m|160 000 ning besh foizi olinadi.|160000*5/100
+240 000 so‘mlik taomga 10% xizmat qo‘shildi. To‘rt do‘st 70 000 so‘mdan berdi. Jami qaytim qancha?|16 000 so‘m|4 000 so‘m|24 000 so‘m|40 000 so‘m|280 000 dan 264 000 ayriladi.|70000*4-240000*110/100
+@tf|hisob|medium|kafe_xizmat_foizi
+180 000 so‘mlik taomga 10% xizmat qo‘shilsa, uch kishining teng ulushi 60 000 so‘m.|F|Xizmat bilan ulush 66 000 bo‘ladi.|180000*110/100/3|60000
+@mcq|hisob|easy|alohida_taom
+Azizning taomi 32 000, choyi 6 000 so‘m. U faqat o‘z buyurtmasiga qancha to‘laydi?|38 000 so‘m|26 000 so‘m|32 000 so‘m|44 000 so‘m|Taom va choy qo‘shiladi.|32000+6000
+Lola 45 000 so‘mlik taom oldi. Ikki kishi 12 000 so‘mlik salatni teng bo‘lishdi. Lolaning to‘lovi qancha?|51 000 so‘m|45 000 so‘m|57 000 so‘m|63 000 so‘m|Taomga yarim salat narxi qo‘shiladi.|45000+12000/2
+Hasan 28 000 so‘mlik sho‘rva, do‘sti 35 000 so‘mlik kabob oldi. Umumiy 10 000 so‘mlik non teng bo‘linsa, Hasan qancha to‘laydi?|33 000 so‘m|28 000 so‘m|38 000 so‘m|40 000 so‘m|Hasanga nonning yarmi qo‘shiladi.|28000+10000/2
+Zebo ikki porsiya 24 000 so‘mlik taom va 8 000 so‘mlik ichimlikka 60 000 so‘m berdi. Qaytimi qancha?|4 000 so‘m|8 000 so‘m|12 000 so‘m|28 000 so‘m|60 000 dan buyurtma ayriladi.|60000-(24000*2+8000)
+@tf|hisob|easy|alohida_taom
+45 000 so‘mlik taom va 12 000 so‘mlik salatning yarmi uchun 51 000 so‘m to‘lanadi.|T|45 000 + 6 000 = 51 000.|45000+12000/2|51000
+@mcq|hisob|easy|pizza_ulush
+48 000 so‘mlik pitsaning 8 bo‘lagidan Diyor 3 tasini yedi. Bo‘laklar teng bo‘lsa, uning ulushi qancha?|18 000 so‘m|6 000 so‘m|16 000 so‘m|24 000 so‘m|Bir bo‘lak narxi uchga ko‘payadi.|48000/8*3
+72 000 so‘mlik pitsa 12 teng bo‘lakka kesildi. Ikki bola 2 tadan bo‘lak oldi. Ularning jami ulushi qancha?|24 000 so‘m|12 000 so‘m|18 000 so‘m|36 000 so‘m|To‘rt bo‘lak narxi topiladi.|72000/12*2*2
+60 000 so‘mlik pitsa uch kishi o‘rtasida teng bo‘lindi. Yetkazish 9 000 so‘m ham teng bo‘linsa, biri qancha to‘laydi?|23 000 so‘m|20 000 so‘m|21 000 so‘m|29 000 so‘m|Pitsa va yetkazish birga bo‘linadi.|(60000+9000)/3
+Ikki 50 000 so‘mlik pitsani besh do‘st teng bo‘lishdi. Ichimliksiz, har biri necha so‘m beradi?|20 000 so‘m|10 000 so‘m|25 000 so‘m|50 000 so‘m|Ikki pitsa narxi beshga bo‘linadi.|50000*2/5
+@tf|hisob|easy|pizza_ulush
+48 000 so‘mlik pitsaning 8 teng bo‘lagidan 3 tasi 24 000 so‘mlik ulushdir.|F|Uch bo‘lak narxi 18 000.|48000/8*3|24000
+@mcq|hisob|medium|taksi_bolish
+Taksi 36 000 so‘m, pullik yo‘l 6 000 so‘m. Uch yo‘lovchi xarajatni teng bo‘lishsa, biri qancha beradi?|14 000 so‘m|12 000 so‘m|16 000 so‘m|18 000 so‘m|Jami 42 000 uchga bo‘linadi.|(36000+6000)/3
+To‘rt hamkasb 64 000 so‘mlik taksi haqini teng bo‘lishadi. Biri hammasini to‘lasa, qolgan uchovidan jami qancha oladi?|48 000 so‘m|16 000 so‘m|32 000 so‘m|64 000 so‘m|Har ulush 16 000, uch ulush qaytariladi.|64000/4*3
+Taksi hisobi 50 000 so‘mni ikki do‘st teng bo‘ldi. Haydovchiga 60 000 so‘m berilgan. Umumiy qaytim qancha?|10 000 so‘m|5 000 so‘m|25 000 so‘m|30 000 so‘m|Berilgan puldan hisob ayriladi.|60000-50000
+Uch kishilik taksi 45 000 so‘m. Safarga to‘rtinchi kishi qo‘shilganda narx 60 000 so‘m bo‘ldi. Teng ulush necha so‘m?|15 000 so‘m|11 250 so‘m|20 000 so‘m|30 000 so‘m|Yangi hisob to‘rt kishiga bo‘linadi.|60000/4
+@tf|hisob|medium|taksi_bolish
+36 000 so‘mlik taksi va 6 000 so‘mlik yo‘l haqini uch yo‘lovchi teng bo‘lishsa, ulush 14 000 so‘m.|T|42 000 ÷ 3 = 14 000.|(36000+6000)/3|14000
+@mcq|hisob|easy|sovga_yigim
+Besh do‘st 150 000 so‘mlik sovg‘a va 25 000 so‘mlik o‘ramni teng to‘laydi. Bir kishidan qancha yig‘iladi?|35 000 so‘m|30 000 so‘m|32 000 so‘m|40 000 so‘m|175 000 so‘m beshga bo‘linadi.|(150000+25000)/5
+Olti hamkasb sovg‘aga 40 000 so‘mdan yig‘di. Sovg‘a 210 000 so‘m bo‘lsa, jami qancha pul ortadi?|30 000 so‘m|5 000 so‘m|20 000 so‘m|40 000 so‘m|Yig‘ilgan 240 000 dan xarajat ayriladi.|40000*6-210000
+To‘rtta opa-singil 200 000 so‘mlik sovg‘ani teng olmoqchi. Ikki kishi ulushini to‘ladi. Yana qancha yig‘ilishi kerak?|100 000 so‘m|50 000 so‘m|150 000 so‘m|200 000 so‘m|Ikki qolgan ulush hisoblanadi.|200000/4*2
+180 000 so‘mlik sovg‘aga uch do‘st teng pul qo‘shadi. Ali 80 000 so‘m berdi. Unga qancha qaytarish kerak?|20 000 so‘m|10 000 so‘m|30 000 so‘m|60 000 so‘m|80 000 dan 60 000 ulush ayriladi.|80000-180000/3
+@tf|hisob|easy|sovga_yigim
+Olti kishi 40 000 so‘mdan yig‘ib, 210 000 so‘mlik sovg‘a olsa, 40 000 so‘m ortadi.|F|240 000 − 210 000 = 30 000.|40000*6-210000|40000
+@mcq|hisob|medium|ijara_xona
+900 000 so‘mlik xonani uch talaba teng ijaraga oladi. 120 000 so‘mlik elektr ham teng bo‘linsa, ulush qancha?|340 000 so‘m|300 000 so‘m|320 000 so‘m|420 000 so‘m|Ijara va elektr yig‘indisi uchga bo‘linadi.|(900000+120000)/3
+Ikki talabaning umumiy ijarasi 800 000 so‘m. Internet 100 000 so‘m. Har biri teng to‘lasa, jami ulushi qancha?|450 000 so‘m|400 000 so‘m|500 000 so‘m|900 000 so‘m|900 000 ikki kishiga bo‘linadi.|(800000+100000)/2
+To‘rt kishilik kvartira ijarasi 1 200 000 so‘m. Bir kishi o‘z ulushidan 100 000 so‘m berdi. Uning yana qancha qarzi bor?|200 000 so‘m|100 000 so‘m|300 000 so‘m|400 000 so‘m|300 000 ulushdan to‘lov ayriladi.|1200000/4-100000
+Xonadoshlar 150 000 so‘mlik suv hisobini uchga bo‘lishdi. Ikki kishi to‘lasa, jami qancha pul tushadi?|100 000 so‘m|50 000 so‘m|75 000 so‘m|150 000 so‘m|Ikki teng ulush qo‘shiladi.|150000/3*2
+@tf|hisob|medium|ijara_xona
+900 000 so‘m ijara va 120 000 so‘m elektr uchga bo‘linsa, har kim 340 000 so‘m beradi.|T|Jami 1 020 000 uchga bo‘linadi.|(900000+120000)/3|340000
+@mcq|hisob|easy|piknik_xarajat
+Piknikda oziq-ovqat 240 000, yo‘l 80 000 so‘m bo‘ldi. Sakkiz kishi teng bo‘lishsa, bir kishiga qancha tushadi?|40 000 so‘m|30 000 so‘m|35 000 so‘m|50 000 so‘m|320 000 sakkizga bo‘linadi.|(240000+80000)/8
+Olti do‘st piknik uchun 50 000 so‘mdan berdi. 270 000 so‘m sarflandi. Qaytim teng bo‘linsa, har biriga qancha?|5 000 so‘m|10 000 so‘m|15 000 so‘m|30 000 so‘m|Ortiqcha 30 000 olti kishiga bo‘linadi.|(50000*6-270000)/6
+Piknikdagi ko‘mir 30 000 so‘m, taom 150 000 so‘m. Besh do‘stga teng taqsimlangan xarajat qancha?|36 000 so‘m|30 000 so‘m|32 000 so‘m|40 000 so‘m|180 000 beshga bo‘linadi.|(30000+150000)/5
+To‘rt kishi piknikka 40 000 so‘mdan yig‘di. Xarajat 140 000 so‘m bo‘ldi. Qolgan puldan 12 000 so‘m suvga ketdi. Qancha qoldi?|8 000 so‘m|12 000 so‘m|20 000 so‘m|28 000 so‘m|Yig‘imdan ikkala xarajat ayriladi.|40000*4-140000-12000
+@tf|hisob|easy|piknik_xarajat
+Olti do‘st 50 000 so‘mdan yig‘ib, 270 000 so‘m sarflasa, qaytim har biriga 10 000 so‘m.|F|30 000 qaytim oltiga bo‘linsa 5 000.|(50000*6-270000)/6|10000
+@mcq|hisob|medium|yetkazish_bolish
+Uch xaridorning buyurtmalarini bir kuryer 18 000 so‘mga olib keldi. Yetkazish teng bo‘linsa, biri qancha to‘laydi?|6 000 so‘m|3 000 so‘m|9 000 so‘m|18 000 so‘m|18 000 uchga bo‘linadi.|18000/3
+Madina 70 000 so‘mlik buyum oldi. 20 000 so‘mlik yetkazishni ikki xaridor teng bo‘ldi. Madina jami qancha beradi?|80 000 so‘m|70 000 so‘m|90 000 so‘m|100 000 so‘m|Buyumga yetkazishning yarmi qo‘shiladi.|70000+20000/2
+To‘rt qo‘shni yetkazishni teng bo‘lish uchun 8 000 so‘mdan berdi. Kuryer narxi 24 000 so‘m chiqdi. Har biriga qaytim qancha?|2 000 so‘m|4 000 so‘m|6 000 so‘m|8 000 so‘m|Ortiqcha 8 000 to‘rtga bo‘linadi.|(8000*4-24000)/4
+Buyurtma 150 000 so‘m, yetkazish 15 000 so‘m. Besh oila buyurtma va yetkazishni teng bo‘lishsa, bittasining to‘lovi qancha?|33 000 so‘m|30 000 so‘m|35 000 so‘m|45 000 so‘m|165 000 beshga bo‘linadi.|(150000+15000)/5
+@tf|hisob|medium|yetkazish_bolish
+70 000 so‘mlik buyumga 20 000 so‘mlik yetkazishning yarmi qo‘shilsa, to‘lov 80 000 so‘m.|T|70 000 + 10 000 = 80 000.|70000+20000/2|80000
+@mcq|hisob|medium|kommunal_tarif
+Elektr narxi har kVt·soat uchun 500 so‘m. 80 kVt·soat sarflangan oyda hisob qancha?|40 000 so‘m|4 000 so‘m|50 000 so‘m|80 000 so‘m|Sarf tarifga ko‘paytiriladi.|80*500
+Suv hisoblagichi oy boshida 120, oxirida 128 m³ ko‘rsatdi. Tarif 3 000 so‘m/m³ bo‘lsa, hisob qancha?|24 000 so‘m|8 000 so‘m|30 000 so‘m|384 000 so‘m|Sarf farqi 8 m³.|(128-120)*3000
+Gaz uchun 50 m³ ga 1 000 so‘mdan va 5 000 so‘m xizmat haqi olindi. Jami to‘lov qancha?|55 000 so‘m|45 000 so‘m|50 000 so‘m|60 000 so‘m|Sarf narxiga xizmat qo‘shiladi.|50*1000+5000
+Elektrga 60 000 so‘m oldindan to‘landi. Oy hisobi 45 000 so‘m bo‘ldi. Keyingi oyga qancha avans qoladi?|15 000 so‘m|10 000 so‘m|20 000 so‘m|45 000 so‘m|Avansdan hisob ayriladi.|60000-45000
+@tf|hisob|medium|kommunal_tarif
+Hisoblagich 120 dan 128 m³ ga o‘ssa, 3 000 so‘mlik tarifda suv hisobi 30 000 so‘m.|F|Sarf 8 m³, narx 24 000.|(128-120)*3000|30000

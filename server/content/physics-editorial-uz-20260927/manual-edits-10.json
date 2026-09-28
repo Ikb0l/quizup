@@ -1,0 +1,158 @@
+{
+  "902": {
+    "question_text": "Tashqi turtki berilmaydigan, ishqalanish va havo qarshiligi bo‘lmagan tebranish tizimida kinetik va potensial energiyalar yig‘indisi qanday bo‘ladi?",
+    "reason": "Mexanik energiya saqlanishi uchun tashqaridan energiya berilmasligi ham aytildi."
+  },
+  "904": {
+    "question_text": "Ikki idishdagi suvning harorati bir xil. Qaysi idishdagi suvning ichki energiyasi ko‘proq?",
+    "options": [
+      "Suvning massasi kichikroq bo‘lgan idishda",
+      "Ikkalasida har doim teng",
+      "Faqat suv sathi balandligi belgilaydi",
+      "Suvning massasi kattaroq bo‘lgan idishda"
+    ],
+    "reason": "«Katta suv massalisi» kabi g‘aliz variantlar tabiiy yozildi."
+  },
+  "908": {
+    "question_text": "Massalari teng bo‘lgan suv va metallning haroratini bir xil miqdorda oshirish uchun nega turlicha energiya kerak?",
+    "explanation": "Solishtirma issiqlik sig‘imi moddaning 1 kg massasi haroratini 1 °C ga oshirish uchun kerak bo‘ladigan energiyani bildiradi. Suv va metall uchun bu qiymat turlicha.",
+    "reason": "Haroratning bir xil ortishi sharti aniq berildi; solishtirma issiqlik sig‘imi ta’rifi to‘ldirildi."
+  },
+  "909": {
+    "question_text": "Massalari teng bo‘lgan ikki moddaga bir xil issiqlik miqdori berildi. Solishtirma issiqlik sig‘imi kattaroq moddaning harorati qanday o‘zgaradi? Moddalar holati o‘zgarmasin.",
+    "reason": "Taqqoslash konteksti tabiiy berildi va erish/qaynash kabi holat o‘zgarishi chiqarildi."
+  },
+  "914": {
+    "question_text": "Havo harorati va havo oqimi o‘zgarmasdan namligi oshsa, ho‘l kiyim avvalgiga nisbatan qanday quriydi?",
+    "options": [
+      "Tezroq quriydi",
+      "Sekinroq quriydi",
+      "Bir xil tezlikda quriydi",
+      "Ikki baravar tezroq quriydi"
+    ],
+    "explanation": "Nam havoda kiyimdagi suv sekinroq bug‘lanadi, shuning uchun kiyimning qurishi ham sekinlashadi.",
+    "reason": "Harorat va havo oqimi o‘zgarmasligi saqlandi; namlikning qurish tezligiga ta’siri uchun to‘rtta qisqa, bir xil tuzilishdagi variant berildi. To‘g‘ri indeks 1 saqlandi."
+  },
+  "916": {
+    "options": [
+      "Har doim ko‘proq yuk ko‘tarish uchun",
+      "Og‘irlik markazini ko‘tarish uchun",
+      "Kengayishni butunlay to‘xtatish uchun",
+      "Qismlar erkin siljishi uchun"
+    ],
+    "reason": "Haroratdagi kengayish va qisqarish savolga ko‘chirildi; tirqishlar vazifasi qisqa variantda saqlandi.",
+    "question_text": "Metall ko‘prik qiziganda kengayib, soviganda qisqaradi. Undagi tirqishlar nima uchun kerak?"
+  },
+  "917": {
+    "question_text": "Metall sim mahkam tortib qo‘yilmagan holda sovisa, uzunligi odatda qanday o‘zgaradi?",
+    "reason": "Erkin holda sovish va uzunlik o‘zgarishi tabiiy tushuntirildi."
+  },
+  "921": {
+    "question_text": "Muzlatkichning orqa qismi nega xonaga issiqlik chiqaradi?",
+    "options": [
+      "Ichkaridan olingan issiqlik tashqariga chiqariladi",
+      "Ichkaridagi issiqlik butunlay yo‘q qilinadi",
+      "Tashqaridagi havo faqat muzlatkich ichida sovitiladi",
+      "Ichkaridagi barcha energiya o‘z joyida saqlanadi"
+    ],
+    "reason": "Savol va variantlar bir-biriga mos sabab shaklida berildi."
+  },
+  "922": {
+    "question_text": "Xona tashqi muhit bilan issiqlik almashmaydi. Elektr tarmog‘iga ulangan muzlatkich shu xonada eshigi ochiq holda uzoq vaqt ishlasa, xona harorati qanday o‘zgaradi?",
+    "reason": "Issiqlik chegarasi va tashqaridan elektr energiyasi kelishi ochiq aytildi."
+  },
+  "924": {
+    "question_text": "Chizg‘ichdagi belgiga tik qaramasdan, qiya qarab o‘qiganda paydo bo‘lishi mumkin bo‘lgan xato nima deyiladi?",
+    "reason": "G‘aliz «qiya ko‘z bilan» iborasi tuzatildi."
+  },
+  "928": {
+    "question_text": "Toza shisha menzurkadagi suvning sirti botiq bo‘ladi. Hajmni shu sirtning qaysi qismidan o‘qiymiz?",
+    "options": [
+      "Botiq sirtning yuqori chetidan",
+      "Idishning tashqi tagidan",
+      "Faqat idishning yuqori chetidan",
+      "Botiq sirtning eng past nuqtasidan"
+    ],
+    "reason": "Menisk atamasi suv sirtining shakli orqali tushuntirildi."
+  },
+  "929": {
+    "question_text": "Suvni yutmaydigan va unda erimaydigan notekis tosh menzurkadagi suvga to‘liq botirildi. Uning hajmi nimadan aniqlanadi?",
+    "options": [
+      "Suv hajmi ko‘rsatkichining ortishidan",
+      "Faqat toshning massasidan",
+      "Faqat toshning balandligidan",
+      "Faqat toshning tashqi yuzasidan"
+    ],
+    "reason": "Toshning to‘liq botirilishi savolda berildi; hajmni aniqlashga oid uzun to‘g‘ri variant qisqartirildi. Suvni yutmaslik va erimaslik saqlandi."
+  },
+  "933": {
+    "options": [
+      "1 m/s²",
+      "2 m/s²",
+      "0,5 m/s²",
+      "0 m/s²"
+    ],
+    "reason": "Bir nyutonning ma’nosi 1 kg massaga beradigan tezlanish orqali so‘raldi; to‘rtta variant bir xil birlikda qisqartirildi. To‘g‘ri indeks 0 va fizik ma’no saqlandi.",
+    "question_text": "Bir nyuton natijaviy kuch massasi 1 kg bo‘lgan jismga qanday tezlanish beradi?",
+    "explanation": "F = ma dan a = 1 N ÷ 1 kg = 1 m/s²."
+  },
+  "934": {
+    "options": [
+      "Har soniyada 1 N kuch ta’sir etishiga",
+      "Har soniyada 1 J energiya uzatilishiga",
+      "Har metrga 1 J energiya to‘g‘ri kelishiga",
+      "Har litrga 1 kg massa to‘g‘ri kelishiga"
+    ],
+    "reason": "Qisqa birliklar savolga mos to‘liq variantlarga aylantirildi."
+  },
+  "936": {
+    "options": [
+      "Yo‘l har doim yo‘nalishga ega",
+      "Ko‘chishning kattaligi har doim yo‘ldan katta",
+      "Yo‘l va ko‘chish har doim aynan teng",
+      "Ko‘chish boshlang‘ich va oxirgi nuqtalarga bog‘liq"
+    ],
+    "explanation": "Yo‘l — jism bosib o‘tgan traektoriyaning uzunligi. Ko‘chish esa boshlang‘ich nuqtadan oxirgi nuqtaga yo‘nalgan vektordir.",
+    "reason": "Variantlarda nuqtalar va vektor kattaligi ajratildi; izohdagi g‘aliz vektor ta’rifi tuzatildi."
+  },
+  "944": {
+    "question_text": "Gitara torining tebranuvchi qismi uzunligini o‘zgartirmasdan tarangligini oshirish uning ohangini odatda pasaytiradi.",
+    "reason": "Taqqoslash uchun tor uzunligi saqlanishi aytildi."
+  },
+  "946": {
+    "question_text": "Karnaydagi ovoz kuchini oshirish bir xil notaning chastotasini albatta oshiradi.",
+    "reason": "Karnayni baland joyga qo‘yish bilan ovoz kuchini oshirish aralashmasligi uchun ibora tuzatildi."
+  },
+  "949": {
+    "question_text": "Bir xil ohangda tovush chiqarayotgan manba tinch turgan kuzatuvchiga yaqinlashganda, uning ohangi odatda pastroq eshitiladi.",
+    "reason": "Manba ohangining o‘zgarmasligi va kuzatuvchining tinchligi aytildi."
+  },
+  "966": {
+    "question_text": "Materiali bir xil bo‘lgan toza shisha naychalarning ichki diametri qanchalik katta bo‘lsa, suv kapillyar ta’sir tufayli shunchalik balandroq ko‘tariladi.",
+    "reason": "Kapillyar ko‘tarilish va diametrning taqqoslanishi tabiiyroq ifodalandi."
+  },
+  "967": {
+    "question_text": "Quvurdan har soniyada o‘tadigan suv hajmi o‘zgarmasa, quvurning torroq qismida oqim tezligi kattaroq bo‘ladi.",
+    "reason": "Suv sarfi hajmiy oqim sifatida tushuntirildi."
+  },
+  "971": {
+    "question_text": "Sirt bosimi va suv zichligi teng bo‘lsa ham, bir xil chuqurlikdagi tinch suvning bosimi kengroq idishda albatta kattaroq bo‘ladi.",
+    "reason": "Bosimlarni taqqoslash uchun izohdagi zarur shartlar tasdiqqa kiritildi."
+  },
+  "983": {
+    "question_text": "Odam devorni itarganda, devor ham odamga qarama-qarshi yo‘nalgan kuch bilan ta’sir qiladi.",
+    "reason": "Majhul va g‘aliz «devorga itarilganda» ifodasi tuzatildi."
+  },
+  "989": {
+    "question_text": "Jismning massasi o‘zgarmasdan tezligi ikki baravar oshsa, kinetik energiyasi ham faqat ikki baravar oshadi.",
+    "reason": "O‘zgarmas massa sharti tabiiy jumlada berildi."
+  },
+  "990": {
+    "question_text": "Ideal oddiy mexanizm yukni ko‘tarishga kerak bo‘lgan kuchni kamaytirsa, shu kuch qo‘yilgan nuqta bosib o‘tadigan yo‘l uzayadi.",
+    "reason": "G‘aliz «kuch ta’siridagi yo‘l» kuch qo‘yilgan nuqtaning harakati orqali ochildi."
+  },
+  "999": {
+    "question_text": "Jismning massasi va hajmini o‘lchash uning o‘rtacha zichligini aniqlashga imkon beradi.",
+    "reason": "Zichlikni o‘lchash uchun aloqasiz «bir xil sharoit» iborasi olib tashlandi; notekis jism uchun o‘rtacha zichlik aniq aytildi."
+  }
+}

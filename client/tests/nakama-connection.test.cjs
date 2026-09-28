@@ -13,7 +13,7 @@ const compiled = ts.transpileModule(source, {
 const flush = async () => {
   for (let i = 0; i < 8; i++) await Promise.resolve();
 };
-function fixture() {
+function fixture(options = {}) {
   const sockets = [],
     exports = {};
   class Client {
@@ -48,7 +48,7 @@ function fixture() {
     TextEncoder,
     TextDecoder,
     URLSearchParams,
-    setTimeout,
+    setTimeout: options.setTimeout || setTimeout,
     clearTimeout,
     console: { warn() {}, error() {} },
     require(id) {
@@ -58,6 +58,7 @@ function fixture() {
   });
   const api = exports.default;
   api.session = { user_id: 'player-one', isexpired: () => false };
+  api.rpc = async (name, payload) => name === 'begin_matchmaking' ? { searchId: payload.searchId, mode: 'global', startedAt: Date.now() } : name === 'cancel_matchmaking' ? { cancelled: true } : {};
   return { api, sockets };
 }
 
@@ -248,6 +249,7 @@ test('a cancelled in-flight ticket is removed and cannot replace the newer searc
   sockets[0].removeMatchmaker = async id => removed.push(id);
   sockets[0].addMatchmaker = query => { queries.push(query); return queries.length === 1 ? new Promise(resolve => { resolveOld = resolve; }) : Promise.resolve({ ticket: 'new' }); };
   const old = api.findMatch('science', 1000, 200, undefined, ['physics'], false).catch(e => e);
+  await flush();
   await api.cancelMatchmaking();
   await api.findMatch('science'); resolveOld({ ticket: 'old' }); await old;
   assert.equal(api.currentMatchmakerTicket, 'new'); assert.deepEqual(removed, ['old']);
@@ -292,4 +294,130 @@ test('an unfollowed friend cannot be restored by a late presence snapshot', asyn
   resolveFollow({ presences: [{ user_id: 'friend', session_id: 'late', username: 'friend' }] });
   await following;
   assert.equal(updates.length, 0);
+});
+
+test('an already consumed native ticket is terminal cleanup, without disconnecting or retrying', async () => {
+  const { api, sockets } = fixture();
+  const connecting = api.connect(); await flush(); sockets[0].resolve(); await connecting;
+  let removals = 0;
+  sockets[0].addMatchmaker = async () => ({ ticket: 'consumed-ticket' });
+  sockets[0].removeMatchmaker = async () => { removals++; throw { code: 3, message: 'Matchmaker ticket not found' }; };
+  await api.findMatch('science');
+  await api.cancelMatchmaking();
+  await api.cancelMatchmaking();
+  assert.equal(removals, 1);
+  assert.equal(api.isInMatchmaking(), false);
+  assert.equal(api.currentMatchmakerTicket, null);
+  assert.equal(api.abandonedMatchmakerTickets.size, 0);
+  assert.equal(api.ticketRemovalAttempts.size, 0);
+  assert.equal(sockets[0].disconnects, 0);
+  assert.equal(api.getConnectionState(), 'connected');
+});
+
+test('three transient ticket cleanup failures retire the socket before its ticket pool can be reused', async () => {
+  const { api, sockets } = fixture();
+  const connecting = api.connect(); await flush(); sockets[0].resolve(); await connecting;
+  let removals = 0;
+  sockets[0].addMatchmaker = async () => ({ ticket: 'stranded-ticket' });
+  sockets[0].removeMatchmaker = async () => { removals++; throw new Error('Network request timed out'); };
+  await api.findMatch('science');
+  await api.cancelMatchmaking();
+  assert.equal(removals, 2, 'one immediate attempt and one bounded retry');
+  assert.equal(api.isInMatchmaking(), true, 'an unremoved ticket remains tracked');
+  await assert.rejects(api.cancelMatchmaking(), /Reconnect and try again/);
+  assert.equal(removals, 3);
+  assert.equal(sockets[0].disconnects, 1);
+  assert.equal(api.getSocket(), null);
+  assert.equal(api.getConnectionState(), 'disconnected');
+  assert.equal(api.isInMatchmaking(), false, 'closing the native session disposes its tickets');
+  assert.equal(api.ticketRemovalAttempts.size, 0);
+
+  const retry = api.connect(); await flush(); sockets[1].resolve(); await retry;
+  sockets[1].addMatchmaker = async () => ({ ticket: 'fresh-ticket' });
+  await api.findMatch('science');
+  assert.equal(api.currentMatchmakerTicket, 'fresh-ticket');
+  assert.equal(sockets[0].disconnects, 1);
+});
+
+test('only the client holding the previous logical search submits its replacement identity', async () => {
+  const first = fixture(), second = fixture();
+  const requests = [];
+  let owner = null;
+  const begin = async (name, payload) => {
+    assert.equal(name, 'begin_matchmaking');
+    requests.push(payload);
+    if (owner && payload.replacesSearchId !== owner) throw new Error('Search already active in another session');
+    owner = payload.searchId;
+    return { searchId: owner, mode: 'global', startedAt: Date.now() };
+  };
+  first.api.rpc = begin; second.api.rpc = begin;
+  const initial = await first.api.beginMatchmaking('science', ['physics'], false, 'global');
+  await assert.rejects(second.api.beginMatchmaking('science', ['physics'], false, 'global'), /another session/);
+  assert.equal(requests[1].replacesSearchId, null, 'an unrelated tab must not claim the live owner');
+  assert.equal(owner, initial.searchId);
+  const replacement = await first.api.beginMatchmaking('science', ['biology'], false, 'global');
+  assert.equal(requests[2].replacesSearchId, initial.searchId);
+  assert.equal(owner, replacement.searchId);
+  assert.notEqual(replacement.searchId, initial.searchId);
+});
+
+test('cancellation resolves an allocation in progress and returns its committed match', async () => {
+  const { api, sockets } = fixture({ setTimeout: fn => { Promise.resolve().then(fn); return 0; } });
+  const connecting = api.connect(); await flush(); sockets[0].resolve(); await connecting;
+  const removed = [], cancellations = [];
+  sockets[0].addMatchmaker = async () => ({ ticket: 'allocating-ticket' });
+  sockets[0].removeMatchmaker = async ticket => removed.push(ticket);
+  await api.findMatch('science');
+  const searchId = api.logicalSearchId;
+  api.rpc = async (name, payload) => {
+    assert.equal(name, 'cancel_matchmaking'); cancellations.push(payload.searchId);
+    return cancellations.length === 1 ? { pending: true } : { matchId: 'committed-match' };
+  };
+  const result = await api.cancelMatchmaking();
+  assert.equal(result.matchId, 'committed-match');
+  assert.deepEqual(cancellations, [searchId, searchId]);
+  assert.deepEqual(removed, ['allocating-ticket']);
+  assert.equal(api.logicalSearchId, null);
+  assert.equal(api.isInMatchmaking(), false);
+});
+
+test('an allocation that stays pending has bounded cancellation and retains its recoverable identity', async () => {
+  const { api, sockets } = fixture({ setTimeout: fn => { Promise.resolve().then(fn); return 0; } });
+  const connecting = api.connect(); await flush(); sockets[0].resolve(); await connecting;
+  let cancellations = 0;
+  sockets[0].addMatchmaker = async () => ({ ticket: 'pending-ticket' });
+  await api.findMatch('science');
+  const searchId = api.logicalSearchId;
+  api.rpc = async () => { cancellations++; return { pending: true }; };
+  await assert.rejects(api.cancelMatchmaking(), /being prepared/);
+  assert.equal(cancellations, 5);
+  assert.equal(api.logicalSearchId, searchId);
+  assert.equal(api.currentMatchmakerTicket, 'pending-ticket');
+  assert.equal(api.getConnectionState(), 'connected');
+});
+
+test('cancellation before begin acknowledgement cleans up that exact late search', async () => {
+  const { api } = fixture();
+  let acknowledge;
+  const cancelled = [];
+  api.rpc = (name, payload) => name === 'begin_matchmaking'
+    ? new Promise(resolve => { acknowledge = () => resolve({ searchId: payload.searchId, mode: 'global' }); })
+    : (cancelled.push(payload.searchId), Promise.resolve({ cancelled: true }));
+  const pending = api.beginMatchmaking('science', ['physics'], false).catch(error => error);
+  const id = api.logicalSearchId;
+  await api.cancelMatchmaking();
+  acknowledge();
+  assert.match((await pending).message, /superseded/);
+  assert.deepEqual(cancelled, [id, id]);
+  assert.equal(api.logicalSearchId, null);
+});
+
+test('a lost logical-search acknowledgement retries the same identity, while a rejected replacement preserves its previous owner', async()=>{
+ const {api}=fixture();const calls=[];let first=true;
+ api.rpc=async(name,payload)=>{calls.push(payload);if(first){first=false;throw Error('Network request failed');}return {searchId:payload.searchId,mode:'global'};};
+ const started=await api.beginMatchmaking('science',['physics'],false);
+ assert.equal(calls.length,2);assert.equal(calls[0].searchId,calls[1].searchId);
+ api.rpc=async()=>{throw Error('Selected topic is unavailable');};
+ await assert.rejects(api.beginMatchmaking('science',['missing'],false),/unavailable/);
+ assert.equal(api.logicalSearchId,started.searchId);
 });

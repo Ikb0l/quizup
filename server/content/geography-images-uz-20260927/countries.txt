@@ -1,0 +1,194 @@
+AF|Afg‘oniston|Osiyo
+AL|Albaniya|Yevropa
+DZ|Jazoir|Afrika
+AD|Andorra|Yevropa
+AO|Angola|Afrika
+AG|Antigua va Barbuda|Shimoliy Amerika
+AR|Argentina|Janubiy Amerika
+AM|Armaniston|Osiyo
+AU|Avstraliya|Okeaniya
+AT|Avstriya|Yevropa
+AZ|Ozarbayjon|Osiyo
+BS|Bagama orollari|Shimoliy Amerika
+BH|Bahrayn|Osiyo
+BD|Bangladesh|Osiyo
+BB|Barbados|Shimoliy Amerika
+BY|Belarus|Yevropa
+BE|Belgiya|Yevropa
+BZ|Beliz|Shimoliy Amerika
+BJ|Benin|Afrika
+BT|Butan|Osiyo
+BO|Boliviya|Janubiy Amerika
+BA|Bosniya va Gersegovina|Yevropa
+BW|Botsvana|Afrika
+BR|Braziliya|Janubiy Amerika
+BN|Bruney|Osiyo
+BG|Bolgariya|Yevropa
+BF|Burkina-Faso|Afrika
+BI|Burundi|Afrika
+CV|Kabo-Verde|Afrika
+KH|Kambodja|Osiyo
+CM|Kamerun|Afrika
+CA|Kanada|Shimoliy Amerika
+CF|Markaziy Afrika Respublikasi|Afrika
+TD|Chad|Afrika
+CL|Chili|Janubiy Amerika
+CN|Xitoy|Osiyo
+CO|Kolumbiya|Janubiy Amerika
+KM|Komor orollari|Afrika
+CG|Kongo Respublikasi|Afrika
+CD|Kongo Demokratik Respublikasi|Afrika
+CR|Kosta-Rika|Shimoliy Amerika
+CI|Kot-d’Ivuar|Afrika
+HR|Xorvatiya|Yevropa
+CU|Kuba|Shimoliy Amerika
+CY|Kipr|Osiyo
+CZ|Chexiya|Yevropa
+DK|Daniya|Yevropa
+DJ|Jibuti|Afrika
+DM|Dominika|Shimoliy Amerika
+DO|Dominikan Respublikasi|Shimoliy Amerika
+EC|Ekvador|Janubiy Amerika
+EG|Misr|Afrika
+SV|Salvador|Shimoliy Amerika
+GQ|Ekvatorial Gvineya|Afrika
+ER|Eritreya|Afrika
+EE|Estoniya|Yevropa
+SZ|Esvatini|Afrika
+ET|Efiopiya|Afrika
+FJ|Fiji|Okeaniya
+FI|Finlandiya|Yevropa
+FR|Fransiya|Yevropa
+GA|Gabon|Afrika
+GM|Gambiya|Afrika
+GE|Gruziya|Osiyo
+DE|Germaniya|Yevropa
+GH|Gana|Afrika
+GR|Gretsiya|Yevropa
+GD|Grenada|Shimoliy Amerika
+GT|Gvatemala|Shimoliy Amerika
+GN|Gvineya|Afrika
+GW|Gvineya-Bisau|Afrika
+GY|Gayana|Janubiy Amerika
+HT|Gaiti|Shimoliy Amerika
+HN|Gonduras|Shimoliy Amerika
+HU|Vengriya|Yevropa
+IS|Islandiya|Yevropa
+IN|Hindiston|Osiyo
+ID|Indoneziya|Osiyo
+IR|Eron|Osiyo
+IQ|Iroq|Osiyo
+IE|Irlandiya|Yevropa
+IT|Italiya|Yevropa
+JM|Yamayka|Shimoliy Amerika
+JP|Yaponiya|Osiyo
+JO|Iordaniya|Osiyo
+KZ|Qozog‘iston|Osiyo
+KE|Keniya|Afrika
+KI|Kiribati|Okeaniya
+KP|Shimoliy Koreya|Osiyo
+KR|Janubiy Koreya|Osiyo
+KW|Kuvayt|Osiyo
+KG|Qirg‘iziston|Osiyo
+LA|Laos|Osiyo
+LV|Latviya|Yevropa
+LB|Livan|Osiyo
+LS|Lesoto|Afrika
+LR|Liberiya|Afrika
+LY|Liviya|Afrika
+LI|Lixtenshteyn|Yevropa
+LT|Litva|Yevropa
+LU|Lyuksemburg|Yevropa
+MG|Madagaskar|Afrika
+MW|Malavi|Afrika
+MY|Malayziya|Osiyo
+MV|Maldiv orollari|Osiyo
+ML|Mali|Afrika
+MT|Malta|Yevropa
+MH|Marshall orollari|Okeaniya
+MR|Mavritaniya|Afrika
+MU|Mavrikiy|Afrika
+MX|Meksika|Shimoliy Amerika
+FM|Mikroneziya|Okeaniya
+MD|Moldova|Yevropa
+MC|Monako|Yevropa
+MN|Mo‘g‘uliston|Osiyo
+ME|Chernogoriya|Yevropa
+MA|Marokash|Afrika
+MZ|Mozambik|Afrika
+MM|Myanma|Osiyo
+NA|Namibiya|Afrika
+NR|Nauru|Okeaniya
+NP|Nepal|Osiyo
+NL|Niderlandiya|Yevropa
+NZ|Yangi Zelandiya|Okeaniya
+NI|Nikaragua|Shimoliy Amerika
+NE|Niger|Afrika
+NG|Nigeriya|Afrika
+MK|Shimoliy Makedoniya|Yevropa
+NO|Norvegiya|Yevropa
+OM|Ummon|Osiyo
+PK|Pokiston|Osiyo
+PW|Palau|Okeaniya
+PA|Panama|Shimoliy Amerika
+PG|Papua-Yangi Gvineya|Okeaniya
+PY|Paragvay|Janubiy Amerika
+PE|Peru|Janubiy Amerika
+PH|Filippin|Osiyo
+PL|Polsha|Yevropa
+PT|Portugaliya|Yevropa
+QA|Qatar|Osiyo
+RO|Ruminiya|Yevropa
+RU|Rossiya|Yevropa va Osiyo
+RW|Ruanda|Afrika
+KN|Sent-Kits va Nevis|Shimoliy Amerika
+LC|Sent-Lyusiya|Shimoliy Amerika
+VC|Sent-Vinsent va Grenadinlar|Shimoliy Amerika
+WS|Samoa|Okeaniya
+SM|San-Marino|Yevropa
+ST|San-Tome va Prinsipi|Afrika
+SA|Saudiya Arabistoni|Osiyo
+SN|Senegal|Afrika
+RS|Serbiya|Yevropa
+SC|Seyshel orollari|Afrika
+SL|Syerra-Leone|Afrika
+SG|Singapur|Osiyo
+SK|Slovakiya|Yevropa
+SI|Sloveniya|Yevropa
+SB|Solomon orollari|Okeaniya
+SO|Somali|Afrika
+ZA|Janubiy Afrika Respublikasi|Afrika
+SS|Janubiy Sudan|Afrika
+ES|Ispaniya|Yevropa
+LK|Shri-Lanka|Osiyo
+SD|Sudan|Afrika
+SR|Surinam|Janubiy Amerika
+SE|Shvetsiya|Yevropa
+CH|Shveytsariya|Yevropa
+SY|Suriya|Osiyo
+TJ|Tojikiston|Osiyo
+TZ|Tanzaniya|Afrika
+TH|Tailand|Osiyo
+TL|Sharqiy Timor|Osiyo
+TG|Togo|Afrika
+TO|Tonga|Okeaniya
+TT|Trinidad va Tobago|Shimoliy Amerika
+TN|Tunis|Afrika
+TR|Turkiya|Yevropa va Osiyo
+TM|Turkmaniston|Osiyo
+TV|Tuvalu|Okeaniya
+UG|Uganda|Afrika
+UA|Ukraina|Yevropa
+AE|Birlashgan Arab Amirliklari|Osiyo
+GB|Buyuk Britaniya|Yevropa
+US|AQSH|Shimoliy Amerika
+UY|Urugvay|Janubiy Amerika
+UZ|O‘zbekiston|Osiyo
+VU|Vanuatu|Okeaniya
+VE|Venesuela|Janubiy Amerika
+VN|Vyetnam|Osiyo
+YE|Yaman|Osiyo
+ZM|Zambiya|Afrika
+ZW|Zimbabve|Afrika
+PS|Falastin|Osiyo
+VA|Vatikan|Yevropa

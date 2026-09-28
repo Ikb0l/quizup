@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "previewNotPublished": true,
+  "totalQuestions": 12,
+  "types": {
+    "mcq": 8,
+    "true_false": 4
+  },
+  "maxQuestionCharacters": 115,
+  "maxOptionCharacters": 12,
+  "answersChecked": 12,
+  "sha256": "b01db93280a7694c8a5b7db8efe59d8b02241a009556c68b4aad52685ef551b4"
+}

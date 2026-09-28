@@ -2,6 +2,7 @@ import { forwardRef } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useMotionEnabled } from '../../hooks/useMotionEnabled';
+import { useIconMotion } from '../../hooks/useIconMotion';
 import { TopicsIcon, BoltIcon, FeedIcon, UsersIcon } from './Icons';
 
 export type TabId = 'play' | 'topics' | 'leaderboard' | 'tournaments' | 'friends' | 'profile' | 'activity';
@@ -18,12 +19,14 @@ export const TabBar = forwardRef<HTMLDivElement, TabBarProps>(
   ({ activeTab, onTabChange, onPlayPress, playButtonEnabled = true, className = '', badges = {} }, ref) => {
     const { t } = useTranslation();
     const motionEnabled = useMotionEnabled();
+    const motionRef = useIconMotion(activeTab, 'navigation');
     const item = (id: TabId, label: string, icon: React.ReactNode) => {
       const isCurrent = activeTab === id || (activeTab === 'profile' && id === 'play');
       return (
         <button
           key={id}
           className="discovery-nav__item"
+          data-sound="navigate"
           aria-current={isCurrent ? 'page' : undefined}
           onClick={() => onTabChange(id)}
         >
@@ -43,7 +46,7 @@ export const TabBar = forwardRef<HTMLDivElement, TabBarProps>(
       );
     };
     return (
-      <div ref={ref} className={'discovery-nav ' + className}>
+      <div ref={element => { motionRef.current = element; if (typeof ref === 'function') ref(element); else if (ref) ref.current = element; }} className={'discovery-nav ' + className}>
         <nav aria-label={t('discovery.mainNavigation')}>
           {item(
             'play',

@@ -41,16 +41,22 @@ export function freezeProgressionContext(nk: nkruntime.Nakama, logger: nkruntime
 // Resolve only the current game's selected questions. This never audits, cleans,
 // re-seeds or backfills the existing question bank.
 export function freezeProgressionQuestions(state: any, nk: nkruntime.Nakama, logger: nkruntime.Logger): void {
-  if (!state.progressionContext || state.progressionQuestionFacts) return;
+  if (!state.progressionContext) return;
+  var existing: any[] = Array.isArray(state.progressionQuestionFacts) ? state.progressionQuestionFacts : [];
+  var allSelected: any[] = state.questions || [];
+  if (existing.length === allSelected.length && Array.isArray(state.progressionQuestionFacts)) return;
   try {
+    if (existing.length > allSelected.length || existing.some(function(fact, index) {
+      return fact.index !== index || fact.questionId !== allSelected[index].id;
+    })) throw new Error('Frozen progression question identities changed');
     state.progressionEligibility = state.progressionEligibility || {};
     Object.keys(state.players || {}).forEach(function(userId) {
       if (!state.players[userId].isBot && state.progressionEligibility[userId] === undefined) {
         state.progressionEligibility[userId] = isProgressionEligible(nk, userId, state.progressionContext);
       }
     });
-    var selected: any[] = state.questions || [];
-    if (!selected.length) { state.progressionQuestionFacts = []; return; }
+    var selected = allSelected.slice(existing.length);
+    if (!selected.length) { state.progressionQuestionFacts = existing; return; }
     var input = selected.map(function(question) {
       return { questionId: question.id, hash: rewardItemFingerprint(question, nk) };
     });
@@ -90,14 +96,17 @@ export function freezeProgressionQuestions(state: any, nk: nkruntime.Nakama, log
         OR (a.category_id IS NULL AND p.category_key=a.category AND NOT p.archived)`, [serializedInput]));
     var byId: {[id: string]: any} = {};
     result.forEach(function(row) { byId[row.id] = row; });
-    state.progressionQuestionFacts = selected.map(function(question, index) {
+    var appended = selected.map(function(question, index) {
       var item = byId[question.id];
       if (!item || !item.topic_id || !item.item_id) throw new Error('Progression question identity unavailable');
       return { questionId: question.id, itemId: item.item_id, topicId: item.topic_id,
-        topicName: item.name, contentHash: input[index].hash, index: index };
+        topicName: item.name, contentHash: input[index].hash, index: existing.length + index };
     });
+    state.progressionQuestionFacts = existing.concat(appended);
   } catch (error) {
-    state.progressionQuestionFacts = null;
+    // Do not rewrite an earlier block's frozen hashes if resolving a later
+    // overtime block temporarily fails. Completion retries only the suffix.
+    state.progressionQuestionFacts = existing.length ? existing : null;
     logger.warn('Progression question context pending for ' + state.matchId + ': ' + error);
   }
 }
@@ -126,7 +135,8 @@ function tournamentReport(state: any, outcome: any, players: any[]): any {
 export function buildProgressionSources(state: any, outcome: any, nk: nkruntime.Nakama): any[] {
   var config = state.progressionContext;
   if (!config || !state.matchId) return [];
-  if (!Array.isArray(state.progressionQuestionFacts)) throw new Error('Progression question context pending');
+  if (!Array.isArray(state.progressionQuestionFacts)
+    || state.progressionQuestionFacts.length !== (state.questions || []).length) throw new Error('Progression question context pending');
   var players: any[] = Object.keys(state.players || {}).map(function(id) { return state.players[id]; });
   var completedAt = state.progressionCompletedAtMs || state.completedAtMs || Date.now();
   state.progressionCompletedAtMs = completedAt;
@@ -151,7 +161,10 @@ export function buildProgressionSources(state: any, outcome: any, nk: nkruntime.
         ? state.progressionEligibility[player.oderId] : isProgressionEligible(nk, player.oderId, config),
       sourceKind: 'match_completed', epochId: config.epochId, rulesVersion: config.rulesVersion,
       catalogueVersion: config.catalogueVersion, completedAtMs: completedAt,
-      facts: { mode: mode, reason: outcome.reason || 'completed',
+      // A fully played tied game completed normally for XP; the fixture's next
+      // game is a separate bracket concern, not a cancelled learning session.
+      facts: { mode: mode, reason: outcome.reason === 'tiebreak_required' ? 'completed' : outcome.reason || 'completed',
+        ...(outcome.reason === 'tiebreak_required' ? { tournamentTiebreakRequired: true } : {}),
         topicId: questions.length ? questions[0].topicId : null, categoryKey: state.category,
         opponentId: opponent && !opponent.isBot ? opponent.oderId : null,
         opponentIsBot: !!(opponent && opponent.isBot), winnerId: outcome.winnerId || null,

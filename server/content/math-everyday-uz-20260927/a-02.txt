@@ -1,0 +1,140 @@
+@mcq|aksiya|easy|ikki_ol_bir_bepul
+Sharbat aksiyasi: har ikki 12 000 so‘mlik qutiga bittasi bepul. Uch quti uchun qancha to‘lanadi?|24 000 so‘m|12 000 so‘m|30 000 so‘m|36 000 so‘m|Uch qutining faqat ikkitasi pullik.|12000*2
+«Ikki ol, bir bepul» aksiyasida bir sharbat 12 000 so‘m. Olti qutining pullik narxi qancha?|48 000 so‘m|24 000 so‘m|60 000 so‘m|72 000 so‘m|Olti qutida to‘rttasi pullik.|12000*4
+Har ikki sharbatga uchinchisi bepul, bittasi 12 000 so‘m. Uchta olgan xaridor odatiy narxdan qancha tejaydi?|12 000 so‘m|6 000 so‘m|24 000 so‘m|36 000 so‘m|Bitta quti narxi tejaladi.|12000*3-12000*2
+Uch sharbatdan bittasi bepul bo‘lib, jami 24 000 so‘m to‘landi. Olingan har quti o‘rtacha nechaga tushdi?|8 000 so‘m|6 000 so‘m|12 000 so‘m|16 000 so‘m|To‘lov uch olingan qutiga bo‘linadi.|24000/3
+@tf|aksiya|easy|ikki_ol_bir_bepul
+Ikki 12 000 so‘mlik sharbat olganda uchinchisi bepul bo‘lsa, uch qutining to‘lovi 24 000 so‘m.|T|Ikki quti uchun haq olinadi.|12000*2|24000
+@mcq|aksiya|medium|uch_ol_bir_bepul
+Paypoq 15 000 so‘m. Har uch juft xaridga yana bir juft bepul beriladi. To‘rt juft uchun to‘lov qancha?|45 000 so‘m|30 000 so‘m|60 000 so‘m|75 000 so‘m|To‘rt juftdan uchtasi pullik.|15000*3
+Har uch pullik paypoqqa bittasi bepul. Bir juft 15 000 so‘m bo‘lsa, sakkiz juft olish qancha turadi?|90 000 so‘m|60 000 so‘m|105 000 so‘m|120 000 so‘m|Ikki to‘plamda olti pullik juft bor.|15000*6
+Uch juftga bir bepul aksiyasida 8 juft paypoq olindi. Aksiyasiz 15 000 so‘mdan olishga nisbatan tejam qancha?|30 000 so‘m|15 000 so‘m|45 000 so‘m|60 000 so‘m|Ikki bepul juft narxi tejaladi.|15000*8-15000*6
+45 000 so‘mga uch pullik va bir bepul paypoq jufti berildi. Har olingan juftning o‘rtacha narxi qancha?|11 250 so‘m|10 000 so‘m|15 000 so‘m|22 500 so‘m|45 000 to‘rtga bo‘linadi.|45000/4
+@tf|aksiya|medium|uch_ol_bir_bepul
+Har uch 15 000 so‘mlik paypoqqa bir juft bepul berilsa, sakkiz juftning to‘lovi 120 000 so‘m.|F|Sakkiz juftdan oltitasi pullik.|15000*6|120000
+@mcq|aksiya|easy|ikkinchi_yarmi
+Birinchi futbolka 80 000 so‘m, ikkinchi xuddi shunday futbolka yarim narxda. Ikkalasiga jami qancha to‘lanadi?|120 000 so‘m|80 000 so‘m|100 000 so‘m|160 000 so‘m|80 000 ga uning yarmi qo‘shiladi.|80000+80000/2
+Bir xil ikki sumkaning birinchisi 120 000 so‘m, ikkinchisi 50% arzon. Ikkinchi sumka qancha turadi?|60 000 so‘m|50 000 so‘m|90 000 so‘m|120 000 so‘m|Yorliq narxining yarmi to‘lanadi.|120000/2
+Ikki bir xil 60 000 so‘mlik ro‘mol olinsa, ikkinchisi yarmi narxda. Aksiya nechaga tejaydi?|30 000 so‘m|15 000 so‘m|60 000 so‘m|90 000 so‘m|Ikkinchi ro‘molning yarmi tejaladi.|60000*2-(60000+60000/2)
+Birinchi ko‘ylak 100 000 so‘m, aynan shunday ikkinchisi 50 000 so‘m. Ikki xaridor umumiy to‘lovni teng bo‘lishsa, ulush qancha?|75 000 so‘m|50 000 so‘m|100 000 so‘m|150 000 so‘m|Ikki narx yig‘indisi teng bo‘linadi.|(100000+50000)/2
+@tf|aksiya|easy|ikkinchi_yarmi
+80 000 so‘mlik futbolkaning ikkinchisi yarim narxda berilsa, ikkita uchun 120 000 so‘m to‘lanadi.|T|80 000 + 40 000 = 120 000.|80000+80000/2|120000
+@mcq|aksiya|easy|beshinchi_non
+Har to‘rtta pullik nonga bittasi bepul, bir non 4 000 so‘m. Besh non uchun qancha beriladi?|16 000 so‘m|12 000 so‘m|20 000 so‘m|24 000 so‘m|To‘rtta non pullik.|4000*4
+Novvoy «4 olsangiz, 1 bepul» dedi. 4 000 so‘mlik nondan 10 dona olgan kishi qancha to‘laydi?|32 000 so‘m|20 000 so‘m|36 000 so‘m|40 000 so‘m|O‘n nondan sakkiztasi pullik.|4000*8
+4 000 so‘mlik to‘rtta nonga beshinchisi bepul qo‘shildi. Besh nonning odatiy narxi bilan to‘lov farqi qancha?|4 000 so‘m|2 000 so‘m|8 000 so‘m|16 000 so‘m|Bepul nonning narxi tejaladi.|4000*5-4000*4
+Besh non aksiyada 16 000 so‘mga tushdi. Har non o‘rtacha nechadan bo‘ldi?|3 200 so‘m|2 000 so‘m|4 000 so‘m|8 000 so‘m|16 000 beshga bo‘linadi.|16000/5
+@tf|aksiya|easy|beshinchi_non
+Har to‘rtta pullik 4 000 so‘mlik nonga bittasi bepul berilsa, o‘n non uchun to‘lov 40 000 so‘m.|F|Faqat sakkizta non pullik.|4000*8|40000
+@mcq|aksiya|medium|sovun_arzon_bepul
+25 000 va 15 000 so‘mlik ikki sovun olinsa, arzonrog‘i bepul. Jami to‘lov qancha?|25 000 so‘m|15 000 so‘m|20 000 so‘m|40 000 so‘m|Faqat qimmat sovun narxi to‘lanadi.|25000+15000-15000
+Arzon buyum bepul aksiyasida 40 000 so‘mlik krem va 20 000 so‘mlik sovun olindi. Tejam qancha?|20 000 so‘m|10 000 so‘m|30 000 so‘m|40 000 so‘m|Bepul sovun narxi tejaladi.|40000+20000-40000
+Do‘kon 30 000 so‘mlik shampunga 10 000 so‘mlik sovunni bepul berdi. Ikki buyumning odatiy jami narxi qancha?|40 000 so‘m|20 000 so‘m|30 000 so‘m|60 000 so‘m|Odatiy ikkala narx qo‘shiladi.|30000+10000
+50 000 so‘mlik to‘plamga 20 000 so‘mlik sovg‘a bepul qo‘shildi. Xaridor 100 000 so‘m bersa, qaytimi qancha?|50 000 so‘m|30 000 so‘m|20 000 so‘m|70 000 so‘m|Sovg‘a uchun haq olinmaydi.|100000-50000
+@tf|aksiya|medium|sovun_arzon_bepul
+25 000 va 15 000 so‘mlik sovunlarda arzonrog‘i bepul bo‘lsa, to‘lov 25 000 so‘m.|T|Faqat 25 000 so‘mlik sovun pullik.|25000+15000-15000|25000
+@mcq|aksiya|medium|yetkazish_chegarasi
+100 000 so‘mdan boshlab yetkazish bepul. Savat 85 000 so‘m. Bepul yetkazish chegarasiga qancha yetmaydi?|15 000 so‘m|5 000 so‘m|10 000 so‘m|25 000 so‘m|Chegaradan savat narxi ayriladi.|100000-85000
+Savat 90 000, yetkazish 15 000 so‘m. 10 000 so‘mlik buyum qo‘shilsa yetkazish bepul. Yangi jami to‘lov qancha?|100 000 so‘m|90 000 so‘m|105 000 so‘m|115 000 so‘m|Yangi savat 100 000 ga yetadi.|90000+10000
+90 000 so‘mlik savatga yetkazish 15 000 so‘m edi. 10 000 so‘mlik buyum qo‘shilib yetkazish bepul bo‘ldi. To‘lov qancha kamaydi?|5 000 so‘m|10 000 so‘m|15 000 so‘m|25 000 so‘m|Oldingi 105 000 dan yangi 100 000 ayriladi.|90000+15000-(90000+10000)
+Bepul yetkazish uchun 120 000 so‘mlik savat kerak. 75 000 so‘mlik savatga 25 000 so‘mlik buyum qo‘shildi. Yana qancha yetmaydi?|20 000 so‘m|25 000 so‘m|45 000 so‘m|70 000 so‘m|120 000 dan yangi 100 000 ayriladi.|120000-75000-25000
+@tf|aksiya|medium|yetkazish_chegarasi
+90 000 so‘mlik savatga 10 000 so‘mlik buyum qo‘shilgach yetkazish bepul bo‘lsa, jami to‘lov 105 000 so‘m.|F|Yangi savatning o‘zi 100 000 turadi.|90000+10000|105000
+@mcq|aksiya|medium|kupon_qatiy
+Kiyim savati 150 000 so‘m. Kupon 20 000 so‘mni ayiradi, yetkazish 10 000 so‘m. Kassada jami qancha?|140 000 so‘m|120 000 so‘m|130 000 so‘m|160 000 so‘m|Kupon ayrilib, yetkazish qo‘shiladi.|150000-20000+10000
+80 000 so‘mlik xaridga 15 000 so‘mlik kupon ishlatildi. 100 000 so‘m berilganida qaytim qancha bo‘ladi?|35 000 so‘m|20 000 so‘m|25 000 so‘m|45 000 so‘m|To‘lanadigan 65 000 berilgan puldan ayriladi.|100000-(80000-15000)
+Kupon faqat 100 000 so‘mlik savatdan boshlab ishlaydi. 72 000 so‘mlik savatga yana necha so‘mlik buyum kerak?|28 000 so‘m|18 000 so‘m|22 000 so‘m|38 000 so‘m|100 000 va 72 000 farqi olinadi.|100000-72000
+Ikki xaridorning savati 180 000 so‘m. Bitta 30 000 so‘mlik kupondan so‘ng qolgan to‘lov teng bo‘linsa, ulush qancha?|75 000 so‘m|60 000 so‘m|90 000 so‘m|105 000 so‘m|Chegirilgan summa ikkiga bo‘linadi.|(180000-30000)/2
+@tf|aksiya|medium|kupon_qatiy
+150 000 so‘mlik savatdan 20 000 so‘m kupon ayrilib, 10 000 so‘m yetkazish qo‘shilsa, to‘lov 140 000 so‘m.|T|150 000 − 20 000 + 10 000.|150000-20000+10000|140000
+@mcq|aksiya|medium|keshbek_sarflanadi
+100 000 so‘mlik xariddan 5% bonus berildi. Keyingi xaridda ishlatiladigan bonus qancha?|5 000 so‘m|500 so‘m|10 000 so‘m|20 000 so‘m|100 000 ning besh foizi topiladi.|100000*5/100
+Oldingi xariddan 8 000 so‘m bonus bor. 50 000 so‘mlik buyumga bonus to‘liq ishlatilsa, naqd to‘lov qancha?|42 000 so‘m|40 000 so‘m|48 000 so‘m|58 000 so‘m|Narxdan bonus ayriladi.|50000-8000
+Do‘kon 200 000 so‘mlik xarid uchun 10% bonus berdi. Bonusdan 12 000 so‘m ishlatilsa, qancha bonus qoladi?|8 000 so‘m|10 000 so‘m|12 000 so‘m|20 000 so‘m|20 000 bonusdan ishlatilgani ayriladi.|200000*10/100-12000
+80 000 so‘mlik xaridga 5% bonus yozildi. Hozir bonus narxdan ayrilmaydi. Xaridor 100 000 so‘m bersa, qaytim qancha?|20 000 so‘m|16 000 so‘m|24 000 so‘m|25 000 so‘m|Hozir to‘liq 80 000 to‘lanadi.|100000-80000
+@tf|aksiya|medium|keshbek_sarflanadi
+100 000 so‘mlik xaridga keyingi safar uchun 5% bonus berilsa, bugungi to‘lov 95 000 so‘m.|F|Keyingi bonus bugungi narxni kamaytirmaydi.|100000|95000
+@mcq|aksiya|easy|tushlik_to_plam
+Alohida sho‘rva 25 000, non 5 000, choy 8 000 so‘m. Uchalasi to‘plamda 32 000 so‘m. To‘plam qancha tejaydi?|6 000 so‘m|3 000 so‘m|5 000 so‘m|8 000 so‘m|Alohida 38 000 dan 32 000 ayriladi.|25000+5000+8000-32000
+32 000 so‘mlik tushlik to‘plamiga 10 000 so‘mlik salat qo‘shildi. To‘liq tushlik narxi qancha?|42 000 so‘m|22 000 so‘m|32 000 so‘m|52 000 so‘m|To‘plam va salat narxi qo‘shiladi.|32000+10000
+Ikki hamkasb 32 000 so‘mdan tushlik to‘plami oldi. Ular bitta 100 000 so‘mlik pul bersa, qaytim qancha?|36 000 so‘m|32 000 so‘m|38 000 so‘m|68 000 so‘m|100 000 dan ikki to‘plam ayriladi.|100000-32000*2
+Tushlik to‘plami 35 000 so‘m, alohida taomlar jami 42 000 so‘m. Besh to‘plamda jami qancha tejaladi?|35 000 so‘m|7 000 so‘m|25 000 so‘m|42 000 so‘m|Har to‘plamdagi 7 000 tejam beshga ko‘payadi.|(42000-35000)*5
+@tf|aksiya|easy|tushlik_to_plam
+Alohida 25 000, 5 000 va 8 000 so‘mlik taomlar 32 000 so‘mlik to‘plamda olinsa, tejam 6 000 so‘m.|T|38 000 − 32 000 = 6 000.|25000+5000+8000-32000|6000
+@mcq|aksiya|medium|juft_chipta
+Bir chipta 30 000 so‘m, ikkilik paket 50 000 so‘m. Ikki odam paket olsa, jami qancha tejaydi?|10 000 so‘m|5 000 so‘m|20 000 so‘m|30 000 so‘m|Ikki alohida narxdan paket ayriladi.|30000*2-50000
+To‘rt kishi kinoga ikkita 50 000 so‘mlik juft chipta paketi bilan kiradi. Kirish xarajati qancha?|100 000 so‘m|50 000 so‘m|120 000 so‘m|150 000 so‘m|Ikkita paket olinadi.|50000*2
+50 000 so‘mlik juft chipta xarajatini ikki do‘st teng bo‘lishdi. Biri necha so‘m beradi?|25 000 so‘m|20 000 so‘m|30 000 so‘m|50 000 so‘m|Paket narxi ikkiga bo‘linadi.|50000/2
+Uch kishiga bir 50 000 so‘mlik juft paket va bir 30 000 so‘mlik chipta olindi. Jami to‘lov qancha?|80 000 so‘m|60 000 so‘m|75 000 so‘m|90 000 so‘m|Paket va alohida chipta narxi qo‘shiladi.|50000+30000
+@tf|aksiya|medium|juft_chipta
+Bir chipta 30 000, juft paket 50 000 so‘m bo‘lsa, ikki kishilik tejam 5 000 so‘m.|F|60 000 − 50 000 = 10 000.|30000*2-50000|5000
+@mcq|narx|medium|etik_kupon
+Etik 300 000 so‘m edi. Kassada 60 000 so‘mlik kupon ayrildi. Qolgan narx uch teng foizsiz to‘lovga bo‘lindi. Har to‘lov qancha?|80 000 so‘m|60 000 so‘m|100 000 so‘m|120 000 so‘m|240 000 uchga bo‘linadi.|(300000-60000)/3
+240 000 so‘mlik etik uchun 40 000 so‘mlik kupon berildi. 250 000 so‘m bilan xarid qilinsa, qaytim qancha?|50 000 so‘m|10 000 so‘m|40 000 so‘m|90 000 so‘m|250 000 dan kupondan keyingi narx ayriladi.|250000-(240000-40000)
+Etikning yorliq narxi 280 000 so‘m, aksiya narxi 210 000 so‘m. Tejalgan pul ikki opa-singilga teng bo‘linsa, ulush qancha?|35 000 so‘m|30 000 so‘m|70 000 so‘m|105 000 so‘m|70 000 tejam ikkiga bo‘linadi.|(280000-210000)/2
+Ikki juft etikning har biri kupondan so‘ng 180 000 so‘mga tushdi. Xaridor jami qancha to‘ladi?|360 000 so‘m|180 000 so‘m|280 000 so‘m|540 000 so‘m|Ikki juft narxi hisoblanadi.|180000*2
+@tf|narx|medium|etik_kupon
+300 000 so‘mlik etikdan 60 000 so‘m kupon ayrilib, uch teng foizsiz to‘lov qilinsa, har to‘lov 80 000 so‘m.|T|240 000 ÷ 3 = 80 000.|(300000-60000)/3|80000
+@mcq|narx|medium|savatcha_foizi
+Savatda 100 000 so‘mlik kiyim va 40 000 so‘mlik oziq bor. Faqat kiyimga 20% chegirma. Savat qancha turadi?|120 000 so‘m|112 000 so‘m|100 000 so‘m|140 000 so‘m|Kiyim 80 000, oziq o‘zgarmaydi.|100000*80/100+40000
+Kitoblar 120 000 so‘m, qalamlar 20 000 so‘m. Faqat kitoblarga 25% chegirma qilindi. To‘lov qancha?|110 000 so‘m|90 000 so‘m|105 000 so‘m|120 000 so‘m|Kitoblar 90 000, qalamlar 20 000.|120000*75/100+20000
+200 000 so‘mlik kurtka 10% arzonlashdi. Unga chegirmasiz 30 000 so‘mlik shapka qo‘shilsa, jami narx qancha?|210 000 so‘m|180 000 so‘m|207 000 so‘m|230 000 so‘m|180 000 ga 30 000 qo‘shiladi.|200000*90/100+30000
+Savatdagi 80 000 so‘mlik sumkaga 25% chegirma, 20 000 so‘mlik hamyonga chegirma yo‘q. Necha so‘m tejaladi?|20 000 so‘m|5 000 so‘m|25 000 so‘m|40 000 so‘m|Faqat sumkaning choragi tejaladi.|max(80000*25/100,10000)
+@tf|narx|medium|savatcha_foizi
+100 000 so‘mlik kiyimga 20% chegirma, 40 000 so‘mlik oziqqa chegirma bo‘lmasa, savat 112 000 so‘m.|F|Faqat kiyim chegirilganda jami 120 000.|100000*80/100+40000|112000
+@mcq|narx|medium|juft_chegirma_tanlash
+100 000 so‘mlik buyumga 20% yoki 15 000 so‘m chegirmadan biri tanlanadi. Foizli chegirma necha so‘m ko‘proq tejaydi?|5 000 so‘m|10 000 so‘m|15 000 so‘m|20 000 so‘m|20 000 bilan 15 000 farqi olinadi.|100000*20/100-15000
+200 000 so‘mlik savatga 10% yoki 30 000 so‘mlik kupon qo‘llanadi. Arzon variantda qancha to‘lanadi?|170 000 so‘m|160 000 so‘m|180 000 so‘m|190 000 so‘m|30 000 kupon ko‘proq tejaydi.|min(200000*90/100,200000-30000)
+80 000 so‘mlik buyum uchun 25% chegirma va 10 000 so‘mlik kupon birga ishlamaydi. Eng katta tejam qancha?|20 000 so‘m|10 000 so‘m|25 000 so‘m|30 000 so‘m|Chorak narx 20 000 bo‘ladi.|max(80000*25/100,10000)
+120 000 so‘mlik buyumda 25% chegirma va 20 000 so‘mlik kupondan biri tanlanadi. Ikki yakuniy narx farqi qancha?|10 000 so‘m|20 000 so‘m|30 000 so‘m|50 000 so‘m|30 000 tejam va 20 000 tejam farqi.|120000*25/100-20000
+@tf|narx|medium|juft_chegirma_tanlash
+100 000 so‘mlik buyumda 20% chegirma 15 000 so‘mlik kupondan 5 000 so‘m ko‘proq tejaydi.|T|20 000 − 15 000 = 5 000.|100000*20/100-15000|5000
+@mcq|narx|medium|narx_farqi_foiz
+Non 4 000 so‘mdan 5 000 so‘mga chiqdi. Bir dona uchun o‘sish necha foiz?|25%|20%|10%|50%|1 000 farq eski 4 000 ning choragi.|(5000-4000)*100/4000
+Bir litr sut 10 000 so‘mdan 12 000 so‘mga ko‘tarildi. Eski narxga nisbatan o‘sish qancha?|20%|10%|16%|25%|2 000 ni eski narxga solishtiramiz.|(12000-10000)*100/10000
+Yo‘l haqi 2 000 so‘mdan 3 000 so‘mga o‘zgardi. Ikki qatnovda avvalgidan necha so‘m ko‘proq sarflanadi?|2 000 so‘m|1 000 so‘m|3 000 so‘m|6 000 so‘m|Har qatnovdagi farq ikkiga ko‘payadi.|(3000-2000)*2
+Choy qutisi 20 000 so‘mdan 25 000 so‘mga chiqdi. To‘rtta quti uchun qo‘shimcha xarajat qancha?|20 000 so‘m|5 000 so‘m|10 000 so‘m|25 000 so‘m|Har qutining 5 000 farqi to‘rtga ko‘payadi.|(25000-20000)*4
+@tf|narx|medium|narx_farqi_foiz
+Non 4 000 so‘mdan 5 000 so‘mga qimmatlashsa, eski narxga nisbatan o‘sish 20%.|F|1 000 ÷ 4 000 × 100 = 25%.|(5000-4000)*100/4000|20
+@mcq|narx|medium|arzonlashish_farqi
+Krossovka 250 000 so‘mdan 200 000 so‘mga tushdi. Eski narxning necha foizi tejaldi?|20%|10%|25%|50%|50 000 ni 250 000 ga bo‘lamiz.|(250000-200000)*100/250000
+Shampun 40 000 so‘mdan 30 000 so‘mga arzonlashdi. Ikki idish olgan odam qancha tejaydi?|20 000 so‘m|10 000 so‘m|30 000 so‘m|40 000 so‘m|Har idishda 10 000 tejaladi.|(40000-30000)*2
+Oldin 80 000 so‘m bo‘lgan ryukzak endi 60 000 so‘m. Ryukzakdan tejalgan pulga 5 000 so‘mlik nechta qalam olinadi?|4 ta|2 ta|3 ta|5 ta|20 000 tejam qalam narxiga bo‘linadi.|(80000-60000)/5000
+Kitob narxi 50 000 so‘mdan 40 000 so‘mga tushdi. Eski 200 000 so‘mlik byudjetga yangi narxda nechta kitob olinadi?|5 ta|4 ta|6 ta|8 ta|Byudjet yangi narxga bo‘linadi.|200000/40000
+@tf|narx|medium|arzonlashish_farqi
+250 000 so‘mlik krossovka 200 000 so‘mga tushsa, eski narxning 20% i tejaladi.|T|50 000 eski narxning beshdan biri.|(250000-200000)*100/250000|20
+@mcq|narx|medium|ikki_bosqich_pul
+Ko‘ylak 200 000 so‘m edi. Avval 40 000, so‘ng yana 10 000 so‘m arzonlashtirildi. Kassadagi narx qancha?|150 000 so‘m|140 000 so‘m|160 000 so‘m|170 000 so‘m|Ikkala pul chegirmasi ayriladi.|200000-40000-10000
+Sumka avval 150 000 so‘m, keyin 130 000 so‘m, nihoyat 120 000 so‘m bo‘ldi. Umumiy tejam qancha?|30 000 so‘m|10 000 so‘m|20 000 so‘m|40 000 so‘m|Boshlang‘ich va oxirgi narx farqi olinadi.|150000-120000
+240 000 so‘mlik buyumga avval 20 000 so‘m kupon, keyin 10 000 so‘m bonus ishlatildi. Uch teng to‘lovdan biri qancha?|70 000 so‘m|60 000 so‘m|75 000 so‘m|80 000 so‘m|210 000 uchga bo‘linadi.|(240000-20000-10000)/3
+Kurtka uchun 180 000 so‘m ajratildi. Narxi avval 20 000, keyin yana 15 000 so‘m tushib, 145 000 so‘m bo‘ldi. Qancha pul ortadi?|35 000 so‘m|15 000 so‘m|20 000 so‘m|45 000 so‘m|Byudjetdan oxirgi narx ayriladi.|180000-145000
+@tf|narx|medium|ikki_bosqich_pul
+200 000 so‘mlik ko‘ylak avval 40 000, keyin yana 10 000 so‘m arzonlashsa, oxirgi narx 160 000 so‘m.|F|Ikkala chegirmadan so‘ng 150 000 qoladi.|200000-40000-10000|160000
+@mcq|narx|medium|qimmatlashish_keyin_kupon
+Telefon aksessuari 100 000 so‘mdan 120 000 so‘mga qimmatlashdi. 10 000 so‘mlik kupon bilan narx qancha?|110 000 so‘m|90 000 so‘m|100 000 so‘m|130 000 so‘m|Yangi narxdan kupon ayriladi.|120000-10000
+150 000 so‘mlik stul narxi 20 000 so‘m oshdi. 30 000 so‘m chegirma qo‘llansa, eski narxga nisbatan qancha arzon bo‘ladi?|10 000 so‘m|20 000 so‘m|30 000 so‘m|50 000 so‘m|30 000 chegirmadan 20 000 o‘sish ayriladi.|30000-20000
+80 000 so‘mlik javon narxi 25% oshdi. So‘ng 10 000 so‘m kupon ayrildi. Yakuniy to‘lov qancha?|90 000 so‘m|70 000 so‘m|80 000 so‘m|100 000 so‘m|Yangi 100 000 dan kupon ayriladi.|80000*125/100-10000
+Ikki 60 000 so‘mlik yostiqning har biri 10 000 so‘m qimmatlashdi. Juftlikka 15 000 so‘m kupon berilsa, jami narx qancha?|125 000 so‘m|105 000 so‘m|120 000 so‘m|140 000 so‘m|Ikki yangi narxdan bitta kupon ayriladi.|(60000+10000)*2-15000
+@tf|narx|medium|qimmatlashish_keyin_kupon
+100 000 so‘mdan 120 000 so‘mga chiqqan aksessuarga 10 000 so‘m kupon ishlatilsa, narx 110 000 so‘m.|T|120 000 − 10 000 = 110 000.|120000-10000|110000
+@mcq|aksiya|medium|sodiqlik_muhr
+Kafeda har oltinchi qahva bepul, pullik qahva 15 000 so‘m. Birinchi olti qahvaga jami qancha sarflanadi?|75 000 so‘m|60 000 so‘m|90 000 so‘m|105 000 so‘m|Birinchi oltitadan beshtasi pullik.|15000*5
+Har oltinchi qahva bepul. Bir qahva 18 000 so‘m bo‘lsa, dastlabki 12 qahva qancha turadi?|180 000 so‘m|108 000 so‘m|198 000 so‘m|216 000 so‘m|Ikki bepul qahvadan tashqari o‘ntasi to‘lanadi.|18000*10
+Oltinchi qahva bepul aksiyasida 15 000 so‘mlik oltita qahva olindi. Aksiyasiz hisobga nisbatan tejam qancha?|15 000 so‘m|5 000 so‘m|30 000 so‘m|75 000 so‘m|Bitta qahva bepul bo‘ladi.|15000*6-15000*5
+Kofe kartasida uchta pullik xarid muhrlangan. Har oltinchi qahva bepul bo‘lsa, bepul qahvagacha yana nechta pullik xarid kerak?|2 ta|1 ta|3 ta|5 ta|Besh pullik xaridning uchtasi bajarilgan.|5-3
+@tf|aksiya|medium|sodiqlik_muhr
+Har oltinchi 15 000 so‘mlik qahva bepul bo‘lsa, dastlabki oltita uchun 90 000 so‘m to‘lanadi.|F|Faqat beshta qahva pullik.|15000*5|90000
+@mcq|aksiya|easy|oylik_paket_dars
+Bir suzish darsi 40 000 so‘m, 4 darslik paket 140 000 so‘m. Paketda bir darsning o‘rtacha narxi qancha?|35 000 so‘m|30 000 so‘m|40 000 so‘m|70 000 so‘m|Paket narxi to‘rtga bo‘linadi.|140000/4
+Suzishning alohida darsi 40 000 so‘m. To‘rtta darsni 140 000 so‘mlik paketda olish qancha tejaydi?|20 000 so‘m|10 000 so‘m|30 000 so‘m|40 000 so‘m|160 000 dan 140 000 ayriladi.|40000*4-140000
+To‘rtta suzish darsi 140 000 so‘mlik paketda sotiladi. Sakkiz dars uchun ikkita paket narxi qancha?|280 000 so‘m|140 000 so‘m|320 000 so‘m|420 000 so‘m|Ikki paket narxi olinadi.|140000*2
+Ikki bola bittadan 140 000 so‘mlik dars paketi oladi. Oilaning 300 000 so‘mlik byudjetidan qancha qoladi?|20 000 so‘m|10 000 so‘m|40 000 so‘m|160 000 so‘m|Byudjetdan ikki paket ayriladi.|300000-140000*2
+@tf|aksiya|easy|oylik_paket_dars
+40 000 so‘mdan to‘rtta dars o‘rniga 140 000 so‘mlik paket olinsa, tejam 20 000 so‘m.|T|160 000 − 140 000 = 20 000.|40000*4-140000|20000
+@mcq|aksiya|medium|taqqoslash_yetkazish
+A do‘konda buyum 90 000, yetkazish 15 000 so‘m. B do‘konda buyum 100 000, yetkazish bepul. B jami qancha arzon?|5 000 so‘m|10 000 so‘m|15 000 so‘m|25 000 so‘m|105 000 va 100 000 farqi olinadi.|90000+15000-100000
+Kitob A da 60 000 va yetkazish 10 000 so‘m, B da 65 000 va yetkazish bepul. Arzon xaridning jami narxi qancha?|65 000 so‘m|60 000 so‘m|70 000 so‘m|75 000 so‘m|B dagi yakuniy 65 000 arzonroq.|min(60000+10000,65000)
+Bir xil choynak A da 120 000, yetkazish 20 000 so‘m. B da 135 000, yetkazish 10 000 so‘m. A qancha arzon?|5 000 so‘m|10 000 so‘m|15 000 so‘m|25 000 so‘m|145 000 dan 140 000 ayriladi.|135000+10000-120000-20000
+A do‘kon ikki buyumni 80 000 so‘mdan va bitta yetkazishni 15 000 so‘mga beradi. Buyurtmaning jami narxi qancha?|175 000 so‘m|160 000 so‘m|190 000 so‘m|95 000 so‘m|Ikki buyumga bir marta yetkazish qo‘shiladi.|80000*2+15000
+@tf|aksiya|medium|taqqoslash_yetkazish
+90 000 so‘mlik buyumga 15 000 yetkazish qo‘shilsa, 100 000 so‘mlik bepul yetkazilgan buyumdan 10 000 so‘m qimmat.|F|105 000 − 100 000 = 5 000.|90000+15000-100000|10000

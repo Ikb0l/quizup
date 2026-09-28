@@ -1,0 +1,13 @@
+{
+ "5": {"question_text":"Eshikni tutqichidan itarib ochish nega oshiq-moshig‘i yaqinidan itarishdan osonroq?","reason":"Aylanish o‘qi kundalik buyumning aniq qismi bilan ifodalandi."},
+ "7": {"question_text":"Aravachaning massasi o‘zgarmasa, unga ta’sir qilayotgan natijaviy kuch ortganda nima ortadi?","reason":"Taqqoslash sharti tabiiy va aniq ifodalandi."},
+ "10": {"options":["Elastik potensial energiyasi","Tortishish potensial energiyasi","Kinetik energiyasi har qanday holatda","Ichki energiyasi har qanday holatda"],"reason":"Variantlardagi so‘z tartibi tuzatildi."},
+ "18": {"question_text":"Hajmi bir xil bo‘lgan temir va yog‘och buyumlardan qaysi biri odatda og‘irroq?","reason":"Taqqoslanayotgan buyumlar aniq aytildi."},
+ "28": {"question_text":"Havo harorati va namligi bir xil bo‘lsa, shamolda ho‘l kiyim shamolsiz joydagiga qaraganda odatda qanday quriydi?","reason":"Kiyimning qurishi tabiiy ifodalandi; shamolsiz joy bilan taqqoslash va o‘zgarmas harorat aytildi."},
+ "42": {"question_text":"Oddiy magnit quyidagi buyumlardan qaysi birini kuchli tortadi?","reason":"G‘aliz «aniq tortadi» iborasi fizik jihatdan aniqroq ifoda bilan almashtirildi."},
+ "55": {"question_text":"Eshikni oshiq-moshig‘i yaqinidan itarish uni har doim osonroq ochadi.","reason":"Kundalik vaziyat tushunarli va tabiiy ifodalandi."},
+ "67": {"question_text":"Bir xil kuch bilan bosilganda, o‘tkir uch to‘mtoq uchga qaraganda kattaroq bosim hosil qiladi.","reason":"Yetishmayotgan taqqoslash obyekti kiritildi."},
+ "98": {"question_text":"Quvvati 10 W bo‘lgan chiroq 2 soat yonsa, qancha elektr energiyasi sarflaydi? Javobni Wh da ko‘rsating.","explanation":"Elektr energiyasi quvvat bilan vaqtning ko‘paytmasiga teng: 10 W × 2 soat = 20 Wh.","reason":"Quvvat va energiya birligi to‘liq kontekstda berildi."},
+ "99": {"question_text":"Quvvati 10 W bo‘lgan chiroq 2 soat davomida 20 Wh elektr energiyasi sarflaydi.","explanation":"10 W × 2 soat = 20 Wh.","reason":"Kattaliklar tabiiy va aniq ifodalandi."},
+ "100": {"question_text":"Quvvati 15 W bo‘lgan chiroq 3 soat yonsa, qancha elektr energiyasi sarflaydi? Javobni Wh da ko‘rsating.","explanation":"15 W × 3 soat = 45 Wh.","reason":"Quvvat va energiya birligi to‘liq kontekstda berildi."}
+}

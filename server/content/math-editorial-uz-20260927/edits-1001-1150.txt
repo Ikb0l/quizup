@@ -1,0 +1,12 @@
+1005|27 000 so‘mlik to‘plamda 3 qadoq makaron bor. Har qadoq 9 000 so‘mga tushadi.|=|Natural word order.
+1006|6 litr suv solingan idish 18 000 so‘m. Undagi bir litr suv necha so‘mga tushadi?|=|The container holds six litres; water is not six-litre shaped.
+1007|2 litr suv 8 000 so‘m, 6 litr suv 18 000 so‘m. Katta idishda bir litr suv qancha arzon tushadi?|Kichik idishda bir litr 4 000, kattasida 3 000 so‘m. Farq 1 000 so‘m.|Clarify per-litre price comparison.
+1029|Sovun donasi 7 000 so‘m, 4 talik o‘rami 24 000 so‘m. Mijoz bitta o‘ram va yana bitta sovun oldi. Jami qancha to‘laydi?|=|Remove confusing five instead of five phrasing.
+1032|3 kg kir kukuni 66 000 so‘m. Bir marta yuvishga 100 g sarflansa, ishlatilgan kukun necha so‘mga tushadi?|3 kg = 3 000 g. Kukun 30 marta yuvishga yetadi: 66 000 ÷ 30 = 2 200 so‘m.|Natural description of a single wash cost.
+1035|=|Bir kilogramm 22 000 so‘m, yarim kilogramm 11 000 so‘m.|Correct yarimi spelling and state the quantity.
+1047|200 g pishloq qadog‘i 18 000 so‘m, 500 g qadog‘i 40 000 so‘m. Har 100 g uchun narxlar farqi qancha?|=|Natural spelling and price unit.
+1049|40 000 so‘mlik 500 g pishloqdan 300 g ishlatildi. Qolgan 200 grammning dastlabki qiymati qancha?|=|Natural unit suffix and purchase value.
+1056|Kafeda taom 200 000 so‘m. Xizmat haqi taom narxining 10 foizi. Jami qancha to‘lanadi?|=|Natural percentage wording.
+1083|To‘rt kishi 1 200 000 so‘mlik kvartira ijarasini teng bo‘lishadi. Biri 100 000 so‘m berdi. Uning yana qancha qarzi bor?|=|Equal shares must be stated.
+1098|50 m³ gaz ishlatildi. Har kub metr narxi 1 000 so‘m, xizmat haqi 5 000 so‘m. Jami to‘lov qancha?|=|Explicit price per cubic metre.
+1113|Har biri 60 000 so‘mlik ikkita ro‘mol olinsa, ikkinchisi yarim narxda beriladi. Qancha pul tejaladi?|=|Natural half-price phrasing.

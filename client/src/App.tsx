@@ -3,6 +3,7 @@ import { openCommunity, communityPostPath } from './lib/community-navigation';
 import type { NotificationDestination } from './components/activity/notificationDestination';
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
+import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
 import { AuthProvider } from './components/AuthProvider';
 import { ChallengeModal } from './components/ChallengeModal';
@@ -26,7 +27,7 @@ import { useFriendsStore } from './stores/friendsStore';
 import { useGameStore } from './stores/gameStore';
 import { useNotificationStore } from './stores/notificationStore';
 import { useSettingsStore } from './stores/settingsStore';
-import { musicManager, useSoundEffects } from './lib/audio';
+import { useAppAudio } from './lib/audio/useAppAudio';
 import { useViewportMetrics } from './hooks/useViewportMetrics';
 import nakama from './shared/lib/nakama';
 import { telegram } from './shared/lib/telegram';
@@ -106,7 +107,17 @@ function AppContent() {
     startPractice,
     setQueueMode,
     selectCategory,
-  } = useGameStore();
+  } = useGameStore(useShallow(state => ({
+    phase: state.phase,
+    queueParentCategory: state.queueParentCategory,
+    queueSubcategories: state.queueSubcategories,
+    queueAllInCategory: state.queueAllInCategory,
+    queueMode: state.queueMode,
+    startSearching: state.startSearching,
+    startPractice: state.startPractice,
+    setQueueMode: state.setQueueMode,
+    selectCategory: state.selectCategory,
+  })));
   const fetchCategories = useCategoryStore((state) => state.fetchCategories);
   const categories = useCategoryStore((state) => state.categories);
   const isCategoriesLoading = useCategoryStore((state) => state.isLoading);
@@ -283,8 +294,9 @@ function AppContent() {
       subcategories: string[];
       allInCategory: boolean;
       mode: 'ranked' | 'practice';
+      ratingMode?: 'learning' | 'topic' | 'global';
     }) => {
-      selectCategory(selection.parentCategory, selection.subcategories, selection.allInCategory);
+      selectCategory(selection.parentCategory, selection.subcategories, selection.allInCategory, selection.ratingMode);
       setQueueMode(selection.mode);
       setPlayModalOpen(false);
       if (selection.mode === 'practice') {
@@ -721,30 +733,7 @@ export default App;
 
 function AppShell() {
   const settings = useSettingsStore((state) => state.settings);
-  useSoundEffects();
-
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
-    if (settings.musicEnabled) {
-      musicManager.setVolume(settings.musicVolume);
-      musicManager.setEnabled(!document.hidden);
-    } else {
-      musicManager.setEnabled(false);
-    }
-  }, [settings.musicEnabled, settings.musicVolume]);
-
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
-    const handleVisibility = () => {
-      if (document.hidden) {
-        musicManager.pause();
-      } else if (settings.musicEnabled) {
-        musicManager.play();
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibility);
-    return () => document.removeEventListener('visibilitychange', handleVisibility);
-  }, [settings.musicEnabled]);
+  useAppAudio();
 
   return (
     <MotionConfig reducedMotion={settings.reducedMotion ? 'always' : 'user'}>

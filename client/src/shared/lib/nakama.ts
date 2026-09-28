@@ -89,7 +89,32 @@ export interface MatchData {
   }>;
 }
 
-export interface MatchCountdownData {
+export interface MatchRatingPolicyData {
+  version: number;
+  mode: 'learning' | 'topic' | 'global';
+  category: string;
+  global: boolean;
+  topic: boolean;
+  seasonId: string;
+  formulaVersion: string;
+}
+
+export interface MatchStageData {
+  ratingPolicy?: MatchRatingPolicyData | null;
+  regulationQuestions?: number;
+  overtimeEnabled?: boolean;
+  stage?: 'regulation' | 'overtime';
+  overtimeBlock?: number;
+  blockQuestionNumber?: number;
+  blockLength?: number;
+  absoluteQuestionNumber?: number;
+  lastQuestionOfStage?: boolean;
+  tiebreakRequired?: boolean;
+  authoritativeSnapshot?: boolean;
+  mode?: MatchMode;
+}
+
+export interface MatchCountdownData extends MatchStageData {
   countdown: number;
   category: string;
   parentCategory?: string | null;
@@ -99,7 +124,7 @@ export interface MatchCountdownData {
   endsAtMs?: number;
 }
 
-export interface RoundIntroData {
+export interface RoundIntroData extends MatchStageData {
   questionNumber: number;
   totalQuestions: number;
   category: string;
@@ -117,7 +142,7 @@ export interface MediaPreflightData {
   waitLimitMs: number;
 }
 
-export interface QuestionData {
+export interface QuestionData extends MatchStageData {
   questionNumber: number;
   totalQuestions: number;
   category?: string;
@@ -150,7 +175,7 @@ export interface TimeSyncData {
   serverSendTimeMs: number;
 }
 
-export interface AnswerRevealData {
+export interface AnswerRevealData extends MatchStageData {
   matchId?: string;
   questionNumber?: number;
   category?: string;
@@ -204,7 +229,7 @@ export interface MatchPacingData {
   roundPulseCompleteDelayMs?: number;
 }
 
-export interface MatchEndData {
+export interface MatchEndData extends MatchStageData {
   matchId?: string;
   resultRevision?: number;
   ratingPending?: boolean;
@@ -342,6 +367,11 @@ export interface MatchmakerTicket {
   ticket: string;
 }
 
+export type QueueRatingMode = 'learning' | 'topic' | 'global';
+export interface MatchmakingSearch {
+  searchId?: string; matchId?: string; mode?: QueueRatingMode; topics?: string[]; startedAt?: number;
+}
+
 export interface MatchmakerMatched {
   ticket?: string;
   matchId: string;
@@ -428,6 +458,9 @@ class NakamaClient {
   private currentMatchMetadata: Record<string, unknown> | null = null;
   private currentMatchmakerTicket: string | null = null;
   private matchmakingGeneration = 0;
+  private logicalSearchId: string | null = null;
+  private logicalSearchOwner: string | null = null;
+  private ticketRemovalAttempts = new Map<string, number>();
   private matchmakingOperation: { generation: number; socket: Socket; ticket: string | null;
     pending: Array<{ ticket: string; data: MatchmakerMatched }> } | null = null;
   private abandonedMatchmakerTickets = new Map<string, Socket>();
@@ -483,7 +516,10 @@ class NakamaClient {
     if (this.matchmakingOperation?.socket === this.socket) this.matchmakingOperation = null;
     this.currentMatchmakerTicket = null;
     for (const [ticket, owner] of this.abandonedMatchmakerTickets) {
-      if (owner === this.socket) this.abandonedMatchmakerTickets.delete(ticket);
+      if (owner === this.socket) {
+        this.abandonedMatchmakerTickets.delete(ticket);
+        this.ticketRemovalAttempts.delete(ticket);
+      }
     }
 
     try {
@@ -1119,16 +1155,64 @@ class NakamaClient {
     await this.rpc('decline_challenge', { challengeId });
   }
 
+  async beginMatchmaking(parentCategory: string, subcategories: string[], allInCategory: boolean,
+    ratingMode?: QueueRatingMode | null): Promise<MatchmakingSearch> {
+    const generation = ++this.matchmakingGeneration;
+    const owner = this.session?.user_id || null;
+    const id = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID() : `${Date.now()}_${Math.random().toString(36).slice(2)}_${generation}`;
+    const replacesSearchId = this.logicalSearchId;
+    this.logicalSearchId = id;
+    this.logicalSearchOwner = owner;
+    const payload = {
+      searchId: id, replacesSearchId, category: parentCategory, subcategories, allInCategory, ...(ratingMode ? { ratingMode } : {}),
+    };
+    const transient = (error: unknown) => /timed out|network|fetch|connection|offline/i.test(error instanceof Error ? error.message : String(error));
+    let result: MatchmakingSearch;
+    try {
+      try { result = await this.rpc<MatchmakingSearch>('begin_matchmaking', payload); }
+      catch (error) {
+        if (!transient(error) || generation !== this.matchmakingGeneration || owner !== this.session?.user_id) throw error;
+        // A lost begin acknowledgement must retry the same server identity.
+        result = await this.rpc<MatchmakingSearch>('begin_matchmaking', payload);
+      }
+    } catch (error) {
+      if (!transient(error) && generation === this.matchmakingGeneration && this.logicalSearchId === id) {
+        this.logicalSearchId = replacesSearchId;
+        this.logicalSearchOwner = replacesSearchId ? owner : null;
+      }
+      throw error;
+    }
+    if (generation !== this.matchmakingGeneration || owner !== this.session?.user_id) {
+      // Cancellation can precede the HTTP begin commit. Cancel again after its
+      // acknowledgement, scoped to this identity, without touching a new search.
+      if (owner === this.session?.user_id) {
+        const cancelled = await this.rpc<{ matchId?: string }>('cancel_matchmaking', { searchId: id });
+        if (cancelled.matchId) this.eventCallbacks.onMatchmakerMatched?.({ matchId: cancelled.matchId, token: '', users: [] });
+      }
+      throw new Error('Search superseded');
+    }
+    if (result.matchId) this.logicalSearchId = result.searchId || null;
+    return result;
+  }
+
   async findMatch(
     parentCategory: string,
-    mmr: number = 1000,
-    range: number = 200,
-    region?: string,
+    _mmr?: number,
+    _range?: number,
+    _region?: string,
     subcategories?: string[],
     allInCategory: boolean = true
   ): Promise<MatchmakerTicket> {
     if (!this.socket) {
       throw new Error('Socket not connected');
+    }
+    if (!this.logicalSearchId) {
+      const started = await this.beginMatchmaking(parentCategory, subcategories || [], allInCategory);
+      if (started.matchId) {
+        this.eventCallbacks.onMatchmakerMatched?.({ matchId: started.matchId, token: '', users: [] });
+        return { ticket: '' };
+      }
     }
 
     const generation = ++this.matchmakingGeneration;
@@ -1141,45 +1225,15 @@ class NakamaClient {
     if (previousTicket) {
       await this.removeSearchTicket(socket, previousTicket);
     }
-    void this.retryAbandonedSearchTickets();
+    await this.retryAbandonedSearchTickets();
     if (generation !== this.matchmakingGeneration) throw new Error('Search superseded');
-
-    // Join matchmaker queue with MMR-based matching
-    // Query matches players in same category with similar MMR (within range)
-    const minMmr = Math.max(0, Math.floor(mmr - range));
-    const maxMmr = Math.floor(mmr + range);
-    const normalizedSubcategories = Array.from(
-      new Set((subcategories || []).map((sub) => sub.trim()).filter((sub) => sub.length > 0))
-    );
-    const isAllInCategory = allInCategory || normalizedSubcategories.length === 0;
-    let query = `+properties.category:${parentCategory} +properties.mmr:>=${minMmr} +properties.mmr:<=${maxMmr}`;
-    if (region) {
-      query += ` +properties.region:${region}`;
-    }
-
-    const stringProperties: Record<string, string> = { category: parentCategory };
-    if (isAllInCategory) {
-      stringProperties.all_in_category = '1';
-    } else {
-      const serializedSubcategories = normalizedSubcategories.slice().sort().join(',');
-      stringProperties.subcategories = serializedSubcategories;
-      if (normalizedSubcategories.length === 1) {
-        // Keep legacy single subcategory property for compatibility.
-        stringProperties.subcategory = normalizedSubcategories[0];
-      }
-    }
-    if (region) {
-      stringProperties.region = region;
-    }
 
     let ticket: MatchmakerTicket;
     try {
       ticket = await socket.addMatchmaker(
-        query, // Query - must match category and MMR range
-        2, // Min count
-        2, // Max count
-        stringProperties, // String properties
-        { mmr, range } // Server replaces MMR with the current stored rating
+        '*', 2, 2,
+        { search_id: this.logicalSearchId!, search_protocol: '2' },
+        { search_generation: generation }
       );
     } catch (error) {
       if (this.matchmakingOperation === operation) this.matchmakingOperation = null;
@@ -1263,14 +1317,29 @@ class NakamaClient {
     return result.abandoned === true;
   }
 
-  async cancelMatchmaking(): Promise<void> {
+  async cancelMatchmaking(): Promise<{ matchId?: string }> {
     ++this.matchmakingGeneration;
+    const searchId = this.logicalSearchId;
+    const owner = this.logicalSearchOwner;
+    let result: { matchId?: string; pending?: boolean } = {};
+    if (searchId && owner === this.session?.user_id) {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        result = await this.rpc<{ matchId?: string; pending?: boolean }>('cancel_matchmaking', { searchId });
+        if (!result.pending) break;
+        await new Promise(resolve => setTimeout(resolve, 200 * (attempt + 1)));
+      }
+      if (result.pending) throw new Error('A match is being prepared. Please try cancelling again.');
+    }
+    if (this.logicalSearchId !== searchId) return {};
+    this.logicalSearchId = null;
+    this.logicalSearchOwner = null;
     const ticket = this.currentMatchmakerTicket;
     const socket = this.matchmakingOperation?.socket || this.socket;
     this.matchmakingOperation = null;
     this.currentMatchmakerTicket = null;
     if (socket && ticket) await this.removeSearchTicket(socket, ticket);
     await this.retryAbandonedSearchTickets();
+    return result;
   }
 
   isInMatchmaking(): boolean {
@@ -1279,11 +1348,27 @@ class NakamaClient {
 
   private async removeSearchTicket(socket: Socket, ticket: string): Promise<void> {
     this.abandonedMatchmakerTickets.set(ticket, socket);
+    const attempts = (this.ticketRemovalAttempts.get(ticket) || 0) + 1;
+    this.ticketRemovalAttempts.set(ticket, attempts);
     try {
       await socket.removeMatchmaker(ticket);
       if (this.abandonedMatchmakerTickets.get(ticket) === socket) this.abandonedMatchmakerTickets.delete(ticket);
+      this.ticketRemovalAttempts.delete(ticket);
     } catch (error) {
-      console.warn('Matchmaker removal could not be confirmed; retaining ticket for retry', error);
+      const message = error instanceof Error ? error.message : String((error as { message?: string })?.message || error);
+      // Nakama 3.21 reports an already consumed/removed ticket as BAD_INPUT.
+      if (/matchmaker ticket not found/i.test(message) || socket !== this.socket) {
+        this.abandonedMatchmakerTickets.delete(ticket);
+        this.ticketRemovalAttempts.delete(ticket);
+      } else if (attempts >= 3) {
+        // Native tickets have no TTL. Closing their session is the only safe
+        // bound after repeated network failures; never reuse a full ticket pool.
+        this.disposeSocketSilently();
+        this.setConnectionState('disconnected');
+        throw new Error('Could not clear the old search. Reconnect and try again.');
+      } else {
+        console.warn('Matchmaker removal will retry', error);
+      }
     }
   }
 
@@ -1835,6 +1920,9 @@ class NakamaClient {
   }
 
   disconnect(): void {
+    if (this.logicalSearchId && this.session) {
+      void this.rpc('cancel_matchmaking', { searchId: this.logicalSearchId }).catch(() => undefined);
+    }
     ++this.authGeneration;
     ++this.matchmakingGeneration;
     ++this.matchJoinGeneration;
@@ -1850,6 +1938,9 @@ class NakamaClient {
     this.currentMatchmakerTicket = null;
     this.matchmakingOperation = null;
     this.abandonedMatchmakerTickets.clear();
+    this.ticketRemovalAttempts.clear();
+    this.logicalSearchId = null;
+    this.logicalSearchOwner = null;
     this.eventCallbacks = {};
     this.socialCallbacks = {};
     this.followedUserIds.clear();

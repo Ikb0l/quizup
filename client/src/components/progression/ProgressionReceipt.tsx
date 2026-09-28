@@ -6,6 +6,9 @@ import { SocialDialog } from '../social/SocialUI';
 import { achievementLabel, localized, number } from './presentation';
 import { ChevronRightIcon, XIcon } from '../ui/Icons';
 import { ProgressionIcon } from './ProgressionUI';
+import { VectorMotion } from '../ui/VectorMotion';
+import { ProgressFill } from '../ui/ProgressFill';
+import { soundManager } from '../../lib/audio/SoundManager';
 
 function useReceipt(query: { matchId?: string; sourceId?: string }, enabled: boolean) {
   const key = receiptKey(query);
@@ -82,6 +85,15 @@ export function ProgressionReceiptCard({ matchId, sourceId, onDetailsOpen, full 
   useEffect(() => {
     if (full && receipt?.sourceId && receipt.status === 'applied') void acknowledge([receipt.sourceId]);
   }, [full, receipt?.sourceId, receipt?.status, acknowledge]);
+  useEffect(() => {
+    // History/detail views are silent. Only newly confirmed match credit earns a cue.
+    if (variant !== 'match' || full || !enabled || beforeStart || deferCelebration
+      || !snapshot?.preferences.celebrationsEnabled || receipt?.status !== 'applied'
+      || receipt.acknowledged || !receipt.overall || receipt.overall.delta <= 0) return;
+    const effect = receipt.overall.levelAfter > receipt.overall.levelBefore ? 'rankUp'
+      : receipt.unlocks?.length ? 'achievement' : 'xpGain';
+    soundManager.playOnce(effect, `receipt:${receipt.sourceId || matchId}`);
+  }, [variant, full, enabled, beforeStart, deferCelebration, snapshot?.preferences.celebrationsEnabled, receipt, matchId]);
   if (!enabled) return full ? <p className="progression-notice">{t('progression.disabled')}</p> : null;
   if (beforeStart) return <p className="progression-muted">{t('progression.beforeStart')}</p>;
   if (receipt?.status === 'disabled') return full ? <p className="progression-muted">{t('progression.beforeStart')}</p> : null;
@@ -91,7 +103,7 @@ export function ProgressionReceiptCard({ matchId, sourceId, onDetailsOpen, full 
   const canCheck = !underReview && (error || (waiting && slow));
   const statusKey = underReview ? 'review_required' : waiting && slow ? 'delayed' : receipt?.status || 'loading';
   const receiptStatus = (!applied && receipt?.status !== 'ineligible' || error) && <div className="progression-receipt-status" data-tone={error ? 'error' : underReview ? 'review' : 'waiting'}>
-    {!error && waiting && !slow && !underReview && <span className="progression-receipt-status__pulse" aria-hidden="true" />}
+    {!error && waiting && !slow && !underReview && <VectorMotion kind="loading" size={22} />}
     <div role={error ? 'alert' : 'status'} aria-live="polite"><strong>{t(error ? 'progression.receiptStates.unavailable' : 'progression.receiptStates.' + statusKey)}</strong>
       {(error || waiting || underReview) && <span>{t(error ? 'progression.receiptHints.unavailable' : underReview ? 'progression.receiptHints.review' : 'progression.receiptHints.waiting')}</span>}
     </div>
@@ -110,7 +122,7 @@ export function ProgressionReceiptCard({ matchId, sourceId, onDetailsOpen, full 
       {receiptStatus}
       {ineligible && <p className="match-xp__note">{t('progression.reasons.' + receipt.reason, { defaultValue: t('progression.receiptStates.ineligible') })}</p>}
       {overall && <><div className="match-xp__level"><strong>{t(overall.levelAfter > overall.levelBefore ? 'progression.levelReached' : 'progression.level', { level: overall.levelAfter })}</strong><span>{overall.nextLevelXp === null ? t('progression.maxLevel') : t('progression.remaining', { xp: number(overall.xpRemaining, i18n.language) })}</span></div>
-        <div className="match-xp__track" role="progressbar" aria-label={t('progression.level', { level: overall.levelAfter })} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)}><span style={{ width: progress + '%' }} /></div>
+        <div className="match-xp__track" role="progressbar" aria-label={t('progression.level', { level: overall.levelAfter })} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)}><ProgressFill fraction={progress / 100} initialFraction={overall.nextLevelXp === null ? 1 : (overall.xpBefore - overall.levelStartXp) / Math.max(1, overall.nextLevelXp - overall.levelStartXp)} /></div>
         {!!receipt?.limitations?.length && <p className="match-xp__note">{t('progression.limitApplied')}</p>}
       </>}
       {showCelebration && receipt && <div className="match-xp__unlocks" role="status"><span>{t('progression.rewardsUnlocked', { count: receipt.unlocks!.length })}</span><button type="button" aria-label={t('progression.dismissCelebration')} onClick={() => { setDismissed(true); if (receipt.sourceId) void acknowledge([receipt.sourceId]); }}><XIcon size={18} /></button></div>}

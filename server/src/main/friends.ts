@@ -30,6 +30,7 @@ export function getPlayerGameState(nk: nkruntime.Nakama, userId: string): string
       { collection: 'player_state', key: 'game_state', userId: userId }
     ]);
     if (result.length > 0 && result[0].value) {
+      if (result[0].value.search && Number(result[0].value.search.expiresAt) <= Date.now()) return null;
       if (result[0].value.matchId && typeof nk.matchGet === 'function') {
         if (!nk.matchGet(result[0].value.matchId)) return null;
         return result[0].value.phase || null;
@@ -101,12 +102,17 @@ export function setPlayerGameState(nk: nkruntime.Nakama, userId: string, phase: 
   for (var attempt = 0; attempt < 3; attempt++) {
     var records = nk.storageRead([{ collection: 'player_state', key: 'game_state', userId: userId }]);
     var record = records[0], old = record?.value;
+    if (old?.search && Number(old.search.expiresAt) > Date.now()
+      && (old.phase === 'searching' || old.phase === 'allocating')) {
+      throw new Error('A matchmaking search is already active; cancel it before starting another game');
+    }
     if (old?.matchId && matchId && old.matchId !== matchId && old.phase !== 'idle') {
       if (typeof nk.matchGet !== 'function' || nk.matchGet(old.matchId)) throw new Error('Player already owns another match');
     }
     try {
       nk.storageWrite([{ collection: 'player_state', key: 'game_state', userId: userId,
-        value: { phase: phase, matchId: matchId || null, startupOperationId: startupOperationId || null, updatedAt: Date.now() },
+        value: { phase: phase, matchId: matchId || null,
+          startupOperationId: startupOperationId || (old?.matchId === matchId ? old?.startupOperationId : null) || null, updatedAt: Date.now() },
         version: record?.version || '*', permissionRead: 0, permissionWrite: 0 }]);
       return;
     } catch (error) { if (attempt === 2) throw error; }
@@ -121,7 +127,7 @@ export function clearPlayerGameState(nk: nkruntime.Nakama, userId: string, match
       var records = nk.storageRead([{ collection: 'player_state', key: 'game_state', userId: userId }]);
       var record = records[0];
       if (!record?.value || record.value.phase === 'idle'
-        || (matchId && record.value.matchId && record.value.matchId !== matchId)) return true;
+        || (matchId && record.value.matchId !== matchId)) return true;
       nk.storageWrite([{ collection: 'player_state', key: 'game_state', userId: userId,
         value: { phase: 'idle', matchId: null, updatedAt: Date.now() }, version: record.version || '*',
         permissionRead: 0, permissionWrite: 0 }]);

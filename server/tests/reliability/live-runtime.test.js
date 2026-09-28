@@ -68,12 +68,13 @@ function fixtureStorageAtomic(ctx,logger,nk,payload){
     const parentId=(await db.query(`INSERT INTO categories(category_key,name,min_questions_required,questions_per_match) VALUES($1,'Runtime fixture',1,2) RETURNING id`,[parent])).rows[0].id;
     for(const topic of [topicA,topicB]) {
       const id=(await db.query(`INSERT INTO categories(category_key,name,parent_id,min_questions_required,questions_per_match,time_per_question) VALUES($1,'Runtime topic',$2,1,2,30) RETURNING id`,[topic,parentId])).rows[0].id;
+      // New events reserve 3+5+7 overtime questions in addition to regulation.
       await db.query(`INSERT INTO questions(category,category_id,difficulty,question_text,options,correct_index)
-        SELECT $1,$2,'easy','Fixture question '||i,'["A","B","C","D"]'::jsonb,0 FROM generate_series(1,12)i`,[topic,id]);
+        SELECT $1,$2,'easy','Fixture question '||i,'["A","B","C","D"]'::jsonb,0 FROM generate_series(1,24)i`,[topic,id]);
     }
     proc=spawn(process.env.LIVE_NAKAMA_BINARY||'/tmp/nakama',['--name','ops-fixture','--database.address',`${decodeURIComponent(uri.username)}:${decodeURIComponent(uri.password)}@${uri.hostname}:${uri.port}${uri.pathname}`,
       '--runtime.path',runtimeDirectory,'--runtime.js_entrypoint','index.js','--socket.address','127.0.0.1','--socket.port',String(port),'--console.address','127.0.0.1','--console.port',String(port+1),
-      '--socket.server_key','fixture-key','--runtime.http_key','fixture-http','--session.encryption_key','fixture-session-key','--session.refresh_encryption_key','fixture-refresh-key','--logger.level','INFO','--matchmaker.interval_sec','1'],{cwd:runtimeDirectory,stdio:['ignore','pipe','pipe']});
+      '--socket.server_key','fixture-key','--runtime.http_key','fixture-http','--session.encryption_key','fixture-session-key','--session.refresh_encryption_key','fixture-refresh-key','--logger.level','INFO','--matchmaker.interval_sec','1','--matchmaker.rev_precision','true','--matchmaker.rev_threshold','0'],{cwd:runtimeDirectory,stdio:['ignore','pipe','pipe']});
     proc.stdout.on('data',data=>{output+=data;});proc.stderr.on('data',data=>{output+=data;});
     let started=false;
     for(let attempt=0;attempt<100;attempt++) {if(proc.exitCode!==null)throw Error('Nakama exited: '+output.slice(-4000));try{const r=await fetch(host+'/healthcheck');if(r.ok){started=true;break;}}catch{}await sleep(100);}
@@ -81,7 +82,13 @@ function fixtureStorageAtomic(ctx,logger,nk,payload){
     // Exercise both sides of the single/all/multiple ticket intersection.
     for(const [left,right] of [ [[topicA],null], [[topicA],[topicA,topicB]], [null,[topicB]] ]) {
       const sessions=await Promise.all([account(),account()]);const peers=await Promise.all(sessions.map(socket));
-      await Promise.all(peers.map((peer,index)=>peer.send({matchmaker_add:{min_count:2,max_count:2,query:'*',string_properties:{category:parent,subcategories:(index?right:left)?.join(',')||'',all_in_category:(index?right:left)?'0':'1'},numeric_properties:{mmr:0,range:200}}})));
+      // The release intentionally rejects legacy tickets. Exercise the same
+      // server-owned search identity and generation as the current client.
+      await assert.rejects(peers[0].send({matchmaker_add:{min_count:2,max_count:2,query:'*',string_properties:{category:parent},numeric_properties:{mmr:0,range:200}}}),/refresh the app/);
+      const searches=await Promise.all(sessions.map((session,index)=>rpc(session.token,'begin_matchmaking',{
+        searchId:randomUUID(),category:parent,subcategories:(index?right:left)||[],allInCategory:!(index?right:left),
+      })));
+      await Promise.all(peers.map((peer,index)=>peer.send({matchmaker_add:{min_count:2,max_count:2,query:'*',string_properties:{search_id:searches[index].searchId,search_protocol:'2'},numeric_properties:{search_generation:1}}})));
       const matched=await Promise.all(peers.map(peer=>peer.wait(p=>p.matchmaker_matched,25000)));
       assert.ok(matched[0].matchmaker_matched.match_id,'Must be an authoritative runtime, never relayed fallback');
       assert.equal(matched[0].matchmaker_matched.match_id,matched[1].matchmaker_matched.match_id);

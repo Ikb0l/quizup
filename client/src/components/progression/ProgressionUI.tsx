@@ -3,6 +3,7 @@ import { useId, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AchievementItem, LevelProgress, RewardDefinition, RewardItem } from '../../shared/types/progression';
 import { PlayerPortrait } from '../social/SocialUI';
+import { ProgressFill } from '../ui/ProgressFill';
 import { handleProgressionCoverError, progressionCoverSource } from './assets';
 import '../../styles/progression-identity.css';
 
@@ -42,7 +43,7 @@ export function LevelBar({ progress, topic = false, compact = false }: { progres
   return <div className={'progression-level' + (compact ? ' progression-level--compact' : '')}>
     <div className="progression-level__labels"><strong id={id}>{t(topic ? 'progression.topicLevel' : 'progression.level', { level: progress.level })}</strong>
       <span>{max ? t('progression.maxLevel') : t('progression.level', { level: progress.level + 1 })}</span></div>
-    <div className="progression-meter" role="progressbar" aria-labelledby={id} aria-valuemin={0} aria-valuemax={span} aria-valuenow={max ? 1 : Math.min(span, progress.xpIntoLevel)} aria-valuetext={t(max ? 'progression.maxXp' : 'progression.remaining', { xp: number(max ? progress.xp : progress.xpRemaining, i18n.language) })}><span style={{ width: (fraction * 100) + '%' }} /></div>
+    <div className="progression-meter" role="progressbar" aria-labelledby={id} aria-valuemin={0} aria-valuemax={span} aria-valuenow={max ? 1 : Math.min(span, progress.xpIntoLevel)} aria-valuetext={t(max ? 'progression.maxXp' : 'progression.remaining', { xp: number(max ? progress.xp : progress.xpRemaining, i18n.language) })}><ProgressFill fraction={fraction} /></div>
     <div className="progression-level__labels"><small>{t('progression.totalXp', { xp: number(progress.xp, i18n.language) })}</small><small>{t(max ? 'progression.keepLearning' : 'progression.remaining', { xp: number(progress.xpRemaining, i18n.language) })}</small></div>
   </div>;
 }

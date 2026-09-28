@@ -1,0 +1,295 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { chromium, expect } = require(process.env.PLAYWRIGHT_MODULE || 'playwright/test');
+const base = process.env.CLIENT_TEST_URL || 'http://localhost:5200';
+async function setup(t) {
+  const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const errors = []; page.on('pageerror', error => errors.push(error.message));
+  t.after(() => assert.deepEqual(errors, []));
+  await page.addInitScript(() => {
+    window.startedCues = []; window.musicElements = [];
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.buffer?.duration > .05) {
+        const data = this.buffer.getChannelData(0);
+        let peak = 0; for (let i = 0; i < data.length; i += 8) peak = Math.max(peak, Math.abs(data[i]));
+        window.startedCues.push({ duration: this.buffer.duration, peak });
+      }
+      return start.apply(this, args);
+    };
+    const NativeAudio = window.Audio;
+    window.Audio = function (...args) { const audio = new NativeAudio(...args); window.musicElements.push(audio); return audio; };
+    window.Audio.prototype = NativeAudio.prototype;
+  });
+  return page;
+}
+async function open(page, query = '') {
+  await page.goto(base + '/tests/audio-harness.html' + query);
+  await page.waitForFunction(() => window.audioFixture);
+}
+const count = page => page.evaluate(() => window.startedCues.length);
+const active = page => page.evaluate(() => [...audioFixture.soundManager.active.values()].filter(x => x.sound.playing(x.id)).length);
+const hidden = (page, value) => page.evaluate(value => { Object.defineProperty(document, 'hidden', { value, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, value);
+
+test('fresh server cues wake an already unlocked engine after idle suspension', async t => {
+  const page = await setup(t); await open(page); await page.evaluate(() => audioFixture.soundManager.init());
+  await page.locator('[data-effect="answerSelect"]').click();
+  await expect.poll(() => count(page)).toBe(1);
+  await page.evaluate(async () => {
+    audioFixture.soundManager.stopAll();
+    await audioFixture.howler.ctx.suspend();
+    audioFixture.howler.state = 'suspended';
+    audioFixture.soundManager.play('matchFound');
+  });
+  await expect.poll(() => count(page)).toBe(2);
+});
+
+test('an immediate error replaces a tap cue instead of being swallowed by click debounce', async t => {
+  const page = await setup(t); await open(page); await page.evaluate(() => audioFixture.soundManager.init());
+  await page.locator('[data-effect="victory"]').click();
+  await expect.poll(() => count(page)).toBe(1);
+  await page.evaluate(() => { audioFixture.soundManager.play('answerSelect'); audioFixture.soundManager.play('error'); });
+  assert.equal(await count(page), 3);
+  assert.ok(Math.abs(await page.evaluate(() => window.startedCues.at(-1).duration) - .7) < .01);
+});
+
+test('a failed effect can recover on connection return without replaying the missed event', async t => {
+  const page = await setup(t); let fail = true;
+  await page.route('**/sounds/quizup/answer-correct.mp3', route => fail ? route.abort() : route.continue());
+  await open(page); await page.evaluate(() => audioFixture.soundManager.init());
+  await page.locator('[data-effect="answerSelect"]').click();
+  await expect.poll(() => count(page)).toBe(1);
+  await page.locator('[data-effect="answerCorrect"]').click();
+  fail = false;
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page.waitForFunction(() => audioFixture.soundManager.sources.get(audioFixture.catalogue.answerCorrect.src).sound.state() === 'loaded');
+  assert.equal(await count(page), 1);
+  await page.locator('[data-effect="answerCorrect"]').click();
+  await expect.poll(() => count(page)).toBe(2);
+});
+
+test('every supplied effect decodes, has audible samples and stays within the small effect budget', async t => {
+  const page = await setup(t); await open(page);
+  await page.evaluate(() => audioFixture.soundManager.init());
+  const manifest = await page.evaluate(async () => (await fetch('/sounds/quizup/manifest.json')).json());
+  const effects = manifest.filter(x => x.path.startsWith('/sounds/'));
+  assert.equal(effects.length, 23);
+  assert.ok(effects.reduce((sum, x) => sum + x.bytes, 0) < 450000);
+  assert.ok(effects.every(x => x.bytes < 50000 && x.durationSeconds < 3.5));
+  const names = await page.evaluate(() => Object.keys(audioFixture.catalogue));
+  for (const name of names) {
+    const before = await count(page);
+    await page.locator(`[data-effect="${name}"]`).click();
+    await expect.poll(() => count(page), { message: name }).toBe(before + 1);
+    await page.evaluate(() => audioFixture.soundManager.stopAll());
+    await page.waitForTimeout(75);
+  }
+  const cues = await page.evaluate(() => window.startedCues);
+  assert.ok(cues.every(x => x.peak > .001 && x.peak < 1), JSON.stringify(cues));
+  const resources = await page.evaluate(() => performance.getEntriesByType('resource').map(x => x.name));
+  assert.equal(resources.some(x => x.includes('/music/quizup/')), false);
+});
+
+test('a late download or a missing file never queues a stale cue or blocks another sound', async t => {
+  const page = await setup(t);
+  let release; const gate = new Promise(resolve => { release = resolve; });
+  await page.route('**/sounds/quizup/answer-correct.mp3', async route => { await gate; await route.continue(); });
+  await page.route('**/sounds/quizup/error.mp3', route => route.abort());
+  await open(page);
+  await page.waitForFunction(() => audioFixture.soundManager.sources.get(audioFixture.catalogue.click.src)?.sound.state() === 'loaded');
+  await page.locator('[data-effect="answerSelect"]').click();
+  await expect.poll(() => count(page)).toBe(1);
+  await page.locator('[data-effect="answerCorrect"]').click();
+  await page.locator('[data-effect="error"]').click();
+  release(); await page.evaluate(() => audioFixture.soundManager.init());
+  await page.waitForTimeout(200);
+  assert.equal(await count(page), 1);
+  await page.locator('[data-effect="answerCorrect"]').click();
+  await expect.poll(() => count(page)).toBe(2);
+});
+
+test('a stalled download cannot leave audio initialization pending indefinitely', async t => {
+  const page = await setup(t);
+  await page.clock.install();
+  let release; const gate = new Promise(resolve => { release = resolve; });
+  await page.route('**/sounds/quizup/answer-correct.mp3', async route => { await gate; await route.continue().catch(() => {}); });
+  await open(page);
+  await page.evaluate(() => { audioFixture.soundManager.init().then(() => { window.audioReady = true; }); });
+  await page.clock.runFor(8100);
+  assert.equal(await page.evaluate(() => window.audioReady), true);
+  await page.locator('[data-effect="answerCorrect"]').click();
+  release();
+  await page.waitForFunction(() => audioFixture.soundManager.sources.get(audioFixture.catalogue.answerCorrect.src).sound.state() === 'loaded');
+  assert.equal(await count(page), 0);
+  await page.locator('[data-effect="answerCorrect"]').click();
+  await expect.poll(() => count(page)).toBe(1);
+});
+
+test('mute and hidden tabs stop active cues; old one-time rewards cannot replay on resume', async t => {
+  const page = await setup(t); await open(page); await page.evaluate(() => audioFixture.soundManager.init());
+  await page.locator('[data-effect="victory"]').click();
+  await expect.poll(() => active(page)).toBe(1);
+  await page.evaluate(() => audioFixture.settings({ soundEffectsEnabled: false }));
+  assert.equal(await active(page), 0);
+  await page.evaluate(() => audioFixture.soundManager.playOnce('achievement', 'muted-receipt'));
+  await page.evaluate(() => audioFixture.settings({ soundEffectsEnabled: true }));
+  await page.evaluate(() => audioFixture.soundManager.playOnce('achievement', 'muted-receipt'));
+  assert.equal(await count(page), 1);
+  await page.locator('[data-effect="answerCorrect"]').click();
+  await expect.poll(() => active(page)).toBe(1);
+  await hidden(page, true);
+  assert.equal(await active(page), 0);
+  await page.evaluate(() => { audioFixture.soundManager.play('victory'); audioFixture.soundManager.playWithVolume('streak', 100); });
+  await hidden(page, false); await page.waitForTimeout(200);
+  assert.equal(await count(page), 2);
+  await page.evaluate(() => { audioFixture.soundManager.playOnce('rankUp', 'new-receipt'); audioFixture.soundManager.playOnce('rankUp', 'new-receipt'); });
+  await expect.poll(() => count(page)).toBe(3);
+});
+
+test('music streams only for the current match, stays independent of effects, and stops on exit', async t => {
+  const page = await setup(t); await open(page, '?muted');
+  await page.waitForLoadState('networkidle');
+  assert.equal(await page.evaluate(() => performance.getEntriesByType('resource').some(x => /\/(sounds|music)\/quizup\//.test(x.name))), false);
+  await page.locator('[data-music="ranked"]').click();
+  await expect.poll(() => page.evaluate(() => musicElements.filter(x => x.src.includes('/music/quizup/ranked.mp3') && !x.paused).length)).toBe(1);
+  const resources = await page.evaluate(() => performance.getEntriesByType('resource').map(x => x.name));
+  assert.equal(resources.some(x => x.includes('/sounds/quizup/')), false);
+  await page.evaluate(() => audioFixture.settings({ soundEffectsEnabled: false }));
+  assert.equal(await page.evaluate(() => musicElements.filter(x => !x.paused).length), 1);
+  await hidden(page, true);
+  assert.equal(await page.evaluate(() => musicElements.filter(x => !x.paused).length), 0);
+  await hidden(page, false);
+  await expect.poll(() => page.evaluate(() => musicElements.filter(x => !x.paused).length)).toBe(1);
+  await page.locator('[data-music="practice"]').click();
+  await expect.poll(() => page.evaluate(() => musicElements.filter(x => !x.paused).map(x => new URL(x.src).pathname))).toEqual(['/music/quizup/practice.mp3']);
+  await page.evaluate(() => audioFixture.settings({ musicVolume: 0 }));
+  await expect.poll(() => page.evaluate(() => musicElements.filter(x => !x.paused).length)).toBe(0);
+  await page.evaluate(() => audioFixture.settings({ musicVolume: 35 }));
+  await expect.poll(() => page.evaluate(() => musicElements.filter(x => !x.paused).length)).toBe(1);
+  await page.evaluate(() => audioFixture.game.setState({ phase: 'ended' }));
+  await expect.poll(() => page.evaluate(() => musicElements.filter(x => !x.paused || x.src.includes('/music/quizup/')).length)).toBe(0);
+});
+
+test('changing music while its first request is pending cannot start the abandoned track', async t => {
+  const page = await setup(t); let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  await page.route('**/music/quizup/ranked.mp3', async route => { await gate; await route.continue().catch(() => {}); });
+  await open(page, '?muted');
+  await page.locator('[data-music="ranked"]').click();
+  await page.locator('[data-music="tournament"]').click();
+  release();
+  await expect.poll(() => page.evaluate(() => musicElements.filter(x => !x.paused).map(x => new URL(x.src).pathname))).toEqual(['/music/quizup/tournament.mp3']);
+  await page.evaluate(() => audioFixture.settings({ musicEnabled: false }));
+  await expect.poll(() => page.evaluate(() => musicElements.filter(x => !x.paused).length)).toBe(0);
+});
+
+test('music retains its gesture-primed element and uses gain when native volume is ignored', async t => {
+  const page = await setup(t);
+  await page.addInitScript(() => Object.defineProperty(HTMLMediaElement.prototype, 'volume', { configurable: true, get: () => 1, set: () => {} }));
+  await open(page, '?muted');
+  await page.evaluate(() => audioFixture.settings({ musicEnabled: true }));
+  await page.waitForFunction(() => audioFixture.musicManager.enabled);
+  await page.getByRole('button', { name: 'Regular button', exact: true }).click();
+  await page.waitForFunction(() => audioFixture.musicManager.primed && audioFixture.musicManager.output.state === 'suspended');
+  assert.equal(await page.evaluate(() => performance.getEntriesByType('resource').some(x => x.name.includes('/music/quizup/'))), false);
+  await page.evaluate(() => { window.primedTrack = audioFixture.musicManager.track; audioFixture.game.setState({ phase: 'question', matchMode: 'ranked' }); });
+  await page.waitForFunction(() => !audioFixture.musicManager.track.paused && audioFixture.musicManager.output.state === 'running');
+  await expect.poll(() => page.evaluate(() => audioFixture.musicManager.gain.gain.value)).toBeCloseTo(.15, 2);
+  await page.evaluate(() => audioFixture.settings({ musicVolume: 35 }));
+  await expect.poll(() => page.evaluate(() => audioFixture.musicManager.gain.gain.value)).toBeCloseTo(.35, 2);
+  await page.evaluate(() => audioFixture.game.setState({ matchMode: 'practice' }));
+  await page.waitForFunction(() => audioFixture.musicManager.track.src.includes('practice.mp3') && !audioFixture.musicManager.track.paused);
+  assert.equal(await page.evaluate(() => audioFixture.musicManager.track === window.primedTrack), true);
+  assert.equal(await page.evaluate(() => musicElements.filter(x => x.src.includes('/music/quizup/')).length), 1);
+  await page.evaluate(() => audioFixture.settings({ musicVolume: 0 }));
+  await page.waitForFunction(() => audioFixture.musicManager.track.paused && audioFixture.musicManager.output.state === 'suspended');
+  await page.evaluate(() => audioFixture.musicManager.destroy());
+  assert.equal(await page.evaluate(() => window.primedTrack.getAttribute('src')), null);
+});
+
+test('page lifecycle stops all audio and resumes only current music without replaying effects', async t => {
+  const page = await setup(t); await open(page); await page.evaluate(() => audioFixture.soundManager.init());
+  await page.locator('[data-music="ranked"]').click();
+  await page.waitForFunction(() => audioFixture.musicManager.track && !audioFixture.musicManager.track.paused);
+  await page.locator('[data-effect="victory"]').click();
+  await expect.poll(() => active(page)).toBe(1);
+  const before = await count(page);
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })));
+  assert.equal(await active(page), 0);
+  assert.equal(await page.evaluate(() => audioFixture.musicManager.track.paused), true);
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  await page.waitForFunction(() => !audioFixture.musicManager.track.paused && audioFixture.musicManager.output.state === 'running');
+  assert.equal(await count(page), before);
+});
+
+test('failed music recovers on connection return without another user gesture', async t => {
+  const page = await setup(t); let fail = true;
+  await page.route('**/music/quizup/ranked.mp3', route => fail ? route.abort() : route.continue());
+  await open(page, '?muted');
+  await page.locator('[data-music="ranked"]').click();
+  await page.waitForFunction(() => audioFixture.musicManager.track?.error && !audioFixture.musicManager.pending);
+  fail = false;
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page.waitForFunction(() => audioFixture.musicManager.track.readyState >= 2 && !audioFixture.musicManager.track.paused);
+  assert.equal(await page.evaluate(() => musicElements.filter(x => !x.paused).length), 1);
+});
+
+test('backgrounding during gesture priming releases the silent source and permits a later match', async t => {
+  const page = await setup(t);
+  await page.addInitScript(() => {
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (...args) {
+      if (this.src.startsWith('data:audio/')) return new Promise(resolve => { window.finishPrime = resolve; });
+      return play.apply(this, args);
+    };
+  });
+  await open(page, '?muted');
+  await page.evaluate(() => audioFixture.settings({ musicEnabled: true }));
+  await page.waitForFunction(() => audioFixture.musicManager.enabled);
+  await page.getByRole('button', { name: 'Regular button', exact: true }).click();
+  await page.waitForFunction(() => audioFixture.musicManager.priming);
+  await hidden(page, true);
+  assert.equal(await page.evaluate(() => audioFixture.musicManager.priming), false);
+  assert.equal(await page.evaluate(() => audioFixture.musicManager.track.getAttribute('src')), null);
+  await page.evaluate(() => window.finishPrime());
+  await hidden(page, false);
+  await page.locator('[data-music="practice"]').click();
+  await page.waitForFunction(() => audioFixture.musicManager.track.src.includes('practice.mp3') && !audioFixture.musicManager.track.paused);
+});
+
+test('interface cues stay quiet, honour volume changes, and do not pile up on repeated clicks', async t => {
+  const page = await setup(t); await open(page); await page.evaluate(() => audioFixture.soundManager.init());
+  await page.getByRole('button', { name: 'Regular button', exact: true }).evaluate(button => button.addEventListener('click', () => { button.disabled = true; }));
+  await page.getByRole('button', { name: 'Regular button', exact: true }).click();
+  await expect.poll(() => count(page)).toBe(1);
+  await page.waitForTimeout(80);
+  await page.getByRole('button', { name: 'Navigation button', exact: true }).evaluate(button => button.addEventListener('click', () => button.setAttribute('aria-current', 'page')));
+  await page.getByRole('button', { name: 'Navigation button', exact: true }).click();
+  await expect.poll(() => count(page)).toBe(2);
+  await page.locator('[data-effect="victory"]').click();
+  await page.evaluate(() => audioFixture.settings({ soundEffectsVolume: 25 }));
+  const volume = await page.evaluate(() => { const item = audioFixture.soundManager.active.get('result'); return item.sound.volume(undefined, item.id); });
+  assert.ok(Math.abs(volume - .225) < .001);
+  await page.waitForTimeout(80);
+  const before = await count(page);
+  await page.evaluate(() => { for (let i = 0; i < 30; i++) audioFixture.soundManager.play('answerSelect'); });
+  assert.equal(await count(page), before + 1);
+});
+
+test('streak intensity reuses one decoded sound and resets its rate without stacking voices', async t => {
+  const page = await setup(t); await open(page); await page.evaluate(() => audioFixture.soundManager.init());
+  await page.locator('[data-effect="streak"]').click();
+  await expect.poll(() => count(page)).toBe(1);
+  const sources = await page.evaluate(() => audioFixture.soundManager.sources.size);
+  await page.waitForTimeout(80);
+  await page.evaluate(() => audioFixture.soundManager.play('streak',1.24));
+  const rate = await page.evaluate(() => { const item=audioFixture.soundManager.active.get('answer');return item.sound.rate(item.id); });
+  assert.equal(rate,1.24);assert.equal(await active(page),1);
+  await page.waitForTimeout(80);
+  await page.evaluate(() => audioFixture.soundManager.play('streak'));
+  assert.equal(await page.evaluate(() => { const item=audioFixture.soundManager.active.get('answer');return item.sound.rate(item.id); }),1);
+  assert.equal(await page.evaluate(()=>audioFixture.soundManager.sources.size),sources);
+  await page.evaluate(()=>audioFixture.soundManager.stopRound());assert.equal(await active(page),0);
+});

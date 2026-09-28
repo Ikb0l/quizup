@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <radialGradient id="light"><stop stop-color="#fff" stop-opacity=".95"/><stop offset=".15" stop-color="#fff6be" stop-opacity=".7"/><stop offset=".4" stop-color="#ffc154" stop-opacity=".23"/><stop offset="1" stop-color="#ffac30" stop-opacity="0"/></radialGradient>
+    <radialGradient id="ray"><stop stop-color="#fff"/><stop offset=".2" stop-color="#fff9da" stop-opacity=".9"/><stop offset="1" stop-color="#ffe8a6" stop-opacity="0"/></radialGradient>
+  </defs>
+  <circle cx="64" cy="64" r="64" fill="url(#light)"/>
+  <path d="M0 64L57 60L64 8L70 59L128 64L71 69L64 121L58 70Z" fill="url(#ray)"/>
+  <path d="M29 29L64 60L101 27L69 64L100 100L64 69L27 103L59 64Z" fill="url(#ray)" fill-opacity=".7"/>
+</svg>

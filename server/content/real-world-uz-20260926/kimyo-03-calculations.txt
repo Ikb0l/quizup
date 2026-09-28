@@ -1,0 +1,600 @@
+@mcq|eritma tarkibi|easy
+400 g eritmaning 5% i tuz. Necha gramm tuz bor?|20 g|400 g|5 g|380 g|Hisob: 400  ×  5  ÷  100 = 20 g.
+@tf|eritma tarkibi|easy
+400 g eritmaning 5% i tuz bo‘lsa, unda 20 g tuz bor.|T|Hisob: 400  ×  5  ÷  100 = 20 g.
+@mcq|eritma tarkibi|easy
+600 g eritmaning 10% i tuz. Necha gramm tuz bor?|60 g|600 g|10 g|540 g|Hisob: 600  ×  10  ÷  100 = 60 g.
+@tf|eritma tarkibi|easy
+600 g eritmaning 10% i tuz bo‘lsa, unda 10 g tuz bor.|F|Hisob: 600  ×  10  ÷  100 = 60 g.
+@mcq|eritma tarkibi|easy
+800 g eritmaning 15% i tuz. Necha gramm tuz bor?|120 g|800 g|15 g|680 g|Hisob: 800  ×  15  ÷  100 = 120 g.
+@tf|eritma tarkibi|easy
+800 g eritmaning 15% i tuz bo‘lsa, unda 120 g tuz bor.|T|Hisob: 800  ×  15  ÷  100 = 120 g.
+@mcq|eritma tarkibi|easy
+1 000 g eritmaning 20% i tuz. Necha gramm tuz bor?|200 g|1 000 g|20 g|800 g|Hisob: 1000  ×  20  ÷  100 = 200 g.
+@tf|eritma tarkibi|easy
+1 000 g eritmaning 20% i tuz bo‘lsa, unda 1 000 g tuz bor.|F|Hisob: 1000  ×  20  ÷  100 = 200 g.
+@mcq|eritma tarkibi|easy
+1 200 g eritmaning 25% i tuz. Necha gramm tuz bor?|300 g|1 200 g|25 g|900 g|Hisob: 1200  ×  25  ÷  100 = 300 g.
+@tf|eritma tarkibi|easy
+1 200 g eritmaning 25% i tuz bo‘lsa, unda 300 g tuz bor.|T|Hisob: 1200  ×  25  ÷  100 = 300 g.
+@mcq|eritma tarkibi|medium
+400 g tuzli eritmada 20 g tuz bor. Tuzning massa ulushi necha foiz?|5%|0,05%|95%|20%|Hisob: 20  ×  100  ÷  400 = 5%.
+@tf|eritma tarkibi|medium
+400 g eritmadagi 20 g tuzning massa ulushi 95% bo‘ladi.|F|Hisob: 20  ×  100  ÷  400 = 5%.
+@mcq|eritma tarkibi|medium
+600 g tuzli eritmada 60 g tuz bor. Tuzning massa ulushi necha foiz?|10%|0,1%|90%|30%|Hisob: 60  ×  100  ÷  600 = 10%.
+@tf|eritma tarkibi|medium
+600 g eritmadagi 60 g tuzning massa ulushi 10% bo‘ladi.|T|Hisob: 60  ×  100  ÷  600 = 10%.
+@mcq|eritma tarkibi|medium
+800 g tuzli eritmada 120 g tuz bor. Tuzning massa ulushi necha foiz?|15%|0,15%|85%|20/3%|Hisob: 120  ×  100  ÷  800 = 15%.
+@tf|eritma tarkibi|medium
+800 g eritmadagi 120 g tuzning massa ulushi 0,15% bo‘ladi.|F|Hisob: 120  ×  100  ÷  800 = 15%.
+@mcq|eritma tarkibi|medium
+1 000 g tuzli eritmada 200 g tuz bor. Tuzning massa ulushi necha foiz?|20%|0,2%|80%|5%|Hisob: 200  ×  100  ÷  1000 = 20%.
+@tf|eritma tarkibi|medium
+1 000 g eritmadagi 200 g tuzning massa ulushi 20% bo‘ladi.|T|Hisob: 200  ×  100  ÷  1000 = 20%.
+@mcq|eritma tarkibi|medium
+1 200 g tuzli eritmada 300 g tuz bor. Tuzning massa ulushi necha foiz?|25%|0,25%|75%|4%|Hisob: 300  ×  100  ÷  1200 = 25%.
+@tf|eritma tarkibi|medium
+1 200 g eritmadagi 300 g tuzning massa ulushi 4% bo‘ladi.|F|Hisob: 300  ×  100  ÷  1200 = 25%.
+@mcq|eritma tarkibi|easy
+400 g eritmada 20 g tuz bor. Faqat suv va tuz bo‘lsa, suv qancha?|380 g|400 g|20 g|420 g|Hisob: 400 - 20 = 380 g.
+@tf|eritma tarkibi|easy
+Faqat suv va tuzdan iborat 400 g eritmada 20 g tuz bo‘lsa, suv 380 g bo‘ladi.|T|Hisob: 400 - 20 = 380 g.
+@mcq|eritma tarkibi|easy
+600 g eritmada 60 g tuz bor. Faqat suv va tuz bo‘lsa, suv qancha?|540 g|600 g|60 g|660 g|Hisob: 600 - 60 = 540 g.
+@tf|eritma tarkibi|easy
+Faqat suv va tuzdan iborat 600 g eritmada 60 g tuz bo‘lsa, suv 600 g bo‘ladi.|F|Hisob: 600 - 60 = 540 g.
+@mcq|eritma tarkibi|easy
+800 g eritmada 120 g tuz bor. Faqat suv va tuz bo‘lsa, suv qancha?|680 g|800 g|120 g|920 g|Hisob: 800 - 120 = 680 g.
+@tf|eritma tarkibi|easy
+Faqat suv va tuzdan iborat 800 g eritmada 120 g tuz bo‘lsa, suv 680 g bo‘ladi.|T|Hisob: 800 - 120 = 680 g.
+@mcq|eritma tarkibi|easy
+1 000 g eritmada 200 g tuz bor. Faqat suv va tuz bo‘lsa, suv qancha?|800 g|1 000 g|200 g|1 200 g|Hisob: 1000 - 200 = 800 g.
+@tf|eritma tarkibi|easy
+Faqat suv va tuzdan iborat 1 000 g eritmada 200 g tuz bo‘lsa, suv 1 200 g bo‘ladi.|F|Hisob: 1000 - 200 = 800 g.
+@mcq|eritma tarkibi|easy
+1 200 g eritmada 300 g tuz bor. Faqat suv va tuz bo‘lsa, suv qancha?|900 g|1 200 g|300 g|1 500 g|Hisob: 1200 - 300 = 900 g.
+@tf|eritma tarkibi|easy
+Faqat suv va tuzdan iborat 1 200 g eritmada 300 g tuz bo‘lsa, suv 900 g bo‘ladi.|T|Hisob: 1200 - 300 = 900 g.
+@mcq|eritma tarkibi|medium
+20 g tuz 380 g suvda eritildi. Eritmaning jami massasi qancha?|400 g|380 g|20 g|360 g|Hisob: 20 + 380 = 400 g.
+@tf|eritma tarkibi|medium
+20 g tuz 380 g suvda eritilsa, jami eritma massasi 380 g bo‘ladi.|F|Hisob: 20 + 380 = 400 g.
+@mcq|eritma tarkibi|medium
+60 g tuz 540 g suvda eritildi. Eritmaning jami massasi qancha?|600 g|540 g|60 g|480 g|Hisob: 60 + 540 = 600 g.
+@tf|eritma tarkibi|medium
+60 g tuz 540 g suvda eritilsa, jami eritma massasi 600 g bo‘ladi.|T|Hisob: 60 + 540 = 600 g.
+@mcq|eritma tarkibi|medium
+120 g tuz 680 g suvda eritildi. Eritmaning jami massasi qancha?|800 g|680 g|120 g|560 g|Hisob: 120 + 680 = 800 g.
+@tf|eritma tarkibi|medium
+120 g tuz 680 g suvda eritilsa, jami eritma massasi 560 g bo‘ladi.|F|Hisob: 120 + 680 = 800 g.
+@mcq|eritma tarkibi|medium
+200 g tuz 800 g suvda eritildi. Eritmaning jami massasi qancha?|1 000 g|800 g|200 g|600 g|Hisob: 200 + 800 = 1 000 g.
+@tf|eritma tarkibi|medium
+200 g tuz 800 g suvda eritilsa, jami eritma massasi 1 000 g bo‘ladi.|T|Hisob: 200 + 800 = 1 000 g.
+@mcq|eritma tarkibi|medium
+300 g tuz 900 g suvda eritildi. Eritmaning jami massasi qancha?|1 200 g|900 g|300 g|600 g|Hisob: 300 + 900 = 1 200 g.
+@tf|eritma tarkibi|medium
+300 g tuz 900 g suvda eritilsa, jami eritma massasi 300 g bo‘ladi.|F|Hisob: 300 + 900 = 1 200 g.
+@mcq|eritma tarkibi|medium
+400 g eritmadagi shakar ulushi 5%. Shakarsiz qismning massa ulushi qancha?|95%|5%|100%|2,5%|Hisob: 100 - 5 = 95%.
+@tf|eritma tarkibi|medium
+5% shakarli eritmaning qolgan qismining massa ulushi 95% bo‘ladi.|T|Hisob: 100 - 5 = 95%.
+@mcq|eritma tarkibi|medium
+600 g eritmadagi shakar ulushi 10%. Shakarsiz qismning massa ulushi qancha?|90%|10%|100%|5%|Hisob: 100 - 10 = 90%.
+@tf|eritma tarkibi|medium
+10% shakarli eritmaning qolgan qismining massa ulushi 5% bo‘ladi.|F|Hisob: 100 - 10 = 90%.
+@mcq|eritma tarkibi|medium
+800 g eritmadagi shakar ulushi 15%. Shakarsiz qismning massa ulushi qancha?|85%|15%|100%|7,5%|Hisob: 100 - 15 = 85%.
+@tf|eritma tarkibi|medium
+15% shakarli eritmaning qolgan qismining massa ulushi 85% bo‘ladi.|T|Hisob: 100 - 15 = 85%.
+@mcq|eritma tarkibi|medium
+1 000 g eritmadagi shakar ulushi 20%. Shakarsiz qismning massa ulushi qancha?|80%|20%|100%|10%|Hisob: 100 - 20 = 80%.
+@tf|eritma tarkibi|medium
+20% shakarli eritmaning qolgan qismining massa ulushi 100% bo‘ladi.|F|Hisob: 100 - 20 = 80%.
+@mcq|eritma tarkibi|medium
+1 200 g eritmadagi shakar ulushi 25%. Shakarsiz qismning massa ulushi qancha?|75%|25%|100%|12,5%|Hisob: 100 - 25 = 75%.
+@tf|eritma tarkibi|medium
+25% shakarli eritmaning qolgan qismining massa ulushi 75% bo‘ladi.|T|Hisob: 100 - 25 = 75%.
+@mcq|eritma tarkibi|medium
+400 g bir jinsli 5% tuzli eritmaning yarmi olindi. Unda necha gramm tuz bor?|10 g|20 g|200 g|5 g|Hisob: 400  ×  5  ÷  200 = 10 g.
+@tf|eritma tarkibi|medium
+400 g bir jinsli 5% tuzli eritmaning yarmida 5 g tuz bor.|F|Hisob: 400  ×  5  ÷  200 = 10 g.
+@mcq|eritma tarkibi|medium
+600 g bir jinsli 10% tuzli eritmaning yarmi olindi. Unda necha gramm tuz bor?|30 g|60 g|300 g|10 g|Hisob: 600  ×  10  ÷  200 = 30 g.
+@tf|eritma tarkibi|medium
+600 g bir jinsli 10% tuzli eritmaning yarmida 30 g tuz bor.|T|Hisob: 600  ×  10  ÷  200 = 30 g.
+@mcq|eritma tarkibi|medium
+800 g bir jinsli 15% tuzli eritmaning yarmi olindi. Unda necha gramm tuz bor?|60 g|120 g|400 g|15 g|Hisob: 800  ×  15  ÷  200 = 60 g.
+@tf|eritma tarkibi|medium
+800 g bir jinsli 15% tuzli eritmaning yarmida 400 g tuz bor.|F|Hisob: 800  ×  15  ÷  200 = 60 g.
+@mcq|eritma tarkibi|medium
+1 000 g bir jinsli 20% tuzli eritmaning yarmi olindi. Unda necha gramm tuz bor?|100 g|200 g|500 g|20 g|Hisob: 1000  ×  20  ÷  200 = 100 g.
+@tf|eritma tarkibi|medium
+1 000 g bir jinsli 20% tuzli eritmaning yarmida 100 g tuz bor.|T|Hisob: 1000  ×  20  ÷  200 = 100 g.
+@mcq|eritma tarkibi|medium
+1 200 g bir jinsli 25% tuzli eritmaning yarmi olindi. Unda necha gramm tuz bor?|150 g|300 g|600 g|25 g|Hisob: 1200  ×  25  ÷  200 = 150 g.
+@tf|eritma tarkibi|medium
+1 200 g bir jinsli 25% tuzli eritmaning yarmida 300 g tuz bor.|F|Hisob: 1200  ×  25  ÷  200 = 150 g.
+@mcq|suyultirish|medium
+400 g, 5% shakarli eritmaga 400 g suv qo‘shildi. Shakar ulushi qancha bo‘ladi?|2,5%|5%|10%|1,25%|Hisob: 5  ÷  2 = 2,5%.
+@tf|suyultirish|medium
+400 g, 5% shakarli eritmaga shuncha suv qo‘shilsa, shakar ulushi 2,5% bo‘ladi.|T|Hisob: 5  ÷  2 = 2,5%.
+@mcq|suyultirish|medium
+600 g, 10% shakarli eritmaga 600 g suv qo‘shildi. Shakar ulushi qancha bo‘ladi?|5%|10%|20%|2,5%|Hisob: 10  ÷  2 = 5%.
+@tf|suyultirish|medium
+600 g, 10% shakarli eritmaga shuncha suv qo‘shilsa, shakar ulushi 20% bo‘ladi.|F|Hisob: 10  ÷  2 = 5%.
+@mcq|suyultirish|medium
+800 g, 15% shakarli eritmaga 800 g suv qo‘shildi. Shakar ulushi qancha bo‘ladi?|7,5%|15%|30%|3,75%|Hisob: 15  ÷  2 = 7,5%.
+@tf|suyultirish|medium
+800 g, 15% shakarli eritmaga shuncha suv qo‘shilsa, shakar ulushi 7,5% bo‘ladi.|T|Hisob: 15  ÷  2 = 7,5%.
+@mcq|suyultirish|medium
+1 000 g, 20% shakarli eritmaga 1 000 g suv qo‘shildi. Shakar ulushi qancha bo‘ladi?|10%|20%|40%|5%|Hisob: 20  ÷  2 = 10%.
+@tf|suyultirish|medium
+1 000 g, 20% shakarli eritmaga shuncha suv qo‘shilsa, shakar ulushi 20% bo‘ladi.|F|Hisob: 20  ÷  2 = 10%.
+@mcq|suyultirish|medium
+1 200 g, 25% shakarli eritmaga 1 200 g suv qo‘shildi. Shakar ulushi qancha bo‘ladi?|12,5%|25%|50%|6,25%|Hisob: 25  ÷  2 = 12,5%.
+@tf|suyultirish|medium
+1 200 g, 25% shakarli eritmaga shuncha suv qo‘shilsa, shakar ulushi 12,5% bo‘ladi.|T|Hisob: 25  ÷  2 = 12,5%.
+@mcq|suyultirish|medium
+400 g eritmaga 100 g suv qo‘shildi. Yakuniy massa qancha?|500 g|300 g|400 g|100 g|Hisob: 400 + 100 = 500 g.
+@tf|suyultirish|medium
+400 g eritmaga 100 g suv qo‘shilsa, yakuniy massa 400 g bo‘ladi.|F|Hisob: 400 + 100 = 500 g.
+@mcq|suyultirish|medium
+600 g eritmaga 150 g suv qo‘shildi. Yakuniy massa qancha?|750 g|450 g|600 g|150 g|Hisob: 600 + 150 = 750 g.
+@tf|suyultirish|medium
+600 g eritmaga 150 g suv qo‘shilsa, yakuniy massa 750 g bo‘ladi.|T|Hisob: 600 + 150 = 750 g.
+@mcq|suyultirish|medium
+800 g eritmaga 200 g suv qo‘shildi. Yakuniy massa qancha?|1 000 g|600 g|800 g|200 g|Hisob: 800 + 200 = 1 000 g.
+@tf|suyultirish|medium
+800 g eritmaga 200 g suv qo‘shilsa, yakuniy massa 600 g bo‘ladi.|F|Hisob: 800 + 200 = 1 000 g.
+@mcq|suyultirish|medium
+1 000 g eritmaga 250 g suv qo‘shildi. Yakuniy massa qancha?|1 250 g|750 g|1 000 g|250 g|Hisob: 1000 + 250 = 1 250 g.
+@tf|suyultirish|medium
+1 000 g eritmaga 250 g suv qo‘shilsa, yakuniy massa 1 250 g bo‘ladi.|T|Hisob: 1000 + 250 = 1 250 g.
+@mcq|suyultirish|medium
+1 200 g eritmaga 300 g suv qo‘shildi. Yakuniy massa qancha?|1 500 g|900 g|1 200 g|300 g|Hisob: 1200 + 300 = 1 500 g.
+@tf|suyultirish|medium
+1 200 g eritmaga 300 g suv qo‘shilsa, yakuniy massa 300 g bo‘ladi.|F|Hisob: 1200 + 300 = 1 500 g.
+@mcq|suyultirish|medium
+Eritmada 20 g tuz bor. 100 g toza suv qo‘shilsa, tuz massasi qancha bo‘ladi?|20 g|120 g|40 g|10 g|Hisob: 20 = 20 g.
+@tf|suyultirish|medium
+20 g tuz bor eritmaga faqat toza suv qo‘shilsa, tuz massasi 20 g bo‘ladi.|T|Hisob: 20 = 20 g.
+@mcq|suyultirish|medium
+Eritmada 60 g tuz bor. 150 g toza suv qo‘shilsa, tuz massasi qancha bo‘ladi?|60 g|210 g|120 g|30 g|Hisob: 60 = 60 g.
+@tf|suyultirish|medium
+60 g tuz bor eritmaga faqat toza suv qo‘shilsa, tuz massasi 210 g bo‘ladi.|F|Hisob: 60 = 60 g.
+@mcq|suyultirish|medium
+Eritmada 120 g tuz bor. 200 g toza suv qo‘shilsa, tuz massasi qancha bo‘ladi?|120 g|320 g|240 g|60 g|Hisob: 120 = 120 g.
+@tf|suyultirish|medium
+120 g tuz bor eritmaga faqat toza suv qo‘shilsa, tuz massasi 120 g bo‘ladi.|T|Hisob: 120 = 120 g.
+@mcq|suyultirish|medium
+Eritmada 200 g tuz bor. 250 g toza suv qo‘shilsa, tuz massasi qancha bo‘ladi?|200 g|450 g|400 g|100 g|Hisob: 200 = 200 g.
+@tf|suyultirish|medium
+200 g tuz bor eritmaga faqat toza suv qo‘shilsa, tuz massasi 100 g bo‘ladi.|F|Hisob: 200 = 200 g.
+@mcq|suyultirish|medium
+Eritmada 300 g tuz bor. 300 g toza suv qo‘shilsa, tuz massasi qancha bo‘ladi?|300 g|600 g|150 g|900 g|Hisob: 300 = 300 g.
+@tf|suyultirish|medium
+300 g tuz bor eritmaga faqat toza suv qo‘shilsa, tuz massasi 300 g bo‘ladi.|T|Hisob: 300 = 300 g.
+@mcq|suyultirish|medium
+400 g shakarli eritmaga 100 g suv qo‘shildi. Eritma massasi qancha ortdi?|100 g|500 g|400 g|50 g|Hisob: 100 = 100 g.
+@tf|suyultirish|medium
+Eritmaga 100 g toza suv qo‘shilishi umumiy massani 500 g oshiradi.|F|Hisob: 100 = 100 g.
+@mcq|suyultirish|medium
+600 g shakarli eritmaga 150 g suv qo‘shildi. Eritma massasi qancha ortdi?|150 g|750 g|600 g|75 g|Hisob: 150 = 150 g.
+@tf|suyultirish|medium
+Eritmaga 150 g toza suv qo‘shilishi umumiy massani 150 g oshiradi.|T|Hisob: 150 = 150 g.
+@mcq|suyultirish|medium
+800 g shakarli eritmaga 200 g suv qo‘shildi. Eritma massasi qancha ortdi?|200 g|1 000 g|800 g|100 g|Hisob: 200 = 200 g.
+@tf|suyultirish|medium
+Eritmaga 200 g toza suv qo‘shilishi umumiy massani 100 g oshiradi.|F|Hisob: 200 = 200 g.
+@mcq|suyultirish|medium
+1 000 g shakarli eritmaga 250 g suv qo‘shildi. Eritma massasi qancha ortdi?|250 g|1 250 g|1 000 g|125 g|Hisob: 250 = 250 g.
+@tf|suyultirish|medium
+Eritmaga 250 g toza suv qo‘shilishi umumiy massani 250 g oshiradi.|T|Hisob: 250 = 250 g.
+@mcq|suyultirish|medium
+1 200 g shakarli eritmaga 300 g suv qo‘shildi. Eritma massasi qancha ortdi?|300 g|1 500 g|1 200 g|150 g|Hisob: 300 = 300 g.
+@tf|suyultirish|medium
+Eritmaga 300 g toza suv qo‘shilishi umumiy massani 1 200 g oshiradi.|F|Hisob: 300 = 300 g.
+@mcq|suyultirish|medium
+Bir xil eritmaning 100 g va 400 g qismlari qo‘shildi. Jami massa qancha?|500 g|400 g|300 g|800 g|Hisob: 100 + 400 = 500 g.
+@tf|suyultirish|medium
+Bir xil eritmaning 100 g va 400 g qismlari qo‘shilsa, jami 500 g bo‘ladi.|T|Hisob: 100 + 400 = 500 g.
+@mcq|suyultirish|medium
+Bir xil eritmaning 100 g va 600 g qismlari qo‘shildi. Jami massa qancha?|700 g|600 g|500 g|1 200 g|Hisob: 100 + 600 = 700 g.
+@tf|suyultirish|medium
+Bir xil eritmaning 100 g va 600 g qismlari qo‘shilsa, jami 1 200 g bo‘ladi.|F|Hisob: 100 + 600 = 700 g.
+@mcq|suyultirish|medium
+Bir xil eritmaning 100 g va 800 g qismlari qo‘shildi. Jami massa qancha?|900 g|800 g|700 g|1 600 g|Hisob: 100 + 800 = 900 g.
+@tf|suyultirish|medium
+Bir xil eritmaning 100 g va 800 g qismlari qo‘shilsa, jami 900 g bo‘ladi.|T|Hisob: 100 + 800 = 900 g.
+@mcq|suyultirish|medium
+Bir xil eritmaning 100 g va 1 000 g qismlari qo‘shildi. Jami massa qancha?|1 100 g|1 000 g|900 g|2 000 g|Hisob: 100 + 1000 = 1 100 g.
+@tf|suyultirish|medium
+Bir xil eritmaning 100 g va 1 000 g qismlari qo‘shilsa, jami 900 g bo‘ladi.|F|Hisob: 100 + 1000 = 1 100 g.
+@mcq|suyultirish|medium
+Bir xil eritmaning 100 g va 1 200 g qismlari qo‘shildi. Jami massa qancha?|1 300 g|1 200 g|1 100 g|2 400 g|Hisob: 100 + 1200 = 1 300 g.
+@tf|suyultirish|medium
+Bir xil eritmaning 100 g va 1 200 g qismlari qo‘shilsa, jami 1 300 g bo‘ladi.|T|Hisob: 100 + 1200 = 1 300 g.
+@mcq|suyultirish|medium
+400 g, 5% tuzli eritmaga yana shunday 400 g eritma qo‘shildi. Tuz ulushi qancha?|5%|10%|2,5%|95%|Hisob: 5 = 5%.
+@tf|suyultirish|medium
+Bir xil massa ulushli 5% tuzli eritmalar qo‘shilsa, yakuniy tuz ulushi 95% bo‘ladi.|F|Hisob: 5 = 5%.
+@mcq|suyultirish|medium
+600 g, 10% tuzli eritmaga yana shunday 600 g eritma qo‘shildi. Tuz ulushi qancha?|10%|20%|5%|90%|Hisob: 10 = 10%.
+@tf|suyultirish|medium
+Bir xil massa ulushli 10% tuzli eritmalar qo‘shilsa, yakuniy tuz ulushi 10% bo‘ladi.|T|Hisob: 10 = 10%.
+@mcq|suyultirish|medium
+800 g, 15% tuzli eritmaga yana shunday 800 g eritma qo‘shildi. Tuz ulushi qancha?|15%|30%|7,5%|85%|Hisob: 15 = 15%.
+@tf|suyultirish|medium
+Bir xil massa ulushli 15% tuzli eritmalar qo‘shilsa, yakuniy tuz ulushi 7,5% bo‘ladi.|F|Hisob: 15 = 15%.
+@mcq|suyultirish|medium
+1 000 g, 20% tuzli eritmaga yana shunday 1 000 g eritma qo‘shildi. Tuz ulushi qancha?|20%|40%|10%|80%|Hisob: 20 = 20%.
+@tf|suyultirish|medium
+Bir xil massa ulushli 20% tuzli eritmalar qo‘shilsa, yakuniy tuz ulushi 20% bo‘ladi.|T|Hisob: 20 = 20%.
+@mcq|suyultirish|medium
+1 200 g, 25% tuzli eritmaga yana shunday 1 200 g eritma qo‘shildi. Tuz ulushi qancha?|25%|50%|12,5%|75%|Hisob: 25 = 25%.
+@tf|suyultirish|medium
+Bir xil massa ulushli 25% tuzli eritmalar qo‘shilsa, yakuniy tuz ulushi 50% bo‘ladi.|F|Hisob: 25 = 25%.
+@mcq|bug‘lanish va qoldiq|medium
+400 g shakarli eritmadan 100 g suv bug‘landi. Shakar chiqmasa, massa qancha qoldi?|300 g|400 g|500 g|100 g|Hisob: 400 - 100 = 300 g.
+@tf|bug‘lanish va qoldiq|medium
+400 g eritmadan 100 g suv bug‘lansa, idishda 300 g eritma qoladi.|T|Hisob: 400 - 100 = 300 g.
+@mcq|bug‘lanish va qoldiq|medium
+600 g shakarli eritmadan 150 g suv bug‘landi. Shakar chiqmasa, massa qancha qoldi?|450 g|600 g|750 g|150 g|Hisob: 600 - 150 = 450 g.
+@tf|bug‘lanish va qoldiq|medium
+600 g eritmadan 150 g suv bug‘lansa, idishda 750 g eritma qoladi.|F|Hisob: 600 - 150 = 450 g.
+@mcq|bug‘lanish va qoldiq|medium
+800 g shakarli eritmadan 200 g suv bug‘landi. Shakar chiqmasa, massa qancha qoldi?|600 g|800 g|1 000 g|200 g|Hisob: 800 - 200 = 600 g.
+@tf|bug‘lanish va qoldiq|medium
+800 g eritmadan 200 g suv bug‘lansa, idishda 600 g eritma qoladi.|T|Hisob: 800 - 200 = 600 g.
+@mcq|bug‘lanish va qoldiq|medium
+1 000 g shakarli eritmadan 250 g suv bug‘landi. Shakar chiqmasa, massa qancha qoldi?|750 g|1 000 g|1 250 g|250 g|Hisob: 1000 - 250 = 750 g.
+@tf|bug‘lanish va qoldiq|medium
+1 000 g eritmadan 250 g suv bug‘lansa, idishda 1 000 g eritma qoladi.|F|Hisob: 1000 - 250 = 750 g.
+@mcq|bug‘lanish va qoldiq|medium
+1 200 g shakarli eritmadan 300 g suv bug‘landi. Shakar chiqmasa, massa qancha qoldi?|900 g|1 200 g|1 500 g|300 g|Hisob: 1200 - 300 = 900 g.
+@tf|bug‘lanish va qoldiq|medium
+1 200 g eritmadan 300 g suv bug‘lansa, idishda 900 g eritma qoladi.|T|Hisob: 1200 - 300 = 900 g.
+@mcq|bug‘lanish va qoldiq|medium
+Eritmada 20 g tuz bor. Faqat suv bug‘lansa, tuz massasi qancha qoladi?|20 g|10 g|40 g|120 g|Hisob: 20 = 20 g.
+@tf|bug‘lanish va qoldiq|medium
+Eritmada 20 g tuz bor. Faqat suv bug‘lansa, tuz massasi 40 g qoladi.|F|Hisob: 20 = 20 g.
+@mcq|bug‘lanish va qoldiq|medium
+Eritmada 60 g tuz bor. Faqat suv bug‘lansa, tuz massasi qancha qoladi?|60 g|30 g|120 g|210 g|Hisob: 60 = 60 g.
+@tf|bug‘lanish va qoldiq|medium
+Eritmada 60 g tuz bor. Faqat suv bug‘lansa, tuz massasi 60 g qoladi.|T|Hisob: 60 = 60 g.
+@mcq|bug‘lanish va qoldiq|medium
+Eritmada 120 g tuz bor. Faqat suv bug‘lansa, tuz massasi qancha qoladi?|120 g|60 g|240 g|320 g|Hisob: 120 = 120 g.
+@tf|bug‘lanish va qoldiq|medium
+Eritmada 120 g tuz bor. Faqat suv bug‘lansa, tuz massasi 60 g qoladi.|F|Hisob: 120 = 120 g.
+@mcq|bug‘lanish va qoldiq|medium
+Eritmada 200 g tuz bor. Faqat suv bug‘lansa, tuz massasi qancha qoladi?|200 g|100 g|400 g|450 g|Hisob: 200 = 200 g.
+@tf|bug‘lanish va qoldiq|medium
+Eritmada 200 g tuz bor. Faqat suv bug‘lansa, tuz massasi 200 g qoladi.|T|Hisob: 200 = 200 g.
+@mcq|bug‘lanish va qoldiq|medium
+Eritmada 300 g tuz bor. Faqat suv bug‘lansa, tuz massasi qancha qoladi?|300 g|150 g|600 g|900 g|Hisob: 300 = 300 g.
+@tf|bug‘lanish va qoldiq|medium
+Eritmada 300 g tuz bor. Faqat suv bug‘lansa, tuz massasi 900 g qoladi.|F|Hisob: 300 = 300 g.
+@mcq|bug‘lanish va qoldiq|medium
+380 g sof suvdan 100 g bug‘ chiqdi. Necha gramm suyuq suv qoldi?|280 g|380 g|100 g|480 g|Hisob: 380 - 100 = 280 g.
+@tf|bug‘lanish va qoldiq|medium
+380 g sof suvdan 100 g bug‘ chiqsa, suyuq qoldiq 280 g bo‘ladi.|T|Hisob: 380 - 100 = 280 g.
+@mcq|bug‘lanish va qoldiq|medium
+540 g sof suvdan 150 g bug‘ chiqdi. Necha gramm suyuq suv qoldi?|390 g|540 g|150 g|690 g|Hisob: 540 - 150 = 390 g.
+@tf|bug‘lanish va qoldiq|medium
+540 g sof suvdan 150 g bug‘ chiqsa, suyuq qoldiq 540 g bo‘ladi.|F|Hisob: 540 - 150 = 390 g.
+@mcq|bug‘lanish va qoldiq|medium
+680 g sof suvdan 200 g bug‘ chiqdi. Necha gramm suyuq suv qoldi?|480 g|680 g|200 g|880 g|Hisob: 680 - 200 = 480 g.
+@tf|bug‘lanish va qoldiq|medium
+680 g sof suvdan 200 g bug‘ chiqsa, suyuq qoldiq 480 g bo‘ladi.|T|Hisob: 680 - 200 = 480 g.
+@mcq|bug‘lanish va qoldiq|medium
+800 g sof suvdan 250 g bug‘ chiqdi. Necha gramm suyuq suv qoldi?|550 g|800 g|250 g|1 050 g|Hisob: 800 - 250 = 550 g.
+@tf|bug‘lanish va qoldiq|medium
+800 g sof suvdan 250 g bug‘ chiqsa, suyuq qoldiq 1 050 g bo‘ladi.|F|Hisob: 800 - 250 = 550 g.
+@mcq|bug‘lanish va qoldiq|medium
+900 g sof suvdan 300 g bug‘ chiqdi. Necha gramm suyuq suv qoldi?|600 g|900 g|300 g|1 200 g|Hisob: 900 - 300 = 600 g.
+@tf|bug‘lanish va qoldiq|medium
+900 g sof suvdan 300 g bug‘ chiqsa, suyuq qoldiq 600 g bo‘ladi.|T|Hisob: 900 - 300 = 600 g.
+@mcq|bug‘lanish va qoldiq|medium
+400 g eritma 300 g gacha kamaydi. Faqat suv yo‘qolgan bo‘lsa, qancha suv bug‘langan?|100 g|300 g|400 g|700 g|Hisob: 400 - 300 = 100 g.
+@tf|bug‘lanish va qoldiq|medium
+400 g eritma 300 g bo‘lib qolsa va faqat suv chiqsa, 300 g suv bug‘langan.|F|Hisob: 400 - 300 = 100 g.
+@mcq|bug‘lanish va qoldiq|medium
+600 g eritma 450 g gacha kamaydi. Faqat suv yo‘qolgan bo‘lsa, qancha suv bug‘langan?|150 g|450 g|600 g|1 050 g|Hisob: 600 - 450 = 150 g.
+@tf|bug‘lanish va qoldiq|medium
+600 g eritma 450 g bo‘lib qolsa va faqat suv chiqsa, 150 g suv bug‘langan.|T|Hisob: 600 - 450 = 150 g.
+@mcq|bug‘lanish va qoldiq|medium
+800 g eritma 600 g gacha kamaydi. Faqat suv yo‘qolgan bo‘lsa, qancha suv bug‘langan?|200 g|600 g|800 g|1 400 g|Hisob: 800 - 600 = 200 g.
+@tf|bug‘lanish va qoldiq|medium
+800 g eritma 600 g bo‘lib qolsa va faqat suv chiqsa, 1 400 g suv bug‘langan.|F|Hisob: 800 - 600 = 200 g.
+@mcq|bug‘lanish va qoldiq|medium
+1 000 g eritma 750 g gacha kamaydi. Faqat suv yo‘qolgan bo‘lsa, qancha suv bug‘langan?|250 g|750 g|1 000 g|1 750 g|Hisob: 1000 - 750 = 250 g.
+@tf|bug‘lanish va qoldiq|medium
+1 000 g eritma 750 g bo‘lib qolsa va faqat suv chiqsa, 250 g suv bug‘langan.|T|Hisob: 1000 - 750 = 250 g.
+@mcq|bug‘lanish va qoldiq|medium
+1 200 g eritma 900 g gacha kamaydi. Faqat suv yo‘qolgan bo‘lsa, qancha suv bug‘langan?|300 g|900 g|1 200 g|2 100 g|Hisob: 1200 - 900 = 300 g.
+@tf|bug‘lanish va qoldiq|medium
+1 200 g eritma 900 g bo‘lib qolsa va faqat suv chiqsa, 1 200 g suv bug‘langan.|F|Hisob: 1200 - 900 = 300 g.
+@mcq|bug‘lanish va qoldiq|medium
+400 g eritmada 20 g tuz bor. Suv to‘liq chiqarilib, tuz saqlansa, qoldiq qancha?|20 g|400 g|380 g|40 g|Hisob: 20 = 20 g.
+@tf|bug‘lanish va qoldiq|medium
+400 g eritmadagi 20 g tuz saqlanib, suv chiqarilsa, qattiq qoldiq 20 g bo‘ladi.|T|Hisob: 20 = 20 g.
+@mcq|bug‘lanish va qoldiq|medium
+600 g eritmada 60 g tuz bor. Suv to‘liq chiqarilib, tuz saqlansa, qoldiq qancha?|60 g|600 g|540 g|120 g|Hisob: 60 = 60 g.
+@tf|bug‘lanish va qoldiq|medium
+600 g eritmadagi 60 g tuz saqlanib, suv chiqarilsa, qattiq qoldiq 120 g bo‘ladi.|F|Hisob: 60 = 60 g.
+@mcq|bug‘lanish va qoldiq|medium
+800 g eritmada 120 g tuz bor. Suv to‘liq chiqarilib, tuz saqlansa, qoldiq qancha?|120 g|800 g|680 g|240 g|Hisob: 120 = 120 g.
+@tf|bug‘lanish va qoldiq|medium
+800 g eritmadagi 120 g tuz saqlanib, suv chiqarilsa, qattiq qoldiq 120 g bo‘ladi.|T|Hisob: 120 = 120 g.
+@mcq|bug‘lanish va qoldiq|medium
+1 000 g eritmada 200 g tuz bor. Suv to‘liq chiqarilib, tuz saqlansa, qoldiq qancha?|200 g|1 000 g|800 g|400 g|Hisob: 200 = 200 g.
+@tf|bug‘lanish va qoldiq|medium
+1 000 g eritmadagi 200 g tuz saqlanib, suv chiqarilsa, qattiq qoldiq 800 g bo‘ladi.|F|Hisob: 200 = 200 g.
+@mcq|bug‘lanish va qoldiq|medium
+1 200 g eritmada 300 g tuz bor. Suv to‘liq chiqarilib, tuz saqlansa, qoldiq qancha?|300 g|1 200 g|900 g|600 g|Hisob: 300 = 300 g.
+@tf|bug‘lanish va qoldiq|medium
+1 200 g eritmadagi 300 g tuz saqlanib, suv chiqarilsa, qattiq qoldiq 300 g bo‘ladi.|T|Hisob: 300 = 300 g.
+@mcq|bug‘lanish va qoldiq|medium
+400 g, 5% shakarli eritmaning massasi yarmiga kamaydi. Faqat suv chiqsa, shakar ulushi qancha?|10%|5%|2,5%|95%|Hisob: 5  ×  2 = 10%.
+@tf|bug‘lanish va qoldiq|medium
+5% shakarli eritma massasi faqat suv bug‘lanib yarmiga tushsa, shakar ulushi 95% bo‘ladi.|F|Hisob: 5  ×  2 = 10%.
+@mcq|bug‘lanish va qoldiq|medium
+600 g, 10% shakarli eritmaning massasi yarmiga kamaydi. Faqat suv chiqsa, shakar ulushi qancha?|20%|10%|5%|90%|Hisob: 10  ×  2 = 20%.
+@tf|bug‘lanish va qoldiq|medium
+10% shakarli eritma massasi faqat suv bug‘lanib yarmiga tushsa, shakar ulushi 20% bo‘ladi.|T|Hisob: 10  ×  2 = 20%.
+@mcq|bug‘lanish va qoldiq|medium
+800 g, 15% shakarli eritmaning massasi yarmiga kamaydi. Faqat suv chiqsa, shakar ulushi qancha?|30%|15%|7,5%|85%|Hisob: 15  ×  2 = 30%.
+@tf|bug‘lanish va qoldiq|medium
+15% shakarli eritma massasi faqat suv bug‘lanib yarmiga tushsa, shakar ulushi 7,5% bo‘ladi.|F|Hisob: 15  ×  2 = 30%.
+@mcq|bug‘lanish va qoldiq|medium
+1 000 g, 20% shakarli eritmaning massasi yarmiga kamaydi. Faqat suv chiqsa, shakar ulushi qancha?|40%|20%|10%|80%|Hisob: 20  ×  2 = 40%.
+@tf|bug‘lanish va qoldiq|medium
+20% shakarli eritma massasi faqat suv bug‘lanib yarmiga tushsa, shakar ulushi 40% bo‘ladi.|T|Hisob: 20  ×  2 = 40%.
+@mcq|bug‘lanish va qoldiq|medium
+1 200 g, 25% shakarli eritmaning massasi yarmiga kamaydi. Faqat suv chiqsa, shakar ulushi qancha?|50%|25%|12,5%|75%|Hisob: 25  ×  2 = 50%.
+@tf|bug‘lanish va qoldiq|medium
+25% shakarli eritma massasi faqat suv bug‘lanib yarmiga tushsa, shakar ulushi 25% bo‘ladi.|F|Hisob: 25  ×  2 = 50%.
+@mcq|aralashmani ajratish|easy
+Aralashmada 20 g temir va 80 g qum bor. Jami massa qancha?|100 g|80 g|20 g|60 g|Hisob: 20 + 80 = 100 g.
+@tf|aralashmani ajratish|easy
+20 g temir bilan 80 g qum aralashmasi 100 g massaga ega.|T|Hisob: 20 + 80 = 100 g.
+@mcq|aralashmani ajratish|easy
+Aralashmada 30 g temir va 120 g qum bor. Jami massa qancha?|150 g|120 g|30 g|90 g|Hisob: 30 + 120 = 150 g.
+@tf|aralashmani ajratish|easy
+30 g temir bilan 120 g qum aralashmasi 30 g massaga ega.|F|Hisob: 30 + 120 = 150 g.
+@mcq|aralashmani ajratish|easy
+Aralashmada 40 g temir va 160 g qum bor. Jami massa qancha?|200 g|160 g|40 g|120 g|Hisob: 40 + 160 = 200 g.
+@tf|aralashmani ajratish|easy
+40 g temir bilan 160 g qum aralashmasi 200 g massaga ega.|T|Hisob: 40 + 160 = 200 g.
+@mcq|aralashmani ajratish|easy
+Aralashmada 50 g temir va 200 g qum bor. Jami massa qancha?|250 g|200 g|50 g|150 g|Hisob: 50 + 200 = 250 g.
+@tf|aralashmani ajratish|easy
+50 g temir bilan 200 g qum aralashmasi 200 g massaga ega.|F|Hisob: 50 + 200 = 250 g.
+@mcq|aralashmani ajratish|easy
+Aralashmada 60 g temir va 240 g qum bor. Jami massa qancha?|300 g|240 g|60 g|180 g|Hisob: 60 + 240 = 300 g.
+@tf|aralashmani ajratish|easy
+60 g temir bilan 240 g qum aralashmasi 300 g massaga ega.|T|Hisob: 60 + 240 = 300 g.
+@mcq|aralashmani ajratish|easy
+20 g temir va 80 g qumdan temir to‘liq ajratildi. Qum massasi qancha?|80 g|20 g|100 g|60 g|Hisob: 80 = 80 g.
+@tf|aralashmani ajratish|easy
+20 g temir va 80 g qumdan temir to‘liq olinsa, 100 g qum qoladi.|F|Hisob: 80 = 80 g.
+@mcq|aralashmani ajratish|easy
+30 g temir va 120 g qumdan temir to‘liq ajratildi. Qum massasi qancha?|120 g|30 g|150 g|90 g|Hisob: 120 = 120 g.
+@tf|aralashmani ajratish|easy
+30 g temir va 120 g qumdan temir to‘liq olinsa, 120 g qum qoladi.|T|Hisob: 120 = 120 g.
+@mcq|aralashmani ajratish|easy
+40 g temir va 160 g qumdan temir to‘liq ajratildi. Qum massasi qancha?|160 g|40 g|200 g|120 g|Hisob: 160 = 160 g.
+@tf|aralashmani ajratish|easy
+40 g temir va 160 g qumdan temir to‘liq olinsa, 40 g qum qoladi.|F|Hisob: 160 = 160 g.
+@mcq|aralashmani ajratish|easy
+50 g temir va 200 g qumdan temir to‘liq ajratildi. Qum massasi qancha?|200 g|50 g|250 g|150 g|Hisob: 200 = 200 g.
+@tf|aralashmani ajratish|easy
+50 g temir va 200 g qumdan temir to‘liq olinsa, 200 g qum qoladi.|T|Hisob: 200 = 200 g.
+@mcq|aralashmani ajratish|easy
+60 g temir va 240 g qumdan temir to‘liq ajratildi. Qum massasi qancha?|240 g|60 g|300 g|180 g|Hisob: 240 = 240 g.
+@tf|aralashmani ajratish|easy
+60 g temir va 240 g qumdan temir to‘liq olinsa, 180 g qum qoladi.|F|Hisob: 240 = 240 g.
+@mcq|aralashmani ajratish|medium
+Aralashma 100 g, unda 20 g temir bor. Qolgan qismi necha gramm?|80 g|100 g|20 g|120 g|Hisob: 100 - 20 = 80 g.
+@tf|aralashmani ajratish|medium
+100 g aralashmaning 20 g qismi temir bo‘lsa, qolgan qismi 80 g bo‘ladi.|T|Hisob: 100 - 20 = 80 g.
+@mcq|aralashmani ajratish|medium
+Aralashma 150 g, unda 30 g temir bor. Qolgan qismi necha gramm?|120 g|150 g|30 g|180 g|Hisob: 150 - 30 = 120 g.
+@tf|aralashmani ajratish|medium
+150 g aralashmaning 30 g qismi temir bo‘lsa, qolgan qismi 150 g bo‘ladi.|F|Hisob: 150 - 30 = 120 g.
+@mcq|aralashmani ajratish|medium
+Aralashma 200 g, unda 40 g temir bor. Qolgan qismi necha gramm?|160 g|200 g|40 g|240 g|Hisob: 200 - 40 = 160 g.
+@tf|aralashmani ajratish|medium
+200 g aralashmaning 40 g qismi temir bo‘lsa, qolgan qismi 160 g bo‘ladi.|T|Hisob: 200 - 40 = 160 g.
+@mcq|aralashmani ajratish|medium
+Aralashma 250 g, unda 50 g temir bor. Qolgan qismi necha gramm?|200 g|250 g|50 g|300 g|Hisob: 250 - 50 = 200 g.
+@tf|aralashmani ajratish|medium
+250 g aralashmaning 50 g qismi temir bo‘lsa, qolgan qismi 300 g bo‘ladi.|F|Hisob: 250 - 50 = 200 g.
+@mcq|aralashmani ajratish|medium
+Aralashma 300 g, unda 60 g temir bor. Qolgan qismi necha gramm?|240 g|300 g|60 g|360 g|Hisob: 300 - 60 = 240 g.
+@tf|aralashmani ajratish|medium
+300 g aralashmaning 60 g qismi temir bo‘lsa, qolgan qismi 240 g bo‘ladi.|T|Hisob: 300 - 60 = 240 g.
+@mcq|aralashmani ajratish|medium
+100 g aralashmada 20 g temir bor. Temirning massa ulushi qancha?|20%|5%|80%|0,2%|Hisob: 20  ×  100  ÷  100 = 20%.
+@tf|aralashmani ajratish|medium
+100 g aralashmadagi 20 g temirning massa ulushi 5% bo‘ladi.|F|Hisob: 20  ×  100  ÷  100 = 20%.
+@mcq|aralashmani ajratish|medium
+150 g aralashmada 30 g temir bor. Temirning massa ulushi qancha?|20%|5%|80%|0,2%|Hisob: 30  ×  100  ÷  150 = 20%.
+@tf|aralashmani ajratish|medium
+150 g aralashmadagi 30 g temirning massa ulushi 20% bo‘ladi.|T|Hisob: 30  ×  100  ÷  150 = 20%.
+@mcq|aralashmani ajratish|medium
+200 g aralashmada 40 g temir bor. Temirning massa ulushi qancha?|20%|5%|80%|0,2%|Hisob: 40  ×  100  ÷  200 = 20%.
+@tf|aralashmani ajratish|medium
+200 g aralashmadagi 40 g temirning massa ulushi 0,2% bo‘ladi.|F|Hisob: 40  ×  100  ÷  200 = 20%.
+@mcq|aralashmani ajratish|medium
+250 g aralashmada 50 g temir bor. Temirning massa ulushi qancha?|20%|5%|80%|0,2%|Hisob: 50  ×  100  ÷  250 = 20%.
+@tf|aralashmani ajratish|medium
+250 g aralashmadagi 50 g temirning massa ulushi 20% bo‘ladi.|T|Hisob: 50  ×  100  ÷  250 = 20%.
+@mcq|aralashmani ajratish|medium
+300 g aralashmada 60 g temir bor. Temirning massa ulushi qancha?|20%|5%|80%|0,2%|Hisob: 60  ×  100  ÷  300 = 20%.
+@tf|aralashmani ajratish|medium
+300 g aralashmadagi 60 g temirning massa ulushi 80% bo‘ladi.|F|Hisob: 60  ×  100  ÷  300 = 20%.
+@mcq|yorliq va konsentratsiya|easy
+Bir litr ichimlikda 10 g shakar bor. Ikki litrida qancha shakar bor?|20 g|10 g|5 g|40 g|Hisob: 10  ×  2 = 20 g.
+@tf|yorliq va konsentratsiya|easy
+Bir litrida 10 g shakar bo‘lgan ichimlikning ikki litrida 20 g shakar bor.|T|Hisob: 10  ×  2 = 20 g.
+@mcq|yorliq va konsentratsiya|easy
+Bir litr ichimlikda 15 g shakar bor. Ikki litrida qancha shakar bor?|30 g|15 g|7,5 g|60 g|Hisob: 15  ×  2 = 30 g.
+@tf|yorliq va konsentratsiya|easy
+Bir litrida 15 g shakar bo‘lgan ichimlikning ikki litrida 60 g shakar bor.|F|Hisob: 15  ×  2 = 30 g.
+@mcq|yorliq va konsentratsiya|easy
+Bir litr ichimlikda 20 g shakar bor. Ikki litrida qancha shakar bor?|40 g|20 g|10 g|80 g|Hisob: 20  ×  2 = 40 g.
+@tf|yorliq va konsentratsiya|easy
+Bir litrida 20 g shakar bo‘lgan ichimlikning ikki litrida 40 g shakar bor.|T|Hisob: 20  ×  2 = 40 g.
+@mcq|yorliq va konsentratsiya|easy
+Bir litr ichimlikda 25 g shakar bor. Ikki litrida qancha shakar bor?|50 g|25 g|12,5 g|100 g|Hisob: 25  ×  2 = 50 g.
+@tf|yorliq va konsentratsiya|easy
+Bir litrida 25 g shakar bo‘lgan ichimlikning ikki litrida 12,5 g shakar bor.|F|Hisob: 25  ×  2 = 50 g.
+@mcq|yorliq va konsentratsiya|easy
+Bir litr ichimlikda 30 g shakar bor. Ikki litrida qancha shakar bor?|60 g|30 g|15 g|120 g|Hisob: 30  ×  2 = 60 g.
+@tf|yorliq va konsentratsiya|easy
+Bir litrida 30 g shakar bo‘lgan ichimlikning ikki litrida 60 g shakar bor.|T|Hisob: 30  ×  2 = 60 g.
+@mcq|yorliq va konsentratsiya|medium
+100 g mahsulotda 5 g shakar bor. 400 g mahsulotda qancha shakar?|20 g|5 g|400 g|10 g|Hisob: 400  ×  5  ÷  100 = 20 g.
+@tf|yorliq va konsentratsiya|medium
+100 g ida 5 g shakar bor mahsulotning 400 g ida 10 g shakar bor.|F|Hisob: 400  ×  5  ÷  100 = 20 g.
+@mcq|yorliq va konsentratsiya|medium
+100 g mahsulotda 10 g shakar bor. 600 g mahsulotda qancha shakar?|60 g|10 g|600 g|20 g|Hisob: 600  ×  10  ÷  100 = 60 g.
+@tf|yorliq va konsentratsiya|medium
+100 g ida 10 g shakar bor mahsulotning 600 g ida 60 g shakar bor.|T|Hisob: 600  ×  10  ÷  100 = 60 g.
+@mcq|yorliq va konsentratsiya|medium
+100 g mahsulotda 15 g shakar bor. 800 g mahsulotda qancha shakar?|120 g|15 g|800 g|30 g|Hisob: 800  ×  15  ÷  100 = 120 g.
+@tf|yorliq va konsentratsiya|medium
+100 g ida 15 g shakar bor mahsulotning 800 g ida 800 g shakar bor.|F|Hisob: 800  ×  15  ÷  100 = 120 g.
+@mcq|yorliq va konsentratsiya|medium
+100 g mahsulotda 20 g shakar bor. 1 000 g mahsulotda qancha shakar?|200 g|20 g|1 000 g|40 g|Hisob: 1000  ×  20  ÷  100 = 200 g.
+@tf|yorliq va konsentratsiya|medium
+100 g ida 20 g shakar bor mahsulotning 1 000 g ida 200 g shakar bor.|T|Hisob: 1000  ×  20  ÷  100 = 200 g.
+@mcq|yorliq va konsentratsiya|medium
+100 g mahsulotda 25 g shakar bor. 1 200 g mahsulotda qancha shakar?|300 g|25 g|1 200 g|50 g|Hisob: 1200  ×  25  ÷  100 = 300 g.
+@tf|yorliq va konsentratsiya|medium
+100 g ida 25 g shakar bor mahsulotning 1 200 g ida 25 g shakar bor.|F|Hisob: 1200  ×  25  ÷  100 = 300 g.
+@mcq|yorliq va konsentratsiya|medium
+100 g mahsulotda 1 g tuz bor. 200 g mahsulotda qancha tuz?|2 g|1 g|0,5 g|4 g|Hisob: 1  ×  2 = 2 g.
+@tf|yorliq va konsentratsiya|medium
+100 g ida 1 g tuz bor mahsulotning 200 g ida 2 g tuz bo‘ladi.|T|Hisob: 1  ×  2 = 2 g.
+@mcq|yorliq va konsentratsiya|medium
+100 g mahsulotda 2 g tuz bor. 200 g mahsulotda qancha tuz?|4 g|2 g|1 g|8 g|Hisob: 2  ×  2 = 4 g.
+@tf|yorliq va konsentratsiya|medium
+100 g ida 2 g tuz bor mahsulotning 200 g ida 1 g tuz bo‘ladi.|F|Hisob: 2  ×  2 = 4 g.
+@mcq|yorliq va konsentratsiya|medium
+100 g mahsulotda 3 g tuz bor. 200 g mahsulotda qancha tuz?|6 g|3 g|1,5 g|12 g|Hisob: 3  ×  2 = 6 g.
+@tf|yorliq va konsentratsiya|medium
+100 g ida 3 g tuz bor mahsulotning 200 g ida 6 g tuz bo‘ladi.|T|Hisob: 3  ×  2 = 6 g.
+@mcq|yorliq va konsentratsiya|medium
+100 g mahsulotda 4 g tuz bor. 200 g mahsulotda qancha tuz?|8 g|4 g|2 g|16 g|Hisob: 4  ×  2 = 8 g.
+@tf|yorliq va konsentratsiya|medium
+100 g ida 4 g tuz bor mahsulotning 200 g ida 4 g tuz bo‘ladi.|F|Hisob: 4  ×  2 = 8 g.
+@mcq|yorliq va konsentratsiya|medium
+100 g mahsulotda 5 g tuz bor. 200 g mahsulotda qancha tuz?|10 g|5 g|2,5 g|20 g|Hisob: 5  ×  2 = 10 g.
+@tf|yorliq va konsentratsiya|medium
+100 g ida 5 g tuz bor mahsulotning 200 g ida 10 g tuz bo‘ladi.|T|Hisob: 5  ×  2 = 10 g.
+@mcq|yorliq va konsentratsiya|medium
+Eritmaning har bir litrida 10 g modda bor. 2 litrida qancha modda?|20 g|10 g|2 g|5 g|Hisob: 10  ×  2 = 20 g.
+@tf|yorliq va konsentratsiya|medium
+Har litrida 10 g modda bor eritmaning 2 litrida 2 g modda bor.|F|Hisob: 10  ×  2 = 20 g.
+@mcq|yorliq va konsentratsiya|medium
+Eritmaning har bir litrida 15 g modda bor. 3 litrida qancha modda?|45 g|15 g|3 g|5 g|Hisob: 15  ×  3 = 45 g.
+@tf|yorliq va konsentratsiya|medium
+Har litrida 15 g modda bor eritmaning 3 litrida 45 g modda bor.|T|Hisob: 15  ×  3 = 45 g.
+@mcq|yorliq va konsentratsiya|medium
+Eritmaning har bir litrida 20 g modda bor. 4 litrida qancha modda?|80 g|20 g|4 g|5 g|Hisob: 20  ×  4 = 80 g.
+@tf|yorliq va konsentratsiya|medium
+Har litrida 20 g modda bor eritmaning 4 litrida 20 g modda bor.|F|Hisob: 20  ×  4 = 80 g.
+@mcq|yorliq va konsentratsiya|medium
+Eritmaning har bir litrida 25 g modda bor. 5 litrida qancha modda?|125 g|25 g|5 g|375 g|Hisob: 25  ×  5 = 125 g.
+@tf|yorliq va konsentratsiya|medium
+Har litrida 25 g modda bor eritmaning 5 litrida 125 g modda bor.|T|Hisob: 25  ×  5 = 125 g.
+@mcq|yorliq va konsentratsiya|medium
+Eritmaning har bir litrida 30 g modda bor. 6 litrida qancha modda?|180 g|30 g|6 g|5 g|Hisob: 30  ×  6 = 180 g.
+@tf|yorliq va konsentratsiya|medium
+Har litrida 30 g modda bor eritmaning 6 litrida 5 g modda bor.|F|Hisob: 30  ×  6 = 180 g.
+@mcq|formulani o‘qish|easy
+H₂O formulasiga ko‘ra, 2 ta suv molekulasida nechta vodorod atomi bor?|4 ta|2 ta|6 ta|8 ta|Hisob: 2  ×  2 = 4 ta.
+@tf|formulani o‘qish|easy
+2 ta H₂O molekulasida 4 ta vodorod atomi bor.|T|Hisob: 2  ×  2 = 4 ta.
+@mcq|formulani o‘qish|easy
+H₂O formulasiga ko‘ra, 3 ta suv molekulasida nechta vodorod atomi bor?|6 ta|3 ta|9 ta|12 ta|Hisob: 3  ×  2 = 6 ta.
+@tf|formulani o‘qish|easy
+3 ta H₂O molekulasida 3 ta vodorod atomi bor.|F|Hisob: 3  ×  2 = 6 ta.
+@mcq|formulani o‘qish|easy
+H₂O formulasiga ko‘ra, 4 ta suv molekulasida nechta vodorod atomi bor?|8 ta|4 ta|12 ta|16 ta|Hisob: 4  ×  2 = 8 ta.
+@tf|formulani o‘qish|easy
+4 ta H₂O molekulasida 8 ta vodorod atomi bor.|T|Hisob: 4  ×  2 = 8 ta.
+@mcq|formulani o‘qish|easy
+H₂O formulasiga ko‘ra, 5 ta suv molekulasida nechta vodorod atomi bor?|10 ta|5 ta|15 ta|20 ta|Hisob: 5  ×  2 = 10 ta.
+@tf|formulani o‘qish|easy
+5 ta H₂O molekulasida 20 ta vodorod atomi bor.|F|Hisob: 5  ×  2 = 10 ta.
+@mcq|formulani o‘qish|easy
+H₂O formulasiga ko‘ra, 6 ta suv molekulasida nechta vodorod atomi bor?|12 ta|6 ta|18 ta|24 ta|Hisob: 6  ×  2 = 12 ta.
+@tf|formulani o‘qish|easy
+6 ta H₂O molekulasida 12 ta vodorod atomi bor.|T|Hisob: 6  ×  2 = 12 ta.
+@mcq|formulani o‘qish|easy
+CO₂ formulasiga ko‘ra, 2 ta molekulada nechta kislorod atomi bor?|4 ta|2 ta|6 ta|8 ta|Hisob: 2  ×  2 = 4 ta.
+@tf|formulani o‘qish|easy
+2 ta CO₂ molekulasida 2 ta kislorod atomi bor.|F|Hisob: 2  ×  2 = 4 ta.
+@mcq|formulani o‘qish|easy
+CO₂ formulasiga ko‘ra, 3 ta molekulada nechta kislorod atomi bor?|6 ta|3 ta|9 ta|12 ta|Hisob: 3  ×  2 = 6 ta.
+@tf|formulani o‘qish|easy
+3 ta CO₂ molekulasida 6 ta kislorod atomi bor.|T|Hisob: 3  ×  2 = 6 ta.
+@mcq|formulani o‘qish|easy
+CO₂ formulasiga ko‘ra, 4 ta molekulada nechta kislorod atomi bor?|8 ta|4 ta|12 ta|16 ta|Hisob: 4  ×  2 = 8 ta.
+@tf|formulani o‘qish|easy
+4 ta CO₂ molekulasida 16 ta kislorod atomi bor.|F|Hisob: 4  ×  2 = 8 ta.
+@mcq|formulani o‘qish|easy
+CO₂ formulasiga ko‘ra, 5 ta molekulada nechta kislorod atomi bor?|10 ta|5 ta|15 ta|20 ta|Hisob: 5  ×  2 = 10 ta.
+@tf|formulani o‘qish|easy
+5 ta CO₂ molekulasida 10 ta kislorod atomi bor.|T|Hisob: 5  ×  2 = 10 ta.
+@mcq|formulani o‘qish|easy
+CO₂ formulasiga ko‘ra, 6 ta molekulada nechta kislorod atomi bor?|12 ta|6 ta|18 ta|24 ta|Hisob: 6  ×  2 = 12 ta.
+@tf|formulani o‘qish|easy
+6 ta CO₂ molekulasida 18 ta kislorod atomi bor.|F|Hisob: 6  ×  2 = 12 ta.
+@mcq|formulani o‘qish|easy
+CH₄ formulasiga ko‘ra, 2 ta metan molekulasida nechta vodorod atomi bor?|8 ta|2 ta|4 ta|10 ta|Hisob: 2  ×  4 = 8 ta.
+@tf|formulani o‘qish|easy
+2 ta CH₄ molekulasida 8 ta vodorod atomi bor.|T|Hisob: 2  ×  4 = 8 ta.
+@mcq|formulani o‘qish|easy
+CH₄ formulasiga ko‘ra, 3 ta metan molekulasida nechta vodorod atomi bor?|12 ta|3 ta|6 ta|15 ta|Hisob: 3  ×  4 = 12 ta.
+@tf|formulani o‘qish|easy
+3 ta CH₄ molekulasida 15 ta vodorod atomi bor.|F|Hisob: 3  ×  4 = 12 ta.
+@mcq|formulani o‘qish|easy
+CH₄ formulasiga ko‘ra, 4 ta metan molekulasida nechta vodorod atomi bor?|16 ta|4 ta|8 ta|20 ta|Hisob: 4  ×  4 = 16 ta.
+@tf|formulani o‘qish|easy
+4 ta CH₄ molekulasida 16 ta vodorod atomi bor.|T|Hisob: 4  ×  4 = 16 ta.
+@mcq|formulani o‘qish|easy
+CH₄ formulasiga ko‘ra, 5 ta metan molekulasida nechta vodorod atomi bor?|20 ta|5 ta|10 ta|25 ta|Hisob: 5  ×  4 = 20 ta.
+@tf|formulani o‘qish|easy
+5 ta CH₄ molekulasida 10 ta vodorod atomi bor.|F|Hisob: 5  ×  4 = 20 ta.
+@mcq|formulani o‘qish|easy
+CH₄ formulasiga ko‘ra, 6 ta metan molekulasida nechta vodorod atomi bor?|24 ta|6 ta|12 ta|30 ta|Hisob: 6  ×  4 = 24 ta.
+@tf|formulani o‘qish|easy
+6 ta CH₄ molekulasida 24 ta vodorod atomi bor.|T|Hisob: 6  ×  4 = 24 ta.
+@mcq|modda saqlanishi|medium
+Yopiq tizimda moddalarning jami massasi 400 g edi. Oddiy kimyoviy reaksiyadan keyin qancha?|400 g|800 g|200 g|300 g|Hisob: 400 = 400 g.
+@tf|modda saqlanishi|medium
+Oddiy kimyoviy reaksiyada 400 g moddaning yopiq tizimdagi jami massasi 300 g qoladi.|F|Hisob: 400 = 400 g.
+@mcq|modda saqlanishi|medium
+Yopiq tizimda moddalarning jami massasi 600 g edi. Oddiy kimyoviy reaksiyadan keyin qancha?|600 g|1 200 g|300 g|500 g|Hisob: 600 = 600 g.
+@tf|modda saqlanishi|medium
+Oddiy kimyoviy reaksiyada 600 g moddaning yopiq tizimdagi jami massasi 600 g qoladi.|T|Hisob: 600 = 600 g.
+@mcq|modda saqlanishi|medium
+Yopiq tizimda moddalarning jami massasi 800 g edi. Oddiy kimyoviy reaksiyadan keyin qancha?|800 g|1 600 g|400 g|700 g|Hisob: 800 = 800 g.
+@tf|modda saqlanishi|medium
+Oddiy kimyoviy reaksiyada 800 g moddaning yopiq tizimdagi jami massasi 400 g qoladi.|F|Hisob: 800 = 800 g.
+@mcq|modda saqlanishi|medium
+Yopiq tizimda moddalarning jami massasi 1 000 g edi. Oddiy kimyoviy reaksiyadan keyin qancha?|1 000 g|2 000 g|500 g|900 g|Hisob: 1000 = 1 000 g.
+@tf|modda saqlanishi|medium
+Oddiy kimyoviy reaksiyada 1 000 g moddaning yopiq tizimdagi jami massasi 1 000 g qoladi.|T|Hisob: 1000 = 1 000 g.
+@mcq|modda saqlanishi|medium
+Yopiq tizimda moddalarning jami massasi 1 200 g edi. Oddiy kimyoviy reaksiyadan keyin qancha?|1 200 g|2 400 g|600 g|1 100 g|Hisob: 1200 = 1 200 g.
+@tf|modda saqlanishi|medium
+Oddiy kimyoviy reaksiyada 1 200 g moddaning yopiq tizimdagi jami massasi 2 400 g qoladi.|F|Hisob: 1200 = 1 200 g.

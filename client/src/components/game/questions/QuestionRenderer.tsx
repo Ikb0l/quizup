@@ -1,4 +1,6 @@
 import type React from 'react';
+import { useTranslation } from 'react-i18next';
+import { localizeBooleanOptions } from '../../../lib/gameplay/booleanOptionLabels';
 import { OptionButton } from '../../ui';
 import { cn } from '../../../lib/utils/cn';
 import { HeadingMatchOptions } from './HeadingMatchOptions';
@@ -170,8 +172,11 @@ function getRevealButtonClassName(type: QuestionType, density: OptionDensity): s
 }
 
 export function QuestionRenderer(props: QuestionRendererProps) {
+  const { i18n } = useTranslation();
+  const localizedOptions = localizeBooleanOptions(props.question.options, i18n.resolvedLanguage || i18n.language);
   const type = normalizeQuestionType(props.question.type);
-  const letters = getLettersForType(type, props.question);
+  const letters = type === 'true_false' && localizedOptions !== props.question.options
+    ? ['T', 'N'] : getLettersForType(type, props.question);
   const delayBase = props.animationDelayBase ?? (props.mode === 'answer' ? 0.35 : 0);
   const delayStep = props.animationDelayStep ?? 0.08;
   const visualStyle = props.visualStyle ?? 'premium';
@@ -192,7 +197,7 @@ export function QuestionRenderer(props: QuestionRendererProps) {
         <OptionButton
           key={index}
           letter={letters[index] || String(index + 1)}
-          label={option}
+          label={localizedOptions[index]}
           variant={visualStyle === 'modernClassic' ? 'modernClassic' : 'premium'}
           state={state}
           density={optionDensity}
@@ -214,7 +219,7 @@ export function QuestionRenderer(props: QuestionRendererProps) {
       <OptionButton
         key={index}
         letter={letters[index] || String(index + 1)}
-        label={option}
+        label={localizedOptions[index]}
         variant={visualStyle === 'modernClassic' ? 'modernClassic' : 'reveal'}
         state={state}
         density={optionDensity}

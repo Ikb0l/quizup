@@ -29,7 +29,8 @@ test('likes, saves and background refreshes keep the feed still and preserve its
     const src = await post.locator('.community-gallery img').first().getAttribute('src');
     const count = await reads(page);
     await button.click();
-    await expect.poll(() => reads(page)).toBeGreaterThan(count);
+    await expect(button).toBeEnabled();
+    assert.equal(await reads(page), count, action + ' must not reload the feed');
     assert.equal(await page.locator('.community-pull').getAttribute('data-refreshing'), 'false', action + ' shows the page refresh indicator');
     assert.equal(await page.locator('.community-pull').evaluate(el => el.getBoundingClientRect().height), 0);
     const during = await post.boundingBox();

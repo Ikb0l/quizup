@@ -23,6 +23,24 @@ test('real PostgreSQL progression integrity and recovery', {skip:!url,timeout:12
   for(const file of ['060_progression_catalogue_identity.sql','061_progression_accounting.sql','062_progression_functions.sql'])await q(fs.readFileSync(path.join(__dirname,'../../migrations',file),'utf8'));
   await q('UPDATE progression_control SET capture_enabled=true,apply_enabled=true,ui_enabled=true,cohort_percent=100');
   topic=(await q("INSERT INTO categories(category_key,name) VALUES('test','Test') RETURNING id"))[0].id;opponent=await user();
+  await t.test('cancellation migration restores exact surviving topic links and preserves deleted identities',async()=>{
+   const archived=(await q("INSERT INTO categories(category_key,name) VALUES('deleted','Deleted') RETURNING id"))[0].id;
+   await q('DELETE FROM categories WHERE id=$1',[archived]);
+   await q('UPDATE progression_topic_identity SET category_id=NULL,archived=true WHERE id=$1',[topic]);
+   await q(fs.readFileSync(path.join(__dirname,'../../migrations/103_progression_cancellation_recovery.sql'),'utf8'));
+   assert.deepEqual((await q('SELECT category_id,archived FROM progression_topic_identity WHERE id=$1',[topic]))[0],{category_id:topic,archived:false});
+   assert.deepEqual((await q('SELECT category_id,archived FROM progression_topic_identity WHERE id=$1',[archived]))[0],{category_id:null,archived:true});
+  });
+  await t.test('runtime cancellations settle once with zero XP while invalid reasons still fail',async()=>{
+   for(const reason of ['media_unavailable','tournament_cancelled','configuration_unavailable','ranked_reset']){
+    const u=await user(),s=await source(u,{reason}),id=await capture(s),receipt=await apply(id);
+    assert.equal(receipt.status,'ineligible');assert.equal(receipt.reason,reason);assert.equal(receipt.overall.delta,0);
+    assert.equal(Number((await account(u)).xp),0);assert.equal(await capture(s),id);
+    assert.deepEqual(await apply(id),{...receipt,correctionSourceId:null,acknowledged:false});
+    assert.equal((await q('SELECT count(*)::int n FROM progression_ledger WHERE source_id=$1 AND granted<>0',[id]))[0].n,0);
+   }
+   await assert.rejects(capture(await source(await user(),{reason:'unknown_cancellation'})),/INVALID_ELIGIBILITY/);
+  });
   await t.test('golden examples, draw outcome and mirrored topic ledger',async()=>{
    for(const example of [{correct:5,total:112,topic:68},{correct:5,win:false,total:107,topic:68},{correct:5,facts:{winnerId:null},total:107,topic:68},{correct:5,mode:'practice',total:86,topic:51},{n:30,correct:20,mode:'practice',total:245,topic:210},{correct:7,total:128,topic:84}]){
     const u=await user(),s=await source(u,example),id=await capture(s),r=await apply(id);assert.equal(r.overall.delta,example.total);assert.equal(r.topics[0].delta,example.topic);assert.equal(r.topics[0].xpAfter,example.topic);

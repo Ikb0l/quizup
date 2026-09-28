@@ -49,6 +49,7 @@ const demoPhoto = photoCanvas.toDataURL('image/jpeg', .8);
 const images = new Map<string, { dataUrl: string; width: number; height: number }>();
 const uploadReceipts = new Map<string, string>();
 if (params.has('photos')) { posts[0].images = [{ id: 'photo-moon', width: 900, height: 900, alt: 'The Moon rising above a mountain ridge' }, { id: 'photo-moon-2', width: 900, height: 900, alt: 'Another view of the Moon' }]; images.set('photo-moon', { dataUrl: demoPhoto, width: 900, height: 900 }); images.set('photo-moon-2', { dataUrl: demoPhoto, width: 900, height: 900 }); }
+if (params.has('photos-many')) { posts[1].images = [{ id: 'photo-other', width: 900, height: 900, alt: 'Another post photo' }]; images.set('photo-other', { dataUrl: demoPhoto, width: 900, height: 900 }); }
 const notificationPostId = '44444444-4444-4444-8444-444444444444';
 if (params.has('navigation')) { posts[0].id = notificationPostId; comments.forEach(comment => { comment.postId = notificationPostId; }); }
 const notifications = [
@@ -57,7 +58,7 @@ const notifications = [
 ];
 useNotificationStore.setState({ unreadCount: notifications.length });
 const receipts = new Map<string, CommunityWriteResult>();
-const fixture = { feedDelayMs: 0, failFeedOnce: false, failUpload: false, loseUploadResponse: false, failImageRead: false, setPhotoDimensions: (width: number, height: number) => { if (posts[0].images?.[0]) Object.assign(posts[0].images[0], { width, height }); useCommunityStore.getState().invalidate(); }, removePhotos: () => { posts[0].images = []; useCommunityStore.getState().invalidate(); }, demoPhoto, loseNextResponse: false, applications: {} as Record<string, number>, setOwnStatus: (status: CommunityPost['status']) => { posts[0].status = status; posts[0].canEdit = false; comments[1].status = status; comments[1].canEdit = false; useCommunityStore.getState().invalidate(); }, calls: [] as { name: string; payload: Record<string, unknown> }[], failNext: false, staleNext: false, config, preferences,
+const fixture = { writeDelayMs: 80, imageDelayMs: 0, feedDelayMs: 0, failFeedOnce: false, failUpload: false, loseUploadResponse: false, failImageRead: false, setPhotoDimensions: (width: number, height: number) => { if (posts[0].images?.[0]) Object.assign(posts[0].images[0], { width, height }); useCommunityStore.getState().invalidate(); }, removePhotos: () => { posts[0].images = []; useCommunityStore.getState().invalidate(); }, demoPhoto, loseNextResponse: false, applications: {} as Record<string, number>, setOwnStatus: (status: CommunityPost['status']) => { posts[0].status = status; posts[0].canEdit = false; comments[1].status = status; comments[1].canEdit = false; useCommunityStore.getState().invalidate(); }, calls: [] as { name: string; payload: Record<string, unknown> }[], failNext: false, staleNext: false, config, preferences,
   switchAccount: () => useAuthStore.setState({ user: { ...useAuthStore.getState().user!, userId: peer } }),
   block: () => { posts = []; useCommunityStore.getState().invalidate(true); },
   refresh: (clear = false) => useCommunityStore.getState().invalidate(clear),
@@ -67,7 +68,7 @@ const rpc = async (name: string, raw: Record<string, unknown>) => {
   fixture.calls.push({ name, payload: structuredClone(raw) });
   const r = raw as unknown as CommunityReadRequest, w = raw as unknown as CommunityWriteRequest;
   if (name === 'community_media') {
-    if (raw.operation === 'read') { if (fixture.failImageRead) throw new Error('COMMUNITY_IMAGE_UNAVAILABLE'); return { dataUrl: images.get(String(raw.imageId))?.dataUrl || demoPhoto }; }
+    if (raw.operation === 'read') { if (fixture.imageDelayMs) await new Promise(resolve => setTimeout(resolve, fixture.imageDelayMs)); if (fixture.failImageRead) throw new Error('COMMUNITY_IMAGE_UNAVAILABLE'); return { dataUrl: images.get(String(raw.imageId))?.dataUrl || demoPhoto }; }
     if (fixture.failUpload) { fixture.failUpload = false; throw new Error('offline'); }
     let id = uploadReceipts.get(String(raw.requestId));
     if (!id) { id = crypto.randomUUID(); uploadReceipts.set(String(raw.requestId), id); images.set(id, { dataUrl: String(raw.dataUrl), width: 900, height: 900 }); }
@@ -83,7 +84,7 @@ const rpc = async (name: string, raw: Record<string, unknown>) => {
     if (r.view === 'comments') return structuredClone({ items: comments.filter(c => c.postId === r.postId && c.rootId === (r.rootId || null)), nextCursor: null });
   }
   if (name === 'community_write') {
-    await new Promise(resolve => setTimeout(resolve, 80));
+    await new Promise(resolve => setTimeout(resolve, fixture.writeDelayMs));
     if (receipts.has(w.requestId)) return structuredClone(receipts.get(w.requestId));
     if (fixture.failNext) { fixture.failNext = false; throw new Error('offline'); }
     if (fixture.staleNext) { fixture.staleNext = false; const post = posts.find(p => p.id === w.targetId)!; post.revision++; post.body = 'A newer version from another device.'; throw new Error('COMMUNITY_STALE'); }
@@ -102,6 +103,7 @@ const rpc = async (name: string, raw: Record<string, unknown>) => {
     if (w.operation === 'mute_topic') preferences.mutedTopics = w.value ? [{ id: w.topicId!, name: 'Science' }] : [];
     if (w.operation === 'report') return { success: true, reportId: 'report-1', duplicate: false, report: { id: 'report-1', kind: 'community_post', reasonCode: w.reasonCode, reasonLabels: { en: 'Spam', uz: 'Spam' }, note: w.note, status: 'pending', outcome: '', subject: 'Reported post', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() } };
     const result: CommunityWriteResult = { success: true, id: w.targetId, status: 'published', ...(w.operation === 'preferences' ? { revision: preferences.revision } : {}) };
+    if ((w.operation === 'reaction' || w.operation === 'bookmark') && item) result.interaction = { myReaction: item.myReaction, reactionCounts: { ...item.reactionCounts }, ...(w.operation === 'bookmark' ? { bookmarked: (item as CommunityPost).bookmarked } : {}) };
     receipts.set(w.requestId, structuredClone(result)); fixture.applications[w.operation] = (fixture.applications[w.operation] || 0) + 1;
     if (fixture.loseNextResponse) { fixture.loseNextResponse = false; throw new Error('Response lost after commit'); }
     return result;

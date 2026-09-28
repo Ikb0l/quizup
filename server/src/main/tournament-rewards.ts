@@ -1,5 +1,6 @@
 export interface TournamentRewardDefinition {
   mmr_bonus?: number;
+  competition_points?: number;
   coins?: number;
   badge?: string;
 }
@@ -16,6 +17,8 @@ export function sanitizeTournamentRewards(rewards: any): {[key: string]: Tournam
     if (input && typeof input === 'object' && !Array.isArray(input)) {
       var mmr = Math.floor(Number(input.mmr_bonus));
       var coins = Math.floor(Number(input.coins));
+      var points = Math.floor(Number(input.competition_points));
+      if (Number.isFinite(points) && points > 0 && points <= 1000000) output.competition_points = points;
       if (Number.isFinite(mmr) && mmr > 0) output.mmr_bonus = mmr;
       if (Number.isFinite(coins) && coins > 0) output.coins = coins;
       if (typeof input.badge === 'string' && input.badge.trim()) output.badge = input.badge.trim();

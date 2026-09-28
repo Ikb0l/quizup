@@ -7,6 +7,7 @@ async function setup(t, path = '#/community', params = '') {
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   const errors = []; page.on('pageerror', error => errors.push(error.message)); t.after(() => assert.deepEqual(errors, []));
+  if (params.includes('clock')) await page.clock.install();
   await page.goto(base + '/tests/community-harness.html?' + params + path);
   await expect(page.locator('.community-page, #topic-detail')).toBeVisible();
   return page;
@@ -62,9 +63,9 @@ test('bookmarks survive view changes, reports use existing receipt, hidden posts
   const page = await setup(t);
   await page.locator('.community-post').nth(1).getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('button', { name: 'Saved', exact: true }).first().click(); await expect(page.locator('.community-post')).toHaveCount(1);
-  const row = page.locator('.community-post'); await row.locator('summary').click(); await row.getByRole('button', { name: 'Report content', exact: true }).click();
+  const row = page.locator('.community-post'); await row.getByRole('button', { name: 'Post options' }).click(); await page.getByRole('dialog').getByRole('button', { name: 'Report content', exact: true }).click();
   await page.getByRole('radio', { name: 'Spam' }).check(); await page.getByRole('button', { name: 'Send report' }).click(); await expect(page.locator('.report-receipt')).toBeVisible();
-  await page.getByRole('button', { name: 'Done', exact: true }).click(); await row.getByRole('button', { name: 'Hide this post' }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click(); await row.getByRole('button', { name: 'Post options' }).click(); await page.getByRole('dialog').getByRole('button', { name: 'Hide this post' }).click();
   await expect(page.locator('.community-post')).toHaveCount(1); await page.locator('button.community-settings-menu').click(); await page.getByRole('button', { name: 'Community settings', exact: true }).click();
   await page.locator('.community-visibility-group summary').filter({ hasText: 'Hidden posts' }).click();
   await page.getByRole('button', { name: 'Show again' }).click(); await expect(page.getByRole('button', { name: 'Show again' })).toHaveCount(0);
@@ -105,7 +106,7 @@ test('topic deep links retain the topic hero, replace section history and restor
 test('editing from detail saves back to the original detail entry without an extra Back layer', async t => {
   const page = await setup(t);
   await page.locator('.community-post').first().locator('h2 button').click();
-  await page.locator('.community-post--detail summary').click(); await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await page.locator('.community-post--detail').getByRole('button', { name: 'Post options' }).click(); await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await page.getByLabel('Your thoughts', { exact: true }).fill('An improved explanation.');
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(page.locator('.community-post--detail .community-body')).toHaveText('An improved explanation.');
@@ -115,10 +116,10 @@ test('editing from detail saves back to the original detail entry without an ext
 test('delete response loss retries the committed receipt instead of deleting an unavailable target again', async t => {
   const page = await setup(t);
   await page.locator('.community-post').first().locator('h2 button').click();
-  await page.locator('.community-post--detail summary').click();
-  await page.locator('.community-menu').getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.locator('.community-post--detail').getByRole('button', { name: 'Post options' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
   await page.evaluate(() => { window.communityFixture.loseNextResponse = true; });
-  await page.getByRole('alert').getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Delete post?' }).getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Could not connect');
   await page.getByRole('alert').getByRole('button', { name: 'Retry', exact: true }).click();
   await expect(page.locator('.community-post--detail')).toHaveCount(0);
@@ -144,18 +145,19 @@ test('readonly and moderated own content never offers self-report or self-mute c
     await page.evaluate(status => window.communityFixture.setOwnStatus(status), status);
     const post = page.locator('.community-post--detail');
     await expect(post.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0);
-    await post.locator('summary').click();
-    await expect(post.getByRole('button', { name: 'Report content', exact: true })).toHaveCount(0);
-    await expect(post.getByRole('button', { name: 'Mute this author', exact: true })).toHaveCount(0);
+    await post.getByRole('button', { name: 'Post options' }).click();
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Report content', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Mute this author', exact: true })).toHaveCount(0);
+    await page.keyboard.press('Escape');
     const ownComment = page.locator('#community-comment-comment-2');
-    await ownComment.locator('summary').click();
-    await expect(ownComment.getByRole('button', { name: 'Report content', exact: true })).toHaveCount(0);
-    await expect(ownComment.getByRole('button', { name: 'Mute this author', exact: true })).toHaveCount(0);
+    await ownComment.getByRole('button', { name: 'Comment options' }).click();
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Report content', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Mute this author', exact: true })).toHaveCount(0);
+    await page.keyboard.press('Escape');
   }
-  const other = page.locator('#community-comment-comment-1 > .community-actions .community-menu');
-  await other.locator('summary').click();
-  await expect(other.getByRole('button', { name: 'Report content', exact: true })).toBeVisible();
-  await expect(other.getByRole('button', { name: 'Mute this author', exact: true })).toBeVisible();
+  await page.locator('#community-comment-comment-1 > .community-comment-header').getByRole('button', { name: 'Comment options' }).click();
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Report content', exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Mute this author', exact: true })).toBeVisible();
 });
 test('narrow feed controls retain full labels and 44px touch targets with reduced motion', async t => {
   for (const lang of ['en', 'uz']) {
@@ -240,4 +242,144 @@ test('photo limit, unsupported input and account-scoped image drafts are enforce
   await expect(page.locator('button.community-add-photos')).toBeDisabled();
   await page.getByRole('button', { name: 'Remove photo 2', exact: true }).click(); await expect(page.locator('.community-photo-edit')).toHaveCount(3);
   await page.evaluate(() => window.communityFixture.switchAccount()); await expect(page.locator('.community-photo-edit')).toHaveCount(0);
+});
+
+test('reactions respond before a slow reply, roll back on failure and never detach content or move focus', async t => {
+  const page = await setup(t, '#/activity', 'photos');
+  const row = page.locator('.community-post').first(), like = row.getByRole('button', { name: 'Like', exact: true });
+  await expect(row.locator('.community-gallery img').first()).toBeVisible();
+  await like.scrollIntoViewIfNeeded();
+  await page.evaluate(() => {
+    window.communityFixture.writeDelayMs = 1200; window.communityFixture.failNext = true;
+    window.communityFixture.beforeReads = window.communityFixture.calls.filter(c => c.name === 'community_read').length;
+    const row = document.querySelector('.community-post');
+    window.communityFixture.originalRow = row;
+    window.communityFixture.originalImage = row.querySelector('img');
+    window.communityFixture.originalScroll = document.querySelector('.community-page').scrollTop;
+  });
+  await like.click();
+  await expect(like).toHaveAttribute('aria-pressed', 'true', { timeout: 500 });
+  await expect(like).toContainText('4');
+  await expect(like).toBeFocused();
+  await expect(row.getByRole('alert')).toContainText('Could not connect');
+  await expect(like).toHaveAttribute('aria-pressed', 'false'); await expect(like).toContainText('3');
+  await expect(like).toBeFocused();
+  assert.deepEqual(await page.evaluate(() => {
+    const f = window.communityFixture;
+    return { reads: f.calls.filter(c => c.name === 'community_read').length === f.beforeReads, row: f.originalRow.isConnected, image: f.originalImage.isConnected, scroll: Math.abs(document.querySelector('.community-page').scrollTop - f.originalScroll) < 1 };
+  }), { reads: true, row: true, image: true, scroll: true });
+  await row.getByRole('button', { name: 'Retry', exact: true }).click();
+  await expect(like).toBeEnabled(); await expect(like).toHaveAttribute('aria-pressed', 'true');
+  const receipts = await page.evaluate(() => window.communityFixture.calls.filter(c => c.payload.operation === 'reaction').map(c => c.payload.requestId));
+  assert.equal(receipts.length, 2); assert.equal(receipts[0], receipts[1]);
+});
+test('post deletion stays in the mobile viewport and cancel restores focus without touching the post', async t => {
+  const page = await setup(t, '#/activity', 'photos');
+  await page.setViewportSize({ width: 320, height: 568 });
+  const row = page.locator('.community-post').first(), trigger = row.getByRole('button', { name: 'Post options' });
+  await trigger.click(); await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Delete post?' }), cancel = dialog.getByRole('button', { name: 'Cancel', exact: true });
+  await expect(cancel).toBeFocused();
+  for (const name of ['Delete', 'Cancel']) {
+    const box = await dialog.getByRole('button', { name, exact: true }).boundingBox();
+    assert.ok(box.y >= 0 && box.y + box.height <= 568 && box.height >= 44);
+  }
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  await page.screenshot({ path: '/tmp/community-delete-confirm-320.png' });
+  await cancel.click(); await expect(trigger).toBeFocused(); await expect(page.locator('.community-post')).toHaveCount(20);
+  assert.equal(await page.evaluate(() => window.communityFixture.calls.filter(c => c.payload.operation === 'post_delete').length), 0);
+});
+test('pending delete cannot dismiss its dialog; stale content must be reviewed before confirming again', async t => {
+  const page = await setup(t, '#/activity/posts/post-0');
+  await page.getByRole('button', { name: 'Post options' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.evaluate(() => { window.communityFixture.writeDelayMs = 700; window.communityFixture.staleNext = true; });
+  const dialog = page.getByRole('dialog', { name: 'Delete post?' });
+  await dialog.getByRole('button', { name: 'Delete', exact: true }).click(); await page.keyboard.press('Escape');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Review updated content' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Delete', exact: true })).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Review updated content' }).click();
+  await expect(page.locator('.community-body').first()).toHaveText('A newer version from another device.');
+  await page.getByRole('button', { name: 'Post options' }).click(); await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Delete post?' }).getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.locator('.community-post--detail')).toHaveCount(0);
+  const requests = await page.evaluate(() => window.communityFixture.calls.filter(c => c.payload.operation === 'post_delete').map(c => c.payload));
+  assert.deepEqual(requests.map(r => r.expectedRevision), [1, 2]); assert.notEqual(requests[0].requestId, requests[1].requestId);
+});
+test('periodic photo renewal keeps the decoded photo visible until the new bytes arrive', async t => {
+  const page = await setup(t, '#/activity', 'photos&clock');
+  const photo = page.locator('.community-gallery img').first();
+  await expect(photo).toBeVisible();
+  await page.evaluate(() => { window.communityFixture.imageDelayMs = 800; window.communityFixture.photo = document.querySelector('.community-gallery img'); window.communityFixture.src = window.communityFixture.photo.src; window.communityFixture.imageReads = window.communityFixture.calls.filter(c => c.name === 'community_media').length; });
+  await page.clock.fastForward(61000);
+  await expect.poll(() => page.evaluate(() => window.communityFixture.calls.filter(c => c.name === 'community_media').length)).toBeGreaterThan(await page.evaluate(() => window.communityFixture.imageReads));
+  await expect(photo).toBeVisible();
+  assert.equal(await page.evaluate(() => window.communityFixture.photo.isConnected && document.querySelector('.community-gallery img').src === window.communityFixture.src), true);
+  await page.clock.runFor(1000);
+  await expect(photo).toBeVisible();
+});
+
+test('deleting one photo post keeps unrelated decoded photos in place', async t => {
+  const page = await setup(t, '#/activity', 'photos&photos-many');
+  const other = page.locator('.community-post').nth(1).locator('.community-gallery img');
+  await page.locator('.community-post').nth(1).locator('.community-gallery').scrollIntoViewIfNeeded(); await expect(other).toBeVisible();
+  const src = await other.getAttribute('src');
+  await page.locator('.community-post').first().getByRole('button', { name: 'Post options' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Delete post?' }).getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('.community-post').first().locator('.community-gallery img')).toHaveAttribute('src', src);
+  assert.equal(await page.evaluate(() => window.communityFixture.calls.filter(c => c.name === 'community_media' && c.payload.imageId === 'photo-other').length), 1);
+});
+
+test('compact comment composer grows for multiline text, caps long drafts and resets after sending', async t => {
+  const page = await setup(t, '#/community/posts/post-0');
+  const form = page.locator('.community-comments > .community-comment-form');
+  const input = form.getByRole('textbox');
+  await expect(input).toBeVisible();
+  const initial = (await input.boundingBox()).height;
+  assert.ok(initial >= 44 && initial <= 50, 'empty composer is one comfortable input line');
+  const counter = await form.locator('.community-comment-footer > small').boundingBox();
+  const send = await form.getByRole('button', { name: 'Post comment', exact: true }).boundingBox();
+  assert.ok(counter.y >= send.y && counter.y + counter.height <= send.y + send.height, 'counter shares the action row');
+  await input.fill('First line'); await input.press('Enter'); await input.pressSequentially('Second line');
+  await expect(input).toHaveValue('First line\nSecond line'); await expect(input).toBeFocused();
+  assert.ok((await input.boundingBox()).height > initial);
+  assert.equal(await page.evaluate(() => window.communityFixture.calls.filter(call => call.payload.operation === 'comment_create').length), 0);
+  await input.fill('A longer thought about the experiment.\n'.repeat(25));
+  const long = await input.evaluate(el => ({ height: el.getBoundingClientRect().height, client: el.clientHeight, scroll: el.scrollHeight, overflow: getComputedStyle(el).overflowY }));
+  assert.ok(long.height <= 160 && long.scroll > long.client); assert.equal(long.overflow, 'auto');
+  await input.fill('Thank you for explaining this.'); assert.equal((await input.boundingBox()).height, initial);
+  await form.getByRole('button', { name: 'Post comment', exact: true }).click();
+  await expect(input).toHaveValue(''); await expect(form.getByRole('status')).toBeVisible();
+  assert.equal((await input.boundingBox()).height, initial);
+});
+
+test('compact comment drafts restore, reflow on mobile and remain editable after a failed save', async t => {
+  const page = await setup(t, '#/community/posts/post-0?comment=comment-2');
+  const rootInput = page.locator('.community-comments > .community-comment-form textarea');
+  const body = 'This is a longer saved thought about how we understand science and share an explanation. '.repeat(3);
+  await rootInput.fill(body); await page.reload(); await expect(rootInput).toHaveValue(body);
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.evaluate(() => document.fonts.ready);
+  await expect.poll(async () => (await rootInput.boundingBox()).height).toBeLessThan(160);
+  const wide = await rootInput.boundingBox();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect.poll(async () => (await rootInput.boundingBox()).height).toBeGreaterThan(wide.height);
+  assert.ok((await rootInput.boundingBox()).height <= 160);
+  const own = page.locator('#community-comment-comment-2');
+  await own.getByRole('button', { name: 'Comment options' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Edit', exact: true }).click();
+  const edit = own.locator('.community-comment-form'), input = edit.getByRole('textbox');
+  await expect(input).toHaveValue('That is a lovely practical demonstration.');
+  const draft = 'A revised explanation.\nWith a second detail.';
+  await input.fill(draft); await page.evaluate(() => { window.communityFixture.failNext = true; });
+  await edit.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await expect(edit.getByRole('alert')).toBeVisible(); await expect(input).toHaveValue(draft); await expect(input).toBeEnabled();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  for (const button of await edit.locator('.community-comment-footer button').all()) {
+    const box = await button.boundingBox(); assert.ok(box.height >= 44 && box.x >= 0 && box.x + box.width <= 320);
+  }
+  await edit.getByRole('button', { name: 'Cancel', exact: true }).click(); await expect(edit).toHaveCount(0);
 });

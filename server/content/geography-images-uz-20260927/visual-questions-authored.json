@@ -1,0 +1,1443 @@
+[
+  {
+    "number": 195,
+    "kind": "outline",
+    "iso": "IT",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Etikka o‘xshash bu kontur qaysi davlatga tegishli?",
+    "options": [
+      "Gretsiya",
+      "Italiya",
+      "Ispaniya",
+      "Portugaliya"
+    ],
+    "correct_index": 1,
+    "explanation": "Italiya yarimoroli etik shakliga o‘xshaydi. Yonida Sitsiliya va Sardiniya orollari ko‘rinadi.",
+    "alt": "Etikka o‘xshash yarimorol va uning yonidagi ikki orol.",
+    "visual": {
+      "selection": [
+        5,
+        35,
+        20,
+        49
+      ]
+    },
+    "visual_key": "outline-IT"
+  },
+  {
+    "number": 196,
+    "kind": "outline",
+    "iso": "AU",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Bu yirik quruqlik konturi qaysi davlatga tegishli?",
+    "options": [
+      "Avstraliya",
+      "Braziliya",
+      "Janubiy Afrika Respublikasi",
+      "Hindiston"
+    ],
+    "correct_index": 0,
+    "explanation": "Rasmda Avstraliyaning asosiy quruqlik hududi ko‘rsatilgan. Tasmaniya alohida orol bo‘lgani uchun bu konturga kirmaydi.",
+    "alt": "Keng quruqlik konturi; shimolda ikki yirik yarimorol va ular orasida qo‘ltiq bor.",
+    "visual": {
+      "selection": "largest"
+    },
+    "visual_key": "outline-AU"
+  },
+  {
+    "number": 197,
+    "kind": "outline",
+    "iso": "BR",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Rasmdagi asosiy quruqlik konturi qaysi davlatniki?",
+    "options": [
+      "Argentina",
+      "Kolumbiya",
+      "Braziliya",
+      "Peru"
+    ],
+    "correct_index": 2,
+    "explanation": "Bu Braziliyaning asosiy quruqlik hududi. Uning sharqiy qismi Atlantika okeani tomon kengayib turadi.",
+    "alt": "G‘arbda keng, sharqda okean tomon bo‘rtib chiqqan yirik hudud konturi.",
+    "visual": {
+      "selection": "largest"
+    },
+    "visual_key": "outline-BR"
+  },
+  {
+    "number": 198,
+    "kind": "outline",
+    "iso": "CL",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Bu uzun va tor quruqlik konturi qaysi davlatniki?",
+    "options": [
+      "Peru",
+      "Argentina",
+      "Ekvador",
+      "Chili"
+    ],
+    "correct_index": 3,
+    "explanation": "Chilining asosiy quruqlik hududi Janubiy Amerikaning g‘arbiy sohili bo‘ylab cho‘zilgan.",
+    "alt": "Shimoldan janubga juda uzun cho‘zilgan tor quruqlik konturi.",
+    "visual": {
+      "selection": "largest"
+    },
+    "visual_key": "outline-CL"
+  },
+  {
+    "number": 199,
+    "kind": "outline",
+    "iso": "IN",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Janubga uchburchak shaklida cho‘zilgan bu hudud qaysi davlatniki?",
+    "options": [
+      "Hindiston",
+      "Pokiston",
+      "Bangladesh",
+      "Myanma"
+    ],
+    "correct_index": 0,
+    "explanation": "Rasmda Hindistonning asosiy quruqlik hududi tasvirlangan. Janubiy qismi Hind okeani tomon cho‘zilgan.",
+    "alt": "Janubga uchburchak shaklida cho‘zilgan, shimoli kengroq quruqlik konturi.",
+    "visual": {
+      "selection": "largest"
+    },
+    "visual_key": "outline-IN"
+  },
+  {
+    "number": 200,
+    "kind": "outline",
+    "iso": "MG",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Bu uzun orol konturi qaysi davlatga tegishli?",
+    "options": [
+      "Shri-Lanka",
+      "Madagaskar",
+      "Kuba",
+      "Islandiya"
+    ],
+    "correct_index": 1,
+    "explanation": "Madagaskar Afrikaning sharqiy qirg‘og‘i yaqinidagi yirik orolda joylashgan.",
+    "alt": "Shimoldan janubga cho‘zilgan katta orol konturi.",
+    "visual": {
+      "selection": "largest"
+    },
+    "visual_key": "outline-MG"
+  },
+  {
+    "number": 201,
+    "kind": "outline",
+    "iso": "NO",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Shimoli torayib cho‘zilgan bu quruqlik qaysi davlatniki?",
+    "options": [
+      "Shvetsiya",
+      "Finlandiya",
+      "Norvegiya",
+      "Daniya"
+    ],
+    "correct_index": 2,
+    "explanation": "Bu Norvegiyaning asosiy quruqlik hududi. U Skandinaviya yarimorolining g‘arbiy qismida joylashgan.",
+    "alt": "Janubi kengroq, shimolga tomon torayib cho‘zilgan quruqlik konturi.",
+    "visual": {
+      "selection": "largest"
+    },
+    "visual_key": "outline-NO"
+  },
+  {
+    "number": 202,
+    "kind": "outline",
+    "iso": "IS",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Sohillari notekis bu orol qaysi davlatning asosiy hududi?",
+    "options": [
+      "Irlandiya",
+      "Kuba",
+      "Shri-Lanka",
+      "Islandiya"
+    ],
+    "correct_index": 3,
+    "explanation": "Rasmda Islandiya oroli ko‘rsatilgan. Uning sohilida ko‘plab qo‘ltiq va yarimorollar bor.",
+    "alt": "Sohili chuqur o‘yilgan, shimoli-g‘arbida chiqib turgan yarimoroli bor orol.",
+    "visual": {
+      "selection": "largest"
+    },
+    "visual_key": "outline-IS"
+  },
+  {
+    "number": 203,
+    "kind": "outline",
+    "iso": "GR",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Janubida yirik yarimoroli bor bu asosiy quruqlik qaysi davlatniki?",
+    "options": [
+      "Gretsiya",
+      "Italiya",
+      "Albaniya",
+      "Xorvatiya"
+    ],
+    "correct_index": 0,
+    "explanation": "Bu Gretsiyaning asosiy quruqlik hududi. Janubdagi katta yarimorol Peloponnes deb ataladi.",
+    "alt": "Shimoli keng, janubida ingichka bo‘yin bilan bog‘langan katta yarimorol bor.",
+    "visual": {
+      "selection": "largest"
+    },
+    "visual_key": "outline-GR"
+  },
+  {
+    "number": 204,
+    "kind": "outline",
+    "iso": "ES",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Pireney yarimorolidagi bu asosiy quruqlik qaysi davlatniki?",
+    "options": [
+      "Portugaliya",
+      "Ispaniya",
+      "Fransiya",
+      "Italiya"
+    ],
+    "correct_index": 1,
+    "explanation": "Ispaniya Pireney yarimorolining katta qismini egallaydi. G‘arbiy tomondagi kichikroq qo‘shnisi Portugaliyadir.",
+    "alt": "G‘arbiy qismi ichkariga kirgan, sharqiy qismi kengroq bo‘lgan quruqlik konturi.",
+    "visual": {
+      "selection": "largest"
+    },
+    "visual_key": "outline-ES"
+  },
+  {
+    "number": 205,
+    "kind": "outline",
+    "iso": "VN",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "S harfiga o‘xshab cho‘zilgan bu asosiy hudud qaysi davlatniki?",
+    "options": [
+      "Tailand",
+      "Laos",
+      "Vyetnam",
+      "Kambodja"
+    ],
+    "correct_index": 2,
+    "explanation": "Vyetnamning asosiy quruqlik hududi shimoldan janubga cho‘zilib, S harfiga o‘xshaydi.",
+    "alt": "O‘rtasi tor, shimoli va janubi kengroq bo‘lgan S shaklidagi quruqlik.",
+    "visual": {
+      "selection": "largest"
+    },
+    "visual_key": "outline-VN"
+  },
+  {
+    "number": 206,
+    "kind": "outline",
+    "iso": "KR",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Koreya yarimorolining janubidagi bu hudud qaysi davlatniki?",
+    "options": [
+      "Yaponiya",
+      "Xitoy",
+      "Shimoliy Koreya",
+      "Janubiy Koreya"
+    ],
+    "correct_index": 3,
+    "explanation": "Bu Janubiy Koreyaning asosiy quruqlik hududi. U Koreya yarimorolining janubida joylashgan.",
+    "alt": "Janubiy sohili notekis bo‘lgan, shimolda quruqlik chegarasi bor yarimorol qismi.",
+    "visual": {
+      "selection": "largest"
+    },
+    "visual_key": "outline-KR"
+  },
+  {
+    "number": 207,
+    "kind": "outline",
+    "iso": "TH",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Janubga ingichka bo‘lib cho‘zilgan bu asosiy hudud qaysi davlatniki?",
+    "options": [
+      "Tailand",
+      "Kambodja",
+      "Laos",
+      "Vyetnam"
+    ],
+    "correct_index": 0,
+    "explanation": "Bu Tailandning asosiy quruqlik hududi. Janubdagi tor qismi Malay yarimoroli bo‘ylab cho‘zilgan.",
+    "alt": "Shimoli keng, janubi esa uzun va tor tasma shaklida cho‘zilgan quruqlik.",
+    "visual": {
+      "selection": "largest"
+    },
+    "visual_key": "outline-TH"
+  },
+  {
+    "number": 208,
+    "kind": "outline",
+    "iso": "CU",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Bu egri va cho‘zinchoq orol qaysi davlatning asosiy hududi?",
+    "options": [
+      "Yamayka",
+      "Kuba",
+      "Gaiti",
+      "Dominikan Respublikasi"
+    ],
+    "correct_index": 1,
+    "explanation": "Rasmda Kuba oroli tasvirlangan. U Karib dengizidagi yirik orollardan biridir.",
+    "alt": "G‘arbdan sharqqa cho‘zilgan, biroz egilgan tor orol konturi.",
+    "visual": {
+      "selection": "largest"
+    },
+    "visual_key": "outline-CU"
+  },
+  {
+    "number": 209,
+    "kind": "outline",
+    "iso": "SE",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Skandinaviya yarimorolidagi bu uzun asosiy hudud qaysi davlatniki?",
+    "options": [
+      "Norvegiya",
+      "Finlandiya",
+      "Shvetsiya",
+      "Daniya"
+    ],
+    "correct_index": 2,
+    "explanation": "Bu Shvetsiyaning asosiy quruqlik hududi. Uning g‘arbiy tomonida Norvegiya joylashgan.",
+    "alt": "Shimoldan janubga cho‘zilgan, janubida tor yarimoroli bor quruqlik konturi.",
+    "visual": {
+      "selection": "largest"
+    },
+    "visual_key": "outline-SE"
+  },
+  {
+    "number": 210,
+    "kind": "outline",
+    "iso": "EG",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Shimoli-sharqida Sinay yarimoroli bor bu asosiy hudud qaysi davlatniki?",
+    "options": [
+      "Liviya",
+      "Sudan",
+      "Jazoir",
+      "Misr"
+    ],
+    "correct_index": 3,
+    "explanation": "Rasmda Misrning asosiy quruqlik hududi ko‘rsatilgan. Uning shimoli-sharqida Sinay yarimoroli bor.",
+    "alt": "Deyarli to‘rtburchak quruqlik; shimoli-sharqida ikki qo‘ltiq orasidagi yarimorol bor.",
+    "visual": {
+      "selection": "largest"
+    },
+    "visual_key": "outline-EG"
+  },
+  {
+    "number": 211,
+    "kind": "outline",
+    "iso": "ZA",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Janubiy Afrikadagi bu kontur ichidagi bo‘sh joy alohida davlatdir. Katta hudud qaysi davlatniki?",
+    "options": [
+      "Janubiy Afrika Respublikasi",
+      "Botsvana",
+      "Namibiya",
+      "Zimbabve"
+    ],
+    "correct_index": 0,
+    "explanation": "Bu Janubiy Afrika Respublikasi. Kontur ichidagi bo‘sh joy Lesoto bo‘lib, u alohida davlat hisoblanadi.",
+    "alt": "Janubiy sohili yoysimon katta quruqlik; ichida alohida hudud uchun bo‘sh joy bor.",
+    "visual": {
+      "selection": "largest"
+    },
+    "visual_key": "outline-ZA"
+  },
+  {
+    "number": 212,
+    "kind": "outline",
+    "iso": "AR",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Janubga torayib cho‘zilgan bu asosiy hudud qaysi davlatniki?",
+    "options": [
+      "Urugvay",
+      "Argentina",
+      "Paragvay",
+      "Boliviya"
+    ],
+    "correct_index": 1,
+    "explanation": "Bu Argentinaning asosiy quruqlik hududi. Uning g‘arbiy tomonida Chili joylashgan.",
+    "alt": "Shimoli keng, janubi torayib uzoqqa cho‘zilgan quruqlik konturi.",
+    "visual": {
+      "selection": "largest"
+    },
+    "visual_key": "outline-AR"
+  },
+  {
+    "number": 213,
+    "kind": "outline",
+    "iso": "TR",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Anadolu yarimorolining bu katta qismi qaysi davlat hududi?",
+    "options": [
+      "Eron",
+      "Iroq",
+      "Turkiya",
+      "Suriya"
+    ],
+    "correct_index": 2,
+    "explanation": "Bu Turkiyaning Osiyodagi asosiy quruqlik hududi — Anadolu yarimoroli. Mamlakatning Yevropadagi qismi alohida ko‘rsatilmagan.",
+    "alt": "Sharqdan g‘arbga keng cho‘zilgan, janubi-g‘arbiy sohili notekis yarimorol.",
+    "visual": {
+      "selection": "largest"
+    },
+    "visual_key": "outline-TR"
+  },
+  {
+    "number": 214,
+    "kind": "outline",
+    "iso": "CN",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Sharqiy Osiyodagi bu yirik asosiy quruqlik qaysi davlatniki?",
+    "options": [
+      "Mo‘g‘uliston",
+      "Hindiston",
+      "Yaponiya",
+      "Xitoy"
+    ],
+    "correct_index": 3,
+    "explanation": "Rasmda Xitoyning asosiy quruqlik hududi ko‘rsatilgan. Uning sharqiy qismi Tinch okeani sohillariga tutashadi.",
+    "alt": "Sharqiy sohili notekis, shimoli-sharqida uzoqqa chiqib turgan qismi bor keng hudud.",
+    "visual": {
+      "selection": "largest"
+    },
+    "visual_key": "outline-CN"
+  },
+  {
+    "number": 215,
+    "kind": "outline",
+    "iso": "MX",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Shimoli keng va janubi toraygan bu asosiy hudud qaysi davlatniki?",
+    "options": [
+      "Meksika",
+      "Gvatemala",
+      "AQSH",
+      "Gonduras"
+    ],
+    "correct_index": 0,
+    "explanation": "Bu Meksikaning asosiy quruqlik hududi. G‘arbiy chetdagi uzun qismi Quyi Kaliforniya yarimorolidir.",
+    "alt": "Shimoli keng quruqlik, g‘arbida uzun ingichka yarimorol va janubida toraygan qism bor.",
+    "visual": {
+      "selection": [
+        -120,
+        14,
+        -86,
+        34
+      ]
+    },
+    "visual_key": "outline-MX"
+  },
+  {
+    "number": 216,
+    "kind": "outline",
+    "iso": "DE",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Markaziy Yevropadagi bu asosiy hudud qaysi davlatniki?",
+    "options": [
+      "Polsha",
+      "Germaniya",
+      "Chexiya",
+      "Avstriya"
+    ],
+    "correct_index": 1,
+    "explanation": "Bu Germaniyaning asosiy quruqlik hududi. U Markaziy Yevropada joylashgan.",
+    "alt": "Shimoli va janubi notekis bo‘lgan, o‘rtasi nisbatan tor quruqlik konturi.",
+    "visual": {
+      "selection": "largest"
+    },
+    "visual_key": "outline-DE"
+  },
+  {
+    "number": 217,
+    "kind": "outline",
+    "iso": "JP",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Yoysimon joylashgan bu yirik orollar qaysi davlatniki?",
+    "options": [
+      "Filippin",
+      "Indoneziya",
+      "Yaponiya",
+      "Yangi Zelandiya"
+    ],
+    "correct_index": 2,
+    "explanation": "Rasmda Yaponiyaning yirik orollari ko‘rsatilgan. Ular Osiyoning sharqiy sohili bo‘ylab joylashgan.",
+    "alt": "Shimoli-sharqdan janubi-g‘arbga yoy bo‘lib joylashgan bir nechta yirik orol.",
+    "visual": {
+      "selection": [
+        127,
+        29,
+        147,
+        46
+      ]
+    },
+    "visual_key": "outline-JP"
+  },
+  {
+    "number": 218,
+    "kind": "outline",
+    "iso": "NZ",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Bu ikki yirik orol qaysi davlatning asosiy hududini tashkil qiladi?",
+    "options": [
+      "Fiji",
+      "Samoa",
+      "Avstraliya",
+      "Yangi Zelandiya"
+    ],
+    "correct_index": 3,
+    "explanation": "Yangi Zelandiyaning asosiy hududi Shimoliy orol va Janubiy oroldan iborat.",
+    "alt": "Bir-biriga yaqin, shimoli-sharqdan janubi-g‘arbga cho‘zilgan ikki yirik orol.",
+    "visual": {
+      "selection": [
+        165,
+        -49,
+        180,
+        -32
+      ]
+    },
+    "visual_key": "outline-NZ"
+  },
+  {
+    "number": 219,
+    "kind": "outline",
+    "iso": "CA",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Shimolida ko‘p orollari bor bu yirik hudud qaysi davlatniki?",
+    "options": [
+      "Kanada",
+      "AQSH",
+      "Rossiya",
+      "Norvegiya"
+    ],
+    "correct_index": 0,
+    "explanation": "Bu Kanada hududi. Uning shimoliy qismida ko‘plab Arktika orollari joylashgan.",
+    "alt": "Janubida keng quruqlik, shimolida esa ko‘plab katta-kichik orollar bor.",
+    "visual": {
+      "selection": [
+        -142,
+        41,
+        -50,
+        85
+      ]
+    },
+    "visual_key": "outline-CA"
+  },
+  {
+    "number": 220,
+    "kind": "map",
+    "iso": "UZ",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Markaziy Osiyo xaritasida rang bilan ajratilgan davlat qaysi?",
+    "options": [
+      "Qozog‘iston",
+      "O‘zbekiston",
+      "Qirg‘iziston",
+      "Tojikiston"
+    ],
+    "correct_index": 1,
+    "explanation": "Rang bilan O‘zbekiston ajratilgan. U Qozog‘istonning janubida va Turkmanistonning shimoli-sharqida joylashgan.",
+    "alt": "Markaziy Osiyo xaritasi; o‘rtadagi bir davlat hududi to‘q sariq rangda ajratilgan.",
+    "visual": {
+      "bounds": [
+        47,
+        31,
+        81,
+        54
+      ]
+    },
+    "visual_key": "map-UZ"
+  },
+  {
+    "number": 221,
+    "kind": "map",
+    "iso": "KZ",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Xaritada Markaziy Osiyoning shimolida ajratilgan yirik davlat qaysi?",
+    "options": [
+      "O‘zbekiston",
+      "Qirg‘iziston",
+      "Qozog‘iston",
+      "Turkmaniston"
+    ],
+    "correct_index": 2,
+    "explanation": "Qozog‘iston Markaziy Osiyoning shimoliy qismida joylashgan va hududi katta.",
+    "alt": "Markaziy Osiyo xaritasi; shimoldagi keng hudud to‘q sariq rangda ajratilgan.",
+    "visual": {
+      "bounds": [
+        42,
+        32,
+        90,
+        65
+      ]
+    },
+    "visual_key": "map-KZ"
+  },
+  {
+    "number": 222,
+    "kind": "map",
+    "iso": "KG",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Markaziy Osiyo xaritasida ajratilgan sharqiy davlat qaysi?",
+    "options": [
+      "Tojikiston",
+      "O‘zbekiston",
+      "Turkmaniston",
+      "Qirg‘iziston"
+    ],
+    "correct_index": 3,
+    "explanation": "Rang bilan Qirg‘iziston ajratilgan. U Qozog‘istonning janubi-sharqida joylashgan.",
+    "alt": "Markaziy Osiyo xaritasi; sharqiy tomondagi bir davlat to‘q sariq rangda ko‘rsatilgan.",
+    "visual": {
+      "bounds": [
+        54,
+        33,
+        91,
+        51
+      ]
+    },
+    "visual_key": "map-KG"
+  },
+  {
+    "number": 223,
+    "kind": "map",
+    "iso": "TJ",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Xaritada to‘q sariq rang bilan ajratilgan davlat qaysi?",
+    "options": [
+      "Tojikiston",
+      "Qirg‘iziston",
+      "O‘zbekiston",
+      "Turkmaniston"
+    ],
+    "correct_index": 0,
+    "explanation": "Rang bilan Tojikiston ajratilgan. Uning janubiy tomonida Afg‘oniston joylashgan.",
+    "alt": "Markaziy Osiyo va uning janubidagi qo‘shni hududlar xaritasi; bir davlat rang bilan ajratilgan.",
+    "visual": {
+      "bounds": [
+        55,
+        25,
+        82,
+        48
+      ]
+    },
+    "visual_key": "map-TJ"
+  },
+  {
+    "number": 224,
+    "kind": "map",
+    "iso": "TM",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Kaspiy dengizining sharqida rang bilan ajratilgan davlat qaysi?",
+    "options": [
+      "O‘zbekiston",
+      "Turkmaniston",
+      "Qozog‘iston",
+      "Tojikiston"
+    ],
+    "correct_index": 1,
+    "explanation": "Turkmaniston Kaspiy dengizining sharqiy qirg‘og‘ida joylashgan.",
+    "alt": "Kaspiy dengizi atrofidagi xarita; dengizning sharqiy tomonidagi bir davlat ajratilgan.",
+    "visual": {
+      "bounds": [
+        42,
+        25,
+        77,
+        50
+      ]
+    },
+    "visual_key": "map-TM"
+  },
+  {
+    "number": 225,
+    "kind": "map",
+    "iso": "GB",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Yevropa xaritasida rang bilan ajratilgan orol davlati qaysi?",
+    "options": [
+      "Irlandiya",
+      "Islandiya",
+      "Buyuk Britaniya",
+      "Daniya"
+    ],
+    "correct_index": 2,
+    "explanation": "Rang bilan Buyuk Britaniya ajratilgan. Shimoliy Irlandiya ham uning tarkibiga kiradi.",
+    "alt": "Yevropaning shimoli-g‘arbiy qismi; katta orol va yonidagi orolning shimoli-sharqiy qismi ajratilgan.",
+    "visual": {
+      "bounds": [
+        -25,
+        45,
+        20,
+        65
+      ]
+    },
+    "visual_key": "map-GB"
+  },
+  {
+    "number": 226,
+    "kind": "map",
+    "iso": "FR",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Yevropa xaritasida to‘q sariq rang bilan ajratilgan davlat qaysi?",
+    "options": [
+      "Ispaniya",
+      "Germaniya",
+      "Belgiya",
+      "Fransiya"
+    ],
+    "correct_index": 3,
+    "explanation": "Bu Fransiyaning Yevropadagi hududi. Uning shimoli-g‘arbida Atlantika okeani, janubida O‘rta yer dengizi bor.",
+    "alt": "Yevropaning g‘arbiy qismi; bir yirik davlat va uning yaqinidagi orol ajratilgan.",
+    "visual": {
+      "bounds": [
+        -13,
+        35,
+        25,
+        56
+      ]
+    },
+    "visual_key": "map-FR"
+  },
+  {
+    "number": 227,
+    "kind": "map",
+    "iso": "DE",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Markaziy Yevropa xaritasida rang bilan ajratilgan davlat qaysi?",
+    "options": [
+      "Germaniya",
+      "Polsha",
+      "Chexiya",
+      "Avstriya"
+    ],
+    "correct_index": 0,
+    "explanation": "Rang bilan Germaniya ajratilgan. Uning sharqiy tomonida Polsha va Chexiya joylashgan.",
+    "alt": "Markaziy Yevropa xaritasi; o‘rtadagi davlat hududi to‘q sariq rangda ajratilgan.",
+    "visual": {
+      "bounds": [
+        -4,
+        42,
+        30,
+        60
+      ]
+    },
+    "visual_key": "map-DE"
+  },
+  {
+    "number": 228,
+    "kind": "map",
+    "iso": "PL",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Boltiq dengizining janubida ajratilgan davlat qaysi?",
+    "options": [
+      "Germaniya",
+      "Polsha",
+      "Chexiya",
+      "Litva"
+    ],
+    "correct_index": 1,
+    "explanation": "Polsha Boltiq dengizining janubiy qirg‘og‘ida joylashgan.",
+    "alt": "Boltiq dengizi va uning janubidagi davlatlar xaritasi; bir hudud rang bilan ajratilgan.",
+    "visual": {
+      "bounds": [
+        0,
+        42,
+        38,
+        60
+      ]
+    },
+    "visual_key": "map-PL"
+  },
+  {
+    "number": 229,
+    "kind": "map",
+    "iso": "PT",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Pireney yarimorolining g‘arbida ajratilgan davlat qaysi?",
+    "options": [
+      "Ispaniya",
+      "Fransiya",
+      "Portugaliya",
+      "Italiya"
+    ],
+    "correct_index": 2,
+    "explanation": "Portugaliya Pireney yarimorolining g‘arbiy qismida joylashgan. Sharqiy qo‘shnisi Ispaniyadir.",
+    "alt": "Pireney yarimoroli va atrofidagi hududlar; yarimorolning g‘arbiy chetidagi davlat ajratilgan.",
+    "visual": {
+      "bounds": [
+        -16,
+        32,
+        13,
+        49
+      ]
+    },
+    "visual_key": "map-PT"
+  },
+  {
+    "number": 230,
+    "kind": "map",
+    "iso": "CN",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Sharqiy Osiyo xaritasida ajratilgan yirik davlat qaysi?",
+    "options": [
+      "Hindiston",
+      "Mo‘g‘uliston",
+      "Yaponiya",
+      "Xitoy"
+    ],
+    "correct_index": 3,
+    "explanation": "Rang bilan Xitoy ajratilgan. Uning sharqiy qirg‘og‘i Tinch okeani dengizlariga tutashadi.",
+    "alt": "Sharqiy Osiyo xaritasi; sharqiy sohili bor yirik davlat rang bilan ajratilgan.",
+    "visual": {
+      "bounds": [
+        70,
+        15,
+        140,
+        56
+      ]
+    },
+    "visual_key": "map-CN"
+  },
+  {
+    "number": 231,
+    "kind": "map",
+    "iso": "JP",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Osiyoning sharqiy sohilidagi ajratilgan orol davlati qaysi?",
+    "options": [
+      "Yaponiya",
+      "Filippin",
+      "Indoneziya",
+      "Shri-Lanka"
+    ],
+    "correct_index": 0,
+    "explanation": "Yaponiya Osiyoning sharqiy sohili yaqinidagi orollarda joylashgan.",
+    "alt": "Osiyoning sharqiy qirg‘og‘i; sohildan tashqaridagi yoysimon orollar rang bilan ajratilgan.",
+    "visual": {
+      "bounds": [
+        114,
+        20,
+        155,
+        54
+      ]
+    },
+    "visual_key": "map-JP"
+  },
+  {
+    "number": 232,
+    "kind": "map",
+    "iso": "IN",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Janubiy Osiyo xaritasida rang bilan ajratilgan davlat qaysi?",
+    "options": [
+      "Pokiston",
+      "Hindiston",
+      "Bangladesh",
+      "Nepal"
+    ],
+    "correct_index": 1,
+    "explanation": "Rang bilan Hindiston ajratilgan. Uning janubiy qismi Hind okeani tomon cho‘zilgan.",
+    "alt": "Janubiy Osiyo xaritasi; janubga keng yarimorol bo‘lib cho‘zilgan davlat ajratilgan.",
+    "visual": {
+      "bounds": [
+        56,
+        4,
+        103,
+        39
+      ]
+    },
+    "visual_key": "map-IN"
+  },
+  {
+    "number": 233,
+    "kind": "map",
+    "iso": "ID",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Janubi-sharqiy Osiyoda rang bilan ajratilgan orollar qaysi davlatniki?",
+    "options": [
+      "Malayziya",
+      "Filippin",
+      "Indoneziya",
+      "Tailand"
+    ],
+    "correct_index": 2,
+    "explanation": "Bu Indoneziya orollari. Mamlakat Janubi-sharqiy Osiyodagi katta orollar guruhini egallaydi.",
+    "alt": "Janubi-sharqiy Osiyo xaritasi; ekvator yaqinidagi ko‘plab orollar rang bilan ajratilgan.",
+    "visual": {
+      "bounds": [
+        90,
+        -13,
+        144,
+        12
+      ]
+    },
+    "visual_key": "map-ID"
+  },
+  {
+    "number": 234,
+    "kind": "map",
+    "iso": "SA",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Arabiston yarimorolida ajratilgan yirik davlat qaysi?",
+    "options": [
+      "Yaman",
+      "Ummon",
+      "Birlashgan Arab Amirliklari",
+      "Saudiya Arabistoni"
+    ],
+    "correct_index": 3,
+    "explanation": "Rang bilan Saudiya Arabistoni ajratilgan. U Arabiston yarimorolining katta qismini egallaydi.",
+    "alt": "Arabiston yarimoroli xaritasi; yarimorolning katta qismini egallagan davlat ajratilgan.",
+    "visual": {
+      "bounds": [
+        28,
+        8,
+        65,
+        37
+      ]
+    },
+    "visual_key": "map-SA"
+  },
+  {
+    "number": 235,
+    "kind": "map",
+    "iso": "EG",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Afrikaning shimoli-sharqida ajratilgan davlat qaysi?",
+    "options": [
+      "Misr",
+      "Liviya",
+      "Sudan",
+      "Efiopiya"
+    ],
+    "correct_index": 0,
+    "explanation": "Rang bilan Misr ajratilgan. U Afrikaning shimoli-sharqida, O‘rta yer dengizi bo‘yida joylashgan.",
+    "alt": "Afrikaning shimoli-sharqiy qismi; dengizga tutashgan bir davlat rang bilan ajratilgan.",
+    "visual": {
+      "bounds": [
+        16,
+        15,
+        46,
+        39
+      ]
+    },
+    "visual_key": "map-EG"
+  },
+  {
+    "number": 236,
+    "kind": "map",
+    "iso": "ZA",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Afrikaning eng janubida rang bilan ajratilgan davlat qaysi?",
+    "options": [
+      "Namibiya",
+      "Janubiy Afrika Respublikasi",
+      "Botsvana",
+      "Zimbabve"
+    ],
+    "correct_index": 1,
+    "explanation": "Janubiy Afrika Respublikasi materikning eng janubiy qismida joylashgan.",
+    "alt": "Afrikaning janubiy qismi; eng janubdagi davlat to‘q sariq rangda ajratilgan.",
+    "visual": {
+      "bounds": [
+        8,
+        -38,
+        41,
+        -15
+      ]
+    },
+    "visual_key": "map-ZA"
+  },
+  {
+    "number": 237,
+    "kind": "map",
+    "iso": "NG",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Gvineya qo‘ltig‘i bo‘yida rang bilan ajratilgan davlat qaysi?",
+    "options": [
+      "Gana",
+      "Kamerun",
+      "Nigeriya",
+      "Benin"
+    ],
+    "correct_index": 2,
+    "explanation": "Rang bilan Nigeriya ajratilgan. Uning janubiy qirg‘og‘i Gvineya qo‘ltig‘iga tutashadi.",
+    "alt": "G‘arbiy Afrika xaritasi; janubda dengizga chiqadigan bir davlat rang bilan ajratilgan.",
+    "visual": {
+      "bounds": [
+        -17,
+        -5,
+        25,
+        24
+      ]
+    },
+    "visual_key": "map-NG"
+  },
+  {
+    "number": 238,
+    "kind": "map",
+    "iso": "KE",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Sharqiy Afrika xaritasida rang bilan ajratilgan davlat qaysi?",
+    "options": [
+      "Uganda",
+      "Tanzaniya",
+      "Efiopiya",
+      "Keniya"
+    ],
+    "correct_index": 3,
+    "explanation": "Rang bilan Keniya ajratilgan. Uning janubiy tomonida Tanzaniya joylashgan.",
+    "alt": "Sharqiy Afrika xaritasi; ekvator yaqinidagi bir davlat rang bilan ajratilgan.",
+    "visual": {
+      "bounds": [
+        18,
+        -15,
+        56,
+        16
+      ]
+    },
+    "visual_key": "map-KE"
+  },
+  {
+    "number": 239,
+    "kind": "map",
+    "iso": "BR",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Janubiy Amerika xaritasida ajratilgan eng katta davlat qaysi?",
+    "options": [
+      "Braziliya",
+      "Argentina",
+      "Kolumbiya",
+      "Peru"
+    ],
+    "correct_index": 0,
+    "explanation": "Braziliya Janubiy Amerikadagi hududi eng katta davlatdir.",
+    "alt": "Janubiy Amerika xaritasi; materikning katta sharqiy qismi rang bilan ajratilgan.",
+    "visual": {
+      "bounds": [
+        -86,
+        -40,
+        -27,
+        15
+      ]
+    },
+    "visual_key": "map-BR"
+  },
+  {
+    "number": 240,
+    "kind": "map",
+    "iso": "AR",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Janubiy Amerikaning janubi-sharqida ajratilgan davlat qaysi?",
+    "options": [
+      "Chili",
+      "Argentina",
+      "Urugvay",
+      "Paragvay"
+    ],
+    "correct_index": 1,
+    "explanation": "Rang bilan Argentina ajratilgan. Uning g‘arbiy qo‘shnisi Chili, sharqiy sohili esa Atlantika okeaniga tutashadi.",
+    "alt": "Janubiy Amerikaning janubiy qismi; sharqiy sohil bo‘ylab cho‘zilgan davlat ajratilgan.",
+    "visual": {
+      "bounds": [
+        -83,
+        -57,
+        -40,
+        -10
+      ]
+    },
+    "visual_key": "map-AR"
+  },
+  {
+    "number": 241,
+    "kind": "map",
+    "iso": "CL",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Janubiy Amerikaning g‘arbiy sohili bo‘ylab ajratilgan tor davlat qaysi?",
+    "options": [
+      "Peru",
+      "Ekvador",
+      "Chili",
+      "Argentina"
+    ],
+    "correct_index": 2,
+    "explanation": "Chili Janubiy Amerikaning g‘arbiy sohili bo‘ylab uzun va tor hududni egallaydi.",
+    "alt": "Janubiy Amerikaning janubiy qismi; g‘arbiy sohil bo‘ylab juda tor davlat ajratilgan.",
+    "visual": {
+      "bounds": [
+        -83,
+        -57,
+        -40,
+        -10
+      ]
+    },
+    "visual_key": "map-CL"
+  },
+  {
+    "number": 242,
+    "kind": "map",
+    "iso": "MX",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Shimoliy Amerika xaritasida rang bilan ajratilgan davlat qaysi?",
+    "options": [
+      "Gvatemala",
+      "AQSH",
+      "Kanada",
+      "Meksika"
+    ],
+    "correct_index": 3,
+    "explanation": "Rang bilan Meksika ajratilgan. U AQSHning janubida joylashgan.",
+    "alt": "Shimoliy Amerika xaritasi; yirik shimoliy davlatning janubidagi mamlakat ajratilgan.",
+    "visual": {
+      "bounds": [
+        -123,
+        5,
+        -72,
+        38
+      ]
+    },
+    "visual_key": "map-MX"
+  },
+  {
+    "number": 243,
+    "kind": "map",
+    "iso": "US",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Kanada va Meksika orasida rang bilan ajratilgan davlat qaysi?",
+    "options": [
+      "AQSH",
+      "Kanada",
+      "Meksika",
+      "Gvatemala"
+    ],
+    "correct_index": 0,
+    "explanation": "Rang bilan AQSHning bir-biriga tutashgan 48 shtati joylashgan hudud ajratilgan. Alyaska va Gavayi ajratilmagan.",
+    "alt": "Shimoliy Amerika xaritasi; shimoldagi va janubdagi ikki qo‘shni orasidagi katta hudud ajratilgan.",
+    "visual": {
+      "bounds": [
+        -130,
+        15,
+        -60,
+        57
+      ],
+      "selection": "largest"
+    },
+    "visual_key": "map-US"
+  },
+  {
+    "number": 244,
+    "kind": "map",
+    "iso": "AU",
+    "question_type": "mcq",
+    "difficulty": "medium",
+    "question_text": "Rang bilan ajratilgan materik va uning yonidagi orol qaysi davlatniki?",
+    "options": [
+      "Yangi Zelandiya",
+      "Avstraliya",
+      "Papua-Yangi Gvineya",
+      "Indoneziya"
+    ],
+    "correct_index": 1,
+    "explanation": "Rang bilan Avstraliya hududi ajratilgan. Uning shimoliy tomonida Papua-Yangi Gvineya joylashgan.",
+    "alt": "Okeaniya mintaqasi xaritasi; katta quruqlik va uning janubidagi orol ajratilgan.",
+    "visual": {
+      "bounds": [
+        105,
+        -48,
+        160,
+        -4
+      ]
+    },
+    "visual_key": "map-AU"
+  },
+  {
+    "number": 245,
+    "kind": "location_tf",
+    "iso": "BR",
+    "question_type": "true_false",
+    "difficulty": "easy",
+    "question_text": "Xaritada belgilangan davlat Janubiy Amerikada joylashgan.",
+    "options": [
+      "True",
+      "False"
+    ],
+    "correct_index": 0,
+    "explanation": "Belgilangan davlat Braziliya bo‘lib, u Janubiy Amerikada joylashgan.",
+    "alt": "Dunyo xaritasi; Janubiy Amerikaning katta sharqiy hududi rang bilan ajratilgan.",
+    "visual": {
+      "bounds": [
+        -180,
+        -60,
+        180,
+        85
+      ]
+    },
+    "visual_key": "location_tf-BR"
+  },
+  {
+    "number": 246,
+    "kind": "location_tf",
+    "iso": "AU",
+    "question_type": "true_false",
+    "difficulty": "easy",
+    "question_text": "Xaritada belgilangan davlat Osiyoda joylashgan.",
+    "options": [
+      "True",
+      "False"
+    ],
+    "correct_index": 1,
+    "explanation": "Belgilangan davlat Avstraliya. U Osiyoda emas, Okeaniyada joylashgan.",
+    "alt": "Dunyo xaritasi; janubi-sharqdagi katta quruqlik rang bilan ajratilgan.",
+    "visual": {
+      "bounds": [
+        -180,
+        -60,
+        180,
+        85
+      ]
+    },
+    "visual_key": "location_tf-AU"
+  },
+  {
+    "number": 247,
+    "kind": "location_tf",
+    "iso": "EG",
+    "question_type": "true_false",
+    "difficulty": "easy",
+    "question_text": "Xaritada belgilangan davlatning asosiy hududi Afrikada joylashgan.",
+    "options": [
+      "True",
+      "False"
+    ],
+    "correct_index": 0,
+    "explanation": "Belgilangan davlat Misr. Uning hududining katta qismi Afrikada, Sinay yarimoroli esa Osiyoda joylashgan.",
+    "alt": "Dunyo xaritasi; Afrikaning shimoli-sharqidagi bir davlat rang bilan ajratilgan.",
+    "visual": {
+      "bounds": [
+        -180,
+        -60,
+        180,
+        85
+      ]
+    },
+    "visual_key": "location_tf-EG"
+  },
+  {
+    "number": 248,
+    "kind": "location_tf",
+    "iso": "CN",
+    "question_type": "true_false",
+    "difficulty": "easy",
+    "question_text": "Xaritada belgilangan davlat Yevropada joylashgan.",
+    "options": [
+      "True",
+      "False"
+    ],
+    "correct_index": 1,
+    "explanation": "Belgilangan davlat Xitoy bo‘lib, u Osiyoda joylashgan.",
+    "alt": "Dunyo xaritasi; Osiyoning sharqiy qismidagi katta davlat rang bilan ajratilgan.",
+    "visual": {
+      "bounds": [
+        -180,
+        -60,
+        180,
+        85
+      ]
+    },
+    "visual_key": "location_tf-CN"
+  },
+  {
+    "number": 249,
+    "kind": "location_tf",
+    "iso": "CA",
+    "question_type": "true_false",
+    "difficulty": "easy",
+    "question_text": "Xaritada belgilangan davlat Shimoliy Amerikada joylashgan.",
+    "options": [
+      "True",
+      "False"
+    ],
+    "correct_index": 0,
+    "explanation": "Belgilangan davlat Kanada. U Shimoliy Amerikada joylashgan.",
+    "alt": "Dunyo xaritasi; Shimoliy Amerikaning keng shimoliy qismi rang bilan ajratilgan.",
+    "visual": {
+      "bounds": [
+        -180,
+        -60,
+        180,
+        85
+      ]
+    },
+    "visual_key": "location_tf-CA"
+  },
+  {
+    "number": 250,
+    "kind": "location_tf",
+    "iso": "IN",
+    "question_type": "true_false",
+    "difficulty": "easy",
+    "question_text": "Xaritada belgilangan davlat Okeaniyada joylashgan.",
+    "options": [
+      "True",
+      "False"
+    ],
+    "correct_index": 1,
+    "explanation": "Belgilangan davlat Hindiston. U Okeaniyada emas, Janubiy Osiyoda joylashgan.",
+    "alt": "Dunyo xaritasi; Osiyoning janubiga cho‘zilgan katta yarimorol rang bilan ajratilgan.",
+    "visual": {
+      "bounds": [
+        -180,
+        -60,
+        180,
+        85
+      ]
+    },
+    "visual_key": "location_tf-IN"
+  },
+  {
+    "number": 251,
+    "kind": "location_tf",
+    "iso": "AR",
+    "question_type": "true_false",
+    "difficulty": "easy",
+    "question_text": "Xaritada belgilangan davlat Janubiy Amerikada joylashgan.",
+    "options": [
+      "True",
+      "False"
+    ],
+    "correct_index": 0,
+    "explanation": "Belgilangan davlat Argentina bo‘lib, u Janubiy Amerikada joylashgan.",
+    "alt": "Dunyo xaritasi; Janubiy Amerikaning janubi-sharqidagi uzun hudud rang bilan ajratilgan.",
+    "visual": {
+      "bounds": [
+        -180,
+        -60,
+        180,
+        85
+      ]
+    },
+    "visual_key": "location_tf-AR"
+  },
+  {
+    "number": 252,
+    "kind": "location_tf",
+    "iso": "ZA",
+    "question_type": "true_false",
+    "difficulty": "easy",
+    "question_text": "Xaritada belgilangan davlat Yevropada joylashgan.",
+    "options": [
+      "True",
+      "False"
+    ],
+    "correct_index": 1,
+    "explanation": "Belgilangan davlat Janubiy Afrika Respublikasi bo‘lib, u Afrikada joylashgan.",
+    "alt": "Dunyo xaritasi; Afrikaning eng janubiy qismi rang bilan ajratilgan.",
+    "visual": {
+      "bounds": [
+        -180,
+        -60,
+        180,
+        85
+      ]
+    },
+    "visual_key": "location_tf-ZA"
+  },
+  {
+    "number": 253,
+    "kind": "location_tf",
+    "iso": "MG",
+    "question_type": "true_false",
+    "difficulty": "easy",
+    "question_text": "Xaritada belgilangan davlat Afrikaga kiradi.",
+    "options": [
+      "True",
+      "False"
+    ],
+    "correct_index": 0,
+    "explanation": "Belgilangan davlat Madagaskar. Bu orol davlati Afrika mintaqasiga kiradi.",
+    "alt": "Dunyo xaritasi; Afrikaning sharqidagi yirik orol rang bilan ajratilgan.",
+    "visual": {
+      "bounds": [
+        -180,
+        -60,
+        180,
+        85
+      ]
+    },
+    "visual_key": "location_tf-MG"
+  },
+  {
+    "number": 254,
+    "kind": "location_tf",
+    "iso": "US",
+    "question_type": "true_false",
+    "difficulty": "easy",
+    "question_text": "Xaritada belgilangan davlat Janubiy Amerikada joylashgan.",
+    "options": [
+      "True",
+      "False"
+    ],
+    "correct_index": 1,
+    "explanation": "Belgilangan davlat AQSH. U Janubiy Amerikada emas, Shimoliy Amerikada joylashgan.",
+    "alt": "Dunyo xaritasi; Shimoliy Amerikaning o‘rta qismi va shimoli-g‘arbidagi hudud rang bilan ajratilgan.",
+    "visual": {
+      "bounds": [
+        -180,
+        -60,
+        180,
+        85
+      ]
+    },
+    "visual_key": "location_tf-US"
+  }
+]

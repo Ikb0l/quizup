@@ -4,15 +4,17 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const ts=require('typescript');
 const zustand=require('zustand');
+const milestones={};vm.runInNewContext(ts.transpileModule(fs.readFileSync(require.resolve('../src/lib/gameplay/streakMilestones.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:milestones});
 const source=fs.readFileSync(require.resolve('../src/stores/gameStore.ts'),'utf8');
 const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 function fixture(options = {}){
  const exports={};const audio=[];
- const nk={getSession:()=>({user_id:'me'}),getConnectionState:()=> 'connected', ...options.nakama};
+ const nk={getSession:()=>({user_id:'me'}),getConnectionState:()=> 'connected',beginMatchmaking:async()=>({mode:'global',startedAt:Date.now()}), ...options.nakama};
  const values=new Map();
  const localStorage={getItem:key=>values.get(key)||null,setItem:(key,value)=>values.set(key,value),removeItem:key=>values.delete(key)};
- vm.runInNewContext(compiled,{exports,window:{localStorage},console:{warn(){},error(){}},setTimeout:options.setTimeout || setTimeout,clearTimeout,setInterval,clearInterval,
+ vm.runInNewContext(compiled,{exports,window:{localStorage},console:{warn(){},error(){}},Error,Date:options.Date || Date,setTimeout:options.setTimeout || setTimeout,clearTimeout:options.clearTimeout || clearTimeout,setInterval,clearInterval,
   require(id){
+   if(id.endsWith('/streakMilestones')) return milestones;
    if(id==='zustand')return zustand;
    if(id.includes('/nakama'))return{default:nk};
    if(id.includes('/questionImageCache'))return{preloadQuestionImage:async()=> 'data:image/jpeg;base64,AA=='};
@@ -56,13 +58,13 @@ test('a repeated live reveal does not replay answer sounds or add points twice',
 
 test('confirmed streak milestones get one cue instead of stacked correct sounds',()=>{
  const {store,audio}=fixture();
- for(const streak of [2,3,4,5,6,10]) {
-  store.setState({phase:'question',currentQuestion:{questionNumber:streak,question:{id:'q'+streak,text:'Question',options:['one','two']}}});
+ for(const streak of [2,3,4,5,6,7,10,15]) {
+  store.setState({phase:'question',currentQuestion:{questionNumber:streak,totalQuestions:15,question:{id:'q'+streak,text:'Question',options:['one','two']}}});
   const data={questionNumber:streak,correctIndex:0,playerResults:{me:{correct:true,answerIndex:0,scoreGained:150,totalScore:streak*150,streak}}};
   store.getState().handleReveal(data);store.getState().handleReveal({...data});
  }
- assert.deepEqual(audio,['onAnswerCorrect','onStreak','onAnswerCorrect','onStreak','onAnswerCorrect','onStreak']);
- assert.equal(store.getState().players[0].score,1500);
+ assert.deepEqual(audio,['onAnswerCorrect','onStreak','onAnswerCorrect','onStreak','onAnswerCorrect','onStreak','onStreak','onStreak']);
+ assert.equal(store.getState().players[0].score,2250);
 });
 
 test('spectators receive exact streak scores without personal feedback sounds',()=>{
@@ -90,7 +92,7 @@ test('cancelling during bot creation ignores the late match without losing the n
  const timers=[];let resolveBot;let joins=0;const abandoned=[];
  const {store,localStorage}=fixture({setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},categoryStore:{fetchCategories:async()=>{},categories:[{id:'science',parentId:null}]},nakama:{getSocket:()=>({}),setMatchEventCallbacks(){},findMatch:async()=>({ticket:'ticket'}),cancelMatchmaking:async()=>{},startBotMatch:()=>new Promise(resolve=>{resolveBot=resolve}),abandonMatchStartup:async(...args)=>{abandoned.push(args)},joinMatch:async()=>{joins++}}});
  store.setState({phase:'selecting',queueParentCategory:'science'});
- await store.getState().startSearching();timers.find(t=>t.ms===60000).fn();
+ await store.getState().startSearching();void store.getState().startBotFromSearch();
  for(let i=0;i<10;i++)await Promise.resolve();
  assert.equal(typeof resolveBot,'function',store.getState().error);
  await store.getState().cancelSearching();resolveBot('late-bot');
@@ -108,11 +110,12 @@ test('leaving during practice creation abandons only its late unjoined startup',
  assert.equal(store.getState().phase,'idle');assert.equal(joins,0);assert.equal(abandoned.length,1);assert.equal(abandoned[0][1],'late-practice');
 });
 
-test('successful bot fallback persists a resumable match and its mode',async()=>{
+test('explicit bot choice persists a resumable match and its mode',async()=>{
  const timers=[];
  const {store,localStorage}=fixture({setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},categoryStore:{fetchCategories:async()=>{},categories:[{id:'science',parentId:null}]},nakama:{getSocket:()=>({}),setMatchEventCallbacks(){},findMatch:async()=>({ticket:'ticket'}),cancelMatchmaking:async()=>{},startBotMatch:async()=> 'bot-match',joinMatch:async()=>{},requestTimeSync:async()=>{}}});
  store.setState({phase:'selecting',queueParentCategory:'science'});await store.getState().startSearching();
- timers.find(t=>t.ms===60000).fn();for(let i=0;i<15;i++)await Promise.resolve();
+ assert.equal(timers.some(t=>t.ms===60000),false,'never silently substitute a bot');
+ await store.getState().startBotFromSearch();
  assert.equal(store.getState().matchMode,'bot');
  assert.equal(JSON.parse(localStorage.getItem('iqb:active_match')).matchId,'bot-match');
 });
@@ -130,12 +133,46 @@ test('a committed result replaces a pending result once and preserves tournament
  store.setState({lastMatchMetadata:{tournamentId:'tournament'},matchMode:'tournament'});
  const pending={matchId:'match.nakama',mode:'tournament',winnerId:'me',finalScores:{me:1},mmrChanges:{},playerStats:{},resultRevision:0,ratingPending:true};
  store.getState().handleMatchEnd(pending);
+ assert.deepEqual(audio,[],'a pending result must not announce a winner');
  const final={...pending,resultRevision:1,ratingPending:false,mmrChanges:{me:{change:30}}};
  store.getState().handleMatchEnd(final);store.getState().handleMatchEnd(pending);
  assert.equal(store.getState().matchResult.ratingPending,false);
  assert.equal(store.getState().matchResult.mmrChanges.me.change,30);
  assert.equal(store.getState().matchResult.tournamentId,'tournament');
  assert.deepEqual(audio,['onVictory']);
+});
+
+test('answer receipt is personal, neutral, and acknowledged only once',()=>{
+ const {store,audio}=fixture();
+ store.setState({currentQuestion:{questionNumber:1,question:{id:'q',text:'Q',options:['A','B']}},selectedAnswer:0,answerSubmitted:true});
+ store.getState().handleOpponentAnswered({userId:'other',questionNumber:1});
+ assert.deepEqual(audio,[]);
+ store.getState().handleOpponentAnswered({userId:'me',questionNumber:1});
+ store.getState().handleOpponentAnswered({userId:'me',questionNumber:1});
+ assert.deepEqual(audio,['onAnswerReceived']);
+ assert.equal(store.getState().lastReveal,null);
+});
+
+test('timeout and wrong choice use distinct cues after the confirmed reveal',()=>{
+ const {store,audio}=fixture();
+ for(const [number,answerIndex] of [[1,null],[2,1]]){
+  store.setState({phase:'question',currentQuestion:{questionNumber:number,question:{id:'q'+number,text:'Q',options:['A','B']}}});
+  const reveal={questionNumber:number,correctIndex:0,playerResults:{me:{correct:false,answerIndex,scoreGained:0,totalScore:150,streak:0}}};
+  store.getState().handleReveal(reveal);store.getState().handleReveal(reveal);
+ }
+ assert.deepEqual(audio,['onTimeout','onAnswerWrong']);
+ assert.equal(store.getState().players[0].score,150);
+});
+
+test('a confirmed draw gets one cue and a repeated countdown cannot stack sound',()=>{
+ const {store,audio}=fixture({setTimeout:()=>0});
+ store.setState({phase:'matched'});
+ const countdown={countdown:3,startsAtMs:Date.now(),endsAtMs:Date.now()+3000,serverTimeMs:Date.now()};
+ store.getState().handleCountdown(countdown);store.getState().handleCountdown(countdown);
+ assert.deepEqual(audio,['onCountdown']);
+ const result={matchId:'match.nakama',mode:'ranked',winnerId:null,finalScores:{me:150},mmrChanges:{},playerStats:{},resultRevision:1};
+ store.getState().handleMatchEnd(result);store.getState().handleMatchEnd(result);
+ assert.deepEqual(audio,['onCountdown','onDraw']);
 });
 
 test('a malformed final result exposes recovery without overwriting the last result', () => {
@@ -152,4 +189,149 @@ test('an account change during reconnect cannot restore the previous account mat
  const reconnect=store.getState().manualReconnect();
  user='other';store.setState({matchId:null,lastMatchId:null,phase:'idle'});finishJoin();
  await reconnect;assert.equal(store.getState().phase,'idle');assert.equal(store.getState().matchId,null);
+});
+
+const flushSearch = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
+function searchClock() {
+ let now = 1_000_000, nextId = 0;
+ const pending = new Map();
+ return {
+  Date: class extends Date { static now() { return now; } },
+  setTimeout(fn, ms) { const id = ++nextId; pending.set(id, { fn, at: now + ms }); return id; },
+  clearTimeout(id) { pending.delete(id); },
+  pending,
+  now: () => now,
+  async next() {
+   const first = Array.from(pending.entries()).sort((a, b) => a[1].at - b[1].at)[0];
+   assert.ok(first, 'a renewed search must have another timer');
+   pending.delete(first[0]); now = first[1].at; first[1].fn(); await flushSearch();
+  },
+ };
+}
+function searchFixture(overrides = {}) {
+ const clock = searchClock(), calls = [];
+ const { store, nk, localStorage } = fixture({
+  Date: clock.Date, setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout,
+  categoryStore: { fetchCategories: async () => {}, categories: [
+   { id: 'science', parentId: null }, { id: 'physics', parentId: 'science' }, { id: 'biology', parentId: 'science' },
+  ] },
+  settingsStore: { settings: { matchFoundNotification: false, soundEffectsEnabled: true } },
+  nakama: {
+   getSocket: () => ({}), getCurrentMatchId: () => null, setMatchEventCallbacks() {},
+   beginMatchmaking: async () => ({ mode: 'global', startedAt: clock.now() }),
+   findMatch: async (...args) => { calls.push({ at: clock.now(), args }); return { ticket: 'ticket-' + calls.length }; },
+   cancelMatchmaking: async () => ({}), joinMatch: async () => {}, requestTimeSync: async () => {},
+   ...overrides,
+  },
+ });
+ store.setState({ phase: 'selecting', matchId: null, queueParentCategory: 'science',
+  queueSubcategories: ['physics'], queueAllInCategory: false });
+ return { store, nk, clock, calls, localStorage };
+}
+
+test('search renews beyond thirty seconds without expanding an explicit topic or resetting its age', async () => {
+ const { store, clock, calls } = searchFixture();
+ await store.getState().startSearching();
+ const started = store.getState().searchStartTime;
+ for (let i = 0; i < 4; i++) await clock.next();
+ assert.deepEqual(calls.map(call => call.at - started), [0, 15000, 30000, 50000, 70000]);
+ assert.equal(store.getState().phase, 'searching');
+ assert.equal(store.getState().searchStartTime, started);
+ assert.equal(store.getState().searchBroadenedToAllInCategory, false);
+ for (const call of calls) {
+  assert.deepEqual(Array.from(call.args[4]), ['physics']);
+  assert.equal(call.args[5], false);
+ }
+ await store.getState().cancelSearching();
+ assert.equal(clock.pending.size, 0);
+ assert.equal(store.getState().phase, 'idle');
+});
+
+test('cancelling a search recovers a committed allocation instead of abandoning its opponent', async () => {
+ const joined = [];
+ const { store, localStorage } = searchFixture({
+  cancelMatchmaking: async () => ({ matchId: 'already-allocated' }),
+  joinMatch: async id => joined.push(id),
+ });
+ await store.getState().startSearching();
+ await store.getState().cancelSearching();
+ assert.deepEqual(joined, ['already-allocated']);
+ assert.equal(store.getState().phase, 'matched');
+ assert.equal(store.getState().matchId, 'already-allocated');
+ assert.equal(store.getState().matchmakingRequested, false);
+ assert.equal(store.getState().leftIntentionally, false);
+ assert.equal(JSON.parse(localStorage.getItem('iqb:active_match')).matchId, 'already-allocated');
+});
+
+test('cancellation failure shows a retryable error instead of an expired search with no renewals', async () => {
+ const { store, clock } = searchFixture({ cancelMatchmaking: async () => { throw new Error('Cancellation unavailable'); } });
+ await store.getState().startSearching();
+ await store.getState().cancelSearching();
+ assert.equal(store.getState().phase, 'error');
+ assert.equal(store.getState().matchmakingRequested, false);
+ assert.match(store.getState().error, /Cancellation unavailable/);
+ assert.equal(clock.pending.size, 0);
+});
+
+test('token-only allocation failures retry twice, never join relay tokens, and then expose a fresh search', async () => {
+ let joins = 0, cancellations = 0;
+ const { store, calls, clock } = searchFixture({
+  joinMatch: async () => { joins++; },
+  cancelMatchmaking: async () => { cancellations++; return {}; },
+ });
+ await store.getState().startSearching();
+ for (let i = 0; i < 3; i++) await store.getState().handleMatchFound({ token: 'relay-only-' + i, users: [] });
+ assert.equal(calls.length, 3, 'initial native ticket and two bounded authoritative allocation retries');
+ assert.equal(joins, 0);
+ assert.equal(cancellations, 1);
+ assert.equal(store.getState().phase, 'error');
+ assert.equal(store.getState().matchmakingRequested, false);
+ assert.match(store.getState().error, /compatible match/);
+ assert.equal(clock.pending.size, 0);
+});
+
+test('a cancelled token-only retry cannot overwrite the later idle screen when its request fails', async () => {
+ let rejectRetry;
+ const { store, nk } = searchFixture();
+ await store.getState().startSearching();
+ nk.findMatch = () => new Promise((_, reject) => { rejectRetry = reject; });
+ const recovery = store.getState().handleMatchFound({ token: 'relay-only', users: [] });
+ await flushSearch();
+ await store.getState().cancelSearching();
+ assert.equal(store.getState().phase, 'idle');
+ rejectRetry(new Error('Obsolete ticket request failed'));
+ await recovery;
+ assert.equal(store.getState().phase, 'idle');
+ assert.equal(store.getState().error, null);
+});
+
+test('a slow cancellation cannot replace a newer search with the old allocation', async () => {
+ let resolveCancellation;
+ const joined = [];
+ const { store, nk } = searchFixture({ joinMatch: async id => joined.push(id) });
+ await store.getState().startSearching();
+ nk.cancelMatchmaking = () => new Promise(resolve => { resolveCancellation = resolve; });
+ const cancelling = store.getState().cancelSearching();
+ store.setState({ queueSubcategories: ['biology'] });
+ await store.getState().startSearching();
+ resolveCancellation({ matchId: 'old-allocation' });
+ await cancelling;
+ assert.deepEqual(joined, []);
+ assert.equal(store.getState().phase, 'searching');
+ assert.deepEqual(Array.from(store.getState().queueSubcategories), ['biology']);
+});
+
+test('a renewal failure recovers a concurrently committed authoritative match', async () => {
+ const joined = [];
+ const { store, nk, clock } = searchFixture({
+  cancelMatchmaking: async () => ({ matchId: 'committed-during-renewal' }),
+  joinMatch: async id => joined.push(id),
+ });
+ await store.getState().startSearching();
+ nk.findMatch = async () => { throw new Error('Ticket superseded by allocation'); };
+ await clock.next();
+ assert.deepEqual(joined, ['committed-during-renewal']);
+ assert.equal(store.getState().phase, 'matched');
+ assert.equal(store.getState().matchId, 'committed-during-renewal');
+ assert.equal(clock.pending.size, 0);
 });

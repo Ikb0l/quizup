@@ -1,0 +1,120 @@
+772|Daqiqasiga 4 sahifa chop etadigan printerda 8 sahifani chop etish 4 daqiqa talab qiladi.|8 ÷ 4 = 2 daqiqa kerak.|Exact duration, not an upper bound.
+774|Daqiqasiga 6 sahifa chop etadigan printerda 18 sahifani chop etish 3 daqiqa talab qiladi.|=|Exact duration.
+776|Daqiqasiga 8 sahifa chop etadigan printerda 32 sahifani chop etish 3 daqiqa talab qiladi.|=|Exact duration.
+778|Daqiqasiga 10 sahifa chop etadigan printerda 50 sahifani chop etish 5 daqiqa talab qiladi.|=|Exact duration.
+780|Daqiqasiga 12 sahifa chop etadigan printerda 72 sahifani chop etish 7 daqiqa talab qiladi.|72 ÷ 12 = 6 daqiqa kerak.|Exact duration, not an upper bound.
+782|Daqiqasiga 4 va 3 sahifa chop etadigan ikki printer birgalikda bir daqiqada 7 sahifa chop etadi.|=|State the time interval.
+784|Daqiqasiga 6 va 5 sahifa chop etadigan ikki printer birgalikda bir daqiqada 10 sahifa chop etadi.|=|State the time interval.
+786|Daqiqasiga 8 va 7 sahifa chop etadigan ikki printer birgalikda bir daqiqada 15 sahifa chop etadi.|=|State the time interval.
+788|Daqiqasiga 10 va 9 sahifa chop etadigan ikki printer birgalikda bir daqiqada 20 sahifa chop etadi.|=|State the time interval.
+790|Daqiqasiga 12 va 11 sahifa chop etadigan ikki printer birgalikda bir daqiqada 23 sahifa chop etadi.|=|State the time interval.
+812|Kuniga 4 sahifadan o‘qilganda, 8 sahifali kitobni tugatish uchun 3 kun kerak.|8 ÷ 4 = 2 kun kerak.|Exact duration instead of within a longer interval.
+814|Kuniga 6 sahifadan o‘qilganda, 18 sahifali kitobni tugatish uchun 3 kun kerak.|=|Exact duration.
+816|Kuniga 8 sahifadan o‘qilganda, 32 sahifali kitobni tugatish uchun 6 kun kerak.|32 ÷ 8 = 4 kun kerak.|Exact duration instead of an upper bound.
+818|Kuniga 10 sahifadan o‘qilganda, 50 sahifali kitobni tugatish uchun 5 kun kerak.|=|Exact duration.
+820|Kuniga 12 sahifadan o‘qilganda, 72 sahifali kitobni tugatish uchun 5 kun kerak.|=|Exact duration.
+821|Sayyoh uch kunda mos ravishda 4, 3 va 6 km yurdi. Kuniga o‘rtacha necha kilometr yurgan?|Uch kunlik jami yo‘l 13 km. Kunlik o‘rtacha: 13 ÷ 3 = 13/3 km.|Complete everyday context.
+822|Sayyoh uch kunda 4, 3 va 6 km yursa, kuniga o‘rtacha 13/3 km yurgan bo‘ladi.|Uch kunlik jami yo‘l 13 km. Kunlik o‘rtacha: 13 ÷ 3 = 13/3 km.|State the three-day condition.
+823|Sayyoh uch kunda mos ravishda 6, 5 va 8 km yurdi. Kuniga o‘rtacha necha kilometr yurgan?|Jami 19 km. Kunlik o‘rtacha: 19 ÷ 3 = 19/3 km.|Complete context.
+824|Sayyoh uch kunda 6, 5 va 8 km yursa, kuniga o‘rtacha 22/3 km yurgan bo‘ladi.|Jami 19 km. Kunlik o‘rtacha: 19 ÷ 3 = 19/3 km.|State the three-day condition.
+825|Sayyoh uch kunda mos ravishda 8, 7 va 10 km yurdi. Kuniga o‘rtacha necha kilometr yurgan?|Jami 25 km. Kunlik o‘rtacha: 25 ÷ 3 = 25/3 km.|Complete context.
+826|Sayyoh uch kunda 8, 7 va 10 km yursa, kuniga o‘rtacha 25/3 km yurgan bo‘ladi.|Jami 25 km. Kunlik o‘rtacha: 25 ÷ 3 = 25/3 km.|State the three-day condition.
+827|Sayyoh uch kunda mos ravishda 10, 9 va 12 km yurdi. Kuniga o‘rtacha necha kilometr yurgan?|Jami 31 km. Kunlik o‘rtacha: 31 ÷ 3 = 31/3 km.|Complete context.
+828|Sayyoh uch kunda 10, 9 va 12 km yursa, kuniga o‘rtacha 59/6 km yurgan bo‘ladi.|Jami 31 km. Kunlik o‘rtacha: 31 ÷ 3 = 31/3 km.|State the three-day condition.
+829|Sayyoh uch kunda mos ravishda 12, 11 va 14 km yurdi. Kuniga o‘rtacha necha kilometr yurgan?|Jami 37 km. Kunlik o‘rtacha: 37 ÷ 3 = 37/3 km.|Complete context.
+830|Sayyoh uch kunda 12, 11 va 14 km yursa, kuniga o‘rtacha 37/3 km yurgan bo‘ladi.|Jami 37 km. Kunlik o‘rtacha: 37 ÷ 3 = 37/3 km.|State the three-day condition.
+841|Uch do‘konda 4, 6 va 3 tadan buyum sotildi. Sonlarni kichikdan kattaga joylashtirsak, o‘rtadagi son nechchi?|Tartib: 3, 4, 6. O‘rtadagi son 4.|Ordering is necessary to identify the median.
+842|4, 6 va 3 sonlarini kichikdan kattaga joylashtirsak, o‘rtadagi son 4 bo‘ladi.|Tartib: 3, 4, 6. O‘rtadagi son 4.|State ordering.
+843|Uch do‘konda 6, 8 va 5 tadan buyum sotildi. Sonlarni kichikdan kattaga joylashtirsak, o‘rtadagi son nechchi?|Tartib: 5, 6, 8. O‘rtadagi son 6.|State ordering.
+844|6, 8 va 5 sonlarini kichikdan kattaga joylashtirsak, o‘rtadagi son 5 bo‘ladi.|Tartib: 5, 6, 8. O‘rtadagi son 6.|State ordering.
+845|Uch do‘konda 8, 10 va 7 tadan buyum sotildi. Sonlarni kichikdan kattaga joylashtirsak, o‘rtadagi son nechchi?|Tartib: 7, 8, 10. O‘rtadagi son 8.|State ordering.
+846|8, 10 va 7 sonlarini kichikdan kattaga joylashtirsak, o‘rtadagi son 8 bo‘ladi.|Tartib: 7, 8, 10. O‘rtadagi son 8.|State ordering.
+847|Uch do‘konda 10, 12 va 9 tadan buyum sotildi. Sonlarni kichikdan kattaga joylashtirsak, o‘rtadagi son nechchi?|Tartib: 9, 10, 12. O‘rtadagi son 10.|State ordering.
+848|10, 12 va 9 sonlarini kichikdan kattaga joylashtirsak, o‘rtadagi son 11 bo‘ladi.|Tartib: 9, 10, 12. O‘rtadagi son 10.|State ordering.
+849|Uch do‘konda 12, 14 va 11 tadan buyum sotildi. Sonlarni kichikdan kattaga joylashtirsak, o‘rtadagi son nechchi?|Tartib: 11, 12, 14. O‘rtadagi son 12.|State ordering.
+850|12, 14 va 11 sonlarini kichikdan kattaga joylashtirsak, o‘rtadagi son 12 bo‘ladi.|Tartib: 11, 12, 14. O‘rtadagi son 12.|State ordering.
+851|=|Eng yuqori va eng past harorat farqi: 15 − (−5) = 20 °C.|Unambiguous negative-number notation.
+852|=|Eng yuqori va eng past harorat farqi: 15 − (−5) = 20 °C.|Negative-number notation.
+853|=|Haroratlar farqi: 18 − (−4) = 22 °C.|Negative-number notation.
+854|=|Haroratlar farqi: 18 − (−4) = 22 °C.|Negative-number notation.
+855|=|Haroratlar farqi: 21 − (−3) = 24 °C.|Negative-number notation.
+856|=|Haroratlar farqi: 21 − (−3) = 24 °C.|Negative-number notation.
+857|=|Haroratlar farqi: 24 − (−2) = 26 °C.|Negative-number notation.
+858|=|Haroratlar farqi: 24 − (−2) = 26 °C.|Negative-number notation.
+859|=|Haroratlar farqi: 27 − (−1) = 28 °C.|Negative-number notation.
+860|=|Haroratlar farqi: 27 − (−1) = 28 °C.|Negative-number notation.
+881|Qutida 10 ta chipta bor, 2 tasi yutuqli. Bittasi tasodifiy tanlanadi. Yutuqli chipta chiqish ehtimoli qancha?|=|Random selection, not ambiguous equally likely tickets.
+882|10 ta chiptadan 2 tasi yutuqli. Tasodifiy tanlangan bitta chipta yutuqli bo‘lish ehtimoli 0,2.|=|Natural syntax.
+883|Qutida 15 ta chipta bor, 3 tasi yutuqli. Bittasi tasodifiy tanlanadi. Yutuqli chipta chiqish ehtimoli qancha?|=|Random selection.
+884|15 ta chiptadan 3 tasi yutuqli. Tasodifiy tanlangan bitta chipta yutuqli bo‘lish ehtimoli 0,5.|=|Natural syntax.
+885|Qutida 20 ta chipta bor, 4 tasi yutuqli. Bittasi tasodifiy tanlanadi. Yutuqli chipta chiqish ehtimoli qancha?|=|Random selection.
+886|20 ta chiptadan 4 tasi yutuqli. Tasodifiy tanlangan bitta chipta yutuqli bo‘lish ehtimoli 0,2.|=|Natural syntax.
+887|Qutida 25 ta chipta bor, 5 tasi yutuqli. Bittasi tasodifiy tanlanadi. Yutuqli chipta chiqish ehtimoli qancha?|=|Random selection.
+888|25 ta chiptadan 5 tasi yutuqli. Tasodifiy tanlangan bitta chipta yutuqli bo‘lish ehtimoli 1.|=|Natural syntax.
+889|Qutida 30 ta chipta bor, 6 tasi yutuqli. Bittasi tasodifiy tanlanadi. Yutuqli chipta chiqish ehtimoli qancha?|=|Random selection.
+890|30 ta chiptadan 6 tasi yutuqli. Tasodifiy tanlangan bitta chipta yutuqli bo‘lish ehtimoli 0,2.|=|Natural syntax.
+891|Qutida 10 ta chipta bor, 2 tasi yutuqli. Bittasi tasodifiy tanlanadi. Yutuqsiz chipta chiqish ehtimoli qancha?|=|Natural random-selection context.
+892|10 ta chiptadan 2 tasi yutuqli. Tasodifiy tanlangan bitta chipta yutuqsiz bo‘lish ehtimoli 0,5.|=|Natural syntax.
+893|Qutida 15 ta chipta bor, 3 tasi yutuqli. Bittasi tasodifiy tanlanadi. Yutuqsiz chipta chiqish ehtimoli qancha?|=|Natural random-selection context.
+894|15 ta chiptadan 3 tasi yutuqli. Tasodifiy tanlangan bitta chipta yutuqsiz bo‘lish ehtimoli 0,8.|=|Natural syntax.
+895|Qutida 20 ta chipta bor, 4 tasi yutuqli. Bittasi tasodifiy tanlanadi. Yutuqsiz chipta chiqish ehtimoli qancha?|=|Natural random-selection context.
+896|20 ta chiptadan 4 tasi yutuqli. Tasodifiy tanlangan bitta chipta yutuqsiz bo‘lish ehtimoli 1.|=|Natural syntax.
+897|Qutida 25 ta chipta bor, 5 tasi yutuqli. Bittasi tasodifiy tanlanadi. Yutuqsiz chipta chiqish ehtimoli qancha?|=|Natural random-selection context.
+898|25 ta chiptadan 5 tasi yutuqli. Tasodifiy tanlangan bitta chipta yutuqsiz bo‘lish ehtimoli 0,8.|=|Natural syntax.
+899|Qutida 30 ta chipta bor, 6 tasi yutuqli. Bittasi tasodifiy tanlanadi. Yutuqsiz chipta chiqish ehtimoli qancha?|=|Natural random-selection context.
+900|30 ta chiptadan 6 tasi yutuqli. Tasodifiy tanlangan bitta chipta yutuqsiz bo‘lish ehtimoli 0.|=|Natural syntax.
+921|4 xil ko‘ylak va 3 xil shim bor. Bittadan ko‘ylak va shim tanlab, nechta turli to‘plam tuzish mumkin?|=|Specify one of each clothing item.
+922|4 xil ko‘ylak va 3 xil shimdan bittadan tanlab, 12 ta turli to‘plam tuzish mumkin.|=|Specify one of each.
+923|6 xil ko‘ylak va 5 xil shim bor. Bittadan ko‘ylak va shim tanlab, nechta turli to‘plam tuzish mumkin?|=|Specify one of each.
+924|6 xil ko‘ylak va 5 xil shimdan bittadan tanlab, 31 ta turli to‘plam tuzish mumkin.|=|Specify one of each.
+925|8 xil ko‘ylak va 7 xil shim bor. Bittadan ko‘ylak va shim tanlab, nechta turli to‘plam tuzish mumkin?|=|Specify one of each.
+926|8 xil ko‘ylak va 7 xil shimdan bittadan tanlab, 56 ta turli to‘plam tuzish mumkin.|=|Specify one of each.
+927|10 xil ko‘ylak va 9 xil shim bor. Bittadan ko‘ylak va shim tanlab, nechta turli to‘plam tuzish mumkin?|=|Specify one of each.
+928|10 xil ko‘ylak va 9 xil shimdan bittadan tanlab, 92 ta turli to‘plam tuzish mumkin.|=|Specify one of each.
+929|12 xil ko‘ylak va 11 xil shim bor. Bittadan ko‘ylak va shim tanlab, nechta turli to‘plam tuzish mumkin?|=|Specify one of each.
+930|12 xil ko‘ylak va 11 xil shimdan bittadan tanlab, 132 ta turli to‘plam tuzish mumkin.|=|Specify one of each.
+931|4 kishining har biri qolganlar bilan bir martadan qo‘l berib ko‘rishdi. Jami nechta qo‘l berib ko‘rishish bo‘ldi?|=|Natural Uzbek verb.
+932|4 kishining har biri qolganlar bilan bir martadan qo‘l berib ko‘rishsa, jami 7 ta qo‘l berib ko‘rishish bo‘ladi.|=|Each pair counted once.
+933|6 kishining har biri qolganlar bilan bir martadan qo‘l berib ko‘rishdi. Jami nechta qo‘l berib ko‘rishish bo‘ldi?|=|Natural verb.
+934|6 kishining har biri qolganlar bilan bir martadan qo‘l berib ko‘rishsa, jami 15 ta qo‘l berib ko‘rishish bo‘ladi.|=|Each pair counted once.
+935|8 kishining har biri qolganlar bilan bir martadan qo‘l berib ko‘rishdi. Jami nechta qo‘l berib ko‘rishish bo‘ldi?|=|Natural verb.
+936|8 kishining har biri qolganlar bilan bir martadan qo‘l berib ko‘rishsa, jami 30 ta qo‘l berib ko‘rishish bo‘ladi.|=|Each pair counted once.
+937|10 kishining har biri qolganlar bilan bir martadan qo‘l berib ko‘rishdi. Jami nechta qo‘l berib ko‘rishish bo‘ldi?|=|Natural verb.
+938|10 kishining har biri qolganlar bilan bir martadan qo‘l berib ko‘rishsa, jami 45 ta qo‘l berib ko‘rishish bo‘ladi.|=|Each pair counted once.
+939|12 kishining har biri qolganlar bilan bir martadan qo‘l berib ko‘rishdi. Jami nechta qo‘l berib ko‘rishish bo‘ldi?|=|Natural verb.
+940|12 kishining har biri qolganlar bilan bir martadan qo‘l berib ko‘rishsa, jami 65 ta qo‘l berib ko‘rishish bo‘ladi.|=|Each pair counted once.
+961|Tokchada 4 ta kitob bor. 3 tasi olindi, yana 6 tasi qo‘yildi. Endi nechta kitob bor?|=|Natural tokcha and explicit initial count.
+962|Tokchadagi 4 ta kitobdan 3 tasi olinib, yana 6 tasi qo‘yilsa, 7 ta kitob bo‘ladi.|=|Natural noun.
+963|Tokchada 6 ta kitob bor. 5 tasi olindi, yana 8 tasi qo‘yildi. Endi nechta kitob bor?|=|Explicit initial count.
+964|Tokchadagi 6 ta kitobdan 5 tasi olinib, yana 8 tasi qo‘yilsa, 8 ta kitob bo‘ladi.|=|Natural noun.
+965|Tokchada 8 ta kitob bor. 7 tasi olindi, yana 10 tasi qo‘yildi. Endi nechta kitob bor?|=|Explicit initial count.
+966|Tokchadagi 8 ta kitobdan 7 tasi olinib, yana 10 tasi qo‘yilsa, 11 ta kitob bo‘ladi.|=|Natural noun.
+967|Tokchada 10 ta kitob bor. 9 tasi olindi, yana 12 tasi qo‘yildi. Endi nechta kitob bor?|=|Explicit initial count.
+968|Tokchadagi 10 ta kitobdan 9 tasi olinib, yana 12 tasi qo‘yilsa, 14 ta kitob bo‘ladi.|=|Natural noun.
+969|Tokchada 12 ta kitob bor. 11 tasi olindi, yana 14 tasi qo‘yildi. Endi nechta kitob bor?|=|Explicit initial count.
+970|Tokchadagi 12 ta kitobdan 11 tasi olinib, yana 14 tasi qo‘yilsa, 15 ta kitob bo‘ladi.|=|Natural noun.
+971|=|Harorat 5 − (−5) = 10 darajaga oshgan.|Negative-number notation.
+972|Harorat −5 °C dan 5 °C ga ko‘tarilsa, 9 darajaga oshgan bo‘ladi.|Harorat 5 − (−5) = 10 darajaga oshgan.|Natural temperature-change wording.
+973|=|Harorat 7 − (−4) = 11 darajaga oshgan.|Negative-number notation.
+974|Harorat −4 °C dan 7 °C ga ko‘tarilsa, 11 darajaga oshgan bo‘ladi.|Harorat 7 − (−4) = 11 darajaga oshgan.|Natural temperature-change wording.
+975|=|Harorat 9 − (−3) = 12 darajaga oshgan.|Negative-number notation.
+976|Harorat −3 °C dan 9 °C ga ko‘tarilsa, 13 darajaga oshgan bo‘ladi.|Harorat 9 − (−3) = 12 darajaga oshgan.|Natural temperature-change wording.
+977|=|Harorat 11 − (−2) = 13 darajaga oshgan.|Negative-number notation.
+978|Harorat −2 °C dan 11 °C ga ko‘tarilsa, 13 darajaga oshgan bo‘ladi.|Harorat 11 − (−2) = 13 darajaga oshgan.|Natural temperature-change wording.
+979|=|Harorat 13 − (−1) = 14 darajaga oshgan.|Negative-number notation.
+980|Harorat −1 °C dan 13 °C ga ko‘tarilsa, 16 darajaga oshgan bo‘ladi.|Harorat 13 − (−1) = 14 darajaga oshgan.|Natural temperature-change wording.
+982|Hisobdagi 80 000 so‘mdan 4 000 so‘m sarflanib, 5 000 so‘m qo‘shilsa, hisobda 81 000 so‘m qoladi.|=|The account contains money rather than being money.
+984|Hisobdagi 120 000 so‘mdan 6 000 so‘m sarflanib, 6 000 so‘m qo‘shilsa, hisobda 121 000 so‘m qoladi.|=|Natural wording.
+986|Hisobdagi 160 000 so‘mdan 8 000 so‘m sarflanib, 7 000 so‘m qo‘shilsa, hisobda 159 000 so‘m qoladi.|=|Natural wording.
+988|Hisobdagi 200 000 so‘mdan 10 000 so‘m sarflanib, 8 000 so‘m qo‘shilsa, hisobda 200 000 so‘m qoladi.|=|Natural wording.
+990|Hisobdagi 240 000 so‘mdan 12 000 so‘m sarflanib, 9 000 so‘m qo‘shilsa, hisobda 237 000 so‘m qoladi.|=|Natural wording.
+991|=|4 + 3 − 2 = 5. Lift 5-qavatga keladi.|Ordinal floor numbers.|["6-qavat", "4-qavat", "7-qavat", "5-qavat"]
+992|Lift 4-qavatdan 3 qavat yuqoriga, keyin 2 qavat pastga yursa, 6-qavatga keladi.|4 + 3 − 2 = 5. Lift 5-qavatga keladi.|Ordinal floor number.
+993|=|6 + 5 − 2 = 9. Lift 9-qavatga keladi.|Ordinal floor numbers.|["9-qavat", "10-qavat", "8-qavat", "11-qavat"]
+994|Lift 6-qavatdan 5 qavat yuqoriga, keyin 2 qavat pastga yursa, 9-qavatga keladi.|6 + 5 − 2 = 9. Lift 9-qavatga keladi.|Ordinal floor number.
+995|=|8 + 7 − 2 = 13. Lift 13-qavatga keladi.|Ordinal floor numbers.|["14-qavat", "13-qavat", "12-qavat", "15-qavat"]
+996|Lift 8-qavatdan 7 qavat yuqoriga, keyin 2 qavat pastga yursa, 15-qavatga keladi.|8 + 7 − 2 = 13. Lift 13-qavatga keladi.|Ordinal floor number.
+997|=|10 + 9 − 2 = 17. Lift 17-qavatga keladi.|Ordinal floor numbers.|["18-qavat", "16-qavat", "17-qavat", "19-qavat"]
+998|Lift 10-qavatdan 9 qavat yuqoriga, keyin 2 qavat pastga yursa, 17-qavatga keladi.|10 + 9 − 2 = 17. Lift 17-qavatga keladi.|Ordinal floor number.
+999|=|12 + 11 − 2 = 21. Lift 21-qavatga keladi.|Ordinal floor numbers.|["22-qavat", "20-qavat", "23-qavat", "21-qavat"]
+1000|Lift 12-qavatdan 11 qavat yuqoriga, keyin 2 qavat pastga yursa, 20-qavatga keladi.|12 + 11 − 2 = 21. Lift 21-qavatga keladi.|Ordinal floor number.

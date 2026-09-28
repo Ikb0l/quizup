@@ -5,6 +5,7 @@ import { useGameStore } from '../../stores/gameStore';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { MatchAvatar } from './MatchUI';
 import { MatchIntroduction } from './MatchIntroduction';
+import { VectorMotion } from '../ui/VectorMotion';
 import '../../styles/search-motion.css';
 
 // Natural Earth city coordinates projected into the decorative map's 1000 × 680 viewBox.
@@ -18,7 +19,7 @@ const searchCities = [
 
 export function SearchingScreen() {
   const { t } = useTranslation();
-  const { phase, cancelSearching, openLeavePrompt, searchStartTime, searchBroadenedToAllInCategory } =
+  const { phase, cancelSearching, openLeavePrompt, searchStartTime, queueRatingMode, startBotFromSearch, matchJoinInProgress, error } =
     useGameStore();
   const { user, topic, practice } = useMatchIdentity();
   const [now, setNow] = useState(Date.now);
@@ -142,18 +143,16 @@ export function SearchingScreen() {
           <div role="status">
             <h1 id="opponent-search-title">{t(cancelling ? 'matchUi.cancelling' : 'matchUi.searching')}</h1>
           </div>
-          <span className="opponent-search__searching-dots" aria-hidden="true"><i /><i /><i /></span>
+          <span className="opponent-search__searching-dots" aria-hidden="true"><VectorMotion kind="connect" size={28} active={!cancelling} /></span>
           <span className="opponent-search__elapsed" role="timer" aria-label={t('matchUi.searchElapsed')}>
             {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')}
           </span>
-          {searchBroadenedToAllInCategory && (
-            <p className="opponent-search__notice" role="status">
-              {t('search.autoBroadenedNotice', { category: topic?.name })}
-            </p>
-          )}
+          <p className="opponent-search__notice">{t(`matchmaking.rating.${queueRatingMode || 'global'}`)}</p>
+          {elapsed >= 60 && <button className="opponent-search__cancel" disabled={cancelling || matchJoinInProgress}
+            onClick={() => void startBotFromSearch()}>{t('matchmaking.playBot')}</button>}
           {cancelFailed && (
             <p className="opponent-search__notice" role="alert">
-              {t('matchUi.cancelFailed')}
+              {error || t('matchUi.cancelFailed')}
             </p>
           )}
           <button className="opponent-search__cancel" disabled={cancelling} onClick={() => void cancel()}>

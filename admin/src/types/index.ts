@@ -181,7 +181,11 @@ export interface MatchDetail extends MatchSummary {
 // Category types
 export type CategoryType = 'normal' | 'vocabulary';
 
+export type TopicRatingPolicy = 'inherit' | 'learning' | 'topic' | 'global';
+
 export interface Category {
+  ratingPolicy?: TopicRatingPolicy;
+  ratingPolicyVersion?: number;
   revision?: number;
   id: string;
   categoryKey: string;
@@ -209,6 +213,7 @@ export interface Category {
 }
 
 export interface CategoryInput {
+  ratingPolicy?: TopicRatingPolicy;
   expectedRevision?: number;
   categoryKey: string;
   name: string;

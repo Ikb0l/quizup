@@ -49,6 +49,22 @@ test('flags conflicting answers only when prompt, context, and option set match'
   assert.equal(report.totals.questionsWithErrors, 2);
 });
 
+test('keeps different image subjects distinct but catches conflicts for the same image', async () => {
+  const { auditQuestions } = await modulePromise;
+  const rows = [
+    question({ image: { id: 'flag-a' } }),
+    question({ id: 'b', image_id: 'flag-b', correct_index: 1 }),
+    question({ id: 'c', imageId: 'flag-a', correct_index: 1 }),
+    question({ id: 'd', image: { dataUrl: 'data:image/jpeg;base64,other' }, correct_index: 1 }),
+    question({ id: 'e' }),
+  ];
+  const report = auditQuestions(rows);
+  assert.equal(report.duplicateGroups.length, 1);
+  assert.deepEqual(report.duplicateGroups[0].ids, ['a', 'c']);
+  assert.equal(report.duplicateGroups[0].kind, 'conflicting_answers');
+  assert.equal(report.totals.questionsWithErrors, 2);
+});
+
 test('tracks inventory gaps and explanations; excludes inactive records by default', async () => {
   const { auditQuestions } = await modulePromise;
   const rows = [question({ explanation: '', source_reference: null }), question({ id: 'inactive', is_active: false, difficulty: 'hard' })];

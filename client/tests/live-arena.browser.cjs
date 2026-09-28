@@ -90,18 +90,19 @@ test('original leader flames stop for hidden tabs and reduced motion while score
   const glow = page.locator('.duel-scoreboard__leader-glow');
   await expect(main).toHaveAttribute('data-motion', 'running');
   await expect(glow).toHaveCSS('animation-name', 'arena-leader-breathe');
-  await expect(glow.locator('image')).toHaveAttribute('href', '/art/effects/leader-fire.webp');
-  await expect(glow.locator('animate')).toHaveCount(1);
+  await expect(glow.locator('img')).toHaveAttribute('src', '/art/effects/leader-fire.webp');
+  await expect(glow.locator('img')).toHaveCSS('animation-name', 'arena-fire-sway');
+  await expect(glow.locator('filter')).toHaveCount(0);
   await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
   await expect(main).toHaveAttribute('data-motion', 'reduced');
   await expect(glow).toHaveCSS('animation-name', 'none');
-  await expect(glow.locator('animate')).toHaveCount(0);
+  await expect(glow.locator('img')).toHaveCSS('animation-name', 'none');
   await expect(page.locator('[data-leading="true"] .duel-score-value')).toHaveText('250');
   await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
   await expect(main).toHaveAttribute('data-motion', 'running');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(glow).toHaveCSS('animation-name', 'none');
-  await expect(glow.locator('animate')).toHaveCount(0);
+  await expect(glow.locator('img')).toHaveCSS('animation-name', 'none');
   assert.equal(await glow.evaluate(el => getComputedStyle(el).pointerEvents), 'none');
   await expect(page.locator('.duel-answer').first()).toBeEnabled();
 });
@@ -140,10 +141,10 @@ test('score trails start over the correct answer even when the arena is centered
   assert.ok(Math.abs(position.x - position.expected) < 1, JSON.stringify(position));
   const arrival = await flight.evaluate(el => {
     const animation = el.getAnimations()[0];
-    animation.currentTime = animation.effect.getTiming().duration - 1;
+    animation.currentTime = animation.effect.getTiming().duration - .01;
     const actual = el.getBoundingClientRect();
-    const portrait = document.querySelector('[data-score-player="player-0"] .duel-avatar').getBoundingClientRect();
-    return { x: actual.x + actual.width / 2, y: actual.y + actual.height / 2, expectedX: portrait.x + portrait.width / 2, expectedY: portrait.y + portrait.height / 2 };
+    const score = document.querySelector('[data-score-player="player-0"] .duel-score-value').getBoundingClientRect();
+    return { x: actual.x + actual.width / 2, y: actual.y + actual.height / 2, expectedX: score.x + score.width / 2, expectedY: score.y + score.height / 2 };
   });
   assert.ok(Math.abs(arrival.x - arrival.expectedX) < 2 && Math.abs(arrival.y - arrival.expectedY) < 2, JSON.stringify(arrival));
 });

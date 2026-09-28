@@ -1,0 +1,110 @@
+@mcq|tabiatdagi resurslar|easy
+Bir hovuzdagi barcha sazanlar birgalikda nima deyiladi?|Populyatsiya|Hamjamiyat|Ekotizim|Biosfera|Populyatsiya bir turga mansub, bir hududdagi organizmlar guruhidir.
+Bir o‘rmondagi turli tirik organizmlar majmuasi nima?|Biologik jamoa|Bitta populyatsiya|Bitta organizm|Bitta tur|Jamoada bir necha turga mansub organizmlar birga yashaydi.
+Hovuzdagi baliqlar sonini cheklashi mumkin bo‘lgan omil qaysi?|Kislorod miqdori|Faqat qirg‘oq rangi|Faqat baliq rangi|Faqat hovuz shakli|Erigan kislorod suv hayvonlari uchun zarur resursdir.
+Ko‘p daraxt yonma-yon o‘ssa, ular qaysi resurs uchun raqobatlashadi?|Yorug‘lik|Havodagi geliy|Faqat gul changi|Faqat suvning rangi|Daraxtlarning barglari bir-birini soyalashi mumkin.
+Cho‘lda o‘simlik o‘sishini ko‘pincha qaysi resurs cheklaydi?|Suv|Havodagi azot|Quyosh nuri|Tuproqdagi barcha tosh|Quruq hududlarda suv ko‘pincha asosiy cheklovchi resurs bo‘ladi.
+Qush uchun uya quradigan joy nimaning misoli?|Resursning|Fermentning|Pigmentning|Gormonning|Yashash va ko‘payish joyi ham muhim ekologik resursdir.
+Qish sovuqligi ekologik jihatdan qaysi omilga misol?|Abiotik omilga|Biotik omilga|Genetik belgiga|Oziq zanjiriga|Harorat jonsiz muhit, ya’ni abiotik omildir.
+Quyonni ovlaydigan tulki quyon uchun qaysi omilga misol?|Biotik omilga|Abiotik omilga|Iqlim omiliga|Mineral omiliga|Boshqa tirik organizmning ta’siri biotik omil hisoblanadi.
+Oziq kamaysa, bir xil oziq yeydigan hayvonlar orasida nima kuchayishi mumkin?|Raqobat|Mutualizm|Gullash|Transpiratsiya|Cheklangan oziqdan foydalanish raqobatni kuchaytirishi mumkin.
+Bir tur yashay oladigan sharoitlar doirasi nimaga bog‘liq?|Moslashuv va bardoshlilikka|Faqat tashqi rangga|Faqat tana hajmiga|Faqat individlar soniga|Organizm turli omillarga ma’lum chegaralarda bardosh bera oladi.
+@mcq|ekologik munosabatlar|easy
+Gul va uni changlatib nektar oladigan asalari munosabati nimaga misol?|O‘zaro manfaatga|Parazitlikka|Yirtqichlikka|Raqobatga|O‘simlik changlanadi, asalari oziq oladi.
+Hayvon tanasida yashab unga zarar yetkazuvchi organizm nima?|Parazit|Avtotrof|Changlatuvchi|Parchalovchi|Parazit xo‘jayin hisobiga yashaydi va unga zarar keltiradi.
+Daraxt soyasida yorug‘ligi kam qolgan niholga qaysi ta’sir kuchli?|Raqobat|Mutualizm|Urug‘lanish|Parazitlik|Yorug‘lik uchun raqobat niholning o‘sishini cheklashi mumkin.
+Boyqush sichqonni yesa, boyqushning roli qaysi?|Yirtqich|Parazit|Parchalovchi|O‘simlikxo‘r|Yirtqich o‘ljasini tutib oziqlanadi.
+O‘simlik shirasini so‘ruvchi shira hasharoti o‘simlikka qanday ta’sir qilishi mumkin?|Zarar yetkazishi|Har doim foyda berishi|Har doim changlatishi|Har doim minerallar berishi|Shira o‘simlikdan oziq olib uning o‘sishiga zarar yetkazishi mumkin.
+Qurtlar barg yeganda o‘simlikning qaysi imkoniyati kamayishi mumkin?|Fotosintez yuzasi|Faqat ildiz uzunligi|Faqat poyaning yoshi|Faqat urug‘lar genlari soni|Barg yo‘qotilishi fotosintez qiladigan yuzani kamaytiradi.
+Ko‘pchilik o‘simlik ildizi va mikoriza zamburug‘i qanday munosabatga ega?|O‘zaro manfaatli|Faqat yirtqich-o‘lja|Faqat parazit-xo‘jayin|Faqat bevosita raqib|Zamburug‘ suv va minerallar olishga, o‘simlik esa organik oziq berishga yordam beradi.
+Zamburug‘ tushgan bargni parchalasa, uning roli qaysi?|Parchalovchi|Yirtqich|Changlatuvchi|Asosiy ishlab chiqaruvchi|Parchalovchilar o‘lik organik moddalarni ajratadi.
+Bir hududga yangi yirtqich kelishi avvalo nimaga ta’sir qilishi mumkin?|O‘lja soniga|Faqat tuproq rangiga|Faqat havo namligiga|Faqat suv sho‘rligiga|Yirtqichlik o‘lja populyatsiyasiga ta’sir ko‘rsatadi.
+Qushlarning daraxtda uya qurishi daraxtdan qaysi foydalanishga misol?|Boshpana sifatida|Faqat hazm fermenti sifatida|Faqat asosiy mineral sifatida|Faqat nafas gazi sifatida|Daraxt tirik organizmlar uchun yashash joyi ham bo‘ladi.
+@mcq|modda aylanishi|easy
+O‘lik bargdagi uglerodning bir qismi parchalanishda qanday gazga qaytishi mumkin?|Karbonat angidridga|Geliyga|Vodorodga|Azotga|Parchalovchilarning nafas olishida karbonat angidrid hosil bo‘ladi.
+O‘simlik atmosferadagi uglerodni tanasiga qaysi jarayon orqali oladi?|Fotosintez|Transpiratsiya|Changlanish|Urug‘ sochilishi|Fotosintez karbonat angidridni organik moddaga aylantiradi.
+Hayvon tanasidagi uglerod unga asosan qayerdan keladi?|Oziqdan|Faqat sof suvdan|Faqat quyoshdan|Faqat havo azotidan|Hayvonlar organik oziq orqali uglerod oladi.
+Tuproqdagi parchalanish o‘simlikka nima qaytaradi?|Mineral moddalarni|Faqat gul changini|Faqat tayyor shakarni|Faqat urug‘ embrionini|Organik qoldiqlar parchalanishi minerallarni qayta aylanishga kiritadi.
+Azotni bog‘lovchi ayrim bakteriyalar qaysi ishni bajaradi?|Havo azotini birikmaga aylantiradi|Kislorodni bevosita azotga aylantiradi|Faqat organik moddani yoqadi|Faqat fotosintez orqali shakar yaratadi|Azot bog‘lash o‘simlik foydalanadigan azot birikmalari hosil bo‘lishiga yordam beradi.
+Dukkakli ildizidagi tugunaklar ko‘pincha kim bilan bog‘liq?|Azot bog‘lovchi bakteriya bilan|Faqat mog‘or sporasi bilan|Faqat gul changi bilan|Faqat hasharot lichinkasi bilan|Ko‘p dukkaklilarning tugunaklarida azot bog‘lovchi bakteriyalar yashaydi.
+Suvning barg orqali bug‘lanishi qaysi aylanishga hissa qo‘shadi?|Suv aylanishiga|Faqat tosh aylanishiga|Faqat qon aylanishiga|Faqat gen almashishga|Transpiratsiya suvni tuproqdan atmosferaga qaytaradi.
+Kompost tayyorlanayotganda asosiy biologik ishni kim bajaradi?|Parchalovchi organizmlar|Fotosintezchi organizmlar|Faqat changlatuvchi hasharotlar|Faqat o‘simlikxo‘r qushlar|Mikroblar va boshqa parchalaydigan organizmlar qoldiqlarga ta’sir qiladi.
+Tuproqdagi chirindi nimadan hosil bo‘ladi?|Organik qoldiqlardan|Faqat qum kristallaridan|Faqat sof suvdan|Faqat yangi mineral toshlardan|Chirindi organik qoldiqlarning parchalanish mahsulotlari bilan bog‘liq.
+Yomg‘ir chuvalchangi tuproqqa qanday foyda berishi mumkin?|Tuproqni yumshatadi|Tuproqni faqat qotiradi|Barcha bakteriyani yo‘q qiladi|Barcha azotni havoga chiqaradi|Chuvalchang yo‘llari va faoliyati tuproq tuzilishiga ta’sir qiladi.
+@mcq|tabiatni asrash|easy
+Turli mahalliy gullarni ekish changlatuvchilarga qanday yordam beradi?|Oziq manbaini ko‘paytiradi|Barcha yirtqichni yo‘q qiladi|Barcha raqobatni tugatadi|Har bir hasharotni changlatadi|Gullar nektar va chang kabi oziq manbalarini beradi.
+Eski daraxtdagi kovak ayrim hayvonlar uchun nima bo‘lishi mumkin?|Boshpana|Ferment|Pigment|Gormon|Kovaklarda qushlar, hasharotlar va boshqa hayvonlar yashashi mumkin.
+Daraxtzor kesilib, mayda bo‘laklar qolishi hayvonlarga nimani qiyinlashtiradi?|Hududlar orasida yurishni|Faqat pat to‘kishni|Faqat oziqni chaynashni|Faqat rangni o‘zgartirishni|Yashash joylarining bo‘linishi harakat va populyatsiyalar aloqasini cheklaydi.
+Tabiiy hududlarni bog‘lovchi yashil yo‘lak nimaga yordam beradi?|Organizmlarning ko‘chishiga|Populyatsiyalar ajralishiga|Barcha raqobatning tugashiga|Barcha turlarning birlashishiga|Bunday yo‘lak ajralgan yashash joylari orasidagi aloqani yaxshilaydi.
+Ko‘lda o‘g‘it moddalari haddan ortsa, qaysi o‘zgarish boshlanishi mumkin?|Suvo‘tlarning tez ko‘payishi|Suvning doimo tiniqlashishi|Barcha baliqning darhol ko‘payishi|Barcha mikroblarning yo‘qolishi|Ortiqcha oziq elementlari suvo‘t o‘sishini kuchaytirishi mumkin.
+Ko‘p suvo‘t o‘lib parchalanganda suvdagi qaysi gaz kamayishi mumkin?|Kislorod|Karbonat angidrid|Atmosfera azoti|Suv bug‘i|Parchalovchilar nafas olishda kislorod sarflaydi.
+Xilma-xil ekin yetishtirishning biologik foydalaridan biri qaysi?|Bitta zararga qaramlik kamayadi|Barcha kasalliklar yo‘qoladi|Barcha hosil bir xil bo‘ladi|Suv va o‘g‘it kerak bo‘lmaydi|Turli ekinlar bir xil zararkunanda yoki sharoitga birday javob bermasligi mumkin.
+Bir tur yo‘qolsa, oziq to‘riga qanday ta’sir bo‘lishi mumkin?|Boshqa turlarga ham ta’sir etadi|Faqat shu turga ta’sir etadi|Hech qachon o‘zgarish bo‘lmaydi|Barcha boshqa tur doimo ko‘payadi|Oziq to‘ridagi turlar bir-biriga bog‘langan.
+Suv bo‘yidagi o‘simlik ildizlari tuproqqa qanday yordam beradi?|Yemirilishni cheklaydi|Barcha tuzni yo‘q qiladi|Faqat tuproqni qizdiradi|Barcha mikroblarni o‘ldiradi|Ildizlar tuproqni tutib turib eroziyani kamaytirishi mumkin.
+Mahalliy tur yashash joyini yo‘qotsa, eng bevosita nima kamayadi?|Yashash va ko‘payish imkoniyati|Faqat hujayra membranasi soni|Faqat tana harorati chegarasi|Faqat irsiy ma’lumot hajmi|Mos yashash joyi oziq, boshpana va ko‘payish sharoitini beradi.
+@mcq|fasllar va moslashuv|easy
+Qushning mavsumiy uzoq ko‘chishi nima deyiladi?|Migratsiya|Urug‘lanish|Po‘st tashlash|Fotosintez|Migratsiya mavsumiy sharoitlar bilan bog‘liq ko‘chishdir.
+Qishda qalinroq jun ayrim sutemizuvchiga qanday foyda beradi?|Issiqlikni saqlaydi|Issiqlik sarfini oshiradi|Qonning barcha hajmini kamaytiradi|Suvga ehtiyojni yo‘qotadi|Jun qatlamidagi havo issiqlik yo‘qotilishini kamaytiradi.
+Ayrim hayvonlarning qishki uyqusida odatda nima pasayadi?|Modda almashinuvi|Xromosomalar soni|Suyaklar uzunligi|Ichki a’zolar soni|Qishki uyquda energiya sarfi va ko‘p faol jarayonlar sekinlashadi.
+Sovuqda oziq kamligi hayvonni qaysi xulqqa undashi mumkin?|Oziq zaxiralashga|Faqat oziqni tashlab ketishga|Faqat teri rangini o‘zgartirishga|Faqat suv ichishni ko‘paytirishga|Ayrim turlar oziq yetishmaydigan davr uchun zaxira yig‘adi.
+Cho‘l o‘simligining bargi mayda bo‘lishi nimani cheklaydi?|Suv yo‘qotishni|Ildizning barcha nafasini|Poyaning barcha o‘sishini|Urug‘dagi genlar sonini|Kichik barg yuzasi bug‘lanish yuzasini kamaytirishi mumkin.
+Issiq davrda tun faol bo‘lish ayrim hayvonga qanday foyda beradi?|Kunduzgi issiqdan qochadi|Barcha yirtqichni yo‘q qiladi|Suv ehtiyojini to‘liq tugatadi|Oziqni o‘zi hosil qiladi|Tun faoliyati yuqori harorat ta’sirini cheklashi mumkin.
+Hayvonning muhit rangiga o‘xshashi nimaga yordam beradi?|Yashirinishga|Oziqni hazm qilishga|Gaz almashinuviga|Qon ivishiga|Kamuflyaj sezilishni kamaytirishi mumkin.
+Tikanlar ayrim o‘simlikka qanday himoya beradi?|O‘txo‘rlarni cheklaydi|Changlatuvchini doimo ko‘paytiradi|Barcha suv chiqishini to‘xtatadi|Barcha mikroblarni yo‘q qiladi|Tikanlar o‘simlikni yeyish yoki unga yaqinlashishni qiyinlashtiradi.
+Qushlarning mavsumiy ko‘chishiga nima sabab bo‘lishi mumkin?|Oziq va iqlim o‘zgarishi|Faqat pat rangining o‘zgarishi|Faqat individning kattaligi|Faqat har kunlik uyqu|Oziq mavjudligi va mavsumiy sharoitlar ko‘chishga ta’sir qiladi.
+Bir xil belgining avlodlarda foyda berib ko‘proq saqlanishi qaysi jarayonga aloqador?|Tabiiy tanlanishga|Faqat orttirilgan ko‘nikmaga|Faqat qisqa muddatli o‘sishga|Faqat kunlik modda almashinuviga|Irsiy farqlar yashash va ko‘payish muvaffaqiyatiga ta’sir qilsa, tabiiy tanlanish kechadi.
+@tf|tabiatdagi resurslar|easy
+Bir turga mansub, bir hududdagi organizmlar populyatsiya hosil qiladi.|T|Populyatsiya shu turdagi individlar guruhidir.
+O‘rmondagi barcha turdagi organizmlar bitta populyatsiya hisoblanadi.|F|Turli populyatsiyalar birgalikda biologik jamoani hosil qiladi.
+Suvdagi erigan kislorod baliqlar uchun cheklovchi omil bo‘lishi mumkin.|T|Kislorod yetishmasligi yashash imkoniyatiga ta’sir qiladi.
+Yorug‘lik o‘simliklar uchun raqobat resursi bo‘la olmaydi.|F|O‘simliklar bir-birini soyalab yorug‘lik uchun raqobatlashadi.
+Cho‘lda suv yetishmasligi o‘sishni cheklashi mumkin.|T|Suv biologik jarayonlar uchun zarur.
+Harorat tirik organizm bo‘lgani uchun biotik omildir.|F|Harorat jonsiz muhitga tegishli abiotik omildir.
+Yirtqichning o‘ljaga ta’siri biotik omil hisoblanadi.|T|Bu bir tirik organizmning boshqasiga ta’siridir.
+Hayvon uchun boshpana ekologik resurs hisoblanmaydi.|F|Boshpana yashash va ko‘payishga ta’sir qiladigan resursdir.
+Oziq kamligi raqobatni kuchaytirishi mumkin.|T|Ko‘proq organizm cheklangan resursdan foydalanishga urinadi.
+Har bir tur barcha haroratda bir xil yaxshi yashaydi.|F|Turlarning haroratga bardoshlilik chegaralari bor.
+@tf|ekologik munosabatlar|easy
+Gul va nektar oluvchi changlatuvchi orasida ikki tomonlama foyda bo‘lishi mumkin.|T|Gul changlanadi, changlatuvchi oziq oladi.
+Parazit xo‘jayiniga odatda doimo foyda beradi.|F|Parazit xo‘jayin hisobiga yashab zarar yetkazadi.
+Boyqushning sichqon yeyishi yirtqichlikka misol.|T|Boyqush yirtqich, sichqon o‘ljadir.
+O‘simliklar bir-biri bilan faqat oziq yeyish orqali raqobatlashadi.|F|Ular suv, yorug‘lik va minerallar uchun raqobatlashishi mumkin.
+Mikoriza ko‘p o‘simliklarda mineral olishga yordam beradi.|T|Ildiz va zamburug‘ o‘rtasida o‘zaro foydali aloqa bo‘lishi mumkin.
+O‘lik bargni parchalovchi zamburug‘ asosiy fotosintezchi hisoblanadi.|F|Zamburug‘ tayyor organik moddadan foydalanadigan parchalaydigan organizmdir.
+Qurtning barg yeyishi fotosintez yuzasini kamaytirishi mumkin.|T|Yeyilgan barg qismi organik modda hosil qilmaydi.
+Yangi yirtqich kelishi o‘lja populyatsiyasiga hech qachon ta’sir qilmaydi.|F|Yirtqichlik o‘lja soniga ta’sir qilishi mumkin.
+Daraxtlar ayrim qushlarga uya uchun joy beradi.|T|Daraxt yashash joyining bir qismi bo‘lishi mumkin.
+Bir jamoada barcha munosabatlar faqat ikki tomonlama foydali bo‘ladi.|F|Raqobat, yirtqichlik va parazitlik ham mavjud.
+@tf|modda aylanishi|easy
+Parchalovchilar mineral moddalarni qayta aylanishga kiritadi.|T|Ular organik qoldiqlarni parchalaydi.
+Hayvon tanasidagi asosiy uglerod manbai toza suvdir.|F|Hayvon uglerodni organik oziqdan oladi.
+Fotosintez atmosferadagi uglerodni o‘simlik tanasiga kiritadi.|T|Karbonat angidrid organik moddalarga aylanadi.
+Nafas olish tabiatdagi uglerod aylanishiga aloqador emas.|F|Nafas olishda karbonat angidrid ajraladi.
+Azot bog‘lovchi bakteriyalar atmosferadagi azotni birikmalarga aylantiradi.|T|Bu azotning tirik tizimlarga kirish yo‘llaridan biridir.
+Dukkakli ildiz tugunaklaridagi bakteriyalar odatda azotni faqat havoga chiqaradi.|F|Azot bog‘lovchi bakteriyalar havo azotini birikmalarga aylantiradi.
+Kompost hosil bo‘lishida mikroorganizmlar qatnashadi.|T|Ular organik qoldiqlarni parchalaydi.
+Chirindi faqat sof qumning maydalanishidan hosil bo‘ladi.|F|Chirindi organik qoldiqlarning parchalanishi bilan bog‘liq.
+Yomg‘ir chuvalchangi tuproq tuzilishiga ta’sir qiladi.|T|U yo‘l ochadi va organik moddalarning aralashishiga yordam beradi.
+Barg orqali suv bug‘lanishi suv aylanishida qatnashmaydi.|F|Transpiratsiya suvni atmosferaga qaytaradi.
+@tf|tabiatni asrash|easy
+Gullarning xilma-xilligi changlatuvchilar oziq manbalarini ko‘paytirishi mumkin.|T|Turli gullar turli paytda oziq beradi.
+Yashash joyi parchalanishi hayvonlarning harakatini doimo osonlashtiradi.|F|Ajralgan maydonlar orasida yurish qiyinlashishi mumkin.
+Yashil yo‘laklar tabiiy hududlarni bog‘lashi mumkin.|T|Ular organizmlar ko‘chishiga yordam beradi.
+Suvdagi ortiqcha o‘g‘it moddasi har doim kislorodni ko‘paytiradi.|F|Ko‘paygan suvo‘tlar parchalanganda kislorod sarfi ortishi mumkin.
+Suvo‘tlarning ommaviy parchalanishi kislorod miqdorini kamaytirishi mumkin.|T|Parchalovchi organizmlar nafas olishda kislorod ishlatadi.
+Bir tur yo‘qolishi oziq to‘rining boshqa qismlariga ta’sir qilmaydi.|F|Turlar oziq munosabatlari orqali bog‘langan.
+O‘simlik ildizlari tuproqni tutib turishga yordam beradi.|T|Bu suv va shamol eroziyasini cheklashi mumkin.
+Xilma-xil ekinlar barcha zararkunandani avtomatik yo‘q qiladi.|F|Xilma-xillik xavfni kamaytirishi mumkin, lekin mutlaq kafolat bermaydi.
+Yashash joyi oziq va boshpana manbai bo‘lishi mumkin.|T|Mos hudud organizmning yashashi va ko‘payishiga yordam beradi.
+Eski daraxt kovagida hech qanday organizm yashay olmaydi.|F|Kovak ayrim hayvonlarga boshpana bo‘ladi.
+@tf|fasllar va moslashuv|easy
+Mavsumiy ko‘chish migratsiya deyiladi.|T|Ko‘p qushlar yil fasliga qarab ko‘chadi.
+Qalin jun odatda issiqlik yo‘qotishni kuchaytiradi.|F|Jun ichidagi havo issiqlikni saqlashga yordam beradi.
+Qishki uyquda modda almashinuvi sekinlashishi mumkin.|T|Bu energiya sarfini kamaytiradi.
+Tunda faol hayvonlar kunduzgi yuqori haroratdan qochishi mumkin emas.|F|Tun faoliyati issiq ta’sirini kamaytirishi mumkin.
+Mayda barglar suv yo‘qotishni cheklashga yordam berishi mumkin.|T|Bug‘lanadigan yuza kamayadi.
+Kamuflyajning asosiy foydasi hayvonni yanada ko‘zga tashlanadigan qilishdir.|F|Kamuflyaj muhit fonida sezilishni kamaytiradi.
+Tikan ayrim o‘simliklarni o‘txo‘rlardan himoyalashi mumkin.|T|Tikan oziqlanishni qiyinlashtiradi.
+Migratsiya faqat bitta joyda qishki uyquga ketishni bildiradi.|F|Migratsiya organizmlarning hududlar orasida ko‘chishidir.
+Tabiiy tanlanish irsiy farqlarga ta’sir qiladi.|T|Foydali irsiy belgilar ko‘proq avlodda saqlanishi mumkin.
+Har qanday foydali odat avtomatik ravishda genetik belgiga aylanadi.|F|O‘rganilgan xulq va irsiy o‘zgarish bir xil emas.

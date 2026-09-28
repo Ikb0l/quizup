@@ -1,0 +1,210 @@
+[
+  {
+    "path": "/sounds/quizup/click.mp3",
+    "source": "30-click.wav",
+    "sourceSha256": "ed3dd0c3efea4806bc61b863dfe4844f3ab136c6364a88758f9e41fa11624723",
+    "trimSeconds": null,
+    "durationSeconds": 0.183,
+    "bytes": 2135
+  },
+  {
+    "path": "/sounds/quizup/navigate.mp3",
+    "source": "33-switch-screen-up-down.ogg",
+    "sourceSha256": "b3c3d3a03c179abfb060be334f0d60747a42a74c38a7d9a0ebfd7a557351c4b2",
+    "trimSeconds": null,
+    "durationSeconds": 0.209,
+    "bytes": 2396
+  },
+  {
+    "path": "/sounds/quizup/match-found.mp3",
+    "source": "11-play-game.ogg",
+    "sourceSha256": "a48ba641babf95b9863306fca5a7ad2985ce933dc31b2b452e8a4c3a2184a0dc",
+    "trimSeconds": null,
+    "durationSeconds": 2.351,
+    "bytes": 23816
+  },
+  {
+    "path": "/sounds/quizup/countdown.mp3",
+    "source": "10-round-count.ogg",
+    "sourceSha256": "e39e50a61b6d9640807b8f4ffb7681fd244bb18aebcf30983c059acb15fb6fe4",
+    "trimSeconds": null,
+    "durationSeconds": 2.403,
+    "bytes": 24339
+  },
+  {
+    "path": "/sounds/quizup/round-intro.mp3",
+    "source": "31-swish-down.ogg",
+    "sourceSha256": "0ad6c2681cdaf5e52d5d4c091f06003ea5e778cba6c5ba539edebe7e83120bd1",
+    "trimSeconds": null,
+    "durationSeconds": 0.366,
+    "bytes": 3963
+  },
+  {
+    "path": "/sounds/quizup/question-reveal.mp3",
+    "source": "06-question-appears.ogg",
+    "sourceSha256": "f2e97b9f427fb4e962b7c798e8f21002ea272cbe86285dbb416d0e7e38f3dab5",
+    "trimSeconds": null,
+    "durationSeconds": 1.672,
+    "bytes": 17025
+  },
+  {
+    "path": "/sounds/quizup/answer-correct.mp3",
+    "source": "01-correct-answer.ogg",
+    "sourceSha256": "62ddae39882cd18f348296b51d6227a6f84715ce35dda884cfc57f58d988b34c",
+    "trimSeconds": null,
+    "durationSeconds": 1.384,
+    "bytes": 14151
+  },
+  {
+    "path": "/sounds/quizup/answer-wrong.mp3",
+    "source": "02-incorrect-answer.ogg",
+    "sourceSha256": "61310001a442b2ece7c6c5adb653ba3e3bf935f5fed2cd8cb58695f95517c3a1",
+    "trimSeconds": null,
+    "durationSeconds": 0.81,
+    "bytes": 8404
+  },
+  {
+    "path": "/sounds/quizup/answer-received.mp3",
+    "source": "07-questions-answered.ogg",
+    "sourceSha256": "bf50e668ddad5de8ebbd30bc61c3d91d1fd0b34af131bc7dfed3dd94f264f7e7",
+    "trimSeconds": 0.5,
+    "durationSeconds": 0.549,
+    "bytes": 5792
+  },
+  {
+    "path": "/sounds/quizup/timeout.mp3",
+    "source": "05-out-of-time.ogg",
+    "sourceSha256": "99e1849ff6d2940c87574f1d7e407577d7ed0b02338d058f2699031e6d258c63",
+    "trimSeconds": null,
+    "durationSeconds": 1.489,
+    "bytes": 15196
+  },
+  {
+    "path": "/sounds/quizup/time-warning.mp3",
+    "source": "15-tick-5-seconds-stress.ogg",
+    "sourceSha256": "f3baa9465070fa123c840c031448b0a8415ba14a12d22f94fdd1fb60a4a91982",
+    "trimSeconds": 0.65,
+    "durationSeconds": 0.679,
+    "bytes": 7098
+  },
+  {
+    "path": "/sounds/quizup/error.mp3",
+    "source": "08-error.ogg",
+    "sourceSha256": "5b5a1c83e6011e7fa4fccade187f666c40ff21532d4291d842201048fe9d0589",
+    "trimSeconds": 0.7,
+    "durationSeconds": 0.731,
+    "bytes": 7621
+  },
+  {
+    "path": "/sounds/quizup/victory.mp3",
+    "source": "20-one-hit-win.ogg",
+    "sourceSha256": "8f59f970aea934b74671ca0e4597d476e8c89243f41de059b1b9279f82215225",
+    "trimSeconds": null,
+    "durationSeconds": 3.187,
+    "bytes": 32176
+  },
+  {
+    "path": "/sounds/quizup/defeat.mp3",
+    "source": "21-one-hit-lose.ogg",
+    "sourceSha256": "68744cea15c29b47c9395fd43e66554abdb8715f1c4bf4c77557db19a9b2fa5f",
+    "trimSeconds": null,
+    "durationSeconds": 3.109,
+    "bytes": 31392
+  },
+  {
+    "path": "/sounds/quizup/draw.mp3",
+    "source": "22-one-hit-tie.ogg",
+    "sourceSha256": "8c5ee25486760ec3a499ef6061162729f448a5d3b4c9e0adfa43fcf1a22b156d",
+    "trimSeconds": null,
+    "durationSeconds": 2.717,
+    "bytes": 27474
+  },
+  {
+    "path": "/sounds/quizup/streak.mp3",
+    "source": "18-wildcard-scene.ogg",
+    "sourceSha256": "44adbdfdb5cb03d9e738014789c5c98bdc486dd7d243d73b2ab04547f5a13f7e",
+    "trimSeconds": 1.1,
+    "durationSeconds": 1.149,
+    "bytes": 11800
+  },
+  {
+    "path": "/sounds/quizup/rank-up.mp3",
+    "source": "47-xp-gain-level-up.ogg",
+    "sourceSha256": "5c3e15c2cc64d9407e2b746c91e7a1d874436eccd2cd96729fa02b76a9c86340",
+    "trimSeconds": null,
+    "durationSeconds": 0.836,
+    "bytes": 8665
+  },
+  {
+    "path": "/sounds/quizup/xp-gain.mp3",
+    "source": "42-xp-gain-550ms.ogg",
+    "sourceSha256": "c36697fd9a7ac93998926aefb17263c855b2490b6c07eadb9d7232d04d16390f",
+    "trimSeconds": null,
+    "durationSeconds": 0.601,
+    "bytes": 6314
+  },
+  {
+    "path": "/sounds/quizup/achievement.mp3",
+    "source": "17-achievement.ogg",
+    "sourceSha256": "4f9e0f57cf2dd678aada99dbb566eee171e8295b53ef13b93a09717e06a682c3",
+    "trimSeconds": 2.4,
+    "durationSeconds": 2.429,
+    "bytes": 24600
+  },
+  {
+    "path": "/sounds/quizup/challenge.mp3",
+    "source": "13-challenge.ogg",
+    "sourceSha256": "5a676bb1b71eb14e3d036495035091b86aa3e29a9eb284aba566fb38ffab3aa8",
+    "trimSeconds": 1.8,
+    "durationSeconds": 1.829,
+    "bytes": 18592
+  },
+  {
+    "path": "/sounds/quizup/tournament-intro.mp3",
+    "source": "53-tournament-matchup-coin-animation.m4a",
+    "sourceSha256": "32511a67d69e4b6e6df31caf12875f3c05f37da4f79b924aeee4c2156d143ea5",
+    "trimSeconds": null,
+    "durationSeconds": 1.802,
+    "bytes": 18331
+  },
+  {
+    "path": "/sounds/quizup/tournament-victory.mp3",
+    "source": "51-tournament-win.m4a",
+    "sourceSha256": "8744b2a1f431a29d99dc1ab76d9ba3005abf4301b6fa2279043b6ed23a1a2a67",
+    "trimSeconds": 3.4,
+    "durationSeconds": 3.448,
+    "bytes": 34788
+  },
+  {
+    "path": "/sounds/quizup/tournament-defeat.mp3",
+    "source": "52-tournament-lose.m4a",
+    "sourceSha256": "6cd418d3f40876814204a3a8c187a443e2b7440e6b99b2c6fc751faa303ae865",
+    "trimSeconds": 3.4,
+    "durationSeconds": 3.448,
+    "bytes": 34788
+  },
+  {
+    "path": "/music/quizup/ranked.mp3",
+    "source": "71-gameplay-music.mp3",
+    "sourceSha256": "557ce95ebe11a76bf225a6b69aa44c007a620be3c37481b56cf932ad02813fe4",
+    "trimSeconds": null,
+    "durationSeconds": 144.091,
+    "bytes": 1729455
+  },
+  {
+    "path": "/music/quizup/practice.mp3",
+    "source": "70-single-player-music.ogg",
+    "sourceSha256": "1bc47758faf90adc661e74fd2c9bf9af2f21e89fced19a69250923b1089d4c67",
+    "trimSeconds": null,
+    "durationSeconds": 307.252,
+    "bytes": 3687385
+  },
+  {
+    "path": "/music/quizup/tournament.mp3",
+    "source": "50-tournament-game-music.m4a",
+    "sourceSha256": "8401cda9746668b2d8d71be8d54a780584c22b9df582764096d845dd6a091a5a",
+    "trimSeconds": null,
+    "durationSeconds": 240.065,
+    "bytes": 2881142
+  }
+]

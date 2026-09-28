@@ -1,0 +1,220 @@
+@tf|atom tuzilishi|easy
+Neytral atomning umumiy elektr zaryadi nolga teng.|T|Musbat protonlar va manfiy elektronlar zaryadlari bir-birini muvozanatlaydi.
+Atomning deyarli barcha massasi elektron qavatida to‘plangan.|F|Massaning asosiy qismi proton va neytronlardan iborat yadroda to‘plangan.
+Elektronlar atom yadrosidan tashqarida joylashadi.|T|Atom yadrosida proton va neytronlar, undan tashqarida esa elektronlar joylashadi.
+Bir xil proton sonli atomlar har doim bir xil massaga ega.|F|Izotoplarda neytronlar soni farqlanib, massa turlicha bo‘lishi mumkin.
+Atom elektron yo‘qotganda yadrodagi protonlar soni saqlanadi.|T|Oddiy ion hosil bo‘lishi elektronlar sonining o‘zgarishidir.
+Atomning element turini elektronlar soni bir o‘zi belgilaydi.|F|Element turini yadroning protonlar soni belgilaydi.
+Na⁺ va neytral natriy atomining protonlar soni bir xil.|T|Ion va atom bir elementga tegishli; farq elektronlar sonidadir.
+Ca²⁺ ionida neytral kalsiy atomidan ikkita elektron ko‘proq.|F|Ca²⁺ hosil bo‘lishida kalsiy ikkita elektron yo‘qotadi.
+Izotoplarning yadro zaryadi bir xil bo‘ladi.|T|Bir element izotoplarida protonlar soni bir xil.
+Atom raqami protonlar bilan neytronlar yig‘indisiga teng.|F|Atom raqami faqat protonlar soniga teng; proton va neytronlar yig‘indisi massa sonidir.
+@tf|bog‘lanish va tuzilma|easy
+Kovalent bog‘ hosil bo‘lishida elektronlar umumiy ishlatilishi mumkin.|T|Umumiy elektron juftlari atomlarni bog‘laydi.
+Ion bog‘lanishda ikkala ion bir xil ishorali zaryadga ega bo‘ladi.|F|Ion bog‘lanish musbat va manfiy ionlarning elektrostatik tortishishiga asoslanadi.
+Qattiq osh tuzida musbat va manfiy ionlar mavjud.|T|NaCl kristalli Na⁺ va Cl⁻ ionlaridan tashkil topgan.
+Qattiq osh tuzi asosan alohida NaCl molekulalaridan tuzilgan.|F|Qattiq NaCl da ionlar katta kristall panjarada joylashgan.
+Suv molekulasidagi O–H bog‘lari kovalent bog‘lardir.|T|Kislorod va vodorod elektron juftlarini umumiy ishlatadi.
+Metallarda elektr tokini asosan erkin harakatlanuvchi musbat ionlar tashiydi.|F|Qattiq metallarda tokni asosan harakatchan elektronlar tashiydi.
+Molekulalararo tortishish kuchlari moddaning fizik xossalariga ta’sir qiladi.|T|Ular qaynash, erish va boshqa xossalarga hissa qo‘shadi.
+Grafit bilan olmosning farqi uglerodning proton soni turlicha bo‘lishidadir.|F|Ularning uglerod atomlari turlicha bog‘langan va joylashgan.
+Suvning qutbliligi ionli moddalarni eritishga yordam beradi.|T|Qutbli suv molekulalari ionlarni o‘rab barqarorlashtirishi mumkin.
+Har qanday kovalent birikma suvda juda yaxshi eriydi.|F|Kovalent birikmalarning eruvchanligi tuzilishi va qutbliligiga bog‘liq.
+@tf|davriy jadval|easy
+Davriy jadvaldagi har bir elementning atom raqami o‘ziga xos.|T|Atom raqami elementning proton sonini bildiradi.
+Davriy jadval elementlarni faqat zichligiga qarab tartiblaydi.|F|Elementlar atom raqami ortib borishiga ko‘ra joylashgan.
+Kimyoviy belgi ikki harfli bo‘lsa, ikkinchi harf kichik yoziladi.|T|Masalan, Na, Mg va Cl belgilarida ikkinchi harf kichik.
+CO va Co yozuvlari bir xil kimyoviy ma’noga ega.|F|CO uglerod monoksid formulasi, Co esa kobalt elementining belgisidir.
+Bir guruhdagi ko‘plab elementlarning tashqi elektron tuzilishi o‘xshash.|T|Shu sababli ularning ayrim kimyoviy xossalari o‘xshash bo‘ladi.
+Davriy jadvaldagi bir davrning barcha elementlari metallardir.|F|Ayrim davrlarda metall, metallmas va inert gazlar mavjud.
+Galogenlar orasida metallmas elementlar bor.|T|Ftor, xlor, brom va yod galogenlarga mansub metallmaslardir.
+Natriy va kalsiy davriy jadvalning aynan bir guruhiga kiradi.|F|Natriy birinchi, kalsiy ikkinchi guruhga mansub.
+Magniy va kalsiy ishqoriy yer metallari hisoblanadi.|T|Ikkalasi ham davriy jadvalning ikkinchi guruhiga kiradi.
+Kimyoviy belgida Ag oltinni bildiradi.|F|Ag kumushni, Au esa oltinni bildiradi.
+@tf|formulalarni tushunish|easy
+H₂O₂ va H₂O bir xil tarkibli modda emas.|T|Vodorod peroksidda ikkita, suv molekulasida bitta kislorod atomi bor.
+Na₂CO₃ formulasidagi 2 indeksi kislorod atomlari sonini bildiradi.|F|Bu indeks natriyga tegishli; kislorod atomlari soni 3.
+NH₃ molekulasida vodorod atomlari azot atomlaridan ko‘proq.|T|Bir molekulada uch vodorod va bir azot atomi bor.
+CaCO₃ tarkibidagi Ca uglerodning belgisidir.|F|Ca kalsiy, C esa uglerod belgisidir.
+MgO ikki elementdan tuzilgan birikmadir.|T|Unda magniy va kislorod mavjud.
+CO₂ molekulasida jami ikki atom bor.|F|Unda bir uglerod va ikki kislorod, jami uch atom mavjud.
+Kimyoviy tenglamadagi oldingi koeffitsiyent butun formulaga tegishli.|T|Masalan, 2H₂O ikkita suv molekulasini bildiradi.
+2H₂O yozuvida har bir suv molekulasi to‘rtta vodorod atomiga ega.|F|Har bir H₂O da ikki vodorod bor; ikki molekulada jami to‘rtta vodorod bo‘ladi.
+NO₃⁻ nitrat ionining formulasidir.|T|Nitrat ionida bir azot, uch kislorod va bir manfiy zaryad mavjud.
+Karbonat va gidrokarbonat ionlari aynan bir xil tarkibga ega.|F|Karbonat CO₃²⁻, gidrokarbonat HCO₃⁻ bo‘lib, tarkibi va zaryadi farq qiladi.
+@tf|eruvchanlik chegarasi|easy
+To‘yingan eritmaning tarkibi haroratga bog‘liq bo‘lishi mumkin.|T|Eruvchanlik ko‘plab moddalar uchun harorat o‘zgarganda o‘zgaradi.
+Bir xil haroratda shakarni maydalash uning maksimal eruvchanligini oshiradi.|F|Maydalash erish tezligini oshiradi, lekin muvozanatdagi eruvchanlik chegarasini o‘zgartirmaydi.
+To‘yinmagan eritmada shu sharoitda yana erigan modda qo‘shilishi mumkin.|T|To‘yinmagan eritma eruvchanlik chegarasiga yetmagan bo‘ladi.
+To‘yingan eritma ayni haroratda qo‘shilgan moddaning istalgan miqdorini erita oladi.|F|To‘yingan eritma shu sharoitdagi eruvchanlik chegarasiga yetgan bo‘ladi.
+Bir erituvchida turli moddalarning eruvchanligi turlicha bo‘ladi.|T|Moddaning va erituvchining tuzilishi eruvchanlikka ta’sir qiladi.
+Suvda erigan shakar oddiy qog‘oz filtrda to‘liq qoladi.|F|Eritmadagi shakar molekulalari suv bilan filtrdan o‘tadi.
+Suv bilan etanol odatda bir jinsli aralashma hosil qiladi.|T|Bu ikki suyuqlik o‘zaro yaxshi aralashadi.
+Suvda erimaydigan modda boshqa hech bir erituvchida ham erimaydi.|F|Eruvchanlik erituvchining turiga bog‘liq.
+Ko‘p gazlarning suvdagi eruvchanligi sovitilganda ortadi.|T|Bir xil bosimda ko‘plab gazlar sovuq suvda ko‘proq eriydi.
+Gazli ichimlikning ochilishi CO₂ ning eruvchanligini odatda oshiradi.|F|Gaz bosimi kamayganda erigan CO₂ ning bir qismi chiqadi.
+@tf|aralashma tuzilishi|easy
+Suspenziyadagi qattiq zarralar erituvchida to‘liq erigan bo‘lmaydi.|T|Suspenziya suyuqlikda tarqalgan erimagan zarralardan iborat.
+Emulsiyada ikkala suyuqlik albatta molekula darajasida to‘liq aralashgan bo‘ladi.|F|Bir suyuqlik ikkinchisida mayda tomchilar holida tarqaladi.
+Tuman havodagi mayda suyuq tomchilardan tashkil topgan.|T|Suv tomchilari gaz muhitida tarqalib aerozol hosil qiladi.
+Tutun haqiqiy bir jinsli gaz eritmasi hisoblanadi.|F|Tutunda gaz bilan birga mayda qattiq yoki suyuq zarralar ham bo‘ladi.
+Qotishmaning tarkibi uning xossalarini o‘zgartirishi mumkin.|T|Tarkib va tuzilish mustahkamlik, korroziya va boshqa xossalarga ta’sir qiladi.
+Bir jinsli eritmaning kichik namunalari doimo bir xil massaga ega.|F|Namunalarning massasi hajmiga bog‘liq; bir xil bo‘ladigan narsa tarkibiy ulushlardir.
+Ko‘pikda gaz pufakchalari suyuq yoki qattiq muhitda tarqalgan bo‘ladi.|T|Sovun ko‘pigi gaz va suyuqlikdan iborat aralashmaga misol.
+Ko‘pik hosil bo‘lishi doimo yangi kimyoviy modda paydo bo‘lganini isbotlaydi.|F|Ko‘pik oddiy aralashtirish orqali ham paydo bo‘lishi mumkin.
+Mayda yog‘ tomchilari birlashsa, emulsiya qatlamlarga ajralishi mumkin.|T|Tomchilarning qo‘shilishi aralashmaning barqarorligini kamaytiradi.
+Har bir tiniq suyuqlik sof moddadir.|F|Tuzli va shakarli eritmalar tiniq bo‘lsa ham aralashmalardir.
+@tf|ajratish amaliyoti|easy
+Filtrlashdan keyin yig‘ilgan suyuqlik filtrat deyiladi.|T|Filtrat filtrdan o‘tgan qismdir.
+Quyib ajratish erigan tuzni suvdan to‘liq ajratadi.|F|Quyib ajratish cho‘kma yoki alohida qatlamlarni ajratadi; erigan tuz suvda qoladi.
+Sentrifuga zichlik farqi bo‘yicha ajralishni tezlashtirishi mumkin.|T|Tez aylanish zarralar yoki qatlamlarning ajralishiga yordam beradi.
+Distillash har bir aralashmadagi barcha moddalarni mutlaqo sof ajratadi.|F|Ajratish darajasi moddalar xossalari va qurilmaga bog‘liq; ayrim aralashmalarni to‘liq ajratish qiyin.
+Qaynash haroratlari yaqin suyuqliklarni ajratish murakkabroq bo‘lishi mumkin.|T|Ularning uchuvchanligi o‘xshash bo‘lgani uchun maxsus distillash talab qilinishi mumkin.
+Oddiy magnit alyuminiy folgani temir mixdek kuchli tortadi.|F|Alyuminiy oddiy magnitga temirdek kuchli tortilmaydi.
+Kristallanishda eritmadagi moddaning bir qismi qattiq kristallga o‘tadi.|T|Mos sharoitda erigan modda tartibli qattiq tuzilma hosil qiladi.
+Qahva filtri ichimlikdagi barcha erigan kofeinni ushlab qoladi.|F|Qog‘oz filtr qahva kukunini ushlaydi, erigan kofein esa suyuqlik bilan o‘tadi.
+Ajratish usuli aralashma qismlarining xossalariga mos tanlanadi.|T|Eruvchanlik, zarracha kattaligi, zichlik va uchuvchanlik farqlari ishlatilishi mumkin.
+Elash bir xil kattalikdagi tuz va shakar donalarini ishonchli ajratadi.|F|Elash zarracha kattaligi farqiga asoslanadi; kattalik bir xil bo‘lsa ajratish samarasiz bo‘ladi.
+@tf|kislota va asosning farqi|easy
+Kislota kuchi bilan eritma konsentratsiyasi turli tushunchalardir.|T|Kuch ionlanishga, konsentratsiya esa moddaning eritmadagi miqdoriga bog‘liq.
+Kuchsiz kislota har qanday konsentratsiyada albatta zararsiz bo‘ladi.|F|Xavf moddaning turi, konsentratsiyasi va ta’sir sharoitiga bog‘liq.
+Suvli ishqoriy eritmada OH⁻ ionlari muhim rol o‘ynaydi.|T|Gidroksid ionlari suvli asoslarning asosiy belgilaridan biridir.
+Kislotali eritmaga har qanday miqdor ishqor qo‘shish pH ni aynan 7 qiladi.|F|Yakuniy pH moddalarning kuchi va miqdoriga bog‘liq.
+25 °C da pH 4 eritma pH 6 eritmadan kislotaliroq.|T|pH kamaygani sari gidroksoniy ionlari faolligi ortadi.
+25 °C da pH 8 eritma pH 11 eritmadan ishqoriyroq.|F|Yuqoriroq pH odatda kuchliroq ishqoriy muhitni bildiradi.
+Natriy gidroksid suvda eriydigan asosdir.|T|NaOH eritmasida natriy va gidroksid ionlari mavjud.
+Sof NaCl ning suvdagi eritmasi odatda kuchli kislota hisoblanadi.|F|Sof osh tuzi eritmasi odatdagi sharoitda neytralga yaqin.
+Karbonat kislota kuchsiz kislotalardan biridir.|T|U suvda qisman ionlanadi.
+Har bir tuzning suvdagi eritmasi albatta neytral bo‘ladi.|F|Tuzning tarkibiga qarab eritma kislotali, ishqoriy yoki neytral bo‘lishi mumkin.
+@tf|indikatorlar|easy
+Universal indikatorning rangi pH oralig‘ini taxmin qilishga yordam beradi.|T|Rang ishlab chiqaruvchi bergan shkala bilan solishtiriladi.
+Lakmus eritmadagi tuzning massa ulushini bevosita o‘lchaydi.|F|Lakmus asosan muhitning kislotali yoki ishqoriyligini ko‘rsatadi.
+Fenolftalein neytral muhitda odatda rangsiz bo‘ladi.|T|U odatdagi ishqoriy pH oralig‘ida pushti tusga o‘tadi.
+Fenolftalein kislotali eritmada odatda ko‘k rang beradi.|F|Kislotali muhitda fenolftalein rangsiz bo‘ladi.
+Qizil karamdagi ayrim pigmentlar pH o‘zgarsa rangini o‘zgartiradi.|T|Shu xossa karam sharbatini tabiiy indikator sifatida ishlatishga imkon beradi.
+Indikator rangiga faqat eritmaning hajmi ta’sir qiladi.|F|Kislota-asos indikatorining rangi asosan eritma pH iga bog‘liq.
+Indikator qog‘ozining natijasi uning rang shkalasi bilan baholanadi.|T|Har bir indikator shkalasi tegishli pH oralig‘ini beradi.
+Har qanday rangli meva sharbati aniq pH o‘lchagich hisoblanadi.|F|Rangli sharbatlar bir xil sezgirlikka ega emas va aniq o‘lchov uchun kalibrlangan usul kerak.
+Turli indikatorlar turli pH oralig‘ida rangini o‘zgartirishi mumkin.|T|Indikatorning kimyoviy tuzilishi rang o‘tish oralig‘ini belgilaydi.
+Indikator eritmaga qo‘shilganda uning barcha kislotalarini darhol yo‘qotadi.|F|Indikator oz miqdorda pH ni kuzatish uchun ishlatiladi, neytrallash vositasi emas.
+@tf|suvni tozalash|easy
+Qaynatish erigan mineral tuzlarning barchasini suvdan chiqarib yubormaydi.|T|Ko‘p tuzlar qoladi, ayrimlari cho‘kishi mumkin.
+Tiniq suv ko‘rinishi uning ichishga yaroqliligini kafolatlaydi.|F|Ko‘zga ko‘rinmaydigan mikroblar yoki erigan zararli moddalar bo‘lishi mumkin.
+Teskari osmos suvni maxsus membrana orqali ajratadi.|T|Bosim suvning membranadan o‘tishiga yordam beradi, ko‘p erigan moddalar ushlanadi.
+Oddiy mato filtri dengiz suvidagi barcha tuzni olib tashlaydi.|F|Erigan ionlar oddiy mato filtrdan suv bilan o‘tadi.
+Faollashtirilgan ko‘mir ayrim organik moddalarni adsorbsiyalashi mumkin.|T|Uning katta sirt yuzasi ayrim moddalarni ushlaydi.
+Ko‘mir filtri barcha bakteriyalar va tuzlarni albatta yo‘q qiladi.|F|Ko‘mir filtri har bir mikrob va erigan tuzni ishonchli olib tashlamaydi.
+Xlorlash suvdagi ko‘plab mikroorganizmlarni zararsizlantirishga qaratilgan.|T|Bu kimyoviy dezinfeksiya usulidir.
+Suvni xlorlashning asosiy maqsadi uni dengizdek sho‘r qilishdir.|F|Asosiy maqsad dezinfeksiya, ya’ni mikroblarni kamaytirishdir.
+Tozalash usulini tanlashda suvdagi ifloslantiruvchi turi hisobga olinadi.|T|Zarralar, mikroblar va erigan moddalar turli usullarni talab qiladi.
+Suvni bir marta qaynatish undagi barcha og‘ir metall ionlarini yo‘q qiladi.|F|Ko‘p metall ionlari qaynatilganda suvda qoladi yoki qisman cho‘kadi.
+@tf|suvning tarkibi|easy
+Chuchuk suvda ham erigan mineral moddalar bo‘lishi mumkin.|T|Chuchuk suv mutlaqo tuzsiz suv degani emas.
+Distillangan suv atmosferaga tegsa, hech qanday gazni erita olmaydi.|F|U havodagi gazlarni, jumladan CO₂ ni eritishi mumkin.
+Erigan CO₂ suvning pH qiymatini kamaytirishi mumkin.|T|CO₂ suvdagi kislota-asos muvozanatiga ta’sir qiladi.
+Suvning qattiqligi asosan undagi shakar miqdorini bildiradi.|F|Qattiqlik asosan kalsiy va magniy ionlari bilan bog‘liq.
+Suv qattiqligi va suvning sho‘rligi aynan bir xil tushuncha emas.|T|Qattiqlik ayrim ionlarga, sho‘rlik esa jami erigan tuzlarga bog‘liq.
+Kalsiy ionlarining miqdori suv qattiqligiga ta’sir qilmaydi.|F|Kalsiy suvning qattiqligini hosil qiluvchi asosiy ionlardan biridir.
+Eritmadagi harakatchan ionlar elektr tokini o‘tkazishga yordam beradi.|T|Ionlar suyuqlik ichida zaryad tashuvchilaridir.
+Shakar suvda erishi kuchli elektrolit hosil bo‘lganini anglatadi.|F|Shakar odatda molekula holida eriydi va ko‘p ionlar hosil qilmaydi.
+Dengiz suvida natriy va xlorid ionlari ko‘p uchraydi.|T|Ular dengiz suvining asosiy erigan ionlari qatoriga kiradi.
+Suvning rangi barcha erigan tuzlarning aniq miqdorini ko‘rsatadi.|F|Ko‘p tuzlar rangsiz eritma hosil qiladi, miqdor tahlil bilan aniqlanadi.
+@tf|oziq-ovqat tarkibi|easy
+Saxaroza uglevodlar guruhiga kiradi.|T|Saxaroza ikki oddiy shakar bo‘g‘inidan tuzilgan disaxariddir.
+Laktoza yog‘ning boshqa nomidir.|F|Laktoza sut tarkibida uchraydigan uglevod, ya’ni shakar.
+Kraxmal bilan selluloza ikkalasi ham tabiiy polimerlardir.|T|Ular glyukoza bo‘g‘inlaridan tuzilgan, ammo bog‘lanish tuzilishi farqli.
+Kraxmal va selluloza barcha xossalari bo‘yicha aynan bir xil.|F|Bog‘lanish tartibi farqi ularning eruvchanligi va hazm bo‘lish kabi xossalarini o‘zgartiradi.
+Oqsil zanjirlarida aminokislotalar bir-biriga bog‘langan.|T|Oqsillar aminokislotalardan tuzilgan tabiiy polimerlardir.
+Oziq-ovqatdagi barcha yog‘lar suvda tuz kabi yaxshi eriydi.|F|Ko‘p yog‘lar suvda yomon eriydi va alohida qatlam hosil qiladi.
+Jelatin oqsil tabiatli moddadir.|T|U kollagendan olinadi.
+Pektin jele tayyorlashda asosan oqsil bo‘g‘inlaridan iborat bo‘ladi.|F|Pektin o‘simlik polisaxaridi bo‘lib, oqsil emas.
+Letsitin emulsiyani barqarorlashtirishga yordam berishi mumkin.|T|U yog‘ va suv orasidagi chegarada ta’sirlashadi.
+Osh shakari asosan sof glyukozadan tashkil topgan.|F|Oddiy osh shakari asosan saxarozadir.
+@tf|saqlash va oziq-ovqat jarayonlari|easy
+Yog‘ning oksidlanishi uning hid va ta’miga ta’sir qilishi mumkin.|T|Oksidlanish natijasida aynishga xos moddalar hosil bo‘lishi mumkin.
+Antioksidant har doim yog‘ oksidlanishini tezlashtiradi.|F|Antioksidant oksidlanish jarayonlarini sekinlashtirishga xizmat qiladi.
+Quritish oziq-ovqatdagi suv faolligini kamaytirishi mumkin.|T|Kamroq mavjud suv ko‘p mikroorganizmlarning o‘sishini cheklaydi.
+Quritilgan mahsulotda hech qanday suv molekulasi qolmaydi.|F|Quritilgan oziq-ovqatda ham oz miqdorda suv bo‘lishi mumkin.
+Sovuq saqlash ko‘p kimyoviy va biologik jarayonlarni sekinlashtiradi.|T|Haroratning pasayishi ko‘plab reaksiyalar va mikroblar o‘sish tezligini kamaytiradi.
+Sovutish oziq-ovqatdagi barcha mikroorganizmlarni darhol o‘ldiradi.|F|Sovutish ko‘p mikroblarning ko‘payishini sekinlashtiradi, lekin hammasini o‘ldirmaydi.
+Sirka hosil bo‘lishida etanol kimyoviy o‘zgarishga uchrashi mumkin.|T|Sirka kislotasi bakteriyalari etanolni sirka kislotasigacha oksidlaydi.
+Non qobig‘idagi har qanday jigarranglashish faqat karamellanishdan iborat.|F|Shakar va oqsil qismlari orasidagi Mayyar reaksiyasi ham qobiq rangiga hissa qo‘shadi.
+Tuz yoki shakar bilan saqlashda ularning miqdori muhim.|T|Suv faolligi va saqlash natijasi tarkib hamda sharoitga bog‘liq.
+Konservant qo‘shilgan mahsulot hech qachon buzilmaydi.|F|Konservant buzilishni sekinlashtiradi, lekin cheksiz saqlashni kafolatlamaydi.
+@tf|metallning xossalari|easy
+Ko‘p metallar issiqlikni yaxshi o‘tkazadi.|T|Metall tuzilishi issiqlik energiyasining tez uzatilishiga yordam beradi.
+Barcha metallar xona haroratida qattiq bo‘ladi.|F|Simob xona haroratida suyuq metall hisoblanadi.
+Mis sim shakliga ishlanishi mumkin.|T|Misning cho‘ziluvchanligi sim tayyorlashga mos.
+Metallning bolg‘alanuvchanligi uning suvda erishini bildiradi.|F|Bolg‘alanuvchanlik bosim ostida sinmasdan yassi shaklga kelish qobiliyatidir.
+Qotishma hosil qilish metallning qattiqligini o‘zgartirishi mumkin.|T|Tarkib va atomlar joylashuvi mexanik xossalarga ta’sir qiladi.
+Po‘latga uglerod qo‘shish temirning atom raqamini o‘zgartiradi.|F|Temir atomlari temir bo‘lib qoladi; material tarkibi va xossalari o‘zgaradi.
+Sof oltin ko‘plab oltin qotishmalaridan yumshoqroq bo‘ladi.|T|Qotishma tarkibi taqinchoqning qattiqligini oshirishi mumkin.
+Latun sof bitta elementdan tuzilgan metall hisoblanadi.|F|Latun mis va rux asosidagi qotishmadir.
+Metall yuzasidagi qoplama uning muhit bilan ta’sirini kamaytirishi mumkin.|T|Bo‘yoq yoki boshqa qoplama sirtni himoya qiladi.
+Tok o‘tayotgan metall simda musbat metall ionlari suyuqlikdagidek erkin oqadi.|F|Qattiq metallda ionlar kristall tuzilma atrofida qoladi, tokni elektronlar tashiydi.
+@tf|korroziya|easy
+Zanglash temirning oksidlanishi bilan bog‘liq.|T|Temir kislorod va namlik ishtirokida zang birikmalarini hosil qiladi.
+Korroziya faqat sof temirda sodir bo‘ladi.|F|Boshqa ko‘plab metallar ham muhit bilan reaksiyada korroziyalanadi.
+Tuzli namlik temir korroziyasini tezlashtirishi mumkin.|T|Eritmadagi ionlar elektrokimyoviy jarayonlarni osonlashtiradi.
+Bo‘yoqdagi tirnalish temirning zanglash imkoniyatini doimo kamaytiradi.|F|Tirnalgan joydan suv va kislorod metallga yetib, zanglashni kuchaytirishi mumkin.
+Rux temirga nisbatan faolroq metall hisoblanadi.|T|Shu xossa ruxning temirni elektrokimyoviy himoyalashiga yordam beradi.
+Rux qoplama tirnalganda faqat temir birinchi bo‘lib oksidlanishi shart.|F|Rux faolroq bo‘lib, ayrim sharoitlarda avval oksidlanib temirni himoyalaydi.
+Zanglamaydigan po‘latning sirtidagi himoya qatlami juda yupqa bo‘lishi mumkin.|T|Xromga boy oksid qatlami keyingi korroziyani cheklaydi.
+Zanglamaydigan po‘lat har qanday kislota va tuzga mutlaqo chidamli.|F|Ayrim agressiv muhitlar uning himoya qatlamiga zarar yetkazishi mumkin.
+Mis patinasi misning muhit bilan reaksiyalari mahsulotlarini o‘z ichiga oladi.|T|Sirtida turli mis birikmalari hosil bo‘lishi mumkin.
+Kumush qorayishi faqat kumushning suvda erishidir.|F|Qorayishda ko‘pincha oltingugurtli moddalar bilan reaksiyada kumush birikmalari hosil bo‘ladi.
+@tf|polimer buyumlar|easy
+Polimerning xossalari uning zanjirlari va qo‘shimchalariga bog‘liq.|T|Zanjir tuzilishi, o‘zaro bog‘lar va qo‘shimchalar material xossalarini belgilaydi.
+Har bir polimer faqat bitta kichik molekuladan iborat.|F|Polimerlar ko‘p takrorlanuvchi bo‘g‘inlardan tuzilgan yirik molekulalardir.
+Termoplastni mos haroratda qayta shakllantirish mumkin.|T|Termoplast yumshashi yoki erishi orqali yangi shaklga keltiriladi.
+Termoreaktiv plastmassa har safar qizdirilganda bemalol qayta eriydi.|F|Ko‘ndalang bog‘langan tuzilma oddiy qayta eritishga yo‘l bermaydi.
+Plastifikator ayrim plastmassalarni egiluvchanroq qiladi.|T|U zanjirlarning siljishini osonlashtirishi mumkin.
+Pigment plastmassaga asosan rangni o‘zgartirmasdan yumshoqlik beradi.|F|Pigmentning asosiy vazifasi rang berish; yumshoqlik uchun plastifikator ishlatilishi mumkin.
+Tabiiy kauchuk ham polimer hisoblanadi.|T|Kauchuk uzun organik molekula zanjirlaridan tuzilgan.
+Vulkanlash rezinaning barcha molekulalarini alohida monomerlarga ajratishdir.|F|Vulkanlash zanjirlar orasida qo‘shimcha bog‘lar hosil qiladi.
+Plastikning maydalanishi mikroplastik zarralarni hosil qilishi mumkin.|T|Mexanik va muhit ta’sirida kichik bo‘laklar paydo bo‘ladi.
+Plastikning ko‘zga ko‘rinmaydigan bo‘laklarga bo‘linishi uning to‘liq yo‘qolganini bildiradi.|F|Mayda zarralar muhitda saqlanib qolishi mumkin.
+@tf|matolar va tolalar|easy
+Paxta va zig‘ir tolalari o‘simliklardan olinadi.|T|Bu tolalarda selluloza asosiy tarkibiy moddadir.
+Ipak tolasi paxta kabi asosan sellulozadan iborat.|F|Ipak asosan oqsil, paxta esa selluloza tolasidir.
+Jun bilan paxtaning asosiy kimyoviy tarkibi turlicha.|T|Jun asosan oqsil, paxta asosan sellulozadir.
+Neylon tabiiy paxta tolasining boshqa nomi hisoblanadi.|F|Neylon sintetik poliamid, paxta esa tabiiy selluloza tolasidir.
+Viskoza sellulozani qayta ishlash orqali olinadi.|T|Selluloza kimyoviy ishlanib, yana tola holiga keltiriladi.
+Viskoza neylon bilan aynan bir xil polimerdan tayyorlanadi.|F|Viskoza sellulozadan, neylon esa sintetik poliamiddan tayyorlanadi.
+Poliester va neylon sintetik tolalarga misol bo‘ladi.|T|Ular kimyoviy sintez bilan olinadigan polimerlardan tayyorlanadi.
+Har qanday sintetik tola suvda tuzdek tez eriydi.|F|Tolalarning suvga munosabati tuzilishga bog‘liq; ko‘plari suvda erimaydi.
+Tolani bo‘yashda bo‘yoq bilan tola orasidagi ta’sirlashuv muhim.|T|Tolaning kimyoviy tuzilishi rangni ushlab qolishga ta’sir qiladi.
+Barcha matolar bir xil tozalash vositasiga bir xil javob beradi.|F|Tola tarkibi va bo‘yoqlari turlicha bo‘lgani uchun parvarish sharoiti ham farq qiladi.
+@tf|gaz va yoqilg‘i|easy
+Metanning to‘liq yonishida suv hosil bo‘ladi.|T|CH₄ kislorod bilan reaksiyada CO₂ va H₂O beradi.
+Vodorod yonganda albatta karbonat angidrid hosil bo‘ladi.|F|Vodorod tarkibida uglerod yo‘q; uning yonish mahsuloti suvdir.
+Qurum uglerodli yoqilg‘ining chala yonishida hosil bo‘lishi mumkin.|T|Qurumda yonmay qolgan uglerodli zarralar bo‘ladi.
+Kislorodning ko‘p yonishlardagi roli yoqilg‘i bilan bir xil.|F|Kislorod odatda oksidlovchi, yonuvchi modda esa yoqilg‘i hisoblanadi.
+Uglerod monoksid hidsiz gazdir.|T|Uni hid orqali ishonchli aniqlab bo‘lmaydi.
+Uglerod monoksid ko‘rinadigan ko‘k gaz bo‘lgani uchun oson seziladi.|F|CO rangsiz va hidsiz zaharli gazdir.
+Propan yonuvchan uglevodorod hisoblanadi.|T|U uglerod va vodoroddan tuzilgan yoqilg‘i moddasidir.
+Azot oddiy sharoitda metan kabi yoqilg‘i sifatida yonadi.|F|Azot gazi odatdagi sharoitda yonuvchi yoqilg‘i emas.
+Quruq muz odatdagi bosimda suyuqlanmasdan gazga o‘tadi.|T|Qattiq CO₂ ning bu o‘tishi sublimatsiya deyiladi.
+Quruq muz oddiy suv muzining tuzsiz turi hisoblanadi.|F|Quruq muz qattiq karbonat angidrid, oddiy muz esa H₂O.
+@tf|kimyo va tabiat|easy
+Metan issiqxona gazlaridan biridir.|T|U infraqizil nurlanishni yutib atmosfera issiqlik almashinuviga ta’sir qiladi.
+Karbonat angidrid atmosferada faqat inson faoliyatidan paydo bo‘ladi.|F|Nafas olish, parchalanish va vulqonlar kabi tabiiy manbalar ham CO₂ chiqaradi.
+Oltingugurt dioksid kislotali yog‘inga hissa qo‘shishi mumkin.|T|SO₂ atmosferada oksidlanib va suv bilan ta’sirlashib kislotalar hosil qilishi mumkin.
+Suvga ko‘p fosfat tushishi har doim uning ichishga yaroqliligini oshiradi.|F|Ortiqcha oziq moddalar suv o‘tlarining ko‘payishi va suv sifatining buzilishiga olib kelishi mumkin.
+Organik chiqindi parchalanishi suvdagi erigan kislorodni kamaytirishi mumkin.|T|Mikroorganizmlar parchalanish davomida kislorodni sarflaydi.
+Oddiy polietilen paket kompostda meva po‘stidek tez parchalanadi.|F|Oddiy polietilen odatdagi kompost sharoitida meva qoldig‘i kabi tez biologik parchalanmaydi.
+Neft suv yuzasida parda hosil qilishi mumkin.|T|Ko‘p neft mahsulotlari suv bilan yaxshi aralashmaydi va zichligi suvnikidan kichik.
+Havodagi oddiy chang filtri barcha CO₂ molekulalarini ushlab qoladi.|F|Zarracha filtri changni ushlaydi, CO₂ kabi gazlarni to‘liq ajratmaydi.
+Metallni qayta ishlash yangi ruda qazish ehtiyojini kamaytirishi mumkin.|T|Qayta ishlangan metall yana xomashyo bo‘lib xizmat qiladi.
+Barcha batareyalar tarkibi bir xil bo‘lgani uchun bir xil usulda qayta ishlanadi.|F|Batareya turlari kimyoviy tarkibi bilan farq qiladi va mos ishlov talab etadi.
+@tf|tajriba va o‘lchov|easy
+Zichlik massaning hajmga nisbatidir.|T|Formula ρ = m/V bo‘lib, birliklar mos tanlanadi.
+Tarozi bilan suyuqlik hajmi bevosita o‘lchanadi.|F|Tarozi massani o‘lchaydi; hajm uchun o‘lchov idishi yoki zichlik ma’lumoti kerak.
+Bo‘sh idish massasini ayirish ichidagi modda massasini topishga yordam beradi.|T|Modda massasi umumiy massadan idish massasini ayirish orqali olinadi.
+O‘lchov silindrining shkalasi suyuqlik massasini grammda ko‘rsatadi.|F|Silindr shkalasi hajmni, odatda millilitrda ko‘rsatadi; massa uchun tarozi kerak.
+Tajriba sharoitlarini yozib borish natijani qayta tekshirishga yordam beradi.|T|Harorat, miqdor va vaqt kabi sharoitlar natijaga ta’sir qiladi.
+Bir tajribada ko‘p omilni birdan o‘zgartirish har birining ta’sirini doimo aniq ko‘rsatadi.|F|Alohida omil ta’sirini bilish uchun boshqalarini nazorat qilish kerak.
+Tenglama tenglashtirilganda element formulalari saqlanadi.|T|Atomlar hisobini teng qilish uchun oldingi koeffitsiyentlar o‘zgartiriladi.
+Kimyoviy tenglamani tenglashtirish uchun H₂O ni H₃O deb o‘zgartirish mumkin.|F|Formulani o‘zgartirish moddaning o‘zini o‘zgartiradi; koeffitsiyentlar ishlatiladi.
+Takroriy o‘lchovlar natijadagi tasodifiy farqlarni baholashga yordam beradi.|T|Bir necha o‘lchov natijaning tarqalishi haqida ma’lumot beradi.
+Bir xil natijaning qayta chiqishi barcha tizimli xatolar yo‘qligini isbotlaydi.|F|Noto‘g‘ri kalibrlangan asbob ham takrorlanadigan xato natija berishi mumkin.

@@ -1,3 +1,4 @@
+import { TournamentQualificationSummary } from './tournament/TournamentQualificationSummary';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTournamentStore, type TournamentMatch } from '../stores/tournamentStore';
@@ -322,7 +323,7 @@ export function TournamentDetailScreen({
       : (myMatch.bracketType === 'losers' ? t('tournaments.bracket.losers', 'Losers bracket') + ' · ' : '') +
         t('tournaments.bracket.round', { round: myMatch.roundNumber, defaultValue: 'Round {{round}}' })
     : '';
-  const joinHint = tournament.registrationAvailable === false
+  const joinHint = tournament.eligibilityMode==='top_n' ? t('tournaments.qualification.notSelected','Awaiting the snapshot, or not selected for this event.') : tournament.eligibilityReason==='rating_unavailable' ? t('tournaments.qualification.unavailable','The required rating is unavailable.') : tournament.registrationAvailable === false
     ? t('tournament2026.registrationClosed', 'Registration is not open. Follow the schedule below.')
     : !eligible
       ? t('tournament2026.ratingRequired', {
@@ -511,6 +512,8 @@ export function TournamentDetailScreen({
                   >
                     {state.isActionLoading
                       ? t('tournaments.actions.joining', 'Joining…')
+                      : tournament.eligibilityMode==='top_n'
+                        ? t('tournaments.qualification.checkIn','Confirm check-in')
                       : canWaitlist
                         ? t('tournaments.actions.joinWaitlist', 'Join waitlist')
                         : t('tournament2026.joinTournament', 'Join tournament')}
@@ -530,6 +533,7 @@ export function TournamentDetailScreen({
               </section>
             )
           )}
+          <TournamentQualificationSummary tournament={tournament}/>
           <div
             className="tdetail-tabs"
             role="tablist"
@@ -690,6 +694,7 @@ export function TournamentDetailScreen({
                           <span>{reward.label}</span>
                           <strong>
                             {[
+                              reward.competitionPoints ? t('tournaments.qualification.points',{count:reward.competitionPoints,defaultValue:'{{count}} competition points'}) : null,
                               reward.mmrBonus > 0
                                 ? t('tournaments.rewards.mmrBonus', { amount: reward.mmrBonus, defaultValue: '+{{amount}} MMR' })
                                 : null,

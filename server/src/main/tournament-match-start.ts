@@ -177,7 +177,7 @@ function getTournamentMatchForStart(
             bp1.bot_key as player1_bot_key, bp2.bot_key as player2_bot_key,
             bp1.display_name as player1_bot_name, bp2.display_name as player2_bot_name,
             t.category as tournament_category,
-            t.question_count,
+            t.question_count,t.overtime_enabled,tm.tiebreak_excluded_question_ids,
             t.status as tournament_status, t.allow_spectators,
             COALESCE(t.frozen_bot_policy,t.bot_policy) AS bot_policy, t.content_frozen_at
      FROM tournament_matches tm
@@ -312,6 +312,8 @@ export function startTournamentRuntimeMatch(
     questionsNeeded = 10;
   }
 
+  var overtimeEnabled=parsePgBoolean(tournamentMatch.overtime_enabled);
+  if(overtimeEnabled) questionsNeeded+=15;
   var resolvedCategory = '';
   var tournamentCategory = '';
   var tournamentCategoryRaw = tournamentMatch.tournament_category;
@@ -615,6 +617,8 @@ export function startTournamentRuntimeMatch(
         parentCategory: parentCategory || '',
         bot: isBotMatch ? 'true' : 'false',
         isTournament: 'true',
+        overtimeEnabled:overtimeEnabled?'true':'false',
+        tournamentExcludedQuestionIds:JSON.stringify(parseJsonLikeTournament(tournamentMatch.tiebreak_excluded_question_ids)),
         allowSpectators: tournamentMatch.allow_spectators ? 'true' : 'false',
         tournamentId: tournamentMatch.tournament_id,
         tournamentMatchId: tournamentMatchId,
@@ -695,4 +699,10 @@ export function startTournamentRuntimeMatch(
   } finally {
     releaseRuntimeLock(nk, logger, lock);
   }
+}
+
+function parseJsonLikeTournament(value:any):string[] {
+  if(typeof value==='string') {try {value=JSON.parse(value);}catch(_){return [];}}
+  if(Array.isArray(value) && value.length && typeof value[0]==='number') {try{value=JSON.parse(value.map(function(n:number){return String.fromCharCode(n);}).join(''));}catch(_){return [];}}
+  return Array.isArray(value)?value.filter(function(id:any){return typeof id==='string';}):[];
 }

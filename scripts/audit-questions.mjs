@@ -83,6 +83,7 @@ function normalizedQuestion(row, index) {
     active: pick(row, 'is_active', 'isActive') ?? true,
     metadata: row.metadata,
     language: row.language ?? '',
+    imageIdentity: pick(row, 'image_id', 'imageId') ?? row.image?.id ?? row.image?.dataUrl ?? '',
     options,
     audit: row._audit,
   };
@@ -156,9 +157,9 @@ export function auditQuestions(rows, { categories, sources = [], includeInactive
     stat.passages += Number(present(q.passage));
     stat.types[q.type] = (stat.types[q.type] || 0) + 1;
     if (validOptions && validIndex && present(q.prompt)) {
-      // Include passage and language so repeated reading instructions in different
-      // contexts remain distinct. Compare answer TEXT after option reordering.
-      const key = JSON.stringify([q.type, q.language, visibleText(q.prompt), visibleText(q.passage), q.options.map(visibleText).sort(compare)]);
+      // Image questions can share the prompt and choices while showing different
+      // subjects. Compare answer TEXT after option reordering within the same context.
+      const key = JSON.stringify([q.type, q.language, visibleText(q.prompt), visibleText(q.passage), q.imageIdentity, q.options.map(visibleText).sort(compare)]);
       if (!duplicateBuckets.has(key)) duplicateBuckets.set(key, []);
       duplicateBuckets.get(key).push(q);
     }
@@ -181,8 +182,8 @@ export function auditQuestions(rows, { categories, sources = [], includeInactive
       activeCount: group.filter(q => q.active === true).length,
     });
     for (const q of group) add(q, conflicting ? 'error' : 'warning', conflicting ? 'conflicting_answers' : 'duplicate_question', conflicting
-      ? 'Same type, language, prompt, passage, and option set has different stored answers; editorial review required.'
-      : 'Same normalized type, language, prompt, passage, option set, and answer; review before removing anything.');
+      ? 'Same type, language, prompt, passage, image, and option set has different stored answers; editorial review required.'
+      : 'Same normalized type, language, prompt, passage, image, option set, and answer; review before removing anything.');
   }
   for (const group of paragraphBuckets.values()) {
     if (new Set(group.map(q => normalizeText(q.prompt))).size < 2) continue;

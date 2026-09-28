@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
 const zustand = require('zustand');
+const milestones={};vm.runInNewContext(ts.transpileModule(fs.readFileSync(require.resolve('../src/lib/gameplay/streakMilestones.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:milestones});
 const source = fs.readFileSync(require.resolve('../src/stores/gameStore.ts'),'utf8');
 const compiled = ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 function fixture(options={}) {
@@ -11,6 +12,7 @@ function fixture(options={}) {
  const nakama={getSession:()=>({user_id:'me'}),getConnectionState:()=> 'connected', submitAnswer:async(...args)=>submitted.push(args),reportMediaReadiness:async(...args)=>mediaReady.push(args)};
  vm.runInNewContext(compiled,{exports,console:{warn(){},error(){}},setTimeout,clearTimeout,setInterval,clearInterval,
   require(id) {
+   if(id.endsWith('/streakMilestones')) return milestones;
    if(id==='zustand') return zustand;
    if(id.includes('/nakama')) return {default:nakama};
    if(id.includes('/questionImageCache')) return {preloadQuestionImage:options.preload || (async()=> 'data:image/jpeg;base64,AA==')};
@@ -72,6 +74,14 @@ test('same-round option release keeps the clock and plays question sound once',(
  assert.equal(store.getState().questionStartServerMs,data.answersOpenAtMs);assert.equal(store.getState().serverTimeOffsetMs,offset);
  assert.deepEqual(audio,['onQuestionReveal']);
 });
+test('recovered snapshots and already elapsed reading phases do not replay question cues',()=>{
+ const {store,audio}=fixture();
+ store.getState().handleQuestion({...reading(1),authoritativeSnapshot:true});
+ const late=reading(2); late.questionShownAtMs-=5000; late.questionStartTimeMs-=5000; late.answersOpenAtMs-=5000;
+ store.getState().handleQuestion(late);
+ assert.deepEqual(audio,[]);
+ assert.equal(store.getState().currentQuestion.questionNumber,2);
+});
 test('a duplicate release or delayed reading packet cannot clear a submitted answer',()=>{
  const {store}=fixture();const data=reading();store.getState().handleQuestion(data);store.getState().handleQuestion(released(data));
  store.setState({selectedAnswer:1,answerSubmitted:true});
@@ -89,6 +99,43 @@ test('a reconnect with already-open options and an answered snapshot preserves t
  const {store,submitted}=fixture();const data=released(reading());data.answersOpenAtMs=Date.now()-3000;data.questionStartTimeMs=data.answersOpenAtMs;data.answeredBy={me:true};
  store.getState().handleQuestion(data);assert.equal(store.getState().answerSubmitted,true);
  await store.getState().submitAnswer(0);assert.equal(submitted.length,0);
+});
+
+test('overtime carries its authoritative stage, plays one opening cue, and rejects late regulation packets',()=>{
+ const {store,audio}=fixture();
+ const now=Date.now();
+ const overtime={questionNumber:8,totalQuestions:10,category:'science',startsAtMs:now,endsAtMs:now+1200,serverTimeMs:now,scores:{me:700},stage:'overtime',overtimeBlock:1,blockQuestionNumber:1,blockLength:3,regulationQuestions:7};
+ store.getState().handleRoundIntro(overtime);store.getState().handleRoundIntro(overtime);
+ assert.deepEqual(audio,['onDecisiveRound']);
+ store.getState().handleQuestion(reading(7));assert.equal(store.getState().phase,'round_intro');
+ store.getState().handleQuestion({...reading(8),...overtime});
+ assert.equal(store.getState().currentQuestion.overtimeBlock,1);
+ assert.equal(store.getState().currentQuestion.questionNumber,8);
+});
+
+test('recovered overtime and final-question intros do not replay their cue',()=>{
+ for(const metadata of [{stage:'overtime',overtimeBlock:2,blockQuestionNumber:1},{stage:'regulation',lastQuestionOfStage:true}]) {
+  const {store,audio}=fixture();const now=Date.now();
+  store.getState().handleRoundIntro({questionNumber:7,totalQuestions:10,category:'science',startsAtMs:now,endsAtMs:now+1200,serverTimeMs:now,scores:{me:100},authoritativeSnapshot:true,...metadata});
+  assert.deepEqual(audio,[]);
+ }
+});
+
+test('a fresh recovered reveal restores results without replaying answer or streak sounds',()=>{
+ const {store,audio}=fixture();
+ store.getState().handleQuestion({...released(reading(1)),authoritativeSnapshot:true});
+ store.getState().handleReveal({questionNumber:1,correctIndex:0,explanation:'',authoritativeSnapshot:true,playerResults:{me:{answerIndex:0,correct:true,scoreGained:125,totalScore:125,streak:3,timeMs:500}}});
+ assert.equal(store.getState().phase,'reveal');
+ assert.equal(store.getState().players[0].score,125);
+ assert.deepEqual(audio,[]);
+});
+
+test('question reconnect restores a topic-only rating policy and correct tournament mode',()=>{
+ const {store}=fixture();
+ const policy={version:1,mode:'topic',category:'science',global:false,topic:true,seasonId:'legacy-v1',formulaVersion:'fixed-30-v1'};
+ store.getState().handleQuestion({...reading(1),authoritativeSnapshot:true,mode:'tournament',ratingPolicy:policy});
+ assert.equal(store.getState().matchMode,'tournament');
+ assert.equal(store.getState().matchRatingPolicy,policy);
 });
 test('same-round authoritative snapshots reconcile accepted and unanswered submissions',()=>{
  const {store}=fixture();const data=released(reading());data.answersOpenAtMs=Date.now()-1000;data.questionStartTimeMs=data.answersOpenAtMs;

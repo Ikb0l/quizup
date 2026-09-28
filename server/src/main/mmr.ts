@@ -1,8 +1,9 @@
-import { clampMmr, getRankTierForMmr } from './config';
+import { clampMmr, getMmrCeiling, getMmrFloor, getRankTierForMmr } from './config';
 import { GAME_CONFIG, getLeaderboardDisplayName } from './constants';
 import { Glicko2Rating } from './glicko';
 import { getStorageValueByKey } from './utils';
 import { applyStorageEffects, StorageEffect } from './storage-effects';
+import { MatchRatingPolicy, validateMatchRatingPolicy } from './rating-policy';
 
 const MAX_MATCH_HISTORY = 500;
 
@@ -12,12 +13,29 @@ export interface RankedResultInput {
   delta: number;
   categoryMmr: number;
   globalMmr: number;
+  qualifying?: boolean;
+  completedAt?: number;
 }
 
 // Both participants and both rating scopes commit together. Never overwrite a
 // rating with the snapshot taken when the player joined the match.
 export function applyRankedResult(nk: nkruntime.Nakama, logger: nkruntime.Logger,
-  matchId: string, category: string, participants: RankedResultInput[]): { [id: string]: any } {
+  matchId: string, category: string, participants: RankedResultInput[], policy?: MatchRatingPolicy): { [id: string]: any } {
+  policy = validateMatchRatingPolicy(policy, category);
+  var updateGlobal = !policy || policy.global;
+  var updateTopic = !policy || policy.topic;
+  if (!updateGlobal && !updateTopic) return {};
+  if (!matchId || !category || !Array.isArray(participants) || participants.length !== 2
+    || participants.some(function(participant) {
+      return !participant || typeof participant.userId !== 'string' || !participant.userId
+        || [0, 0.5, 1].indexOf(participant.score) < 0
+        || !Number.isSafeInteger(participant.delta) || participant.delta < 0
+        || (policy && participant.delta !== GAME_CONFIG.RANKED_FIXED_MMR_DELTA)
+        || (participant.completedAt !== undefined && (!Number.isSafeInteger(participant.completedAt) || participant.completedAt <= 0));
+    }) || participants[0].userId === participants[1].userId
+    || participants[0].score + participants[1].score !== 1) throw new Error('Invalid paired rating result');
+  var ratingFloor = getMmrFloor(nk, logger), ratingCeiling = getMmrCeiling(nk, logger);
+  var appliedAt = Date.now();
   var effects: StorageEffect[] = participants.map(function(participant) {
     return { userId: participant.userId, key: 'ranked:' + matchId,
       reads: ['global_mmr', 'category_mmr', 'recent_activity', 'telegram'], apply: function(values: { [key: string]: any }) {
@@ -26,25 +44,51 @@ export function applyRankedResult(nk: nkruntime.Nakama, logger: nkruntime.Logger
         var categories = values.category_mmr || {};
         var topic = categories[category] || { mmr: participant.categoryMmr,
           rd: GAME_CONFIG.STARTING_RD, volatility: GAME_CONFIG.STARTING_VOLATILITY };
-        var oldGlobal = Number(global.mmr), oldTopic = Number(topic.mmr);
-        if (!Number.isFinite(oldGlobal) || !Number.isFinite(oldTopic)) throw new Error('Stored rating is invalid');
+        var oldGlobal = global.mmr, oldTopic = topic.mmr;
+        if (typeof oldGlobal !== 'number' || !Number.isFinite(oldGlobal) || oldGlobal < ratingFloor || oldGlobal > ratingCeiling
+          || typeof oldTopic !== 'number' || !Number.isFinite(oldTopic) || oldTopic < ratingFloor || oldTopic > ratingCeiling) {
+          throw new Error('Stored rating is invalid');
+        }
         var delta = participant.score === 1 ? participant.delta : participant.score === 0 ? -participant.delta : 0;
-        global.mmr = clampMmr(nk, logger, oldGlobal + delta);
-        topic.mmr = clampMmr(nk, logger, oldTopic + delta);
-        [global, topic].forEach(function(value) {
+        if (updateGlobal) global.mmr = clampMmr(nk, logger, oldGlobal + delta);
+        if (updateTopic) topic.mmr = clampMmr(nk, logger, oldTopic + delta);
+        var affected = (updateGlobal ? [global] : []).concat(updateTopic ? [topic] : []);
+        var opponent = participants.find(function(other) { return other.userId !== participant.userId; });
+        affected.forEach(function(value) {
           value.gamesPlayed = (value.gamesPlayed || 0) + 1;
           var counter = participant.score === 1 ? 'wins' : participant.score === 0 ? 'losses' : 'draws';
           value[counter] = (value[counter] || 0) + 1;
           value.peakMmr = Math.max(value.peakMmr || 0, value.mmr);
+          if (policy && opponent && participant.qualifying !== false) {
+            var prior = value.qualification;
+            var qualification = prior && prior.seasonId === policy.seasonId ? prior
+              : { seasonId: policy.seasonId, games: 0, wins: 0, opponents: {}, lastPlayedAt: 0 };
+            qualification.games = (Number(qualification.games) || 0) + 1;
+            qualification.wins = (Number(qualification.wins) || 0) + (participant.score === 1 ? 1 : 0);
+            qualification.opponents = qualification.opponents || {};
+            if (Object.prototype.hasOwnProperty.call(qualification.opponents, opponent.userId)
+              || Object.keys(qualification.opponents).length < 64) {
+              qualification.opponents[opponent.userId] = (Number(qualification.opponents[opponent.userId]) || 0) + 1;
+            }
+            // A delayed rating retry does not make an old game newly active,
+            // nor move the activity clock backwards after a newer match.
+            qualification.lastPlayedAt = Math.max(Number(qualification.lastPlayedAt) || 0, participant.completedAt || appliedAt);
+            value.qualification = qualification;
+            value.lastOpponentId = opponent.userId;
+          }
         });
-        global.rankTier = getRankTierKeyForMmr(nk, logger, global.mmr);
-        categories[category] = topic;
+        if (updateGlobal) global.rankTier = getRankTierKeyForMmr(nk, logger, global.mmr);
+        if (updateTopic) categories[category] = topic;
         var receipt = { oldMmr: oldTopic, newMmr: topic.mmr, change: topic.mmr - oldTopic,
           globalOldMmr: oldGlobal, globalNewMmr: global.mmr, globalChange: global.mmr - oldGlobal,
-          newRankTier: global.rankTier, oldRankTier: getRankTierKeyForMmr(nk, logger, oldGlobal),
-          appliedAt: Date.now(), updateFailed: false };
-        var updated: { [key: string]: any } = { global_mmr: global, category_mmr: categories };
-        if (global.mmr > oldGlobal && receipt.oldRankTier !== global.rankTier) {
+          newRankTier: global.rankTier || getRankTierKeyForMmr(nk, logger, oldGlobal), oldRankTier: getRankTierKeyForMmr(nk, logger, oldGlobal),
+          appliedAt: appliedAt, updateFailed: false, category: category,
+          opponentId: opponent?.userId || null, result: participant.score === 1 ? 'win' : participant.score === 0 ? 'loss' : 'draw',
+          ...(policy ? { ratingPolicy: policy, seasonId: policy.seasonId, qualifying: participant.qualifying !== false } : {}) };
+        var updated: { [key: string]: any } = {};
+        if (updateGlobal) updated.global_mmr = global;
+        if (updateTopic) updated.category_mmr = categories;
+        if (updateGlobal && global.mmr > oldGlobal && receipt.oldRankTier !== global.rankTier) {
           appendActivity(values, participant.userId, 'rank_up', receipt.appliedAt,
             { oldRank: receipt.oldRankTier, newRank: global.rankTier, mmr: global.mmr });
           updated.recent_activity = values.recent_activity;
@@ -57,8 +101,32 @@ export function applyRankedResult(nk: nkruntime.Nakama, logger: nkruntime.Logger
   return changes;
 }
 
+export function applyRankedAbandonment(nk: nkruntime.Nakama, userId: string, matchId: string, completedAt: number): void {
+  if (!Number.isSafeInteger(completedAt) || completedAt <= 0 || !userId || !matchId) throw new Error('Invalid abandonment result');
+  applyStorageEffects(nk, [{ userId: userId, key: 'abandonment:' + matchId, reads: ['ranked_conduct'], apply: function(values) {
+    var conduct = values.ranked_conduct || {};
+    var incidents: number[] = (Array.isArray(conduct.incidents) ? conduct.incidents : []).filter(function(at: any) {
+      return Number.isSafeInteger(at) && at > 0;
+    });
+    var latest = Math.max(Date.now(), completedAt, incidents.length ? Math.max.apply(null, incidents) : 0);
+    incidents.push(completedAt);
+    incidents = incidents.filter(function(at) { return at >= latest - 30 * 60 * 1000; })
+      .sort(function(a, b) { return a - b; }).slice(-10);
+    var duration = incidents.length >= 5 ? 5 * 60 * 1000 : incidents.length >= 3 ? 60 * 1000 : 0;
+    // Recovery can arrive out of order. Base the penalty on the latest actual
+    // incident, not the old completion being replayed or the retry wall clock.
+    var latestIncident = incidents.length ? incidents[incidents.length - 1] : 0;
+    var cooldownUntil = Math.max(Number.isFinite(conduct.cooldownUntil) ? conduct.cooldownUntil : 0,
+      duration ? latestIncident + duration : 0);
+    return { values: { ranked_conduct: { incidents: incidents, cooldownUntil: cooldownUntil } },
+      permissions: { ranked_conduct: 0 }, receipt: { completedAt: completedAt, cooldownUntil: cooldownUntil } };
+  } }]);
+}
+
 export function refreshPlayerRatingLeaderboards(nk: nkruntime.Nakama, logger: nkruntime.Logger,
-  userId: string, category?: string): void {
+  userId: string, category?: string, policy?: MatchRatingPolicy): void {
+  var updateGlobal = !policy || policy.global, updateTopic = !policy || policy.topic;
+  if (!updateGlobal && !updateTopic) return;
   var reads = [{ collection: 'player_data', key: 'global_mmr', userId: userId },
     { collection: 'player_data', key: 'category_mmr', userId: userId }];
   // Recheck after projection: a concurrent rating writer must never leave an
@@ -68,11 +136,11 @@ export function refreshPlayerRatingLeaderboards(nk: nkruntime.Nakama, logger: nk
     var global = getStorageValueByKey(values, 'global_mmr');
     if (!global) throw new Error('Rating unavailable for leaderboard projection');
     var name = getLeaderboardDisplayName(nk, logger, userId, '');
-    ['global_mmr','daily_mmr','weekly_mmr','monthly_mmr'].forEach(function(board) {
+    (updateGlobal ? ['global_mmr','daily_mmr','weekly_mmr','monthly_mmr'] : []).forEach(function(board) {
       nk.leaderboardRecordWrite(board, userId, name, Math.round(global.mmr));
     });
     var topics = getStorageValueByKey(values, 'category_mmr') || {};
-    if (category && topics[category]) {
+    if (updateTopic && category && topics[category]) {
       ['', '_daily', '_weekly', '_monthly'].forEach(function(suffix) {
         nk.leaderboardRecordWrite('category_' + category + suffix, userId, name, Math.round(topics[category].mmr));
       });

@@ -78,6 +78,14 @@ function createBasePayload(category) {
   };
 }
 
+test('paused competition admissions reject new tournaments before creating audit or event records', () => {
+  resetCaches();
+  const nk=new TournamentDefaultsMockNakama({config:new Map([['competition_admissions_enabled',false]])});
+  assert.throws(()=>rpcAdminCreateTournament({userId:'admin',env:{ADMIN_TELEGRAM_IDS:'777'}},createLogger(),nk,JSON.stringify(createBasePayload('physics'))),/temporarily paused/);
+  assert.equal(nk.insertTournamentParams,null);
+  resetCaches();
+});
+
 test('admin_create_tournament defaults questionCount from selected category effective setting', () => {
   resetCaches();
   const nk = new TournamentDefaultsMockNakama({

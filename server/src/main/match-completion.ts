@@ -12,6 +12,9 @@ export function acceptMatchCompletion(state: any, tick: number, nk: nkruntime.Na
     state.progressionCompletedAtMs = state.completedAtMs;
   }
   var snapshot = JSON.parse(JSON.stringify(state));
+  // Recovery only needs questions admitted into an actual stage. Unused
+  // overtime copies must never become review, analytics or progression input.
+  snapshot.overtimeReserveQuestions = null;
   delete snapshot.ending;
   delete snapshot.completionPending;
   delete snapshot.lastMatchEnd;

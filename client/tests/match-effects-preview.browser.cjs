@@ -1,0 +1,58 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { chromium, expect } = require(process.env.PLAYWRIGHT_MODULE || 'playwright/test');
+
+test('local preview replays milestones with loaded artwork and respects reduced motion', async t => {
+  const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1000, height: 900 }, reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    window.previewCues = 0;
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.buffer?.duration > .05) window.previewCues++;
+      return start.apply(this, args);
+    };
+  });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto((process.env.CLIENT_TEST_URL || 'http://localhost:5200') + '/tests/match-effects-preview.html');
+  await expect(page.getByRole('button', { name: '10 in a row', exact: true })).toBeEnabled();
+  const frame = page.frames().find(frame => frame.url().includes('match-sequence-harness.html'));
+  await page.getByRole('button', { name: '10 in a row', exact: true }).click();
+  await expect(frame.locator('.match-streak-celebration')).toHaveAttribute('data-streak', '10');
+  await expect.poll(() => frame.locator('.match-streak-celebration__flame').evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+  await expect(frame.locator('.duel-score-value').first()).toHaveText('355');
+  await page.getByRole('button', { name: 'Reduced motion', exact: true }).click();
+  await page.getByRole('button', { name: '5 in a row', exact: true }).click();
+  await expect(frame.locator('.duel-score-awards')).toHaveCount(0);
+  await expect(frame.locator('.duel-score-value').first()).toHaveText('520');
+  await page.getByRole('button', { name: 'Reduced motion', exact: true }).click();
+  await page.getByRole('button', { name: 'Wrong answer', exact: true }).click();
+  await expect(frame.locator('.match-streak-celebration')).toHaveCount(0);
+  await expect(frame.locator('.duel-score-value').first()).toHaveText('520');
+  await page.getByRole('button', { name: 'Take the lead', exact: true }).click();
+  await expect(frame.locator('.duel-scoreboard__player').first()).toHaveAttribute('data-leading', 'true');
+  await expect(frame.locator('.duel-score-value').first()).toHaveText('515');
+  await page.getByRole('button', { name: 'Lose the lead', exact: true }).click();
+  await expect(frame.locator('.duel-scoreboard__player').last()).toHaveAttribute('data-leading', 'true');
+  await expect(frame.locator('.duel-score-value').last()).toHaveText('515');
+  await expect(frame.locator('.duel-portrait').first()).toHaveAttribute('data-result', 'wrong');
+  await page.getByRole('button', { name: 'Cross a division', exact: true }).click();
+  await expect(frame.locator('.duel-score-rail').first()).toHaveAttribute('data-score-before', '350');
+  await expect(frame.locator('.duel-score-rail').first()).toHaveAttribute('aria-valuenow', '515');
+  await page.getByRole('button', { name: 'Try answer feedback', exact: true }).click();
+  await expect(frame.locator('.duel-answer').first()).toBeEnabled();
+  await frame.locator('.duel-answer').first().click();
+  await expect(frame.locator('.duel-scoreboard__player').first().locator('[data-answered]')).toHaveCount(1);
+  await expect(frame.locator('.duel-portrait[data-result]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Enable sound', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Sound on', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: '3 in a row', exact: true }).click();
+  await expect.poll(() => frame.evaluate(() => window.previewCues)).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'Sound on', exact: true }).click();
+  const cues = await frame.evaluate(() => window.previewCues);
+  await page.getByRole('button', { name: 'Wrong answer', exact: true }).click();
+  assert.equal(await frame.evaluate(() => window.previewCues), cues);
+  assert.deepEqual(errors, []);
+});

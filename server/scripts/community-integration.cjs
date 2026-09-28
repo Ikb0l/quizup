@@ -23,7 +23,9 @@ async function main() {
   let runtime, log = '', created = false;
   await admin.connect();
   try {
-    await admin.query('CREATE DATABASE ' + database);created = true;
+    // Local initdb can default to SQL_ASCII; emoji constraints need characters,
+    // not UTF-8 byte counts. Keep this disposable fixture deterministic.
+    await admin.query("CREATE DATABASE " + database + " WITH TEMPLATE template0 ENCODING 'UTF8' LC_COLLATE 'C' LC_CTYPE 'C'");created = true;
     execFileSync(binary, ['migrate', 'up', '--database.address', address], { stdio: 'pipe' });
     for (const args of [[], [], ['--check']]) execFileSync(process.execPath, [path.join(__dirname, 'migrate.cjs'), ...args], { env, stdio: 'pipe' });
     execFileSync(process.execPath, ['--test', '--test-concurrency=1', path.join(__dirname, '../tests/community/community-sql.test.js'), path.join(__dirname, '../tests/community/community-media-sql.test.js')], { env, stdio: 'inherit' });

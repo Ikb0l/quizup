@@ -1,3 +1,5 @@
+import TournamentQualification from '../components/tournaments/TournamentQualification';
+import adminNakama from '../lib/nakama';
 import { TournamentSetup } from './TournamentSetupPage';
 import { useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
@@ -28,6 +30,7 @@ import { Input, Select } from '../components/ui';
 
 interface RewardEntry {
   mmr_bonus?: number;
+  competition_points?: number;
   coins?: number;
   badge?: string;
 }
@@ -461,6 +464,7 @@ export default function TournamentDetailPage() {
         </div>
       </div>
 
+      {tournament.eligibilityMode==='top_n' && <TournamentQualification tournamentId={tournament.id} canManage={canPerform('start_tournament')}/>}
       <TournamentDiagnostics
         key={tournament.id}
         tournamentId={tournament.id}
@@ -728,6 +732,7 @@ export default function TournamentDetailPage() {
                                   {match.spectatorCount} spectator{match.spectatorCount !== 1 ? 's' : ''}
                                 </p>
                               )}
+                              {match.status==='tiebreak_pending' && canPerform('start_tournament') && <button className="text-sm text-primary-600 mt-3" disabled={actionLoading!==null} onClick={async()=>{setActionLoading('replay');try{await adminNakama.rpc('admin_replay_tournament_tiebreak',{matchId:match.id});await tournamentQuery.refetch();toastSuccess('Tiebreak replay is ready for player check-in');}catch(e){toastError(getErrorMessage(e));}finally{setActionLoading(null);}}}>Prepare tiebreak replay</button>}
                               {match.status !== 'completed' && match.player1Id && match.player2Id && (
                                 <div className="mt-3 flex justify-end">
                                   <button
@@ -762,6 +767,7 @@ export default function TournamentDetailPage() {
               return (
               <div key={place} className="bg-slate-50 rounded-lg p-3 text-center">
                 <p className="font-medium text-slate-800 capitalize">{place}</p>
+                {rewardValue.competition_points ? <p className="text-xs text-green-600">+{rewardValue.competition_points} competition points</p> : null}
                 {rewardValue.mmr_bonus ? <p className="text-xs text-green-600">+{rewardValue.mmr_bonus} MMR</p> : null}
                 {rewardValue.coins ? <p className="text-xs text-amber-700">+{rewardValue.coins} coins</p> : null}
                 {rewardValue.badge ? <p className="text-xs text-blue-700">Badge: {rewardValue.badge}</p> : null}

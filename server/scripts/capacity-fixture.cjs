@@ -13,8 +13,8 @@ const nativeWindows = args.includes('--native-windows');
 const apiPort = Number(option('--api-port', nativeWindows ? '18450' : '18350'));
 // Deliberately small, local-only rating rewards exercise all placement grant
 // paths without coins, badges, payments, or any external provider.
-const rewards = { '1st': { mmr_bonus: 5 }, '2nd': { mmr_bonus: 3 },
-  '3rd': { mmr_bonus: 2 }, top8: { mmr_bonus: 1 }, participant: { mmr_bonus: 1 } };
+const rewards = { '1st': { competition_points: 5 }, '2nd': { competition_points: 3 },
+  '3rd': { competition_points: 2 }, top8: { competition_points: 1 }, participant: { competition_points: 1 } };
 assert.ok(Number.isInteger(events) && events >= 0 && events <= 20);
 assert.ok([8, 16, 32, 64, 128].includes(size));
 assert.equal(apiPort, nativeWindows ? 18450 : 18350,
@@ -36,7 +36,7 @@ async function post(endpoint, body, authorization) {
     const rpc = async (name, body) => JSON.parse((await post('/v2/rpc/' + name, JSON.stringify(body), 'Bearer ' + session.token)).payload);
     const runId = randomUUID().slice(0, 8);
     const categoryKey = 'capacity_' + runId;
-    await rpc('admin_create_category', { category: { categoryKey, name: 'Capacity fixture ' + runId, minQuestionsRequired: 3, questionsPerMatch: 3, useGlobalQuestionCount: false, timePerQuestion: 200, useGlobalAnswerTime: false, isActive: true } });
+    await rpc('admin_create_category', { category: { categoryKey, name: 'Capacity fixture ' + runId, minQuestionsRequired: 3, questionsPerMatch: 3, useGlobalQuestionCount: false, timePerQuestion: 200, useGlobalAnswerTime: false, isActive: true, ratingPolicy: 'global' } });
     const categoryId = (await db.query('SELECT id FROM categories WHERE category_key=$1', [categoryKey])).rows[0].id;
     const questionIds = [];
     for (let i = 0; i < 30; i++) {
@@ -51,15 +51,15 @@ async function post(endpoint, body, authorization) {
         questionCount: 3, timePerQuestionMs: 200000, minMmr: 0, maxMmr: 10000,
         registrationStart: new Date(Date.now() - 60000).toISOString(), registrationEnd: new Date(Date.now() + 3600000).toISOString(), tournamentStart: new Date(Date.now() + 7200000).toISOString(),
         botPolicy: { enabled: false, fillOnStart: false, replaceMissingBeforeMatch: false },
-        rewards, allowSpectators: false, questionPoolIds: questionIds });
+        rewards, placementRewardPolicy: 'progression', allowSpectators: false, questionPoolIds: questionIds });
       assert.ok(result.tournamentId);
       const stored = await db.query('SELECT rewards FROM tournaments WHERE id=$1', [result.tournamentId]);
-      assert.deepEqual(stored.rows[0]?.rewards, rewards, 'Synthetic MMR-only rewards were not persisted');
+      assert.deepEqual(stored.rows[0]?.rewards, rewards, 'Synthetic competition-point rewards were not persisted');
       tournaments.push({ id: result.tournamentId, size, expectedRewardClaims: size });
     }
     if (events) await post('/v2/rpc/_cron_tournament_status_sync?http_key=loadtest-http', '');
     const fixture = { runId, categoryKey, categoryId, questionIds, tournaments,
-      expectedRewardClaims: events * size, correctAnswer: 'Correct',
+      expectedRewardClaims: events * size, rewardPolicy: 'progression', correctAnswer: 'Correct',
       accountPrefix: 'cap_' + runId, createdAt: new Date().toISOString() };
     const output = path.resolve(option('--output', `logs/capacity/${runId}-fixture.json`));
     fs.mkdirSync(path.dirname(output), { recursive: true });

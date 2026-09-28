@@ -1,0 +1,111 @@
+# Bevosita yozilgan savollar. Javoblar va izohlar ichki mazmuniy tekshiruvdan o'tkaziladi.
+@mcq|inson tanasi|easy
+Yutilgan ovqatni oshqozonga qaysi a’zo olib boradi?|Qizilo‘ngach|Kekirdak|Ingichka ichak|Yo‘g‘on ichak|Qizilo‘ngach ovqatni halqumdan oshqozonga o‘tkazadi.
+Ovqatdagi oziq moddalarning ko‘pi qayerda so‘riladi?|Ingichka ichakda|Yo‘g‘on ichakda|Qizilo‘ngachda|Og‘iz bo‘shlig‘ida|Oziq moddalarning katta qismi ingichka ichakda so‘riladi.
+Qaysi a’zo qonni butun tana bo‘ylab haydaydi?|Yurak|O‘pka|Jigar|Buyrak|Yurak qisqarib, qonni tomirlar orqali harakatlantiradi.
+Havo bilan qon orasidagi gaz almashinuvi asosan qayerda sodir bo‘ladi?|O‘pka pufakchalarida|Burun bo‘shlig‘ida|Kekirdak devorida|Qizilo‘ngach ichida|O‘pka pufakchalari bilan qon orasida kislorod va karbonat angidrid almashinadi.
+Qondagi chiqindi moddalarni filtrlashda qaysi a’zo asosiy rol o‘ynaydi?|Buyrak|Oshqozon|Taloq|O‘pka|Buyraklar qonni filtrlab, siydik hosil qiladi.
+Qaysi qon hujayralari kislorod tashiydi?|Qizil qon hujayralari|Oq qon hujayralari|Qon plastinkalari|Nerv hujayralari|Qizil qon hujayralaridagi gemoglobin kislorodni bog‘laydi.
+Qon ketishini to‘xtatishda qaysi qon tarkibiy qismi muhim?|Qon plastinkalari|Qizil qon hujayralari|Yog‘ hujayralari|Nerv hujayralari|Qon plastinkalari qon ivishida ishtirok etadi.
+Odam skeletidagi suyaklar harakatlanishi uchun nima qisqaradi?|Mushaklar|Paylar|Bo‘g‘imlar|Tog‘aylar|Mushaklar qisqarib, paylar orqali suyaklarni tortadi.
+Mushakni suyakka nima biriktiradi?|Pay|Boylam|Tog‘ay|Tomir|Paylar mushaklarni suyaklarga biriktiradi.
+Bo‘g‘imda suyaklarni bir-biriga nima biriktiradi?|Boylam|Pay|Mushak|Tomir|Boylamlar suyaklarni bir-biriga bog‘lab, bo‘g‘imni mustahkamlaydi.
+Ko‘zga kiradigan yorug‘lik miqdorini asosan nima boshqaradi?|Rangdor parda|Ko‘z gavhari|To‘r parda|Ko‘ruv nervi|Rangdor parda qorachiq kengligini o‘zgartirib, yorug‘lik kirishini boshqaradi.
+Ko‘zda yorug‘likni sezadigan hujayralar qayerda joylashgan?|To‘r pardada|Ko‘z gavharida|Shox pardada|Qorachiqda|To‘r pardadagi yorug‘lik sezuvchi hujayralar tasvirni qabul qiladi.
+Tovush tebranishini dastlab qaysi parda qabul qiladi?|Quloq pardasi|To‘r parda|Rangdor parda|Shilliq parda|Tovush to‘lqinlari quloq pardasini tebratadi.
+Qaysi tuzilma odamning muvozanat saqlashida muhim?|Ichki quloq|Tashqi quloq|Burun bo‘shlig‘i|Til yuzasi|Ichki quloqdagi muvozanat organlari boshning holati va harakatini sezadi.
+Issiq kunda terlash tanani asosan qanday sovitadi?|Terning bug‘lanishi|Terning muzlashi|Qonning quyuqlashishi|Terining qalinlashishi|Ter bug‘lanayotganda teridan issiqlik oladi.
+Tishning tashqi qattiq qatlami nima deb ataladi?|Emal|Dentin|Pulpa|Tog‘ay|Tish tojining tashqi yuzasini qattiq emal qoplaydi.
+Ovqatni chaynashdagi asosiy foyda nima?|Ovqatni maydalash|Ovqatni muzlatish|Vitaminlarni yaratish|Yog‘larni yo‘qotish|Chaynash ovqatni maydalab, hazm qilishni yengillashtiradi.
+O‘t suyuqligini qaysi a’zo ishlab chiqaradi?|Jigar|O‘t pufagi|Oshqozon|Yo‘g‘on ichak|Jigar o‘t ishlab chiqaradi, o‘t pufagi esa uni saqlaydi.
+O‘t pufagining asosiy vazifasi nima?|O‘tni saqlash|Qonni filtrlash|Insulin ishlab chiqarish|Kislorod tashish|O‘t pufagi jigar ishlab chiqargan o‘t suyuqligini saqlaydi va quyuqlashtiradi.
+Insulin gormonini qaysi a’zo ishlab chiqaradi?|Oshqozonosti bezi|O‘t pufagi|Yo‘g‘on ichak|Taloq|Oshqozonosti bezidagi ayrim hujayralar insulin ishlab chiqaradi.
+@mcq|o‘simliklar|easy
+O‘simlik tuproqdan suvni asosan qaysi qismi orqali oladi?|Ildizi|Guli|Mevasi|Urug‘i|Ildizlar, ayniqsa ildiz tukchalari, tuproqdagi suvni shimadi.
+Barglarga yashil rangni qaysi modda beradi?|Xlorofill|Gemoglobin|Melanin|Kraxmal|Xlorofill yashil pigment bo‘lib, fotosintezda ishtirok etadi.
+Fotosintezda o‘simlik havodan qaysi gazni oladi?|Karbonat angidrid|Kislorod|Vodorod|Geliy|Fotosintezda karbonat angidrid va suvdan organik moddalar hosil bo‘ladi.
+Fotosintez uchun energiya asosan qayerdan keladi?|Quyosh nuridan|Tuproq tuzidan|Havodagi azotdan|Ildiz bosimidan|Yorug‘lik energiyasi fotosintez jarayonini ta’minlaydi.
+Gulli o‘simlikning urug‘i odatda qaysi qism ichida rivojlanadi?|Meva|Ildiz|Poya|Barg|Gulli o‘simliklarda urug‘lar meva ichida joylashadi.
+Gul changining boshqa gulga ko‘chishi nima deyiladi?|Changlanish|Unish|Bug‘lanish|Nafas olish|Changlanish — changning gulning urug‘chi tumshuqchasiga ko‘chishi.
+Urug‘dan yosh o‘simlik o‘sib chiqishi nima deyiladi?|Unish|Changlanish|Pishish|So‘lish|Unish vaqtida urug‘dagi murtak rivojlana boshlaydi.
+Urug‘ unayotganda dastlab oziqni odatda qayerdan oladi?|Urug‘dagi zaxiradan|Guldagi changdan|Havodagi changdan|Meva po‘stidan|Urug‘dagi zaxira oziq moddalar yosh murtakni ta’minlaydi.
+Kaktusning qalin poyasi qaysi vazifaga moslashgan?|Suv saqlashga|Chang tarqatishga|Urug‘ ko‘chirishga|Tuproq qazishga|Ko‘p kaktuslarning qalin poyasi suvni zaxiralaydi.
+Bargdagi mayda og‘izchalar asosan nima uchun xizmat qiladi?|Gaz almashinuviga|Urug‘ saqlashga|Chang ishlab chiqarishga|Meva hosil qilishga|Barg og‘izchalari gaz almashinuvi va suv bug‘ining chiqishini boshqaradi.
+@mcq|hayvonlar|easy
+Qaysi hayvon sutemizuvchi hisoblanadi?|Delfin|Akula|Timsoh|Pingvin|Delfin bolalarini sut bilan oziqlantiradi va o‘pka bilan nafas oladi.
+Baliq suvda kislorodni asosan nima orqali oladi?|Jabra|O‘pka|Tumshuq|Qanot|Ko‘pchilik baliqlar jabralari orqali suvda erigan kislorodni oladi.
+Qushlarga xos tana qoplami qaysi?|Pat|Jun|Tangacha|Qalin shilimshiq|Patlar qushlarga xos bo‘lib, uchish va issiqlikni saqlashga yordam beradi.
+Hasharotlarning odatda nechta oyog‘i bo‘ladi?|6 ta|4 ta|8 ta|10 ta|Voyaga yetgan hasharotlarda uch juft, ya’ni olti oyoq bo‘ladi.
+O‘rgimchaklarning odatda nechta oyog‘i bo‘ladi?|8 ta|6 ta|4 ta|10 ta|O‘rgimchaklarda to‘rt juft, ya’ni sakkiz oyoq bo‘ladi.
+Qaysi hayvon umurtqasiz hisoblanadi?|Yomg‘ir chuvalchangi|Baqa|Kaltakesak|Chumchuq|Yomg‘ir chuvalchangida umurtqa pog‘onasi yo‘q.
+Asalari guldan gulga uchib, qaysi jarayonga yordam beradi?|Changlanishga|Urug‘ning unishiga|Ildizning suv olishiga|Mevaning muzlashiga|Asalari tanasiga yopishgan changni boshqa gulga ko‘chirishi mumkin.
+Kapalakning lichinkasi nima deyiladi?|Qurt|G‘umbak|Nimfa|Itbaliq|Kapalak tuxumidan qurt chiqadi, keyin g‘umbak bosqichiga o‘tadi.
+Baqaning suvda yashaydigan lichinkasi nima deyiladi?|Itbaliq|G‘umbak|Nimfa|Qurt|Baqaning lichinkasi itbaliq deb ataladi.
+Qaysi hayvon asosan o‘simlik bilan oziqlanadi?|Quyon|Bo‘ri|Burgut|Yo‘lbars|Quyon asosan o‘simlik qismlarini yeydi.
+@mcq|ekologiya|easy
+O‘simlik bilan oziqlanadigan hayvon oziq zanjirida nima hisoblanadi?|Birlamchi iste’molchi|Parchalovchi|Ishlab chiqaruvchi|Yuqori yirtqich|O‘simlikni bevosita yeydigan hayvon birlamchi iste’molchidir.
+Oziq zanjirida yashil o‘simlik qanday rol o‘ynaydi?|Ishlab chiqaruvchi|Birlamchi iste’molchi|Parchalovchi|Yuqori yirtqich|Yashil o‘simlik yorug‘lik yordamida organik oziq hosil qiladi.
+O‘lik barglarni parchalashda qaysi organizmlar muhim?|Zamburug‘ va bakteriyalar|Baliq va delfinlar|Qush va kaltakesaklar|Kapalak va ninachilar|Ko‘plab zamburug‘lar va bakteriyalar organik qoldiqlarni parchalaydi.
+Bitta hududdagi tirik organizmlar va muhit birgalikda nima deyiladi?|Ekotizim|A’zo|Hujayra|To‘qima|Ekotizim tirik organizmlar va ularning jonsiz muhiti bilan o‘zaro aloqalarini qamrab oladi.
+Qaysi holat yashash muhitining yo‘qolishiga misol?|O‘rmonning kesilishi|Gulning changlanishi|Urug‘ning unishi|Bargning yashillanishi|O‘rmon kesilishi undagi organizmlarning yashash joyini kamaytiradi.
+@mcq|hujayra va mikroorganizmlar|easy
+Tirik organizmlarning asosiy tuzilish birligi nima?|Hujayra|A’zo|To‘qima|Organlar tizimi|Hujayra tiriklikning asosiy tuzilish va faoliyat birligidir.
+O‘simlik hujayrasida fotosintez qaysi tuzilmada kechadi?|Xloroplast|Yadro|Ribosoma|Vakuola|Fotosintez xlorofill tutuvchi xloroplastlarda sodir bo‘ladi.
+Hujayraga kiradigan va chiqadigan moddalarni nima nazorat qiladi?|Hujayra membranasi|Hujayra yadrosi|Ribosoma|Mitoxondriya|Membrana moddalar o‘tishini tanlab boshqaradi.
+Non xamirini ko‘tarishda odatda qaysi organizm ishlatiladi?|Achitqi zamburug‘i|Mog‘or zamburug‘i|Yashil suvo‘t|Yomg‘ir chuvalchangi|Achitqi shakarni parchalayotganda karbonat angidrid hosil qiladi.
+Qatiq tayyorlashda qaysi mikroorganizmlar asosiy rol o‘ynaydi?|Sut kislotasi bakteriyalari|Achitqi zamburug‘lari|Yashil suvo‘tlar|Ichak parazitlari|Sut kislotasi bakteriyalari sut shakarini sut kislotasiga aylantiradi.
+@tf|inson tanasi|easy
+Yurakning o‘ng tomoni odatda kislorodga boy qonni tanaga haydaydi.|F|O‘ng tomon kislorodi kam qonni o‘pkaga, chap tomon esa kislorodli qonni tanaga haydaydi.
+Odamning qizil qon hujayralari kislorod tashishda qatnashadi.|T|Ularning tarkibidagi gemoglobin kislorodni tashiydi.
+Arteriya deganda yurakka qon olib keluvchi tomir tushuniladi.|F|Arteriyalar qonni yurakdan olib ketadi; venalar yurakka olib keladi.
+O‘pka arteriyasidagi qon kislorodga boy bo‘ladi.|F|O‘pka arteriyasi kislorodi kam qonni yurakdan o‘pkaga olib boradi.
+Tinch holatda ham yurak qonni haydashda davom etadi.|T|Tana a’zolari uyqu va dam olishda ham qon bilan ta’minlanadi.
+Odam ovqatni qizilo‘ngach orqali o‘pkaga yuboradi.|F|Ovqat qizilo‘ngach orqali oshqozonga boradi; havo kekirdakdan o‘tadi.
+Oshqozonda ovqatni hazm qilish davom etadi.|T|Oshqozon ovqatni aralashtiradi va ayrim moddalarni parchalaydi.
+Chaynash ovqatning hazm bo‘lishiga yordam beradi.|T|Maydalangan ovqatning hazm shiralariga tegadigan yuzasi kattalashadi.
+Buyraklar qondagi barcha foydali moddalarni siydikka chiqaradi.|F|Buyraklarda ko‘plab foydali moddalar va suv qayta so‘riladi.
+Suyaklar tirik to‘qimadan tashkil topgan.|T|Suyakda tirik hujayralar, qon tomirlari va mineral moddalar mavjud.
+Paylar suyakni suyakka biriktiradi.|F|Paylar mushakni suyakka, boylamlar esa suyakni suyakka biriktiradi.
+Mushaklar qisqarganda suyaklarni tortib harakatlantirishi mumkin.|T|Mushakning tortish kuchi pay orqali suyakka o‘tadi.
+Terlashda terning bug‘lanishi tanani sovitishga yordam beradi.|T|Bug‘lanish teridan issiqlik oladi.
+Tish emali tishning ichki yumshoq qismidir.|F|Emal tish tojining tashqi qattiq qatlami; pulpa esa ichki yumshoq qismdir.
+O‘t suyuqligini o‘t pufagi ishlab chiqaradi.|F|O‘t suyuqligini jigar ishlab chiqaradi, o‘t pufagi uni saqlaydi.
+@tf|o‘simliklar|easy
+Yashil o‘simliklar yorug‘likda fotosintez qilishi mumkin.|T|Fotosintez yorug‘lik energiyasidan foydalanadi.
+Fotosintezda o‘simlik karbonat angidridni kislorod o‘rniga energiya manbai sifatida ishlatadi.|F|Karbonat angidrid xomashyo, yorug‘lik esa energiya manbaidir.
+O‘simliklar kunduz ham, kechasi ham nafas oladi.|T|Hujayralarning nafas olish jarayoni yorug‘lik borligiga bog‘liq emas.
+O‘simlik tuproqdagi mineral moddalarni ildiz orqali olishi mumkin.|T|Ildizlar suv bilan birga erigan mineral moddalarni shimadi.
+Gulli o‘simliklarda urug‘lar odatda ildiz ichida hosil bo‘ladi.|F|Urug‘lar guldagi urug‘kurtaklardan rivojlanadi.
+Gulning har bir changlanishi albatta meva hosil qiladi.|F|Meva hosil bo‘lishi uchun changlanishdan tashqari boshqa zarur sharoitlar ham kerak.
+Unayotgan urug‘ning murtagi zaxira oziqdan foydalanadi.|T|Yosh o‘simlik dastlab urug‘da saqlangan oziq bilan ta’minlanadi.
+Urug‘ning unishi uchun barcha turlarda kuchli quyosh nuri zarur.|F|Urug‘larning yorug‘likka ehtiyoji turga qarab farqlanadi.
+Kaktuslarning ko‘pchiligi qalin poyasida suv saqlaydi.|T|Suv zaxirasi qurg‘oqchilikka moslanishlardan biridir.
+Barg og‘izchalari orqali gazlar almashinadi.|T|Og‘izchalar karbonat angidrid, kislorod va suv bug‘ining o‘tishida qatnashadi.
+@tf|hayvonlar|easy
+Delfin suvda yashagani uchun baliq hisoblanadi.|F|Delfin o‘pka bilan nafas oladigan va bolasini sut bilan boqadigan sutemizuvchidir.
+Voyaga yetgan hasharotlarda odatda olti oyoq bo‘ladi.|T|Hasharotlarda uch juft oyoq mavjud.
+O‘rgimchaklar sakkiz oyoqli hasharotlardir.|F|O‘rgimchaklar hasharot emas, o‘rgimchaksimonlar guruhiga kiradi.
+Pingvin qush hisoblanadi.|T|Pingvinning pati bor va u qushlar guruhiga mansub.
+Barcha qushlar havoda ucha oladi.|F|Pingvin va tuyaqush kabi ayrim qushlar ucha olmaydi.
+Kapalak rivojlanishida g‘umbak bosqichi mavjud.|T|Kapalak tuxum, qurt, g‘umbak va voyaga yetgan bosqichlardan o‘tadi.
+Baqaning lichinkasi odatda suvda yashaydi.|T|Ko‘pchilik baqalarning itbaliqlari suv muhitida rivojlanadi.
+Akula bolalarini sut bilan oziqlantiradi.|F|Akula baliq bo‘lib, sut ishlab chiqarmaydi.
+Yomg‘ir chuvalchangining umurtqa pog‘onasi bor.|F|Yomg‘ir chuvalchangi umurtqasiz hayvondir.
+Qush patlari issiqlikni saqlashga yordam beradi.|T|Patlar orasidagi havo tanadan issiqlik chiqishini kamaytiradi.
+@tf|ekologiya|easy
+Oziq zanjiridagi barcha organizmlar faqat go‘sht bilan oziqlanadi.|F|Oziq zanjirida ishlab chiqaruvchilar, o‘simlikxo‘rlar va boshqa organizmlar ham bor.
+Parchalovchilar organik qoldiqlardagi moddalarni aylanishga qaytaradi.|T|Ular qoldiqlarni parchalab, oziq elementlarini muhitga qaytaradi.
+O‘rmon kesilishi undagi turlarning yashash joyini kamaytirishi mumkin.|T|Yashash joyining kamayishi o‘rmon organizmlariga ta’sir qiladi.
+Ekotizim faqat tirik organizmlardan iborat.|F|Ekotizimga suv, tuproq, havo kabi jonsiz tarkibiy qismlar ham kiradi.
+Tabiatdagi har bir organizm faqat bitta boshqa tur bilan bog‘langan.|F|Organizmlar oziqlanish va boshqa munosabatlar orqali ko‘plab turlar bilan bog‘lanadi.
+@tf|hujayra va mikroorganizmlar|easy
+Hujayra membranasi moddalar o‘tishini tanlab boshqaradi.|T|Membrananing tanlab o‘tkazuvchanligi hujayra ichki muhitini saqlaydi.
+Bakteriyalarning barchasi odamga zarar yetkazadi.|F|Ko‘plab bakteriyalar zararsiz yoki foydali vazifalarni bajaradi.
+Viruslar tirik hujayradan tashqarida mustaqil ko‘payadi.|F|Virus ko‘payish uchun tirik hujayraning tizimlariga tayanadi.
+Achitqi non xamirida gaz hosil qilishi mumkin.|T|Achitqi faoliyatida hosil bo‘lgan karbonat angidrid xamirni ko‘taradi.
+Qatiqning hosil bo‘lishida sut kislotasi bakteriyalari qatnashadi.|T|Bu bakteriyalar sut shakaridan sut kislotasi hosil qiladi.
+O‘simlik hujayralarining barchasida xloroplast bo‘ladi.|F|Masalan, ko‘p ildiz hujayralarida xloroplast bo‘lmaydi.
+Yadroli hujayralarda DNKning katta qismi yadroda joylashgan.|T|Yadro irsiy ma’lumotning asosiy qismini saqlaydi.
+Mikroskop ko‘plab hujayralarni ko‘rishga yordam beradi.|T|Ko‘pchilik hujayralar oddiy ko‘z bilan ko‘rinmaydi.
+Barcha zamburug‘lar fotosintez qilib oziqlanadi.|F|Zamburug‘lar tayyor organik moddalardan oziqlanadi.
+Odam tanasida foydali bakteriyalar ham yashaydi.|T|Masalan, ichakdagi ayrim bakteriyalar moddalar almashinuvida qatnashadi.

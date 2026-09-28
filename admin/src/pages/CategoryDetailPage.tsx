@@ -65,6 +65,7 @@ function TopicEditor({
     artworkId: category?.artworkId || null,
     parentId: category?.parentId || (!category && categories.some(c => c.id === params.get('parent') && c.isActive) ? params.get('parent') : null),
     categoryType: category?.categoryType || 'normal',
+    ratingPolicy: category?.ratingPolicy || (params.get('parent') ? 'inherit' : 'learning'),
     isActive: category?.isActive ?? true,
     questionsPerMatch: category?.questionsPerMatch || 7,
     useGlobalQuestionCount: category?.useGlobalQuestionCount ?? true,
@@ -401,6 +402,17 @@ function TopicEditor({
                   />
                 </label>
               </div>
+              <label className="workspace-field">
+                <span>Competitive rating</span>
+                <Select value={form.ratingPolicy} onChange={(e) => set('ratingPolicy', e.target.value as CategoryInput['ratingPolicy'])}>
+                  <option value="learning">Learning · no competitive rating</option>
+                  <option value="topic">Topic ranked · topic rating only</option>
+                  <option value="global">Global ranked · global and topic ratings</option>
+                  <option value="inherit">Inherit from parent · learning at root</option>
+                </Select>
+                {category?.effectiveRatingPolicy && <small>Effective policy: {category.effectiveRatingPolicy} · source: {category.ratingPolicySource}</small>}
+                <small>Approve global play after reviewing the question bank, scoring and pacing. Changes apply to new games; existing games keep their rules.</small>
+              </label>
               <label className="flex gap-2 items-center text-sm">
                 <input
                   type="checkbox"

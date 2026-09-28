@@ -21,3 +21,9 @@ test('legacy-only rewards remain visible alongside rating awards in placement or
 test('invalid and empty rewards do not render phantom zero MMR prizes', () => {
   assert.deepEqual(entries({ participant: {}, bad: { coins: -1, mmr_bonus: 'bad', badge: ' ' } }), []);
 });
+
+
+test('competition point rewards remain separate from skill rating',()=>{
+  const reward=entries({'1st':{competition_points:100}})[0];
+  assert.equal(reward.competitionPoints,100);assert.equal(reward.mmrBonus,0);
+});

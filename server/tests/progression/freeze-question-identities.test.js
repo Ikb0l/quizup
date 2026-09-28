@@ -54,3 +54,40 @@ test('missing or changed aliases keep the atomic assignment path', () => {
     assert.deepEqual(match.progressionQuestionFacts.map(fact => fact.itemId), items.map(item => item.item_id));
   }
 });
+
+test('overtime appends only new question facts while retaining original indices and hashes', () => {
+  const match = state();
+  const regulation = match.questions.splice(1);
+  const statements = [];
+  const nk = {
+    sha256Hash: value => crypto.createHash('sha256').update(value).digest('hex'),
+    sqlQuery(sql, params) {
+      const input = JSON.parse(params[0]); statements.push(input);
+      return input.map(value => items.find(item => item.id === value.questionId));
+    },
+  };
+  freezeProgressionQuestions(match, nk, logger);
+  const frozen = match.progressionQuestionFacts[0];
+  match.questions.push(...regulation);
+  freezeProgressionQuestions(match, nk, logger);
+  assert.equal(statements.length, 2);
+  assert.deepEqual(statements[1].map(item => item.questionId), [questionIds[1]]);
+  assert.equal(match.progressionQuestionFacts[0], frozen);
+  assert.deepEqual(match.progressionQuestionFacts.map(fact => fact.index), [0, 1]);
+  freezeProgressionQuestions(match, nk, logger);
+  assert.equal(statements.length, 2);
+});
+
+test('failed overtime identity resolution retains regulation facts and retries the same suffix', () => {
+  const match = state();
+  const extra = match.questions.splice(1);
+  freezeProgressionQuestions(match, database(items.slice(0, 1)).nk, logger);
+  const frozen = match.progressionQuestionFacts[0];
+  match.questions.push(...extra);
+  freezeProgressionQuestions(match, { sqlQuery() { throw new Error('temporary outage'); }, sha256Hash: value => value }, logger);
+  assert.equal(match.progressionQuestionFacts.length, 1);
+  assert.equal(match.progressionQuestionFacts[0], frozen);
+  freezeProgressionQuestions(match, database(items.slice(1)).nk, logger);
+  assert.equal(match.progressionQuestionFacts.length, 2);
+  assert.equal(match.progressionQuestionFacts[0], frozen);
+});

@@ -1,0 +1,283 @@
+[
+  {
+    "review_number": 721,
+    "question_text": "Olmaning eti bilan solishtirganda, urug‘ining ichida nima bor?",
+    "options": [
+      "Faqat tayyor gul changi",
+      "Faqat pishgan meva eti",
+      "Yangi o‘simlik murtagi",
+      "Faqat eski barg to‘qimasi"
+    ],
+    "explanation": "Urug‘ ichida yangi o‘simlikning murtagi bor.",
+    "reason": "Embrion va boshlang‘ich tuzilma iboralarini odatiy murtak bilan almashtirish."
+  },
+  {
+    "review_number": 722,
+    "question_text": "Urug‘ po‘sti murtakka qanday foyda beradi?",
+    "options": [
+      "Chang hosil qiladi",
+      "Fotosintez qiladi",
+      "Suvni ildizdan haydaydi",
+      "Uni himoya qiladi"
+    ],
+    "reason": "Embrion atamasini tabiiylashtirish va himoyalanadigan qismni aytish."
+  },
+  {
+    "review_number": 723,
+    "question_text": "Quruq urug‘ una boshlaganda avvalo qaysi moddani shimadi?",
+    "explanation": "Urug‘ suvni shimishi bilan ichidagi o‘sish jarayonlari boshlanadi.",
+    "reason": "Unishda yutish iborasini urug‘ga mos tabiiy fe’l bilan yozish."
+  },
+  {
+    "review_number": 724,
+    "question_text": "Urug‘ unayotganda dastlabki oziqni ko‘pincha qayerdan oladi?",
+    "explanation": "Urug‘dagi zaxira moddalar dastlabki o‘sish uchun ishlatiladi.",
+    "reason": "Fe’l shakli va zaxira moddalar birikmasini tabiiylashtirish."
+  },
+  {
+    "review_number": 726,
+    "question_text": "Niholning o‘sishini o‘lchash uchun qaysi ko‘rsatkich mos?",
+    "explanation": "Niholning bo‘yini muntazam ravishda bir xil usulda o‘lchash uning o‘sishini ko‘rsatadi.",
+    "reason": "«Bevosita mos» va «davriy o‘lchash» iboralarini tabiiylashtirish."
+  },
+  {
+    "review_number": 727,
+    "options": [
+      "Suv, yorug‘lik va mineral moddalar uchun raqobatni",
+      "Fotosintez zaruratini",
+      "Ildizlarning umumiy sonini",
+      "Urug‘dagi irsiy ma’lumotni"
+    ],
+    "reason": "Resursni aniq misollar bilan ko‘rsatish va ildizlar soni haqidagi iborani tuzatish."
+  },
+  {
+    "review_number": 728,
+    "question_text": "Poya yoki ildiz uchida yangi hujayralar tez hosil bo‘ladigan qism nima deyiladi?",
+    "reason": "Uchki qism qayerda ekanini aniq ko‘rsatish."
+  },
+  {
+    "review_number": 729,
+    "question_text": "Yosh niholda barg paydo bo‘lishi unga nima qilish imkonini beradi?",
+    "options": [
+      "Faqat tuproqdan suv so‘rish",
+      "Gul changini hosil qilish",
+      "Fotosintez qilish",
+      "Urug‘ murtagini hosil qilish"
+    ],
+    "reason": "Yangi imkoniyat va embrion yasash iboralarini tabiiy yozish."
+  },
+  {
+    "review_number": 730,
+    "question_text": "Kuzda ayrim daraxtlarning barg to‘kishi nimani kamaytiradi?",
+    "options": [
+      "Ildizlarning barcha nafas olish jarayonlarini",
+      "Poyaning jami massasini",
+      "Urug‘dagi barcha zaxiralarni",
+      "Suv yo‘qotilishini"
+    ],
+    "reason": "Qaratqich va «barcha nafas/massa/zaxira» tuzilmalarini grammatik to‘g‘rilash."
+  },
+  {
+    "review_number": 732,
+    "explanation": "Fotosintez orqali karbonat angidriddagi uglerod o‘simlik hosil qilgan organik moddalarga o‘tadi.",
+    "reason": "Uglerodni tanaga kiritish iborasini jarayon bilan tabiiy tushuntirish."
+  },
+  {
+    "review_number": 733,
+    "question_text": "O‘g‘itning o‘simlik o‘sishiga ta’sirini sinashda nazorat guruhidagi o‘simlikka nima qilinadi?",
+    "explanation": "Nazorat guruhiga o‘g‘it berilmaydi, qolgan sharoitlar tajriba guruhidagidek saqlanadi.",
+    "reason": "Tajriba maqsadi va nazorat shartlarini mustaqil tushunarli qilish."
+  },
+  {
+    "review_number": 734,
+    "question_text": "Ikki guruhdagi o‘simliklarga beriladigan suv ham, o‘g‘it ham bir vaqtda o‘zgartirilsa, qanday muammo yuzaga keladi?",
+    "options": [
+      "Faqat o‘g‘it ta’siri aniq bo‘ladi",
+      "Faqat suv ta’siri aniq bo‘ladi",
+      "Guruhlar albatta teng o‘sadi",
+      "Ta’sir sababini ajratish qiyinlashadi"
+    ],
+    "explanation": "Suv va o‘g‘it birga o‘zgartirilsa, o‘sishga qaysi biri ta’sir qilganini alohida aniqlash qiyinlashadi.",
+    "reason": "Tajriba kontekstini ochish va ta’sir manbaini sodda tushuntirish. Yakuniy o‘qishda variantlar qisqartirib muvozanatlashtirildi, kerakli kontekst savolga ko‘chirildi; javob indeksi saqlandi."
+  },
+  {
+    "review_number": 735,
+    "options": [
+      "Tasodifiy farqlar ta’sirini kamaytiradi",
+      "Barcha genlarni bir xil qiladi",
+      "O‘lchovga ehtiyojni yo‘qotadi",
+      "Har qanday xulosani tasdiqlaydi"
+    ],
+    "explanation": "Bir nechta nihol tekshirilsa, bitta niholga xos tasodifiy farq umumiy natijaga kamroq ta’sir qiladi.",
+    "reason": "Ko‘p namuna farqning o‘zini emas, uning natijaga ta’sirini kamaytirishini aniq aytish; J=0 saqlandi. Mustaqil qayta o‘qishda savol qanday foyda shakliga o‘tkazilib, fe’l bilan tugaydigan variantlarga moslashtirildi. Yakuniy o‘qishda to‘g‘ri variant qisqartirildi; umumiy natijaga ta’sir izohda ochiq saqlandi, indeks 0 o‘zgarmadi.",
+    "question_text": "Nihollar tajribasida bir nechta o‘simlikdan foydalanish qanday foyda beradi?"
+  },
+  {
+    "review_number": 737,
+    "options": [
+      "Ancha yaxshi bo‘ldi",
+      "Chiroyli ko‘rindi",
+      "Bo‘yi 3 sm oshdi",
+      "Menimcha tez o‘sdi"
+    ],
+    "explanation": "Aniq son bilan yozilgan kuzatuvlarni taqqoslash osonroq.",
+    "reason": "3 cm miqdorini o‘zgartirmay mahalliy sm belgisida yozish va miqdoriy kuzatuvni tushuntirish."
+  },
+  {
+    "review_number": 739,
+    "options": [
+      "Yoshdagi farqning natijaga ta’sirini cheklaydi",
+      "Barcha genlarni bir xil qiladi",
+      "Gul ochishni kafolatlaydi",
+      "Sug‘orishga ehtiyojni yo‘qotadi"
+    ],
+    "reason": "Yosh ta’siri nimaga tegishli ekanini va boshqa variantlarning grammatikasini aniqlashtirish."
+  },
+  {
+    "review_number": 741,
+    "options": [
+      "Hujayraning haqiqiy bo‘yini",
+      "Hujayradagi genlar sonini",
+      "Tasvirning o‘lchamini",
+      "Namunaning biologik yoshini"
+    ],
+    "reason": "«Tasvirning ko‘rinish o‘lchami» ortiqcha iborasini soddalashtirish."
+  },
+  {
+    "review_number": 742,
+    "options": [
+      "Birinchi natijani bekor qiladi",
+      "Barcha natijalarni tenglashtiradi",
+      "O‘lchash xatosini doimo yo‘qotadi",
+      "Natijaning yana takrorlanishini tekshiradi"
+    ],
+    "explanation": "Takroriy kuzatuv shu natija yana chiqadimi, yo‘qmi, shuni tekshirishga yordam beradi.",
+    "reason": "Natija barqarorligi va qaytarilishini kundalik tilda tushuntirish."
+  },
+  {
+    "review_number": 743,
+    "question_text": "Ildiz tuproqdan suv va mineral moddalarni olishda qatnashadi.",
+    "explanation": "Ildizning suv va mineral moddalarni shimadigan qismlari tuproqqa tegib turadi.",
+    "reason": "Olinish va aloqa qilish kabi otli iboralarni aniq fe’llar bilan almashtirish."
+  },
+  {
+    "review_number": 744,
+    "explanation": "Tuproq orasidagi bo‘shliqlar suvga to‘lsa, ildizga yetadigan havo kamayishi mumkin.",
+    "reason": "Qaysi bo‘shliqlar va havoning kimga kerakligini tushuntirish."
+  },
+  {
+    "review_number": 747,
+    "question_text": "Ildizlar odatda tortishish kuchi ta’sirida pastga o‘sadi.",
+    "explanation": "Tortishish kuchi ildizning o‘sish yo‘nalishiga ta’sir qiladi.",
+    "reason": "Gravitatsiyaga javobli o‘sish iborasini sodda ifodalash."
+  },
+  {
+    "review_number": 751,
+    "explanation": "Ildiz hujayralari tirik; ular nafas olish orqali energiya ajratadi.",
+    "reason": "Energiyaning almashinuvi kechishi haqidagi iborani tabiiylashtirish."
+  },
+  {
+    "review_number": 753,
+    "question_text": "Kartoshka tuganagida kurtaklar bor.",
+    "explanation": "Kartoshka tuganagi — oziq to‘playdigan o‘zgargan yerosti poyasi.",
+    "reason": "Tugunak imlosini va oziq yig‘uvchi ko‘rinish iborasini tuzatish."
+  },
+  {
+    "review_number": 754,
+    "question_text": "Sabzining yirik, yeyiladigan qismi poya tuganagi hisoblanadi.",
+    "explanation": "Sabzining oziq to‘playdigan yo‘g‘onlashgan ildizi yeyiladi.",
+    "reason": "Iste’mol qilinadigan qism va tugunak imlosini tabiiylashtirish; False saqlandi."
+  },
+  {
+    "review_number": 756,
+    "question_text": "Qulupnayning yer bo‘ylab o‘sadigan novdalari orqali ko‘payishi uchun urug‘lanish zarur.",
+    "reason": "Yerusti novda va talab qilish iboralarini tabiiylashtirish; False saqlandi."
+  },
+  {
+    "review_number": 758,
+    "question_text": "Payvandlangan novdaning barcha genlari doimo u biriktirilgan o‘simlikning genlari bilan almashinadi.",
+    "reason": "Taglik va genlariga almashinish iboralarini aniq ifodalash; False saqlandi."
+  },
+  {
+    "review_number": 760,
+    "question_text": "Sarimsoq bo‘laklari bilan ko‘payish faqat spora orqali kechadi.",
+    "reason": "Sarimsoq donasini urug‘ bilan chalkashmaydigan bo‘lak deb atash; False saqlandi."
+  },
+  {
+    "review_number": 761,
+    "explanation": "Natijada irsiy belgilarning yangi birikmalari paydo bo‘lishi mumkin.",
+    "reason": "Irsiy kombinatsiya atamasini oddiy tilda ifodalash."
+  },
+  {
+    "review_number": 771,
+    "question_text": "Urug‘da yangi o‘simlikning murtagi bor.",
+    "explanation": "Urug‘ unayotganda murtak rivojlanishini davom ettiradi.",
+    "reason": "Embrion atamasini o‘simlikka xos murtak bilan ifodalash."
+  },
+  {
+    "review_number": 780,
+    "explanation": "Barglar to‘kilganda suv bug‘lanadigan yuzaning maydoni kamayadi.",
+    "reason": "«Barglar ketganda» iborasini to‘g‘rilash."
+  },
+  {
+    "review_number": 783,
+    "question_text": "Nazorat va tajriba guruhlari faqat tekshirilayotgan omil bo‘yicha farq qilishi kerak.",
+    "reason": "Nazorat shartini taqqoslanadigan ikkala guruh bilan aniq yozish."
+  },
+  {
+    "review_number": 785,
+    "question_text": "Tajribada ko‘proq o‘simlik tekshirilsa, bitta o‘simlikdagi tasodifiy farqning natijaga ta’siri kamayadi.",
+    "explanation": "Ko‘proq o‘simlikni tekshirish umumiy holatni yaxshiroq baholashga yordam beradi.",
+    "reason": "Namuna atamasini shu tajribadagi o‘simlik bilan ifodalash."
+  },
+  {
+    "review_number": 787,
+    "question_text": "Son bilan ifodalangan o‘lchovni shaxsiy taassurotga qaraganda aniqroq taqqoslash mumkin.",
+    "explanation": "Miqdorini yozib borish kuzatuvlarni qayd etish va tekshirishni osonlashtiradi.",
+    "reason": "Raqamli o‘lchov elektron qurilma deb tushunilmasligi va subyektiv taassurotning ma’nosi uchun aniqlashtirish."
+  },
+  {
+    "review_number": 792,
+    "explanation": "Tajriba takrorlanganda, avvalgi natija yana chiqadimi, shu tekshiriladi. Boshqa natija ham chiqishi mumkin.",
+    "reason": "Natijaning qaytarilishi atamasini kundalik gap bilan tushuntirish."
+  },
+  {
+    "review_number": 794,
+    "question_text": "Bir o‘rmonda yashaydigan turli tirik organizmlar to‘plami nima deyiladi?",
+    "reason": "Majmua iborasini tabiiylashtirish."
+  },
+  {
+    "review_number": 795,
+    "options": [
+      "Faqat qirg‘oq rangi",
+      "Faqat baliq rangi",
+      "Suvda erigan kislorod miqdori",
+      "Faqat hovuz shakli"
+    ],
+    "reason": "Baliqqa kerakli kislorod aynan suvda eriganini ko‘rsatish. Mustaqil qayta o‘qishda zarur resursdir iborasi baliqlar nafas olishi haqidagi sodda jumla bilan tushuntirildi.",
+    "explanation": "Baliqlar nafas olish uchun suvda erigan kisloroddan foydalanadi."
+  },
+  {
+    "review_number": 797,
+    "question_text": "Cho‘lda o‘simliklarning o‘sishini ko‘pincha qaysi manbaning yetishmasligi cheklaydi?",
+    "explanation": "Quruq hududlarda o‘simlik o‘sishiga ko‘pincha suv yetishmasligi to‘sqinlik qiladi.",
+    "reason": "Cheklovchi resurs iborasini yetishmaydigan manba bilan tushuntirish. Mustaqil qayta o‘qishda noto‘g‘ri variantdagi barcha tosh iborasi tabiiy toshlar shakliga o‘tkazildi.",
+    "options": [
+      "Suv",
+      "Havodagi azot",
+      "Quyosh nuri",
+      "Tuproqdagi toshlar"
+    ]
+  },
+  {
+    "review_number": 798,
+    "question_text": "Qushning uya quradigan joyi ekologiyada nimaga misol bo‘ladi?",
+    "options": [
+      "Fermentga",
+      "Resursga, ya’ni hayot uchun zarur manbaga",
+      "Pigmentga",
+      "Gormonga"
+    ],
+    "reason": "Savol grammatikasini va resursning ma’nosini aniq qilish."
+  }
+]

@@ -16,6 +16,11 @@ export type DefaultCategoryKey =
   | 'umar_ii_saladin';
 
 export interface Category {
+  ratingPolicy?: 'inherit' | 'learning' | 'topic' | 'global';
+  ratingPolicyVersion?: number;
+  effectiveRatingPolicy?: 'learning' | 'topic' | 'global';
+  ratingPolicySource?: string;
+  overtimeAvailable?: boolean;
   databaseId?: string;
   id: CategoryId;
   name: string;

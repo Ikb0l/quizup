@@ -30,6 +30,7 @@ var STRONGLY_CONSISTENT_CONFIG_KEYS: {[key: string]: true} = {
   question_counts: true,
   time_per_question_ms: true,
   flow_pacing_profiles: true,
+  competition_admissions_enabled: true,
   bot_tournament_default_policy: true,
   bot_tournament_difficulty_profile: true,
   community_alerts_enabled: true,
@@ -117,6 +118,18 @@ export function invalidateConfigCache(): void {
       delete cache[key];
     }
   }
+}
+
+// Admission gates must not silently reopen after a failed configuration read.
+export function getCompetitionAdmissionsEnabled(nk: nkruntime.Nakama): boolean {
+  var result = nk.sqlQuery('SELECT config_value FROM game_config WHERE config_key = $1', ['competition_admissions_enabled']);
+  if (!Array.isArray(result)) throw new Error('Competition admission settings are unavailable');
+  if (!result.length) return true;
+  var value = result[0].config_value;
+  if (Array.isArray(value)) value = JSON.parse(decodeData(new Uint8Array(value)));
+  else if (typeof value === 'string') value = JSON.parse(value);
+  if (typeof value !== 'boolean') throw new Error('Competition admission settings are invalid');
+  return value;
 }
 
 export function getDbConfig<T>(nk: nkruntime.Nakama, logger: nkruntime.Logger, key: string, defaultValue: T): T {
@@ -1241,10 +1254,10 @@ export function getCategoriesCache(): {value: {[key: string]: any} | null, expir
   return CATEGORIES_CACHE_STORE.cache;
 }
 
-export function getCategoriesFromDb(nk: nkruntime.Nakama, logger: nkruntime.Logger): {[key: string]: any} {
+export function getCategoriesFromDb(nk: nkruntime.Nakama, logger: nkruntime.Logger, fresh = false): {[key: string]: any} {
   var cache = getCategoriesCache();
   var now = Date.now();
-  if (cache.value && cache.expiresAt > now) {
+  if (!fresh && cache.value && cache.expiresAt > now) {
     return cache.value;
   }
 
@@ -1287,6 +1300,8 @@ export function getCategoriesFromDb(nk: nkruntime.Nakama, logger: nkruntime.Logg
         artworkId: row.artwork_id || null,
         parentId: row.parent_id,
         categoryType: categoryType,
+        ratingPolicy: row.rating_policy === undefined ? 'global' : row.rating_policy,
+        ratingPolicyVersion: Number(row.rating_policy_version) || 1,
         isActive: row.is_active,
         minQuestionsRequired: row.min_questions_required || 10,
         questionsPerMatch: effectiveQuestionsPerMatch,
@@ -1314,7 +1329,9 @@ export function invalidateCategoriesCache(): void {
 
 export function isValidCategoryFromDb(nk: nkruntime.Nakama, logger: nkruntime.Logger, category: string): boolean {
   var categories = getCategoriesFromDb(nk, logger);
-  return !!categories[category];
+  // A different JS runtime may still cache the catalogue from before an admin
+  // created this category. Confirm a miss against the database immediately.
+  return !!categories[category] || !!getCategoriesFromDb(nk, logger, true)[category];
 }
 
 export function getPlayableCategoryKeys(

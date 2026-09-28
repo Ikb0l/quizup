@@ -68,7 +68,7 @@ function parseArgs(args) {
   assert.ok(out.users > 0 && out.users % 2 === 0, 'users must be positive and even');
   assert.ok(out.users + out.idleUsers <= 10000, 'Local capacity lab is limited to 10,000 total sockets');
   assert.ok(out.tournaments * out.tournamentSize <= out.users, 'Tournament entrants exceed users');
-  assert.ok(out.tournaments === 0 || out.tournamentSize === 128, 'Capacity fixture expects 128-player tournaments');
+  assert.ok([8, 16, 32, 64, 128].includes(out.tournamentSize), 'Tournament size must match a supported fixture bracket');
   assert.ok(out.workers >= 1 && out.workers <= 32);
   assert.ok(out.rampBatch >= out.workers && out.authConcurrency > 0 && out.taskConcurrency > 0);
   assert.ok(out.matchmakerBatch > 0 && out.matchmakerBatch % 2 === 0 &&
@@ -195,7 +195,7 @@ async function worker() {
   let config, client, released = false, closing = false, closePromise = null;
   const actors = new Map();
   const latencies = { auth: [], connect: [], profile: [], progression: [], register: [],
-    enqueue: [], ready: [], start: [], join: [], question: [], answer: [], queue: [] };
+    enqueue: [], beginSearch: [], ready: [], start: [], join: [], question: [], answer: [], queue: [] };
   const failures = {};
   const counts = { auth: 0, connected: 0, registered: 0, queued: 0, matched: 0,
     joined: 0, ended: 0, provisional: 0, questions: 0, answers: 0, reconnects: 0,
@@ -394,9 +394,15 @@ async function worker() {
     const actor = actors.get(index);
     assert.ok(actor?.socket, `Actor ${index} missing`);
     actor.queuedAt = Date.now();
-    const query = `+properties.category:${config.categoryKey} +properties.mmr:>=800 +properties.mmr:<=1200`;
-    await timed('enqueue', () => actor.socket.addMatchmaker(query, 2, 2,
-      { category: config.categoryKey, all_in_category: '1' }, { mmr: 1000 }));
+    const response = await timed('beginSearch', () => client.rpc(actor.session, 'begin_matchmaking', {
+      searchId: `capacity_${config.accountPrefix}_${index}_${Date.now()}`,
+      category: config.categoryKey, allInCategory: true,
+    }));
+    const search = typeof response.payload === 'string' ? JSON.parse(response.payload) : response.payload;
+    assert.ok(search.searchId && !search.matchId, 'Capacity actor must own a fresh search');
+    actor.searchId = search.searchId;
+    await timed('enqueue', () => actor.socket.addMatchmaker('*', 2, 2,
+      { search_id: search.searchId, search_protocol: '2' }, { search_generation: 1 }));
     counts.queued++;
     send({ type: 'queued', actorIndex: index });
   }
@@ -683,9 +689,9 @@ async function controller() {
           [selectedTournaments.map(event => event.id)]);
         assert.ok(savedRewards.rows.every(row =>
           ['1st', '2nd', '3rd', 'top8', 'participant'].every(key =>
-            Number(row.rewards?.[key]?.mmr_bonus) > 0 &&
+            Number(row.rewards?.[key]?.[fixture.rewardPolicy === 'progression' ? 'competition_points' : 'mmr_bonus']) > 0 &&
             !row.rewards?.[key]?.coins && !row.rewards?.[key]?.badge)),
-        'Synthetic reward fixtures require MMR-only payouts at every placement');
+        'Synthetic reward fixtures require the declared single reward currency at every placement');
       }
     }
     const adminTelegramId = String(process.env.ADMIN_TELEGRAM_IDS).split(',')[0].trim();
@@ -837,11 +843,10 @@ async function controller() {
         count(DISTINCT c.user_id)::int AS distinct_users,
         count(c.id) FILTER (WHERE c.grant_status NOT IN ('granted','void_reset'))::int AS pending,
         count(c.id) FILTER (WHERE c.grant_status='granted')::int AS granted,
-        count(s.key)::int AS receipts,
-        count(c.id) FILTER (WHERE s.key IS NULL)::int AS missing_receipts
+        count(s.user_id)::int AS receipts,
+        count(c.id) FILTER (WHERE s.user_id IS NULL)::int AS missing_receipts
         FROM tournament_reward_claims c
-        LEFT JOIN storage s ON s.collection='effect_receipts' AND s.user_id=c.user_id
-          AND s.key='tournament:' || c.tournament_id::text || ':' || c.reward_key || ':mmr_bonus'
+        ${fixture.rewardPolicy === 'progression' ? 'LEFT JOIN tournament_competition_point_grants s ON s.user_id=c.user_id AND s.tournament_id=c.tournament_id AND s.reward_key=c.reward_key' : `LEFT JOIN storage s ON s.collection='effect_receipts' AND s.user_id=c.user_id AND s.key='tournament:' || c.tournament_id::text || ':' || c.reward_key || ':mmr_bonus'`}
         WHERE c.tournament_id=ANY($1::uuid[])`, [eventIds]),
       pool.query(`SELECT status, count(*)::int AS count FROM progression_sources
         WHERE user_id=ANY($1::uuid[]) AND source_kind='match_completed' GROUP BY status`, [ownedUsers]),
@@ -905,7 +910,8 @@ async function controller() {
       holdMs: opts.holdMs, minAnswerMs: opts.minAnswerMs,
       correctAnswer: fixture.correctAnswer || 'Correct' };
     workers = Array.from({ length: opts.workers }, (_, index) => {
-      const child = fork(__filename, ['--worker'], { stdio: ['ignore', 'ignore', 'inherit', 'ipc'], env: process.env });
+      const child = fork(__filename, ['--worker'], { stdio: ['ignore', 'ignore', 'inherit', 'ipc'],
+        env: { ...process.env, CAPACITY_WORKER_INDEX: String(index) } });
       child.on('message', message => handle(index, message));
       child.on('exit', (code, signal) => {
         if (!stopping) abort(`Worker ${index} exited (${code ?? signal})`);
@@ -1050,12 +1056,22 @@ async function controller() {
           FROM tournament_participants WHERE tournament_id=ANY($1::uuid[]) AND is_bot=false`, [eventIds]);
         placedEntrants = placements.rows[0].placed;
         champions = placements.rows[0].champions;
-        const claims = await pool.query(`SELECT count(c.id)::int AS total,
+        // Competition-point grants are atomic receipts in their own ledger.
+        // They intentionally do not create legacy MMR reward-claim rows.
+        const claims = fixture.rewardPolicy === 'progression' ? await pool.query(`
+          SELECT count(*)::int AS total, count(DISTINCT g.user_id)::int AS distinct_users,
+            0::int AS pending,
+            count(*) FILTER (WHERE g.points > 0 AND g.points =
+              (t.rewards -> g.reward_key ->> 'competition_points')::bigint)::int AS granted,
+            count(*)::int AS receipts, 0::int AS missing_receipts
+          FROM tournament_competition_point_grants g
+          JOIN tournaments t ON t.id=g.tournament_id
+          WHERE g.tournament_id=ANY($1::uuid[])`, [eventIds]) : await pool.query(`SELECT count(c.id)::int AS total,
           count(DISTINCT c.user_id)::int AS distinct_users,
           count(c.id) FILTER (WHERE c.grant_status NOT IN ('granted','void_reset'))::int AS pending,
           count(c.id) FILTER (WHERE c.grant_status='granted')::int AS granted,
-          count(s.key)::int AS receipts,
-          count(c.id) FILTER (WHERE s.key IS NULL)::int AS missing_receipts
+          count(s.user_id)::int AS receipts,
+          count(c.id) FILTER (WHERE s.user_id IS NULL)::int AS missing_receipts
           FROM tournament_reward_claims c
           LEFT JOIN storage s ON s.collection='effect_receipts' AND s.user_id=c.user_id
             AND s.key='tournament:' || c.tournament_id::text || ':' || c.reward_key || ':mmr_bonus'
@@ -1080,7 +1096,7 @@ async function controller() {
         distinctHistoryMatches: history.rows[0].distinct_matches, firstRoundCompleted,
         bracketMatchesCompleted, completedTournaments, placedEntrants, champions,
         totalClaims, distinctClaimUsers, pendingClaims, grantedClaims,
-        rewardReceipts, missingRewardReceipts,
+        rewardReceipts, missingRewardReceipts, rewardPolicy: fixture.rewardPolicy || 'legacy_mmr',
         progressionEnabled: !!progressionEnabled, progressionSources, progressionTerminal };
       const complete = durability.runtimeIds === expectedTotalMatches &&
         durability.historyRows === expectedTotalMatches &&

@@ -13,6 +13,15 @@ const ids = {
   p2: '00000000-0000-4000-8000-000000000004',
   p3: '00000000-0000-4000-8000-000000000005',
 };
+
+function executeSql(sql) {
+  const options={input:sql,encoding:'utf8',timeout:15000};
+  if(process.env.TOURNAMENT_TEST_DATABASE_URL) {
+    const target=new URL(process.env.TOURNAMENT_TEST_DATABASE_URL);
+    return execFileSync('psql',['-X','-qAt','-v','ON_ERROR_STOP=1'],{...options,env:{...process.env,PGHOST:target.hostname,PGPORT:target.port || '5432',PGUSER:decodeURIComponent(target.username),PGPASSWORD:decodeURIComponent(target.password),PGDATABASE:decodeURIComponent(target.pathname.slice(1))}});
+  }
+  return execFileSync('docker',['exec','-i','-e','PGPORT='+(process.env.TOURNAMENT_TEST_PGPORT || '5432'),process.env.TOURNAMENT_TEST_POSTGRES_CONTAINER || 'beneficial-knowledge-wsl-postgres','sh','-c','exec psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -X -qAt -v ON_ERROR_STOP=1'],options);
+}
 const timestamp = '2026-06-13T00:00:00.123456Z';
 function quote(value) {
   if (value === null || value === undefined) return 'NULL';
@@ -84,11 +93,7 @@ for (const [name, change, bothAbsent, statuses] of scenarios) {
       SELECT json_agg(status ORDER BY id) FROM tournament_participants;
       ROLLBACK;
     `;
-    const output = execFileSync('docker', [
-      'exec', '-i', '-e', 'PGPORT=' + (process.env.TOURNAMENT_TEST_PGPORT || '5432'),
-      process.env.TOURNAMENT_TEST_POSTGRES_CONTAINER || 'beneficial-knowledge-wsl-postgres',
-      'sh', '-c', 'exec psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -X -qAt -v ON_ERROR_STOP=1',
-    ], { input: sql, encoding: 'utf8', timeout: 15000 }).trim().split('\n');
+    const output = executeSql(sql).trim().split('\n');
     assert.deepEqual(JSON.parse(output.at(-1)), statuses);
     assert.equal(output.length - 1, statuses.filter(status => status === 'forfeited').length,
       'the second claim returns no rows and cannot duplicate effects');
@@ -163,11 +168,7 @@ for (const [name, change, expectedStatus] of [
       SELECT json_build_object('status', status, 'runtime', nakama_match_id) FROM tournament_matches;
       ROLLBACK;
     `;
-    const output = execFileSync('docker', [
-      'exec', '-i', '-e', 'PGPORT=' + (process.env.TOURNAMENT_TEST_PGPORT || '5432'),
-      process.env.TOURNAMENT_TEST_POSTGRES_CONTAINER || 'beneficial-knowledge-wsl-postgres',
-      'sh', '-c', 'exec psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -X -qAt -v ON_ERROR_STOP=1',
-    ], { input: sql, encoding: 'utf8', timeout: 15000 }).trim();
+    const output = executeSql(sql).trim();
     const result = JSON.parse(output);
     assert.equal(result.status, expectedStatus);
     assert.equal(result.runtime, expectedStatus === 'ready' ? null : claim.params[0]);

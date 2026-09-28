@@ -1,0 +1,140 @@
+@mcq|bozor|easy|olma_yarimkilo
+Olma kilogrammiga 18 000 so‘m. Tarozida 500 g olma tortildi. Mevaning narxi qancha?|9 000 so‘m|4 500 so‘m|18 000 so‘m|36 000 so‘m|500 g yarim kilogramm.|18000*500/1000
+Kilogrammi 20 000 so‘mlik olmaning 750 grammi uchun qancha haq beriladi?|15 000 so‘m|10 000 so‘m|20 000 so‘m|25 000 so‘m|750 g kilogrammning to‘rtdan uchidir.|20000*750/1000
+Olmaga 30 000 so‘m ajratildi. Kilogrammi 15 000 so‘m bo‘lsa, necha kilogramm olish mumkin?|2 kg|1 kg|3 kg|4 kg|Ajratma kilogramm narxiga bo‘linadi.|30000/15000
+Kilogrammi 16 000 so‘mlik olma 1 kg o‘rniga 1 250 g tortildi. Qo‘shimcha olma qancha turadi?|4 000 so‘m|2 000 so‘m|8 000 so‘m|20 000 so‘m|250 g ortiqcha massa narxi topiladi.|16000*(1250-1000)/1000
+@tf|bozor|easy|olma_yarimkilo
+Olma kilogrammiga 18 000 so‘m bo‘lsa, 500 g olma uchun 9 000 so‘m to‘lanadi.|T|Yarim kilogrammga yarim narx.|18000*500/1000|9000
+@mcq|bozor|easy|sabzi_aralash
+Sabzi 8 000 so‘m/kg, piyoz 6 000 so‘m/kg. Har biridan bir kilogramm olish qancha turadi?|14 000 so‘m|8 000 so‘m|12 000 so‘m|16 000 so‘m|Ikki kilogrammning narxlari qo‘shiladi.|8000+6000
+Ikki kilogramm sabzi 16 000 so‘m turdi. Shu narxda 500 g sabzi nechaga tushadi?|4 000 so‘m|2 000 so‘m|8 000 so‘m|16 000 so‘m|Kilogramm narxining yarmi olinadi.|16000/2/2
+Sabzi kilogrammiga 7 000 so‘m. Xaridor 3 kg uchun 25 000 so‘m berdi. Qaytimi qancha?|4 000 so‘m|3 000 so‘m|7 000 so‘m|18 000 so‘m|Berilgan puldan uch kilogramm narxi ayriladi.|25000-7000*3
+Sabzining 1 kg qadoqi 9 000 so‘m, tortib sotilgani 7 000 so‘m/kg. Ikki kilogrammni tortib olish qancha tejaydi?|4 000 so‘m|2 000 so‘m|7 000 so‘m|9 000 so‘m|Kilogrammdagi farq ikkiga ko‘payadi.|(9000-7000)*2
+@tf|bozor|easy|sabzi_aralash
+Sabzi 8 000 va piyoz 6 000 so‘m/kg bo‘lsa, ikkalasidan bir kilogrammdan olish 12 000 so‘m turadi.|F|8 000 + 6 000 = 14 000.|8000+6000|12000
+@mcq|bozor|medium|yongoq_gramm
+Yong‘oqning 100 grammi 8 000 so‘m. 300 g yong‘oq uchun qancha to‘lanadi?|24 000 so‘m|16 000 so‘m|30 000 so‘m|80 000 so‘m|Uchta 100 grammning narxi olinadi.|8000*300/100
+Kilogrammi 80 000 so‘mlik yong‘oqdan 250 g olindi. Xarid narxi qancha?|20 000 so‘m|16 000 so‘m|25 000 so‘m|40 000 so‘m|Narxning choragi olinadi.|80000*250/1000
+Yong‘oq uchun 40 000 so‘m bor. Har 100 g 10 000 so‘m bo‘lsa, necha gramm olinadi?|400 g|100 g|250 g|500 g|To‘rtta 100 grammlik ulush olinadi.|40000/10000*100
+200 g yong‘oq 18 000 so‘m, 500 g 40 000 so‘m. Katta qadoqda 100 grammlik narx qancha arzon?|1 000 so‘m|2 000 so‘m|4 000 so‘m|8 000 so‘m|9 000 va 8 000 farqi olinadi.|18000/2-40000/5
+@tf|bozor|medium|yongoq_gramm
+Har 100 g yong‘oq 8 000 so‘m bo‘lsa, 300 g yong‘oqning narxi 24 000 so‘m.|T|Uch ulush 8 000 dan.|8000*300/100|24000
+@mcq|bozor|medium|gosht_tarozi
+Go‘sht 100 000 so‘m/kg. 600 g go‘sht tortilganda haq qancha bo‘ladi?|60 000 so‘m|40 000 so‘m|50 000 so‘m|100 000 so‘m|Kilogramm narxi 600 g ulushga moslanadi.|100000*600/1000
+Kilogrammi 120 000 so‘mlik go‘shtdan 250 g kamroq olish qancha pul tejaydi?|30 000 so‘m|12 000 so‘m|25 000 so‘m|60 000 so‘m|Chorak kilogramm narxi tejaladi.|120000*250/1000
+Go‘shtga 90 000 so‘m ajratilgan. Kilogrammi 100 000 so‘m bo‘lsa, necha gramm olish mumkin?|900 g|90 g|600 g|1 000 g|Pulning kilogramm narxiga ulushi grammga aylantiriladi.|90000*1000/100000
+750 g go‘sht kilogrammiga 80 000 so‘mdan va 10 000 so‘mlik ziravor olindi. Jami narx qancha?|70 000 so‘m|60 000 so‘m|80 000 so‘m|90 000 so‘m|60 000 go‘shtga ziravor qo‘shiladi.|80000*750/1000+10000
+@tf|bozor|medium|gosht_tarozi
+Go‘sht 100 000 so‘m/kg bo‘lsa, 600 g go‘sht 100 000 so‘m turadi.|F|600 g narxi 60 000.|100000*600/1000|100000
+@mcq|bozor|medium|choy_tortma
+Choy 200 000 so‘m/kg. 100 g tortma choy narxi qancha?|20 000 so‘m|10 000 so‘m|40 000 so‘m|100 000 so‘m|100 g kilogrammning o‘ndan biri.|200000*100/1000
+250 g choy 50 000 so‘m. Shu choyning 500 grammi qancha turadi?|100 000 so‘m|50 000 so‘m|75 000 so‘m|200 000 so‘m|Massa ikki baravar bo‘ladi.|50000*500/250
+Har 100 g choy 18 000 so‘m. 200 g choyga 50 000 so‘m berilsa, qaytim qancha?|14 000 so‘m|18 000 so‘m|22 000 so‘m|32 000 so‘m|Berilgan puldan ikki ulush narxi ayriladi.|50000-18000*2
+Qadoqlangan 100 g choy 22 000, tortma 100 g choy 18 000 so‘m. 300 g tortma olish qancha tejaydi?|12 000 so‘m|4 000 so‘m|8 000 so‘m|18 000 so‘m|100 g dagi farq uchga ko‘payadi.|(22000-18000)*3
+@tf|bozor|medium|choy_tortma
+Kilogrammi 200 000 so‘mlik tortma choyning 100 grammi 20 000 so‘m turadi.|T|Kilogramm narxi o‘nga bo‘linadi.|200000*100/1000|20000
+@mcq|bozor|easy|guruch_tarozi
+Tarozida 1 500 g guruch bor, kilogrammi 16 000 so‘m. Bu guruch qancha turadi?|24 000 so‘m|16 000 so‘m|20 000 so‘m|32 000 so‘m|Bir yarim kilogramm narxi olinadi.|16000*1500/1000
+Guruchga 50 000 so‘m berildi. 2 kg guruch 18 000 so‘m/kg dan hisoblandi. Qaytim qancha?|14 000 so‘m|18 000 so‘m|32 000 so‘m|36 000 so‘m|50 000 dan 36 000 ayriladi.|50000-2*18000
+Kilogrammi 20 000 so‘mlik guruchdan 750 g kerak. Xarid uchun qancha ajratiladi?|15 000 so‘m|5 000 so‘m|10 000 so‘m|25 000 so‘m|Kilogrammning to‘rtdan uch narxi olinadi.|20000*750/1000
+1 kg guruch 15 000 so‘m. Ikki oila birga 3 kg olib, narxni teng bo‘lishsa, bittasining to‘lovi qancha?|22 500 so‘m|15 000 so‘m|30 000 so‘m|45 000 so‘m|Uch kilogramm narxi ikkiga bo‘linadi.|15000*3/2
+@tf|bozor|easy|guruch_tarozi
+Kilogrammi 16 000 so‘mlik guruchdan 1 500 g olinsa, xarid narxi 16 000 so‘m.|F|Bir yarim kilogramm 24 000 turadi.|16000*1500/1000|16000
+@mcq|bozor|medium|un_qopdan
+5 kg un 40 000 so‘m. Qopdan ajratilgan 1 250 g unning ulushi qancha?|10 000 so‘m|8 000 so‘m|12 000 so‘m|20 000 so‘m|1,25 kg un qiymati hisoblanadi.|40000/5*1250/1000
+Kilogrammi 8 000 so‘mlik unning 2 500 grammi uchun qancha haq beriladi?|20 000 so‘m|16 000 so‘m|24 000 so‘m|40 000 so‘m|Ikki yarim kilogramm narxi olinadi.|8000*2500/1000
+Novvoyga 4 kg un kerak. Kilogrammi 9 000 so‘m bo‘lsa, 40 000 so‘m byudjetdan qancha qoladi?|4 000 so‘m|3 000 so‘m|9 000 so‘m|36 000 so‘m|Byudjetdan to‘rt kilogramm narxi ayriladi.|40000-4*9000
+2 kg un 18 000 so‘m, 5 kg qop 40 000 so‘m. Katta qopning har kilogrammi qancha arzon?|1 000 so‘m|2 000 so‘m|4 000 so‘m|5 000 so‘m|9 000 va 8 000 farqi olinadi.|18000/2-40000/5
+@tf|bozor|medium|un_qopdan
+5 kg un 40 000 so‘m bo‘lsa, shu narxda 1 250 g unning ulushi 10 000 so‘m.|T|Kilogrammi 8 000, 1,25 kg narxi 10 000.|40000/5*1250/1000|10000
+@mcq|bozor|medium|sariyog_tortish
+Sariyog‘ 80 000 so‘m/kg. Nonushtaga 150 g sotib olinsa, narxi qancha?|12 000 so‘m|8 000 so‘m|15 000 so‘m|24 000 so‘m|150 grammning ulushi hisoblanadi.|80000*150/1000
+200 g sariyog‘ 18 000 so‘m turadi. Shu narxda 400 g sariyog‘ uchun qancha kerak?|36 000 so‘m|18 000 so‘m|27 000 so‘m|45 000 so‘m|Ikki qadoq narxi olinadi.|18000*400/200
+Sariyog‘ uchun 30 000 so‘m bor. Kilogrammi 100 000 so‘m bo‘lsa, qancha gramm olinadi?|300 g|100 g|200 g|500 g|Pulning kilogramm narxiga nisbati olinadi.|30000*1000/100000
+Kilogrammi 80 000 so‘mlik sariyog‘dan 250 g va 6 000 so‘mlik non olindi. Xaridning jami narxi qancha?|26 000 so‘m|20 000 so‘m|24 000 so‘m|32 000 so‘m|Chorak kilogrammga non qo‘shiladi.|80000*250/1000+6000
+@tf|bozor|medium|sariyog_tortish
+Sariyog‘ 80 000 so‘m/kg bo‘lsa, 150 g sariyog‘ 24 000 so‘m turadi.|F|150 g ulushi 12 000.|80000*150/1000|24000
+@mcq|bozor|easy|uzum_savat
+Uzum kilogrammiga 24 000 so‘m. 1 500 g uzum to‘ldirilgan savatning mevasi qancha turadi?|36 000 so‘m|24 000 so‘m|30 000 so‘m|48 000 so‘m|Bir yarim kilogramm narxi olinadi.|24000*1500/1000
+500 g uzum 12 000 so‘m turdi. Xuddi shu tarifda 2 kg uzum qancha turadi?|48 000 so‘m|24 000 so‘m|36 000 so‘m|60 000 so‘m|Ikki kilogrammda to‘rtta yarim kilogramm bor.|12000*2000/500
+Uzum 30 000 so‘m/kg. Xaridor 1 kg o‘rniga 800 g olsa, qancha kam to‘laydi?|6 000 so‘m|3 000 so‘m|8 000 so‘m|24 000 so‘m|Olinmagan 200 g narxi tejaladi.|30000*(1000-800)/1000
+Bir kilogramm uzum 25 000 so‘m, qovun 20 000 so‘m. Har biridan bir kilogrammga 50 000 so‘m berilsa, qaytim qancha?|5 000 so‘m|10 000 so‘m|20 000 so‘m|25 000 so‘m|Berilgan puldan ikkala meva narxi ayriladi.|50000-25000-20000
+@tf|bozor|easy|uzum_savat
+Kilogrammi 24 000 so‘mlik uzumning 1 500 grammi 36 000 so‘m turadi.|T|24 000 × 1,5 = 36 000.|24000*1500/1000|36000
+@mcq|bozor|medium|asal_idish
+Asal 120 000 so‘m/kg. 250 g asal solingan kichik idishning asali qancha turadi?|30 000 so‘m|12 000 so‘m|25 000 so‘m|60 000 so‘m|Chorak kilogramm qiymati hisoblanadi.|120000*250/1000
+500 g asal 60 000 so‘m turadi. Bir kilogramm olish uchun ikkita shunday idish narxi qancha?|120 000 so‘m|60 000 so‘m|90 000 so‘m|180 000 so‘m|Ikki yarim kilogramm narxi olinadi.|60000*2
+Asalga 80 000 so‘m ajratilgan. 500 g asal 60 000 so‘m, bo‘sh idish 5 000 so‘m. Qancha pul qoladi?|15 000 so‘m|20 000 so‘m|25 000 so‘m|35 000 so‘m|Ajratmadan asal va idish ayriladi.|80000-60000-5000
+250 g asal 35 000, 500 g asal 60 000 so‘m. Yarim kilogrammni katta idishda olish qancha tejaydi?|10 000 so‘m|5 000 so‘m|15 000 so‘m|25 000 so‘m|Ikki kichik idishdan katta idish ayriladi.|35000*2-60000
+@tf|bozor|medium|asal_idish
+Asal 120 000 so‘m/kg bo‘lsa, 250 g asalning o‘zi 60 000 so‘m turadi.|F|Chorak kilogramm narxi 30 000.|120000*250/1000|60000
+@mcq|valyuta|easy|dollar_xarid
+Hisobda 1 dollar = 12 000 so‘m deb oling. 5 dollarlik kabelning so‘mdagi narxi qancha?|60 000 so‘m|12 000 so‘m|50 000 so‘m|120 000 so‘m|Dollar narxi beshga ko‘payadi.|5*12000
+Kurs 1 dollar = 13 000 so‘m. 10 dollarlik buyumga 150 000 so‘m ajratildi. Xariddan qancha pul qoladi?|20 000 so‘m|10 000 so‘m|30 000 so‘m|130 000 so‘m|Byudjetdan dollardagi buyum narxi ayriladi.|150000-10*13000
+1 dollar 12 000 so‘m hisoblanadi. 48 000 so‘mga necha dollar almashtiriladi, komissiya yo‘q?|4 dollar|3 dollar|5 dollar|6 dollar|So‘m summasi kursga bo‘linadi.|48000/12000
+Kurs 1 dollar = 12 000 so‘m. Aksessuar 8 dollar, qutisi 2 dollar. Ikkalasining jami so‘mdagi narxi qancha?|120 000 so‘m|96 000 so‘m|108 000 so‘m|144 000 so‘m|Jami o‘n dollar kursga ko‘payadi.|(8+2)*12000
+@tf|valyuta|easy|dollar_xarid
+1 dollar 12 000 so‘m deb hisoblanganda 5 dollarlik kabel narxi 60 000 so‘m.|T|5 × 12 000 = 60 000.|5*12000|60000
+@mcq|valyuta|medium|yevro_sovga
+1 yevro = 14 000 so‘m deb oling. 6 yevrolik sovg‘a qancha so‘m turadi?|84 000 so‘m|60 000 so‘m|70 000 so‘m|140 000 so‘m|Olti yevro kursga ko‘payadi.|6*14000
+Kurs 1 yevro = 15 000 so‘m. 90 000 so‘mni komissiyasiz almashtirib, necha yevro olish mumkin?|6 yevro|5 yevro|9 yevro|15 yevro|So‘m miqdori kursga bo‘linadi.|90000/15000
+1 yevro 14 000 so‘m. Ikki sovg‘a 3 yevrodan va o‘ram 1 yevro. Jami so‘mdagi narx qancha?|98 000 so‘m|84 000 so‘m|112 000 so‘m|140 000 so‘m|Jami yetti yevro hisoblanadi.|(3*2+1)*14000
+1 yevro = 15 000 so‘m. Sovg‘a uchun 150 000 so‘m bor, buyum 8 yevro turadi. Qolgan pul qancha?|30 000 so‘m|15 000 so‘m|45 000 so‘m|120 000 so‘m|Byudjetdan sakkiz yevro qiymati ayriladi.|150000-8*15000
+@tf|valyuta|medium|yevro_sovga
+1 yevro 14 000 so‘m bo‘lsa, 6 yevrolik sovg‘aning so‘mdagi narxi 140 000 so‘m.|F|6 × 14 000 = 84 000.|6*14000|140000
+@mcq|valyuta|easy|rubl_tolov
+Hisoblash uchun 1 rubl = 150 so‘m. 200 rubllik yetkazish qancha so‘mga teng?|30 000 so‘m|15 000 so‘m|20 000 so‘m|45 000 so‘m|200 rubl kursga ko‘payadi.|200*150
+1 rubl 160 so‘m deb oling. 32 000 so‘m komissiyasiz necha rubl bo‘ladi?|200 rubl|160 rubl|250 rubl|320 rubl|So‘m miqdori 160 ga bo‘linadi.|32000/160
+Kurs 1 rubl = 150 so‘m. Buyum 300 rubl, yetkazish 100 rubl. Umumiy xarajat so‘mda qancha?|60 000 so‘m|45 000 so‘m|50 000 so‘m|75 000 so‘m|Jami 400 rubl hisoblanadi.|(300+100)*150
+1 rubl 150 so‘m. 60 000 so‘mlik ajratmadan 300 rubllik buyum olindi. Ajratmada qancha so‘m qoladi?|15 000 so‘m|10 000 so‘m|20 000 so‘m|45 000 so‘m|60 000 dan 45 000 ayriladi.|60000-300*150
+@tf|valyuta|easy|rubl_tolov
+Hisobda 1 rubl 150 so‘m bo‘lsa, 200 rubllik yetkazish 30 000 so‘mga teng.|T|200 × 150 = 30 000.|200*150|30000
+@mcq|valyuta|medium|lira_savdo
+1 lira = 300 so‘m deb hisoblang. 80 liralik ro‘molning so‘mdagi narxi qancha?|24 000 so‘m|18 000 so‘m|30 000 so‘m|80 000 so‘m|Sakson lira kursga ko‘payadi.|80*300
+Kurs 1 lira = 400 so‘m. 40 000 so‘mga komissiyasiz qancha lira olinadi?|100 lira|40 lira|80 lira|160 lira|Pul kursga bo‘linadi.|40000/400
+1 lira 300 so‘m. Ikki 50 liralik ro‘mol olinsa, jami so‘mda qancha sarflanadi?|30 000 so‘m|15 000 so‘m|20 000 so‘m|60 000 so‘m|Yuz lira qiymati topiladi.|50*2*300
+1 lira = 400 so‘m. Esdalik 120 lira, xarid byudjeti 60 000 so‘m. Qancha so‘m ortadi?|12 000 so‘m|8 000 so‘m|16 000 so‘m|48 000 so‘m|60 000 dan 48 000 ayriladi.|60000-120*400
+@tf|valyuta|medium|lira_savdo
+1 lira 300 so‘m deb olinganda 80 liralik ro‘molning narxi 30 000 so‘m.|F|80 × 300 = 24 000.|80*300|30000
+@mcq|valyuta|easy|iyena_kichik
+Kurs 1 iyena = 100 so‘m. 250 iyenalik ruchka so‘mda qancha turadi?|25 000 so‘m|10 000 so‘m|20 000 so‘m|50 000 so‘m|250 iyena kursga ko‘payadi.|250*100
+1 iyena 80 so‘m deb hisoblang. 40 000 so‘mni komissiyasiz almashtirsangiz, necha iyena olasiz?|500 iyena|400 iyena|600 iyena|800 iyena|Pul kursga bo‘linadi.|40000/80
+1 iyena = 100 so‘m. 300 iyenalik daftar va 200 iyenalik qalam jami qancha so‘m turadi?|50 000 so‘m|30 000 so‘m|40 000 so‘m|60 000 so‘m|Jami 500 iyena hisoblanadi.|(300+200)*100
+Kurs 1 iyena = 80 so‘m. 600 iyenalik kitobga 50 000 so‘m ajratilgan. Xariddan so‘ng necha so‘m ortadi?|2 000 so‘m|4 000 so‘m|8 000 so‘m|48 000 so‘m|Kitob 48 000, ajratma 50 000.|50000-600*80
+@tf|valyuta|easy|iyena_kichik
+1 iyena 100 so‘m bo‘lsa, 250 iyenalik ruchkaning narxi 25 000 so‘m.|T|250 × 100 = 25 000.|250*100|25000
+@mcq|valyuta|medium|dirham_byudjet
+1 dirham = 3 000 so‘m deb oling. 20 dirhamlik taomning narxi necha so‘m?|60 000 so‘m|30 000 so‘m|50 000 so‘m|90 000 so‘m|Yigirma dirham kursga ko‘payadi.|20*3000
+Kurs 1 dirham = 3 000 so‘m. 90 000 so‘m komissiyasiz almashtirilsa, qancha dirham chiqadi?|30 dirham|20 dirham|40 dirham|60 dirham|Pul 3 000 ga bo‘linadi.|90000/3000
+1 dirham 4 000 so‘m deb hisoblang. 10 dirhamlik taom va 5 dirhamlik ichimlik so‘mda qancha turadi?|60 000 so‘m|40 000 so‘m|50 000 so‘m|80 000 so‘m|Jami o‘n besh dirham hisoblanadi.|(10+5)*4000
+1 dirham = 3 000 so‘m. Ikkita 15 dirhamlik chipta uchun 100 000 so‘m ajratilgan. Qancha so‘m qoladi?|10 000 so‘m|15 000 so‘m|30 000 so‘m|45 000 so‘m|100 000 dan 90 000 ayriladi.|100000-15*2*3000
+@tf|valyuta|medium|dirham_byudjet
+1 dirham 3 000 so‘m bo‘lsa, 20 dirhamlik taom 30 000 so‘m turadi.|F|20 × 3 000 = 60 000.|20*3000|30000
+@mcq|valyuta|medium|xorijiy_ikki_do_kon
+1 dollar = 12 000 so‘m. Bir buyum A da 5 dollar, B da 65 000 so‘m. A dagi narx qancha arzon?|5 000 so‘m|10 000 so‘m|12 000 so‘m|60 000 so‘m|65 000 dan 60 000 ayriladi.|65000-5*12000
+1 yevro 14 000 so‘m. Kitob A da 4 yevro, B da 60 000 so‘m. Arzon narx qancha?|56 000 so‘m|42 000 so‘m|60 000 so‘m|70 000 so‘m|A dagi to‘rt yevro 56 000 bo‘ladi.|min(4*14000,60000)
+1 rubl 150 so‘m. A da sumka 400 rubl, B da 70 000 so‘m. A dan ikkita olish B dan ikkita olishga nisbatan qancha tejaydi?|20 000 so‘m|10 000 so‘m|15 000 so‘m|40 000 so‘m|Har sumkadagi 10 000 tejam ikkiga ko‘payadi.|(70000-400*150)*2
+1 dollar = 12 000 so‘m. Chet do‘konda kabel 3 dollar, yetkazish 12 000 so‘m. Mahalliy narx 50 000 so‘m. Chet buyurtma qancha arzon?|2 000 so‘m|12 000 so‘m|14 000 so‘m|36 000 so‘m|50 000 dan 48 000 ayriladi.|50000-(3*12000+12000)
+@tf|valyuta|medium|xorijiy_ikki_do_kon
+1 dollar 12 000 so‘m bo‘lsa, 5 dollarlik buyum 65 000 so‘mlik buyumdan 5 000 so‘m arzon.|T|65 000 − 60 000 = 5 000.|65000-5*12000|5000
+@mcq|valyuta|medium|valyuta_qaytim
+1 dollar = 12 000 so‘m. 10 dollar bilan 84 000 so‘mlik buyum olindi. Qaytim so‘mda berilsa, qancha?|36 000 so‘m|24 000 so‘m|30 000 so‘m|48 000 so‘m|120 000 qiymatdan xarid ayriladi.|10*12000-84000
+1 yevro 15 000 so‘m deb hisoblang. 5 yevro bilan 60 000 so‘mlik xarid qilindi. Qaytim necha yevroga teng?|1 yevro|2 yevro|3 yevro|4 yevro|15 000 qaytim kursga bo‘linadi.|(5*15000-60000)/15000
+1 rubl = 150 so‘m. Xaridor 500 rublga teng so‘m berdi, buyum 60 000 so‘m. Qaytimning so‘mdagi miqdori qancha?|15 000 so‘m|10 000 so‘m|25 000 so‘m|75 000 so‘m|75 000 dan buyum narxi ayriladi.|500*150-60000
+1 dollar 13 000 so‘m. Buyum 6 dollar, xaridga 100 000 so‘m berildi. Qaytim so‘mda qancha?|22 000 so‘m|13 000 so‘m|26 000 so‘m|78 000 so‘m|100 000 dan 78 000 ayriladi.|100000-6*13000
+@tf|valyuta|medium|valyuta_qaytim
+1 dollar 12 000 so‘m bo‘lsa, 10 dollar qiymatidan 84 000 so‘mlik buyum olingach, qaytim 24 000 so‘m.|F|120 000 − 84 000 = 36 000.|10*12000-84000|24000
+@mcq|valyuta|medium|safar_valyuta_ulush
+Kurs 1 dollar = 12 000 so‘m. Safarga 360 000 so‘m komissiyasiz almashtirildi. Olingan dollar miqdori qancha?|30 dollar|24 dollar|36 dollar|40 dollar|So‘m summasi kursga bo‘linadi.|360000/12000
+1 yevro 15 000 so‘m. Ikki sayohatchi jami 180 000 so‘mni komissiyasiz almashtirib teng bo‘lishdi. Har biriga necha yevro?|6 yevro|3 yevro|9 yevro|12 yevro|Olingan o‘n ikki yevro ikkiga bo‘linadi.|180000/15000/2
+1 dollar = 12 000 so‘m. Safar uchun 40 dollar ajratildi, 15 dollar ishlatildi. Qolgan dollarning so‘mdagi qiymati qancha?|300 000 so‘m|180 000 so‘m|240 000 so‘m|480 000 so‘m|Qolgan 25 dollar kursga ko‘payadi.|(40-15)*12000
+1 rubl 150 so‘m. Safarda 200 rubl yo‘lga, 300 rubl taomga ketdi. Shu xarajatlar jami necha so‘mga teng?|75 000 so‘m|30 000 so‘m|45 000 so‘m|90 000 so‘m|Jami 500 rublning qiymati topiladi.|(200+300)*150
+@tf|valyuta|medium|safar_valyuta_ulush
+1 dollar 12 000 so‘m bo‘lsa, 360 000 so‘mni komissiyasiz almashtirganda 30 dollar olinadi.|T|360 000 ÷ 12 000 = 30.|360000/12000|30
+@mcq|valyuta|medium|almashtirish_qatiy_haq
+1 dollar = 12 000 so‘m. 10 dollar sotib olishda yana 5 000 so‘m xizmat haqi olinsa, jami xarajat qancha?|125 000 so‘m|115 000 so‘m|120 000 so‘m|150 000 so‘m|Valyuta narxiga qat’iy haq qo‘shiladi.|10*12000+5000
+1 yevro 15 000 so‘m. 100 000 so‘mdan 10 000 xizmat haqi ayrilib, qolgani almashtiriladi. Necha yevro olinadi?|6 yevro|5 yevro|7 yevro|10 yevro|90 000 kursga bo‘linadi.|(100000-10000)/15000
+1 rubl = 150 so‘m. 200 rubl sotishda 2 000 so‘m xizmat haqi so‘mdan ushlanadi. Qo‘lga qancha so‘m tegadi?|28 000 so‘m|20 000 so‘m|30 000 so‘m|32 000 so‘m|30 000 qiymatdan xizmat ayriladi.|200*150-2000
+1 dollar 12 000 so‘m. 20 dollar xaridiga 8 000 so‘m xizmat haqi bor. Ikki kishi jami xarajatni teng bo‘lishsa, ulush qancha?|124 000 so‘m|120 000 so‘m|128 000 so‘m|248 000 so‘m|248 000 jami xarajat ikkiga bo‘linadi.|(20*12000+8000)/2
+@tf|valyuta|medium|almashtirish_qatiy_haq
+1 dollar 12 000 so‘m bo‘lib, 10 dollar xaridiga 5 000 so‘m xizmat qo‘shilsa, jami to‘lov 120 000 so‘m.|F|Xizmat bilan jami 125 000.|10*12000+5000|120000

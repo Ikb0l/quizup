@@ -118,7 +118,7 @@ export function TopicDetailScreen({
                 <p>{topic.description || t('discovery.topicDescription', { name: topic.name })}</p>
               </div>
               <div className="topic-hero__art">
-                <TopicArtwork topic={topic} />
+                <TopicArtwork topic={topic} priority="high" />
               </div>
               <div className="topic-hero__actions">
                 <button className="discovery-button" disabled={!playableTopic} onClick={() => onPlay(topic.id, 'ranked')}>

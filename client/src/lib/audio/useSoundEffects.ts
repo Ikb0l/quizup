@@ -8,8 +8,19 @@ export function useSoundEffects() {
   const enabled = useSettingsStore(state => state.settings.soundEffectsEnabled);
   // Initialize sound manager on mount
   useEffect(() => {
-    if (enabled) void soundManager.init();
+    if (enabled) void soundManager.init(true).catch(() => {});
   }, [enabled]);
+  useEffect(() => {
+    const unlock = () => soundManager.unlock();
+    document.addEventListener('pointerdown', unlock, { capture: true, passive: true });
+    document.addEventListener('keydown', unlock, true);
+    document.addEventListener('click', unlock, true);
+    return () => {
+      document.removeEventListener('pointerdown', unlock, true);
+      document.removeEventListener('keydown', unlock, true);
+      document.removeEventListener('click', unlock, true);
+    };
+  }, []);
 
   const play = useCallback((effect: SoundEffect) => {
     soundManager.play(effect);
@@ -62,31 +73,52 @@ export const gameSounds = {
     soundManager.play('matchFound');
     triggerHapticIfEnabled('notification');
   },
-  onCountdown: () => soundManager.play('countdown'),
-  onQuestionReveal: () => soundManager.play('questionReveal'),
+  onCountdown: (tournament = false) => {
+    soundManager.stopAll();
+    soundManager.play(tournament ? 'tournamentIntro' : 'countdown');
+  },
+  onRoundIntro: (key: string) => { soundManager.stopRound(); soundManager.playOnce('roundIntro', key); },
+  onDecisiveRound: (key: string, overtime: boolean) => {
+    soundManager.stopRound();
+    // Existing, already-budgeted cues; no extra download, loop or vibration.
+    soundManager.playOnce(overtime ? 'tournamentIntro' : 'matchFound', key);
+  },
+  onQuestionReveal: () => { soundManager.stopRound(); soundManager.play('questionReveal'); },
   onAnswerSelect: () => {
+    soundManager.stopGroup('flow');
+    soundManager.stopGroup('warning');
     soundManager.play('answerSelect');
     triggerHapticIfEnabled('selection');
   },
   onAnswerCorrect: () => {
+    soundManager.stopRound();
     soundManager.play('answerCorrect');
     triggerHapticIfEnabled('success');
   },
   onAnswerWrong: () => {
+    soundManager.stopRound();
     soundManager.play('answerWrong');
     triggerHapticIfEnabled('error');
   },
-  onVictory: () => {
-    soundManager.play('victory');
+  onAnswerReceived: () => soundManager.play('answerReceived'),
+  onTimeout: () => { soundManager.stopRound(); soundManager.play('timeout'); },
+  onVictory: (tournament = false) => {
+    soundManager.stopRound();
+    soundManager.play(tournament ? 'tournamentVictory' : 'victory');
     triggerHapticIfEnabled('success');
   },
-  onDefeat: () => {
-    soundManager.play('defeat');
+  onDefeat: (tournament = false) => {
+    soundManager.stopRound();
+    soundManager.play(tournament ? 'tournamentDefeat' : 'defeat');
     triggerHapticIfEnabled('error');
   },
   onRankUp: () => soundManager.play('rankUp'),
-  onStreak: () => {
-    soundManager.play('streak');
+  onDraw: () => { soundManager.stopRound(); soundManager.play('draw'); },
+  onChallenge: (id: string) => soundManager.playOnce('challenge', 'challenge:' + id),
+  onError: () => soundManager.play('error'),
+  onStreak: (tier = 1) => {
+    soundManager.stopRound();
+    soundManager.play('streak', 1 + .06 * (Math.max(1, Math.min(5, tier)) - 1));
     triggerHapticIfEnabled('success');
   },
   onTimeWarning: () => soundManager.play('timeWarning'),

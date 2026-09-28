@@ -1,0 +1,124 @@
+[
+  {
+    "review_number": 81,
+    "explanation": "Kapalak avval tuxum, keyin qurt va g‘umbak bosqichidan o‘tib, voyaga yetadi.",
+    "reason": "Rivojlanish bosqichlarini to‘liq va tabiiy gap bilan tushuntirish."
+  },
+  {
+    "review_number": 87,
+    "question_text": "Parchalovchilar organik qoldiqlarni parchalab, ulardagi moddalarni tabiatdagi moddalar aylanishiga qaytaradi.",
+    "explanation": "Ular qoldiqlardagi oziq elementlarini tuproq, suv va boshqa muhitlarga qaytaradi.",
+    "reason": "Qaysi aylanish nazarda tutilganini va jarayonni tushunarli qilish."
+  },
+  {
+    "review_number": 91,
+    "explanation": "Membrana ayrim moddalarni o‘tkazib, boshqalarini ushlab qoladi va hujayra ichidagi muhitni saqlaydi.",
+    "reason": "Tanlab o‘tkazuvchanlikni oddiy tilda tushuntirish."
+  },
+  {
+    "review_number": 101,
+    "question_text": "Tana to‘qimalarining hosil bo‘lishi va tiklanishi uchun qaysi oziq modda ayniqsa muhim?",
+    "reason": "«To‘qimalarni qurish» tarjima iborasini tabiiylashtirish."
+  },
+  {
+    "review_number": 103,
+    "question_text": "Qaysi oziq moddalar suvda yaxshi erimaydi?",
+    "explanation": "Yog‘ suvda odatda erimaydi va undan ajralib turadi.",
+    "reason": "Savol va izohdagi og‘ir tuzilishni soddalashtirish."
+  },
+  {
+    "review_number": 106,
+    "question_text": "Odam tanasida katta miqdordagi energiya zaxirasi qaysi modda ko‘rinishida saqlanadi?",
+    "reason": "Gapdagi so‘z tartibini tabiiylashtirish."
+  },
+  {
+    "review_number": 107,
+    "question_text": "Hazm bo‘lish jarayonida uglevodlar ko‘pincha nimalarga parchalanadi?",
+    "options": [
+      "Oddiy shakarlarga",
+      "Aminokislotalarga",
+      "Yog‘ kislotalariga",
+      "Mineral tuzlarga"
+    ],
+    "reason": "Hazm bo‘lgach parchalanishi haqidagi noqulay ketma-ketlikni tuzatish; barcha variantlar bir xil grammatik shaklda."
+  },
+  {
+    "review_number": 108,
+    "question_text": "Hazm bo‘lish jarayonida oqsillar asosan nimalarga parchalanadi?",
+    "options": [
+      "Oddiy shakarlarga",
+      "Aminokislotalarga",
+      "Yog‘ kislotalariga",
+      "Mineral tuzlarga"
+    ],
+    "reason": "Hazm va parchalanishni bitta tushunarli jarayon sifatida ifodalash."
+  },
+  {
+    "review_number": 111,
+    "question_text": "Ingichka ichakda oziq moddalarning so‘rilish yuzasini nima kattalashtiradi?",
+    "reason": "Qaysi ichak va qanday jarayon nazarda tutilganini aniq aytish."
+  },
+  {
+    "review_number": 121,
+    "options": [
+      "O‘pkada gaz almashinuvi to‘xtaydi",
+      "Qondagi kislorod miqdori ortadi",
+      "Mushaklarning kislorodga ehtiyoji ortadi",
+      "Mushaklarning energiyaga ehtiyoji kamayadi"
+    ],
+    "explanation": "Faol ishlayotgan mushaklar ko‘proq energiya sarflaydi va ko‘proq kislorod talab qiladi.",
+    "reason": "«Barcha kislorod ortadi» va «kislorod talabi» iboralarini tabiiylashtirish."
+  },
+  {
+    "review_number": 132,
+    "question_text": "Tanani tashqi muhit ta’siridan himoya qiladigan eng katta a’zo qaysi?",
+    "reason": "Tushum kelishigi va gap qurilishini to‘g‘rilash."
+  },
+  {
+    "review_number": 133,
+    "options": [
+      "Kislorodni tashish",
+      "Qon ivishini boshlash",
+      "Organizmni himoya qilish",
+      "Oziqni ichakda parchalash"
+    ],
+    "reason": "«Asosiy kislorod tashish» va «immun himoya qilish» kabi sun’iy iboralarni tabiiy fe’llar bilan almashtirish."
+  },
+  {
+    "review_number": 134,
+    "question_text": "Emlash immun tizimiga asosan nimada yordam beradi?",
+    "options": [
+      "Qon ivishini kuchaytirishda",
+      "Barcha bakteriyalarni yo‘qotishda",
+      "Tana haroratini doim tushirishda",
+      "Kasallik qo‘zg‘atuvchisini tanishda"
+    ],
+    "explanation": "Emlash immun tizimiga muayyan kasallik qo‘zg‘atuvchisini eslab qolishga yordam beradi. Keyin u shu qo‘zg‘atuvchiga tezroq javob bera oladi.",
+    "reason": "Variantlarni savolga grammatik moslash va qo‘zg‘atuvchi hamda immun xotirani tushuntirish."
+  },
+  {
+    "review_number": 136,
+    "options": [
+      "Qonni filtrlashga",
+      "Havodagi chang va boshqa zarralarni tutib qolishga",
+      "Kislorod yaratishga",
+      "Alveolani kengaytirishga"
+    ],
+    "reason": "Qanday zarralar qayerda ushlanishini aniq aytish."
+  },
+  {
+    "review_number": 139,
+    "explanation": "Ko‘plab gormonlar qon orqali o‘zlari ta’sir qiladigan to‘qimalarga yetib boradi.",
+    "reason": "«Nishon to‘qimalar» atamasini oddiy tilda izohlash."
+  },
+  {
+    "review_number": 145,
+    "explanation": "O‘t yog‘ni mayda tomchilarga ajratadi. Shunda yog‘ni parchalaydigan fermentlar kattaroq yuzaga ta’sir qiladi.",
+    "reason": "Emulsiyalash jarayonini sodda gaplar bilan tushuntirish."
+  },
+  {
+    "review_number": 157,
+    "question_text": "Odamning o‘pka venalaridagi qonda odatda kislorod kam bo‘ladi.",
+    "reason": "«Kislorodga kambag‘al» tarjima iborasini tabiiylashtirish; False javobi saqlandi."
+  }
+]

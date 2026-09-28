@@ -34,3 +34,17 @@ test('full eligible events offer waitlist, and waiting members can leave without
   assert.equal(viewModelExports.canWithdrawFromTournament(tournament({ registeredCount: 8, waitlistPosition: 3 })), true);
   assert.equal(viewModelExports.canJoinTournamentWaitlist(tournament({ registeredCount: 8, registrationAvailable: false }), 1000), false);
 });
+
+
+test('frozen reserve check-in follows server eligibility even with full bracket and a skewed device clock',()=>{
+  const event=tournament({eligibilityMode:'top_n',isEligible:true,qualification:{rank:101,status:'reserve'},registeredCount:8,qualificationRules:{checkInDeadline:'2026-01-02'}});
+  assert.equal(viewModelExports.canRegisterForTournament(event,1),true);
+  assert.equal(viewModelExports.canJoinTournamentWaitlist(event,1),false);
+  assert.equal(viewModelExports.getTournamentPrimaryAction(event,1).fallbackLabel,'Confirm check-in');
+  assert.equal(viewModelExports.canRegisterForTournament({...event,qualification:{...event.qualification,checkedInAt:'2026-01-01'}},1),false);
+  assert.equal(viewModelExports.canRegisterForTournament({...event,registrationAvailable:false},1),false);
+});
+test('missing explicit topic/top-N eligibility never falls back to profile global MMR',()=>{
+  assert.equal(viewModelExports.isTournamentEligibleForMmr(tournament({ratingSource:'topic'}),1800),false);
+  assert.equal(viewModelExports.isTournamentEligibleForMmr(tournament({eligibilityMode:'top_n'}),1800),false);
+});

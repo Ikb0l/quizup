@@ -1,18 +1,25 @@
 import { QuestionImage } from './QuestionImage';
 import type { QuestionImage as ImageDescriptor } from '../../shared/types/game';
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { memo, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useMatchIdentity } from '../../hooks/useMatchPresentation';
+import { useMatchIdentity, useMatchPublicIdentity } from '../../hooks/useMatchPresentation';
 import { useMotionEnabled } from '../../hooks/useMotionEnabled';
 import { useGameStore } from '../../stores/gameStore';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { ArrowLeftIcon, BoltIcon, BookIcon, CheckIcon, CrownIcon, XIcon } from '../ui/Icons';
 import type { ScoreAward } from './MatchEffects';
 import { LeaderFire } from './LeaderFire';
+import { TimerDial } from './MatchTimerDial';
 import { getPlayerInitials } from '../../lib/player-name';
+import { localizeBooleanOptions } from '../../lib/gameplay/booleanOptionLabels';
 import { useProfileImage } from '../../hooks/useProfileImage';
+import { safeFrameId } from '../progression/presentation';
+import { createRevealMotion } from '../../lib/gameplay/revealMotion';
+import { streakProgress } from '../../lib/gameplay/matchMoments';
+import { streakLength, streakTier } from '../../lib/gameplay/streakMilestones';
+import '../../styles/match-reactions.css';
 
-export function MatchAvatar({
+export const MatchAvatar = memo(function MatchAvatar({
   name,
   src,
   mystery = false,
@@ -34,7 +41,62 @@ export function MatchAvatar({
       )}
     </span>
   );
-}
+});
+
+/** A fixed anchor keeps portraits, equipped frames and effects aligned in every layout. */
+const MatchPortrait = memo(function MatchPortrait({
+  userId, name, src, leading, wasLeading, answered, roundKey, result, momentum, formatLength,
+}: {
+  userId?: string; name: string; src?: string; leading: boolean; wasLeading: boolean;
+  answered: boolean; roundKey: string;
+  result?: { correct: boolean; answerIndex: number | null; streak: number };
+  momentum?: ReturnType<typeof streakProgress>;
+  formatLength: number;
+}) {
+  const { t } = useTranslation();
+  const identity = useMatchPublicIdentity(userId);
+  const frameId = safeFrameId(identity?.frame?.id);
+  const motion = useMotionEnabled();
+  const receipt = useRef<HTMLElement>(null);
+  const previous = useRef({ roundKey, answered });
+  useLayoutEffect(() => {
+    const received = previous.current.roundKey === roundKey && !previous.current.answered && answered;
+    previous.current = { roundKey, answered };
+    if (!received || !motion || document.hidden || !receipt.current || typeof receipt.current.animate !== 'function') return;
+    const timeline = createRevealMotion(360);
+    timeline.play(receipt.current, [
+      { opacity: 0, transform: 'scale(.94)' },
+      { opacity: .9, transform: 'scale(1.06)', offset: .25 },
+      { opacity: 0, transform: 'scale(1.25)' },
+    ], 360);
+    const cancel = () => timeline.cancel();
+    document.addEventListener('visibilitychange', cancel);
+    return () => { cancel(); document.removeEventListener('visibilitychange', cancel); };
+  }, [answered, roundKey, motion]);
+  const outgoing = wasLeading && !leading;
+  return <div className="duel-portrait" data-result={result ? result.answerIndex == null ? 'timeout' : result.correct ? 'correct' : 'wrong' : undefined}
+    data-lead-enter={leading && !wasLeading && !!result || undefined}>
+    {(leading || outgoing) && <div className="duel-portrait__leader" data-outgoing={outgoing || undefined} aria-hidden={outgoing || undefined}>
+      <LeaderFire active={leading} />
+      <i className="duel-scoreboard__leader-crown" role={leading ? 'img' : undefined} aria-label={leading ? t('matchMotion.leading') : undefined}><CrownIcon size={14} /></i>
+    </div>}
+    <div className="duel-portrait__body">
+      <MatchAvatar name={name} src={src} />
+      {frameId && <img key={frameId} className="duel-portrait__frame" src={'/assets/progression/' + frameId + '.svg'} alt="" aria-hidden="true" onError={event => { event.currentTarget.hidden = true; }} />}
+    </div>
+    <i className="duel-scoreboard__halo" aria-hidden="true" />
+    <i ref={receipt} className="duel-portrait__receipt" aria-hidden="true" />
+    <i className="duel-portrait__result" aria-hidden="true" />
+    <i className="duel-portrait__flare" aria-hidden="true" />
+    {result?.correct && streakTier(result.streak, formatLength) > 0 && <i className="duel-portrait__streak" aria-hidden="true"><svg viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="35" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeDasharray="58 22 12 128" /></svg></i>}
+    {momentum && <span className="duel-portrait__momentum" data-tier={momentum.tier}
+      data-close={momentum.target != null && momentum.target - momentum.streak === 1 || undefined}
+      aria-label={t(momentum.target ? 'matchEnergy.nextStreak' : 'matchGameplay.streak', { count: momentum.streak, target: momentum.target })}>
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2c1 5-4 6-2 10 1-1 2-2 2-4 4 3 6 5 6 8a7 7 0 0 1-14 0c0-4 3-5 3-8 1 1 1 3 1 3 0-4 5-5 4-9Z" /></svg>
+      <b aria-hidden="true">{momentum.streak}</b>{momentum.target && <small aria-hidden="true">/ {momentum.target}</small>}
+    </span>}
+  </div>;
+});
 
 export function MatchShell({
   children,
@@ -79,7 +141,7 @@ export function MatchShell({
   );
 }
 
-export function PlayerIdentity({
+export const PlayerIdentity = memo(function PlayerIdentity({
   name,
   src,
   detail,
@@ -110,12 +172,12 @@ export function PlayerIdentity({
       {detail != null && <span className="duel-player__detail">{detail}</span>}
     </div>
   );
-}
+});
 
-export function MatchScoreboard({
+export const MatchScoreboard = memo(function MatchScoreboard({
   finalScores,
   seconds,
-  progress,
+  timerDeadlineMs,
   awards = [],
   waiting = false,
   timeLimitMs = 15000,
@@ -123,7 +185,7 @@ export function MatchScoreboard({
 }: {
   finalScores?: Record<string, number>;
   seconds?: number;
-  progress?: number;
+  timerDeadlineMs?: number;
   awards?: ScoreAward[];
   waiting?: boolean;
   timeLimitMs?: number;
@@ -142,10 +204,18 @@ export function MatchScoreboard({
   const warning = seconds != null && seconds <= warningAt && !waiting;
   const leftLeading = competitive && leftScore > rightScore;
   const rightLeading = competitive && rightScore > leftScore;
-  const leaderEffects = <>
-    <LeaderFire />
-    <i className="duel-scoreboard__leader-crown" role="img" aria-label={t('matchMotion.leading')}><CrownIcon size={14} /></i>
-  </>;
+  const reveal = useGameStore(state => state.phase === 'reveal' && !state.lastReveal?.authoritativeSnapshot && state.lastReveal?.questionNumber === state.currentQuestion?.questionNumber ? state.lastReveal : null);
+  const confirmedReveal = useGameStore(state => state.lastReveal);
+  const question = useGameStore(state => state.currentQuestion);
+  const phase = useGameStore(state => state.phase);
+  const momentum = !isSpectator && (phase === 'question' || phase === 'reveal') ? streakProgress(question, confirmedReveal, left?.userId) : null;
+  const before = useGameStore(state => state.currentQuestion?.scores);
+  const roundKey = useGameStore(state => `${state.matchId}:${state.currentQuestion?.questionNumber}:${state.currentQuestion?.question.id}`);
+  const beforeLeft = left ? before?.[left.userId] : undefined;
+  const beforeRight = right ? before?.[right.userId] : undefined;
+  const priorScoresKnown = !!reveal && competitive && beforeLeft != null && beforeRight != null;
+  const leftWasLeading = priorScoresKnown ? beforeLeft > beforeRight : leftLeading;
+  const rightWasLeading = priorScoresKnown ? beforeRight > beforeLeft : rightLeading;
   return (
     <div
       className={'duel-scoreboard' + (practice ? ' duel-scoreboard--solo' : '')}
@@ -153,9 +223,10 @@ export function MatchScoreboard({
       aria-label={t('matchUi.scoreboard')}
     >
       <div className="duel-scoreboard__player" data-score-player={left?.userId} data-leading={leftLeading || undefined}>
-        <MatchAvatar name={myName} src={left?.avatarUrl || (!isSpectator ? user?.photoUrl : undefined)} />
-        {leftLeading && leaderEffects}
-        <i className="duel-scoreboard__halo" aria-hidden="true" />
+        <MatchPortrait userId={left?.userId} name={myName} src={left?.avatarUrl || (!isSpectator ? user?.photoUrl : undefined)}
+          formatLength={streakLength(question)}
+          leading={leftLeading} wasLeading={leftWasLeading} answered={showAnswered && !!left?.hasAnswered}
+          roundKey={roundKey} result={left ? reveal?.playerResults[left.userId] : undefined} momentum={momentum} />
         {awards
           .filter((award) => award.userId === left?.userId && award.points > 0)
           .map((award) => (
@@ -171,31 +242,15 @@ export function MatchScoreboard({
         </strong>
       </div>
       {seconds != null ? (
-        <span
-          className={'duel-timer' + (urgent ? ' duel-timer--urgent' : '') + (warning ? ' duel-timer--warning' : '') + (waiting ? ' duel-timer--waiting' : '')}
-          role="timer"
-          data-expired={seconds === 0 || undefined}
-          aria-label={t('matchUi.secondsLeft', { count: seconds })}
-          style={{ '--timer-turn': `${-360 * (1 - (progress ?? 1))}deg` } as CSSProperties}
-        >
-          <svg viewBox="0 0 66 66" fill="none" aria-hidden="true">
-            <circle className="duel-timer__track" cx="33" cy="33" r="29" strokeWidth="2" />
-            <circle
-              className="duel-timer__value"
-              cx="33"
-              cy="33"
-              r="29"
-              strokeWidth="3"
-              strokeDasharray={182.212}
-              strokeDashoffset={182.212 * (1 - (progress ?? 1))}
-            />
-          </svg>
-          <span className="duel-timer__tip" aria-hidden="true">
-            <i />
-          </span>
-          {urgent && seconds > 0 && <span className="duel-timer__pulse" key={`pulse:${seconds}`} aria-hidden="true" />}
-          <strong key={seconds}>{seconds}</strong>
-        </span>
+        <TimerDial
+          seconds={seconds}
+          deadlineMs={timerDeadlineMs ?? null}
+          timeLimitMs={timeLimitMs}
+          urgent={urgent}
+          warning={warning}
+          waiting={waiting}
+          ariaLabel={t('matchUi.secondsLeft', { count: seconds })}
+        />
       ) : (
         <span className="duel-timer duel-timer--seal" aria-hidden="true">
           <BoltIcon size={25} />
@@ -207,9 +262,10 @@ export function MatchScoreboard({
           data-score-player={right?.userId}
           data-leading={rightLeading || undefined}
         >
-          <MatchAvatar name={right?.username || t('game.playerTwo')} src={right?.avatarUrl} />
-          {rightLeading && leaderEffects}
-          <i className="duel-scoreboard__halo" aria-hidden="true" />
+          <MatchPortrait userId={right?.userId} name={right?.username || t('game.playerTwo')} src={right?.avatarUrl}
+            formatLength={streakLength(question)}
+            leading={rightLeading} wasLeading={rightWasLeading} answered={showAnswered && showOpponentProgress && !!right?.hasAnswered}
+            roundKey={roundKey} result={right ? reveal?.playerResults[right.userId] : undefined} />
           {awards
             .filter((award) => award.userId === right?.userId && award.points > 0)
             .map((award) => (
@@ -227,7 +283,7 @@ export function MatchScoreboard({
       )}
     </div>
   );
-}
+});
 
 export function MatchProgress({
   current,
@@ -270,7 +326,7 @@ export function MatchProgress({
   );
 }
 
-export function MatchAnswers({
+export const MatchAnswers = memo(function MatchAnswers({
   options,
   selected,
   correct,
@@ -293,7 +349,8 @@ export function MatchAnswers({
   feedback?: ReactNode;
   onAnswer?: (index: number) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const localizedOptions = localizeBooleanOptions(options, i18n.resolvedLanguage || i18n.language);
   const { left, right, practice } = useMatchIdentity();
   const total = useGameStore(state => state.currentQuestion?.totalQuestions || 1);
   const beforeScores = useGameStore(state => state.currentQuestion?.scores);
@@ -314,6 +371,11 @@ export function MatchAnswers({
         <i className="duel-score-rail__cap" />
       </i>
       <i className="duel-score-rail__flash" aria-hidden="true" />
+      <i className="duel-score-rail__gain" aria-hidden="true" />
+      <i className="duel-score-rail__streak" style={{ clipPath: `inset(${(1 - Math.max(0, Math.min(1, score / ceiling))) * 100}% 0 0)` }} aria-hidden="true"><b /></i>
+      <i className="duel-score-rail__milestones" aria-hidden="true">
+        {[.25, .5, .75].map(threshold => <i key={threshold} data-threshold={threshold} style={{ bottom: `${threshold * 100}%` }}><b /><b /></i>)}
+      </i>
     </div>
   );
   return (
@@ -341,11 +403,18 @@ export function MatchAnswers({
             data-long={option.length > 46 || undefined}
             disabled={locked || correct != null}
             aria-pressed={isSelected}
+            onPointerDown={event => {
+              if (!event.isPrimary || event.button !== 0 || !event.currentTarget.closest('[data-motion="running"]')) return;
+              const rect = event.currentTarget.getBoundingClientRect();
+              event.currentTarget.style.setProperty('--press-x', `${event.clientX - rect.left}px`);
+              event.currentTarget.style.setProperty('--press-y', `${event.clientY - rect.top}px`);
+            }}
             onClick={() => onAnswer?.(index)}
           >
+            <span className="duel-answer__press" aria-hidden="true" />
             {showScores && <><span className="duel-answer__sheen" aria-hidden="true" /><span className="duel-answer__impact" aria-hidden="true" /></>}
             <span className="duel-answer__body">
-              <span>{option}</span>
+              <span>{localizedOptions[index]}</span>
               {label && <span className="sr-only">{label}</span>}
             </span>
             <span className="duel-answer__mark">
@@ -373,7 +442,7 @@ export function MatchAnswers({
     {feedback && <div className="match-answer-feedback">{feedback}</div>}
     </div>
   );
-}
+});
 
 export function QuestionContent({
   text,
@@ -387,10 +456,16 @@ export function QuestionContent({
   children: ReactNode;
 }) {
   const { t } = useTranslation();
+  const stage = useGameStore(state => state.currentQuestion);
+  const stageLabel = stage?.stage === 'overtime'
+    ? t('matchSequence.overtimeQuestion', { block: stage.overtimeBlock, number: stage.blockQuestionNumber, total: stage.blockLength })
+    : stage?.lastQuestionOfStage ? t('matchSequence.finalQuestion') : null;
   return (
-    <div className={'duel-question-layout' + (passage ? ' duel-question-layout--passage' : '')}>
-      <section className={'duel-question' + (image ? ' duel-question--image' : '')}>
+    <div className={'duel-question-layout' + (passage ? ' duel-question-layout--passage' : '') + (image ? ' duel-question-layout--image' : '')}>
+      <section className={'duel-question' + (image ? ' duel-question--image' : '')}
+        style={image ? { '--question-image-ratio': image.width / image.height } as CSSProperties : undefined}>
         <div className="duel-question-copy" role="region" aria-label={t('game.question')} tabIndex={0}>
+          {stageLabel && <span className="match-stage-label" data-stage={stage?.stage}>{stageLabel}</span>}
           <h1>{text}</h1>
           {passage && (
             <details className="duel-passage" open>

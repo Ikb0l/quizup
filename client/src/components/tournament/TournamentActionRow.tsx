@@ -1,3 +1,4 @@
+import { VectorMotion } from '../ui/VectorMotion';
 import { motion } from 'framer-motion';
 import type { Tournament } from '../../stores/tournamentStore';
 import { useTranslation } from 'react-i18next';
@@ -55,7 +56,7 @@ export function TournamentActionRow({
   let helperMessage: string | null = null;
   if (!tournament.isRegistered) {
     if (tournament.status === 'registration' && !isEligible) {
-      helperMessage = t('tournaments.eligibility.outOfRange', {
+      helperMessage = tournament.eligibilityMode==='top_n' ? t('tournaments.qualification.notSelected','Awaiting the snapshot, or not selected for this event.') : tournament.eligibilityReason==='rating_unavailable' ? t('tournaments.qualification.unavailable','The required rating is unavailable.') : t('tournaments.eligibility.outOfRange', {
         min: tournament.minMmr,
         max: tournament.maxMmr,
         defaultValue: 'Your MMR is outside the required range ({{min}}-{{max}}).',
@@ -164,7 +165,7 @@ export function TournamentActionRow({
         {tournament.isRegistered && tournament.status !== 'in_progress' && !canWithdraw && (
           <motion.div variants={{ hidden: { opacity: 0, scale: 0.9 }, visible: { opacity: 1, scale: 1 } }}>
             <Badge variant="primary" size="sm" className="rounded-lg">
-              {t('tournaments.badges.registered', 'Registered')}
+              <VectorMotion kind="check" size={13} /> {t('tournaments.badges.registered', 'Registered')}
             </Badge>
           </motion.div>
         )}

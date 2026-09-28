@@ -26,6 +26,109 @@ function sameTargets(before, after) {
   assert.ok(after.every((r, i) => Object.keys(r).every(key => Math.abs(r[key] - before[i][key]) <= 1)), JSON.stringify({ before, after }));
 }
 
+test('score impact starts at point arrival and a large milestone sits above answers without moving targets', async t => {
+  for (const [width, height] of [[390, 844], [320, 568], [667, 375]]) {
+    const page = await setup(t, '&lang=uz', { width, height });
+    await open(page, { number: 10, total: 15, mine: 190, theirs: 230 });
+    const before = await boxes(page.locator('.duel-answer'));
+    await page.evaluate(() => window.matchSequenceFixture.reveal({ streak: 10 }));
+    await page.clock.runFor(32);
+    const result = await page.evaluate(() => {
+      const flight = document.querySelector('.duel-score-flight--points').getAnimations()[0];
+      const score = document.querySelector('.duel-score-value');
+      const pulse = score.getAnimations()[0];
+      const impact = document.querySelector('.duel-score-impact');
+      const target = score.getBoundingClientRect();
+      const layer = document.querySelector('.duel-score-awards').getBoundingClientRect();
+      const time = animation => animation.effect.getTiming();
+      const arrival = time(flight).delay + time(flight).duration;
+      const impactDelay = time(pulse).delay;
+      const offset = Math.abs(parseFloat(impact.style.left) + layer.left - (target.x + target.width / 2));
+      const offsetY = Math.abs(parseFloat(impact.style.top) + layer.top - (target.y + target.height / 2));
+      for (const a of document.getAnimations()) { a.pause(); a.currentTime = 550; }
+      const badge = document.querySelector('.match-streak-celebration');
+      const b = badge.getBoundingClientRect();
+      const overlaps = selector => {
+        const r = document.querySelector(selector).getBoundingClientRect();
+        return Math.min(b.right, r.right) > Math.max(b.left, r.left) && Math.min(b.bottom, r.bottom) > Math.max(b.top, r.top);
+      };
+      return { arrival, impactDelay, offset, offsetY,
+        visible: Number(getComputedStyle(badge).opacity) > .95 && Number(getComputedStyle(badge.querySelector('.match-streak-celebration__core')).opacity) > .95,
+        fits: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight,
+        overlaps: overlaps('.duel-answers') || overlaps('.duel-scoreboard'),
+        numberSize: parseFloat(getComputedStyle(badge.querySelector('strong')).fontSize),
+        pointerEvents: getComputedStyle(badge).pointerEvents,
+      };
+    });
+    assert.equal(result.arrival, result.impactDelay);
+    assert.ok(result.offset < 1 && result.offsetY < 1, JSON.stringify(result));
+    assert.equal(result.visible, true); assert.equal(result.fits, true); assert.equal(result.overlaps, false);
+    assert.equal(result.pointerEvents, 'none');
+    assert.ok(result.numberSize >= 58, JSON.stringify(result));
+    sameTargets(before, await boxes(page.locator('.duel-answer')));
+    await expect(page.locator('.match-streak-celebration')).toHaveAttribute('data-tier', '4');
+    await expect(page.locator('.duel-score-value').first()).toHaveText('355');
+    // All one-shot effects disappear after their budget, including the central celebration.
+    await page.evaluate(() => { for (const a of document.getAnimations()) a.currentTime = 1200; });
+    await expect(page.locator('.match-streak-celebration')).toHaveCSS('opacity', '0');
+    await expect(page.locator('.match-round-moment')).toHaveCSS('opacity', '1');
+  }
+});
+
+test('streaks escalate only at milestones and a 120ms reveal never queues a long celebration', async t => {
+  const page = await setup(t);
+  for (const [number, streak, tier] of [[5, 3, '1'], [6, 4, null], [7, 5, '2'], [8, 7, '3'], [10, 10, '4'], [15, 15, '5']]) {
+    await open(page, { number, total: 15 });
+    await page.evaluate(streak => window.matchSequenceFixture.reveal({ streak }), streak);
+    await page.clock.runFor(32);
+    if (tier) await expect(page.locator('.match-streak-celebration')).toHaveAttribute('data-tier', tier);
+    else await expect(page.locator('.match-streak-celebration')).toHaveCount(0);
+  }
+  await open(page, { number: 16, total: 30 });
+  await page.evaluate(() => {
+    const f = window.matchSequenceFixture;
+    f.game.setState(state => ({ matchPacing: { ...state.matchPacing, revealDelayMs: 120, revealEffectsMs: 130 } }));
+    window.effectDurations = [];
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (frames, timing) {
+      window.effectDurations.push(timing.delay + timing.duration);
+      return animate.call(this, frames, timing);
+    };
+    f.reveal({ streak: 10 });
+  });
+  await page.clock.runFor(32);
+  assert.ok(await page.evaluate(() => window.effectDurations.length > 0 && window.effectDurations.every(value => value <= 120)));
+  assert.equal(await page.locator('.duel-score-flight--points').evaluate(el => el.getAnimations().length), 0);
+  await page.evaluate(() => window.matchSequenceFixture.read(false, 17));
+  await expect(page.locator('.duel-score-awards')).toHaveCount(0);
+  await expect(page.locator('.duel--question')).toBeVisible();
+});
+
+test('feedback failures cannot prevent sending an answer or committing confirmed scores', async t => {
+  const page = await setup(t);
+  await open(page);
+  await page.evaluate(() => {
+    // Use the actual fixture instance; an unversioned dynamic import can create
+    // a second module after Vite has timestamped the active HMR graph.
+    const { gameSounds } = window.matchSequenceFixture;
+    gameSounds.onAnswerSelect = () => {
+      window.sentBeforeFeedback = window.matchSequenceFixture.submitted;
+      throw new Error('Unavailable vibration/audio');
+    };
+    gameSounds.onStreak = () => { throw new Error('Unavailable streak audio'); };
+  });
+  await page.locator('.duel-answer').first().click();
+  assert.equal(await page.evaluate(() => window.sentBeforeFeedback), 1);
+  await expect(page.locator('.duel-answer').first()).toBeDisabled();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await page.evaluate(() => window.matchSequenceFixture.reveal({ streak: 5 }));
+  await expect(page.locator('.duel--reveal')).toBeVisible();
+  await expect(page.locator('.duel-score-value').first()).toHaveText('395');
+  assert.equal(await page.evaluate(() => window.matchSequenceFixture.game.getState().questionHistory.length), 1);
+  await page.evaluate(() => window.matchSequenceFixture.reveal({ streak: 5 }));
+  await expect(page.locator('.duel-score-value').first()).toHaveText('395');
+});
+
 test('the original reading card and arena remain, with steady answer targets through feedback', async t => {
   let number = 4;
   for (const [width, height] of [[320, 568], [390, 844], [667, 375]]) {
@@ -126,7 +229,8 @@ test('wrong answers and timeouts reveal the correct choice without awarding poin
   await expect(page.locator('.duel-answer').nth(1)).toHaveClass(/duel-answer--wrong/);
   await expect(page.locator('.duel-answer').first()).toHaveClass(/duel-answer--correct/);
   await expect(page.locator('.duel-score-value').first()).toHaveText('230');
-  await expect(page.locator('.match-round-moment')).toBeEmpty();
+  await expect(page.locator('.match-streak')).toHaveCount(0);
+    await expect(page.locator('.match-streak-celebration')).toHaveCount(0);
   await expect(page.locator('.duel-score-flight--points')).toHaveCount(0);
   await open(page, { number: 6 });
   await page.evaluate(() => window.matchSequenceFixture.reveal({ timeout: true }));
@@ -318,4 +422,50 @@ test('timer tip follows the remaining arc, urgent pulses stop after selection an
   await page.evaluate(() => window.matchSequenceFixture.reveal());
   await expect(page.locator('.duel-answer--correct')).toBeVisible();
   assert.equal(await page.locator('.duel-answer__sheen').first().evaluate(el => el.getAnimations().length), 0);
+});
+
+test('short formats and overtime use their own milestones and preserve only confirmed avatar progress', async t => {
+  const page = await setup(t);
+  await open(page, {number:5,total:7});
+  await page.evaluate(()=>window.matchSequenceFixture.reveal({streak:5}));
+  await page.clock.runFor(32);
+  await expect(page.locator('.match-streak-celebration')).toHaveAttribute('data-tier','3');
+  await expect(page.locator('.duel-portrait__momentum')).toHaveAccessibleName('5 correct in a row. Next milestone: 7.');
+  await open(page, {number:6,total:7});
+  await expect(page.locator('.duel-portrait__momentum')).toHaveAccessibleName('5 correct in a row. Next milestone: 7.');
+  await page.evaluate(()=>window.matchSequenceFixture.reveal({correct:false}));
+  await expect(page.locator('.duel-portrait__momentum')).toHaveCount(0);
+  await open(page, {number:8,total:10});
+  await page.evaluate(()=>{
+    const f=window.matchSequenceFixture;
+    f.game.setState(state=>({currentQuestion:{...state.currentQuestion,stage:'overtime',overtimeBlock:1,blockLength:3,blockQuestionNumber:1}}));
+    f.reveal({streak:1});
+  });
+  await expect(page.locator('.duel-portrait__momentum')).toHaveAccessibleName('1 correct in a row. Next milestone: 3.');
+  await open(page, {number:10,total:10});
+  await page.evaluate(()=>{
+    const f=window.matchSequenceFixture;
+    f.game.setState(state=>({currentQuestion:{...state.currentQuestion,stage:'overtime',overtimeBlock:1,blockLength:3,blockQuestionNumber:3}}));
+    f.reveal({streak:3});
+  });
+  await page.clock.runFor(32);
+  await expect(page.locator('.match-streak-celebration')).toHaveAttribute('data-tier','5');
+  await expect(page.locator('.duel-portrait__momentum')).toHaveAccessibleName('3 correct in a row');
+});
+
+test('a milestone over an image fades only revealed content, protects answers and restores it on interruption', async t => {
+  const page=await setup(t,'',{width:320,height:568});
+  await page.evaluate(()=>{const f=window.matchSequenceFixture;f.image();f.release();});await page.clock.runFor(2050);
+  await page.evaluate(()=>window.matchSequenceFixture.reveal({streak:3}));await page.clock.runFor(32);
+  const motion=await page.evaluate(()=>{
+    for(const animation of document.getAnimations()){animation.pause();animation.currentTime=400;}
+    const b=document.querySelector('.match-streak-celebration').getBoundingClientRect(),a=document.querySelector('.duel-answers').getBoundingClientRect();
+    const effects=[...document.querySelectorAll('.duel-score-awards, .duel-score-awards *')].flatMap(el=>el.getAnimations());
+    return {clear:b.bottom<=a.top,imageOpacity:Number(getComputedStyle(document.querySelector('.question-image')).opacity),count:effects.length,
+      onlyCompositor:effects.every(animation=>animation.effect.getKeyframes().every(frame=>Object.keys(frame).every(key=>['offset','computedOffset','easing','composite','opacity','transform'].includes(key))))};
+  });
+  assert.equal(motion.clear,true);assert.equal(motion.imageOpacity,0);assert.equal(motion.onlyCompositor,true);assert.ok(motion.count<60,JSON.stringify(motion));
+  await page.evaluate(()=>window.matchSequenceFixture.read(false,6));
+  await expect(page.locator('.match-streak-celebration')).toHaveCount(0);
+  await expect(page.locator('.duel-question-copy')).toHaveCSS('opacity','1');
 });

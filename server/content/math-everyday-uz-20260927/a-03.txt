@@ -1,0 +1,140 @@
+@mcq|to‘lov|easy|telefon_foizsiz
+1 200 000 so‘mlik telefon 6 teng foizsiz to‘lovga sotiladi. Bir to‘lov qancha?|200 000 so‘m|120 000 so‘m|240 000 so‘m|300 000 so‘m|Narx olti to‘lovga bo‘linadi.|1200000/6
+Telefon uchun oyiga 150 000 so‘mdan 8 foizsiz to‘lov belgilandi. Telefonning jami narxi qancha?|1 200 000 so‘m|900 000 so‘m|1 050 000 so‘m|1 500 000 so‘m|Oylik to‘lov sakkizga ko‘payadi.|150000*8
+Telefonning 6 teng foizsiz to‘lovidan 2 tasi 200 000 so‘mdan to‘landi. Qolgan qarz qancha?|800 000 so‘m|400 000 so‘m|600 000 so‘m|1 000 000 so‘m|To‘rtta qolgan to‘lov olinadi.|(6-2)*200000
+1 200 000 so‘mlik telefonni 6 yoki 4 teng foizsiz to‘lovga olish mumkin. To‘rt oylik reja to‘lovi qancha ko‘proq?|100 000 so‘m|50 000 so‘m|200 000 so‘m|300 000 so‘m|300 000 bilan 200 000 farqi hisoblanadi.|1200000/4-1200000/6
+@tf|to‘lov|easy|telefon_foizsiz
+1 200 000 so‘mlik telefon olti teng foizsiz to‘lovga bo‘linsa, har to‘lov 200 000 so‘m.|T|1 200 000 ÷ 6 = 200 000.|1200000/6|200000
+@mcq|to‘lov|medium|kir_mashina_avans
+Kir mashinasi 3 000 000 so‘m. 600 000 so‘m avansdan keyin qolgan summa 8 teng foizsiz to‘lovga bo‘lindi. Oylik to‘lovi qancha?|300 000 so‘m|375 000 so‘m|400 000 so‘m|600 000 so‘m|2 400 000 sakkizga bo‘linadi.|(3000000-600000)/8
+2 400 000 so‘mlik kir mashinasiga 400 000 so‘m avans va 5 teng foizsiz to‘lov qilinadi. Har to‘lov qancha?|400 000 so‘m|480 000 so‘m|500 000 so‘m|600 000 so‘m|Avansdan qolgan ikki million beshga bo‘linadi.|(2400000-400000)/5
+Kir mashinasi uchun 500 000 so‘m avans, keyin 300 000 so‘mdan 5 foizsiz to‘lov berildi. Jami to‘langan pul qancha?|2 000 000 so‘m|1 500 000 so‘m|1 800 000 so‘m|2 500 000 so‘m|Avansga beshta to‘lov qo‘shiladi.|500000+300000*5
+3 000 000 so‘mlik kir mashinasi foizsiz olindi. 600 000 avans va 300 000 so‘mdan ikki to‘lovdan so‘ng qarz qancha?|1 800 000 so‘m|1 200 000 so‘m|2 100 000 so‘m|2 400 000 so‘m|Narxdan avans va ikki to‘lov ayriladi.|3000000-600000-300000*2
+@tf|to‘lov|medium|kir_mashina_avans
+3 000 000 so‘mlik kir mashinasiga 600 000 avansdan so‘ng sakkiz teng foizsiz to‘lov belgilansa, oylik to‘lovi 375 000 so‘m.|F|Qolgan 2 400 000 sakkizga bo‘linadi.|(3000000-600000)/8|375000
+@mcq|to‘lov|easy|velosiped_qolgan
+Velosipedning foizsiz rejasida 9 ta 100 000 so‘mlik to‘lov bor. To‘rttasi to‘landi. Qolgan qarz qancha?|500 000 so‘m|400 000 so‘m|600 000 so‘m|900 000 so‘m|Besh to‘lov qolgan.|(9-4)*100000
+Velosiped uchun 6 ta 150 000 so‘mlik foizsiz to‘lovdan uchtasi berildi. Jami qancha pul to‘langan?|450 000 so‘m|300 000 so‘m|600 000 so‘m|900 000 so‘m|Uch to‘lov narxi topiladi.|150000*3
+Foizsiz velosiped qarzi 600 000 so‘m. Oyiga 120 000 so‘mdan to‘lansa, qarz necha oyda tugaydi?|5 oy|4 oy|6 oy|8 oy|Qarz oylik to‘lovga bo‘linadi.|600000/120000
+Velosipedning oylik foizsiz to‘lovi 180 000 so‘m. Bu oy uchun 200 000 so‘m ajratilgan. To‘lovdan qancha ortadi?|20 000 so‘m|10 000 so‘m|30 000 so‘m|40 000 so‘m|Ajratilgan puldan oylik ayriladi.|200000-180000
+@tf|to‘lov|easy|velosiped_qolgan
+To‘qqizta 100 000 so‘mlik foizsiz velosiped to‘lovidan to‘rttasi berilsa, qolgan qarz 500 000 so‘m.|T|Besh to‘lov qoladi.|(9-4)*100000|500000
+@mcq|to‘lov|medium|noutbuk_ikkiga
+Aka-uka 2 400 000 so‘mlik noutbukni 6 teng foizsiz to‘lovga oldi. Har oylik to‘lovni teng bo‘lishsa, bittasi qancha beradi?|200 000 so‘m|300 000 so‘m|400 000 so‘m|600 000 so‘m|400 000 oylik ikkiga bo‘linadi.|2400000/6/2
+Noutbukning oylik foizsiz to‘lovi 500 000 so‘m. Opa 300 000 so‘m beradi, ukasi qolganini to‘laydi. Ukaning ulushi qancha?|200 000 so‘m|150 000 so‘m|250 000 so‘m|300 000 so‘m|To‘lovdan opaning hissasi ayriladi.|500000-300000
+Ikki kishi noutbukning 4 ta 600 000 so‘mlik foizsiz to‘lovini teng bo‘lishdi. Har birining jami xarajati qancha?|1 200 000 so‘m|600 000 so‘m|900 000 so‘m|2 400 000 so‘m|To‘rtta to‘lov ikkiga taqsimlanadi.|600000*4/2
+Noutbukning 6 ta 400 000 so‘mlik foizsiz to‘lovidan ikkitasi berildi. Qolgan qarzni aka-uka teng bo‘lishsa, ulush qancha?|800 000 so‘m|400 000 so‘m|600 000 so‘m|1 200 000 so‘m|To‘rtta to‘lov qarzi ikkiga bo‘linadi.|(6-2)*400000/2
+@tf|to‘lov|medium|noutbuk_ikkiga
+2 400 000 so‘mlik noutbuk 6 oyga foizsiz olindi. Oylik to‘lovni ikki kishi teng bo‘lishsa, bittasi 400 000 so‘m beradi.|F|400 000 oylikning yarmi 200 000.|2400000/6/2|400000
+@mcq|to‘lov|medium|mebel_reja_taqqoslash
+1 800 000 so‘mlik divan 6 yoki 9 teng foizsiz to‘lovga sotiladi. To‘qqiz oylik rejaning oylik to‘lovi qancha?|200 000 so‘m|180 000 so‘m|300 000 so‘m|600 000 so‘m|Divan narxi to‘qqizga bo‘linadi.|1800000/9
+Divan 6 oyga 300 000 yoki 9 oyga 200 000 so‘mdan foizsiz sotiladi. Uzoq rejada oylik qancha kamayadi?|100 000 so‘m|50 000 so‘m|200 000 so‘m|300 000 so‘m|Ikki oylik miqdor farqi olinadi.|300000-200000
+Stolning foizsiz to‘lovi 4 oyga 150 000 so‘mdan. Uni 6 teng foizsiz to‘lovga olinsa, oylik to‘lovi qancha bo‘ladi?|100 000 so‘m|75 000 so‘m|150 000 so‘m|200 000 so‘m|600 000 umumiy narx oltiga bo‘linadi.|150000*4/6
+Shkaf 8 foizsiz oyga 250 000 so‘mdan yoki naqd 2 000 000 so‘mga beriladi. Foizsiz rejaning jami narxi qancha?|2 000 000 so‘m|1 750 000 so‘m|2 250 000 so‘m|2 500 000 so‘m|Sakkiz oylik to‘lov qo‘shiladi.|250000*8
+@tf|to‘lov|medium|mebel_reja_taqqoslash
+1 800 000 so‘mlik divanni to‘qqiz teng foizsiz to‘lovga olishda oylik 200 000 so‘m.|T|1 800 000 ÷ 9 = 200 000.|1800000/9|200000
+@mcq|to‘lov|medium|muzlatkich_muddat
+Muzlatkich 2 000 000 so‘m, foizsiz oylik to‘lovi 250 000 so‘m. Avanssiz reja necha oy davom etadi?|8 oy|4 oy|6 oy|10 oy|Narx oylik to‘lovga bo‘linadi.|2000000/250000
+Muzlatkichning 10 foizsiz to‘lovidan 7 tasi to‘landi. Har to‘lov 200 000 so‘m. Qarz qancha qolgan?|600 000 so‘m|400 000 so‘m|800 000 so‘m|1 400 000 so‘m|Uch to‘lov qolgan.|(10-7)*200000
+2 400 000 so‘mlik muzlatkich 8 teng foizsiz to‘lovga olindi. Birinchi uch oyda jami qancha to‘lanadi?|900 000 so‘m|600 000 so‘m|800 000 so‘m|1 200 000 so‘m|300 000 oylik uchga ko‘payadi.|2400000/8*3
+Foizsiz muzlatkich rejasida oxirgi ikki to‘lov 250 000 so‘mdan qoldi. Ikkalasini hozir yopish uchun qancha pul kerak?|500 000 so‘m|250 000 so‘m|750 000 so‘m|1 000 000 so‘m|Ikki qolgan to‘lov qo‘shiladi.|250000*2
+@tf|to‘lov|medium|muzlatkich_muddat
+2 000 000 so‘mlik muzlatkichni oyiga 250 000 so‘mdan foizsiz to‘lash 6 oy davom etadi.|F|2 000 000 ÷ 250 000 = 8.|2000000/250000|6
+@mcq|to‘lov|medium|tikuv_mashina_yopish
+Tikuv mashinasining foizsiz qarzi 900 000 so‘m. 300 000 so‘m oldindan yopilsa, qolgan 3 teng to‘lovning har biri qancha?|200 000 so‘m|100 000 so‘m|300 000 so‘m|400 000 so‘m|600 000 uchga bo‘linadi.|(900000-300000)/3
+Tikuv mashinasi foizsiz oyiga 160 000 so‘mdan to‘lanadi. Qolgan besh to‘lovni birdan yopish qancha turadi?|800 000 so‘m|640 000 so‘m|960 000 so‘m|1 000 000 so‘m|Besh oylik to‘lov olinadi.|160000*5
+Tikuv mashinasiga 200 000 so‘m avans va 4 ta 150 000 so‘mlik foizsiz to‘lov beriladi. Jami narx qancha?|800 000 so‘m|600 000 so‘m|750 000 so‘m|950 000 so‘m|Avansga to‘rt oylik qo‘shiladi.|200000+150000*4
+Foizsiz tikuv mashinasi uchun 700 000 so‘m qarz qoldi. 250 000 so‘m va yana 150 000 so‘m to‘langach, qarz qancha?|300 000 so‘m|200 000 so‘m|400 000 so‘m|450 000 so‘m|Ikkala to‘lov qarzdan ayriladi.|700000-250000-150000
+@tf|to‘lov|medium|tikuv_mashina_yopish
+Foizsiz tikuv mashinasi qarzidan 300 000 so‘m yopilgach, 900 000 so‘mlik qarzning qolgani 600 000 so‘m.|T|900 000 − 300 000 = 600 000.|900000-300000|600000
+@mcq|to‘lov|easy|kozoynak_reja
+480 000 so‘mlik ko‘zoynak 4 teng foizsiz to‘lovga berildi. Bir oylik to‘lov qancha?|120 000 so‘m|100 000 so‘m|160 000 so‘m|240 000 so‘m|480 000 to‘rtga bo‘linadi.|480000/4
+Ko‘zoynak uchun 80 000 so‘mdan 6 foizsiz to‘lov beriladi. Uchta to‘lovdan keyin qancha pul to‘langan bo‘ladi?|240 000 so‘m|160 000 so‘m|320 000 so‘m|480 000 so‘m|Uch to‘lov hisoblanadi.|80000*3
+Ko‘zoynakning foizsiz to‘loviga oyiga 100 000 so‘m kerak. To‘rt oy uchun ajratilgan 450 000 so‘mdan qancha ortadi?|50 000 so‘m|25 000 so‘m|100 000 so‘m|150 000 so‘m|450 000 dan to‘rt oylik ayriladi.|450000-100000*4
+Foizsiz ko‘zoynak qarzi 360 000 so‘m bo‘lib, uch teng to‘lov qoldi. Ikki to‘lov birdan berilsa, qancha to‘lanadi?|240 000 so‘m|120 000 so‘m|180 000 so‘m|360 000 so‘m|Bir to‘lov 120 000, ikkitasi 240 000.|360000/3*2
+@tf|to‘lov|easy|kozoynak_reja
+480 000 so‘mlik ko‘zoynak to‘rt teng foizsiz to‘lovga berilsa, bir to‘lov 160 000 so‘m.|F|480 000 ÷ 4 = 120 000.|480000/4|160000
+@mcq|to‘lov|medium|plita_byudjet
+Plitaning foizsiz oylik to‘lovi 250 000 so‘m, oilaning to‘lov byudjeti 300 000 so‘m. Uch oyda qancha pul ortadi?|150 000 so‘m|50 000 so‘m|100 000 so‘m|250 000 so‘m|Oylik 50 000 ortiqcha uchga ko‘payadi.|(300000-250000)*3
+Foizsiz plita rejasiga oyiga 200 000 so‘m, internetga 80 000 so‘m kerak. 350 000 so‘mlik byudjetdan qancha qoladi?|70 000 so‘m|80 000 so‘m|150 000 so‘m|270 000 so‘m|Byudjetdan ikkala to‘lov ayriladi.|350000-200000-80000
+Plita 1 500 000 so‘m, 5 teng foizsiz to‘lovga sotiladi. Oilaning 350 000 so‘mlik oylik ajratmasidan qancha ortadi?|50 000 so‘m|100 000 so‘m|150 000 so‘m|300 000 so‘m|350 000 dan 300 000 oylik ayriladi.|350000-1500000/5
+Plitaning foizsiz oylik to‘lovi 180 000 so‘m. Bir oy uchun 120 000 so‘m yig‘ildi. To‘lovni to‘ldirishga qancha kerak?|60 000 so‘m|30 000 so‘m|40 000 so‘m|120 000 so‘m|180 000 dan yig‘ilgan pul ayriladi.|180000-120000
+@tf|to‘lov|medium|plita_byudjet
+Plita uchun foizsiz oylik to‘lov 250 000, oylik ajratma 300 000 so‘m bo‘lsa, uch oyda 150 000 so‘m ortadi.|T|50 000 × 3 = 150 000.|(300000-250000)*3|150000
+@mcq|to‘lov|medium|stol_oxirgi_tolov
+Stolning foizsiz narxi 700 000 so‘m. Avval 200 000, keyin ikki marta 150 000 so‘m to‘landi. Oxirgi qarz qancha?|200 000 so‘m|150 000 so‘m|250 000 so‘m|300 000 so‘m|Narxdan uchta to‘lov ayriladi.|700000-200000-150000*2
+Foizsiz stol qarzi 450 000 so‘m. Ikki oy 200 000 so‘mdan berilsa, oxirgi to‘lov qancha qoladi?|50 000 so‘m|100 000 so‘m|150 000 so‘m|250 000 so‘m|450 000 dan 400 000 ayriladi.|450000-200000*2
+Stol foizsiz bo‘lib, 100 000 so‘m avans va 5 ta 120 000 so‘mlik to‘lovga olinadi. Stolning narxi qancha?|700 000 so‘m|600 000 so‘m|620 000 so‘m|820 000 so‘m|Avans bilan besh to‘lov qo‘shiladi.|100000+120000*5
+Foizsiz stol rejasidagi so‘nggi qarz 90 000 so‘m. Xaridor 100 000 so‘m bersa, qarz yopilgach qancha qaytim oladi?|10 000 so‘m|5 000 so‘m|20 000 so‘m|90 000 so‘m|Berilgan puldan oxirgi qarz ayriladi.|100000-90000
+@tf|to‘lov|medium|stol_oxirgi_tolov
+Foizsiz stol qarzi 450 000 so‘m bo‘lib, ikki marta 200 000 so‘m berilsa, oxirgi qarz 100 000 so‘m.|F|450 000 − 400 000 = 50 000.|450000-200000*2|100000
+@mcq|ish_haqi|easy|soatbay_yordamchi
+Yordamchi soatiga 25 000 so‘m oladi. Uning besh soatlik ishi uchun haq qancha?|125 000 so‘m|100 000 so‘m|150 000 so‘m|250 000 so‘m|Soatbay haq beshga ko‘payadi.|25000*5
+Yordamchi 4 soat ishlab 120 000 so‘m oldi. Uning soatbay haqi qancha?|30 000 so‘m|24 000 so‘m|40 000 so‘m|60 000 so‘m|Jami haq ishlangan soatga bo‘linadi.|120000/4
+Soatiga 20 000 so‘m oladigan yordamchi dushanba 3, seshanba 5 soat ishladi. Ikki kunlik haqi qancha?|160 000 so‘m|100 000 so‘m|120 000 so‘m|200 000 so‘m|Jami sakkiz soat hisoblanadi.|20000*(3+5)
+Yordamchining besh soatlik haqi 150 000 so‘m. Olti soat ishlasa, yana qancha ko‘proq oladi?|30 000 so‘m|25 000 so‘m|50 000 so‘m|150 000 so‘m|Qo‘shimcha bir soatning haqi topiladi.|150000/5
+@tf|ish_haqi|easy|soatbay_yordamchi
+Soatiga 25 000 so‘m oladigan yordamchining besh soatlik ish haqi 125 000 so‘m.|T|25 000 × 5 = 125 000.|25000*5|125000
+@mcq|ish_haqi|medium|yarim_soat_hisob
+Repetitor soatiga 60 000 so‘m oladi. 90 daqiqalik dars uchun haq qancha?|90 000 so‘m|30 000 so‘m|60 000 so‘m|120 000 so‘m|90 daqiqa bir yarim soat.|60000*90/60
+Usta soatiga 40 000 so‘m oladi. Ikki soat-u 30 daqiqa ishlasa, qancha haq oladi?|100 000 so‘m|80 000 so‘m|120 000 so‘m|140 000 so‘m|Ikki yarim soat haq hisoblanadi.|40000*(2*60+30)/60
+Tarjimonning soatbay haqi 80 000 so‘m. 45 daqiqalik ish qancha turadi?|60 000 so‘m|40 000 so‘m|45 000 so‘m|80 000 so‘m|45 daqiqa soatning to‘rtdan uchidir.|80000*45/60
+30 daqiqalik dars uchun 35 000 so‘m to‘landi. Xuddi shu tarifda bir soatlik dars narxi qancha?|70 000 so‘m|35 000 so‘m|52 500 so‘m|105 000 so‘m|Bir soat ikki yarim soatlik darsga teng.|35000*60/30
+@tf|ish_haqi|medium|yarim_soat_hisob
+Soatiga 60 000 so‘m oladigan repetitorning 90 daqiqalik darsi 120 000 so‘m turadi.|F|Bir yarim soat 90 000 turadi.|60000*90/60|120000
+@mcq|ish_haqi|medium|tanaffus_haqsiz
+Ishchi 6 soat ishxonada bo‘ldi, bir soatlik tanaffusga haq yo‘q. Soatiga 30 000 so‘mdan qancha oladi?|150 000 so‘m|120 000 so‘m|180 000 so‘m|210 000 so‘m|Faqat besh ish soati to‘lanadi.|(6-1)*30000
+Soatbay ish 20 000 so‘m. Sakkiz soatlik navbatda yarim soatlik haqsiz tanaffus bor. Ish haqi qancha?|150 000 so‘m|140 000 so‘m|160 000 so‘m|170 000 so‘m|Yetti yarim soat hisobga olinadi.|(8*60-30)*20000/60
+Ofitsiant besh soatlik navbatda 30 daqiqa haqsiz dam oldi. Soati 24 000 so‘m bo‘lsa, haq qancha?|108 000 so‘m|96 000 so‘m|120 000 so‘m|132 000 so‘m|To‘rt yarim ish soati to‘lanadi.|(5*60-30)*24000/60
+Usta 4 soat ishladi va yana bir soat haqsiz kutdi. Soatiga 35 000 so‘m berilsa, to‘lovi qancha?|140 000 so‘m|105 000 so‘m|175 000 so‘m|210 000 so‘m|Kutish ish vaqtiga qo‘shilmaydi.|4*35000
+@tf|ish_haqi|medium|tanaffus_haqsiz
+6 soatlik ish kunining bir soati haqsiz tanaffus bo‘lsa, soatiga 30 000 so‘mdan ish haqi 150 000 so‘m.|T|Besh soat haq to‘lanadi.|(6-1)*30000|150000
+@mcq|ish_haqi|easy|kunlik_bogbon
+Bog‘bon bir ish kuni uchun 120 000 so‘m oladi. To‘rt kunlik bog‘ ishlari qancha turadi?|480 000 so‘m|360 000 so‘m|500 000 so‘m|600 000 so‘m|Kunlik haq to‘rtga ko‘payadi.|120000*4
+Bog‘bon uch kun uchun 450 000 so‘m oldi. Bir ish kunining haqi qancha?|150 000 so‘m|120 000 so‘m|225 000 so‘m|300 000 so‘m|Jami haq uch kunga bo‘linadi.|450000/3
+Kunlik 100 000 so‘mlik ish uchun besh kun rejalandi, ammo bir kun ishlanmadi va to‘lanmadi. Haq qancha?|400 000 so‘m|300 000 so‘m|450 000 so‘m|500 000 so‘m|To‘rtta bajarilgan kun hisoblanadi.|(5-1)*100000
+Bog‘bon ikki kunlik 240 000 so‘m haqidan 50 000 so‘m avans oldi. Ish tugagach qancha olishi kerak?|190 000 so‘m|140 000 so‘m|200 000 so‘m|290 000 so‘m|Jami haqdan avans ayriladi.|240000-50000
+@tf|ish_haqi|easy|kunlik_bogbon
+Kuniga 120 000 so‘m oladigan bog‘bon to‘rt ish kuni uchun 360 000 so‘m oladi.|F|120 000 × 4 = 480 000.|120000*4|360000
+@mcq|ish_haqi|easy|tikuvchi_donabay
+Tikuvchiga har sumka uchun 15 000 so‘m beriladi. Sakkiz sumka tikib qancha haq oladi?|120 000 so‘m|90 000 so‘m|105 000 so‘m|150 000 so‘m|Sakkiz dona haq hisoblanadi.|15000*8
+Tikuvchi 6 bir xil yostiq uchun 90 000 so‘m oldi. Bir yostiqning tikish haqi qancha?|15 000 so‘m|10 000 so‘m|18 000 so‘m|30 000 so‘m|Haq yostiqlar soniga bo‘linadi.|90000/6
+Usta bir stul tuzatishga 20 000 so‘m oladi. Uchta stul va 30 000 so‘mlik stolni tuzatsa, jami haq qancha?|90 000 so‘m|60 000 so‘m|70 000 so‘m|110 000 so‘m|Uch stulga stol haqi qo‘shiladi.|20000*3+30000
+Bir buyum tikish haqi 12 000 so‘m. Tikuvchiga 180 000 so‘m haq berish uchun nechta buyum buyuriladi?|15 ta|12 ta|18 ta|20 ta|Jami haq dona haqiga bo‘linadi.|180000/12000
+@tf|ish_haqi|easy|tikuvchi_donabay
+Har sumka uchun 15 000 so‘m oladigan tikuvchi sakkiz sumkadan 120 000 so‘m topadi.|T|15 000 × 8 = 120 000.|15000*8|120000
+@mcq|ish_haqi|medium|sotuvchi_mukofot
+Sotuvchining maoshi 1 000 000 so‘m, mukofoti 200 000 so‘m. Bu oy jami qancha oladi?|1 200 000 so‘m|800 000 so‘m|1 000 000 so‘m|1 400 000 so‘m|Maosh va mukofot qo‘shiladi.|1000000+200000
+Sotuvchiga 500 000 so‘mlik savdoning 10% i mukofot beriladi. Mukofot qancha?|50 000 so‘m|5 000 so‘m|100 000 so‘m|450 000 so‘m|Savdoning o‘ndan biri olinadi.|500000*10/100
+Asosiy haq 800 000 so‘m. 2 000 000 so‘mlik sotuvdan yana 5% mukofot bor. Jami ish haqi qancha?|900 000 so‘m|800 000 so‘m|850 000 so‘m|1 000 000 so‘m|800 000 ga 100 000 qo‘shiladi.|800000+2000000*5/100
+Sotuvchi dushanba 40 000, seshanba 60 000 so‘m mukofot topdi. Ikkalasining yarmini jamg‘arsa, qancha jamg‘aradi?|50 000 so‘m|20 000 so‘m|30 000 so‘m|100 000 so‘m|Ikki mukofot yig‘indisi ikkiga bo‘linadi.|(40000+60000)/2
+@tf|ish_haqi|medium|sotuvchi_mukofot
+800 000 so‘m asosiy haq va 2 000 000 so‘mlik sotuvning 5% mukofoti jami 1 000 000 so‘m bo‘ladi.|F|Mukofot 100 000, jami 900 000.|800000+2000000*5/100|1000000
+@mcq|ish_haqi|easy|haftalik_navbat
+Talaba haftada uch kun, kuniga 4 soat ishlaydi. Soati 20 000 so‘m bo‘lsa, haftalik haqi qancha?|240 000 so‘m|80 000 so‘m|160 000 so‘m|320 000 so‘m|Uch kunning jami 12 soati hisoblanadi.|3*4*20000
+Navbatchi dushanba 4, chorshanba 6, juma 5 soat ishladi. Soatiga 10 000 so‘mdan hafta haqi qancha?|150 000 so‘m|100 000 so‘m|120 000 so‘m|180 000 so‘m|Uch navbatning soatlari qo‘shiladi.|(4+6+5)*10000
+Haftalik haq 300 000 so‘m, uning 60 000 so‘mi yo‘lga sarflanadi. To‘rt shunday haftada sof qoladigan pul qancha?|960 000 so‘m|240 000 so‘m|1 140 000 so‘m|1 200 000 so‘m|Haftalik qolgan 240 000 to‘rtga ko‘payadi.|(300000-60000)*4
+Talaba haftada 250 000 so‘m topadi. Shu hafta 100 000 so‘m avans olgan bo‘lsa, yakunda qancha oladi?|150 000 so‘m|100 000 so‘m|200 000 so‘m|350 000 so‘m|Haftalik haqdan avans ayriladi.|250000-100000
+@tf|ish_haqi|easy|haftalik_navbat
+Haftada uch kun to‘rt soatdan, soatiga 20 000 so‘m ishlagan talaba haftada 240 000 so‘m topadi.|T|3 × 4 × 20 000 = 240 000.|3*4*20000|240000
+@mcq|ish_haqi|medium|ustaxona_tariflari
+Bir ustaxona soatiga 30 000, ikkinchisi 35 000 so‘m haq beradi. To‘rt soatda ikkinchisi qancha ko‘proq to‘laydi?|20 000 so‘m|5 000 so‘m|10 000 so‘m|35 000 so‘m|Soatlik 5 000 farq to‘rtga ko‘payadi.|(35000-30000)*4
+A ish besh soatga 150 000, B ish to‘rt soatga 140 000 so‘m beradi. B ning soatbay haqi qancha?|35 000 so‘m|28 000 so‘m|30 000 so‘m|40 000 so‘m|140 000 to‘rtga bo‘linadi.|140000/4
+A joyda soati 25 000, B joyda soati 30 000 so‘m. Uch soat A da, ikki soat B da ishlashdan jami qancha olinadi?|135 000 so‘m|125 000 so‘m|140 000 so‘m|150 000 so‘m|Har joyning ish haqi alohida hisoblanadi.|25000*3+30000*2
+Olti soatga 180 000 so‘m to‘laydigan ish bilan soatiga 40 000 so‘mlik ishni solishtiring. Soatbay haq farqi qancha?|10 000 so‘m|5 000 so‘m|20 000 so‘m|30 000 so‘m|40 000 dan 30 000 ayriladi.|40000-180000/6
+@tf|ish_haqi|medium|ustaxona_tariflari
+Soatiga 30 000 va 35 000 so‘mlik ishlar orasida to‘rt soatlik haq farqi 5 000 so‘m.|F|To‘rt soatdagi farq 20 000.|(35000-30000)*4|5000
+@mcq|ish_haqi|medium|ish_haqi_osishi
+Soatbay haq 20 000 so‘mdan 25 000 so‘mga oshdi. Sakkiz ish soatida qo‘shimcha haq qancha bo‘ladi?|40 000 so‘m|5 000 so‘m|20 000 so‘m|80 000 so‘m|Har soatdagi farq sakkizga ko‘payadi.|(25000-20000)*8
+Kunlik ish haqi 100 000 so‘m edi, endi 20 000 so‘m ko‘proq. Besh ish kunining yangi haqi qancha?|600 000 so‘m|500 000 so‘m|520 000 so‘m|700 000 so‘m|Yangi kunlik 120 000 beshga ko‘payadi.|(100000+20000)*5
+Maosh 2 000 000 so‘m, qo‘shimcha ustama 10%. Ustamaning yarmi jamg‘arilsa, qancha jamg‘ariladi?|100 000 so‘m|50 000 so‘m|200 000 so‘m|1 000 000 so‘m|200 000 ustamaning yarmi olinadi.|2000000*10/100/2
+Ishchining donabay haqi 8 000 dan 10 000 so‘mga ko‘tarildi. O‘nta buyumdan avvalgiga nisbatan qancha ko‘p topadi?|20 000 so‘m|2 000 so‘m|10 000 so‘m|80 000 so‘m|Har buyumdagi 2 000 farq o‘nga ko‘payadi.|(10000-8000)*10
+@tf|ish_haqi|medium|ish_haqi_osishi
+Soatbay haq 20 000 dan 25 000 so‘mga oshsa, sakkiz soatdagi qo‘shimcha haq 40 000 so‘m.|T|5 000 × 8 = 40 000.|(25000-20000)*8|40000
+@mcq|ish_haqi|medium|maosh_avansi
+Maosh 1 800 000 so‘m. 500 000 so‘m avans olindi. Oy oxirida yana qancha to‘lanadi?|1 300 000 so‘m|1 200 000 so‘m|1 500 000 so‘m|2 300 000 so‘m|Maoshdan avans ayriladi.|1800000-500000
+Maoshning 600 000 so‘mlik avansi oylikning uchdan biri. To‘liq oylik qancha?|1 800 000 so‘m|1 200 000 so‘m|2 000 000 so‘m|2 400 000 so‘m|Bir ulush uchga ko‘payadi.|600000*3
+2 000 000 so‘mlik maoshdan 400 000 avans berildi, yana 100 000 so‘m mukofot bor. Yakuniy to‘lov qancha?|1 700 000 so‘m|1 500 000 so‘m|1 600 000 so‘m|2 100 000 so‘m|Avans ayrilib, mukofot qo‘shiladi.|2000000-400000+100000
+Ishchi maoshidan 300 000 va 200 000 so‘m avans oldi. Maoshi 1 500 000 so‘m bo‘lsa, olinmagan qismi qancha?|1 000 000 so‘m|1 200 000 so‘m|1 300 000 so‘m|2 000 000 so‘m|Ikkala avans maoshdan ayriladi.|1500000-300000-200000
+@tf|ish_haqi|medium|maosh_avansi
+1 800 000 so‘mlik maoshdan 500 000 so‘m avans olinsa, oy oxiridagi to‘lov 1 800 000 so‘m.|F|Avansdan keyin 1 300 000 qoladi.|1800000-500000|1800000

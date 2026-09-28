@@ -43,6 +43,28 @@
 .match-round-content__topic { display: block; max-width: 30ch; font-size: clamp(16px, 4vw, 22px); line-height: 1.4; font-weight: 600; color: #c4c6c8; overflow-wrap: anywhere; }
 .match-round-content h1 { margin: 25px 0 12px; font: 750 clamp(38px, 11vw, 68px)/1.05 'Outfit', 'Montserrat', sans-serif; letter-spacing: -.03em; color: #fff; text-transform: uppercase; }
 .match-round-content__count { font-size: 17px; font-weight: 500; color: #8f9497; font-variant-numeric: tabular-nums; }
+.match-round-content[data-decisive] { position: relative; isolation: isolate; --round-accent: #f2c96d; }
+.match-round-content[data-decisive='overtime'] { --round-accent: #85ded2; }
+.match-round-content[data-decisive] h1 { max-width: 100%; color: var(--round-accent); font-weight: 900; overflow-wrap: anywhere; text-shadow: 0 3px 0 #161716, 0 0 26px color-mix(in srgb, var(--round-accent) 24%, transparent); }
+.match-round-content__rule { max-width: 34ch; margin: 16px 0 0; font-size: 12px; line-height: 1.6; color: #b5c1c4; }
+.match-round-impact { position: absolute; z-index: -1; width: min(68vw, 280px); aspect-ratio: 1; pointer-events: none; opacity: .65; color: var(--round-accent); }
+.match-round-impact::before, .match-round-impact::after { content: ''; position: absolute; top: 48%; height: 2px; width: 34%; background: linear-gradient(90deg, transparent, currentColor); }
+.match-round-impact::before { right: 92%; }
+.match-round-impact::after { left: 92%; transform: rotate(180deg); }
+.match-round-impact > i { position: absolute; inset: 0; border: 1px solid currentColor; border-radius: 50%; opacity: 0; }
+.match-stage-label { display: block; width: fit-content; margin: 0 auto 8px; padding: 4px 10px; border: 1px solid #f2c96d45; border-radius: 6px; color: #f2c96d; font-size: 10px; line-height: 1.45; letter-spacing: .045em; font-weight: 750; text-align: center; }
+.match-stage-label[data-stage='overtime'] { color: #85ded2; border-color: #85ded245; }
+.match-rating-label { display: block; margin-top: 5px; font-size: 11px; line-height: 1.5; font-weight: 500; letter-spacing: .02em; color: #b9c6c8; }
+.match-rating-label[data-rating='global'] { color: #8cddc8; }
+.match-rating-label[data-rating='topic'] { color: #b6cafa; }
+@keyframes match-round-impact { from { transform: scale(.55); opacity: .9; } to { transform: scale(1.4); opacity: 0; } }
+@keyframes match-round-decisive { from { transform: translateY(8px) scale(.91); opacity: 0; } 65% { transform: translateY(0) scale(1.025); opacity: 1; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  .duel[data-motion='running'] .match-round-content[data-decisive]:not([data-recovered]) h1 { animation: match-round-decisive 430ms cubic-bezier(.2,.8,.2,1) both; }
+  .duel[data-motion='running'] .match-round-content[data-decisive]:not([data-recovered]) .match-round-impact > i { animation: match-round-impact 760ms ease-out both; }
+  .duel[data-motion='running'] .match-round-content[data-decisive]:not([data-recovered]) .match-round-impact > i:nth-child(2) { animation-delay: 110ms; }
+  .duel[data-motion='running'] .match-round-content[data-decisive]:not([data-recovered]) .match-round-impact > i:nth-child(3) { animation-delay: 220ms; }
+}
 .duel-live .match-reading-space { display: flex; align-items: center; justify-content: center; min-height: 0; padding: 16px; }
 .match-reading-space__hint { display: flex; align-items: center; gap: 18px; width: min(100%, 340px); padding: 22px; border: 1px solid #ffffff24; border-radius: 18px; background: #ffffff07; color: #fff; text-align: start; }
 .match-reading-space__clock { position: relative; display: grid; place-items: center; width: 64px; height: 64px; flex: none; font-variant-numeric: tabular-nums; }

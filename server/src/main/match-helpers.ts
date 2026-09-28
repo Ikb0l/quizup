@@ -12,6 +12,9 @@ import { clearPlayerGameState } from './friends';
 import { buildMatchQuestionsData, applyRankedResult, refreshPlayerRatingLeaderboards, getRankTierKeyForMmr, recordMatchHistorySql, saveMatchHistory, updatePlayerStats, updatePracticeStats } from './mmr';
 import { autoReportTournamentResult } from './tournament-advance';
 import { rankedResetEpoch } from './ranked-reset';
+import { getMatchStageMetadata } from './match-overtime';
+import { resolveMatchMode, validateMatchRatingPolicy } from './rating-policy';
+import { applyRankedAbandonment } from './mmr';
 
 // HELPER FUNCTIONS
 // ============================================================================
@@ -38,6 +41,9 @@ export function buildQuestionPayload(state: any, tick: number): any {
   }
 
   return {
+    ...getMatchStageMetadata(state),
+    mode: resolveMatchMode(state),
+    ratingPolicy: state.ratingPolicy || null,
     questionNumber: state.currentQuestionIndex + 1,
     totalQuestions: state.questions.length,
     category: state.category || null,
@@ -96,6 +102,9 @@ export function buildRevealPayload(state: any): any {
   }
 
   return {
+    ...getMatchStageMetadata(state),
+    mode: resolveMatchMode(state),
+    ratingPolicy: state.ratingPolicy || null,
     questionNumber: state.currentQuestionIndex + 1,
     category: state.category || null,
     matchPacing: state.matchPacing || null,
@@ -344,6 +353,10 @@ export function sendMatchStateSnapshot(
         category: state.category,
         parentCategory: state.parentCategory || null,
         matchPacing: state.matchPacing || null,
+        mode: resolveMatchMode(state),
+        ratingPolicy: state.ratingPolicy || null,
+        ...getMatchStageMetadata(state),
+        authoritativeSnapshot: true,
       }),
       [presence]
     );
@@ -351,12 +364,12 @@ export function sendMatchStateSnapshot(
   }
 
   if (state.phase === 'round_intro') {
-    dispatcher.broadcastMessage(23, JSON.stringify(buildRoundIntroPayload(state, tick)), [presence]);
+    dispatcher.broadcastMessage(23, JSON.stringify({ ...buildRoundIntroPayload(state, tick), authoritativeSnapshot: true }), [presence]);
     return;
   }
 
   if (state.phase === 'media_ready') {
-    dispatcher.broadcastMessage(23, JSON.stringify(buildRoundIntroPayload(state, tick)), [presence]);
+    dispatcher.broadcastMessage(23, JSON.stringify({ ...buildRoundIntroPayload(state, tick), authoritativeSnapshot: true }), [presence]);
     dispatcher.broadcastMessage(24, JSON.stringify(buildMediaPreflightPayload(state)), [presence]);
     return;
   }
@@ -373,7 +386,7 @@ export function sendMatchStateSnapshot(
     var questionPayloadForReveal = buildQuestionPayload(state, tick);
     dispatcher.broadcastMessage(20, JSON.stringify({ ...questionPayloadForReveal, authoritativeSnapshot: true }), [presence]);
     var revealPayload = state.lastReveal || buildRevealPayload(state);
-    dispatcher.broadcastMessage(21, JSON.stringify(revealPayload), [presence]);
+    dispatcher.broadcastMessage(21, JSON.stringify({ ...revealPayload, authoritativeSnapshot: true }), [presence]);
     return;
   }
 
@@ -602,6 +615,15 @@ export function selectQuestionsFromList(
   var easy: any[] = [];
   var medium: any[] = [];
   var hard: any[] = [];
+  var uniqueQuestions: any[] = [];
+  var uniqueIds: {[key: string]: boolean} = {};
+  for (var uniqueIndex = 0; uniqueIndex < allQuestions.length; uniqueIndex++) {
+    var uniqueQuestion = allQuestions[uniqueIndex];
+    if (!uniqueQuestion || typeof uniqueQuestion.id !== 'string' || !uniqueQuestion.id || uniqueIds[uniqueQuestion.id]) continue;
+    uniqueIds[uniqueQuestion.id] = true;
+    uniqueQuestions.push(uniqueQuestion);
+  }
+  allQuestions = uniqueQuestions;
 
   for (var c = 0; c < allQuestions.length; c++) {
     var q = allQuestions[c];
@@ -913,7 +935,8 @@ export function buildRoundIntroPayload(state: any, tick: number): any {
   var startsAt = now + ((state.phaseStartTick || 0) - tick) * 1000 / rate;
   var scores: {[id: string]: number} = {};
   for (var id in state.players) scores[id] = state.players[id].score;
-  return { questionNumber: state.currentQuestionIndex + 1, totalQuestions: state.questions.length,
+  return { ...getMatchStageMetadata(state), mode: resolveMatchMode(state), ratingPolicy: state.ratingPolicy || null,
+    questionNumber: state.currentQuestionIndex + 1, totalQuestions: state.questions.length,
     category: state.category, matchPacing: state.matchPacing || null, serverTimeMs: now,
     startsAtMs: startsAt, endsAtMs: startsAt + (state.roundIntroMs || 0), scores: scores };
 }
@@ -1068,11 +1091,13 @@ export function endMatch(
       tick = state.completionRequest.tick;
     }
     state.phase = 'ended';
+    publishMatchActivity(state, dispatcher, logger, 'ended');
     state.phaseStartTick = state.completionPhaseStartTick ?? tick;
     state.completionPhaseStartTick = state.phaseStartTick;
     // A match can end while still waiting for players. Its preload is not
     // needed for settlement or recovery and must not enter the durable intent.
     state.questionPoolQuestions = null;
+    state.overtimeReserveQuestions = null;
     state.completionPending = false;
     state.completionRetryAt = Date.now() + 1000;
     var players: any[] = Object.keys(state.players || {}).map(function(id) { return state.players[id]; });
@@ -1110,7 +1135,14 @@ export function endMatch(
     players.forEach(function(player) {
       var answers = player.answers || [], correct = 0, totalTime = 0, peak = 0, streak = 0;
       answers.forEach(function(answer: any) {
-        if (answer.correct) { correct++; streak++; peak = Math.max(peak, streak); } else streak = 0;
+        if (answer.correct) {
+          correct++;
+          // New answers carry their authoritative streak, including the reset
+          // at an overtime boundary. Older completion snapshots retain the
+          // original consecutive-answer calculation.
+          streak = Number.isInteger(answer.streakAfter) && answer.streakAfter >= 0 ? answer.streakAfter : streak + 1;
+          peak = Math.max(peak, streak);
+        } else streak = 0;
         totalTime += answer.timeMs || 0;
       });
       finalScores[player.oderId] = player.score;
@@ -1120,28 +1152,51 @@ export function endMatch(
         globalOldMmr: player.globalMmr ?? player.mmr, globalNewMmr: player.globalMmr ?? player.mmr,
         globalChange: 0, newRankTier: getRankTierKeyForMmr(nk, logger, player.globalMmr ?? player.mmr) };
     });
-    var mode = state.isTournament ? 'tournament' : state.practiceMode ? 'practice'
-      : state.isChallenge ? 'challenge' : hasBot ? 'bot' : 'ranked';
+    var mode = resolveMatchMode(state);
+    var ratingPolicy = validateMatchRatingPolicy(state.ratingPolicy, state.category);
     var outcome = { winnerId: winnerId, finalScores: finalScores, playerStats: playerStats,
-      mmrChanges: {}, reason: endReason || 'completed', category: state.category, mode: mode };
+      mmrChanges: {}, reason: endReason || 'completed', category: state.category, mode: mode,
+      ratingPolicy: ratingPolicy || null, ...getMatchStageMetadata(state) };
     prepareProgressionCompletion(state, outcome, nk, logger);
-    var rated = players.length === 2 && !hasBot && !state.isChallenge && !cancelled && endReason !== 'no_show';
+    var rated = players.length === 2 && !hasBot && !state.isChallenge && !state.practiceMode && !cancelled
+      && endReason !== 'no_show' && (!ratingPolicy || ratingPolicy.global || ratingPolicy.topic);
     if (rated) {
+      var qualifyingGame = (!endReason || endReason === 'completed' || endReason === 'tiebreak_required')
+        && askedCount >= 3 && (state.revealedQuestionCount || 0) >= (state.questions || []).length
+        && humans.every(function(player) {
+          var accepted: {[index: string]: boolean} = {};
+          (player.answers || []).forEach(function(answer: any) {
+            if (!answer || answer.flagged || answer.timeout === true
+              || !Number.isInteger(answer.questionIndex) || answer.questionIndex < 0 || answer.questionIndex >= askedCount
+              || !Number.isInteger(answer.answerIndex) || answer.answerIndex < 0) return;
+            var question = state.questions[answer.questionIndex];
+            if (question && Array.isArray(question.options) && answer.answerIndex < question.options.length) accepted[answer.questionIndex] = true;
+          });
+          return Object.keys(accepted).length >= Math.ceil(askedCount * 0.8);
+        });
       humans.forEach(function(player) { mmrChanges[player.oderId].updateFailed = true; });
       completionEffect(state, logger, 'ratings', function() {
         var changes = applyRankedResult(nk, logger, state.matchId, state.category, humans.map(function(player) {
           var score = winnerId === player.oderId ? 1 : winnerId === null ? 0.5 : 0;
           var penalty = score === 0 && !state.isTournament && askedCount > 0
             && (endReason === 'surrender' || endReason === 'forfeit');
-          var multiplier = penalty ? Math.max(1, Math.floor(GAME_CONFIG.RANKED_FORFEIT_LOSS_MULTIPLIER || 1)) : 1;
+          var multiplier = penalty ? (ratingPolicy ? ratingPolicy.forfeitMultiplier
+            : Math.max(1, Math.floor(GAME_CONFIG.RANKED_FORFEIT_LOSS_MULTIPLIER || 1))) : 1;
           return { userId: player.oderId, score: score, delta: GAME_CONFIG.RANKED_FIXED_MMR_DELTA * multiplier,
-            categoryMmr: player.mmr, globalMmr: player.globalMmr ?? player.mmr };
-        }));
+            categoryMmr: player.mmr, globalMmr: player.globalMmr ?? player.mmr,
+            qualifying: qualifyingGame, completedAt: state.completedAtMs };
+        }), ratingPolicy);
         Object.keys(changes).forEach(function(id) { mmrChanges[id] = changes[id]; });
       });
       humans.forEach(function(player) {
         completionEffect(state, logger, 'leaderboards', function() {
-          refreshPlayerRatingLeaderboards(nk, logger, player.oderId, state.category);
+          refreshPlayerRatingLeaderboards(nk, logger, player.oderId, state.category, ratingPolicy);
+        });
+      });
+      if (ratingPolicy && !state.isTournament && askedCount > 0 && winnerId
+        && (endReason === 'surrender' || endReason === 'forfeit')) humans.forEach(function(player) {
+        if (player.oderId !== winnerId) completionEffect(state, logger, 'abandonment', function() {
+          applyRankedAbandonment(nk, player.oderId, state.matchId, state.completedAtMs);
         });
       });
     }
@@ -1325,3 +1380,4 @@ export function flushProgressionTournamentResult(state: any, nk: nkruntime.Nakam
     logger.warn('Tournament result waiting for durable completion: ' + state.tournamentMatchId);
   }
 }
+import { publishMatchActivity } from './topic-activity';

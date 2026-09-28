@@ -175,3 +175,15 @@ test('isRoundComplete allows resolved empty bye slots', () => {
   assert.match(nk.lastRoundCheckSql, /COUNT\(\*\) as total/);
   assert.doesNotMatch(nk.lastRoundCheckSql, /winner_participant_id IS NOT NULL/);
 });
+
+
+test('100 frozen human qualifiers use a 128-slot bracket with exactly 28 byes',()=>{
+  const nk=new BracketGenerationMockNakama(100);
+  nk.participants.forEach((p,i)=>{p.seed_number=i+1;});
+  generateTournamentBracket(nk,createLogger(),'top100',128,'single_elimination','mmr',{});
+  const opening=nk.matchRows.filter(row=>row.round_number===1);
+  assert.equal(opening.length,64);
+  assert.equal(opening.filter(row=>row.status==='bye').length,28);
+  assert.equal(opening.filter(row=>row.status==='ready').length,36);
+  assert.equal(opening.flatMap(row=>[row.player1_participant_id,row.player2_participant_id]).filter(Boolean).length,100);
+});

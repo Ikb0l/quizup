@@ -1,0 +1,2602 @@
+[
+  {
+    "question_text": "10 W chiroq 2 soat yonadi. Necha Wh energiya sarflaydi?",
+    "expression": "10 * 2",
+    "answer_fraction": "20",
+    "answer_text": "20 Wh"
+  },
+  {
+    "question_text": "10 W chiroq 2 soatda 20 Wh energiya sarflaydi.",
+    "expression": "10 * 2",
+    "answer_fraction": "20",
+    "claim_fraction": "20",
+    "truth": true
+  },
+  {
+    "question_text": "15 W chiroq 3 soat yonadi. Necha Wh energiya sarflaydi?",
+    "expression": "15 * 3",
+    "answer_fraction": "45",
+    "answer_text": "45 Wh"
+  },
+  {
+    "question_text": "15 W chiroq 3 soatda 5 Wh energiya sarflaydi.",
+    "expression": "15 * 3",
+    "answer_fraction": "45",
+    "claim_fraction": "5",
+    "truth": false
+  },
+  {
+    "question_text": "20 W chiroq 4 soat yonadi. Necha Wh energiya sarflaydi?",
+    "expression": "20 * 4",
+    "answer_fraction": "80",
+    "answer_text": "80 Wh"
+  },
+  {
+    "question_text": "20 W chiroq 4 soatda 80 Wh energiya sarflaydi.",
+    "expression": "20 * 4",
+    "answer_fraction": "80",
+    "claim_fraction": "80",
+    "truth": true
+  },
+  {
+    "question_text": "25 W chiroq 5 soat yonadi. Necha Wh energiya sarflaydi?",
+    "expression": "25 * 5",
+    "answer_fraction": "125",
+    "answer_text": "125 Wh"
+  },
+  {
+    "question_text": "25 W chiroq 5 soatda 25 Wh energiya sarflaydi.",
+    "expression": "25 * 5",
+    "answer_fraction": "125",
+    "claim_fraction": "25",
+    "truth": false
+  },
+  {
+    "question_text": "30 W chiroq 6 soat yonadi. Necha Wh energiya sarflaydi?",
+    "expression": "30 * 6",
+    "answer_fraction": "180",
+    "answer_text": "180 Wh"
+  },
+  {
+    "question_text": "30 W chiroq 6 soatda 180 Wh energiya sarflaydi.",
+    "expression": "30 * 6",
+    "answer_fraction": "180",
+    "claim_fraction": "180",
+    "truth": true
+  },
+  {
+    "question_text": "10 W chiroq 2 soat yonadi. Necha kWh energiya sarflaydi?",
+    "expression": "10 * 2 / 1000",
+    "answer_fraction": "1/50",
+    "answer_text": "0,02 kWh"
+  },
+  {
+    "question_text": "10 W chiroq 2 soat yonsa, 0,2 kWh energiya sarflaydi.",
+    "expression": "10 * 2 / 1000",
+    "answer_fraction": "1/50",
+    "claim_fraction": "1/5",
+    "truth": false
+  },
+  {
+    "question_text": "15 W chiroq 3 soat yonadi. Necha kWh energiya sarflaydi?",
+    "expression": "15 * 3 / 1000",
+    "answer_fraction": "9/200",
+    "answer_text": "0,045 kWh"
+  },
+  {
+    "question_text": "15 W chiroq 3 soat yonsa, 0,045 kWh energiya sarflaydi.",
+    "expression": "15 * 3 / 1000",
+    "answer_fraction": "9/200",
+    "claim_fraction": "9/200",
+    "truth": true
+  },
+  {
+    "question_text": "20 W chiroq 4 soat yonadi. Necha kWh energiya sarflaydi?",
+    "expression": "20 * 4 / 1000",
+    "answer_fraction": "2/25",
+    "answer_text": "0,08 kWh"
+  },
+  {
+    "question_text": "20 W chiroq 4 soat yonsa, 80 kWh energiya sarflaydi.",
+    "expression": "20 * 4 / 1000",
+    "answer_fraction": "2/25",
+    "claim_fraction": "80",
+    "truth": false
+  },
+  {
+    "question_text": "25 W chiroq 5 soat yonadi. Necha kWh energiya sarflaydi?",
+    "expression": "25 * 5 / 1000",
+    "answer_fraction": "1/8",
+    "answer_text": "0,125 kWh"
+  },
+  {
+    "question_text": "25 W chiroq 5 soat yonsa, 0,125 kWh energiya sarflaydi.",
+    "expression": "25 * 5 / 1000",
+    "answer_fraction": "1/8",
+    "claim_fraction": "1/8",
+    "truth": true
+  },
+  {
+    "question_text": "30 W chiroq 6 soat yonadi. Necha kWh energiya sarflaydi?",
+    "expression": "30 * 6 / 1000",
+    "answer_fraction": "9/50",
+    "answer_text": "0,18 kWh"
+  },
+  {
+    "question_text": "30 W chiroq 6 soat yonsa, 0,018 kWh energiya sarflaydi.",
+    "expression": "30 * 6 / 1000",
+    "answer_fraction": "9/50",
+    "claim_fraction": "9/500",
+    "truth": false
+  },
+  {
+    "question_text": "Har biri 10 W bo‘lgan 2 ta chiroqning jami quvvati qancha?",
+    "expression": "10 * 2",
+    "answer_fraction": "20",
+    "answer_text": "20 W"
+  },
+  {
+    "question_text": "2 ta 10 W chiroqning jami quvvati 20 W bo‘ladi.",
+    "expression": "10 * 2",
+    "answer_fraction": "20",
+    "claim_fraction": "20",
+    "truth": true
+  },
+  {
+    "question_text": "Har biri 15 W bo‘lgan 3 ta chiroqning jami quvvati qancha?",
+    "expression": "15 * 3",
+    "answer_fraction": "45",
+    "answer_text": "45 W"
+  },
+  {
+    "question_text": "3 ta 15 W chiroqning jami quvvati 18 W bo‘ladi.",
+    "expression": "15 * 3",
+    "answer_fraction": "45",
+    "claim_fraction": "18",
+    "truth": false
+  },
+  {
+    "question_text": "Har biri 20 W bo‘lgan 4 ta chiroqning jami quvvati qancha?",
+    "expression": "20 * 4",
+    "answer_fraction": "80",
+    "answer_text": "80 W"
+  },
+  {
+    "question_text": "4 ta 20 W chiroqning jami quvvati 80 W bo‘ladi.",
+    "expression": "20 * 4",
+    "answer_fraction": "80",
+    "claim_fraction": "80",
+    "truth": true
+  },
+  {
+    "question_text": "Har biri 25 W bo‘lgan 5 ta chiroqning jami quvvati qancha?",
+    "expression": "25 * 5",
+    "answer_fraction": "125",
+    "answer_text": "125 W"
+  },
+  {
+    "question_text": "5 ta 25 W chiroqning jami quvvati 100 W bo‘ladi.",
+    "expression": "25 * 5",
+    "answer_fraction": "125",
+    "claim_fraction": "100",
+    "truth": false
+  },
+  {
+    "question_text": "Har biri 30 W bo‘lgan 6 ta chiroqning jami quvvati qancha?",
+    "expression": "30 * 6",
+    "answer_fraction": "180",
+    "answer_text": "180 W"
+  },
+  {
+    "question_text": "6 ta 30 W chiroqning jami quvvati 180 W bo‘ladi.",
+    "expression": "30 * 6",
+    "answer_fraction": "180",
+    "claim_fraction": "180",
+    "truth": true
+  },
+  {
+    "question_text": "40 W chiroq o‘rniga 10 W chiroq qo‘yildi. Quvvat qancha kamaydi?",
+    "expression": "40 - 10",
+    "answer_fraction": "30",
+    "answer_text": "30 W"
+  },
+  {
+    "question_text": "40 W o‘rniga 10 W chiroq qo‘yilsa, quvvat 50 W kamayadi.",
+    "expression": "40 - 10",
+    "answer_fraction": "30",
+    "claim_fraction": "50",
+    "truth": false
+  },
+  {
+    "question_text": "60 W chiroq o‘rniga 15 W chiroq qo‘yildi. Quvvat qancha kamaydi?",
+    "expression": "60 - 15",
+    "answer_fraction": "45",
+    "answer_text": "45 W"
+  },
+  {
+    "question_text": "60 W o‘rniga 15 W chiroq qo‘yilsa, quvvat 45 W kamayadi.",
+    "expression": "60 - 15",
+    "answer_fraction": "45",
+    "claim_fraction": "45",
+    "truth": true
+  },
+  {
+    "question_text": "80 W chiroq o‘rniga 20 W chiroq qo‘yildi. Quvvat qancha kamaydi?",
+    "expression": "80 - 20",
+    "answer_fraction": "60",
+    "answer_text": "60 W"
+  },
+  {
+    "question_text": "80 W o‘rniga 20 W chiroq qo‘yilsa, quvvat 20 W kamayadi.",
+    "expression": "80 - 20",
+    "answer_fraction": "60",
+    "claim_fraction": "20",
+    "truth": false
+  },
+  {
+    "question_text": "100 W chiroq o‘rniga 25 W chiroq qo‘yildi. Quvvat qancha kamaydi?",
+    "expression": "100 - 25",
+    "answer_fraction": "75",
+    "answer_text": "75 W"
+  },
+  {
+    "question_text": "100 W o‘rniga 25 W chiroq qo‘yilsa, quvvat 75 W kamayadi.",
+    "expression": "100 - 25",
+    "answer_fraction": "75",
+    "claim_fraction": "75",
+    "truth": true
+  },
+  {
+    "question_text": "120 W chiroq o‘rniga 30 W chiroq qo‘yildi. Quvvat qancha kamaydi?",
+    "expression": "120 - 30",
+    "answer_fraction": "90",
+    "answer_text": "90 W"
+  },
+  {
+    "question_text": "120 W o‘rniga 30 W chiroq qo‘yilsa, quvvat 120 W kamayadi.",
+    "expression": "120 - 30",
+    "answer_fraction": "90",
+    "claim_fraction": "120",
+    "truth": false
+  },
+  {
+    "question_text": "40 W va 10 W chiroqlar 2 soatdan ishladi. Sarflangan energiya farqi qancha?",
+    "expression": "(40 - 10) * 2",
+    "answer_fraction": "60",
+    "answer_text": "60 Wh"
+  },
+  {
+    "question_text": "40 W va 10 W chiroq 2 soatdan yonsa, sarf farqi 60 Wh bo‘ladi.",
+    "expression": "(40 - 10) * 2",
+    "answer_fraction": "60",
+    "claim_fraction": "60",
+    "truth": true
+  },
+  {
+    "question_text": "60 W va 15 W chiroqlar 3 soatdan ishladi. Sarflangan energiya farqi qancha?",
+    "expression": "(60 - 15) * 3",
+    "answer_fraction": "135",
+    "answer_text": "135 Wh"
+  },
+  {
+    "question_text": "60 W va 15 W chiroq 3 soatdan yonsa, sarf farqi 15 Wh bo‘ladi.",
+    "expression": "(60 - 15) * 3",
+    "answer_fraction": "135",
+    "claim_fraction": "15",
+    "truth": false
+  },
+  {
+    "question_text": "80 W va 20 W chiroqlar 4 soatdan ishladi. Sarflangan energiya farqi qancha?",
+    "expression": "(80 - 20) * 4",
+    "answer_fraction": "240",
+    "answer_text": "240 Wh"
+  },
+  {
+    "question_text": "80 W va 20 W chiroq 4 soatdan yonsa, sarf farqi 240 Wh bo‘ladi.",
+    "expression": "(80 - 20) * 4",
+    "answer_fraction": "240",
+    "claim_fraction": "240",
+    "truth": true
+  },
+  {
+    "question_text": "100 W va 25 W chiroqlar 5 soatdan ishladi. Sarflangan energiya farqi qancha?",
+    "expression": "(100 - 25) * 5",
+    "answer_fraction": "375",
+    "answer_text": "375 Wh"
+  },
+  {
+    "question_text": "100 W va 25 W chiroq 5 soatdan yonsa, sarf farqi 625 Wh bo‘ladi.",
+    "expression": "(100 - 25) * 5",
+    "answer_fraction": "375",
+    "claim_fraction": "625",
+    "truth": false
+  },
+  {
+    "question_text": "120 W va 30 W chiroqlar 6 soatdan ishladi. Sarflangan energiya farqi qancha?",
+    "expression": "(120 - 30) * 6",
+    "answer_fraction": "540",
+    "answer_text": "540 Wh"
+  },
+  {
+    "question_text": "120 W va 30 W chiroq 6 soatdan yonsa, sarf farqi 540 Wh bo‘ladi.",
+    "expression": "(120 - 30) * 6",
+    "answer_fraction": "540",
+    "claim_fraction": "540",
+    "truth": true
+  },
+  {
+    "question_text": "Doimiy 200 W quvvatli qurilma 30 daqiqada necha Wh energiya sarflaydi?",
+    "expression": "200 / 2",
+    "answer_fraction": "100",
+    "answer_text": "100 Wh"
+  },
+  {
+    "question_text": "200 W qurilma 30 daqiqada 200 Wh energiya sarflaydi.",
+    "expression": "200 / 2",
+    "answer_fraction": "100",
+    "claim_fraction": "200",
+    "truth": false
+  },
+  {
+    "question_text": "Doimiy 300 W quvvatli qurilma 30 daqiqada necha Wh energiya sarflaydi?",
+    "expression": "300 / 2",
+    "answer_fraction": "150",
+    "answer_text": "150 Wh"
+  },
+  {
+    "question_text": "300 W qurilma 30 daqiqada 150 Wh energiya sarflaydi.",
+    "expression": "300 / 2",
+    "answer_fraction": "150",
+    "claim_fraction": "150",
+    "truth": true
+  },
+  {
+    "question_text": "Doimiy 400 W quvvatli qurilma 30 daqiqada necha Wh energiya sarflaydi?",
+    "expression": "400 / 2",
+    "answer_fraction": "200",
+    "answer_text": "200 Wh"
+  },
+  {
+    "question_text": "400 W qurilma 30 daqiqada 40/3 Wh energiya sarflaydi.",
+    "expression": "400 / 2",
+    "answer_fraction": "200",
+    "claim_fraction": "40/3",
+    "truth": false
+  },
+  {
+    "question_text": "Doimiy 500 W quvvatli qurilma 30 daqiqada necha Wh energiya sarflaydi?",
+    "expression": "500 / 2",
+    "answer_fraction": "250",
+    "answer_text": "250 Wh"
+  },
+  {
+    "question_text": "500 W qurilma 30 daqiqada 250 Wh energiya sarflaydi.",
+    "expression": "500 / 2",
+    "answer_fraction": "250",
+    "claim_fraction": "250",
+    "truth": true
+  },
+  {
+    "question_text": "Doimiy 600 W quvvatli qurilma 30 daqiqada necha Wh energiya sarflaydi?",
+    "expression": "600 / 2",
+    "answer_fraction": "300",
+    "answer_text": "300 Wh"
+  },
+  {
+    "question_text": "600 W qurilma 30 daqiqada 18 000 Wh energiya sarflaydi.",
+    "expression": "600 / 2",
+    "answer_fraction": "300",
+    "claim_fraction": "18000",
+    "truth": false
+  },
+  {
+    "question_text": "40 Wh energiya 2 soatda sarflandi. O‘rtacha quvvat qancha?",
+    "expression": "40 / 2",
+    "answer_fraction": "20",
+    "answer_text": "20 W"
+  },
+  {
+    "question_text": "40 Wh energiya 2 soatda sarflansa, o‘rtacha quvvat 20 W bo‘ladi.",
+    "expression": "40 / 2",
+    "answer_fraction": "20",
+    "claim_fraction": "20",
+    "truth": true
+  },
+  {
+    "question_text": "90 Wh energiya 3 soatda sarflandi. O‘rtacha quvvat qancha?",
+    "expression": "90 / 3",
+    "answer_fraction": "30",
+    "answer_text": "30 W"
+  },
+  {
+    "question_text": "90 Wh energiya 3 soatda sarflansa, o‘rtacha quvvat 270 W bo‘ladi.",
+    "expression": "90 / 3",
+    "answer_fraction": "30",
+    "claim_fraction": "270",
+    "truth": false
+  },
+  {
+    "question_text": "160 Wh energiya 4 soatda sarflandi. O‘rtacha quvvat qancha?",
+    "expression": "160 / 4",
+    "answer_fraction": "40",
+    "answer_text": "40 W"
+  },
+  {
+    "question_text": "160 Wh energiya 4 soatda sarflansa, o‘rtacha quvvat 40 W bo‘ladi.",
+    "expression": "160 / 4",
+    "answer_fraction": "40",
+    "claim_fraction": "40",
+    "truth": true
+  },
+  {
+    "question_text": "250 Wh energiya 5 soatda sarflandi. O‘rtacha quvvat qancha?",
+    "expression": "250 / 5",
+    "answer_fraction": "50",
+    "answer_text": "50 W"
+  },
+  {
+    "question_text": "250 Wh energiya 5 soatda sarflansa, o‘rtacha quvvat 250 W bo‘ladi.",
+    "expression": "250 / 5",
+    "answer_fraction": "50",
+    "claim_fraction": "250",
+    "truth": false
+  },
+  {
+    "question_text": "360 Wh energiya 6 soatda sarflandi. O‘rtacha quvvat qancha?",
+    "expression": "360 / 6",
+    "answer_fraction": "60",
+    "answer_text": "60 W"
+  },
+  {
+    "question_text": "360 Wh energiya 6 soatda sarflansa, o‘rtacha quvvat 60 W bo‘ladi.",
+    "expression": "360 / 6",
+    "answer_fraction": "60",
+    "claim_fraction": "60",
+    "truth": true
+  },
+  {
+    "question_text": "Doimiy 10 W qurilma 40 Wh energiya sarfladi. Necha soat ishladi?",
+    "expression": "40 / 10",
+    "answer_fraction": "4",
+    "answer_text": "4 soat"
+  },
+  {
+    "question_text": "10 W qurilma 40 Wh sarflashi uchun 40 soat ishlaydi.",
+    "expression": "40 / 10",
+    "answer_fraction": "4",
+    "claim_fraction": "40",
+    "truth": false
+  },
+  {
+    "question_text": "Doimiy 15 W qurilma 90 Wh energiya sarfladi. Necha soat ishladi?",
+    "expression": "90 / 15",
+    "answer_fraction": "6",
+    "answer_text": "6 soat"
+  },
+  {
+    "question_text": "15 W qurilma 90 Wh sarflashi uchun 6 soat ishlaydi.",
+    "expression": "90 / 15",
+    "answer_fraction": "6",
+    "claim_fraction": "6",
+    "truth": true
+  },
+  {
+    "question_text": "Doimiy 20 W qurilma 160 Wh energiya sarfladi. Necha soat ishladi?",
+    "expression": "160 / 20",
+    "answer_fraction": "8",
+    "answer_text": "8 soat"
+  },
+  {
+    "question_text": "20 W qurilma 160 Wh sarflashi uchun 0,125 soat ishlaydi.",
+    "expression": "160 / 20",
+    "answer_fraction": "8",
+    "claim_fraction": "1/8",
+    "truth": false
+  },
+  {
+    "question_text": "Doimiy 25 W qurilma 250 Wh energiya sarfladi. Necha soat ishladi?",
+    "expression": "250 / 25",
+    "answer_fraction": "10",
+    "answer_text": "10 soat"
+  },
+  {
+    "question_text": "25 W qurilma 250 Wh sarflashi uchun 10 soat ishlaydi.",
+    "expression": "250 / 25",
+    "answer_fraction": "10",
+    "claim_fraction": "10",
+    "truth": true
+  },
+  {
+    "question_text": "Doimiy 30 W qurilma 360 Wh energiya sarfladi. Necha soat ishladi?",
+    "expression": "360 / 30",
+    "answer_fraction": "12",
+    "answer_text": "12 soat"
+  },
+  {
+    "question_text": "30 W qurilma 360 Wh sarflashi uchun 6 soat ishlaydi.",
+    "expression": "360 / 30",
+    "answer_fraction": "12",
+    "claim_fraction": "6",
+    "truth": false
+  },
+  {
+    "question_text": "10 W chiroq kuniga 2 soatdan 3 kun yondi. Jami sarf qancha?",
+    "expression": "10 * 2 * 3",
+    "answer_fraction": "60",
+    "answer_text": "60 Wh"
+  },
+  {
+    "question_text": "10 W chiroq kuniga 2 soatdan 3 kun yonsa, jami 60 Wh sarflaydi.",
+    "expression": "10 * 2 * 3",
+    "answer_fraction": "60",
+    "claim_fraction": "60",
+    "truth": true
+  },
+  {
+    "question_text": "15 W chiroq kuniga 3 soatdan 4 kun yondi. Jami sarf qancha?",
+    "expression": "15 * 3 * 4",
+    "answer_fraction": "180",
+    "answer_text": "180 Wh"
+  },
+  {
+    "question_text": "15 W chiroq kuniga 3 soatdan 4 kun yonsa, jami 45 Wh sarflaydi.",
+    "expression": "15 * 3 * 4",
+    "answer_fraction": "180",
+    "claim_fraction": "45",
+    "truth": false
+  },
+  {
+    "question_text": "20 W chiroq kuniga 4 soatdan 5 kun yondi. Jami sarf qancha?",
+    "expression": "20 * 4 * 5",
+    "answer_fraction": "400",
+    "answer_text": "400 Wh"
+  },
+  {
+    "question_text": "20 W chiroq kuniga 4 soatdan 5 kun yonsa, jami 400 Wh sarflaydi.",
+    "expression": "20 * 4 * 5",
+    "answer_fraction": "400",
+    "claim_fraction": "400",
+    "truth": true
+  },
+  {
+    "question_text": "25 W chiroq kuniga 5 soatdan 6 kun yondi. Jami sarf qancha?",
+    "expression": "25 * 5 * 6",
+    "answer_fraction": "750",
+    "answer_text": "750 Wh"
+  },
+  {
+    "question_text": "25 W chiroq kuniga 5 soatdan 6 kun yonsa, jami 275 Wh sarflaydi.",
+    "expression": "25 * 5 * 6",
+    "answer_fraction": "750",
+    "claim_fraction": "275",
+    "truth": false
+  },
+  {
+    "question_text": "30 W chiroq kuniga 6 soatdan 7 kun yondi. Jami sarf qancha?",
+    "expression": "30 * 6 * 7",
+    "answer_fraction": "1260",
+    "answer_text": "1 260 Wh"
+  },
+  {
+    "question_text": "30 W chiroq kuniga 6 soatdan 7 kun yonsa, jami 1 260 Wh sarflaydi.",
+    "expression": "30 * 6 * 7",
+    "answer_fraction": "1260",
+    "claim_fraction": "1260",
+    "truth": true
+  },
+  {
+    "question_text": "Elektr hisoblagichi 100 kWh dan 120 kWh ga o‘zgardi. Sarf qancha?",
+    "expression": "120 - 100",
+    "answer_fraction": "20",
+    "answer_text": "20 kWh"
+  },
+  {
+    "question_text": "Hisoblagich 100 kWh dan 120 kWh ga o‘zgarsa, sarf 220 kWh bo‘ladi.",
+    "expression": "120 - 100",
+    "answer_fraction": "20",
+    "claim_fraction": "220",
+    "truth": false
+  },
+  {
+    "question_text": "Elektr hisoblagichi 120 kWh dan 145 kWh ga o‘zgardi. Sarf qancha?",
+    "expression": "145 - 120",
+    "answer_fraction": "25",
+    "answer_text": "25 kWh"
+  },
+  {
+    "question_text": "Hisoblagich 120 kWh dan 145 kWh ga o‘zgarsa, sarf 25 kWh bo‘ladi.",
+    "expression": "145 - 120",
+    "answer_fraction": "25",
+    "claim_fraction": "25",
+    "truth": true
+  },
+  {
+    "question_text": "Elektr hisoblagichi 140 kWh dan 170 kWh ga o‘zgardi. Sarf qancha?",
+    "expression": "170 - 140",
+    "answer_fraction": "30",
+    "answer_text": "30 kWh"
+  },
+  {
+    "question_text": "Hisoblagich 140 kWh dan 170 kWh ga o‘zgarsa, sarf 140 kWh bo‘ladi.",
+    "expression": "170 - 140",
+    "answer_fraction": "30",
+    "claim_fraction": "140",
+    "truth": false
+  },
+  {
+    "question_text": "Elektr hisoblagichi 160 kWh dan 195 kWh ga o‘zgardi. Sarf qancha?",
+    "expression": "195 - 160",
+    "answer_fraction": "35",
+    "answer_text": "35 kWh"
+  },
+  {
+    "question_text": "Hisoblagich 160 kWh dan 195 kWh ga o‘zgarsa, sarf 35 kWh bo‘ladi.",
+    "expression": "195 - 160",
+    "answer_fraction": "35",
+    "claim_fraction": "35",
+    "truth": true
+  },
+  {
+    "question_text": "Elektr hisoblagichi 180 kWh dan 220 kWh ga o‘zgardi. Sarf qancha?",
+    "expression": "220 - 180",
+    "answer_fraction": "40",
+    "answer_text": "40 kWh"
+  },
+  {
+    "question_text": "Hisoblagich 180 kWh dan 220 kWh ga o‘zgarsa, sarf 220 kWh bo‘ladi.",
+    "expression": "220 - 180",
+    "answer_fraction": "40",
+    "claim_fraction": "220",
+    "truth": false
+  },
+  {
+    "question_text": "Doimiy tokda 6 V kuchlanish va 1 A tokli qurilmaning elektr quvvati qancha?",
+    "expression": "6 * 1",
+    "answer_fraction": "6",
+    "answer_text": "6 W"
+  },
+  {
+    "question_text": "Doimiy tokda 6 V va 1 A da ishlayotgan qurilmaning quvvati 6 W bo‘ladi.",
+    "expression": "6 * 1",
+    "answer_fraction": "6",
+    "claim_fraction": "6",
+    "truth": true
+  },
+  {
+    "question_text": "Doimiy tokda 12 V kuchlanish va 2 A tokli qurilmaning elektr quvvati qancha?",
+    "expression": "12 * 2",
+    "answer_fraction": "24",
+    "answer_text": "24 W"
+  },
+  {
+    "question_text": "Doimiy tokda 12 V va 2 A da ishlayotgan qurilmaning quvvati 48 W bo‘ladi.",
+    "expression": "12 * 2",
+    "answer_fraction": "24",
+    "claim_fraction": "48",
+    "truth": false
+  },
+  {
+    "question_text": "Doimiy tokda 18 V kuchlanish va 3 A tokli qurilmaning elektr quvvati qancha?",
+    "expression": "18 * 3",
+    "answer_fraction": "54",
+    "answer_text": "54 W"
+  },
+  {
+    "question_text": "Doimiy tokda 18 V va 3 A da ishlayotgan qurilmaning quvvati 54 W bo‘ladi.",
+    "expression": "18 * 3",
+    "answer_fraction": "54",
+    "claim_fraction": "54",
+    "truth": true
+  },
+  {
+    "question_text": "Doimiy tokda 24 V kuchlanish va 4 A tokli qurilmaning elektr quvvati qancha?",
+    "expression": "24 * 4",
+    "answer_fraction": "96",
+    "answer_text": "96 W"
+  },
+  {
+    "question_text": "Doimiy tokda 24 V va 4 A da ishlayotgan qurilmaning quvvati 28 W bo‘ladi.",
+    "expression": "24 * 4",
+    "answer_fraction": "96",
+    "claim_fraction": "28",
+    "truth": false
+  },
+  {
+    "question_text": "Doimiy tokda 30 V kuchlanish va 5 A tokli qurilmaning elektr quvvati qancha?",
+    "expression": "30 * 5",
+    "answer_fraction": "150",
+    "answer_text": "150 W"
+  },
+  {
+    "question_text": "Doimiy tokda 30 V va 5 A da ishlayotgan qurilmaning quvvati 150 W bo‘ladi.",
+    "expression": "30 * 5",
+    "answer_fraction": "150",
+    "claim_fraction": "150",
+    "truth": true
+  },
+  {
+    "question_text": "Doimiy tokda 6 V kuchlanishda 12 W quvvat oladigan qurilmadan qancha tok o‘tadi?",
+    "expression": "12 / 6",
+    "answer_fraction": "2",
+    "answer_text": "2 A"
+  },
+  {
+    "question_text": "Doimiy tokda 6 V da 12 W oladigan qurilmaning tok kuchi 12 A bo‘ladi.",
+    "expression": "12 / 6",
+    "answer_fraction": "2",
+    "claim_fraction": "12",
+    "truth": false
+  },
+  {
+    "question_text": "Doimiy tokda 12 V kuchlanishda 48 W quvvat oladigan qurilmadan qancha tok o‘tadi?",
+    "expression": "48 / 12",
+    "answer_fraction": "4",
+    "answer_text": "4 A"
+  },
+  {
+    "question_text": "Doimiy tokda 12 V da 48 W oladigan qurilmaning tok kuchi 4 A bo‘ladi.",
+    "expression": "48 / 12",
+    "answer_fraction": "4",
+    "claim_fraction": "4",
+    "truth": true
+  },
+  {
+    "question_text": "Doimiy tokda 18 V kuchlanishda 108 W quvvat oladigan qurilmadan qancha tok o‘tadi?",
+    "expression": "108 / 18",
+    "answer_fraction": "6",
+    "answer_text": "6 A"
+  },
+  {
+    "question_text": "Doimiy tokda 18 V da 108 W oladigan qurilmaning tok kuchi 1/6 A bo‘ladi.",
+    "expression": "108 / 18",
+    "answer_fraction": "6",
+    "claim_fraction": "1/6",
+    "truth": false
+  },
+  {
+    "question_text": "Doimiy tokda 24 V kuchlanishda 192 W quvvat oladigan qurilmadan qancha tok o‘tadi?",
+    "expression": "192 / 24",
+    "answer_fraction": "8",
+    "answer_text": "8 A"
+  },
+  {
+    "question_text": "Doimiy tokda 24 V da 192 W oladigan qurilmaning tok kuchi 8 A bo‘ladi.",
+    "expression": "192 / 24",
+    "answer_fraction": "8",
+    "claim_fraction": "8",
+    "truth": true
+  },
+  {
+    "question_text": "Doimiy tokda 30 V kuchlanishda 300 W quvvat oladigan qurilmadan qancha tok o‘tadi?",
+    "expression": "300 / 30",
+    "answer_fraction": "10",
+    "answer_text": "10 A"
+  },
+  {
+    "question_text": "Doimiy tokda 30 V da 300 W oladigan qurilmaning tok kuchi 9 000 A bo‘ladi.",
+    "expression": "300 / 30",
+    "answer_fraction": "10",
+    "claim_fraction": "9000",
+    "truth": false
+  },
+  {
+    "question_text": "Doimiy tokda 12 W quvvatli qurilmadan 1 A tok o‘tmoqda. Kuchlanish qancha?",
+    "expression": "12 / 1",
+    "answer_fraction": "12",
+    "answer_text": "12 V"
+  },
+  {
+    "question_text": "Doimiy tokda 12 W quvvat va 1 A tokka mos kuchlanish 12 V bo‘ladi.",
+    "expression": "12 / 1",
+    "answer_fraction": "12",
+    "claim_fraction": "12",
+    "truth": true
+  },
+  {
+    "question_text": "Doimiy tokda 48 W quvvatli qurilmadan 2 A tok o‘tmoqda. Kuchlanish qancha?",
+    "expression": "48 / 2",
+    "answer_fraction": "24",
+    "answer_text": "24 V"
+  },
+  {
+    "question_text": "Doimiy tokda 48 W quvvat va 2 A tokka mos kuchlanish 1/24 V bo‘ladi.",
+    "expression": "48 / 2",
+    "answer_fraction": "24",
+    "claim_fraction": "1/24",
+    "truth": false
+  },
+  {
+    "question_text": "Doimiy tokda 108 W quvvatli qurilmadan 3 A tok o‘tmoqda. Kuchlanish qancha?",
+    "expression": "108 / 3",
+    "answer_fraction": "36",
+    "answer_text": "36 V"
+  },
+  {
+    "question_text": "Doimiy tokda 108 W quvvat va 3 A tokka mos kuchlanish 36 V bo‘ladi.",
+    "expression": "108 / 3",
+    "answer_fraction": "36",
+    "claim_fraction": "36",
+    "truth": true
+  },
+  {
+    "question_text": "Doimiy tokda 192 W quvvatli qurilmadan 4 A tok o‘tmoqda. Kuchlanish qancha?",
+    "expression": "192 / 4",
+    "answer_fraction": "48",
+    "answer_text": "48 V"
+  },
+  {
+    "question_text": "Doimiy tokda 192 W quvvat va 4 A tokka mos kuchlanish 768 V bo‘ladi.",
+    "expression": "192 / 4",
+    "answer_fraction": "48",
+    "claim_fraction": "768",
+    "truth": false
+  },
+  {
+    "question_text": "Doimiy tokda 300 W quvvatli qurilmadan 5 A tok o‘tmoqda. Kuchlanish qancha?",
+    "expression": "300 / 5",
+    "answer_fraction": "60",
+    "answer_text": "60 V"
+  },
+  {
+    "question_text": "Doimiy tokda 300 W quvvat va 5 A tokka mos kuchlanish 60 V bo‘ladi.",
+    "expression": "300 / 5",
+    "answer_fraction": "60",
+    "claim_fraction": "60",
+    "truth": true
+  },
+  {
+    "question_text": "6 Ω qarshilikdan 1 A tok o‘tmoqda. Kuchlanish qancha?",
+    "expression": "6 * 1",
+    "answer_fraction": "6",
+    "answer_text": "6 V"
+  },
+  {
+    "question_text": "6 Ω qarshilikdan 1 A tok o‘tsa, kuchlanish 12 V bo‘ladi.",
+    "expression": "6 * 1",
+    "answer_fraction": "6",
+    "claim_fraction": "12",
+    "truth": false
+  },
+  {
+    "question_text": "8 Ω qarshilikdan 2 A tok o‘tmoqda. Kuchlanish qancha?",
+    "expression": "8 * 2",
+    "answer_fraction": "16",
+    "answer_text": "16 V"
+  },
+  {
+    "question_text": "8 Ω qarshilikdan 2 A tok o‘tsa, kuchlanish 16 V bo‘ladi.",
+    "expression": "8 * 2",
+    "answer_fraction": "16",
+    "claim_fraction": "16",
+    "truth": true
+  },
+  {
+    "question_text": "10 Ω qarshilikdan 3 A tok o‘tmoqda. Kuchlanish qancha?",
+    "expression": "10 * 3",
+    "answer_fraction": "30",
+    "answer_text": "30 V"
+  },
+  {
+    "question_text": "10 Ω qarshilikdan 3 A tok o‘tsa, kuchlanish 10/3 V bo‘ladi.",
+    "expression": "10 * 3",
+    "answer_fraction": "30",
+    "claim_fraction": "10/3",
+    "truth": false
+  },
+  {
+    "question_text": "12 Ω qarshilikdan 4 A tok o‘tmoqda. Kuchlanish qancha?",
+    "expression": "12 * 4",
+    "answer_fraction": "48",
+    "answer_text": "48 V"
+  },
+  {
+    "question_text": "12 Ω qarshilikdan 4 A tok o‘tsa, kuchlanish 48 V bo‘ladi.",
+    "expression": "12 * 4",
+    "answer_fraction": "48",
+    "claim_fraction": "48",
+    "truth": true
+  },
+  {
+    "question_text": "14 Ω qarshilikdan 5 A tok o‘tmoqda. Kuchlanish qancha?",
+    "expression": "14 * 5",
+    "answer_fraction": "70",
+    "answer_text": "70 V"
+  },
+  {
+    "question_text": "14 Ω qarshilikdan 5 A tok o‘tsa, kuchlanish 140 V bo‘ladi.",
+    "expression": "14 * 5",
+    "answer_fraction": "70",
+    "claim_fraction": "140",
+    "truth": false
+  },
+  {
+    "question_text": "Rezistorda 6 V kuchlanish va 1 A tok bor. Qarshilik qancha?",
+    "expression": "6 / 1",
+    "answer_fraction": "6",
+    "answer_text": "6 Ω"
+  },
+  {
+    "question_text": "6 V kuchlanishda 1 A tok o‘tsa, qarshilik 6 Ω bo‘ladi.",
+    "expression": "6 / 1",
+    "answer_fraction": "6",
+    "claim_fraction": "6",
+    "truth": true
+  },
+  {
+    "question_text": "Rezistorda 12 V kuchlanish va 2 A tok bor. Qarshilik qancha?",
+    "expression": "12 / 2",
+    "answer_fraction": "6",
+    "answer_text": "6 Ω"
+  },
+  {
+    "question_text": "12 V kuchlanishda 2 A tok o‘tsa, qarshilik 24 Ω bo‘ladi.",
+    "expression": "12 / 2",
+    "answer_fraction": "6",
+    "claim_fraction": "24",
+    "truth": false
+  },
+  {
+    "question_text": "Rezistorda 18 V kuchlanish va 3 A tok bor. Qarshilik qancha?",
+    "expression": "18 / 3",
+    "answer_fraction": "6",
+    "answer_text": "6 Ω"
+  },
+  {
+    "question_text": "18 V kuchlanishda 3 A tok o‘tsa, qarshilik 6 Ω bo‘ladi.",
+    "expression": "18 / 3",
+    "answer_fraction": "6",
+    "claim_fraction": "6",
+    "truth": true
+  },
+  {
+    "question_text": "Rezistorda 24 V kuchlanish va 4 A tok bor. Qarshilik qancha?",
+    "expression": "24 / 4",
+    "answer_fraction": "6",
+    "answer_text": "6 Ω"
+  },
+  {
+    "question_text": "24 V kuchlanishda 4 A tok o‘tsa, qarshilik 28 Ω bo‘ladi.",
+    "expression": "24 / 4",
+    "answer_fraction": "6",
+    "claim_fraction": "28",
+    "truth": false
+  },
+  {
+    "question_text": "Rezistorda 30 V kuchlanish va 5 A tok bor. Qarshilik qancha?",
+    "expression": "30 / 5",
+    "answer_fraction": "6",
+    "answer_text": "6 Ω"
+  },
+  {
+    "question_text": "30 V kuchlanishda 5 A tok o‘tsa, qarshilik 6 Ω bo‘ladi.",
+    "expression": "30 / 5",
+    "answer_fraction": "6",
+    "claim_fraction": "6",
+    "truth": true
+  },
+  {
+    "question_text": "6 V lik ikki ideal batareya mos yo‘nalishda ketma-ket ulandi. Jami kuchlanish qancha?",
+    "expression": "6 * 2",
+    "answer_fraction": "12",
+    "answer_text": "12 V"
+  },
+  {
+    "question_text": "6 V lik ikki ideal batareya ketma-ket mos ulanganida kuchlanish 6 V bo‘ladi.",
+    "expression": "6 * 2",
+    "answer_fraction": "12",
+    "claim_fraction": "6",
+    "truth": false
+  },
+  {
+    "question_text": "12 V lik ikki ideal batareya mos yo‘nalishda ketma-ket ulandi. Jami kuchlanish qancha?",
+    "expression": "12 * 2",
+    "answer_fraction": "24",
+    "answer_text": "24 V"
+  },
+  {
+    "question_text": "12 V lik ikki ideal batareya ketma-ket mos ulanganida kuchlanish 24 V bo‘ladi.",
+    "expression": "12 * 2",
+    "answer_fraction": "24",
+    "claim_fraction": "24",
+    "truth": true
+  },
+  {
+    "question_text": "18 V lik ikki ideal batareya mos yo‘nalishda ketma-ket ulandi. Jami kuchlanish qancha?",
+    "expression": "18 * 2",
+    "answer_fraction": "36",
+    "answer_text": "36 V"
+  },
+  {
+    "question_text": "18 V lik ikki ideal batareya ketma-ket mos ulanganida kuchlanish 72 V bo‘ladi.",
+    "expression": "18 * 2",
+    "answer_fraction": "36",
+    "claim_fraction": "72",
+    "truth": false
+  },
+  {
+    "question_text": "24 V lik ikki ideal batareya mos yo‘nalishda ketma-ket ulandi. Jami kuchlanish qancha?",
+    "expression": "24 * 2",
+    "answer_fraction": "48",
+    "answer_text": "48 V"
+  },
+  {
+    "question_text": "24 V lik ikki ideal batareya ketma-ket mos ulanganida kuchlanish 48 V bo‘ladi.",
+    "expression": "24 * 2",
+    "answer_fraction": "48",
+    "claim_fraction": "48",
+    "truth": true
+  },
+  {
+    "question_text": "30 V lik ikki ideal batareya mos yo‘nalishda ketma-ket ulandi. Jami kuchlanish qancha?",
+    "expression": "30 * 2",
+    "answer_fraction": "60",
+    "answer_text": "60 V"
+  },
+  {
+    "question_text": "30 V lik ikki ideal batareya ketma-ket mos ulanganida kuchlanish 15 V bo‘ladi.",
+    "expression": "30 * 2",
+    "answer_fraction": "60",
+    "claim_fraction": "15",
+    "truth": false
+  },
+  {
+    "question_text": "6 Ω lik ikki rezistor ketma-ket ulandi. Jami qarshilik qancha?",
+    "expression": "6 * 2",
+    "answer_fraction": "12",
+    "answer_text": "12 Ω"
+  },
+  {
+    "question_text": "6 Ω lik ikki rezistorning ketma-ket qarshiligi 12 Ω bo‘ladi.",
+    "expression": "6 * 2",
+    "answer_fraction": "12",
+    "claim_fraction": "12",
+    "truth": true
+  },
+  {
+    "question_text": "8 Ω lik ikki rezistor ketma-ket ulandi. Jami qarshilik qancha?",
+    "expression": "8 * 2",
+    "answer_fraction": "16",
+    "answer_text": "16 Ω"
+  },
+  {
+    "question_text": "8 Ω lik ikki rezistorning ketma-ket qarshiligi 32 Ω bo‘ladi.",
+    "expression": "8 * 2",
+    "answer_fraction": "16",
+    "claim_fraction": "32",
+    "truth": false
+  },
+  {
+    "question_text": "10 Ω lik ikki rezistor ketma-ket ulandi. Jami qarshilik qancha?",
+    "expression": "10 * 2",
+    "answer_fraction": "20",
+    "answer_text": "20 Ω"
+  },
+  {
+    "question_text": "10 Ω lik ikki rezistorning ketma-ket qarshiligi 20 Ω bo‘ladi.",
+    "expression": "10 * 2",
+    "answer_fraction": "20",
+    "claim_fraction": "20",
+    "truth": true
+  },
+  {
+    "question_text": "12 Ω lik ikki rezistor ketma-ket ulandi. Jami qarshilik qancha?",
+    "expression": "12 * 2",
+    "answer_fraction": "24",
+    "answer_text": "24 Ω"
+  },
+  {
+    "question_text": "12 Ω lik ikki rezistorning ketma-ket qarshiligi 6 Ω bo‘ladi.",
+    "expression": "12 * 2",
+    "answer_fraction": "24",
+    "claim_fraction": "6",
+    "truth": false
+  },
+  {
+    "question_text": "14 Ω lik ikki rezistor ketma-ket ulandi. Jami qarshilik qancha?",
+    "expression": "14 * 2",
+    "answer_fraction": "28",
+    "answer_text": "28 Ω"
+  },
+  {
+    "question_text": "14 Ω lik ikki rezistorning ketma-ket qarshiligi 28 Ω bo‘ladi.",
+    "expression": "14 * 2",
+    "answer_fraction": "28",
+    "claim_fraction": "28",
+    "truth": true
+  },
+  {
+    "question_text": "Har biri 1 A tok oladigan ikkita parallel tarmoqning jami toki qancha?",
+    "expression": "1 * 2",
+    "answer_fraction": "2",
+    "answer_text": "2 A"
+  },
+  {
+    "question_text": "Har biri 1 A oladigan ikki parallel tarmoqning jami toki 4 A bo‘ladi.",
+    "expression": "1 * 2",
+    "answer_fraction": "2",
+    "claim_fraction": "4",
+    "truth": false
+  },
+  {
+    "question_text": "Har biri 2 A tok oladigan ikkita parallel tarmoqning jami toki qancha?",
+    "expression": "2 * 2",
+    "answer_fraction": "4",
+    "answer_text": "4 A"
+  },
+  {
+    "question_text": "Har biri 2 A oladigan ikki parallel tarmoqning jami toki 4 A bo‘ladi.",
+    "expression": "2 * 2",
+    "answer_fraction": "4",
+    "claim_fraction": "4",
+    "truth": true
+  },
+  {
+    "question_text": "Har biri 3 A tok oladigan ikkita parallel tarmoqning jami toki qancha?",
+    "expression": "3 * 2",
+    "answer_fraction": "6",
+    "answer_text": "6 A"
+  },
+  {
+    "question_text": "Har biri 3 A oladigan ikki parallel tarmoqning jami toki 1,5 A bo‘ladi.",
+    "expression": "3 * 2",
+    "answer_fraction": "6",
+    "claim_fraction": "3/2",
+    "truth": false
+  },
+  {
+    "question_text": "Har biri 4 A tok oladigan ikkita parallel tarmoqning jami toki qancha?",
+    "expression": "4 * 2",
+    "answer_fraction": "8",
+    "answer_text": "8 A"
+  },
+  {
+    "question_text": "Har biri 4 A oladigan ikki parallel tarmoqning jami toki 8 A bo‘ladi.",
+    "expression": "4 * 2",
+    "answer_fraction": "8",
+    "claim_fraction": "8",
+    "truth": true
+  },
+  {
+    "question_text": "Har biri 5 A tok oladigan ikkita parallel tarmoqning jami toki qancha?",
+    "expression": "5 * 2",
+    "answer_fraction": "10",
+    "answer_text": "10 A"
+  },
+  {
+    "question_text": "Har biri 5 A oladigan ikki parallel tarmoqning jami toki 5 A bo‘ladi.",
+    "expression": "5 * 2",
+    "answer_fraction": "10",
+    "claim_fraction": "5",
+    "truth": false
+  },
+  {
+    "question_text": "2 kW quvvat necha vattga teng?",
+    "expression": "2 * 1000",
+    "answer_fraction": "2000",
+    "answer_text": "2 000 W"
+  },
+  {
+    "question_text": "2 kW quvvat 2 000 W ga teng.",
+    "expression": "2 * 1000",
+    "answer_fraction": "2000",
+    "claim_fraction": "2000",
+    "truth": true
+  },
+  {
+    "question_text": "3 kW quvvat necha vattga teng?",
+    "expression": "3 * 1000",
+    "answer_fraction": "3000",
+    "answer_text": "3 000 W"
+  },
+  {
+    "question_text": "3 kW quvvat 30 W ga teng.",
+    "expression": "3 * 1000",
+    "answer_fraction": "3000",
+    "claim_fraction": "30",
+    "truth": false
+  },
+  {
+    "question_text": "4 kW quvvat necha vattga teng?",
+    "expression": "4 * 1000",
+    "answer_fraction": "4000",
+    "answer_text": "4 000 W"
+  },
+  {
+    "question_text": "4 kW quvvat 4 000 W ga teng.",
+    "expression": "4 * 1000",
+    "answer_fraction": "4000",
+    "claim_fraction": "4000",
+    "truth": true
+  },
+  {
+    "question_text": "5 kW quvvat necha vattga teng?",
+    "expression": "5 * 1000",
+    "answer_fraction": "5000",
+    "answer_text": "5 000 W"
+  },
+  {
+    "question_text": "5 kW quvvat 500 W ga teng.",
+    "expression": "5 * 1000",
+    "answer_fraction": "5000",
+    "claim_fraction": "500",
+    "truth": false
+  },
+  {
+    "question_text": "6 kW quvvat necha vattga teng?",
+    "expression": "6 * 1000",
+    "answer_fraction": "6000",
+    "answer_text": "6 000 W"
+  },
+  {
+    "question_text": "6 kW quvvat 6 000 W ga teng.",
+    "expression": "6 * 1000",
+    "answer_fraction": "6000",
+    "claim_fraction": "6000",
+    "truth": true
+  },
+  {
+    "question_text": "250 W quvvat necha kilovattga teng?",
+    "expression": "250 / 1000",
+    "answer_fraction": "1/4",
+    "answer_text": "0,25 kW"
+  },
+  {
+    "question_text": "250 W quvvat 25 kW ga teng.",
+    "expression": "250 / 1000",
+    "answer_fraction": "1/4",
+    "claim_fraction": "25",
+    "truth": false
+  },
+  {
+    "question_text": "500 W quvvat necha kilovattga teng?",
+    "expression": "500 / 1000",
+    "answer_fraction": "1/2",
+    "answer_text": "0,5 kW"
+  },
+  {
+    "question_text": "500 W quvvat 0,5 kW ga teng.",
+    "expression": "500 / 1000",
+    "answer_fraction": "1/2",
+    "claim_fraction": "1/2",
+    "truth": true
+  },
+  {
+    "question_text": "750 W quvvat necha kilovattga teng?",
+    "expression": "750 / 1000",
+    "answer_fraction": "3/4",
+    "answer_text": "0,75 kW"
+  },
+  {
+    "question_text": "750 W quvvat 7,5 kW ga teng.",
+    "expression": "750 / 1000",
+    "answer_fraction": "3/4",
+    "claim_fraction": "15/2",
+    "truth": false
+  },
+  {
+    "question_text": "1 000 W quvvat necha kilovattga teng?",
+    "expression": "1000 / 1000",
+    "answer_fraction": "1",
+    "answer_text": "1 kW"
+  },
+  {
+    "question_text": "1 000 W quvvat 1 kW ga teng.",
+    "expression": "1000 / 1000",
+    "answer_fraction": "1",
+    "claim_fraction": "1",
+    "truth": true
+  },
+  {
+    "question_text": "1 250 W quvvat necha kilovattga teng?",
+    "expression": "1250 / 1000",
+    "answer_fraction": "5/4",
+    "answer_text": "1,25 kW"
+  },
+  {
+    "question_text": "1 250 W quvvat 1 250 kW ga teng.",
+    "expression": "1250 / 1000",
+    "answer_fraction": "5/4",
+    "claim_fraction": "1250",
+    "truth": false
+  },
+  {
+    "question_text": "2 daqiqa ishlagan motor necha soniya ishlagan?",
+    "expression": "2 * 60",
+    "answer_fraction": "120",
+    "answer_text": "120 s"
+  },
+  {
+    "question_text": "Motorning 2 daqiqa ishlashi 120 s ga teng.",
+    "expression": "2 * 60",
+    "answer_fraction": "120",
+    "claim_fraction": "120",
+    "truth": true
+  },
+  {
+    "question_text": "3 daqiqa ishlagan motor necha soniya ishlagan?",
+    "expression": "3 * 60",
+    "answer_fraction": "180",
+    "answer_text": "180 s"
+  },
+  {
+    "question_text": "Motorning 3 daqiqa ishlashi 300 s ga teng.",
+    "expression": "3 * 60",
+    "answer_fraction": "180",
+    "claim_fraction": "300",
+    "truth": false
+  },
+  {
+    "question_text": "4 daqiqa ishlagan motor necha soniya ishlagan?",
+    "expression": "4 * 60",
+    "answer_fraction": "240",
+    "answer_text": "240 s"
+  },
+  {
+    "question_text": "Motorning 4 daqiqa ishlashi 240 s ga teng.",
+    "expression": "4 * 60",
+    "answer_fraction": "240",
+    "claim_fraction": "240",
+    "truth": true
+  },
+  {
+    "question_text": "5 daqiqa ishlagan motor necha soniya ishlagan?",
+    "expression": "5 * 60",
+    "answer_fraction": "300",
+    "answer_text": "300 s"
+  },
+  {
+    "question_text": "Motorning 5 daqiqa ishlashi 1/12 s ga teng.",
+    "expression": "5 * 60",
+    "answer_fraction": "300",
+    "claim_fraction": "1/12",
+    "truth": false
+  },
+  {
+    "question_text": "6 daqiqa ishlagan motor necha soniya ishlagan?",
+    "expression": "6 * 60",
+    "answer_fraction": "360",
+    "answer_text": "360 s"
+  },
+  {
+    "question_text": "Motorning 6 daqiqa ishlashi 360 s ga teng.",
+    "expression": "6 * 60",
+    "answer_fraction": "360",
+    "claim_fraction": "360",
+    "truth": true
+  },
+  {
+    "question_text": "Suv 5 °C dan 30 °C gacha qizidi. Harorat necha darajaga oshdi?",
+    "expression": "30 - 5",
+    "answer_fraction": "25",
+    "answer_text": "25 °C"
+  },
+  {
+    "question_text": "Suv 5 °C dan 30 °C gacha qizisa, o‘sish 35 °C bo‘ladi.",
+    "expression": "30 - 5",
+    "answer_fraction": "25",
+    "claim_fraction": "35",
+    "truth": false
+  },
+  {
+    "question_text": "Suv 10 °C dan 40 °C gacha qizidi. Harorat necha darajaga oshdi?",
+    "expression": "40 - 10",
+    "answer_fraction": "30",
+    "answer_text": "30 °C"
+  },
+  {
+    "question_text": "Suv 10 °C dan 40 °C gacha qizisa, o‘sish 30 °C bo‘ladi.",
+    "expression": "40 - 10",
+    "answer_fraction": "30",
+    "claim_fraction": "30",
+    "truth": true
+  },
+  {
+    "question_text": "Suv 15 °C dan 50 °C gacha qizidi. Harorat necha darajaga oshdi?",
+    "expression": "50 - 15",
+    "answer_fraction": "35",
+    "answer_text": "35 °C"
+  },
+  {
+    "question_text": "Suv 15 °C dan 50 °C gacha qizisa, o‘sish 15 °C bo‘ladi.",
+    "expression": "50 - 15",
+    "answer_fraction": "35",
+    "claim_fraction": "15",
+    "truth": false
+  },
+  {
+    "question_text": "Suv 20 °C dan 60 °C gacha qizidi. Harorat necha darajaga oshdi?",
+    "expression": "60 - 20",
+    "answer_fraction": "40",
+    "answer_text": "40 °C"
+  },
+  {
+    "question_text": "Suv 20 °C dan 60 °C gacha qizisa, o‘sish 40 °C bo‘ladi.",
+    "expression": "60 - 20",
+    "answer_fraction": "40",
+    "claim_fraction": "40",
+    "truth": true
+  },
+  {
+    "question_text": "Suv 25 °C dan 70 °C gacha qizidi. Harorat necha darajaga oshdi?",
+    "expression": "70 - 25",
+    "answer_fraction": "45",
+    "answer_text": "45 °C"
+  },
+  {
+    "question_text": "Suv 25 °C dan 70 °C gacha qizisa, o‘sish 70 °C bo‘ladi.",
+    "expression": "70 - 25",
+    "answer_fraction": "45",
+    "claim_fraction": "70",
+    "truth": false
+  },
+  {
+    "question_text": "Havo 30 °C edi. Harorat 5 °C ga pasaydi. Yangi harorat qancha?",
+    "expression": "30 - 5",
+    "answer_fraction": "25",
+    "answer_text": "25 °C"
+  },
+  {
+    "question_text": "30 °C havo harorati 5 °C ga pasaysa, yangi harorat 25 °C bo‘ladi.",
+    "expression": "30 - 5",
+    "answer_fraction": "25",
+    "claim_fraction": "25",
+    "truth": true
+  },
+  {
+    "question_text": "Havo 40 °C edi. Harorat 6 °C ga pasaydi. Yangi harorat qancha?",
+    "expression": "40 - 6",
+    "answer_fraction": "34",
+    "answer_text": "34 °C"
+  },
+  {
+    "question_text": "40 °C havo harorati 6 °C ga pasaysa, yangi harorat 6 °C bo‘ladi.",
+    "expression": "40 - 6",
+    "answer_fraction": "34",
+    "claim_fraction": "6",
+    "truth": false
+  },
+  {
+    "question_text": "Havo 50 °C edi. Harorat 7 °C ga pasaydi. Yangi harorat qancha?",
+    "expression": "50 - 7",
+    "answer_fraction": "43",
+    "answer_text": "43 °C"
+  },
+  {
+    "question_text": "50 °C havo harorati 7 °C ga pasaysa, yangi harorat 43 °C bo‘ladi.",
+    "expression": "50 - 7",
+    "answer_fraction": "43",
+    "claim_fraction": "43",
+    "truth": true
+  },
+  {
+    "question_text": "Havo 60 °C edi. Harorat 8 °C ga pasaydi. Yangi harorat qancha?",
+    "expression": "60 - 8",
+    "answer_fraction": "52",
+    "answer_text": "52 °C"
+  },
+  {
+    "question_text": "60 °C havo harorati 8 °C ga pasaysa, yangi harorat 60 °C bo‘ladi.",
+    "expression": "60 - 8",
+    "answer_fraction": "52",
+    "claim_fraction": "60",
+    "truth": false
+  },
+  {
+    "question_text": "Havo 70 °C edi. Harorat 9 °C ga pasaydi. Yangi harorat qancha?",
+    "expression": "70 - 9",
+    "answer_fraction": "61",
+    "answer_text": "61 °C"
+  },
+  {
+    "question_text": "70 °C havo harorati 9 °C ga pasaysa, yangi harorat 61 °C bo‘ladi.",
+    "expression": "70 - 9",
+    "answer_fraction": "61",
+    "claim_fraction": "61",
+    "truth": true
+  },
+  {
+    "question_text": "O‘yinchoq mashina o‘zgarmas 2 m/s tezlikda 2 s yurdi. Masofa qancha?",
+    "expression": "2 * 2",
+    "answer_fraction": "4",
+    "answer_text": "4 m"
+  },
+  {
+    "question_text": "O‘zgarmas 2 m/s tezlikda 2 s yurilgan masofa 2 m bo‘ladi.",
+    "expression": "2 * 2",
+    "answer_fraction": "4",
+    "claim_fraction": "2",
+    "truth": false
+  },
+  {
+    "question_text": "O‘yinchoq mashina o‘zgarmas 3 m/s tezlikda 3 s yurdi. Masofa qancha?",
+    "expression": "3 * 3",
+    "answer_fraction": "9",
+    "answer_text": "9 m"
+  },
+  {
+    "question_text": "O‘zgarmas 3 m/s tezlikda 3 s yurilgan masofa 9 m bo‘ladi.",
+    "expression": "3 * 3",
+    "answer_fraction": "9",
+    "claim_fraction": "9",
+    "truth": true
+  },
+  {
+    "question_text": "O‘yinchoq mashina o‘zgarmas 4 m/s tezlikda 4 s yurdi. Masofa qancha?",
+    "expression": "4 * 4",
+    "answer_fraction": "16",
+    "answer_text": "16 m"
+  },
+  {
+    "question_text": "O‘zgarmas 4 m/s tezlikda 4 s yurilgan masofa 8 m bo‘ladi.",
+    "expression": "4 * 4",
+    "answer_fraction": "16",
+    "claim_fraction": "8",
+    "truth": false
+  },
+  {
+    "question_text": "O‘yinchoq mashina o‘zgarmas 5 m/s tezlikda 5 s yurdi. Masofa qancha?",
+    "expression": "5 * 5",
+    "answer_fraction": "25",
+    "answer_text": "25 m"
+  },
+  {
+    "question_text": "O‘zgarmas 5 m/s tezlikda 5 s yurilgan masofa 25 m bo‘ladi.",
+    "expression": "5 * 5",
+    "answer_fraction": "25",
+    "claim_fraction": "25",
+    "truth": true
+  },
+  {
+    "question_text": "O‘yinchoq mashina o‘zgarmas 6 m/s tezlikda 6 s yurdi. Masofa qancha?",
+    "expression": "6 * 6",
+    "answer_fraction": "36",
+    "answer_text": "36 m"
+  },
+  {
+    "question_text": "O‘zgarmas 6 m/s tezlikda 6 s yurilgan masofa 1 m bo‘ladi.",
+    "expression": "6 * 6",
+    "answer_fraction": "36",
+    "claim_fraction": "1",
+    "truth": false
+  },
+  {
+    "question_text": "Robot 8 m yo‘lni 2 s da bosdi. O‘rtacha tezligi qancha?",
+    "expression": "8 / 2",
+    "answer_fraction": "4",
+    "answer_text": "4 m/s"
+  },
+  {
+    "question_text": "8 m yo‘lni 2 s da bosgan robotning o‘rtacha tezligi 4 m/s bo‘ladi.",
+    "expression": "8 / 2",
+    "answer_fraction": "4",
+    "claim_fraction": "4",
+    "truth": true
+  },
+  {
+    "question_text": "Robot 18 m yo‘lni 3 s da bosdi. O‘rtacha tezligi qancha?",
+    "expression": "18 / 3",
+    "answer_fraction": "6",
+    "answer_text": "6 m/s"
+  },
+  {
+    "question_text": "18 m yo‘lni 3 s da bosgan robotning o‘rtacha tezligi 1/6 m/s bo‘ladi.",
+    "expression": "18 / 3",
+    "answer_fraction": "6",
+    "claim_fraction": "1/6",
+    "truth": false
+  },
+  {
+    "question_text": "Robot 32 m yo‘lni 4 s da bosdi. O‘rtacha tezligi qancha?",
+    "expression": "32 / 4",
+    "answer_fraction": "8",
+    "answer_text": "8 m/s"
+  },
+  {
+    "question_text": "32 m yo‘lni 4 s da bosgan robotning o‘rtacha tezligi 8 m/s bo‘ladi.",
+    "expression": "32 / 4",
+    "answer_fraction": "8",
+    "claim_fraction": "8",
+    "truth": true
+  },
+  {
+    "question_text": "Robot 50 m yo‘lni 5 s da bosdi. O‘rtacha tezligi qancha?",
+    "expression": "50 / 5",
+    "answer_fraction": "10",
+    "answer_text": "10 m/s"
+  },
+  {
+    "question_text": "50 m yo‘lni 5 s da bosgan robotning o‘rtacha tezligi 250 m/s bo‘ladi.",
+    "expression": "50 / 5",
+    "answer_fraction": "10",
+    "claim_fraction": "250",
+    "truth": false
+  },
+  {
+    "question_text": "Robot 72 m yo‘lni 6 s da bosdi. O‘rtacha tezligi qancha?",
+    "expression": "72 / 6",
+    "answer_fraction": "12",
+    "answer_text": "12 m/s"
+  },
+  {
+    "question_text": "72 m yo‘lni 6 s da bosgan robotning o‘rtacha tezligi 12 m/s bo‘ladi.",
+    "expression": "72 / 6",
+    "answer_fraction": "12",
+    "claim_fraction": "12",
+    "truth": true
+  },
+  {
+    "question_text": "O‘yinchoq o‘zgarmas 2 m/s tezlikda 8 m yurdi. Vaqt qancha?",
+    "expression": "8 / 2",
+    "answer_fraction": "4",
+    "answer_text": "4 s"
+  },
+  {
+    "question_text": "O‘zgarmas 2 m/s tezlikda 8 m yurish 0,25 s vaqt oladi.",
+    "expression": "8 / 2",
+    "answer_fraction": "4",
+    "claim_fraction": "1/4",
+    "truth": false
+  },
+  {
+    "question_text": "O‘yinchoq o‘zgarmas 3 m/s tezlikda 18 m yurdi. Vaqt qancha?",
+    "expression": "18 / 3",
+    "answer_fraction": "6",
+    "answer_text": "6 s"
+  },
+  {
+    "question_text": "O‘zgarmas 3 m/s tezlikda 18 m yurish 6 s vaqt oladi.",
+    "expression": "18 / 3",
+    "answer_fraction": "6",
+    "claim_fraction": "6",
+    "truth": true
+  },
+  {
+    "question_text": "O‘yinchoq o‘zgarmas 4 m/s tezlikda 32 m yurdi. Vaqt qancha?",
+    "expression": "32 / 4",
+    "answer_fraction": "8",
+    "answer_text": "8 s"
+  },
+  {
+    "question_text": "O‘zgarmas 4 m/s tezlikda 32 m yurish 128 s vaqt oladi.",
+    "expression": "32 / 4",
+    "answer_fraction": "8",
+    "claim_fraction": "128",
+    "truth": false
+  },
+  {
+    "question_text": "O‘yinchoq o‘zgarmas 5 m/s tezlikda 50 m yurdi. Vaqt qancha?",
+    "expression": "50 / 5",
+    "answer_fraction": "10",
+    "answer_text": "10 s"
+  },
+  {
+    "question_text": "O‘zgarmas 5 m/s tezlikda 50 m yurish 10 s vaqt oladi.",
+    "expression": "50 / 5",
+    "answer_fraction": "10",
+    "claim_fraction": "10",
+    "truth": true
+  },
+  {
+    "question_text": "O‘yinchoq o‘zgarmas 6 m/s tezlikda 72 m yurdi. Vaqt qancha?",
+    "expression": "72 / 6",
+    "answer_fraction": "12",
+    "answer_text": "12 s"
+  },
+  {
+    "question_text": "O‘zgarmas 6 m/s tezlikda 72 m yurish 72 s vaqt oladi.",
+    "expression": "72 / 6",
+    "answer_fraction": "12",
+    "claim_fraction": "72",
+    "truth": false
+  },
+  {
+    "question_text": "Sportchi 2 m/s tezlikda yugurmoqda. Bu necha km/soat?",
+    "expression": "2 * 18 / 5",
+    "answer_fraction": "36/5",
+    "answer_text": "7,2 km/soat"
+  },
+  {
+    "question_text": "2 m/s tezlik 7,2 km/soat ga teng.",
+    "expression": "2 * 18 / 5",
+    "answer_fraction": "36/5",
+    "claim_fraction": "36/5",
+    "truth": true
+  },
+  {
+    "question_text": "Sportchi 3 m/s tezlikda yugurmoqda. Bu necha km/soat?",
+    "expression": "3 * 18 / 5",
+    "answer_fraction": "54/5",
+    "answer_text": "10,8 km/soat"
+  },
+  {
+    "question_text": "3 m/s tezlik 3 km/soat ga teng.",
+    "expression": "3 * 18 / 5",
+    "answer_fraction": "54/5",
+    "claim_fraction": "3",
+    "truth": false
+  },
+  {
+    "question_text": "Sportchi 4 m/s tezlikda yugurmoqda. Bu necha km/soat?",
+    "expression": "4 * 18 / 5",
+    "answer_fraction": "72/5",
+    "answer_text": "14,4 km/soat"
+  },
+  {
+    "question_text": "4 m/s tezlik 14,4 km/soat ga teng.",
+    "expression": "4 * 18 / 5",
+    "answer_fraction": "72/5",
+    "claim_fraction": "72/5",
+    "truth": true
+  },
+  {
+    "question_text": "Sportchi 5 m/s tezlikda yugurmoqda. Bu necha km/soat?",
+    "expression": "5 * 18 / 5",
+    "answer_fraction": "18",
+    "answer_text": "18 km/soat"
+  },
+  {
+    "question_text": "5 m/s tezlik 180 km/soat ga teng.",
+    "expression": "5 * 18 / 5",
+    "answer_fraction": "18",
+    "claim_fraction": "180",
+    "truth": false
+  },
+  {
+    "question_text": "Sportchi 6 m/s tezlikda yugurmoqda. Bu necha km/soat?",
+    "expression": "6 * 18 / 5",
+    "answer_fraction": "108/5",
+    "answer_text": "21,6 km/soat"
+  },
+  {
+    "question_text": "6 m/s tezlik 21,6 km/soat ga teng.",
+    "expression": "6 * 18 / 5",
+    "answer_fraction": "108/5",
+    "claim_fraction": "108/5",
+    "truth": true
+  },
+  {
+    "question_text": "Skuter 18 km/soat tezlikda ketmoqda. Bu necha m/s?",
+    "expression": "18 * 5 / 18",
+    "answer_fraction": "5",
+    "answer_text": "5 m/s"
+  },
+  {
+    "question_text": "18 km/soat tezlik 18 m/s ga teng.",
+    "expression": "18 * 5 / 18",
+    "answer_fraction": "5",
+    "claim_fraction": "18",
+    "truth": false
+  },
+  {
+    "question_text": "Skuter 36 km/soat tezlikda ketmoqda. Bu necha m/s?",
+    "expression": "36 * 5 / 18",
+    "answer_fraction": "10",
+    "answer_text": "10 m/s"
+  },
+  {
+    "question_text": "36 km/soat tezlik 10 m/s ga teng.",
+    "expression": "36 * 5 / 18",
+    "answer_fraction": "10",
+    "claim_fraction": "10",
+    "truth": true
+  },
+  {
+    "question_text": "Skuter 54 km/soat tezlikda ketmoqda. Bu necha m/s?",
+    "expression": "54 * 5 / 18",
+    "answer_fraction": "15",
+    "answer_text": "15 m/s"
+  },
+  {
+    "question_text": "54 km/soat tezlik 3 m/s ga teng.",
+    "expression": "54 * 5 / 18",
+    "answer_fraction": "15",
+    "claim_fraction": "3",
+    "truth": false
+  },
+  {
+    "question_text": "Skuter 72 km/soat tezlikda ketmoqda. Bu necha m/s?",
+    "expression": "72 * 5 / 18",
+    "answer_fraction": "20",
+    "answer_text": "20 m/s"
+  },
+  {
+    "question_text": "72 km/soat tezlik 20 m/s ga teng.",
+    "expression": "72 * 5 / 18",
+    "answer_fraction": "20",
+    "claim_fraction": "20",
+    "truth": true
+  },
+  {
+    "question_text": "Skuter 90 km/soat tezlikda ketmoqda. Bu necha m/s?",
+    "expression": "90 * 5 / 18",
+    "answer_fraction": "25",
+    "answer_text": "25 m/s"
+  },
+  {
+    "question_text": "90 km/soat tezlik 324 m/s ga teng.",
+    "expression": "90 * 5 / 18",
+    "answer_fraction": "25",
+    "claim_fraction": "324",
+    "truth": false
+  },
+  {
+    "question_text": "Tovush tezligi 340 m/s deb olinsin. 2 s da qancha yo‘l bosadi?",
+    "expression": "340 * 2",
+    "answer_fraction": "680",
+    "answer_text": "680 m"
+  },
+  {
+    "question_text": "Tovush 340 m/s tezlikda 2 s da 680 m yo‘l bosadi.",
+    "expression": "340 * 2",
+    "answer_fraction": "680",
+    "claim_fraction": "680",
+    "truth": true
+  },
+  {
+    "question_text": "Tovush tezligi 340 m/s deb olinsin. 3 s da qancha yo‘l bosadi?",
+    "expression": "340 * 3",
+    "answer_fraction": "1020",
+    "answer_text": "1 020 m"
+  },
+  {
+    "question_text": "Tovush 340 m/s tezlikda 3 s da 510 m yo‘l bosadi.",
+    "expression": "340 * 3",
+    "answer_fraction": "1020",
+    "claim_fraction": "510",
+    "truth": false
+  },
+  {
+    "question_text": "Tovush tezligi 340 m/s deb olinsin. 4 s da qancha yo‘l bosadi?",
+    "expression": "340 * 4",
+    "answer_fraction": "1360",
+    "answer_text": "1 360 m"
+  },
+  {
+    "question_text": "Tovush 340 m/s tezlikda 4 s da 1 360 m yo‘l bosadi.",
+    "expression": "340 * 4",
+    "answer_fraction": "1360",
+    "claim_fraction": "1360",
+    "truth": true
+  },
+  {
+    "question_text": "Tovush tezligi 340 m/s deb olinsin. 5 s da qancha yo‘l bosadi?",
+    "expression": "340 * 5",
+    "answer_fraction": "1700",
+    "answer_text": "1 700 m"
+  },
+  {
+    "question_text": "Tovush 340 m/s tezlikda 5 s da 68 m yo‘l bosadi.",
+    "expression": "340 * 5",
+    "answer_fraction": "1700",
+    "claim_fraction": "68",
+    "truth": false
+  },
+  {
+    "question_text": "Tovush tezligi 340 m/s deb olinsin. 6 s da qancha yo‘l bosadi?",
+    "expression": "340 * 6",
+    "answer_fraction": "2040",
+    "answer_text": "2 040 m"
+  },
+  {
+    "question_text": "Tovush 340 m/s tezlikda 6 s da 2 040 m yo‘l bosadi.",
+    "expression": "340 * 6",
+    "answer_fraction": "2040",
+    "claim_fraction": "2040",
+    "truth": true
+  },
+  {
+    "question_text": "Aks-sado 2 s dan keyin eshitildi. Tovush tezligi 340 m/s bo‘lsa, to‘siqqacha masofa qancha?",
+    "expression": "340 * 2 / 2",
+    "answer_fraction": "340",
+    "answer_text": "340 m"
+  },
+  {
+    "question_text": "340 m/s tezlikdagi tovush aks-sadosi 2 s da qaytsa, to‘siq 1 360 m uzoqlikda bo‘ladi.",
+    "expression": "340 * 2 / 2",
+    "answer_fraction": "340",
+    "claim_fraction": "1360",
+    "truth": false
+  },
+  {
+    "question_text": "Aks-sado 3 s dan keyin eshitildi. Tovush tezligi 340 m/s bo‘lsa, to‘siqqacha masofa qancha?",
+    "expression": "340 * 3 / 2",
+    "answer_fraction": "510",
+    "answer_text": "510 m"
+  },
+  {
+    "question_text": "340 m/s tezlikdagi tovush aks-sadosi 3 s da qaytsa, to‘siq 510 m uzoqlikda bo‘ladi.",
+    "expression": "340 * 3 / 2",
+    "answer_fraction": "510",
+    "claim_fraction": "510",
+    "truth": true
+  },
+  {
+    "question_text": "Aks-sado 4 s dan keyin eshitildi. Tovush tezligi 340 m/s bo‘lsa, to‘siqqacha masofa qancha?",
+    "expression": "340 * 4 / 2",
+    "answer_fraction": "680",
+    "answer_text": "680 m"
+  },
+  {
+    "question_text": "340 m/s tezlikdagi tovush aks-sadosi 4 s da qaytsa, to‘siq 340 m uzoqlikda bo‘ladi.",
+    "expression": "340 * 4 / 2",
+    "answer_fraction": "680",
+    "claim_fraction": "340",
+    "truth": false
+  },
+  {
+    "question_text": "Aks-sado 5 s dan keyin eshitildi. Tovush tezligi 340 m/s bo‘lsa, to‘siqqacha masofa qancha?",
+    "expression": "340 * 5 / 2",
+    "answer_fraction": "850",
+    "answer_text": "850 m"
+  },
+  {
+    "question_text": "340 m/s tezlikdagi tovush aks-sadosi 5 s da qaytsa, to‘siq 850 m uzoqlikda bo‘ladi.",
+    "expression": "340 * 5 / 2",
+    "answer_fraction": "850",
+    "claim_fraction": "850",
+    "truth": true
+  },
+  {
+    "question_text": "Aks-sado 6 s dan keyin eshitildi. Tovush tezligi 340 m/s bo‘lsa, to‘siqqacha masofa qancha?",
+    "expression": "340 * 6 / 2",
+    "answer_fraction": "1020",
+    "answer_text": "1 020 m"
+  },
+  {
+    "question_text": "340 m/s tezlikdagi tovush aks-sadosi 6 s da qaytsa, to‘siq 2 040 m uzoqlikda bo‘ladi.",
+    "expression": "340 * 6 / 2",
+    "answer_fraction": "1020",
+    "claim_fraction": "2040",
+    "truth": false
+  },
+  {
+    "question_text": "Bir qurilma 2 s da 8 marta tebrandi. Chastotasi qancha?",
+    "expression": "8 / 2",
+    "answer_fraction": "4",
+    "answer_text": "4 Hz"
+  },
+  {
+    "question_text": "2 s da 8 tebranish bo‘lsa, chastota 4 Hz bo‘ladi.",
+    "expression": "8 / 2",
+    "answer_fraction": "4",
+    "claim_fraction": "4",
+    "truth": true
+  },
+  {
+    "question_text": "Bir qurilma 3 s da 15 marta tebrandi. Chastotasi qancha?",
+    "expression": "15 / 3",
+    "answer_fraction": "5",
+    "answer_text": "5 Hz"
+  },
+  {
+    "question_text": "3 s da 15 tebranish bo‘lsa, chastota 0,2 Hz bo‘ladi.",
+    "expression": "15 / 3",
+    "answer_fraction": "5",
+    "claim_fraction": "1/5",
+    "truth": false
+  },
+  {
+    "question_text": "Bir qurilma 4 s da 24 marta tebrandi. Chastotasi qancha?",
+    "expression": "24 / 4",
+    "answer_fraction": "6",
+    "answer_text": "6 Hz"
+  },
+  {
+    "question_text": "4 s da 24 tebranish bo‘lsa, chastota 6 Hz bo‘ladi.",
+    "expression": "24 / 4",
+    "answer_fraction": "6",
+    "claim_fraction": "6",
+    "truth": true
+  },
+  {
+    "question_text": "Bir qurilma 5 s da 35 marta tebrandi. Chastotasi qancha?",
+    "expression": "35 / 5",
+    "answer_fraction": "7",
+    "answer_text": "7 Hz"
+  },
+  {
+    "question_text": "5 s da 35 tebranish bo‘lsa, chastota 175 Hz bo‘ladi.",
+    "expression": "35 / 5",
+    "answer_fraction": "7",
+    "claim_fraction": "175",
+    "truth": false
+  },
+  {
+    "question_text": "Bir qurilma 6 s da 48 marta tebrandi. Chastotasi qancha?",
+    "expression": "48 / 6",
+    "answer_fraction": "8",
+    "answer_text": "8 Hz"
+  },
+  {
+    "question_text": "6 s da 48 tebranish bo‘lsa, chastota 8 Hz bo‘ladi.",
+    "expression": "48 / 6",
+    "answer_fraction": "8",
+    "claim_fraction": "8",
+    "truth": true
+  },
+  {
+    "question_text": "Chastotasi 4 Hz bo‘lgan tebranish 2 s da necha marta takrorlanadi?",
+    "expression": "4 * 2",
+    "answer_fraction": "8",
+    "answer_text": "8 marta"
+  },
+  {
+    "question_text": "4 Hz chastotali tebranish 2 s da 6 marta takrorlanadi.",
+    "expression": "4 * 2",
+    "answer_fraction": "8",
+    "claim_fraction": "6",
+    "truth": false
+  },
+  {
+    "question_text": "Chastotasi 5 Hz bo‘lgan tebranish 3 s da necha marta takrorlanadi?",
+    "expression": "5 * 3",
+    "answer_fraction": "15",
+    "answer_text": "15 marta"
+  },
+  {
+    "question_text": "5 Hz chastotali tebranish 3 s da 15 marta takrorlanadi.",
+    "expression": "5 * 3",
+    "answer_fraction": "15",
+    "claim_fraction": "15",
+    "truth": true
+  },
+  {
+    "question_text": "Chastotasi 6 Hz bo‘lgan tebranish 4 s da necha marta takrorlanadi?",
+    "expression": "6 * 4",
+    "answer_fraction": "24",
+    "answer_text": "24 marta"
+  },
+  {
+    "question_text": "6 Hz chastotali tebranish 4 s da 1,5 marta takrorlanadi.",
+    "expression": "6 * 4",
+    "answer_fraction": "24",
+    "claim_fraction": "3/2",
+    "truth": false
+  },
+  {
+    "question_text": "Chastotasi 7 Hz bo‘lgan tebranish 5 s da necha marta takrorlanadi?",
+    "expression": "7 * 5",
+    "answer_fraction": "35",
+    "answer_text": "35 marta"
+  },
+  {
+    "question_text": "7 Hz chastotali tebranish 5 s da 35 marta takrorlanadi.",
+    "expression": "7 * 5",
+    "answer_fraction": "35",
+    "claim_fraction": "35",
+    "truth": true
+  },
+  {
+    "question_text": "Chastotasi 8 Hz bo‘lgan tebranish 6 s da necha marta takrorlanadi?",
+    "expression": "8 * 6",
+    "answer_fraction": "48",
+    "answer_text": "48 marta"
+  },
+  {
+    "question_text": "8 Hz chastotali tebranish 6 s da 8 marta takrorlanadi.",
+    "expression": "8 * 6",
+    "answer_fraction": "48",
+    "claim_fraction": "8",
+    "truth": false
+  },
+  {
+    "question_text": "Aravaga gorizontal oldinga 20 N, orqaga 5 N kuch ta’sir qiladi. Gorizontal natijaviy kuch qancha?",
+    "expression": "20 - 5",
+    "answer_fraction": "15",
+    "answer_text": "15 N"
+  },
+  {
+    "question_text": "Aravaga oldinga 20 N va orqaga 5 N ta’sir qilsa, gorizontal natijaviy kuch oldinga 15 N bo‘ladi.",
+    "expression": "20 - 5",
+    "answer_fraction": "15",
+    "claim_fraction": "15",
+    "truth": true
+  },
+  {
+    "question_text": "Aravaga gorizontal oldinga 30 N, orqaga 7 N kuch ta’sir qiladi. Gorizontal natijaviy kuch qancha?",
+    "expression": "30 - 7",
+    "answer_fraction": "23",
+    "answer_text": "23 N"
+  },
+  {
+    "question_text": "Aravaga oldinga 30 N va orqaga 7 N ta’sir qilsa, gorizontal natijaviy kuch oldinga 37 N bo‘ladi.",
+    "expression": "30 - 7",
+    "answer_fraction": "23",
+    "claim_fraction": "37",
+    "truth": false
+  },
+  {
+    "question_text": "Aravaga gorizontal oldinga 40 N, orqaga 9 N kuch ta’sir qiladi. Gorizontal natijaviy kuch qancha?",
+    "expression": "40 - 9",
+    "answer_fraction": "31",
+    "answer_text": "31 N"
+  },
+  {
+    "question_text": "Aravaga oldinga 40 N va orqaga 9 N ta’sir qilsa, gorizontal natijaviy kuch oldinga 31 N bo‘ladi.",
+    "expression": "40 - 9",
+    "answer_fraction": "31",
+    "claim_fraction": "31",
+    "truth": true
+  },
+  {
+    "question_text": "Aravaga gorizontal oldinga 50 N, orqaga 11 N kuch ta’sir qiladi. Gorizontal natijaviy kuch qancha?",
+    "expression": "50 - 11",
+    "answer_fraction": "39",
+    "answer_text": "39 N"
+  },
+  {
+    "question_text": "Aravaga oldinga 50 N va orqaga 11 N ta’sir qilsa, gorizontal natijaviy kuch oldinga 11 N bo‘ladi.",
+    "expression": "50 - 11",
+    "answer_fraction": "39",
+    "claim_fraction": "11",
+    "truth": false
+  },
+  {
+    "question_text": "Aravaga gorizontal oldinga 60 N, orqaga 13 N kuch ta’sir qiladi. Gorizontal natijaviy kuch qancha?",
+    "expression": "60 - 13",
+    "answer_fraction": "47",
+    "answer_text": "47 N"
+  },
+  {
+    "question_text": "Aravaga oldinga 60 N va orqaga 13 N ta’sir qilsa, gorizontal natijaviy kuch oldinga 47 N bo‘ladi.",
+    "expression": "60 - 13",
+    "answer_fraction": "47",
+    "claim_fraction": "47",
+    "truth": true
+  },
+  {
+    "question_text": "Bir jismga bir yo‘nalishda 20 N va 5 N kuchlar ta’sir qiladi. Jami kuch qancha?",
+    "expression": "20 + 5",
+    "answer_fraction": "25",
+    "answer_text": "25 N"
+  },
+  {
+    "question_text": "Bir jismga bir yo‘nalishdagi 20 N va 5 N kuchlar ta’sir qilsa, ularning yig‘indisi 15 N bo‘ladi.",
+    "expression": "20 + 5",
+    "answer_fraction": "25",
+    "claim_fraction": "15",
+    "truth": false
+  },
+  {
+    "question_text": "Bir jismga bir yo‘nalishda 30 N va 7 N kuchlar ta’sir qiladi. Jami kuch qancha?",
+    "expression": "30 + 7",
+    "answer_fraction": "37",
+    "answer_text": "37 N"
+  },
+  {
+    "question_text": "Bir jismga bir yo‘nalishdagi 30 N va 7 N kuchlar ta’sir qilsa, ularning yig‘indisi 37 N bo‘ladi.",
+    "expression": "30 + 7",
+    "answer_fraction": "37",
+    "claim_fraction": "37",
+    "truth": true
+  },
+  {
+    "question_text": "Bir jismga bir yo‘nalishda 40 N va 9 N kuchlar ta’sir qiladi. Jami kuch qancha?",
+    "expression": "40 + 9",
+    "answer_fraction": "49",
+    "answer_text": "49 N"
+  },
+  {
+    "question_text": "Bir jismga bir yo‘nalishdagi 40 N va 9 N kuchlar ta’sir qilsa, ularning yig‘indisi 9 N bo‘ladi.",
+    "expression": "40 + 9",
+    "answer_fraction": "49",
+    "claim_fraction": "9",
+    "truth": false
+  },
+  {
+    "question_text": "Bir jismga bir yo‘nalishda 50 N va 11 N kuchlar ta’sir qiladi. Jami kuch qancha?",
+    "expression": "50 + 11",
+    "answer_fraction": "61",
+    "answer_text": "61 N"
+  },
+  {
+    "question_text": "Bir jismga bir yo‘nalishdagi 50 N va 11 N kuchlar ta’sir qilsa, ularning yig‘indisi 61 N bo‘ladi.",
+    "expression": "50 + 11",
+    "answer_fraction": "61",
+    "claim_fraction": "61",
+    "truth": true
+  },
+  {
+    "question_text": "Bir jismga bir yo‘nalishda 60 N va 13 N kuchlar ta’sir qiladi. Jami kuch qancha?",
+    "expression": "60 + 13",
+    "answer_fraction": "73",
+    "answer_text": "73 N"
+  },
+  {
+    "question_text": "Bir jismga bir yo‘nalishdagi 60 N va 13 N kuchlar ta’sir qilsa, ularning yig‘indisi 60 N bo‘ladi.",
+    "expression": "60 + 13",
+    "answer_fraction": "73",
+    "claim_fraction": "60",
+    "truth": false
+  },
+  {
+    "question_text": "Arava yo‘nalishida doimiy 20 N kuch uni 2 m surdi. Kuch bajargan ish qancha?",
+    "expression": "20 * 2",
+    "answer_fraction": "40",
+    "answer_text": "40 J"
+  },
+  {
+    "question_text": "Harakat yo‘nalishidagi 20 N kuch 2 m yo‘lda 40 J ish bajaradi.",
+    "expression": "20 * 2",
+    "answer_fraction": "40",
+    "claim_fraction": "40",
+    "truth": true
+  },
+  {
+    "question_text": "Arava yo‘nalishida doimiy 30 N kuch uni 3 m surdi. Kuch bajargan ish qancha?",
+    "expression": "30 * 3",
+    "answer_fraction": "90",
+    "answer_text": "90 J"
+  },
+  {
+    "question_text": "Harakat yo‘nalishidagi 30 N kuch 3 m yo‘lda 30 J ish bajaradi.",
+    "expression": "30 * 3",
+    "answer_fraction": "90",
+    "claim_fraction": "30",
+    "truth": false
+  },
+  {
+    "question_text": "Arava yo‘nalishida doimiy 40 N kuch uni 4 m surdi. Kuch bajargan ish qancha?",
+    "expression": "40 * 4",
+    "answer_fraction": "160",
+    "answer_text": "160 J"
+  },
+  {
+    "question_text": "Harakat yo‘nalishidagi 40 N kuch 4 m yo‘lda 160 J ish bajaradi.",
+    "expression": "40 * 4",
+    "answer_fraction": "160",
+    "claim_fraction": "160",
+    "truth": true
+  },
+  {
+    "question_text": "Arava yo‘nalishida doimiy 50 N kuch uni 5 m surdi. Kuch bajargan ish qancha?",
+    "expression": "50 * 5",
+    "answer_fraction": "250",
+    "answer_text": "250 J"
+  },
+  {
+    "question_text": "Harakat yo‘nalishidagi 50 N kuch 5 m yo‘lda 55 J ish bajaradi.",
+    "expression": "50 * 5",
+    "answer_fraction": "250",
+    "claim_fraction": "55",
+    "truth": false
+  },
+  {
+    "question_text": "Arava yo‘nalishida doimiy 60 N kuch uni 6 m surdi. Kuch bajargan ish qancha?",
+    "expression": "60 * 6",
+    "answer_fraction": "360",
+    "answer_text": "360 J"
+  },
+  {
+    "question_text": "Harakat yo‘nalishidagi 60 N kuch 6 m yo‘lda 360 J ish bajaradi.",
+    "expression": "60 * 6",
+    "answer_fraction": "360",
+    "claim_fraction": "360",
+    "truth": true
+  },
+  {
+    "question_text": "Motor 40 J ishni 2 s da bajardi. O‘rtacha quvvati qancha?",
+    "expression": "40 / 2",
+    "answer_fraction": "20",
+    "answer_text": "20 W"
+  },
+  {
+    "question_text": "40 J ish 2 s da bajarilsa, o‘rtacha quvvat 0,05 W bo‘ladi.",
+    "expression": "40 / 2",
+    "answer_fraction": "20",
+    "claim_fraction": "1/20",
+    "truth": false
+  },
+  {
+    "question_text": "Motor 90 J ishni 3 s da bajardi. O‘rtacha quvvati qancha?",
+    "expression": "90 / 3",
+    "answer_fraction": "30",
+    "answer_text": "30 W"
+  },
+  {
+    "question_text": "90 J ish 3 s da bajarilsa, o‘rtacha quvvat 30 W bo‘ladi.",
+    "expression": "90 / 3",
+    "answer_fraction": "30",
+    "claim_fraction": "30",
+    "truth": true
+  },
+  {
+    "question_text": "Motor 160 J ishni 4 s da bajardi. O‘rtacha quvvati qancha?",
+    "expression": "160 / 4",
+    "answer_fraction": "40",
+    "answer_text": "40 W"
+  },
+  {
+    "question_text": "160 J ish 4 s da bajarilsa, o‘rtacha quvvat 160 W bo‘ladi.",
+    "expression": "160 / 4",
+    "answer_fraction": "40",
+    "claim_fraction": "160",
+    "truth": false
+  },
+  {
+    "question_text": "Motor 250 J ishni 5 s da bajardi. O‘rtacha quvvati qancha?",
+    "expression": "250 / 5",
+    "answer_fraction": "50",
+    "answer_text": "50 W"
+  },
+  {
+    "question_text": "250 J ish 5 s da bajarilsa, o‘rtacha quvvat 50 W bo‘ladi.",
+    "expression": "250 / 5",
+    "answer_fraction": "50",
+    "claim_fraction": "50",
+    "truth": true
+  },
+  {
+    "question_text": "Motor 360 J ishni 6 s da bajardi. O‘rtacha quvvati qancha?",
+    "expression": "360 / 6",
+    "answer_fraction": "60",
+    "answer_text": "60 W"
+  },
+  {
+    "question_text": "360 J ish 6 s da bajarilsa, o‘rtacha quvvat 2 160 W bo‘ladi.",
+    "expression": "360 / 6",
+    "answer_fraction": "60",
+    "claim_fraction": "2160",
+    "truth": false
+  },
+  {
+    "question_text": "Sirtga tik 20 N kuch 2 cm² yuzaga teng taqsimlandi. Bosim qancha?",
+    "expression": "20 / 2",
+    "answer_fraction": "10",
+    "answer_text": "10 N/cm²"
+  },
+  {
+    "question_text": "Sirtga tik 20 N kuch 2 cm² yuzaga teng taqsimlansa, bosim 10 N/cm² bo‘ladi.",
+    "expression": "20 / 2",
+    "answer_fraction": "10",
+    "claim_fraction": "10",
+    "truth": true
+  },
+  {
+    "question_text": "Sirtga tik 30 N kuch 3 cm² yuzaga teng taqsimlandi. Bosim qancha?",
+    "expression": "30 / 3",
+    "answer_fraction": "10",
+    "answer_text": "10 N/cm²"
+  },
+  {
+    "question_text": "Sirtga tik 30 N kuch 3 cm² yuzaga teng taqsimlansa, bosim 0,1 N/cm² bo‘ladi.",
+    "expression": "30 / 3",
+    "answer_fraction": "10",
+    "claim_fraction": "1/10",
+    "truth": false
+  },
+  {
+    "question_text": "Sirtga tik 40 N kuch 4 cm² yuzaga teng taqsimlandi. Bosim qancha?",
+    "expression": "40 / 4",
+    "answer_fraction": "10",
+    "answer_text": "10 N/cm²"
+  },
+  {
+    "question_text": "Sirtga tik 40 N kuch 4 cm² yuzaga teng taqsimlansa, bosim 10 N/cm² bo‘ladi.",
+    "expression": "40 / 4",
+    "answer_fraction": "10",
+    "claim_fraction": "10",
+    "truth": true
+  },
+  {
+    "question_text": "Sirtga tik 50 N kuch 5 cm² yuzaga teng taqsimlandi. Bosim qancha?",
+    "expression": "50 / 5",
+    "answer_fraction": "10",
+    "answer_text": "10 N/cm²"
+  },
+  {
+    "question_text": "Sirtga tik 50 N kuch 5 cm² yuzaga teng taqsimlansa, bosim 250 N/cm² bo‘ladi.",
+    "expression": "50 / 5",
+    "answer_fraction": "10",
+    "claim_fraction": "250",
+    "truth": false
+  },
+  {
+    "question_text": "Sirtga tik 60 N kuch 6 cm² yuzaga teng taqsimlandi. Bosim qancha?",
+    "expression": "60 / 6",
+    "answer_fraction": "10",
+    "answer_text": "10 N/cm²"
+  },
+  {
+    "question_text": "Sirtga tik 60 N kuch 6 cm² yuzaga teng taqsimlansa, bosim 10 N/cm² bo‘ladi.",
+    "expression": "60 / 6",
+    "answer_fraction": "10",
+    "claim_fraction": "10",
+    "truth": true
+  },
+  {
+    "question_text": "Siz tekis ko‘zgudan 2 m uzoqdasiz. Siz bilan tasviringiz orasidagi masofa qancha?",
+    "expression": "2 * 2",
+    "answer_fraction": "4",
+    "answer_text": "4 m"
+  },
+  {
+    "question_text": "Tekis ko‘zgudan 2 m turgan odam bilan uning tasviri orasida 1 m masofa bor.",
+    "expression": "2 * 2",
+    "answer_fraction": "4",
+    "claim_fraction": "1",
+    "truth": false
+  },
+  {
+    "question_text": "Siz tekis ko‘zgudan 3 m uzoqdasiz. Siz bilan tasviringiz orasidagi masofa qancha?",
+    "expression": "3 * 2",
+    "answer_fraction": "6",
+    "answer_text": "6 m"
+  },
+  {
+    "question_text": "Tekis ko‘zgudan 3 m turgan odam bilan uning tasviri orasida 6 m masofa bor.",
+    "expression": "3 * 2",
+    "answer_fraction": "6",
+    "claim_fraction": "6",
+    "truth": true
+  },
+  {
+    "question_text": "Siz tekis ko‘zgudan 4 m uzoqdasiz. Siz bilan tasviringiz orasidagi masofa qancha?",
+    "expression": "4 * 2",
+    "answer_fraction": "8",
+    "answer_text": "8 m"
+  },
+  {
+    "question_text": "Tekis ko‘zgudan 4 m turgan odam bilan uning tasviri orasida 4 m masofa bor.",
+    "expression": "4 * 2",
+    "answer_fraction": "8",
+    "claim_fraction": "4",
+    "truth": false
+  },
+  {
+    "question_text": "Siz tekis ko‘zgudan 5 m uzoqdasiz. Siz bilan tasviringiz orasidagi masofa qancha?",
+    "expression": "5 * 2",
+    "answer_fraction": "10",
+    "answer_text": "10 m"
+  },
+  {
+    "question_text": "Tekis ko‘zgudan 5 m turgan odam bilan uning tasviri orasida 10 m masofa bor.",
+    "expression": "5 * 2",
+    "answer_fraction": "10",
+    "claim_fraction": "10",
+    "truth": true
+  },
+  {
+    "question_text": "Siz tekis ko‘zgudan 6 m uzoqdasiz. Siz bilan tasviringiz orasidagi masofa qancha?",
+    "expression": "6 * 2",
+    "answer_fraction": "12",
+    "answer_text": "12 m"
+  },
+  {
+    "question_text": "Tekis ko‘zgudan 6 m turgan odam bilan uning tasviri orasida 24 m masofa bor.",
+    "expression": "6 * 2",
+    "answer_fraction": "12",
+    "claim_fraction": "24",
+    "truth": false
+  },
+  {
+    "question_text": "Idishda 2 litr bir jinsli suyuqlik bor. Uning massasi 3 kg. Bir litrining massasi qancha?",
+    "expression": "3 / 2",
+    "answer_fraction": "3/2",
+    "answer_text": "1,5 kg"
+  },
+  {
+    "question_text": "2 litr bir jinsli suyuqlik 3 kg bo‘lsa, bir litrining massasi 1,5 kg bo‘ladi.",
+    "expression": "3 / 2",
+    "answer_fraction": "3/2",
+    "claim_fraction": "3/2",
+    "truth": true
+  },
+  {
+    "question_text": "Idishda 3 litr bir jinsli suyuqlik bor. Uning massasi 6 kg. Bir litrining massasi qancha?",
+    "expression": "6 / 3",
+    "answer_fraction": "2",
+    "answer_text": "2 kg"
+  },
+  {
+    "question_text": "3 litr bir jinsli suyuqlik 6 kg bo‘lsa, bir litrining massasi 18 kg bo‘ladi.",
+    "expression": "6 / 3",
+    "answer_fraction": "2",
+    "claim_fraction": "18",
+    "truth": false
+  },
+  {
+    "question_text": "Idishda 4 litr bir jinsli suyuqlik bor. Uning massasi 10 kg. Bir litrining massasi qancha?",
+    "expression": "10 / 4",
+    "answer_fraction": "5/2",
+    "answer_text": "2,5 kg"
+  },
+  {
+    "question_text": "4 litr bir jinsli suyuqlik 10 kg bo‘lsa, bir litrining massasi 2,5 kg bo‘ladi.",
+    "expression": "10 / 4",
+    "answer_fraction": "5/2",
+    "claim_fraction": "5/2",
+    "truth": true
+  },
+  {
+    "question_text": "Idishda 5 litr bir jinsli suyuqlik bor. Uning massasi 15 kg. Bir litrining massasi qancha?",
+    "expression": "15 / 5",
+    "answer_fraction": "3",
+    "answer_text": "3 kg"
+  },
+  {
+    "question_text": "5 litr bir jinsli suyuqlik 15 kg bo‘lsa, bir litrining massasi 1/3 kg bo‘ladi.",
+    "expression": "15 / 5",
+    "answer_fraction": "3",
+    "claim_fraction": "1/3",
+    "truth": false
+  },
+  {
+    "question_text": "Idishda 6 litr bir jinsli suyuqlik bor. Uning massasi 21 kg. Bir litrining massasi qancha?",
+    "expression": "21 / 6",
+    "answer_fraction": "7/2",
+    "answer_text": "3,5 kg"
+  },
+  {
+    "question_text": "6 litr bir jinsli suyuqlik 21 kg bo‘lsa, bir litrining massasi 3,5 kg bo‘ladi.",
+    "expression": "21 / 6",
+    "answer_fraction": "7/2",
+    "claim_fraction": "7/2",
+    "truth": true
+  },
+  {
+    "question_text": "Aylanasi 2 m g‘ildirak sirpanmay 3 marta aylandi. Qancha yo‘l bosdi?",
+    "expression": "2 * 3",
+    "answer_fraction": "6",
+    "answer_text": "6 m"
+  },
+  {
+    "question_text": "Aylanasi 2 m g‘ildirak sirpanmay 3 marta aylansa, yo‘l 5 m bo‘ladi.",
+    "expression": "2 * 3",
+    "answer_fraction": "6",
+    "claim_fraction": "5",
+    "truth": false
+  },
+  {
+    "question_text": "Aylanasi 3 m g‘ildirak sirpanmay 4 marta aylandi. Qancha yo‘l bosdi?",
+    "expression": "3 * 4",
+    "answer_fraction": "12",
+    "answer_text": "12 m"
+  },
+  {
+    "question_text": "Aylanasi 3 m g‘ildirak sirpanmay 4 marta aylansa, yo‘l 12 m bo‘ladi.",
+    "expression": "3 * 4",
+    "answer_fraction": "12",
+    "claim_fraction": "12",
+    "truth": true
+  },
+  {
+    "question_text": "Aylanasi 4 m g‘ildirak sirpanmay 5 marta aylandi. Qancha yo‘l bosdi?",
+    "expression": "4 * 5",
+    "answer_fraction": "20",
+    "answer_text": "20 m"
+  },
+  {
+    "question_text": "Aylanasi 4 m g‘ildirak sirpanmay 5 marta aylansa, yo‘l 5 m bo‘ladi.",
+    "expression": "4 * 5",
+    "answer_fraction": "20",
+    "claim_fraction": "5",
+    "truth": false
+  },
+  {
+    "question_text": "Aylanasi 5 m g‘ildirak sirpanmay 6 marta aylandi. Qancha yo‘l bosdi?",
+    "expression": "5 * 6",
+    "answer_fraction": "30",
+    "answer_text": "30 m"
+  },
+  {
+    "question_text": "Aylanasi 5 m g‘ildirak sirpanmay 6 marta aylansa, yo‘l 30 m bo‘ladi.",
+    "expression": "5 * 6",
+    "answer_fraction": "30",
+    "claim_fraction": "30",
+    "truth": true
+  },
+  {
+    "question_text": "Aylanasi 6 m g‘ildirak sirpanmay 7 marta aylandi. Qancha yo‘l bosdi?",
+    "expression": "6 * 7",
+    "answer_fraction": "42",
+    "answer_text": "42 m"
+  },
+  {
+    "question_text": "Aylanasi 6 m g‘ildirak sirpanmay 7 marta aylansa, yo‘l 6/7 m bo‘ladi.",
+    "expression": "6 * 7",
+    "answer_fraction": "42",
+    "claim_fraction": "6/7",
+    "truth": false
+  }
+]

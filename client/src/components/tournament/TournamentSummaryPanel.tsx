@@ -1,3 +1,4 @@
+import { VectorMotion } from '../ui/VectorMotion';
 import { motion } from 'framer-motion';
 import type { Tournament } from '../../stores/tournamentStore';
 import { useTranslation } from 'react-i18next';
@@ -110,7 +111,7 @@ export function TournamentSummaryPanel({
             </Badge>
             {isRegistered && (
               <Badge variant="primary" size="sm" className="rounded-lg">
-                {t('tournaments.badges.youRegistered', 'You are registered')}
+                <VectorMotion kind="check" size={13} /> {t('tournaments.badges.youRegistered', 'You are registered')}
               </Badge>
             )}
           </motion.div>

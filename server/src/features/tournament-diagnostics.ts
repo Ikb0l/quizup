@@ -82,6 +82,10 @@ function describeMatch(
     match.explanation = explanation;
   }
 
+  if (match.status === 'tiebreak_pending') {
+    set('tiebreak_required','warning','The game ended tied. An administrator must prepare a tiebreak replay using unused frozen content, or record an explicit adjudication. Seed alone cannot decide the winner.');
+    return;
+  }
   if (match.status === 'completed' || match.status === 'bye' || match.status === 'forfeit') {
     set(
       'resolved',

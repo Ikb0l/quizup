@@ -6,6 +6,7 @@ import type { PublicProgression } from '../../shared/types/progression';
 import { XIcon } from '../ui/Icons';
 import { MatchAvatar } from './MatchUI';
 import { MatchMedallion } from './MatchMedallion';
+import { MatchRatingLabel } from './MatchRatingLabel';
 import { useMotionEnabled } from '../../hooks/useMotionEnabled';
 import { useProfileImage } from '../../hooks/useProfileImage';
 import { localized, safeFrameId } from '../progression/presentation';
@@ -26,7 +27,7 @@ function IntroPlayer({ name, avatar, customCover, countryCode, isBot = false, mm
       {identity?.title && <span className="match-sequence-player__title"><bdi dir="auto">{localized(identity.title.name, i18n.language, identity.title.topicName)}</bdi></span>}
       {identity?.overall && <span className="match-sequence-player__level">{t('progression.level', { level: identity.overall.level })}</span>}
       {country && <span className="match-sequence-player__rating">{country}</span>}
-      {isBot ? <span className="match-sequence-player__rating">{t('matchSequence.bot')}</span> : mmr != null && <span className="match-sequence-player__rating">{new Intl.NumberFormat(i18n.language).format(mmr)} {t('results.mmr')}</span>}
+      {isBot ? <span className="match-sequence-player__rating">{t('matchSequence.bot')}</span> : mmr != null && <span className="match-sequence-player__rating">{new Intl.NumberFormat(i18n.language).format(mmr)} {t('matchSequence.topicMmr')}</span>}
     </div>
   </section>;
 }
@@ -41,10 +42,10 @@ export function MatchIntroduction({ countdown }: { countdown?: number }) {
   const leftIdentity = useMatchPublicIdentity(leftId);
   const rightIdentity = useMatchPublicIdentity(right?.userId);
   const hasPlayers = practice || Boolean(left && right);
-  const { seconds, elapsedAtEntry } = useCountdownClock(countdown);
+  const { seconds, elapsedAtEntry } = useCountdownClock();
   const name = left?.username || (!isSpectator ? user?.displayName : undefined) || t('game.playerOne');
   return <main className={'duel arena match-introduction match-sequence-intro' + (practice ? ' match-sequence-intro--solo' : '')} aria-labelledby="match-introduction-title" data-motion={motionEnabled ? 'running' : 'reduced'} data-sequence={countdown != null && hasPlayers ? 'countdown' : 'waiting'} style={{ '--sequence-offset': -elapsedAtEntry + 'ms' } as CSSProperties}>
-    <header className="match-sequence-header"><span>{topic?.name || t('matchUi.liveMatch')}</span><button className="duel-icon-button" onClick={openLeavePrompt} aria-label={t('game.leave')}><XIcon size={20} /></button></header>
+    <header className="match-sequence-header"><span>{topic?.name || t('matchUi.liveMatch')}<MatchRatingLabel /></span><button className="duel-icon-button" onClick={openLeavePrompt} aria-label={t('game.leave')}><XIcon size={20} /></button></header>
     <h1 id="match-introduction-title" className="match-sequence-sr-only">{t(practice ? 'matchSequence.practiceTitle' : isSpectator ? 'matchUi.spectating' : 'matchSequence.introTitle')}</h1>
     <div className="match-sequence-stage">
       <IntroPlayer name={name} avatar={left?.avatarUrl || (!isSpectator ? user?.photoUrl : undefined)} customCover={left?.customCoverUrl} countryCode={left?.countryCode} isBot={left?.isBot} mmr={practice ? undefined : left?.mmr} identity={leftIdentity} />

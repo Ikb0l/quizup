@@ -1,0 +1,63 @@
+{
+  "status": "complete",
+  "category": "matem",
+  "total_questions": 2000,
+  "individually_read": 2000,
+  "changed_questions": 966,
+  "unchanged_questions": 1034,
+  "changed_rows_reread_by_author": 966,
+  "changed_rows_reread_by_primary_agent": 966,
+  "answer_indices_changed": 0,
+  "questions_with_options_changed": 5,
+  "first_pass_assignments": [
+    {
+      "reviewer": "primary agent",
+      "range": [
+        1,
+        1300
+      ],
+      "count": 1300
+    },
+    {
+      "reviewer": "chemistry_natural_uz",
+      "range": [
+        1301,
+        1600
+      ],
+      "count": 300
+    },
+    {
+      "reviewer": "physics_natural_uz",
+      "range": [
+        1601,
+        1900
+      ],
+      "count": 300
+    },
+    {
+      "reviewer": "biology_natural_uz",
+      "range": [
+        1901,
+        2000
+      ],
+      "count": 100
+    }
+  ],
+  "method": "Every prompt, option, indexed answer and explanation read directly. Literal hand-written edits; scripts only print, record, package and validate structure. Clear rows retained after reading.",
+  "key_fixes": [
+    "measurable recipe quantities rather than undefined parts",
+    "exact duration rather than upper-bound within wording",
+    "sorted order before middle value",
+    "explicit equal shares and starting counts",
+    "monthly budget and per-unit prices",
+    "sequential and simultaneous tasks distinguished",
+    "exact start of queue service",
+    "ordinal floor numbers",
+    "natural Uzbek unit suffixes"
+  ],
+  "reviewed_sha256": "ef4307c6afd06862647800ab8dcab652941fe8aee9f41728cebfec43896d8a25",
+  "original_math_changed": 508,
+  "additional_math_changed": 458,
+  "structural_validation": "passed; separate from linguistic judgment",
+  "remaining_limitations": "This editorial pass preserves existing values and question identities; it does not redesign the repeated numeric families of the original 1000-question bank."
+}

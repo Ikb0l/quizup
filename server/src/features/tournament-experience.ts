@@ -232,6 +232,7 @@ export function rpcTournamentReadyCheck(
       });
     }
 
+    if (match.status === 'tiebreak_pending') throw new Error('This tied game is awaiting an administrator tiebreak replay');
     if (match.status !== 'ready') {
       throw new Error('Match is not in ready state');
     }

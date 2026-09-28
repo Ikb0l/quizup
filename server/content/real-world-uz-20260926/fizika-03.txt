@@ -1,0 +1,100 @@
+@mcq|kundalik issiqlik|easy
+Xona haroratidagi metall va yog‘och qo‘ldan sovuqroq. Metall sovuqroq sezilishining asosiy sababi nima?|Issiqlikni tezroq olib ketadi|Haqiqiy harorati pastroq|Issiqlikni sekinroq olib ketadi|Qo‘lning haroratini oshiradi|Metall qo‘ldan issiqlikni yog‘ochga qaraganda tezroq o‘tkazadi.
+Qora kiyim quyoshda oq kiyimdan ko‘proq qizishi nimaga bog‘liq?|Nurni ko‘proq yutishiga|Nurni ko‘proq qaytarishiga|Ko‘proq issiqlik o‘tkazishiga|Havodan kamroq issiqlik olishiga|Qora sirt ko‘rinadigan nurning katta qismini yutadi.
+Qozondagi suv qiziganda iliq suvning yuqoriga ko‘tarilishi qaysi jarayon?|Konveksiya|Nurlanish|Issiqlik o‘tkazish|Bug‘lanish|Iliq suyuqlikning ko‘tarilishi oqim bilan issiqlik uzatishdir.
+Dazmolning issiqligi kiyimga asosan qanday o‘tadi?|Bevosita o‘tkazish orqali|Konveksiya orqali|Bug‘lanish orqali|Asosan nurlanish orqali|Tegib turgan sirtlar orasida issiqlik o‘tkaziladi.
+Muz bo‘lagi ichimlikni sovitganda erish uchun energiyani qayerdan oladi?|Ichimlikdan|Faqat o‘z ichki energiyasidan|Faqat erigan suvdan|Faqat sovuq havodan|Muz erish uchun atrofdagi ichimlikdan issiqlik oladi.
+Bir xil sharoitda suv keng likopchada nega tezroq bug‘lanishi mumkin?|Ochiq yuzasi kattaroq|Ochiq yuzasi kichikroq|Suv bosimi doimo kattaroq|Harorati har doim pastroq|Kattaroq sirt ko‘proq zarraning chiqishiga imkon beradi.
+Ventilyatorning terlagan odamga sovuqroq tuyulishi asosan nimaga bog‘liq?|Bug‘lanishni tezlashtiradi|Bug‘lanishni kamaytiradi|Tana haroratini o‘lchaydi|Havoni har doim sovitadi|Havo oqimi ter bug‘lanishini va issiqlik almashinuvini kuchaytiradi.
+Issiq choy ustiga qopqoq qo‘yish uni odatda qanday saqlaydi?|Sovishini sekinlashtiradi|Sovishini tezlashtiradi|Haroratini doimo oshiradi|Haroratini aynan saqlaydi|Qopqoq bug‘lanish va havo bilan issiqlik almashinuvini kamaytiradi.
+Suv dengiz sathidan baland joyda nega pastroq haroratda qaynaydi?|Atmosfera bosimi pastroq|Atmosfera bosimi yuqoriroq|Suvning issiqlik sig‘imi kattaroq|Suvning zichligi albatta pastroq|Past bosim suyuqlikning qaynash haroratini pasaytiradi.
+Qishda derazadagi namlik sovuq yuzada nega tomchiga aylanadi?|Bug‘ kondensatsiyalanadi|Suv bug‘lanadi|Suv qaynaydi|Muz sublimatsiyalanadi|Nam havodagi bug‘ sovuq sirtga tegib suyuqlikka o‘tadi.
+@mcq|mexanika va transport|easy
+Xavfsizlik kamari to‘xtashda yo‘lovchiga qanday ta’sir qiladi?|Oldinga harakatini cheklaydi|Oldinga harakatini kuchaytiradi|Tana inersiyasini kamaytiradi|Tormozlanish vaqtini yo‘qotadi|Kamar yo‘lovchining inersiya tufayli davom etadigan harakatini cheklaydi.
+Velosipedning nam tormoz yuzasi quruq yuzadan yomonroq ushlashi nimaga bog‘liq?|Ishqalanishning kamayishiga|Ishqalanishning ortishiga|G‘ildirakning kichrayishiga|Tormoz kuchining ortishiga|Namlik tormoz yuzalari orasidagi ishqalanishni kamaytirishi mumkin.
+Shina naqshlari nam yo‘lda asosan qanday yordam beradi?|Suvni chiqarib yuboradi|Suvni shina ostida saqlaydi|Yo‘l bilan tegishni kamaytiradi|Tormoz kuchini doimo kamaytiradi|Kanallar suvni chetga chiqarib, yo‘l bilan tegishni yaxshilaydi.
+Bir xil yo‘lda og‘ir aravani tezlatish uchun nega ko‘proq kuch kerak?|Inersiyasi kattaroq|Inersiyasi kichikroq|Og‘irligi har doim kichikroq|Qarshiligi doimo kichikroq|Kattaroq massani bir xil tezlanish bilan harakatlantirish uchun kattaroq kuch kerak.
+Ikki kishi aravani bir yo‘nalishda itarsa, kuchlar qanday qo‘shiladi?|Yig‘iladi|Ayriladi|Faqat kattasi qoladi|O‘rtachasi olinadi|Bir yo‘nalishdagi kuchlar yig‘ilib natijaviy kuchni hosil qiladi.
+Arava tekis yo‘lda o‘zgarmas tezlikda ketayotgan bo‘lsa, gorizontal natijaviy kuch qancha?|Nol|Tortuvchi kuchga teng|Qarshilik kuchiga teng|Og‘irlik kuchiga teng|O‘zgarmas tezlikda tezlanish nol, demak natijaviy kuch ham nol.
+Richagda tayanchni yukka yaqinlashtirish yuk ko‘tarishga kerak kuchni odatda qanday o‘zgartiradi?|Kamaytiradi|Oshiradi|O‘zgartirmaydi|Yuk og‘irligiga tenglashtiradi|Kuch qo‘yilgan tomonning yelkasi yuk tomoniga nisbatan uzunlashsa, kuchdan yutuq ortadi.
+Velosiped zanjiriga moy surish asosan nimani kamaytiradi?|Ishqalanishni|Tortish kuchini|Zanjir uzunligini|Aylanish tezligini doimo|Moy harakatlanuvchi sirtlar orasidagi ishqalanishni kamaytiradi.
+Qumli yo‘lda mashinaning harakati qiyinlashishi ko‘pincha nimaga bog‘liq?|Qarshilikning ortishiga|Qarshilikning kamayishiga|G‘ildirak ushlanishining ortishiga|Yo‘lning tekisroq bo‘lishiga|G‘ildirak qumni deformatsiyalab, harakat uchun ko‘proq energiya sarflaydi.
+Sirpanib ketmaslik uchun poyabzal tagining qo‘pol bo‘lishi nima uchun foydali?|Tegishishdagi ishqalanish uchun|Tayanch bosimini kamaytirish uchun|Og‘irlik markazini ko‘tarish uchun|Tegish maydonini yo‘qotish uchun|Mos taglik sirt bilan ushlanishni yaxshilashi mumkin.
+@mcq|ish va energiya|medium
+Bir xil yukni ikki baravar balandlikka ko‘tarishda potensial energiya o‘sishi qanday o‘zgaradi?|Ikki baravar ortadi|To‘rt baravar ortadi|Ikki baravar kamayadi|O‘zgarmaydi|Yer yaqinida potensial energiya o‘sishi massa, tortishish tezlanishi va balandlik o‘sishi ko‘paytmasidir.
+Harakatlanayotgan velosipedning harakatga bog‘liq energiyasi nima deyiladi?|Kinetik energiya|Potensial energiya|Ichki energiya|Elastik energiya|Kinetik energiya jismning harakati bilan bog‘liq.
+Siqilgan prujina qanday energiya saqlaydi?|Elastik potensial energiya|Kinetik energiya|Kimyoviy energiya|Tortishish potensial energiyasi|Prujina deformatsiyalanganda elastik energiya zaxiralanadi.
+Ishqalanishda harakat energiyasi ko‘pincha nimaga aylanadi?|Ichki energiyaga|Elastik energiyaga|Tortishish energiyasiga|Faqat elektr energiyasiga|Ishqalanish sirtlarni qizdirib, ichki energiyasini oshiradi.
+Yukni qiya yo‘ldan ko‘tarishning asosiy qulayligi nima?|Kamroq kuch kerak bo‘lishi|Kamroq yo‘l kerak bo‘lishi|Yuk massasi kichrayishi|Ideal ishning kamayishi|Qiya tekislik kichikroq kuch evaziga uzunroq yo‘l talab qiladi.
+Harakatsiz og‘ir qutini ushlab turishda qutiga mexanik ish bajariladimi?|Yo‘q, siljish yo‘q|Ha, og‘irligi sabab|Ha, ushlash vaqti sabab|Ha, kuch mavjudligi sabab|Mexanik ish uchun kuch ta’sirida siljish bo‘lishi kerak.
+Ikkita motor bir xil ishni bajardi. Tezroq bajargani qaysi kattalik bo‘yicha katta?|Quvvat|Bajarilgan ish|Sarflangan vaqt|Foydali energiya albatta|Quvvat ishning bajarilish tezligini bildiradi.
+Oddiy qo‘zg‘almas blokning asosiy qulayligi nima?|Kuch yo‘nalishini o‘zgartiradi|Kuchni ikki baravar kamaytiradi|Kerakli yo‘lni qisqartiradi|Yukning og‘irligini kamaytiradi|Ideal qo‘zg‘almas blok kuchning yo‘nalishini o‘zgartiradi.
+@mcq|suyuqlik va gaz|easy
+Shar puflanganda hajmi ortishiga nima sabab bo‘ladi?|Ichkaridagi gaz bosimi|Qobiqning tashqi bosimi|Havoning zichligi kamayishi|Sharning elastiklik kuchi|Gaz bosimi elastik qobiqni kengaytiradi.
+Ichimlikni naycha orqali ichishda ichimlikni yuqoriga asosan nima itaradi?|Tashqi havo bosimi|Naychaning sirt tarangligi|Suyuqlikning og‘irlik kuchi|Faqat suyuqlikning kapillyarligi|Og‘iz naychadagi bosimni kamaytirganda tashqi bosim ichimlikni ko‘taradi.
+Suv ostida quloqda bosim sezilishi nega kuchayadi?|Suv bosimi chuqurlikda ortadi|Suv bosimi chuqurlikda kamayadi|Suv bosimi faqat sirtga tegadi|Havo bosimi chuqurlikda yo‘qoladi|Chuqurlik oshganda tashqi suv bosimi kattalashadi.
+Keng oyoqli mebel polga bir xil og‘irlikda qanday bosim beradi?|Kichikroq|Kattaroq|Bir xil|Faqat pol qalinligiga bog‘liq|Tayanch yuzasi ortsa, bosim kamayadi.
+Kemaga ortiqcha yuk yuklanganda odatda nima bo‘ladi?|Suvga chuqurroq botadi|Suvga kamroq botadi|Botish chuqurligi o‘zgarmaydi|Kamroq suv siqib chiqaradi|Kattaroq og‘irlikni muvozanatlash uchun ko‘proq suv siqib chiqariladi.
+Suvda qalqib turgan jismga ko‘taruvchi kuch og‘irligiga nisbatan qanday?|Teng|Katta|Kichik|Faqat jism hajmiga teng|Tinch suzishda vertikal kuchlar muvozanatda bo‘ladi.
+@mcq|yorug‘lik|easy
+Oq yorug‘likdagi ko‘k buyum boshqa nurlardan ko‘ra qaysisini ko‘proq qaytaradi?|Ko‘k nurni|Qizil nurni|Yashil nurni|Sariq nurni|Ko‘rinadigan rang qaytgan nurning tarkibi bilan belgilanadi.
+Kamalak hosil bo‘lishida suv tomchilari nurni nima qiladi?|Turli ranglarga ajratadi|Barcha rangni bir xil sindiradi|Ranglarni faqat yutadi|Barcha rangni oq nurga qo‘shadi|Tomchilarda sinish va ichki qaytish ranglarning ajralishiga yordam beradi.
+Buyumning soyasi asosan qanday hosil bo‘ladi?|Yorug‘lik yo‘li to‘siladi|Yorug‘lik faqat qaytadi|Yorug‘lik buyumdan o‘tadi|Yorug‘lik buyumda sinadi|Noshaffof buyum nurning bevosita o‘tishini to‘sadi.
+Oy tutilishida Oyni asosan nima qorong‘ilatadi?|Yerning soyasi|Oyning o‘z soyasi|Quyoshning sovishi|Yer atmosferasining to‘liq yopilishi|Yer Quyosh va Oy orasiga kelib, Oyga tushadigan to‘g‘ri Quyosh nurini to‘sadi.
+Ko‘zguga tushish burchagi kattalashsa, qaytish burchagi qanday o‘zgaradi?|Shuncha kattalashadi|Shuncha kichrayadi|O‘zgarmaydi|Ikki baravar kattalashadi|Qaytish burchagi tushish burchagiga teng.
+Odam tekis ko‘zguga 1 m yaqinlashsa, u bilan tasviri orasidagi masofa qancha qisqaradi?|2 m|1 m|0,5 m|3 m|Buyum ko‘zguga 1 m yaqinlashganda tasvir ham ko‘zgu ortidan 1 m yaqinlashadi.
+@tf|kundalik issiqlik|medium
+Qo‘ldan sovuqroq bir xil haroratdagi metall issiqlikni yog‘ochga qaraganda tezroq olib ketishi mumkin.|T|Metall yaxshi issiqlik o‘tkazgichdir.
+Bir xonada uzoq turgan metall buyumning harorati har doim yog‘ochnikidan past bo‘ladi.|F|Ular bir xil xona haroratiga yaqinlashishi mumkin.
+Qora sirt quyosh nurini odatda oq sirtdan ko‘proq yutadi.|T|Ko‘proq yutilgan nur sirtni qizdirishi mumkin.
+Oq sirt barcha sharoitda qora sirtga qaraganda ko‘proq quyosh nurini yutadi.|F|Oq sirt ko‘rinadigan nurning katta qismini qaytaradi.
+Konveksiyada issiqlik suyuqlik yoki gazning oqimi bilan uzatiladi.|T|Oqim issiq va sovuq qismlar orasida energiya tashiydi.
+Issiqlik nurlanishi uchun har doim havo zarur.|F|Nurlanish vakuumda ham tarqaladi.
+Muz erish paytida atrofidan issiqlik oladi.|T|Erish energiya talab qiladi.
+Namlik bir xil bo‘lsa, kattaroq ochiq sirt bug‘lanishni sekinlashtiradi.|F|Kattaroq sirt odatda bug‘lanishni tezlashtiradi.
+Ichimlik ustidagi qopqoq bug‘lanishni kamaytirishi mumkin.|T|Qopqoq bug‘ning erkin chiqishini cheklaydi.
+Baland tog‘da suv doimo dengiz sathidagidan yuqoriroq haroratda qaynaydi.|F|Balandlikda havo bosimi pasayib, qaynash harorati kamayadi.
+@tf|mexanika va transport|easy
+Xavfsizlik kamari yo‘lovchining inersiya tufayli oldinga ketishini cheklaydi.|T|Kamar tana harakatini nazorat qilishga yordam beradi.
+Shina naqshlari ho‘l yo‘lda suvni chetga chiqarishga yordam beradi.|T|Bu shina bilan yo‘l orasidagi tegishni yaxshilashi mumkin.
+Moylash odatda bir-biriga ishqalanadigan sirtlar qarshiligini oshirish uchun qilinadi.|F|Moylash ko‘pincha ishqalanish va yeyilishni kamaytiradi.
+Katta massali aravani bir xil tezlanishda itarish uchun kattaroq kuch kerak.|T|Natijaviy kuch massa bilan tezlanish ko‘paytmasidir.
+Bir jismga ta’sir qilgan teng va qarama-qarshi kuchlar tezlanishni doimo oshiradi.|F|Ularning natijaviy kuchi nol bo‘ladi.
+Bir yo‘nalishdagi ikki kuch yig‘ilishi mumkin.|T|Ular bir yo‘nalishda natijaviy kuch hosil qiladi.
+O‘zgarmas to‘g‘ri chiziqli harakatda natijaviy kuch albatta katta bo‘ladi.|F|Bunday harakatda natijaviy kuch nol bo‘ladi.
+Eshik aylanish o‘qidan uzoqroq joyidan itarilganda kuch yelkasi kattaroq bo‘ladi.|T|Aylantiruvchi ta’sir kuch yelkasiga bog‘liq.
+Oyoq tagi bilan yo‘l orasidagi ishqalanish yurishga to‘sqinlik qiladigan yagona omildir.|F|Ishqalanish sirpanmasdan yurishga yordam beradi.
+G‘ildirak dumalashi ba’zi yuklarni ko‘chirishni yengillashtiradi.|T|Dumalash qarshiligi ko‘pincha sirpanish qarshiligidan kichikroq.
+@tf|ish va energiya|medium
+Jism siljimasa, unga ta’sir qilayotgan kuch mexanik ish bajarmaydi.|T|Mexanik ish kuch va siljishga bog‘liq.
+Ideal qiya tekislik kuchni kamaytirish bilan birga yukni bir xil balandlikka ko‘tarish ishini ham kamaytiradi.|F|Kichikroq kuch uzunroq yo‘l bilan qoplanadi; ideal holatda bir xil balandlikka ko‘tarish ishi saqlanadi.
+Bir xil ishni tezroq bajargan motorning o‘rtacha quvvati kattaroq.|T|Quvvat ishning vaqtga nisbatidir.
+Harakat energiyasi kinetik energiya deb ataladi.|T|U jismning massasi va tezligiga bog‘liq.
+Siqilgan prujinada zaxira energiya bo‘lishi mumkin.|T|Bu elastik potensial energiyadir.
+Ideal qo‘zg‘almas blok yuk og‘irligini doimo ikki baravar kamaytiradi.|F|Qo‘zg‘almas blok asosan kuch yo‘nalishini o‘zgartiradi.
+Tormozlashda harakat energiyasining bir qismi issiqlikka aylanadi.|T|Ishqalanish energiyani ichki energiyaga o‘tkazadi.
+Ishqalanishda energiya hech qanday boshqa ko‘rinishga o‘tmay butunlay yo‘qoladi.|F|Energiya boshqa ko‘rinishlarga, ko‘pincha ichki energiyaga aylanadi.
+Yukning balandligi ortsa, Yerga nisbatan potensial energiyasi ortadi.|T|Bir xil massa uchun balandlik ortishi energiyani oshiradi.
+Bir xil massali jismlar turli tezliklarda ham aynan bir xil kinetik energiyaga ega.|F|Kinetik energiya massa va tezlik kvadratiga bog‘liq.
+@tf|suyuqlik va gaz|easy
+Naychada bosim kamayganda tashqi havo bosimi ichimlikni yuqoriga itarishi mumkin.|T|Bosimlar farqi suyuqlikni ko‘taradi.
+Suv ostidagi bosim bir xil chuqurlikda faqat idishning umumiy hajmiga bog‘liq.|F|Bosim sirt bosimi, suyuqlik zichligi va chuqurlikka bog‘liq; idish hajmi bevosita belgilamaydi.
+Suzayotgan kemaga yuk qo‘shilsa, u odatda ko‘proq suv siqib chiqaradi.|T|Kattaroq ko‘taruvchi kuch og‘irlikni muvozanatlaydi.
+Tinch qalqib turgan jismda ko‘taruvchi kuch og‘irlikdan doimo katta.|F|Tinch suzishda bu kuchlar teng bo‘ladi.
+Keng tayanch yuzasi bir xil og‘irlikda bosimni kamaytiradi.|T|Kuch kattaroq yuzaga taqsimlanadi.
+Bir xil hajmli jismlarning zichligi ikki baravar farq qilsa, ularning massalari teng bo‘ladi.|F|Teng hajmda massa zichlikka to‘g‘ri mutanosib; massalar ham ikki baravar farq qiladi.
+Gazni siqish uning hajmini kamaytirishi mumkin.|T|Gaz zarralari orasidagi masofa kamayishi mumkin.
+Suyuqlik ichidagi bosim faqat yuqoriga ta’sir qiladi.|F|Suyuqlik bosimi barcha yo‘nalishda ta’sir qiladi.
+Bir jinsli, suvdan zichroq qattiq jism boshqa tayanchsiz suvda odatda cho‘kadi.|T|To‘liq botganda uning og‘irligi suvning ko‘taruvchi kuchidan katta bo‘ladi.
+Plastilin shaklini o‘zgartirish uning massasini albatta kamaytiradi.|F|Modda yo‘qotilmasa, shakl o‘zgarishi massani o‘zgartirmaydi.
+@tf|yorug‘lik|easy
+Oy tutilishida Oy Yerning soyasiga kiradi.|T|Yer Quyoshdan kelayotgan to‘g‘ri nurni to‘sadi.
+Yassi ko‘zgu buyumning tasvirini doimo ikki baravar kattalashtiradi.|F|Tekis ko‘zguda tasvir buyum bilan teng kattalikda bo‘ladi.
+Oq yorug‘lik turli rangdagi nurlardan iborat.|T|Uni tegishli sharoitda ranglarga ajratish mumkin.
+Soya yorug‘likning to‘siq orqali bemalol o‘tishi natijasidir.|F|Soya yorug‘likning to‘silishi bilan hosil bo‘ladi.
+Yorug‘likning qaytish burchagi tushish burchagiga teng.|T|Bu yorug‘lik qaytish qonunidir.
+Qizil buyum oq nurda asosan ko‘k nurni qaytaradi.|F|Qizil rang undan qaytgan qizil nur bilan bog‘liq.
+Suv tomchilari oq yorug‘likni ranglarga ajratishi mumkin.|T|Bu kamalak hosil bo‘lishida qatnashadi.
+Yorug‘lik barcha muhitlarda aynan bir xil tezlikda tarqaladi.|F|Tezlik muhitning optik xossalariga bog‘liq.
+Shisha va havo chegarasida nur yo‘nalishi o‘zgarishi mumkin.|T|Bu yorug‘lik sinishi bilan bog‘liq.
+Shaffof buyum ko‘rinadigan nurni doimo to‘liq yutadi.|F|Shaffof material yorug‘likni o‘tkazadi.

@@ -1,3 +1,4 @@
+import { resolveCategoryRatingPolicy } from './rating-policy';
 import { validateCategoryArtworkId } from './category-images';
 import { expectedContentRevision, requireContentWrite } from './content-revision';
 import { readQuestionImage, validateQuestionImage } from './question-images';
@@ -3517,8 +3518,11 @@ export function rpcAdminListCategories(
       };
     }
 
+    var ratingCategories:{[key:string]:any}={};
+    catRows.forEach(function(row:any){ratingCategories[row.category_key]={id:row.id,categoryKey:row.category_key,parentId:row.parent_id,ratingPolicy:row.rating_policy || 'global',ratingPolicyVersion:Number(row.rating_policy_version || 1)};});
     for (var j = 0; j < catRows.length; j++) {
       var cat = catRows[j];
+      var effectiveRating=resolveCategoryRatingPolicy(ratingCategories,cat.category_key);
       var stats = statsByCategory[cat.category_key] || { total: 0, easy: 0, medium: 0, hard: 0 };
       var categoryType = normalizeCategoryType(cat.category_type);
       var categoryCap = categoryType === 'vocabulary'
@@ -3543,6 +3547,10 @@ export function rpcAdminListCategories(
         artworkId: cat.artwork_id || null,
         parentId: cat.parent_id,
         categoryType: categoryType,
+        ratingPolicy: cat.rating_policy || 'global',
+        ratingPolicyVersion: Number(cat.rating_policy_version || 1),
+        effectiveRatingPolicy:effectiveRating.mode,
+        ratingPolicySource:effectiveRating.source,
         isActive: cat.is_active,
         minQuestionsRequired: cat.min_questions_required || 10,
         questionsPerMatch: effectiveQuestionCount,
@@ -3569,6 +3577,7 @@ export function rpcAdminListCategories(
 
 function validateCategoryFields(category: any): void {
   if (!category || typeof category !== 'object' || Array.isArray(category)) throw new Error('Topic settings required');
+  if (category.ratingPolicy !== undefined && ['inherit', 'learning', 'topic', 'global'].indexOf(category.ratingPolicy) === -1) throw new Error('Choose a valid topic rating policy');
   if (category.useGlobalAnswerTime !== undefined && typeof category.useGlobalAnswerTime !== 'boolean') throw new Error('Answer-time inheritance must be true or false');
   if (category.name !== undefined && (typeof category.name !== 'string' || !category.name.trim() || category.name.length>100)) throw new Error('Topic name must contain 1–100 characters');
   if (category.description !== undefined && (typeof category.description !== 'string' || category.description.length>5000)) throw new Error('Topic description exceeds 5,000 characters');
@@ -3668,10 +3677,10 @@ export function rpcAdminCreateCategory(
     var reactivated = false;
 
     result = nk.sqlQuery(
-      `INSERT INTO categories (category_key,name,description,icon,icon_url,parent_id,category_type,is_active,min_questions_required,questions_per_match,time_per_question,display_order,use_global_answer_time,artwork_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id,category_key,name,is_active,created_at`,
+      `INSERT INTO categories (category_key,name,description,icon,icon_url,parent_id,category_type,is_active,min_questions_required,questions_per_match,time_per_question,display_order,use_global_answer_time,artwork_id,rating_policy)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING id,category_key,name,is_active,created_at`,
       [categoryKey,categoryName,category.description || '',category.icon || '',category.iconUrl || '',category.parentId || null,categoryType,
-       category.isActive !== false,minQuestionsRequired,questionsPerMatchOverride,timePerQuestion,displayOrder,category.useGlobalAnswerTime !== false,category.artworkId || null]
+       category.isActive !== false,minQuestionsRequired,questionsPerMatchOverride,timePerQuestion,displayOrder,category.useGlobalAnswerTime !== false,category.artworkId || null,category.ratingPolicy || (category.parentId ? 'inherit' : 'learning')]
     );
 
     var rows = Array.isArray(result) ? result : [];
@@ -3868,6 +3877,10 @@ export function rpcAdminUpdateCategory(
     var params: any[] = [];
     var paramIndex = 1;
 
+    if (updates.ratingPolicy !== undefined) {
+      setClauses.push('rating_policy = $' + paramIndex++);
+      params.push(updates.ratingPolicy);
+    }
     if (updates.name !== undefined) {
       setClauses.push('name = $' + paramIndex++);
       params.push(updates.name);

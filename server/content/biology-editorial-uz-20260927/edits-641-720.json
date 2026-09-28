@@ -1,0 +1,179 @@
+[
+  {
+    "review_number": 641,
+    "question_text": "Bir xil vazifani bajarishga moslashgan hujayralar to‘plami nima deyiladi?",
+    "explanation": "To‘qima — tuzilishi o‘xshash va birgalikda muayyan vazifani bajaradigan hujayralar to‘plami.",
+    "reason": "Birikma va majmua kabi og‘ir iboralarni tabiiyroq yozish."
+  },
+  {
+    "review_number": 650,
+    "question_text": "Qizil qon hujayrasining asosiy vazifasi bakteriyalardan himoya qilishdir.",
+    "explanation": "Qizil qon hujayrasi gazlarni, ayniqsa kislorodni tashiydi.",
+    "reason": "Eritrotsit va antibakterial himoya atamalarini oddiy tilda ifodalash; False saqlandi."
+  },
+  {
+    "review_number": 656,
+    "explanation": "Ter bezi terni nay orqali teri yuzasiga chiqaradi.",
+    "reason": "Mahsulot va tashqi yuza umumiy iboralarini aniq yozish."
+  },
+  {
+    "review_number": 657,
+    "question_text": "Gormonning hujayraga ta’sir qilishi shu hujayrada unga mos retseptor borligiga bog‘liq.",
+    "reason": "Retseptor qayerda va nimaga mos ekanini tushunarli qilish."
+  },
+  {
+    "review_number": 658,
+    "question_text": "Har bir gormon tanadagi barcha hujayralarga bir xil ta’sir qiladi.",
+    "explanation": "Hujayralar qaysi gormonlarni qabul qilishi va ularga qanday javob berishi bilan farq qiladi.",
+    "reason": "Ko‘plik kelishigini va javob mexanizmi haqidagi izohni tabiiylashtirish."
+  },
+  {
+    "review_number": 660,
+    "explanation": "Nerv signallari nerv hujayralari va ular orasidagi bog‘lanishlar orqali uzatiladi.",
+    "reason": "Neyron va aloqalarni oddiy tilda ifodalash."
+  },
+  {
+    "review_number": 662,
+    "explanation": "Buyrakusti bezi buyrakning ustida joylashgan, gormon ishlab chiqaradigan alohida bez.",
+    "reason": "Buyrakusti bezining joylashuvini «yonida»dan aniq «ustida»ga tuzatish."
+  },
+  {
+    "review_number": 669,
+    "question_text": "Umurtqalar orasidagi disklar yukni taqsimlab, zarbani yumshatishga yordam beradi.",
+    "explanation": "Disklar umurtqa pog‘onasining harakatlanishini yengillashtiradi va unga tushgan yukni taqsimlaydi.",
+    "reason": "«Yukni yumshatish» iborasini yuk taqsimoti va zarba bilan to‘g‘ri ifodalash."
+  },
+  {
+    "review_number": 676,
+    "explanation": "Yaqin buyumni aniq ko‘rish uchun gavhar odatda qavariqroq bo‘ladi.",
+    "reason": "Yaqinni fokuslash iborasini oddiy tilda tushuntirish."
+  },
+  {
+    "review_number": 683,
+    "explanation": "Membrana ayrim moddalarni o‘tkazadi, boshqalarini esa ushlab qoladi.",
+    "reason": "Tanlab o‘tkazuvchi chegarani aniq harakatlar bilan tushuntirish."
+  },
+  {
+    "review_number": 687,
+    "explanation": "Ferment ta’sir qiladigan modda uning faol qismiga mos tushishi uchun fermentning shakli muhim.",
+    "reason": "Substrat va faol markaz atamalarini sodda gap bilan tushuntirish."
+  },
+  {
+    "review_number": 694,
+    "question_text": "Gul tuvagi tagida ortiqcha suv chiqishi uchun teshik bo‘lishi nima uchun foydali?",
+    "reason": "Savoldagi so‘z tartibini tabiiylashtirish."
+  },
+  {
+    "review_number": 697,
+    "options": [
+      "Yorug‘lik yo‘nalishi",
+      "Shamol yo‘nalishi",
+      "Tortishish kuchi (gravitatsiya)",
+      "Tovush chastotasi"
+    ],
+    "explanation": "Ildizlar odatda tortishish kuchi ta’sirida pastga o‘sadi.",
+    "reason": "Gravitatsiya atamasini oddiy nomi bilan ko‘rsatish va izohni tabiiylashtirish."
+  },
+  {
+    "review_number": 698,
+    "question_text": "Bargdagi qalin mumsimon qoplama o‘simlikka qanday foyda beradi?",
+    "reason": "Savolni variantlardagi harakatlarga grammatik moslash."
+  },
+  {
+    "review_number": 700,
+    "question_text": "O‘simlikka o‘g‘it berilganda, u asosan nima bilan ta’minlanadi?",
+    "options": [
+      "Tayyor uglevodlar bilan",
+      "Mineral elementlar bilan",
+      "Tayyor oqsillar bilan",
+      "Quyosh energiyasi bilan"
+    ],
+    "reason": "Savol va variantlarni moslash; asl «oqsil hujayralari» biologik ma’noga ega emas, tayyor oqsillar haqidagi noto‘g‘ri variant qoldirildi. To‘g‘ri javob saqlandi."
+  },
+  {
+    "review_number": 702,
+    "question_text": "Ko‘chat ildizining hujayralari nafas olishi uchun tuproqdagi havodan qaysi gazni oladi?",
+    "reason": "Tuproqdan olinadigan gazning manbai va ildizda nima uchun kerakligini aniq aytish."
+  },
+  {
+    "review_number": 703,
+    "question_text": "Kartoshka tuganagi o‘simlikning qaysi qismining o‘zgargan shakli hisoblanadi?",
+    "explanation": "Kartoshka tuganagi — yer ostida o‘sadigan o‘zgargan poya; uning kurtaklari bor.",
+    "reason": "Tugunak imlosini va siqiq biologik ta’rifni to‘g‘rilash."
+  },
+  {
+    "review_number": 706,
+    "question_text": "Qulupnayning yer bo‘ylab o‘sadigan uzun novdalaridan yangi o‘simlik chiqishi ko‘payishning qaysi turiga kiradi?",
+    "options": [
+      "Jinsiy ko‘payishga",
+      "Spora bilan ko‘payishga",
+      "Chang orqali ko‘payishga",
+      "Vegetativ ko‘payishga"
+    ],
+    "reason": "Yerusti novda kontekstini ochish va variantlarni to‘liq yozish."
+  },
+  {
+    "review_number": 707,
+    "explanation": "Qalamchadan o‘sgan o‘simlik odatda qalamcha olingan o‘simlikning irsiy belgilarini saqlaydi.",
+    "reason": "Qalamchaning o‘zi ko‘payish deyilgan noqulay iborani tuzatish."
+  },
+  {
+    "review_number": 708,
+    "question_text": "Tok qalamchasidan yangi ildiz chiqishi nimaga misol?",
+    "reason": "«Qaysi imkoniyatni ko‘rsatadi» iborasini aniqroq yozish.",
+    "options": [
+      "Gul changlanishiga",
+      "Vegetativ ko‘payishga",
+      "Urug‘ tarqalishiga",
+      "Spora tarqalishiga"
+    ]
+  },
+  {
+    "review_number": 709,
+    "options": [
+      "Barcha genlarni to‘liq birlashtirish uchun",
+      "Darhol yangi tur hosil qilish uchun",
+      "Navga xos belgilarni saqlash uchun",
+      "Urug‘ hosil bo‘lishini doimo to‘xtatish uchun"
+    ],
+    "reason": "Variantlardagi kelishik, so‘z tartibi va tugatish iboralarini tabiiylashtirish."
+  },
+  {
+    "review_number": 710,
+    "question_text": "Urug‘ orqali ko‘payishda irsiy belgilarning yangi birikmalari paydo bo‘lishiga nima yordam beradi?",
+    "reason": "Irsiy kombinatsiya atamasini oddiy tilda ifodalash."
+  },
+  {
+    "review_number": 711,
+    "question_text": "Ildizpoya o‘simlikning qaysi qismining o‘zgargan shakli hisoblanadi?",
+    "reason": "«Qaysi organga tegishli» iborasini aniq biologik savol bilan almashtirish.",
+    "options": [
+      "Poyaning",
+      "Ildizning",
+      "Gulning",
+      "Mevaning"
+    ]
+  },
+  {
+    "review_number": 712,
+    "question_text": "Sarimsoq bo‘laklarini ekish qaysi ko‘payish usuliga misol?",
+    "explanation": "Sarimsoqning bitta bo‘lagi ekilsa, undan yangi o‘simlik rivojlanadi.",
+    "reason": "Sarimsoq donasi urug‘ bilan chalkashmasligi uchun bo‘lakni aniq aytish."
+  },
+  {
+    "review_number": 717,
+    "question_text": "Meva urug‘larga qanday foyda berishi mumkin?",
+    "options": [
+      "Minerallarni so‘rishga yordam beradi",
+      "Changni qabul qilishga yordam beradi",
+      "Urug‘larni himoya qiladi va tarqalishiga yordam beradi",
+      "Nurni bevosita yutishga yordam beradi"
+    ],
+    "reason": "«Urug‘larning qaysi ehtiyoji» iborasini va siqiq variantlarni tabiiylashtirish."
+  },
+  {
+    "review_number": 720,
+    "question_text": "Qush mevani yeb, uning urug‘ini boshqa joyga olib borsa, bu nimaga yordam beradi?",
+    "reason": "Oziqlanish va urug‘ tarqalishini tabiiy voqea tarzida so‘rash."
+  }
+]

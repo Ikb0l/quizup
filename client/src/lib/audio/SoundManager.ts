@@ -1,168 +1,191 @@
 import { Howl, Howler } from 'howler';
 import { useSettingsStore } from '../../stores/settingsStore';
+import { SOUND_CATALOGUE, type SoundEffect } from './soundCatalogue';
+export type { SoundEffect } from './soundCatalogue';
 
-export type SoundEffect =
-  | 'click'
-  | 'matchFound'
-  | 'countdown'
-  | 'questionReveal'
-  | 'answerSelect'
-  | 'answerCorrect'
-  | 'answerWrong'
-  | 'victory'
-  | 'defeat'
-  | 'rankUp'
-  | 'streak'
-  | 'timeWarning';
-
-// Preserve the original gameplay sound set.
-const SOUND_SOURCES: Record<SoundEffect, string> = {
-  click: '/sounds/click.mp3',
-  matchFound: '/sounds/match-found.mp3',
-  countdown: '/sounds/countdown.mp3',
-  questionReveal: '/sounds/question-reveal.mp3',
-  answerSelect: '/sounds/answer-select.mp3',
-  answerCorrect: '/sounds/answer-correct.mp3',
-  answerWrong: '/sounds/answer-wrong.mp3',
-  victory: '/sounds/victory.mp3',
-  defeat: '/sounds/defeat.mp3',
-  rankUp: '/sounds/rank-up.mp3',
-  streak: '/sounds/streak.mp3',
-  timeWarning: '/sounds/time-warning.mp3',
-};
+type LoadedSound = { sound: Howl; ready: Promise<void>; settle: () => void; failed: boolean; retryAt: number };
+type Group = (typeof SOUND_CATALOGUE)[SoundEffect]['group'];
+const unit = (value: number) => Number.isFinite(value) ? Math.max(0, Math.min(1, value / 100)) : 0;
 
 class SoundManager {
-  private sounds: Map<SoundEffect, Howl> = new Map();
-  private initialized = false;
-  private loadingPromise: Promise<void> | null = null;
+  private sources = new Map<string, LoadedSound>();
+  private active = new Map<Group, { effect: SoundEffect; sound: Howl; id: number; gain: number }>();
+  private lastPlayed = new Map<Group, { src: string; at: number }>();
+  private presented = new Set<string>();
+  private unlocking: Promise<void> | null = null;
+  private waiting = new Map<Group, { token: symbol; effect: SoundEffect }>();
+  private unlocked = false;
+  private unlockStartedAt = -Infinity;
+  private recoveredAt = -Infinity;
+  private generation = 0;
+  private unsubscribe: (() => void) | null = null;
+  private visibility = () => { if (document.hidden) this.stopAll(); };
+  private recover = () => {
+    if (document.hidden || !useSettingsStore.getState().settings.soundEffectsEnabled || performance.now() - this.recoveredAt < 5000) return;
+    this.recoveredAt = performance.now();
+    void this.init(true).catch(() => {});
+  };
 
-  // Initialize sound manager (lazy loading)
-  async init(): Promise<void> {
-    if (this.initialized) return;
-    if (this.loadingPromise) return this.loadingPromise;
-
-    this.loadingPromise = this.loadSounds();
-    await this.loadingPromise;
-    this.initialized = true;
-  }
-
-  private async loadSounds(): Promise<void> {
-    const loadPromises: Promise<void>[] = [];
-
-    for (const [key, src] of Object.entries(SOUND_SOURCES)) {
-      const promise = new Promise<void>((resolve) => {
-        const sound = new Howl({
-          src: [src],
-          preload: true,
-          volume: 0.5,
-          onload: () => resolve(),
-          onloaderror: () => {
-            console.warn(`Failed to load sound: ${key}`);
-            resolve(); // Don't block on failed sounds
-          },
-        });
-        this.sounds.set(key as SoundEffect, sound);
-      });
-      loadPromises.push(promise);
-    }
-
-    await Promise.all(loadPromises);
-  }
-
-  // Play a sound effect
-  play(effect: SoundEffect): void {
-    const { settings } = useSettingsStore.getState();
-
-    if (!settings.soundEffectsEnabled || document.hidden) return;
-
-    const sound = this.sounds.get(effect);
-    if (!sound) {
-      // Try to init and play if not initialized
-      this.init().then(() => {
-        const current = useSettingsStore.getState().settings;
-        if (!current.soundEffectsEnabled || document.hidden) return;
-        const s = this.sounds.get(effect);
-        if (s) {
-          s.volume(current.soundEffectsVolume / 100);
-          s.play();
+  private connect() {
+    if (this.unsubscribe) return;
+    document.addEventListener('visibilitychange', this.visibility);
+    window.addEventListener('online', this.recover);
+    this.unsubscribe = useSettingsStore.subscribe(({ settings }, { settings: previous }) => {
+      if (!settings.soundEffectsEnabled || settings.soundEffectsVolume <= 0) this.stopAll();
+      else if (settings.soundEffectsVolume !== previous.soundEffectsVolume) {
+        for (const item of this.active.values()) {
+          try { item.sound.volume(unit(settings.soundEffectsVolume) * item.gain, item.id); } catch { /* Optional feedback. */ }
         }
-      });
-      return;
-    }
-
-    sound.volume(settings.soundEffectsVolume / 100);
-    sound.play();
+      }
+    });
   }
 
-  // Play with custom volume
-  playWithVolume(effect: SoundEffect, volumePercent: number): void {
+  private load(effect: SoundEffect, retryFailed = false): LoadedSound {
+    const { src } = SOUND_CATALOGUE[effect];
+    const existing = this.sources.get(src);
+    if (existing && (!existing.failed || (!retryFailed && performance.now() < existing.retryAt))) return existing;
+    if (existing) {
+      existing.settle();
+      try { existing.sound.unload(); } catch { /* Still allow a fresh load. */ }
+    }
+    let settle = () => {};
+    const ready = new Promise<void>(resolve => { settle = resolve; });
+    const finish = (failed: boolean) => {
+      if (this.sources.get(src) !== entry) return;
+      entry.failed = failed;
+      entry.retryAt = failed ? performance.now() + 5000 : 0;
+      entry.settle();
+    };
+    const sound = new Howl({ src: [src], preload: false, pool: 2, volume: 0,
+      onload: () => finish(false), onloaderror: () => finish(true),
+      // Never queue a stale event for a later browser unlock.
+      onplayerror: id => { try { sound.stop(id); } catch { /* Optional feedback. */ } },
+    });
+    const entry: LoadedSound = { sound, ready, failed: false, retryAt: 0,
+      settle: () => { clearTimeout(timer); settle(); },
+    };
+    this.sources.set(src, entry);
+    // A stalled request must not leave initialization or the preview pending forever.
+    const timer = setTimeout(() => finish(true), 8000);
+    try { sound.load(); } catch { finish(true); }
+    return entry;
+  }
+
+  /** Warm once outside the answer handler; muted sessions do not download FX. */
+  async init(retryFailed = false): Promise<void> {
+    this.connect();
+    if (!useSettingsStore.getState().settings.soundEffectsEnabled) return;
+    const unique = new Map(Object.entries(SOUND_CATALOGUE).map(([effect, { src }]) => [src, effect as SoundEffect]));
+    await Promise.all([...unique.values()].map(effect => this.load(effect, retryFailed).ready));
+  }
+
+  play(effect: SoundEffect, rate = 1): void { this.playWithVolume(effect, 100, rate); }
+
+  playWithVolume(effect: SoundEffect, volumePercent: number, rate = 1): void {
     const { settings } = useSettingsStore.getState();
-
-    if (!settings.soundEffectsEnabled) return;
-
-    const sound = this.sounds.get(effect);
-    if (!sound) return;
-
-    const finalVolume = (settings.soundEffectsVolume / 100) * (volumePercent / 100);
-    sound.volume(finalVolume);
-    sound.play();
+    if (!settings.soundEffectsEnabled || settings.soundEffectsVolume <= 0 || document.hidden) return;
+    try {
+      this.connect();
+      const { sound } = this.load(effect);
+      // Loading/decoding never holds gameplay or creates a delayed playback queue.
+      if (sound.state() !== 'loaded' || !Howler.usingWebAudio) return;
+      const definition = SOUND_CATALOGUE[effect];
+      const now = performance.now();
+      if (Howler.ctx?.state !== 'running') {
+        // Howler suspends after idle time. A fresh server event may wake an
+        // engine that the user already unlocked, without waiting for another tap.
+        if (this.unlocked) this.wake();
+        // A first tap can precede completion of the browser's gesture unlock.
+        // Keep only that fresh cue, for at most 120ms; never wait for downloads.
+        if (this.unlocking) {
+          const token = Symbol();
+          this.waiting.set(definition.group, { token, effect });
+          void this.unlocking.then(() => {
+            if (this.waiting.get(definition.group)?.token !== token) return;
+            this.waiting.delete(definition.group);
+            if (performance.now() - now <= 120 && Howler.ctx?.state === 'running') this.playWithVolume(effect, volumePercent, rate);
+          });
+        }
+        return;
+      }
+      const last = this.lastPlayed.get(definition.group);
+      if (last?.src === definition.src && now - last.at < 70) return;
+      this.stopGroup(definition.group);
+      const gain = definition.gain * unit(volumePercent);
+      sound.volume(unit(settings.soundEffectsVolume) * gain);
+      const id = sound.play();
+      if (typeof id !== 'number') return;
+      // Change this voice only; pooled sounds must reset to normal on reuse.
+      sound.rate(Number.isFinite(rate) ? Math.max(.75, Math.min(1.5, rate)) : 1, id);
+      this.active.set(definition.group, { sound, id, effect, gain });
+      this.lastPlayed.set(definition.group, { src: definition.src, at: now });
+    } catch { /* Audio is optional; browser/audio failures cannot interrupt actions. */ }
   }
 
-  // Stop a specific sound
+  /** Remember even muted/hidden events so a remount never replays old feedback. */
+  playOnce(effect: SoundEffect, key: string): void {
+    if (this.presented.has(key)) return;
+    this.presented.add(key);
+    if (this.presented.size > 160) this.presented.delete(this.presented.values().next().value!);
+    this.play(effect);
+  }
+
   stop(effect: SoundEffect): void {
-    const sound = this.sounds.get(effect);
-    if (sound) {
-      sound.stop();
-    }
+    const group = SOUND_CATALOGUE[effect].group;
+    if (this.waiting.get(group)?.effect === effect) this.waiting.delete(group);
+    if (this.active.get(group)?.effect === effect) this.stopGroup(group);
   }
-
-  // Stop all sounds
+  stopGroup(group: Group): void {
+    this.waiting.delete(group);
+    const item = this.active.get(group);
+    this.active.delete(group);
+    if (item) { try { item.sound.stop(item.id); } catch { /* Optional feedback. */ } }
+  }
+  stopRound(): void {
+    for (const group of ['flow', 'answer', 'receipt', 'warning'] as const) this.stopGroup(group);
+  }
   stopAll(): void {
-    Howler.stop();
+    for (const group of this.active.keys()) this.stopGroup(group);
+    this.waiting.clear();
   }
-
-  // Update global volume
-  setVolume(volumePercent: number): void {
-    Howler.volume(volumePercent / 100);
+  /** Establish permission on a gesture; later fresh cues may resume after idle. */
+  unlock(): void {
+    if (document.hidden || !useSettingsStore.getState().settings.soundEffectsEnabled) return;
+    this.wake();
   }
-
-  // Mute/unmute all sounds
-  mute(muted: boolean): void {
-    Howler.mute(muted);
+  private wake(): void {
+    const context = Howler.ctx;
+    if (!context || context.state === 'closed') return;
+    if (context.state === 'running') { this.unlocked = true; return; }
+    if (this.unlocking && performance.now() - this.unlockStartedAt < 120) return;
+    const generation = this.generation;
+    this.unlockStartedAt = performance.now();
+    try {
+      const attempt = context.resume().then(() => {
+        if (generation === this.generation && context === Howler.ctx && context.state === 'running') this.unlocked = true;
+      }).catch(() => {}).finally(() => { if (this.unlocking === attempt) this.unlocking = null; });
+      this.unlocking = attempt;
+    } catch { /* A rejected gesture must not interrupt the click handler. */ }
   }
-
-  // Clean up resources
   destroy(): void {
-    this.sounds.forEach((sound) => sound.unload());
-    this.sounds.clear();
-    this.initialized = false;
-    this.loadingPromise = null;
+    this.generation++;
+    this.unlocking = null;
+    this.unlocked = false;
+    this.stopAll();
+    for (const entry of this.sources.values()) {
+      entry.settle();
+      try { entry.sound.unload(); } catch { /* Release the remaining sources too. */ }
+    }
+    this.sources.clear();
+    this.lastPlayed.clear();
+    this.presented.clear();
+    this.unsubscribe?.(); this.unsubscribe = null;
+    document.removeEventListener('visibilitychange', this.visibility);
+    window.removeEventListener('online', this.recover);
   }
 }
 
-type GlobalSoundManager = typeof globalThis & {
-  __quizSoundManager?: SoundManager;
-};
-
-const globalScope = globalThis as GlobalSoundManager;
-
-// Singleton instance (survives dev HMR without duplication)
-export const soundManager = globalScope.__quizSoundManager ?? new SoundManager();
-if (!globalScope.__quizSoundManager) {
-  globalScope.__quizSoundManager = soundManager;
-}
-
-if (import.meta.hot) {
-  import.meta.hot.dispose(() => {
-    soundManager.destroy();
-    globalScope.__quizSoundManager = undefined;
-  });
-}
-
-// Convenience function for playing sounds
-export function playSound(effect: SoundEffect): void {
-  soundManager.play(effect);
-}
-
-// Export for use in components
+export const soundManager = new SoundManager();
+if (import.meta.hot) import.meta.hot.dispose(() => soundManager.destroy());
+export function playSound(effect: SoundEffect): void { soundManager.play(effect); }
 export default soundManager;

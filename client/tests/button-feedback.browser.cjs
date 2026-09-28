@@ -9,6 +9,7 @@ async function setup(t) {
   await page.goto((process.env.CLIENT_TEST_URL || 'http://localhost:5200') + '/tests/mobile-layout-harness.html?scenario=controls');
   const button = page.getByRole('button', { name: 'Join tournament', exact: true });
   await expect(button).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
   return { page, button };
 }
 

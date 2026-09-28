@@ -1,0 +1,17 @@
+.vector-motion{display:inline-block;vertical-align:middle;flex:none;pointer-events:none;overflow:visible}
+.vector-motion__body,.vector-motion__accent{transform-box:fill-box;transform-origin:center}
+.vector-motion__accent{opacity:0}
+.vector-motion--loading .vector-motion__accent{opacity:.2;transform-origin:left center}
+.vector-motion--connect .vector-motion__accent{opacity:.5}
+.vector-motion--check .vector-motion__body{stroke-dasharray:1;stroke-dashoffset:0}
+.vector-motion:is(.vector-motion--heart,.vector-motion--bookmark)[data-active=true]>.vector-motion__body{fill:currentColor}
+.community-like .vector-motion__accent,.community-bookmark .vector-motion__accent{fill:none!important}
+.discovery-state__icon:has(.vector-motion){animation:none!important}
+.app-startup__vector{color:var(--ui-coral,#bf2637);display:grid;place-items:center;margin:6px 0}
+.progress-fill{position:relative;display:block;height:100%}
+.progression-meter__glint{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:#fff;opacity:0}
+.progression-receipt-status>.vector-motion{flex:none;margin-top:2px;color:inherit}
+.community-actions .vector-motion--helpful,.community-actions .vector-motion--celebrate{width:23px;height:23px}
+.notification-motion{display:inline-flex;flex-shrink:0}
+.notification-motion svg{transform-origin:50% 25%}
+.opponent-search__searching-dots:has(.vector-motion){height:28px;margin-block:8px;opacity:.75}

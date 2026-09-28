@@ -1,5 +1,9 @@
 name: beneficial-knowledge
 
+database:
+  max_open_conns: 64
+  max_idle_conns: 16
+
 logger:
   level: INFO
   stdout: true
@@ -58,9 +62,11 @@ tracker:
   event_queue_size: 32768
 
 matchmaker:
-  max_tickets: 30000
+  max_tickets: 3
   interval_sec: 1
   max_intervals: 20
+  rev_precision: true
+  rev_threshold: 0
 
 leaderboard:
   callback_queue_size: 128

@@ -1,8 +1,10 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { useCategoryArtwork } from '../../hooks/useCategoryArtwork';
+import type { ArtworkPriority } from '../../shared/lib/categoryArtworkCache';
 import { useTranslation } from 'react-i18next';
 import type { Category } from '../../shared/types/game';
 import { ArrowLeftIcon, BookIcon, ChevronRightIcon } from '../ui/Icons';
+import { VectorMotion } from '../ui/VectorMotion';
 
 function TopicSymbol({ topic }: { topic: Category }) {
   const subject = `${topic.id} ${topic.name}`;
@@ -57,26 +59,27 @@ function TopicSymbol({ topic }: { topic: Category }) {
   );
 }
 
-export function TopicArtwork({ topic, className = '' }: { topic: Category; className?: string }) {
+export function TopicArtwork({ topic, className = '', priority = 'auto' }: { topic: Category; className?: string; priority?: ArtworkPriority }) {
   const [failedUrl, setFailedUrl] = useState<string | undefined>();
   const artworkRef = useRef<HTMLSpanElement>(null);
-  const artwork = useCategoryArtwork(topic.artworkId, artworkRef);
   const tone = Array.from(topic.id).reduce((n, char) => n + char.charCodeAt(0), 0) % 6;
   const subject = `${topic.id} ${topic.name}`;
-  const coverUrl =
-    artwork || (!topic.artworkId && topic.iconUrl) ||
+  const url = topic.iconUrl ||
     (/\btenses?\b/i.test(subject)
       ? '/art/tenses-cover.webp'
       : /\b(grammar|english)\b/i.test(subject)
         ? '/art/grammar-cover.webp'
         : undefined);
+  const artwork = useCategoryArtwork({ id: topic.artworkId, url }, artworkRef, priority);
+  const coverUrl = artwork.src;
+  const ready = coverUrl && failedUrl !== coverUrl;
   return (
-    <span ref={artworkRef} className={'topic-art topic-art--' + tone + ' topic-art--cover ' + className} aria-hidden="true">
-      {coverUrl && failedUrl !== coverUrl ? (
-        <img src={coverUrl} alt="" loading="lazy" onError={() => setFailedUrl(coverUrl)} />
-      ) : (
+    <span ref={artworkRef} className={'topic-art topic-art--' + tone + ' topic-art--cover ' + className} data-artwork-state={ready ? 'ready' : artwork.loading ? 'loading' : 'fallback'} aria-hidden="true">
+      {ready ? (
+        <img src={coverUrl} alt="" width={320} height={320} onError={() => setFailedUrl(coverUrl)} />
+      ) : !artwork.loading ? (
         <TopicSymbol topic={topic} />
-      )}
+      ) : null}
     </span>
   );
 }
@@ -85,16 +88,18 @@ export function TopicCard({
   onOpen,
   following = false,
   subtitle,
+  priority,
 }: {
   topic: Category;
   onOpen: (id: string) => void;
   following?: boolean;
   subtitle?: string;
+  priority?: ArtworkPriority;
 }) {
   const { t } = useTranslation();
   return (
     <button className="topic-card" onClick={() => onOpen(topic.id)}>
-      <TopicArtwork topic={topic} />
+      <TopicArtwork topic={topic} priority={priority} />
       <span className="topic-card__name">{topic.name}</span>
       <span className="topic-card__caption">
         {subtitle ||
@@ -170,7 +175,7 @@ export function DiscoveryState({
   return (
     <div className="discovery-state" role="status">
       <span className={'discovery-state__icon ' + (loading ? 'discovery-state__icon--loading' : '')}>
-        <BookIcon size={28} />
+        {loading ? <VectorMotion kind="loading" size={28} /> : <BookIcon size={28} />}
       </span>
       <h2>{title}</h2>
       {description && <p>{description}</p>}

@@ -1,0 +1,107 @@
+@mcq|moddalar va aralashmalar|easy
+Sof suvning kimyoviy formulasi qaysi?|H₂O|CO₂|O₂|NaCl|Suv molekulasi ikki vodorod va bir kislorod atomidan tuzilgan.
+Osh tuzining asosiy moddasi qaysi?|Natriy xlorid|Kalsiy karbonat|Natriy karbonat|Magniy sulfat|Oddiy osh tuzining asosiy moddasi natriy xlorid, ya’ni NaCl hisoblanadi.
+Havo tarkibida hajm jihatidan eng ko‘p uchraydigan gaz qaysi?|Azot|Kislorod|Karbonat angidrid|Vodorod|Quruq havoning taxminan 78 foizini azot tashkil etadi.
+Odatdagi havoda yonishni qo‘llab-quvvatlaydigan asosiy gaz qaysi?|Kislorod|Azot|Geliy|Karbonat angidrid|Kislorod ko‘plab yonish reaksiyalarida qatnashadi.
+Tuzli suv qanday modda tizimiga misol?|Bir jinsli aralashma|Sof kimyoviy birikma|Bir jinsli bo‘lmagan aralashma|Sof kimyoviy element|Tuz to‘liq eriganida suv va tuz bir jinsli eritma hosil qiladi.
+Suvga solingan qumni ajratish uchun qaysi usul mos?|Filtrlash|Distillash|Kristallanish|Elash|Qum suvda erimaydi va filtrda ushlanib qoladi.
+Tuzli suvdan qattiq tuz olish uchun qaysi usul mos?|Suvni bug‘latish|Oddiy filtrlash|Tindirish|Quyib ajratish|Suv bug‘langach, erigan tuz qattiq holda qoladi.
+Temir qirindisini qumdan qanday ajratish mumkin?|Magnit yordamida|Filtr yordamida|Distillash yordamida|Kristallanish yordamida|Magnit temirni tortadi, qum esa tortilmaydi.
+Qaysi holat fizik o‘zgarish hisoblanadi?|Muzning erishi|Temirning zanglashi|Qog‘ozning yonishi|Sutning achishi|Muz eriganda suvning kimyoviy tarkibi o‘zgarmaydi.
+Qaysi holatda yangi moddalar hosil bo‘ladi?|Qog‘oz yonganda|Muz eriganda|Shisha singanda|Suv bug‘langanda|Yonish kimyoviy o‘zgarish bo‘lib, yangi moddalar hosil qiladi.
+Qaysi modda kimyoviy element hisoblanadi?|Mis|Suv|Osh tuzi|Karbonat angidrid|Mis bitta turdagi atomlardan tashkil topgan elementdir.
+Qaysi modda kimyoviy birikma hisoblanadi?|Suv|Kislorod|Mis|Temir|Suv tarkibida kimyoviy bog‘langan vodorod va kislorod bor.
+Suvda shakar to‘liq eriganda, shakar nima hisoblanadi?|Erigan modda|Erituvchi|Filtr|Cho‘kma|Eritmada shakar erigan modda, suv esa erituvchidir.
+Choyga qo‘shilgan shakarni aralashtirish odatda nimani tezlashtiradi?|Erishini|Bug‘lanishini|Kristallanishini|Parchalanishini|Aralashtirish shakar atrofidagi eritmani yangilab, erishni tezlashtiradi.
+Qaysi aralashma odatda bir jinsli emas?|Qumli suv|Tuzli suv|Shakarli suv|Toza havo|Qumli suvda tarkib sirt va hajm bo‘ylab bir xil bo‘lmaydi.
+@mcq|kundalik reaksiyalar|easy
+Temirning zanglashida odatda nimalar birgalikda muhim?|Kislorod va suv|Azot va suv|Kislorod va yog‘|Karbonat angidrid va yog‘|Temir zanglashi odatda kislorod va namlik ishtirokida tezlashadi.
+Temirni bo‘yash zanglashni qanday sekinlashtiradi?|Havo va namlikdan ajratadi|Temirni elektrdan ajratadi|Temirdagi uglerodni kamaytiradi|Temirning qattiqligini oshiradi|Bo‘yoq temir bilan suv va kislorod orasida himoya qatlami hosil qiladi.
+Sirka tarkibidagi asosiy kislota qaysi?|Sirka kislotasi|Xlorid kislotasi|Sulfat kislotasi|Nitrat kislotasi|Sirkada suv bilan suyultirilgan sirka kislotasi mavjud.
+Limonning nordon ta’miga qaysi modda katta hissa qo‘shadi?|Limon kislotasi|Natriy xlorid|Kalsiy karbonat|Etil spirti|Limon tarkibida limon kislotasi mavjud.
+Ichimlik sodasi kislotali muhitda gaz chiqarsa, bu odatda qaysi gaz?|Karbonat angidrid|Kislorod|Azot|Geliy|Gidrokarbonatlar kislota bilan reaksiyada karbonat angidrid chiqaradi.
+Gazlangan ichimlik pufakchalaridagi asosiy gaz qaysi?|Karbonat angidrid|Vodorod|Kislorod|Azot|Gazlangan ichimlikka odatda karbonat angidrid eritiladi.
+Ohaktoshning asosiy kimyoviy moddasi qaysi?|Kalsiy karbonat|Natriy xlorid|Temir oksidi|Kaliy nitrat|Ohaktosh asosan kalsiy karbonatdan tashkil topgan.
+Shamning yonishida energiya asosan qaysi ko‘rinishlarda ajraladi?|Issiqlik va yorug‘lik|Elektr va magnit maydon|Tovush va mexanik ish|Faqat elektr toki|Sham yoqilg‘isining yonishi issiqlik va yorug‘lik chiqaradi.
+Yonuvchi modda kislorod yetishmasa yonganda qaysi gaz hosil bo‘lishi mumkin?|Uglerod monoksid|Kislorod|Ozon|Vodorod|Uglerodli moddalarning to‘liq bo‘lmagan yonishida CO hosil bo‘lishi mumkin.
+Kumush taqinchoqning qorayishi ko‘pincha nimaga bog‘liq?|Oltingugurtli birikmalarga|Havodagi azotga|Suvning muzlashiga|Yog‘ning bug‘lanishiga|Kumush havodagi ayrim oltingugurtli moddalar bilan reaksiyaga kirishib qorayadi.
+Mis simlarda ko‘p ishlatilishining asosiy sababi nima?|Tokni yaxshi o‘tkazadi|Tokni yaxshi to‘sadi|Issiqlikni yaxshi to‘sadi|Magnitni kuchli tortadi|Mis yaxshi elektr o‘tkazgich bo‘lib, sim tayyorlashga ham qulay.
+Qaysi material odatda zanglashga temirdek moyil emas?|Plastmassa|Oddiy po‘lat|Sof temir|Temir qirindisi|Plastmassada temirga xos zang hosil bo‘lmaydi.
+Qaysi holat ko‘pincha kimyoviy o‘zgarishga dalil bo‘lishi mumkin?|Yangi modda hosil bo‘lishi|Faqat shakl o‘zgarishi|Faqat hajm o‘zgarishi|Faqat joy almashishi|Kimyoviy o‘zgarishning muhim belgisi yangi moddalar hosil bo‘lishidir.
+@mcq|kislota va asoslar|easy
+25 °C da sof suvning pH qiymati taxminan nechaga teng?|7|2|10|14|25 °C da sof suv neytral bo‘lib, pH qiymati taxminan 7.
+pH qiymati 3 bo‘lgan eritma qanday muhitga ega?|Kislotali|Ishqoriy|Neytral|Kuchsiz ishqoriy|pH 7 dan kichik bo‘lsa, odatdagi suvli eritma kislotali bo‘ladi.
+pH qiymati 10 bo‘lgan eritma qanday muhitga ega?|Ishqoriy|Kislotali|Neytral|Kuchsiz kislotali|pH 7 dan katta bo‘lsa, odatdagi suvli eritma ishqoriy bo‘ladi.
+Kislota ko‘k lakmus rangini qanday o‘zgartiradi?|Qizilga|Yashilga|Oqqa|Qoraga|Ko‘k lakmus kislotali muhitda qizil rangga o‘tadi.
+Ishqor qizil lakmus rangini qanday o‘zgartiradi?|Ko‘kka|Sariqqa|Oqqa|Qoraga|Qizil lakmus ishqoriy muhitda ko‘k rangga o‘tadi.
+Kislota va asos o‘zaro ta’sirlashib bir-birini kamaytirishi qanday jarayon?|Neytrallanish|Oksidlanish|Kristallanish|Gidroliz|Neytrallanishda kislota va asos o‘zaro reaksiyaga kirishadi.
+@mcq|suv va eritmalar|easy
+Qattiq suvda ko‘proq uchraydigan ionlar qaysi metallarga tegishli?|Kalsiy va magniy|Natriy va kaliy|Mis va kumush|Temir va oltin|Suvning qattiqligi asosan kalsiy va magniy ionlari bilan bog‘liq.
+Choynakdagi qattiq oq cho‘kma ko‘pincha nimaga bog‘liq?|Suvdagi mineral tuzlarga|Erigan shakarga|Havodagi azotga|Suvning sof molekulalariga|Qattiq suv qizdirilganda ayrim mineral moddalar cho‘kma hosil qiladi.
+Distillashda suyuqlik avval qaysi jarayondan o‘tadi?|Bug‘lanish|Kristallanish|Filtrlash|Tindirish|Distillashda suyuqlik bug‘lanadi, keyin bug‘ qayta suyuqlikka aylantiriladi.
+Erituvchining bir qismi bug‘lansa, erigan modda miqdori o‘zgarmasa, eritma qanday bo‘ladi?|Konsentrlanganroq|Suyultirilganroq|Konsentratsiyasi o‘zgarmaydi|Sof erituvchiga aylanadi|Erituvchi kamayib, erigan moddaning ulushi ortadi.
+Osh tuzini eritadigan suv qo‘shilsa, eritmaning konsentratsiyasi odatda qanday o‘zgaradi?|Kamayadi|Ortadi|O‘zgarmaydi|Ikki baravar ortadi|Qo‘shimcha erituvchi erigan moddaning ulushini kamaytiradi.
+@mcq|atom va materiallar|easy
+Atom yadrosidagi musbat zaryadli zarracha qaysi?|Proton|Elektron|Neytron|Foton|Proton musbat zaryadga ega va atom yadrosida joylashadi.
+Atomdagi manfiy zaryadli zarracha qaysi?|Elektron|Proton|Neytron|Nuklon|Elektron manfiy elektr zaryadiga ega.
+Bir xil element atomlarini qaysi son belgilaydi?|Protonlar soni|Neytronlar soni|Barcha nuklonlar soni|Ionning elektronlari soni|Elementning atom raqami yadrosidagi protonlar soniga teng.
+Kislorodning odatdagi gaz molekulasi qanday yoziladi?|O₂|O₃|CO₂|H₂O|Odatdagi kislorod gazi ikki kislorod atomli O₂ molekulalaridan iborat.
+Karbonat angidrid molekulasida nechta kislorod atomi bor?|2 ta|1 ta|3 ta|4 ta|CO₂ formulasidagi 2 indeksi ikki kislorod atomini bildiradi.
+Po‘lat asosan qaysi metall asosidagi qotishma?|Temir|Mis|Kumush|Oltin|Po‘latning asosiy elementi temir bo‘lib, uning tarkibida uglerod ham mavjud.
+Bronza odatda qaysi ikki metall qotishmasi?|Mis va qalay|Temir va rux|Oltin va temir|Kumush va alyuminiy|An’anaviy bronza mis bilan qalay qotishmasidir.
+Grafit va olmos qaysi elementning shakllari?|Uglerod|Kislorod|Kremniy|Oltingugurt|Grafit va olmos uglerod atomlarining turlicha tuzilgan shakllaridir.
+@tf|moddalar va aralashmalar|easy
+Tuz suvda eriganda tuzning o‘zi butunlay yo‘q bo‘lib ketadi.|F|Tuz eritmada ionlar holida qoladi va suvni bug‘latib qaytarib olish mumkin.
+Suvning formulasi H₂O hisoblanadi.|T|Suv molekulasida ikki vodorod va bir kislorod atomi bor.
+Quruq havoning eng katta qismini kislorod tashkil etadi.|F|Quruq havoda eng ko‘p azot mavjud.
+Havo turli gazlarning aralashmasidir.|T|Havoda azot, kislorod va boshqa gazlar bor.
+Sof mis kimyoviy birikma hisoblanadi.|F|Mis bitta element atomlaridan iborat.
+Suv kimyoviy birikma hisoblanadi.|T|Suv tarkibida vodorod va kislorod kimyoviy bog‘langan.
+Oddiy filtrlash suvda to‘liq erigan tuzni ushlab qoladi.|F|Erigan tuz oddiy filtrdan suv bilan birga o‘tadi.
+Qum suvdan filtrlash orqali ajratilishi mumkin.|T|Qum zarralari filtrda ushlanadi.
+Muzning erishi yangi modda hosil qiladigan kimyoviy o‘zgarishdir.|F|Muz va suyuq suvning tarkibi H₂O bo‘lib, erish fizik o‘zgarishdir.
+Suv bug‘langanda uning holati o‘zgaradi.|T|Suv suyuq holatdan gaz holatiga o‘tadi.
+@tf|kundalik reaksiyalar|easy
+Temirning zanglashi kimyoviy o‘zgarish hisoblanadi.|T|Zanglashda temir ishtirokida yangi birikmalar hosil bo‘ladi.
+Temirning zanglashi uning faqat fizik shakli o‘zgarishidir.|F|Zanglashda temir yangi kimyoviy birikmalar hosil qiladi.
+Bo‘yoq temirni namlik va kisloroddan ajratib himoya qilishi mumkin.|T|Himoya qatlami zanglashni sekinlashtiradi.
+Qog‘ozning yonishida uning kimyoviy tarkibi o‘zgarmaydi.|F|Yonishda yangi moddalar hosil bo‘ladi.
+Yog‘ochning yonishi issiqlik ajratadi.|T|Yonish energiya ajraladigan kimyoviy jarayondir.
+Gazlangan ichimlikdagi pufakchalar odatda sof vodoroddan iborat.|F|Ichimliklarga odatda karbonat angidrid qo‘shiladi.
+Uglerod monoksidning formulasi CO hisoblanadi.|T|CO tarkibida bir uglerod va bir kislorod atomi mavjud.
+Uglerod monoksid va karbonat angidrid bir xil moddadir.|F|CO va CO₂ turli tarkibli va turli xossali moddalardir.
+Limon tarkibida tabiiy kislotalar mavjud.|T|Limonning asosiy organik kislotalaridan biri limon kislotasidir.
+Sirka tarkibidagi asosiy kislota sulfat kislotasidir.|F|Oddiy sirkada sirka kislotasi mavjud.
+@tf|kislota va asoslar|easy
+25 °C da sof suvning pH qiymati taxminan 7 ga teng.|T|Bu haroratda sof suv neytral hisoblanadi.
+pH 2 bo‘lgan suvli eritma odatda ishqoriydir.|F|pH 2 kislotali muhitni bildiradi.
+pH 11 bo‘lgan suvli eritma odatda ishqoriydir.|T|pH 7 dan katta bo‘lishi odatdagi ishqoriy muhitga mos keladi.
+Kislota ko‘k lakmusni ko‘kka aylantiradi.|F|Kislota ko‘k lakmusni qizilga aylantiradi.
+Ishqor qizil lakmusni ko‘kka aylantirishi mumkin.|T|Bu lakmusning ishqoriy muhitdagi odatiy rang o‘zgarishidir.
+Har qanday kislota faqat sun’iy ishlab chiqariladi.|F|Limon va sirka kabi mahsulotlarda ham kislotalar bor.
+Kislota bilan asos o‘zaro reaksiyaga kirishishi mumkin.|T|Bunday reaksiyalar neytrallanishga misol bo‘lishi mumkin.
+Neytrallanish reaksiyasi barcha sharoitlarda yakuniy pH ni aynan 7 qiladi.|F|Yakuniy pH moddalarning turi, miqdori va boshqa sharoitlarga bog‘liq.
+@tf|suv va eritmalar|easy
+Eritmaga toza suv qo‘shish erigan moddaning ulushini kamaytirishi mumkin.|T|Qo‘shimcha erituvchi eritmani suyultiradi.
+Eritmada erigan modda doimo suv bo‘ladi.|F|Masalan, tuzli suvda erigan modda tuz, erituvchi esa suvdir.
+Qattiq suvda kalsiy va magniy ionlari bo‘lishi mumkin.|T|Bu ionlar suvning qattiqligiga katta hissa qo‘shadi.
+Distillash suyuqlikni bug‘latmasdan faqat tindirishga asoslanadi.|F|Distillash bug‘lanish va bug‘ning kondensatsiyasiga asoslanadi.
+Erituvchi bug‘lanib kamaysa, erigan moddaning ulushi ortishi mumkin.|T|Erigan modda saqlansa, eritma konsentratsiyasi oshadi.
+Oddiy osh tuzi suvda molekulalar holida erib, ionlar hosil qilmaydi.|F|NaCl suvda eriganda natriy va xlorid ionlari eritmaga tarqaladi.
+Shakarni maydalash uning suvda erishini tezlashtirishi mumkin.|T|Maydalanganda suv bilan tegishadigan sirt kattalashadi.
+Shakar suvda erishi uning to‘liq kimyoviy parchalanishidir.|F|Odatdagi sharoitda shakar molekulalari suvda tarkibini saqlab tarqaladi.
+@tf|atom va materiallar|easy
+Proton musbat elektr zaryadiga ega.|T|Proton atom yadrosidagi musbat zaryadli zarrachadir.
+Elektron musbat, proton esa manfiy zaryadlangan.|F|Elektron manfiy, proton musbat zaryadga ega.
+Elementning atom raqami protonlar soniga teng.|T|Yadrodagi protonlar soni elementni belgilaydi.
+Bir elementning barcha atomlarida neytronlar soni albatta bir xil bo‘ladi.|F|Bir elementning izotoplarida neytronlar soni farq qiladi.
+Po‘latning asosiy metalli temirdir.|T|Po‘lat temir asosidagi qotishmadir.
+Bronza asosan temir va ko‘mirdan tayyorlanadi.|F|An’anaviy bronza mis va qalay qotishmasidir.
+Grafit va olmos uglerodning turli tuzilishdagi shakllaridir.|T|Atomlar joylashuvi farqi ularning xossalariga ta’sir qiladi.
+Magnit mis va temirni doimo bir xil kuch bilan tortadi.|F|Temir kuchli tortiladi, mis esa odatdagi magnitga kuchli tortilmaydi.
+Mis elektr simlarida o‘tkazgich sifatida ishlatiladi.|T|Mis elektr tokini yaxshi o‘tkazadi.
+Barcha plastmassalar qizdirilganda qayta eritilib shakllantirilishi mumkin.|F|Termoreaktiv plastmassalar qayta qizdirilganda odatdagi tarzda erimaydi.
+Qotishma tarkibida kamida bitta metall bo‘ladi.|T|Qotishmalar kamida bitta metall qatnashgan, metall xossalariga ega materiallardir.
+Kislorod gazi odatda alohida O atomlaridan iborat.|F|Odatdagi kislorod gazi asosan O₂ molekulalaridan tashkil topgan.
+CO₂ molekulasida ikki kislorod atomi bor.|T|Formuladagi pastki 2 indeksi kislorod atomlari sonini ko‘rsatadi.
+NaCl formulasi suvni bildiradi.|F|NaCl natriy xlorid, H₂O esa suv formulasidir.

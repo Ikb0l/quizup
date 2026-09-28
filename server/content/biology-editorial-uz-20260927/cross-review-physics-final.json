@@ -1,0 +1,241 @@
+{
+  "reviewer": "biology_natural_uz",
+  "status": "complete",
+  "date": "2026-09-27",
+  "source": "server/content/physics-editorial-uz-20260927/reviewed.json",
+  "source_sha256": "7956bfe2a94e29ffbc0b29e4c13a6cf51b808b9351cbf4cbe1442553036dfa06",
+  "patches_sha256": "c52f73199d0493e97bba3b89506d24167069ea6ac86bb39565656c4c11d50c93",
+  "requested_review_numbers": [
+    842,
+    876,
+    877,
+    885,
+    896,
+    914,
+    916,
+    933
+  ],
+  "requested_rows_personally_reread": 8,
+  "additional_review_numbers": [
+    529,
+    929
+  ],
+  "additional_rows_personally_reread": 2,
+  "actual_total_personally_reread": 10,
+  "findings": [],
+  "checked_rows": [
+    {
+      "review_number": 529,
+      "id": "3008f4a1-c86b-5ca0-9e15-4ba01141e206",
+      "question_text": "Mebelning og‘irligi o‘zgarmasa, oyoqlarining polga tegadigan yuzasini kengaytirish bosimni qanday o‘zgartiradi?",
+      "options": [
+        "Oshiradi",
+        "O‘zgartirmaydi",
+        "Kamaytiradi",
+        "Bosimni nolga tushiradi"
+      ],
+      "correct_index": 2,
+      "explanation": "Tayanch yuzasi ortsa, bosim kamayadi.",
+      "personally_read_all_fields": true,
+      "finding": null,
+      "review_note": "Og‘irlik o‘zgarmasligi ochiq aytilgan; bosim F/S bo‘yicha tayanch yuzasi oshganda kamayadi."
+    },
+    {
+      "review_number": 842,
+      "id": "2d8884d8-66b7-59fd-bca5-dddc468da43b",
+      "question_text": "Bir xil ikki chelak suvga to‘liq botirilgan. Ochiq chelak suvga to‘lgan, yopiq chelakda havo bor. Nega ochiq chelakka Arximed kuchi kichikroq ta’sir qiladi?",
+      "options": [
+        "Massasi kamaygani uchun",
+        "Ichida havo qolmagani uchun",
+        "Tashqi bosim yo‘qligi uchun",
+        "Suv zichligi ortgani uchun"
+      ],
+      "correct_index": 1,
+      "explanation": "Ochiq chelakning ichi suv bilan to‘ladi. Yopiq chelak ichidagi havo esa suv egallay oladigan hajmni to‘sib, ko‘proq suv siqib chiqarilishiga va kattaroq Arximed kuchiga sabab bo‘ladi.",
+      "personally_read_all_fields": true,
+      "finding": null,
+      "review_note": "Bir xil chelaklar to‘liq botirilgan, ochiq chelak suv bilan to‘lgan va yopiq chelakda havo bor. Havo suv egallaydigan hajmni to‘sadi; yopiq chelak ko‘proq suv siqib chiqaradi."
+    },
+    {
+      "review_number": 876,
+      "id": "c1883587-c512-5f5c-8ce5-cc128a760b61",
+      "question_text": "Turgan odam oldinga egilganda, og‘irlik markazidan pastga tushirilgan tik chiziq qayerga tushsa, yiqilishi mumkin?",
+      "options": [
+        "Oyoqlar orasidagi tayanch yuzaga",
+        "Tayanch yuzasining markaziga",
+        "Tayanch yuzasining ichiga",
+        "Tayanch yuzasidan tashqariga"
+      ],
+      "correct_index": 3,
+      "explanation": "Og‘irlik markazidan pastga tushirilgan tik chiziq oyoqlar hosil qilgan tayanch yuzasidan tashqariga chiqsa, odamning gavdasiga ag‘daruvchi ta’sir paydo bo‘ladi.",
+      "personally_read_all_fields": true,
+      "finding": null,
+      "review_note": "Og‘irlik markazidan tushirilgan tik chiziq tayanch yuzasidan tashqariga chiqishi ag‘darilish ehtimoliga mos."
+    },
+    {
+      "review_number": 877,
+      "id": "b0236156-b29b-50a4-8a0f-c8ee2cefeefa",
+      "question_text": "Qutini joyidan qo‘zg‘atish nega surib davom ettirishdan qiyinroq bo‘lishi mumkin?",
+      "options": [
+        "Tinchlik ishqalanishi kuchliroq bo‘lishi mumkin",
+        "Tinchlik ishqalanishi doimo kichikroq",
+        "Sirpanish ishqalanishi doimo kattaroq",
+        "Harakatda qutining massasi kamayadi"
+      ],
+      "correct_index": 0,
+      "explanation": "Qutini qo‘zg‘atishda tinchlik ishqalanishining eng katta kuchini yengish kerak. Ko‘p sirtlarda bu kuch sirpanish ishqalanishidan kattaroq.",
+      "personally_read_all_fields": true,
+      "finding": null,
+      "review_note": "Joyidan qo‘zg‘atish va davomli sirpanish taqqoslangan; izohda maksimal tinchlik ishqalanishi ko‘p sirtlarda kattaroq ekani aytilgan."
+    },
+    {
+      "review_number": 885,
+      "id": "21bcc3b6-a6ec-5fa6-ad37-5e4e4ff17657",
+      "question_text": "Ideal qo‘zg‘aluvchi blokdagi yukni ikki tik arqon qismi tutib turibdi. Blok og‘irligini hisobga olmang. Muvozanatda erkin uchdagi kuch yuk og‘irligiga nisbatan qanday?",
+      "options": [
+        "Ikki baravar kichik",
+        "Ikki baravar katta",
+        "Og‘irlikka teng",
+        "To‘rt baravar katta"
+      ],
+      "correct_index": 0,
+      "explanation": "Ikki arqon qismi yuk og‘irligini birgalikda ushlab turadi; har birining tarangligi yarim og‘irlikka teng.",
+      "personally_read_all_fields": true,
+      "finding": null,
+      "review_note": "Ideal blok, ikkita tik arqon qismi va blok og‘irligini hisobga olmaslik shartlari bor; erkin uchdagi kuch yuk og‘irligining yarmi."
+    },
+    {
+      "review_number": 896,
+      "id": "0e26ad9d-3250-5500-b02e-f40226b01bfc",
+      "question_text": "Quyosh fonarida nurdan elektr olish va energiyani saqlash vazifalari qanday taqsimlangan?",
+      "options": [
+        "Nurdan elektrni akkumulyator oladi, panel saqlaydi",
+        "Har ikki vazifani faqat panel bajaradi",
+        "Har ikki vazifani faqat akkumulyator bajaradi",
+        "Nurdan elektrni panel oladi, akkumulyator saqlaydi"
+      ],
+      "correct_index": 3,
+      "explanation": "Panel nurdan elektr energiyasi oladi, akkumulyator esa uni kimyoviy ko‘rinishda zaxiralaydi.",
+      "personally_read_all_fields": true,
+      "finding": null,
+      "review_note": "Panel nurdan elektr oladi, akkumulyator energiyani saqlaydi; ikkala vazifa variantlarda aniq ajratilgan."
+    },
+    {
+      "review_number": 914,
+      "id": "dc58c3f9-17a5-5b1b-bbf6-bf9c8e65a7e8",
+      "question_text": "Havo harorati va havo oqimi o‘zgarmasdan namligi oshsa, ho‘l kiyim avvalgiga nisbatan qanday quriydi?",
+      "options": [
+        "Tezroq quriydi",
+        "Sekinroq quriydi",
+        "Bir xil tezlikda quriydi",
+        "Ikki baravar tezroq quriydi"
+      ],
+      "correct_index": 1,
+      "explanation": "Nam havoda kiyimdagi suv sekinroq bug‘lanadi, shuning uchun kiyimning qurishi ham sekinlashadi.",
+      "personally_read_all_fields": true,
+      "finding": null,
+      "review_note": "Havo harorati va oqimi o‘zgarmasligi aytilgan; namlik oshganda bug‘lanish va qurish sekinlashadi."
+    },
+    {
+      "review_number": 916,
+      "id": "2ee162a5-57ac-5867-afde-818d55d77f18",
+      "question_text": "Metall ko‘prik qiziganda kengayib, soviganda qisqaradi. Undagi tirqishlar nima uchun kerak?",
+      "options": [
+        "Har doim ko‘proq yuk ko‘tarish uchun",
+        "Og‘irlik markazini ko‘tarish uchun",
+        "Kengayishni butunlay to‘xtatish uchun",
+        "Qismlar erkin siljishi uchun"
+      ],
+      "correct_index": 3,
+      "explanation": "Metall qizishda kengayadi, sovishda qisqaradi; tirqishlar ortiqcha deformatsiyani cheklaydi.",
+      "personally_read_all_fields": true,
+      "finding": null,
+      "review_note": "Qizish/kengayish va sovish/qisqarish sharti savolda bor; tirqishlar qismlarning siljishiga imkon beradi."
+    },
+    {
+      "review_number": 929,
+      "id": "ae4dcdb8-7593-5b1e-96ef-ba2916f3aba3",
+      "question_text": "Suvni yutmaydigan va unda erimaydigan notekis tosh menzurkadagi suvga to‘liq botirildi. Uning hajmi nimadan aniqlanadi?",
+      "options": [
+        "Suv hajmi ko‘rsatkichining ortishidan",
+        "Faqat toshning massasidan",
+        "Faqat toshning balandligidan",
+        "Faqat toshning tashqi yuzasidan"
+      ],
+      "correct_index": 0,
+      "explanation": "To‘liq botgan tosh siqib chiqargan suv hajmi uning hajmiga teng.",
+      "personally_read_all_fields": true,
+      "finding": null,
+      "review_note": "Tosh to‘liq botadi, suvni yutmaydi va erimaydi; menzurka ko‘rsatkichining ortishi hajmni beradi."
+    },
+    {
+      "review_number": 933,
+      "id": "eda045b1-1840-56db-8b4f-2bba6710bc61",
+      "question_text": "Bir nyuton natijaviy kuch massasi 1 kg bo‘lgan jismga qanday tezlanish beradi?",
+      "options": [
+        "1 m/s²",
+        "2 m/s²",
+        "0,5 m/s²",
+        "0 m/s²"
+      ],
+      "correct_index": 0,
+      "explanation": "F = ma dan a = 1 N ÷ 1 kg = 1 m/s².",
+      "personally_read_all_fields": true,
+      "finding": null,
+      "review_note": "Natijaviy kuch va massa aniq: F=ma bo‘yicha 1 N/1 kg=1 m/s²."
+    }
+  ],
+  "math_supplement": {
+    "source": "server/content/math-editorial-uz-20260927/reread-root-refinements.json",
+    "source_sha256": "33d189e66f8a3a3d6c0ee8ec2cf13008fd1507720cc5bb1f6dc253e793ff73d7",
+    "actual_total_personally_reread": 3,
+    "findings": [],
+    "checked_rows": [
+      {
+        "review_number": 1977,
+        "question_text": "Xodim oldingizdagi 5 kishining birinchisiga xizmatni hozir boshlaydi. Har biriga 3 daqiqa sarflasa, navbatingiz kelguncha qancha kutasiz?",
+        "options": [
+          "15 daqiqa",
+          "18 daqiqa",
+          "8 daqiqa",
+          "12 daqiqa"
+        ],
+        "correct_index": 0,
+        "explanation": "Oldingizdagi 5 kishiga 5 × 3 = 15 daqiqa ketadi.",
+        "personally_read_all_fields": true,
+        "finding": null,
+        "review_note": "Xizmatning boshlanishi hozir: besh kishi × uch daqiqa = 15 daqiqa."
+      },
+      {
+        "review_number": 1979,
+        "question_text": "Siz navbatda 7-raqamdasiz. Xodim 3-raqamli kishiga xizmatni hozir tugatdi. Har biriga 5 daqiqa ketsa, sizga xizmat boshlanguncha qancha kutasiz?",
+        "options": [
+          "20 daqiqa",
+          "35 daqiqa",
+          "15 daqiqa",
+          "10 daqiqa"
+        ],
+        "correct_index": 2,
+        "explanation": "Oldingizda 4, 5 va 6-raqamli uch kishi qolgan. 3 × 5 = 15 daqiqa kutasiz.",
+        "personally_read_all_fields": true,
+        "finding": null,
+        "review_note": "Uchinchi kishiga xizmat hozir tugagan; oldinda 4, 5 va 6-raqamlar qoladi: uch kishi × besh daqiqa = 15 daqiqa."
+      },
+      {
+        "review_number": 2000,
+        "question_text": "Xodim oldingizdagi 4 kishining birinchisiga xizmatni hozir boshlaydi. Har biriga 5 daqiqa sarflasa, navbatingiz 25 daqiqadan keyin keladi.",
+        "options": [
+          "True",
+          "False"
+        ],
+        "correct_index": 1,
+        "explanation": "Oldingizdagi to‘rt kishiga 4 × 5 = 20 daqiqa ketadi. Sizga xizmat 20 daqiqadan keyin boshlanadi.",
+        "personally_read_all_fields": true,
+        "finding": null,
+        "review_note": "Xizmatning boshlanishi hozir: to‘rt kishi × besh daqiqa = 20 daqiqa; 25 daqiqa degan bayonot False."
+      }
+    ]
+  },
+  "method": "Har bir savol, barcha variantlar, belgilangan to‘g‘ri javob va izoh shaxsan to‘liq o‘qildi. Skript faqat matnlarni ko‘rsatdi va ushbu qaydni paketladi; til sifati avtomatik tekshirilgani da’vo qilinmaydi.",
+  "modifications_to_source_files": false
+}

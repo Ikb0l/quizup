@@ -2,11 +2,16 @@ import { ProgressionReceiptCard } from '../../components/progression/Progression
 import { MatchCelebration } from '../../components/game/MatchCelebration';
 import { MatchIntroduction } from '../../components/game/MatchIntroduction';
 import { MatchMedallion } from '../../components/game/MatchMedallion';
+import { MatchRatingLabel } from '../../components/game/MatchRatingLabel';
 import { MatchRoundMoment, MatchRoundStatus } from '../../components/game/MatchRoundFeedback';
+import { ReadingDial } from '../../components/game/MatchTimerDial';
 import { ScoreAwards, type ScoreAward } from '../../components/game/MatchEffects';
+import { warmMatchArtwork } from '../../lib/gameplay/revealMotion';
+import { resultHighlight, roundMoment } from '../../lib/gameplay/matchMoments';
 import { useAnswerWarning } from '../../hooks/useAnswerWarning';
 import { useMatchIdentity, useQuestionClock } from '../../hooks/useMatchPresentation';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
 import { useGameStore, type MmrChange } from '../../stores/gameStore';
 import { useSettingsStore } from '../../stores/settingsStore';
@@ -25,8 +30,10 @@ import {
   QuestionContent,
 } from '../../components/game/MatchUI';
 
-function mmrChange(change?: MmrChange): number | null {
+function mmrChange(change?: MmrChange, scope?: 'learning' | 'topic' | 'global'): number | null {
   if (!change) return null;
+  if (scope === 'learning') return null;
+  if (scope === 'topic') return change.change;
   return (
     change.globalChange ??
     change.change ??
@@ -48,13 +55,20 @@ export function RoundIntroScreen() {
   const leave = useGameStore(state => state.openLeavePrompt);
   const { topic } = useMatchIdentity();
   if (!round) return <RoundLoadingScreen />;
+  const overtimeOpening = round.stage === 'overtime' && round.blockQuestionNumber === 1;
+  const finalRegulation = round.stage === 'regulation' && round.lastQuestionOfStage;
+  const decisive = overtimeOpening ? 'overtime' : finalRegulation ? 'final' : undefined;
   return <MatchShell title={topic?.name || t('matchUi.liveMatch')} onBack={leave} backLabel={t('game.leave')} className="duel-live duel--round-intro">
     <MatchScoreboard finalScores={round.scores} />
-    <div className="match-round-content" key={round.questionNumber} role="status">
-      {topic && <TopicArtwork topic={topic} className="match-round-topic-art" />}
+    <div className="match-round-content" key={round.questionNumber} role="status" data-decisive={decisive} data-recovered={round.authoritativeSnapshot || undefined}>
+      {decisive && <i className="match-round-impact" aria-hidden="true"><i /><i /><i /></i>}
+      {topic && <TopicArtwork topic={topic} className="match-round-topic-art" priority="high" />}
       {topic && <span className="match-round-content__topic">{topic.name}</span>}
-      <h1>{t('matchSequence.round', { number: round.questionNumber })}</h1>
-      <span className="match-round-content__count">{t('matchSequence.roundOf', { number: round.questionNumber, total: round.totalQuestions })}</span>
+      <h1>{t(overtimeOpening ? 'matchSequence.overtime' : finalRegulation ? 'matchSequence.finalQuestion' : 'matchSequence.round', { number: overtimeOpening ? round.overtimeBlock : round.questionNumber })}</h1>
+      <span className="match-round-content__count">{round.stage === 'overtime'
+        ? t('matchSequence.overtimeQuestion', { block: round.overtimeBlock, number: round.blockQuestionNumber, total: round.blockLength })
+        : t('matchSequence.roundOf', { number: round.questionNumber, total: round.totalQuestions })}</span>
+      {overtimeOpening && <p className="match-round-content__rule">{t('matchSequence.overtimeRule', { count: round.blockLength })}</p>}
       {mediaPreflight?.questionNumber === round.questionNumber && <p>{t('matchSequence.preparingImage')}</p>}
     </div>
   </MatchShell>;
@@ -62,6 +76,7 @@ export function RoundIntroScreen() {
 
 export function QuestionScreen() {
   const { t } = useTranslation();
+  useEffect(warmMatchArtwork, []);
   const {
     currentQuestion,
     selectedAnswer,
@@ -71,14 +86,34 @@ export function QuestionScreen() {
     openLeavePrompt,
     error,
     timeLimitMs,
-  } = useGameStore();
+  } = useGameStore(useShallow(state => ({
+    currentQuestion: state.currentQuestion,
+    selectedAnswer: state.selectedAnswer,
+    answerSubmitted: state.answerSubmitted,
+    submitAnswer: state.submitAnswer,
+    connectionState: state.connectionState,
+    openLeavePrompt: state.openLeavePrompt,
+    error: state.error,
+    timeLimitMs: state.timeLimitMs,
+  })));
   const { isSpectator, topic, left } = useMatchIdentity();
   const settings = useSettingsStore((state) => state.settings);
-  const { seconds, progress, reading, answersReady, readProgress, readSeconds, optionsEntering } = useQuestionClock();
+  const { seconds, reading, answersReady, readSeconds, optionsEntering, deadlineMs, readStartMs, answerStartMs } = useQuestionClock();
   const confirmed = Boolean(left?.hasAnswered || (left && currentQuestion?.answeredBy?.[left.userId]));
+  const expired = seconds <= 0;
   useAnswerWarning(seconds, answersReady, settings.showTimer && !isSpectator && !answerSubmitted && !confirmed && connectionState === 'connected');
+  const handleAnswer = useCallback((index: number) => { void submitAnswer(index); }, [submitAnswer]);
+  const feedback = useMemo(() => (
+    <MatchRoundStatus
+      submitted={answerSubmitted}
+      confirmed={confirmed}
+      expired={expired}
+      connected={connectionState === 'connected'}
+      failed={Boolean(error && !answerSubmitted)}
+    />
+  ), [answerSubmitted, confirmed, expired, connectionState, error]);
   if (!currentQuestion) return <RoundLoadingScreen />;
-  const locked = answerSubmitted || confirmed || !answersReady || seconds <= 0 || connectionState !== 'connected' || isSpectator;
+  const locked = answerSubmitted || confirmed || !answersReady || expired || connectionState !== 'connected' || isSpectator;
   return (
     <MatchShell
       title={topic?.name || t('matchUi.liveMatch')}
@@ -89,7 +124,7 @@ export function QuestionScreen() {
     >
       <MatchScoreboard
         seconds={settings.showTimer && answersReady ? seconds : undefined}
-        progress={settings.showTimer && answersReady ? progress : undefined}
+        timerDeadlineMs={settings.showTimer && answersReady ? deadlineMs ?? undefined : undefined}
         timeLimitMs={timeLimitMs}
         waiting={answerSubmitted || confirmed}
         showAnswered={answersReady}
@@ -106,12 +141,12 @@ export function QuestionScreen() {
           selected={isSpectator ? null : selectedAnswer}
           locked={locked}
           waiting={answerSubmitted}
-          onAnswer={(index) => void submitAnswer(index)}
-          feedback={<MatchRoundStatus submitted={answerSubmitted} confirmed={confirmed} expired={seconds <= 0} connected={connectionState === 'connected'} failed={Boolean(error && !answerSubmitted)} />}
+          onAnswer={handleAnswer}
+          feedback={feedback}
         /> : <div className="match-reading-space">
           <div className="match-reading-space__hint" role="status">
             <span className="match-reading-space__clock" aria-hidden="true">
-              <svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="28" stroke="currentColor" strokeWidth="3" /><circle className="match-reading-space__progress" cx="32" cy="32" r="28" stroke="currentColor" strokeWidth="3" pathLength="1" strokeDasharray="1" strokeDashoffset={1 - readProgress} /></svg>
+              <svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="28" stroke="currentColor" strokeWidth="3" /><ReadingDial readStartMs={readStartMs} answerStartMs={answerStartMs} /></svg>
               <strong key={readSeconds}>{reading ? readSeconds : <BoltIcon size={24} />}</strong>
             </span>
             <span className="match-reading-space__copy"><strong>{t(reading ? 'matchSequence.readQuestion' : 'matchSequence.preparingAnswers')}</strong>{reading && <span>{t('matchSequence.answersIn', { count: readSeconds })}</span>}</span>
@@ -124,7 +159,7 @@ export function QuestionScreen() {
 
 export function RevealScreen() {
   const { t } = useTranslation();
-  const { currentQuestion, lastReveal, pendingQuestion, consumePendingQuestion, openLeavePrompt } =
+  const { currentQuestion, lastReveal, pendingQuestion, consumePendingQuestion, openLeavePrompt, questionHistory } =
     useGameStore();
   const { left, right, topic, practice, isSpectator } = useMatchIdentity();
   // A server question always wins over decorative reveal animations.
@@ -135,8 +170,8 @@ export function RevealScreen() {
   const mine = left ? lastReveal.playerResults[left.userId] : undefined;
   const theirs = right ? lastReveal.playerResults[right.userId] : undefined;
   const awards: ScoreAward[] = [];
-  if (left && mine) awards.push({ userId: left.userId, points: mine.scoreGained, tone: 'you' });
-  if (!practice && right && theirs)
+  if (!lastReveal.authoritativeSnapshot && left && mine) awards.push({ userId: left.userId, points: mine.scoreGained, tone: 'you' });
+  if (!lastReveal.authoritativeSnapshot && !practice && right && theirs)
     awards.push({ userId: right.userId, points: theirs.scoreGained, tone: 'opponent' });
   return (
     <MatchShell
@@ -156,7 +191,9 @@ export function RevealScreen() {
           feedback={<MatchRoundMoment reveal />}
         />
       </QuestionContent>
-      <ScoreAwards key={`${currentQuestion.questionNumber}:${currentQuestion.question.id}`} awards={awards} />
+      <ScoreAwards key={`${currentQuestion.questionNumber}:${currentQuestion.question.id}`} awards={awards}
+        moment={roundMoment(currentQuestion, lastReveal, left?.userId, practice ? undefined : right?.userId, questionHistory, isSpectator)}
+        streak={!isSpectator && !lastReveal.authoritativeSnapshot && mine?.correct ? mine.streak : 0} />
     </MatchShell>
   );
 }
@@ -177,12 +214,15 @@ export function ResultsScreen({
   onOpenTournament?: (id: string) => void;
 }) {
   const { t } = useTranslation();
+  const ratingPolicy = useGameStore(state => state.matchRatingPolicy);
   const {
     matchResult,
     matchId,
     playAgain,
     returnToHome,
     questionHistory,
+    currentQuestion,
+    lastReveal,
     rematchRequested,
     opponentRematchRequested,
     rematchFailed,
@@ -246,8 +286,9 @@ export function ResultsScreen({
     ? t(resultText, practice ? 'Practice could not be completed' : 'Match cancelled')
     : t(resultText);
   const stats = !isSpectator && user ? matchResult.playerStats[user.userId] : undefined;
-  const leftChange = left && !practice && !matchResult.ratingPending ? mmrChange(matchResult.mmrChanges[left.userId]) : null;
-  const rightChange = right && !practice && !matchResult.ratingPending ? mmrChange(matchResult.mmrChanges[right.userId]) : null;
+  const highlight = !isSpectator ? resultHighlight(matchResult, currentQuestion, lastReveal, user?.userId, practice ? undefined : right?.userId) : null;
+  const leftChange = left && !practice && !matchResult.ratingPending ? mmrChange(matchResult.mmrChanges[left.userId], ratingPolicy?.mode) : null;
+  const rightChange = right && !practice && !matchResult.ratingPending ? mmrChange(matchResult.mmrChanges[right.userId], ratingPolicy?.mode) : null;
   const rematchOpen =
     !tournamentId &&
     !practice &&
@@ -294,11 +335,14 @@ export function ResultsScreen({
       <div className={'duel-result-heading' + (resultLabel.length > 9 ? ' duel-result-heading--long' : '')}>
         <span className="match-result-medallion" aria-hidden="true"><MatchMedallion /></span>
         <h1>{resultLabel}</h1>
+        <MatchRatingLabel />
+        {highlight && <span className="match-result-highlight"><BoltIcon size={16} />{t(`matchEnergy.${highlight}`)}</span>}
       </div>
       {matchResult.ratingPending && <p role="status" className="duel-result-reason">{t('progression.ratingPending')}</p>}
       {cancelled && <p className="duel-result-reason">{t('results.cancelledExplanation', 'This contest did not count toward your rating.')}</p>}
       {matchResult.reason === 'media_unavailable' && <p className="duel-result-reason">{t('results.mediaUnavailable')}</p>}
       {matchResult.reason === 'ranked_reset' && <p className="duel-result-reason">{t('results.rankedReset')}</p>}
+      {matchResult.reason === 'tiebreak_required' && <p role="status" className="duel-result-reason">{t('matchSequence.tiebreakRequired')}</p>}
       {['forfeit', 'surrender', 'no_show'].includes(matchResult.reason || '') && (
         <p className="duel-result-reason">
           {t(

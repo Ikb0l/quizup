@@ -275,3 +275,107 @@ test('never-joined and pre-question disconnected opponents share an unrated no-s
     for (const row of nk.storage.values()) assert.ok(!['global_mmr', 'category_mmr', 'match_history', 'stats'].includes(row.key));
   }
 });
+
+test('a draw after all 3/5/7 blocks settles one rating result with no unused reserve in its durable snapshot', () => {
+  const { createOvertimeRules, initializeMatchQuestions, advanceOvertime } = require('../../build/main/match-overtime.js');
+  const nk = new InMemoryNakamaMock(), state = buildRankedState(), dispatcher = new DispatcherMock();
+  state.questionsPerMatch = 7;
+  state.overtime = createOvertimeRules(7, true);
+  initializeMatchQuestions(state, Array.from({ length: 22 }, (_, index) => ({ ...state.questions[0], id: `overtime-${index}` })));
+  state.players.u1.score = state.players.u2.score = 700;
+  for (let block = 0; block < 3; block++) {
+    state.currentQuestionIndex = state.questions.length;
+    state.revealedQuestionCount = state.questions.length;
+    assert.equal(advanceOvertime(state), 'started');
+  }
+  state.currentQuestionIndex = state.revealedQuestionCount = state.questionsAsked = 22;
+  const writes = [];
+  nk.sqlExec = (sql, params) => { writes.push({ sql, params }); return { rowsAffected: 1 }; };
+  endMatch(state, 150, dispatcher, nk, createLogger());
+  assert.equal(state.lastMatchEnd.winnerId, null);
+  assert.equal(state.lastMatchEnd.overtimeBlock, 3);
+  assert.equal(state.lastMatchEnd.absoluteQuestionNumber, 22);
+  assert.equal(state.lastMatchEnd.mmrChanges.u1.change, 0);
+  assert.equal(state.lastMatchEnd.mmrChanges.u2.change, 0);
+  const accepted = writes.find(write => write.sql.includes('INSERT INTO accepted_match_results'));
+  assert.equal(JSON.parse(accepted.params[1]).state.overtimeReserveQuestions, null);
+  const version = nk.versionCounter;
+  endMatch(state, 151, dispatcher, nk, createLogger());
+  assert.equal(nk.versionCounter, version);
+  for (const id of ['u1', 'u2']) assert.equal(nk.storageRead([{ collection: 'player_data', key: 'global_mmr', userId: id }])[0].value.gamesPlayed, 1);
+});
+
+test('a decisive overtime block awards once and never persists the following unused questions', () => {
+  const { createOvertimeRules, initializeMatchQuestions, advanceOvertime } = require('../../build/main/match-overtime.js');
+  const nk = new InMemoryNakamaMock(), state = buildRankedState(), dispatcher = new DispatcherMock();
+  state.questionsPerMatch = 7;
+  state.overtime = createOvertimeRules(7, true);
+  initializeMatchQuestions(state, Array.from({ length: 22 }, (_, index) => ({ ...state.questions[0], id: `overtime-${index}` })));
+  state.players.u1.score = state.players.u2.score = 700;
+  state.currentQuestionIndex = state.revealedQuestionCount = 7;
+  advanceOvertime(state);
+  state.players.u1.score = 900; state.players.u2.score = 800;
+  state.currentQuestionIndex = state.revealedQuestionCount = state.questionsAsked = 10;
+  const writes = [];
+  nk.sqlExec = (sql, params) => { writes.push({ sql, params }); return { rowsAffected: 1 }; };
+  endMatch(state, 150, dispatcher, nk, createLogger());
+  assert.equal(state.lastMatchEnd.winnerId, 'u1');
+  assert.equal(state.lastMatchEnd.mmrChanges.u1.change, 30);
+  const accepted = JSON.parse(writes.find(write => write.sql.includes('INSERT INTO accepted_match_results')).params[1]).state;
+  assert.equal(accepted.questions.length, 10);
+  assert.equal(accepted.overtimeReserveQuestions, null);
+  const archived = JSON.parse(writes.find(write => write.sql.includes('INSERT INTO player_match_archive')).params[0]);
+  assert.equal(archived[0].review.questions.length, 10);
+  const version = nk.versionCounter;
+  endMatch(state, 151, dispatcher, nk, createLogger());
+  assert.equal(nk.versionCounter, version);
+});
+
+test('longest streak respects the symmetric reset between regulation and overtime', () => {
+  const nk = new InMemoryNakamaMock(), state = buildRankedState();
+  state.questions = Array.from({ length: 10 }, (_, index) => ({ ...state.questions[0], id: `streak-${index}` }));
+  state.questionsAsked = state.revealedQuestionCount = 10;
+  state.players.u1.answers = Array.from({ length: 10 }, (_, index) => ({ questionIndex: index, answerIndex: 3,
+    correct: true, timeMs: 1200, streakAfter: index < 7 ? index + 1 : index - 6 }));
+  endMatch(state, 150, new DispatcherMock(), nk, createLogger());
+  assert.equal(state.lastMatchEnd.playerStats.u1.longestStreak, 7);
+});
+
+test('qualification requires a real completed game with both players engaged; timeouts and duplicate answers do not count', () => {
+  const { resolveMatchRatingPolicyFromCategories } = require('../../build/main/rating-policy.js');
+  for (const scenario of ['engaged', 'idle-opponent', 'short-bank', 'duplicate-answers', 'flagged-answers']) {
+    const nk = new InMemoryNakamaMock(), state = buildRankedState();
+    state.matchId = `qualification-${scenario}`;
+    state.ratingPolicy = resolveMatchRatingPolicyFromCategories({ science: { id: 'science', categoryKey: 'science', ratingPolicy: 'global' } }, 'science', 'ranked');
+    const count = scenario === 'short-bank' ? 1 : 5;
+    state.questions = Array.from({ length: count }, (_, index) => ({ ...state.questions[0], id: `engaged-${index}` }));
+    state.questionsAsked = state.revealedQuestionCount = count;
+    Object.values(state.players).forEach(player => {
+      player.answers = Array.from({ length: count }, (_, index) => ({ questionIndex: index, answerIndex: 0, correct: false, timeMs: 1000 }));
+    });
+    if (scenario === 'idle-opponent') state.players.u2.answers = [];
+    if (scenario === 'duplicate-answers') state.players.u2.answers = Array(5).fill(state.players.u2.answers[0]);
+    if (scenario === 'flagged-answers') state.players.u2.answers.forEach(answer => { answer.flagged = 'too_fast'; });
+    endMatch(state, 150, new DispatcherMock(), nk, createLogger());
+    for (const id of ['u1', 'u2']) {
+      const rating = nk.storageRead([{ collection: 'player_data', key: 'global_mmr', userId: id }])[0].value;
+      assert.equal(rating.gamesPlayed, 1, 'ordinary rating outcome still settles');
+      assert.equal(rating.qualification?.games || 0, scenario === 'engaged' ? 1 : 0, scenario);
+      assert.equal(state.lastMatchEnd.mmrChanges[id].qualifying, scenario === 'engaged');
+    }
+  }
+});
+
+test('new frozen rules charge one ordinary forfeit loss while preserving legacy accepted rules', () => {
+  const { resolveMatchRatingPolicyFromCategories } = require('../../build/main/rating-policy.js');
+  for (const modern of [false, true]) {
+    const nk = new InMemoryNakamaMock(), state = buildRankedState();
+    if (modern) state.ratingPolicy = resolveMatchRatingPolicyFromCategories({ science: { id: 'science', categoryKey: 'science', ratingPolicy: 'global' } }, 'science', 'ranked');
+    endMatch(state, 150, new DispatcherMock(), nk, createLogger(), 'u1', 'forfeit');
+    assert.equal(state.lastMatchEnd.mmrChanges.u1.change, 30);
+    assert.equal(state.lastMatchEnd.mmrChanges.u2.change, modern ? -30 : -60);
+    const conduct = nk.storageRead([{ collection: 'player_data', key: 'ranked_conduct', userId: 'u2' }])[0]?.value;
+    assert.equal(conduct?.incidents.length || 0, modern ? 1 : 0);
+    assert.equal(state.lastMatchEnd.mmrChanges.u2.qualifying, modern ? false : undefined);
+  }
+});

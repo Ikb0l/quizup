@@ -23,14 +23,20 @@ import { useViewportMetrics } from '../src/hooks/useViewportMetrics';
 import nakama, { type QuestionData } from '../src/shared/lib/nakama';
 import type { OwnerSnapshot, PublicProgression, Receipt } from '../src/shared/types/progression';
 import { gameSounds } from '../src/lib/audio/useSoundEffects';
+import { useAppAudio } from '../src/lib/audio/useAppAudio';
+import { soundManager } from '../src/lib/audio/SoundManager';
 
 const params = new URLSearchParams(location.search);
+// Preview fixtures must not overwrite the user's app account/preferences.
+useAuthStore.persist.setOptions({ name: 'match-preview-auth' });
+useSettingsStore.persist.setOptions({ name: 'match-preview-settings' });
 await i18n.changeLanguage(params.get('lang') || 'en');
 const userId = '11111111-1111-4111-8111-111111111111', opponentId = '22222222-2222-4222-8222-222222222222';
+nakama.getSession = () => ({ user_id: userId } as NonNullable<ReturnType<typeof nakama.getSession>>);
 const avatar = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="#72848a"/><circle cx="50" cy="38" r="18" fill="#ebdfc5"/><path d="M15 100V90a35 35 0 0 1 70 0v10" fill="#ebdfc5"/></svg>');
 useAuthStore.setState({ user: { userId, username: 'learner', displayName: 'A learner with a long display name', telegramId: 0, photoUrl: avatar, profile: { mmr: 1200, peakMmr: 1200, gamesPlayed: 5, wins: 3, losses: 2, draws: 0, rankTier: 'silver' } } });
 useAuthStore.setState({ refreshProfile: async () => {} });
-useSettingsStore.setState({ settings: { ...useSettingsStore.getState().settings, reducedMotion: false, showTimer: true, soundEffectsEnabled: false } });
+useSettingsStore.setState({ settings: { ...useSettingsStore.getState().settings, reducedMotion: false, showTimer: true, soundEffectsEnabled: false, musicEnabled: false } });
 useCategoryStore.setState({ categories: [{ id: 'english', databaseId: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', name: 'English vocabulary', icon: 'book', iconUrl: '/art/grammar-cover.webp' }] });
 useGameStore.setState({ matchId: 'sequence-fixture', phase: 'countdown', connectionState: 'connected', serverTimeOffsetMs: 0, estimatedRttMs: 0, matchCategory: 'english', matchMode: params.has('practice') ? 'practice' : 'ranked', queueMode: params.has('practice') ? 'practice' : 'ranked', isSpectator: params.has('spectator'), players: [{ userId, username: 'A learner with a long display name', avatarUrl: avatar, mmr: 1200, rankTier: 'silver', score: 230, hasAnswered: false, connected: true }, { userId: opponentId, username: 'Another learner', avatarUrl: avatar, mmr: 1180, rankTier: 'silver', score: 190, hasAnswered: false, connected: true }], countdown: 20, countdownStartedAtMs: Date.now(), countdownEndsAtMs: Date.now() + 20000 });
 const identity = (id: string, coverId: string): PublicProgression => ({ enabled: true, visible: true, userId: id, revision: 1, overall: { xp: 1200, level: 7, levelStartXp: 900, nextLevelXp: 1350, xpIntoLevel: 300, xpRemaining: 150, maxLevel: 100 }, title: { id: 'curious_mind', instanceId: 'curious_mind', kind: 'title', name: { en: 'Curious Mind', uz: 'Qiziquvchan ong' }, description: { en: '', uz: '' }, requirement: { en: '', uz: '' }, asset: null, owned: true, equipped: true, topicId: null, topicName: null }, frame: { id: 'coral_outline', instanceId: 'coral_outline', kind: 'frame', name: { en: '', uz: '' }, description: { en: '', uz: '' }, requirement: { en: '', uz: '' }, asset: null, owned: true, equipped: true, topicId: null, topicName: null }, cover: { id: coverId, instanceId: coverId, kind: 'cover', name: { en: '', uz: '' }, description: { en: '', uz: '' }, requirement: { en: '', uz: '' }, asset: null, owned: true, equipped: true, topicId: null, topicName: null }, featured: [], canViewTopics: false, canViewAchievements: false });
@@ -39,7 +45,7 @@ let submitted = 0;
 const soundEvents: string[] = [];
 for (const name of ['onStreak', 'onTimeWarning', 'onAnswerCorrect', 'onAnswerWrong'] as const) {
   const original = gameSounds[name];
-  gameSounds[name] = () => { soundEvents.push(name); original(); };
+  gameSounds[name] = (tier?: number) => { soundEvents.push(name); original(tier); };
 }
 nakama.submitAnswer = async () => { submitted++; };
 const scores = { [userId]: 230, [opponentId]: 190 };
@@ -49,11 +55,19 @@ let imageRequests = 0;
 const originalRpc = nakama.rpc.bind(nakama);
 const fixture = {
   soundEvents,
+  gameSounds,
+  async audio(enabled = true) {
+    fixture.settings({ soundEffectsEnabled: enabled });
+    const ready = soundManager.init();
+    soundManager.unlock();
+    await ready;
+  },
   settings(values: Partial<ReturnType<typeof useSettingsStore.getState>['settings']>) { useSettingsStore.setState(state => ({ settings: { ...state.settings, ...values } })); },
   acknowledge(opponent = false) { useGameStore.getState().handleOpponentAnswered({ userId: opponent ? opponentId : userId, questionNumber: useGameStore.getState().currentQuestion?.questionNumber }); },
   submission(fail = false) { nakama.submitAnswer = async () => { submitted++; if (fail) throw new Error('Fixture transport failure'); }; },
-  start({ number = 5, limit = 10000, mine = 230, theirs = 190, long = false, passage = false } = {}) {
+  start({ number = 5, total = 7, limit = 10000, mine = 230, theirs = 190, long = false, passage = false } = {}) {
     pending = question(number);
+    pending.totalQuestions = total;
     pending.timeLimitMs = limit; pending.timeLimit = limit / 1000;
     pending.scores = { [userId]: mine, [opponentId]: theirs };
     if (long) pending.question.text = 'Read each choice carefully. '.repeat(12);
@@ -63,9 +77,11 @@ const fixture = {
   reveal({ correct = true, streak = 3, points = 165, opponentPoints = 0, timeout = false } = {}) {
     const state = useGameStore.getState(), current = state.currentQuestion!;
     const mineBefore = current.scores?.[userId] || 0, theirsBefore = current.scores?.[opponentId] || 0;
-    state.handleReveal({ questionNumber: current.questionNumber, correctIndex: 0, explanation: 'The first choice fits the sentence.', playerResults: {
+    state.handleReveal({ questionNumber: current.questionNumber, stage: current.stage, overtimeBlock: current.overtimeBlock,
+      blockLength: current.blockLength, blockQuestionNumber: current.blockQuestionNumber,
+      correctIndex: 0, explanation: 'The first choice fits the sentence.', playerResults: {
       [userId]: { answerIndex: timeout ? null : correct ? 0 : 1, correct: !timeout && correct, scoreGained: !timeout && correct ? points : 0, totalScore: mineBefore + (!timeout && correct ? points : 0), streak: !timeout && correct ? streak : 0, timeMs: timeout ? null : 1200 },
-      [opponentId]: { answerIndex: 1, correct: false, scoreGained: opponentPoints, totalScore: theirsBefore + opponentPoints, streak: 0, timeMs: 1800 },
+      [opponentId]: { answerIndex: opponentPoints > 0 ? 0 : 1, correct: opponentPoints > 0, scoreGained: opponentPoints, totalScore: theirsBefore + opponentPoints, streak: opponentPoints > 0 ? 1 : 0, timeMs: 1800 },
     } });
   },
   get imageRequests() { return imageRequests; },
@@ -118,6 +134,7 @@ const fixture = {
     useGameStore.setState(state => ({ players: state.players.map(player => ({ ...player, avatarUrl: 'profile-media:' + player.userId + ':avatar:33333333-3333-4333-8333-333333333333', customCoverUrl: 'profile-media:' + player.userId + ':cover:44444444-4444-4444-8444-444444444444' })) }));
   },
   game: useGameStore,
+  nakama,
 };
 Object.assign(window, { matchSequenceFixture: fixture });
 if (params.has('round')) fixture.round();
@@ -129,6 +146,7 @@ if (params.has('results')) {
 if (params.has('reconnectIntro')) useGameStore.setState({ countdownStartedAtMs: Date.now() - 1800, countdownEndsAtMs: Date.now() + 200 });
 export function Fixture() {
   useViewportMetrics();
+  useAppAudio();
   const phase = useGameStore(state => state.phase);
   return phase === 'countdown' ? <CountdownScreen /> : phase === 'round_intro' ? <RoundIntroScreen /> : phase === 'reveal' ? <RevealScreen /> : phase === 'results' ? <ResultsScreen /> : <QuestionScreen />;
 }

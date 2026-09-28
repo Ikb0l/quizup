@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Match effects · Local preview</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #111; color: #eee; font: 13px/1.4 system-ui, sans-serif; }
+    header { padding: 10px 14px; border-bottom: 1px solid #333; }
+    p { margin: 0 0 8px; color: #bbb; }
+    nav { display: flex; flex-wrap: wrap; gap: 6px; }
+    button { min-height: 36px; padding: 6px 12px; border-radius: 6px; border: 1px solid #57514a; background: #28231c; color: #ffe4aa; cursor: pointer; font: inherit; }
+    select { color: #ffe4aa; background: #28231c; border: 1px solid #57514a; border-radius: 6px; min-height: 36px; padding: 4px; }
+    button:hover { background: #403222; }
+    button:focus-visible { outline: 2px solid #ffc34c; outline-offset: 2px; }
+    button:disabled { opacity: .4; cursor: wait; }
+    main { height: calc(100dvh - var(--controls-height, 94px)); }
+    iframe { display: block; width: 100%; height: 100%; border: 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <p>Local effects preview · Simulated results. Use these buttons to replay each effect.</p>
+    <nav aria-label="Preview result">
+      <label>Match length <select id="length"><option>7</option><option selected>15</option><option>20</option><option>30</option></select></label>
+      <button data-streak="1" disabled>+165 points</button>
+      <span id="milestones" style="display:contents"></span>
+      <button data-streak="0" disabled>Wrong answer</button>
+      <button data-scenario="comeback" disabled>Comeback</button>
+      <button data-scenario="takeLead" disabled>Take the lead</button>
+      <button data-scenario="loseLead" disabled>Lose the lead</button>
+      <button data-scenario="division" disabled>Cross a division</button>
+      <button id="question" disabled>Try answer feedback</button>
+      <button id="motion" aria-pressed="false" disabled>Reduced motion</button>
+      <button id="sound" aria-pressed="false" disabled>Enable sound</button>
+    </nav>
+  </header>
+  <main><iframe id="arena" title="Match arena preview" src="./match-sequence-harness.html?round"></iframe></main>
+  <script type="module">
+    const arena = document.querySelector('#arena');
+    const header = document.querySelector('header');
+    new ResizeObserver(() => document.documentElement.style.setProperty('--controls-height', `${header.getBoundingClientRect().height}px`)).observe(header);
+    const { streakMilestones } = await import('../src/lib/gameplay/streakMilestones.ts');
+    let fixture;
+    const length = document.querySelector('#length');
+    const milestones = () => {
+      document.querySelector('#milestones').replaceChildren(...streakMilestones(Number(length.value)).map(streak => {
+        const button = document.createElement('button'); button.dataset.streak = streak; button.textContent = `${streak} in a row`; button.disabled = !fixture; return button;
+      }));
+    };
+    milestones(); length.addEventListener('change', milestones);
+    let round = 0;
+    let mine = 190;
+    let theirs = 230;
+    const begin = (number = 1) => {
+      fixture.game.setState({ matchId: 'effects-preview-' + ++round, currentQuestion: null, roundIntro: null, lastReveal: null, questionHistory: [], phase: 'question' });
+      fixture.start({ number, total: Number(length.value), mine, theirs });
+      fixture.release();
+      // The real screen consumes the next packet in an effect. Preview controls
+      // deliver a whole round at once, so apply that queued packet before reveal.
+      fixture.game.getState().consumePendingQuestion();
+    };
+    const show = (streak, opponentPoints = 0) => {
+      begin(Math.max(1, streak));
+      fixture.reveal({ streak, correct: streak > 0, points: 165, opponentPoints });
+      if (streak > 0) mine += 165;
+      theirs += opponentPoints;
+    };
+    arena.addEventListener('load', () => {
+      fixture = arena.contentWindow.matchSequenceFixture;
+      if (!fixture) return;
+      // This page only uses the existing isolated test fixture, never a server.
+      round = fixture.game.getState().roundIntro?.questionNumber || 0;
+      begin();
+      // Give local clicks a simulated server acknowledgement. Correctness is
+      // still revealed only by the result controls above.
+      arena.contentDocument.addEventListener('click', event => {
+        if (!event.target.closest('.duel-answer')) return;
+        const state = fixture.game.getState();
+        if (state.phase === 'question' && state.selectedAnswer != null) fixture.acknowledge();
+      });
+      document.querySelectorAll('button').forEach(button => { button.disabled = false; });
+    });
+    document.querySelector('nav').addEventListener('click', event => { const button = event.target.closest('[data-streak]'); if (button && !button.disabled) show(Number(button.dataset.streak)); });
+    document.querySelectorAll('[data-scenario]').forEach(button => button.addEventListener('click', () => {
+      const scenario = button.dataset.scenario;
+      mine = scenario === 'loseLead' ? 390 : scenario === 'comeback' ? 250 : 350;
+      theirs = scenario === 'loseLead' ? 350 : scenario === 'division' ? 500 : 390;
+      show(scenario === 'loseLead' ? 0 : scenario === 'division' ? 5 : 1, scenario === 'loseLead' ? 165 : 0);
+    }));
+    document.querySelector('#question').addEventListener('click', () => begin());
+    document.querySelector('#sound').addEventListener('click', async event => {
+      const button = event.currentTarget;
+      const enabled = button.getAttribute('aria-pressed') !== 'true';
+      button.disabled = true;
+      button.textContent = 'Loading sounds…';
+      try { await fixture.audio(enabled); button.setAttribute('aria-pressed', String(enabled)); }
+      finally { button.disabled = false; button.textContent = button.getAttribute('aria-pressed') === 'true' ? 'Sound on' : 'Enable sound'; }
+    });
+    document.querySelector('#motion').addEventListener('click', event => {
+      const button = event.currentTarget;
+      const reduced = button.getAttribute('aria-pressed') !== 'true';
+      button.setAttribute('aria-pressed', String(reduced));
+      fixture.reducedMotion(reduced);
+    });
+  </script>
+</body>
+</html>

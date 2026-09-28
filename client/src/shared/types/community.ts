@@ -33,4 +33,5 @@ export interface CommunityWriteRequest {
  reaction?: CommunityReaction | null; value?: boolean; discoverable?: boolean; publicTopicIds?: string[]; followTopicIds?: string[];
  onboardingComplete?: boolean; notifications?: { comments: boolean; replies: boolean; moderation: boolean }; reasonCode?: string; note?: string;
 }
-export interface CommunityWriteResult { success: true; id?: string; revision?: number; status?: CommunityStatus; reportId?: string }
+export interface CommunityInteraction { myReaction: CommunityReaction | null; reactionCounts: Record<CommunityReaction, number>; bookmarked?: boolean }
+export interface CommunityWriteResult { success: true; id?: string; revision?: number; status?: CommunityStatus; reportId?: string; interaction?: CommunityInteraction }

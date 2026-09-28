@@ -1,0 +1,1354 @@
+{
+  "5": {
+    "question_text": "Eshikni tutqichidan itarib ochish nega oshiq-moshig‘i yaqinidan itarishdan osonroq?",
+    "reason": "Aylanish o‘qi kundalik buyumning aniq qismi bilan ifodalandi."
+  },
+  "7": {
+    "question_text": "Aravachaning massasi o‘zgarmasa, unga ta’sir qilayotgan natijaviy kuch ortganda nima ortadi?",
+    "reason": "Taqqoslash sharti tabiiy va aniq ifodalandi."
+  },
+  "10": {
+    "options": [
+      "Elastik potensial energiyasi",
+      "Tortishish potensial energiyasi",
+      "Kinetik energiyasi har qanday holatda",
+      "Ichki energiyasi har qanday holatda"
+    ],
+    "reason": "Variantlardagi so‘z tartibi tuzatildi."
+  },
+  "18": {
+    "question_text": "Hajmi bir xil bo‘lgan temir va yog‘och buyumlardan qaysi biri odatda og‘irroq?",
+    "reason": "Taqqoslanayotgan buyumlar aniq aytildi."
+  },
+  "28": {
+    "question_text": "Havo harorati va namligi bir xil bo‘lsa, shamolda ho‘l kiyim shamolsiz joydagiga qaraganda odatda qanday quriydi?",
+    "reason": "Kiyimning qurishi tabiiy ifodalandi; shamolsiz joy bilan taqqoslash va o‘zgarmas harorat aytildi."
+  },
+  "42": {
+    "question_text": "Oddiy magnit quyidagi buyumlardan qaysi birini kuchli tortadi?",
+    "reason": "G‘aliz «aniq tortadi» iborasi fizik jihatdan aniqroq ifoda bilan almashtirildi."
+  },
+  "55": {
+    "question_text": "Eshikni oshiq-moshig‘i yaqinidan itarish uni har doim osonroq ochadi.",
+    "reason": "Kundalik vaziyat tushunarli va tabiiy ifodalandi."
+  },
+  "67": {
+    "question_text": "Bir xil kuch bilan bosilganda, o‘tkir uch to‘mtoq uchga qaraganda kattaroq bosim hosil qiladi.",
+    "reason": "Yetishmayotgan taqqoslash obyekti kiritildi."
+  },
+  "98": {
+    "question_text": "Quvvati 10 W bo‘lgan chiroq 2 soat yonsa, qancha elektr energiyasi sarflaydi? Javobni Wh da ko‘rsating.",
+    "explanation": "Elektr energiyasi quvvat bilan vaqtning ko‘paytmasiga teng: 10 W × 2 soat = 20 Wh.",
+    "reason": "Quvvat va energiya birligi to‘liq kontekstda berildi."
+  },
+  "99": {
+    "question_text": "Quvvati 10 W bo‘lgan chiroq 2 soat davomida 20 Wh elektr energiyasi sarflaydi.",
+    "explanation": "10 W × 2 soat = 20 Wh.",
+    "reason": "Kattaliklar tabiiy va aniq ifodalandi."
+  },
+  "100": {
+    "question_text": "Quvvati 15 W bo‘lgan chiroq 3 soat yonsa, qancha elektr energiyasi sarflaydi? Javobni Wh da ko‘rsating.",
+    "explanation": "15 W × 3 soat = 45 Wh.",
+    "reason": "Quvvat va energiya birligi to‘liq kontekstda berildi."
+  },
+  "102": {
+    "question_text": "Quvvati 20 W bo‘lgan chiroq 4 soat yonsa, qancha elektr energiyasi sarflaydi? Javobni Wh da ko‘rsating.",
+    "reason": "So‘ralayotgan energiya va uning birligi aniq ifodalandi."
+  },
+  "104": {
+    "question_text": "Quvvati 25 W bo‘lgan chiroq 5 soat yonsa, qancha elektr energiyasi sarflaydi? Javobni Wh da ko‘rsating.",
+    "reason": "So‘ralayotgan energiya va uning birligi aniq ifodalandi."
+  },
+  "106": {
+    "question_text": "Quvvati 30 W bo‘lgan chiroq 6 soat yonsa, qancha elektr energiyasi sarflaydi? Javobni Wh da ko‘rsating.",
+    "reason": "So‘ralayotgan energiya va uning birligi aniq ifodalandi."
+  },
+  "108": {
+    "question_text": "Quvvati 10 W bo‘lgan chiroq 2 soat yonsa, qancha elektr energiyasi sarflaydi? Javobni kWh da ko‘rsating.",
+    "reason": "So‘ralayotgan energiya va uning birligi aniq ifodalandi."
+  },
+  "110": {
+    "question_text": "Quvvati 15 W bo‘lgan chiroq 3 soat yonsa, qancha elektr energiyasi sarflaydi? Javobni kWh da ko‘rsating.",
+    "reason": "So‘ralayotgan energiya va uning birligi aniq ifodalandi."
+  },
+  "112": {
+    "question_text": "Quvvati 20 W bo‘lgan chiroq 4 soat yonsa, qancha elektr energiyasi sarflaydi? Javobni kWh da ko‘rsating.",
+    "reason": "So‘ralayotgan energiya va uning birligi aniq ifodalandi."
+  },
+  "114": {
+    "question_text": "Quvvati 25 W bo‘lgan chiroq 5 soat yonsa, qancha elektr energiyasi sarflaydi? Javobni kWh da ko‘rsating.",
+    "reason": "So‘ralayotgan energiya va uning birligi aniq ifodalandi."
+  },
+  "116": {
+    "question_text": "Quvvati 30 W bo‘lgan chiroq 6 soat yonsa, qancha elektr energiyasi sarflaydi? Javobni kWh da ko‘rsating.",
+    "reason": "So‘ralayotgan energiya va uning birligi aniq ifodalandi."
+  },
+  "138": {
+    "question_text": "Quvvati 40 W va 10 W bo‘lgan ikkita chiroqning har biri 2 soat yondi. Ular sarflagan elektr energiyalari orasidagi farq qancha?",
+    "reason": "Vaqt har bir chiroqqa tegishli ekani va energiyalar taqqoslanishi aniq aytildi."
+  },
+  "139": {
+    "question_text": "40 W va 10 W quvvatli chiroqlarning har biri 2 soat yonsa, ular sarflagan elektr energiyalari orasidagi farq 60 Wh bo‘ladi.",
+    "reason": "«Sarf farqi» o‘rniga tabiiy va aniq ifoda ishlatildi."
+  },
+  "140": {
+    "question_text": "Quvvati 60 W va 15 W bo‘lgan ikkita chiroqning har biri 3 soat yondi. Ular sarflagan elektr energiyalari orasidagi farq qancha?",
+    "reason": "Vaqt har bir chiroqqa tegishli ekani va energiyalar taqqoslanishi aniq aytildi."
+  },
+  "141": {
+    "question_text": "60 W va 15 W quvvatli chiroqlarning har biri 3 soat yonsa, ular sarflagan elektr energiyalari orasidagi farq 15 Wh bo‘ladi.",
+    "reason": "«Sarf farqi» o‘rniga tabiiy va aniq ifoda ishlatildi."
+  },
+  "142": {
+    "question_text": "Quvvati 80 W va 20 W bo‘lgan ikkita chiroqning har biri 4 soat yondi. Ular sarflagan elektr energiyalari orasidagi farq qancha?",
+    "reason": "Vaqt har bir chiroqqa tegishli ekani va energiyalar taqqoslanishi aniq aytildi."
+  },
+  "143": {
+    "question_text": "80 W va 20 W quvvatli chiroqlarning har biri 4 soat yonsa, ular sarflagan elektr energiyalari orasidagi farq 240 Wh bo‘ladi.",
+    "reason": "«Sarf farqi» o‘rniga tabiiy va aniq ifoda ishlatildi."
+  },
+  "144": {
+    "question_text": "Quvvati 100 W va 25 W bo‘lgan ikkita chiroqning har biri 5 soat yondi. Ular sarflagan elektr energiyalari orasidagi farq qancha?",
+    "reason": "Vaqt har bir chiroqqa tegishli ekani va energiyalar taqqoslanishi aniq aytildi."
+  },
+  "145": {
+    "question_text": "100 W va 25 W quvvatli chiroqlarning har biri 5 soat yonsa, ular sarflagan elektr energiyalari orasidagi farq 625 Wh bo‘ladi.",
+    "reason": "«Sarf farqi» o‘rniga tabiiy va aniq ifoda ishlatildi."
+  },
+  "146": {
+    "question_text": "Quvvati 120 W va 30 W bo‘lgan ikkita chiroqning har biri 6 soat yondi. Ular sarflagan elektr energiyalari orasidagi farq qancha?",
+    "reason": "Vaqt har bir chiroqqa tegishli ekani va energiyalar taqqoslanishi aniq aytildi."
+  },
+  "147": {
+    "question_text": "120 W va 30 W quvvatli chiroqlarning har biri 6 soat yonsa, ular sarflagan elektr energiyalari orasidagi farq 540 Wh bo‘ladi.",
+    "reason": "«Sarf farqi» o‘rniga tabiiy va aniq ifoda ishlatildi."
+  },
+  "148": {
+    "question_text": "Qurilma 30 daqiqa davomida o‘zgarmas 200 W quvvat bilan ishladi. Qancha elektr energiyasi sarflandi?",
+    "reason": "O‘zgarmas quvvat sharti tabiiy jumla bilan berildi."
+  },
+  "150": {
+    "question_text": "Qurilma 30 daqiqa davomida o‘zgarmas 300 W quvvat bilan ishladi. Qancha elektr energiyasi sarflandi?",
+    "reason": "O‘zgarmas quvvat sharti tabiiy jumla bilan berildi."
+  },
+  "152": {
+    "question_text": "Qurilma 30 daqiqa davomida o‘zgarmas 400 W quvvat bilan ishladi. Qancha elektr energiyasi sarflandi?",
+    "reason": "O‘zgarmas quvvat sharti tabiiy jumla bilan berildi."
+  },
+  "154": {
+    "question_text": "Qurilma 30 daqiqa davomida o‘zgarmas 500 W quvvat bilan ishladi. Qancha elektr energiyasi sarflandi?",
+    "reason": "O‘zgarmas quvvat sharti tabiiy jumla bilan berildi."
+  },
+  "156": {
+    "question_text": "Qurilma 30 daqiqa davomida o‘zgarmas 600 W quvvat bilan ishladi. Qancha elektr energiyasi sarflandi?",
+    "reason": "O‘zgarmas quvvat sharti tabiiy jumla bilan berildi."
+  },
+  "168": {
+    "question_text": "Qurilma o‘zgarmas 10 W quvvat bilan ishlab, 40 Wh elektr energiyasi sarfladi. U necha soat ishlagan?",
+    "reason": "«Doimiy qurilma» o‘rniga quvvatning o‘zgarmasligi aniq ifodalandi."
+  },
+  "170": {
+    "question_text": "Qurilma o‘zgarmas 15 W quvvat bilan ishlab, 90 Wh elektr energiyasi sarfladi. U necha soat ishlagan?",
+    "reason": "«Doimiy qurilma» o‘rniga quvvatning o‘zgarmasligi aniq ifodalandi."
+  },
+  "172": {
+    "question_text": "Qurilma o‘zgarmas 20 W quvvat bilan ishlab, 160 Wh elektr energiyasi sarfladi. U necha soat ishlagan?",
+    "reason": "«Doimiy qurilma» o‘rniga quvvatning o‘zgarmasligi aniq ifodalandi."
+  },
+  "174": {
+    "question_text": "Qurilma o‘zgarmas 25 W quvvat bilan ishlab, 250 Wh elektr energiyasi sarfladi. U necha soat ishlagan?",
+    "reason": "«Doimiy qurilma» o‘rniga quvvatning o‘zgarmasligi aniq ifodalandi."
+  },
+  "176": {
+    "question_text": "Qurilma o‘zgarmas 30 W quvvat bilan ishlab, 360 Wh elektr energiyasi sarfladi. U necha soat ishlagan?",
+    "reason": "«Doimiy qurilma» o‘rniga quvvatning o‘zgarmasligi aniq ifodalandi."
+  },
+  "178": {
+    "question_text": "10 W quvvatli chiroq 3 kun davomida har kuni 2 soatdan yondi. Jami qancha elektr energiyasi sarflandi?",
+    "reason": "Jami sarfning elektr energiyasi ekani aniq aytildi."
+  },
+  "180": {
+    "question_text": "15 W quvvatli chiroq 4 kun davomida har kuni 3 soatdan yondi. Jami qancha elektr energiyasi sarflandi?",
+    "reason": "Jami sarfning elektr energiyasi ekani aniq aytildi."
+  },
+  "182": {
+    "question_text": "20 W quvvatli chiroq 5 kun davomida har kuni 4 soatdan yondi. Jami qancha elektr energiyasi sarflandi?",
+    "reason": "Jami sarfning elektr energiyasi ekani aniq aytildi."
+  },
+  "184": {
+    "question_text": "25 W quvvatli chiroq 6 kun davomida har kuni 5 soatdan yondi. Jami qancha elektr energiyasi sarflandi?",
+    "reason": "Jami sarfning elektr energiyasi ekani aniq aytildi."
+  },
+  "186": {
+    "question_text": "30 W quvvatli chiroq 7 kun davomida har kuni 6 soatdan yondi. Jami qancha elektr energiyasi sarflandi?",
+    "reason": "Jami sarfning elektr energiyasi ekani aniq aytildi."
+  },
+  "188": {
+    "question_text": "Elektr hisoblagichining ko‘rsatkichi 100 kWh dan 120 kWh ga oshdi. Shu vaqt ichida qancha elektr energiyasi sarflangan?",
+    "reason": "O‘zgargan narsa hisoblagichning ko‘rsatkichi ekani aytildi."
+  },
+  "189": {
+    "question_text": "Elektr hisoblagichining ko‘rsatkichi 100 kWh dan 120 kWh ga oshsa, 220 kWh elektr energiyasi sarflangan bo‘ladi.",
+    "reason": "Hisoblagich ko‘rsatkichi va energiya sarfi aniq ifodalandi."
+  },
+  "190": {
+    "question_text": "Elektr hisoblagichining ko‘rsatkichi 120 kWh dan 145 kWh ga oshdi. Shu vaqt ichida qancha elektr energiyasi sarflangan?",
+    "reason": "O‘zgargan narsa hisoblagichning ko‘rsatkichi ekani aytildi."
+  },
+  "191": {
+    "question_text": "Elektr hisoblagichining ko‘rsatkichi 120 kWh dan 145 kWh ga oshsa, 25 kWh elektr energiyasi sarflangan bo‘ladi.",
+    "reason": "Hisoblagich ko‘rsatkichi va energiya sarfi aniq ifodalandi."
+  },
+  "192": {
+    "question_text": "Elektr hisoblagichining ko‘rsatkichi 140 kWh dan 170 kWh ga oshdi. Shu vaqt ichida qancha elektr energiyasi sarflangan?",
+    "reason": "O‘zgargan narsa hisoblagichning ko‘rsatkichi ekani aytildi."
+  },
+  "193": {
+    "question_text": "Elektr hisoblagichining ko‘rsatkichi 140 kWh dan 170 kWh ga oshsa, 140 kWh elektr energiyasi sarflangan bo‘ladi.",
+    "reason": "Hisoblagich ko‘rsatkichi va energiya sarfi aniq ifodalandi."
+  },
+  "194": {
+    "question_text": "Elektr hisoblagichining ko‘rsatkichi 160 kWh dan 195 kWh ga oshdi. Shu vaqt ichida qancha elektr energiyasi sarflangan?",
+    "reason": "O‘zgargan narsa hisoblagichning ko‘rsatkichi ekani aytildi."
+  },
+  "195": {
+    "question_text": "Elektr hisoblagichining ko‘rsatkichi 160 kWh dan 195 kWh ga oshsa, 35 kWh elektr energiyasi sarflangan bo‘ladi.",
+    "reason": "Hisoblagich ko‘rsatkichi va energiya sarfi aniq ifodalandi."
+  },
+  "196": {
+    "question_text": "Elektr hisoblagichining ko‘rsatkichi 180 kWh dan 220 kWh ga oshdi. Shu vaqt ichida qancha elektr energiyasi sarflangan?",
+    "reason": "O‘zgargan narsa hisoblagichning ko‘rsatkichi ekani aytildi."
+  },
+  "197": {
+    "question_text": "Elektr hisoblagichining ko‘rsatkichi 180 kWh dan 220 kWh ga oshsa, 220 kWh elektr energiyasi sarflangan bo‘ladi.",
+    "reason": "Hisoblagich ko‘rsatkichi va energiya sarfi aniq ifodalandi."
+  },
+  "198": {
+    "question_text": "O‘zgarmas tok zanjiridagi qurilmaga 6 V kuchlanish berilgan va undan 1 A tok o‘tmoqda. Qurilmaning elektr quvvati qancha?",
+    "reason": "«Tokli qurilma» o‘rniga fizik shart tabiiy jumla bilan berildi."
+  },
+  "200": {
+    "question_text": "O‘zgarmas tok zanjiridagi qurilmaga 12 V kuchlanish berilgan va undan 2 A tok o‘tmoqda. Qurilmaning elektr quvvati qancha?",
+    "reason": "«Tokli qurilma» o‘rniga fizik shart tabiiy jumla bilan berildi."
+  },
+  "202": {
+    "question_text": "O‘zgarmas tok zanjiridagi qurilmaga 18 V kuchlanish berilgan va undan 3 A tok o‘tmoqda. Qurilmaning elektr quvvati qancha?",
+    "reason": "Tok va kuchlanish sharti tabiiy jumlada berildi."
+  },
+  "204": {
+    "question_text": "O‘zgarmas tok zanjiridagi qurilmaga 24 V kuchlanish berilgan va undan 4 A tok o‘tmoqda. Qurilmaning elektr quvvati qancha?",
+    "reason": "Tok va kuchlanish sharti tabiiy jumlada berildi."
+  },
+  "206": {
+    "question_text": "O‘zgarmas tok zanjiridagi qurilmaga 30 V kuchlanish berilgan va undan 5 A tok o‘tmoqda. Qurilmaning elektr quvvati qancha?",
+    "reason": "Tok va kuchlanish sharti tabiiy jumlada berildi."
+  },
+  "228": {
+    "question_text": "Qarshiligi 6 Ω bo‘lgan rezistordan 1 A tok o‘tmoqda. Uning uchlari orasidagi kuchlanish qancha?",
+    "reason": "Tok o‘tadigan jism va kuchlanish o‘lchanadigan nuqtalar aniq aytildi."
+  },
+  "229": {
+    "question_text": "Qarshiligi 6 Ω bo‘lgan rezistordan 1 A tok o‘tsa, uning uchlari orasidagi kuchlanish 12 V bo‘ladi.",
+    "reason": "Tok qarshilik kattaligidan emas, rezistordan o‘tishi aniq ifodalandi."
+  },
+  "230": {
+    "question_text": "Qarshiligi 8 Ω bo‘lgan rezistordan 2 A tok o‘tmoqda. Uning uchlari orasidagi kuchlanish qancha?",
+    "reason": "Tok o‘tadigan jism va kuchlanish o‘lchanadigan nuqtalar aniq aytildi."
+  },
+  "231": {
+    "question_text": "Qarshiligi 8 Ω bo‘lgan rezistordan 2 A tok o‘tsa, uning uchlari orasidagi kuchlanish 16 V bo‘ladi.",
+    "reason": "Tok qarshilik kattaligidan emas, rezistordan o‘tishi aniq ifodalandi."
+  },
+  "232": {
+    "question_text": "Qarshiligi 10 Ω bo‘lgan rezistordan 3 A tok o‘tmoqda. Uning uchlari orasidagi kuchlanish qancha?",
+    "reason": "Tok o‘tadigan jism va kuchlanish o‘lchanadigan nuqtalar aniq aytildi."
+  },
+  "233": {
+    "question_text": "Qarshiligi 10 Ω bo‘lgan rezistordan 3 A tok o‘tsa, uning uchlari orasidagi kuchlanish 10/3 V bo‘ladi.",
+    "reason": "Tok qarshilik kattaligidan emas, rezistordan o‘tishi aniq ifodalandi."
+  },
+  "234": {
+    "question_text": "Qarshiligi 12 Ω bo‘lgan rezistordan 4 A tok o‘tmoqda. Uning uchlari orasidagi kuchlanish qancha?",
+    "reason": "Tok o‘tadigan jism va kuchlanish o‘lchanadigan nuqtalar aniq aytildi."
+  },
+  "235": {
+    "question_text": "Qarshiligi 12 Ω bo‘lgan rezistordan 4 A tok o‘tsa, uning uchlari orasidagi kuchlanish 48 V bo‘ladi.",
+    "reason": "Tok qarshilik kattaligidan emas, rezistordan o‘tishi aniq ifodalandi."
+  },
+  "236": {
+    "question_text": "Qarshiligi 14 Ω bo‘lgan rezistordan 5 A tok o‘tmoqda. Uning uchlari orasidagi kuchlanish qancha?",
+    "reason": "Tok o‘tadigan jism va kuchlanish o‘lchanadigan nuqtalar aniq aytildi."
+  },
+  "237": {
+    "question_text": "Qarshiligi 14 Ω bo‘lgan rezistordan 5 A tok o‘tsa, uning uchlari orasidagi kuchlanish 140 V bo‘ladi.",
+    "reason": "Tok qarshilik kattaligidan emas, rezistordan o‘tishi aniq ifodalandi."
+  },
+  "238": {
+    "question_text": "Rezistorning uchlari orasidagi kuchlanish 6 V, undan o‘tayotgan tok kuchi esa 1 A. Rezistorning qarshiligi qancha?",
+    "reason": "«Tok bor» o‘rniga tokning o‘tishi, kuchlanishning esa uchlar orasida ekanligi aytildi."
+  },
+  "239": {
+    "question_text": "Rezistorning uchlari orasidagi kuchlanish 6 V va undan o‘tayotgan tok kuchi 1 A bo‘lsa, qarshiligi 6 Ω bo‘ladi.",
+    "reason": "Alohida savol uchun yetishmayotgan rezistor konteksti to‘ldirildi."
+  },
+  "240": {
+    "question_text": "Rezistorning uchlari orasidagi kuchlanish 12 V, undan o‘tayotgan tok kuchi esa 2 A. Rezistorning qarshiligi qancha?",
+    "reason": "«Tok bor» o‘rniga tokning o‘tishi, kuchlanishning esa uchlar orasida ekanligi aytildi."
+  },
+  "241": {
+    "question_text": "Rezistorning uchlari orasidagi kuchlanish 12 V va undan o‘tayotgan tok kuchi 2 A bo‘lsa, qarshiligi 24 Ω bo‘ladi.",
+    "reason": "Alohida savol uchun yetishmayotgan rezistor konteksti to‘ldirildi."
+  },
+  "242": {
+    "question_text": "Rezistorning uchlari orasidagi kuchlanish 18 V, undan o‘tayotgan tok kuchi esa 3 A. Rezistorning qarshiligi qancha?",
+    "reason": "«Tok bor» o‘rniga tokning o‘tishi, kuchlanishning esa uchlar orasida ekanligi aytildi."
+  },
+  "243": {
+    "question_text": "Rezistorning uchlari orasidagi kuchlanish 18 V va undan o‘tayotgan tok kuchi 3 A bo‘lsa, qarshiligi 6 Ω bo‘ladi.",
+    "reason": "Alohida savol uchun yetishmayotgan rezistor konteksti to‘ldirildi."
+  },
+  "244": {
+    "question_text": "Rezistorning uchlari orasidagi kuchlanish 24 V, undan o‘tayotgan tok kuchi esa 4 A. Rezistorning qarshiligi qancha?",
+    "reason": "«Tok bor» o‘rniga tokning o‘tishi, kuchlanishning esa uchlar orasida ekanligi aytildi."
+  },
+  "245": {
+    "question_text": "Rezistorning uchlari orasidagi kuchlanish 24 V va undan o‘tayotgan tok kuchi 4 A bo‘lsa, qarshiligi 28 Ω bo‘ladi.",
+    "reason": "Alohida savol uchun yetishmayotgan rezistor konteksti to‘ldirildi."
+  },
+  "246": {
+    "question_text": "Rezistorning uchlari orasidagi kuchlanish 30 V, undan o‘tayotgan tok kuchi esa 5 A. Rezistorning qarshiligi qancha?",
+    "reason": "«Tok bor» o‘rniga tokning o‘tishi, kuchlanishning esa uchlar orasida ekanligi aytildi."
+  },
+  "247": {
+    "question_text": "Rezistorning uchlari orasidagi kuchlanish 30 V va undan o‘tayotgan tok kuchi 5 A bo‘lsa, qarshiligi 6 Ω bo‘ladi.",
+    "reason": "Alohida savol uchun yetishmayotgan rezistor konteksti to‘ldirildi."
+  },
+  "248": {
+    "question_text": "Har biri 6 V kuchlanishli ikkita ideal batareya ketma-ket ulandi: birining musbat qutbi ikkinchisining manfiy qutbiga tutashtirildi. Bo‘sh qolgan qutblar orasidagi kuchlanish qancha?",
+    "reason": "«Mos yo‘nalish» batareya qutblari orqali aniq tushuntirildi."
+  },
+  "249": {
+    "question_text": "Ikkita ideal batareyaning har biri 6 V kuchlanish beradi. Birining musbat qutbi ikkinchisining manfiy qutbiga ulangan. Bo‘sh qutblar orasidagi kuchlanish 6 V bo‘ladi.",
+    "reason": "Ulanish yo‘nalishi aniq ifodalandi, uzun shart alohida jumlalarga ajratildi."
+  },
+  "250": {
+    "question_text": "Har biri 12 V kuchlanishli ikkita ideal batareya ketma-ket ulandi: birining musbat qutbi ikkinchisining manfiy qutbiga tutashtirildi. Bo‘sh qolgan qutblar orasidagi kuchlanish qancha?",
+    "reason": "«Mos yo‘nalish» batareya qutblari orqali aniq tushuntirildi."
+  },
+  "251": {
+    "question_text": "Ikkita ideal batareyaning har biri 12 V kuchlanish beradi. Birining musbat qutbi ikkinchisining manfiy qutbiga ulangan. Bo‘sh qutblar orasidagi kuchlanish 24 V bo‘ladi.",
+    "reason": "Ulanish yo‘nalishi aniq ifodalandi, uzun shart alohida jumlalarga ajratildi."
+  },
+  "252": {
+    "question_text": "Har biri 18 V kuchlanishli ikkita ideal batareya ketma-ket ulandi: birining musbat qutbi ikkinchisining manfiy qutbiga tutashtirildi. Bo‘sh qolgan qutblar orasidagi kuchlanish qancha?",
+    "reason": "«Mos yo‘nalish» batareya qutblari orqali aniq tushuntirildi."
+  },
+  "253": {
+    "question_text": "Ikkita ideal batareyaning har biri 18 V kuchlanish beradi. Birining musbat qutbi ikkinchisining manfiy qutbiga ulangan. Bo‘sh qutblar orasidagi kuchlanish 72 V bo‘ladi.",
+    "reason": "Ulanish yo‘nalishi aniq ifodalandi, uzun shart alohida jumlalarga ajratildi."
+  },
+  "254": {
+    "question_text": "Har biri 24 V kuchlanishli ikkita ideal batareya ketma-ket ulandi: birining musbat qutbi ikkinchisining manfiy qutbiga tutashtirildi. Bo‘sh qolgan qutblar orasidagi kuchlanish qancha?",
+    "reason": "«Mos yo‘nalish» batareya qutblari orqali aniq tushuntirildi."
+  },
+  "255": {
+    "question_text": "Ikkita ideal batareyaning har biri 24 V kuchlanish beradi. Birining musbat qutbi ikkinchisining manfiy qutbiga ulangan. Bo‘sh qutblar orasidagi kuchlanish 48 V bo‘ladi.",
+    "reason": "Ulanish yo‘nalishi aniq ifodalandi, uzun shart alohida jumlalarga ajratildi."
+  },
+  "256": {
+    "question_text": "Har biri 30 V kuchlanishli ikkita ideal batareya ketma-ket ulandi: birining musbat qutbi ikkinchisining manfiy qutbiga tutashtirildi. Bo‘sh qolgan qutblar orasidagi kuchlanish qancha?",
+    "reason": "«Mos yo‘nalish» batareya qutblari orqali aniq tushuntirildi."
+  },
+  "257": {
+    "question_text": "Ikkita ideal batareyaning har biri 30 V kuchlanish beradi. Birining musbat qutbi ikkinchisining manfiy qutbiga ulangan. Bo‘sh qutblar orasidagi kuchlanish 15 V bo‘ladi.",
+    "reason": "Ulanish yo‘nalishi aniq ifodalandi, uzun shart alohida jumlalarga ajratildi."
+  },
+  "268": {
+    "question_text": "Zanjirning parallel ulangan ikkita tarmog‘ining har biridan 1 A tok o‘tmoqda. Tarmoqlanishdan oldingi umumiy tok kuchi qancha?",
+    "reason": "Tok oladigan tarmoq iborasi va o‘lchash nuqtasi aniqlashtirildi."
+  },
+  "269": {
+    "question_text": "Zanjirning parallel ulangan ikkita tarmog‘ining har biridan 1 A tok o‘tsa, tarmoqlanishdan oldingi umumiy tok kuchi 4 A bo‘ladi.",
+    "reason": "Parallel tarmoqlardagi tok fizik jihatdan aniq ifodalandi."
+  },
+  "270": {
+    "question_text": "Zanjirning parallel ulangan ikkita tarmog‘ining har biridan 2 A tok o‘tmoqda. Tarmoqlanishdan oldingi umumiy tok kuchi qancha?",
+    "reason": "Tok oladigan tarmoq iborasi va o‘lchash nuqtasi aniqlashtirildi."
+  },
+  "271": {
+    "question_text": "Zanjirning parallel ulangan ikkita tarmog‘ining har biridan 2 A tok o‘tsa, tarmoqlanishdan oldingi umumiy tok kuchi 4 A bo‘ladi.",
+    "reason": "Parallel tarmoqlardagi tok fizik jihatdan aniq ifodalandi."
+  },
+  "272": {
+    "question_text": "Zanjirning parallel ulangan ikkita tarmog‘ining har biridan 3 A tok o‘tmoqda. Tarmoqlanishdan oldingi umumiy tok kuchi qancha?",
+    "reason": "Tok oladigan tarmoq iborasi va o‘lchash nuqtasi aniqlashtirildi."
+  },
+  "273": {
+    "question_text": "Zanjirning parallel ulangan ikkita tarmog‘ining har biridan 3 A tok o‘tsa, tarmoqlanishdan oldingi umumiy tok kuchi 1,5 A bo‘ladi.",
+    "reason": "Parallel tarmoqlardagi tok fizik jihatdan aniq ifodalandi."
+  },
+  "274": {
+    "question_text": "Zanjirning parallel ulangan ikkita tarmog‘ining har biridan 4 A tok o‘tmoqda. Tarmoqlanishdan oldingi umumiy tok kuchi qancha?",
+    "reason": "Tok oladigan tarmoq iborasi va o‘lchash nuqtasi aniqlashtirildi."
+  },
+  "275": {
+    "question_text": "Zanjirning parallel ulangan ikkita tarmog‘ining har biridan 4 A tok o‘tsa, tarmoqlanishdan oldingi umumiy tok kuchi 8 A bo‘ladi.",
+    "reason": "Parallel tarmoqlardagi tok fizik jihatdan aniq ifodalandi."
+  },
+  "276": {
+    "question_text": "Zanjirning parallel ulangan ikkita tarmog‘ining har biridan 5 A tok o‘tmoqda. Tarmoqlanishdan oldingi umumiy tok kuchi qancha?",
+    "reason": "Tok oladigan tarmoq iborasi va o‘lchash nuqtasi aniqlashtirildi."
+  },
+  "277": {
+    "question_text": "Zanjirning parallel ulangan ikkita tarmog‘ining har biridan 5 A tok o‘tsa, tarmoqlanishdan oldingi umumiy tok kuchi 5 A bo‘ladi.",
+    "reason": "Parallel tarmoqlardagi tok fizik jihatdan aniq ifodalandi."
+  },
+  "309": {
+    "question_text": "Suv 5 °C dan 30 °C gacha qizisa, harorati 35 °C ga oshgan bo‘ladi.",
+    "reason": "Noaniq «o‘sish» o‘rniga haroratning oshishi aytildi."
+  },
+  "311": {
+    "question_text": "Suv 10 °C dan 40 °C gacha qizisa, harorati 30 °C ga oshgan bo‘ladi.",
+    "reason": "Noaniq «o‘sish» o‘rniga haroratning oshishi aytildi."
+  },
+  "313": {
+    "question_text": "Suv 15 °C dan 50 °C gacha qizisa, harorati 15 °C ga oshgan bo‘ladi.",
+    "reason": "Noaniq «o‘sish» o‘rniga haroratning oshishi aytildi."
+  },
+  "315": {
+    "question_text": "Suv 20 °C dan 60 °C gacha qizisa, harorati 40 °C ga oshgan bo‘ladi.",
+    "reason": "Noaniq «o‘sish» o‘rniga haroratning oshishi aytildi."
+  },
+  "317": {
+    "question_text": "Suv 25 °C dan 70 °C gacha qizisa, harorati 70 °C ga oshgan bo‘ladi.",
+    "reason": "Noaniq «o‘sish» o‘rniga haroratning oshishi aytildi."
+  },
+  "338": {
+    "question_text": "Robot 8 m yo‘lni 2 s da bosib o‘tdi. Uning o‘rtacha tezligi qancha?",
+    "reason": "Yo‘lni bosib o‘tish tabiiy ifodalandi."
+  },
+  "340": {
+    "question_text": "Robot 18 m yo‘lni 3 s da bosib o‘tdi. Uning o‘rtacha tezligi qancha?",
+    "reason": "Yo‘lni bosib o‘tish tabiiy ifodalandi."
+  },
+  "342": {
+    "question_text": "Robot 32 m yo‘lni 4 s da bosib o‘tdi. Uning o‘rtacha tezligi qancha?",
+    "reason": "Yo‘lni bosib o‘tish tabiiy ifodalandi."
+  },
+  "344": {
+    "question_text": "Robot 50 m yo‘lni 5 s da bosib o‘tdi. Uning o‘rtacha tezligi qancha?",
+    "reason": "Yo‘lni bosib o‘tish tabiiy ifodalandi."
+  },
+  "346": {
+    "question_text": "Robot 72 m yo‘lni 6 s da bosib o‘tdi. Uning o‘rtacha tezligi qancha?",
+    "reason": "Yo‘lni bosib o‘tish tabiiy ifodalandi."
+  },
+  "348": {
+    "question_text": "O‘yinchoq mashina o‘zgarmas 2 m/s tezlikda 8 m yo‘l bosib o‘tdi. Bunga necha soniya ketgan?",
+    "reason": "Harakatlanadigan buyum va so‘ralgan vaqt aniq aytildi."
+  },
+  "350": {
+    "question_text": "O‘yinchoq mashina o‘zgarmas 3 m/s tezlikda 18 m yo‘l bosib o‘tdi. Bunga necha soniya ketgan?",
+    "reason": "Harakatlanadigan buyum va so‘ralgan vaqt aniq aytildi."
+  },
+  "352": {
+    "question_text": "O‘yinchoq mashina o‘zgarmas 4 m/s tezlikda 32 m yo‘l bosib o‘tdi. Bunga necha soniya ketgan?",
+    "reason": "Harakatlanadigan buyum va so‘ralgan vaqt aniq aytildi."
+  },
+  "354": {
+    "question_text": "O‘yinchoq mashina o‘zgarmas 5 m/s tezlikda 50 m yo‘l bosib o‘tdi. Bunga necha soniya ketgan?",
+    "reason": "Harakatlanadigan buyum va so‘ralgan vaqt aniq aytildi."
+  },
+  "356": {
+    "question_text": "O‘yinchoq mashina o‘zgarmas 6 m/s tezlikda 72 m yo‘l bosib o‘tdi. Bunga necha soniya ketgan?",
+    "reason": "Harakatlanadigan buyum va so‘ralgan vaqt aniq aytildi."
+  },
+  "358": {
+    "question_text": "Sportchi 2 m/s tezlikda yugurmoqda. Uning tezligi km/soat hisobida qancha?",
+    "reason": "Birlikni almashtirish tabiiy savol shaklida berildi."
+  },
+  "360": {
+    "question_text": "Sportchi 3 m/s tezlikda yugurmoqda. Uning tezligi km/soat hisobida qancha?",
+    "reason": "Birlikni almashtirish tabiiy savol shaklida berildi."
+  },
+  "362": {
+    "question_text": "Sportchi 4 m/s tezlikda yugurmoqda. Uning tezligi km/soat hisobida qancha?",
+    "reason": "Birlikni almashtirish tabiiy savol shaklida berildi."
+  },
+  "364": {
+    "question_text": "Sportchi 5 m/s tezlikda yugurmoqda. Uning tezligi km/soat hisobida qancha?",
+    "reason": "Birlikni almashtirish tabiiy savol shaklida berildi."
+  },
+  "366": {
+    "question_text": "Sportchi 6 m/s tezlikda yugurmoqda. Uning tezligi km/soat hisobida qancha?",
+    "reason": "Birlikni almashtirish tabiiy savol shaklida berildi."
+  },
+  "368": {
+    "question_text": "Skuter 18 km/soat tezlikda ketmoqda. Uning tezligi m/s hisobida qancha?",
+    "reason": "Birlikni almashtirish tabiiy savol shaklida berildi."
+  },
+  "370": {
+    "question_text": "Skuter 36 km/soat tezlikda ketmoqda. Uning tezligi m/s hisobida qancha?",
+    "reason": "Birlikni almashtirish tabiiy savol shaklida berildi."
+  },
+  "372": {
+    "question_text": "Skuter 54 km/soat tezlikda ketmoqda. Uning tezligi m/s hisobida qancha?",
+    "reason": "Birlikni almashtirish tabiiy savol shaklida berildi."
+  },
+  "374": {
+    "question_text": "Skuter 72 km/soat tezlikda ketmoqda. Uning tezligi m/s hisobida qancha?",
+    "reason": "Birlikni almashtirish tabiiy savol shaklida berildi."
+  },
+  "376": {
+    "question_text": "Skuter 90 km/soat tezlikda ketmoqda. Uning tezligi m/s hisobida qancha?",
+    "reason": "Birlikni almashtirish tabiiy savol shaklida berildi."
+  },
+  "388": {
+    "question_text": "Odam qichqirdi va 2 s dan keyin o‘z ovozining aks-sadosini eshitdi. Tovush tezligi 340 m/s bo‘lsa, tovushni qaytargan to‘siq undan qancha uzoqda?",
+    "explanation": "Tovush to‘siqqacha borib qaytgan. Bir tomonga masofa: 340 × 2 ÷ 2 = 340 m.",
+    "reason": "Manba va tinglovchi bir joyda ekani ochiq aytilib, ikki tomonlama yo‘l izohlandi."
+  },
+  "389": {
+    "question_text": "Odam o‘z ovozining aks-sadosini 2 s dan keyin eshitsa va tovush tezligi 340 m/s bo‘lsa, uni qaytargan to‘siq odamdan 1 360 m uzoqda bo‘ladi.",
+    "explanation": "Tovushning borib qaytish vaqti 2 s. To‘siqqacha masofa: 340 × 2 ÷ 2 = 340 m.",
+    "reason": "Manba va tinglovchi bir joyda ekani aniq aytildi."
+  },
+  "390": {
+    "question_text": "Odam qichqirdi va 3 s dan keyin o‘z ovozining aks-sadosini eshitdi. Tovush tezligi 340 m/s bo‘lsa, tovushni qaytargan to‘siq undan qancha uzoqda?",
+    "explanation": "Tovush to‘siqqacha borib qaytgan. Bir tomonga masofa: 340 × 3 ÷ 2 = 510 m.",
+    "reason": "Manba va tinglovchi bir joyda ekani ochiq aytilib, ikki tomonlama yo‘l izohlandi."
+  },
+  "391": {
+    "question_text": "Odam o‘z ovozining aks-sadosini 3 s dan keyin eshitsa va tovush tezligi 340 m/s bo‘lsa, uni qaytargan to‘siq odamdan 510 m uzoqda bo‘ladi.",
+    "explanation": "Tovushning borib qaytish vaqti 3 s. To‘siqqacha masofa: 340 × 3 ÷ 2 = 510 m.",
+    "reason": "Manba va tinglovchi bir joyda ekani aniq aytildi."
+  },
+  "392": {
+    "question_text": "Odam qichqirdi va 4 s dan keyin o‘z ovozining aks-sadosini eshitdi. Tovush tezligi 340 m/s bo‘lsa, tovushni qaytargan to‘siq undan qancha uzoqda?",
+    "explanation": "Tovush to‘siqqacha borib qaytgan. Bir tomonga masofa: 340 × 4 ÷ 2 = 680 m.",
+    "reason": "Manba va tinglovchi bir joyda ekani ochiq aytilib, ikki tomonlama yo‘l izohlandi."
+  },
+  "393": {
+    "question_text": "Odam o‘z ovozining aks-sadosini 4 s dan keyin eshitsa va tovush tezligi 340 m/s bo‘lsa, uni qaytargan to‘siq odamdan 340 m uzoqda bo‘ladi.",
+    "explanation": "Tovushning borib qaytish vaqti 4 s. To‘siqqacha masofa: 340 × 4 ÷ 2 = 680 m.",
+    "reason": "Manba va tinglovchi bir joyda ekani aniq aytildi."
+  },
+  "394": {
+    "question_text": "Odam qichqirdi va 5 s dan keyin o‘z ovozining aks-sadosini eshitdi. Tovush tezligi 340 m/s bo‘lsa, tovushni qaytargan to‘siq undan qancha uzoqda?",
+    "explanation": "Tovush to‘siqqacha borib qaytgan. Bir tomonga masofa: 340 × 5 ÷ 2 = 850 m.",
+    "reason": "Manba va tinglovchi bir joyda ekani ochiq aytilib, ikki tomonlama yo‘l izohlandi."
+  },
+  "395": {
+    "question_text": "Odam o‘z ovozining aks-sadosini 5 s dan keyin eshitsa va tovush tezligi 340 m/s bo‘lsa, uni qaytargan to‘siq odamdan 850 m uzoqda bo‘ladi.",
+    "explanation": "Tovushning borib qaytish vaqti 5 s. To‘siqqacha masofa: 340 × 5 ÷ 2 = 850 m.",
+    "reason": "Manba va tinglovchi bir joyda ekani aniq aytildi."
+  },
+  "396": {
+    "question_text": "Odam qichqirdi va 6 s dan keyin o‘z ovozining aks-sadosini eshitdi. Tovush tezligi 340 m/s bo‘lsa, tovushni qaytargan to‘siq undan qancha uzoqda?",
+    "explanation": "Tovush to‘siqqacha borib qaytgan. Bir tomonga masofa: 340 × 6 ÷ 2 = 1 020 m.",
+    "reason": "Manba va tinglovchi bir joyda ekani ochiq aytilib, ikki tomonlama yo‘l izohlandi."
+  },
+  "397": {
+    "question_text": "Odam o‘z ovozining aks-sadosini 6 s dan keyin eshitsa va tovush tezligi 340 m/s bo‘lsa, uni qaytargan to‘siq odamdan 2 040 m uzoqda bo‘ladi.",
+    "explanation": "Tovushning borib qaytish vaqti 6 s. To‘siqqacha masofa: 340 × 6 ÷ 2 = 1 020 m.",
+    "reason": "Manba va tinglovchi bir joyda ekani aniq aytildi."
+  },
+  "418": {
+    "question_text": "Aravaga gorizontal yo‘nalishda faqat ikkita kuch ta’sir qilmoqda: oldinga 20 N va orqaga 5 N. Shu yo‘nalishdagi natijaviy kuch qancha?",
+    "reason": "Boshqa gorizontal kuch yo‘qligi va kuchlarning yo‘nalishi aniq berildi."
+  },
+  "420": {
+    "question_text": "Aravaga gorizontal yo‘nalishda faqat ikkita kuch ta’sir qilmoqda: oldinga 30 N va orqaga 7 N. Shu yo‘nalishdagi natijaviy kuch qancha?",
+    "reason": "Boshqa gorizontal kuch yo‘qligi va kuchlarning yo‘nalishi aniq berildi."
+  },
+  "422": {
+    "question_text": "Aravaga gorizontal yo‘nalishda faqat ikkita kuch ta’sir qilmoqda: oldinga 40 N va orqaga 9 N. Shu yo‘nalishdagi natijaviy kuch qancha?",
+    "reason": "Boshqa gorizontal kuch yo‘qligi va kuchlarning yo‘nalishi aniq berildi."
+  },
+  "424": {
+    "question_text": "Aravaga gorizontal yo‘nalishda faqat ikkita kuch ta’sir qilmoqda: oldinga 50 N va orqaga 11 N. Shu yo‘nalishdagi natijaviy kuch qancha?",
+    "reason": "Boshqa gorizontal kuch yo‘qligi va kuchlarning yo‘nalishi aniq berildi."
+  },
+  "426": {
+    "question_text": "Aravaga gorizontal yo‘nalishda faqat ikkita kuch ta’sir qilmoqda: oldinga 60 N va orqaga 13 N. Shu yo‘nalishdagi natijaviy kuch qancha?",
+    "reason": "Boshqa gorizontal kuch yo‘qligi va kuchlarning yo‘nalishi aniq berildi."
+  },
+  "438": {
+    "question_text": "Arava harakat yo‘nalishida ta’sir qilgan o‘zgarmas 20 N kuch bilan 2 m surildi. Shu kuch qancha ish bajargan?",
+    "reason": "Kuchning arava harakati bo‘ylab ta’sir qilishi tabiiy ifodalandi."
+  },
+  "439": {
+    "question_text": "Jismning harakat yo‘nalishida ta’sir qilgan o‘zgarmas 20 N kuch 2 m yo‘lda 40 J ish bajaradi.",
+    "reason": "O‘zgarmas kuch sharti mustaqil tasdiqda ham aytildi."
+  },
+  "440": {
+    "question_text": "Arava harakat yo‘nalishida ta’sir qilgan o‘zgarmas 30 N kuch bilan 3 m surildi. Shu kuch qancha ish bajargan?",
+    "reason": "Kuchning arava harakati bo‘ylab ta’sir qilishi tabiiy ifodalandi."
+  },
+  "441": {
+    "question_text": "Jismning harakat yo‘nalishida ta’sir qilgan o‘zgarmas 30 N kuch 3 m yo‘lda 30 J ish bajaradi.",
+    "reason": "O‘zgarmas kuch sharti mustaqil tasdiqda ham aytildi."
+  },
+  "442": {
+    "question_text": "Arava harakat yo‘nalishida ta’sir qilgan o‘zgarmas 40 N kuch bilan 4 m surildi. Shu kuch qancha ish bajargan?",
+    "reason": "Kuchning arava harakati bo‘ylab ta’sir qilishi tabiiy ifodalandi."
+  },
+  "443": {
+    "question_text": "Jismning harakat yo‘nalishida ta’sir qilgan o‘zgarmas 40 N kuch 4 m yo‘lda 160 J ish bajaradi.",
+    "reason": "O‘zgarmas kuch sharti mustaqil tasdiqda ham aytildi."
+  },
+  "444": {
+    "question_text": "Arava harakat yo‘nalishida ta’sir qilgan o‘zgarmas 50 N kuch bilan 5 m surildi. Shu kuch qancha ish bajargan?",
+    "reason": "Kuchning arava harakati bo‘ylab ta’sir qilishi tabiiy ifodalandi."
+  },
+  "445": {
+    "question_text": "Jismning harakat yo‘nalishida ta’sir qilgan o‘zgarmas 50 N kuch 5 m yo‘lda 55 J ish bajaradi.",
+    "reason": "O‘zgarmas kuch sharti mustaqil tasdiqda ham aytildi."
+  },
+  "446": {
+    "question_text": "Arava harakat yo‘nalishida ta’sir qilgan o‘zgarmas 60 N kuch bilan 6 m surildi. Shu kuch qancha ish bajargan?",
+    "reason": "Kuchning arava harakati bo‘ylab ta’sir qilishi tabiiy ifodalandi."
+  },
+  "447": {
+    "question_text": "Jismning harakat yo‘nalishida ta’sir qilgan o‘zgarmas 60 N kuch 6 m yo‘lda 360 J ish bajaradi.",
+    "reason": "O‘zgarmas kuch sharti mustaqil tasdiqda ham aytildi."
+  },
+  "469": {
+    "question_text": "Tekis ko‘zgudan 2 m uzoqda turgan odam bilan uning tasviri orasidagi masofa 1 m bo‘ladi.",
+    "reason": "Masofa bildiruvchi «uzoqda» so‘zi va tabiiy tasdiq shakli kiritildi."
+  },
+  "471": {
+    "question_text": "Tekis ko‘zgudan 3 m uzoqda turgan odam bilan uning tasviri orasidagi masofa 6 m bo‘ladi.",
+    "reason": "Masofa bildiruvchi «uzoqda» so‘zi va tabiiy tasdiq shakli kiritildi."
+  },
+  "473": {
+    "question_text": "Tekis ko‘zgudan 4 m uzoqda turgan odam bilan uning tasviri orasidagi masofa 4 m bo‘ladi.",
+    "reason": "Masofa bildiruvchi «uzoqda» so‘zi va tabiiy tasdiq shakli kiritildi."
+  },
+  "475": {
+    "question_text": "Tekis ko‘zgudan 5 m uzoqda turgan odam bilan uning tasviri orasidagi masofa 10 m bo‘ladi.",
+    "reason": "Masofa bildiruvchi «uzoqda» so‘zi va tabiiy tasdiq shakli kiritildi."
+  },
+  "477": {
+    "question_text": "Tekis ko‘zgudan 6 m uzoqda turgan odam bilan uning tasviri orasidagi masofa 24 m bo‘ladi.",
+    "reason": "Masofa bildiruvchi «uzoqda» so‘zi va tabiiy tasdiq shakli kiritildi."
+  },
+  "488": {
+    "question_text": "G‘ildirak gardishining aylana uzunligi 2 m. U sirpanmasdan 3 marta to‘liq dumalasa, qancha yo‘l bosib o‘tadi?",
+    "reason": "Aylana uzunligi radius yoki diametrdan ajratildi va to‘liq dumalash aytildi."
+  },
+  "489": {
+    "question_text": "Gardishining aylana uzunligi 2 m bo‘lgan g‘ildirak sirpanmasdan 3 marta to‘liq dumalasa, 5 m yo‘l bosib o‘tadi.",
+    "reason": "O‘lchov va harakat sharti to‘liq ifodalandi."
+  },
+  "490": {
+    "question_text": "G‘ildirak gardishining aylana uzunligi 3 m. U sirpanmasdan 4 marta to‘liq dumalasa, qancha yo‘l bosib o‘tadi?",
+    "reason": "Aylana uzunligi radius yoki diametrdan ajratildi va to‘liq dumalash aytildi."
+  },
+  "491": {
+    "question_text": "Gardishining aylana uzunligi 3 m bo‘lgan g‘ildirak sirpanmasdan 4 marta to‘liq dumalasa, 12 m yo‘l bosib o‘tadi.",
+    "reason": "O‘lchov va harakat sharti to‘liq ifodalandi."
+  },
+  "492": {
+    "question_text": "G‘ildirak gardishining aylana uzunligi 4 m. U sirpanmasdan 5 marta to‘liq dumalasa, qancha yo‘l bosib o‘tadi?",
+    "reason": "Aylana uzunligi radius yoki diametrdan ajratildi va to‘liq dumalash aytildi."
+  },
+  "493": {
+    "question_text": "Gardishining aylana uzunligi 4 m bo‘lgan g‘ildirak sirpanmasdan 5 marta to‘liq dumalasa, 5 m yo‘l bosib o‘tadi.",
+    "reason": "O‘lchov va harakat sharti to‘liq ifodalandi."
+  },
+  "494": {
+    "question_text": "G‘ildirak gardishining aylana uzunligi 5 m. U sirpanmasdan 6 marta to‘liq dumalasa, qancha yo‘l bosib o‘tadi?",
+    "reason": "Aylana uzunligi radius yoki diametrdan ajratildi va to‘liq dumalash aytildi."
+  },
+  "495": {
+    "question_text": "Gardishining aylana uzunligi 5 m bo‘lgan g‘ildirak sirpanmasdan 6 marta to‘liq dumalasa, 30 m yo‘l bosib o‘tadi.",
+    "reason": "O‘lchov va harakat sharti to‘liq ifodalandi."
+  },
+  "496": {
+    "question_text": "G‘ildirak gardishining aylana uzunligi 6 m. U sirpanmasdan 7 marta to‘liq dumalasa, qancha yo‘l bosib o‘tadi?",
+    "reason": "Aylana uzunligi radius yoki diametrdan ajratildi va to‘liq dumalash aytildi."
+  },
+  "497": {
+    "question_text": "Gardishining aylana uzunligi 6 m bo‘lgan g‘ildirak sirpanmasdan 7 marta to‘liq dumalasa, 6/7 m yo‘l bosib o‘tadi.",
+    "reason": "O‘lchov va harakat sharti to‘liq ifodalandi."
+  },
+  "498": {
+    "question_text": "Bir xil xona haroratida turgan metall va yog‘och buyumlar qo‘lingizdan sovuqroq. Metall nega qo‘lga sovuqroq seziladi?",
+    "reason": "Buyumlarning harorati tengligi va sezish bilan harorat orasidagi farq aniq aytildi."
+  },
+  "499": {
+    "question_text": "Matolari bir xil bo‘lgan qora va oq kiyim quyoshda turibdi. Qora kiyimning odatda ko‘proq qizishi nimaga bog‘liq?",
+    "reason": "Rangning ta’sirini ajratish uchun matoning bir xilligi aytildi."
+  },
+  "504": {
+    "question_text": "Ventilyator esayotganida terlagan odam nega odatda salqinlik sezadi?",
+    "options": [
+      "Terning bug‘lanishi sekinlashadi",
+      "Terning bug‘lanishi tezlashadi",
+      "Ventilyator tana haroratini o‘lchaydi",
+      "Ventilyator havoni har doim sovitadi"
+    ],
+    "reason": "Savol va variantlar bitta tabiiy sabab-oqibat shakliga keltirildi."
+  },
+  "505": {
+    "question_text": "Issiq choy solingan idishning qopqog‘ini yopish choyning sovishiga odatda qanday ta’sir qiladi?",
+    "reason": "Qopqoqning qayerga qo‘yilishi va so‘ralgan ta’siri aniq aytildi."
+  },
+  "507": {
+    "question_text": "Qishda havodagi suv bug‘i sovuq derazada tomchilarga aylanishi qaysi jarayon bilan bog‘liq?",
+    "reason": "Namlikning bug‘ holati va sovuq sirtning o‘rni aniq ifodalandi."
+  },
+  "510": {
+    "options": [
+      "Suvni shina ostida saqlaydi",
+      "Shinaning yo‘lga tegishini kamaytiradi",
+      "Tormoz kuchini doimo kamaytiradi",
+      "Suvni chiqarib yuboradi"
+    ],
+    "explanation": "Shinadagi kanallar suvni chetga chiqarib, shinaning yo‘lga yaxshiroq tegishini ta’minlaydi.",
+    "reason": "G‘aliz «yo‘l bilan tegish» ifodasi variant va izohda tuzatildi."
+  },
+  "511": {
+    "question_text": "Massasi kattaroq aravani xuddi shunday tezlanish bilan harakatlantirish uchun nega kattaroq natijaviy kuch kerak?",
+    "reason": "Bir xil tezlanish sharti savolning o‘ziga kiritildi."
+  },
+  "513": {
+    "question_text": "Arava tekis yo‘lda to‘g‘ri chiziq bo‘ylab o‘zgarmas tezlikda ketmoqda. Gorizontal yo‘nalishdagi natijaviy kuch qancha?",
+    "reason": "Tezlik kattaligi saqlangan burilishdan ajratish uchun to‘g‘ri chiziqli harakat belgilandi."
+  },
+  "514": {
+    "question_text": "Richagning tayanch nuqtasi yuk bilan kuch qo‘yiladigan joy orasida. Shu joylar o‘zgarmasdan tayanch yukka yaqinlashtirilsa, yukni ko‘tarishga kerak bo‘lgan kuch qanday o‘zgaradi?",
+    "options": [
+      "Ortadi",
+      "O‘zgarmaydi",
+      "Yukning og‘irligiga teng bo‘ladi",
+      "Kamayadi"
+    ],
+    "reason": "Richagning tuzilishi va o‘zgarmas nuqtalar aytildi; variantlar savolning fe’l shakliga moslashtirildi."
+  },
+  "515": {
+    "options": [
+      "Ishqalanishni",
+      "Tortish kuchini",
+      "Zanjir uzunligini",
+      "Aylanish tezligini har qanday holatda"
+    ],
+    "reason": "Oxirgi variantdagi g‘aliz so‘z tartibi tuzatildi."
+  },
+  "517": {
+    "question_text": "Poyabzal tagining g‘adir-budur bo‘lishi sirpanmasdan yurishga odatda qanday yordam beradi?",
+    "options": [
+      "Yerga tushadigan bosimni kamaytiradi",
+      "Og‘irlik markazini ko‘taradi",
+      "Yer bilan ishqalanishni kuchaytiradi",
+      "Yer bilan tegishishni butunlay yo‘qotadi"
+    ],
+    "reason": "Savol va barcha variantlar tabiiy jumlalarga aylantirildi."
+  },
+  "518": {
+    "question_text": "Yer sirtiga yaqin joyda bir xil yukni tik ko‘tarish masofasini ikki baravar oshirsak, uning tortishish potensial energiyasining ortishi qanday o‘zgaradi?",
+    "explanation": "Potensial energiyaning ortishi ko‘tarilgan balandlikka to‘g‘ri mutanosib. Yukni ikki baravar ko‘p balandlikka ko‘tarish energiya ortishini ham ikki baravar oshiradi.",
+    "reason": "Yakuniy balandlik emas, ko‘tarilgan balandlik taqqoslanayotgani aniq aytildi; savol tabiiyroq yozildi."
+  },
+  "522": {
+    "question_text": "Ishqalanish bo‘lmasa, yukni tik ko‘tarish o‘rniga qiya tekislik bo‘ylab bir xil balandlikka ko‘tarishning asosiy qulayligi nima?",
+    "options": [
+      "Qisqaroq yo‘l bosiladi",
+      "Yukning massasi kamayadi",
+      "Bajarilgan mexanik ish kamayadi",
+      "Kamroq kuch kerak bo‘ladi"
+    ],
+    "reason": "Qiya tekislikning ideal sharti va variantlar tabiiy ifodalandi."
+  },
+  "524": {
+    "question_text": "Ikkita motor bir xil ishni bajardi. Ishni kamroq vaqtda bajargan motorning qaysi kattaligi kattaroq bo‘ladi?",
+    "options": [
+      "Bajargan ishi",
+      "O‘rtacha quvvati",
+      "Ishlash vaqti",
+      "Har qanday holatda foydali energiyasi"
+    ],
+    "reason": "So‘ralayotgan taqqoslash va o‘rtacha quvvat aniq ifodalandi."
+  },
+  "529": {
+    "question_text": "Mebelning og‘irligi o‘zgarmasa, oyoqlarining polga tegadigan yuzasini kengaytirish bosimni qanday o‘zgartiradi?",
+    "options": [
+      "Oshiradi",
+      "O‘zgartirmaydi",
+      "Kamaytiradi",
+      "Bosimni nolga tushiradi"
+    ],
+    "reason": "Og‘irlik o‘zgarmasligi aytildi; to‘rtinchi chalg‘ituvchi variant qisqartirilib qolgan variantlarga mos fe’lda berildi."
+  },
+  "531": {
+    "question_text": "Suv yuzasida tinch qalqib turgan jismga ta’sir qiladigan Arximed kuchi uning og‘irlik kuchiga nisbatan qanday?",
+    "reason": "Kuchlarning tengligi uchun tinch holat sharti aniq aytildi."
+  },
+  "538": {
+    "question_text": "Qo‘ldan sovuqroq, haroratlari esa o‘zaro teng bo‘lgan metall va yog‘och buyumlardan metall qo‘ldagi issiqlikni tezroq olib ketishi mumkin.",
+    "reason": "Bir xil harorat qaysi jismlarga tegishli ekani aniq aytildi."
+  },
+  "545": {
+    "question_text": "Suvning harorati, havo namligi va havo oqimi o‘zgarmasa, suvning ochiq yuzasini kattalashtirish bug‘lanishni sekinlashtiradi.",
+    "reason": "Bug‘lanish sur’atini taqqoslashda boshqa muhim shartlar o‘zgarmasligi aytildi."
+  },
+  "549": {
+    "explanation": "Suvning chetga chiqishi shinaning yo‘lga yaxshiroq tegishiga yordam beradi.",
+    "reason": "G‘aliz «orasidagi tegish» iborasi tabiiylashtirildi."
+  },
+  "551": {
+    "question_text": "Massasi kattaroq aravaga bir xil tezlanish berish uchun kattaroq natijaviy kuch kerak.",
+    "reason": "Amaliy itarish kuchi bilan natijaviy kuch ajratildi."
+  },
+  "553": {
+    "question_text": "Bir jismga bir xil yo‘nalishda ta’sir qiladigan ikkita kuchning yig‘indisi shu yo‘nalishda bo‘ladi.",
+    "reason": "Noaniq «yig‘ilishi mumkin» o‘rniga aniq fizik tasdiq berildi."
+  },
+  "554": {
+    "question_text": "Jism to‘g‘ri chiziq bo‘ylab o‘zgarmas tezlikda harakatlanayotganda unga ta’sir qiladigan natijaviy kuch albatta katta bo‘ladi.",
+    "reason": "G‘aliz harakat nomi tabiiy jumla bilan ochildi."
+  },
+  "566": {
+    "question_text": "Yukning massasi o‘zgarmasa, uni Yer sirtidan balandroqqa ko‘tarish tortishish potensial energiyasini oshiradi.",
+    "reason": "Yerga nisbatan balandlik va o‘zgarmas massa sharti aniq ifodalandi."
+  },
+  "593": {
+    "question_text": "Parallel ulangan ikkita chiroqdan birining tarmog‘i uzildi, ikkinchisining tarmog‘i esa butun. Ikkinchi chiroq odatda nima qiladi?",
+    "reason": "O‘chishga sabab bo‘lgan uzilish qisqa tutashuvdan ajratildi."
+  },
+  "600": {
+    "question_text": "Fotoelektrik quyosh paneli quyosh nurini qaysi turdagi foydali energiyaga aylantiradi?",
+    "reason": "G‘aliz «asosiy foydali chiqish» iborasi tuzatilib, panel turi aniq aytildi."
+  },
+  "602": {
+    "question_text": "Qurilmaning quvvati vatt (W) da ko‘rsatilgan. Bu kattalik nimani bildiradi?",
+    "reason": "W quvvat kattaligining emas, uning birligi vattning belgisi ekani tuzatildi."
+  },
+  "603": {
+    "question_text": "Elektr hisoblagichidagi kilovatt-soat (kWh) qaysi kattalikning birligi?",
+    "options": [
+      "Quvvat",
+      "Kuchlanish",
+      "Energiya",
+      "Tok kuchi"
+    ],
+    "reason": "Birlik va fizik kattalik ajratildi, variantlarning qo‘shimchasi savolga moslashtirildi."
+  },
+  "604": {
+    "question_text": "Ikki qurilma bir xil vaqt davomida o‘zgarmas quvvat bilan ishladi. Quvvati kattaroq qurilma qancha elektr energiyasi sarflaydi?",
+    "reason": "Taqqoslash uchun o‘zgarmas quvvat sharti ochiq berildi."
+  },
+  "607": {
+    "question_text": "Om qonuniga bo‘ysunadigan rezistorning qarshiligi o‘zgarmasa, uning uchlari orasidagi kuchlanish ikki baravar oshganda tok kuchi qanday o‘zgaradi?",
+    "reason": "To‘g‘ri javob uchun zarur o‘zgarmas qarshilik sharti savolga kiritildi."
+  },
+  "609": {
+    "question_text": "Bir xil ishorali elektr zaryadlar o‘zaro qanday ta’sirlashadi?",
+    "reason": "Bir xil zaryad miqdori emas, ishora nazarda tutilgani aniq aytildi."
+  },
+  "610": {
+    "question_text": "Qarama-qarshi ishorali elektr zaryadlar o‘zaro qanday ta’sirlashadi?",
+    "reason": "Zaryadlarning ishorasi ochiq aytildi."
+  },
+  "617": {
+    "question_text": "Jismda elektronlar soni protonlar sonidan ko‘p bo‘lsa, jismning umumiy zaryadi qanday bo‘ladi?",
+    "reason": "«Ortiqcha» elektronlar qaysi zaryadga nisbatan ekanligi aytildi."
+  },
+  "618": {
+    "question_text": "Kompasning magnit ignasi Yerda asosan nimaning ta’sirida ma’lum yo‘nalishda turadi?",
+    "reason": "Tugallanmagan «nima uchun yo‘naladi» ifodasi tuzatildi."
+  },
+  "625": {
+    "question_text": "Magnit bilan temir buyum orasiga yupqa qog‘oz qo‘yilsa, ularning tortishishi haqida qaysi fikr to‘g‘ri?",
+    "reason": "«Tortishish nima qiladi» iborasi tabiiy savolga almashtirildi."
+  },
+  "630": {
+    "explanation": "Tarozi yordamida jismning massasi aniqlanadi.",
+    "reason": "Massa va kuchni aralashtirgan g‘aliz izoh soddalashtirildi."
+  },
+  "649": {
+    "question_text": "O‘zgarmas quvvat bilan bir xil vaqt ishlagan ikkita qurilmadan quvvati kattarog‘i ko‘proq energiya sarflaydi.",
+    "reason": "Quvvat emas, qurilma energiya sarflashi tabiiy ifodalandi."
+  },
+  "651": {
+    "question_text": "Om qonuniga bo‘ysunadigan rezistorning qarshiligi o‘zgarmasa, kuchlanish oshganda undan o‘tadigan tok kuchi ham oshadi.",
+    "reason": "Izohdagi zarur shart tasdiqning o‘ziga ham kiritildi."
+  },
+  "652": {
+    "question_text": "Qurilmaning ishlash vaqtini uzaytirish u sarflaydigan umumiy energiyani doimo kamaytiradi.",
+    "reason": "«Umumiy sarf» o‘rniga so‘ralgan kattalik aniq aytildi."
+  },
+  "670": {
+    "explanation": "Oddiy magnit temirni kuchli tortadi; mis esa temir kabi kuchli tortilmaydi.",
+    "reason": "Noaniq «juda boshqacha» iborasi aniq taqqoslashga almashtirildi."
+  },
+  "690": {
+    "question_text": "Oq qog‘oz oq yorug‘lik bilan yoritilganda nega oq ko‘rinadi?",
+    "explanation": "Oq qog‘oz ko‘rinadigan yorug‘likdagi turli ranglarning katta qismini qaytaradi.",
+    "reason": "Yoritish sharti to‘ldirildi va izoh tabiiylashtirildi."
+  },
+  "695": {
+    "question_text": "Tekis ko‘zgudagi tasvir ko‘zgu ortida qanday masofada ko‘rinadi?",
+    "options": [
+      "Buyumning ko‘zgugacha masofasiga teng masofada",
+      "Buyumning ko‘zgugacha masofasidan ikki baravar uzoqda",
+      "Buyumning ko‘zgugacha masofasining yarmiga teng masofada",
+      "Ko‘zgu sirtining o‘zida"
+    ],
+    "reason": "Variantlardagi qaysi masofa nazarda tutilgani to‘liq aytildi."
+  },
+  "699": {
+    "question_text": "Botiq ko‘zguda yuzning tik va kattalashgan tasvirini ko‘rish uchun yuz qayerda turishi kerak?",
+    "options": [
+      "Ko‘zgu bilan uning fokusi orasida",
+      "Ko‘zgu fokusidan narida",
+      "Aynan fokusda",
+      "Ko‘zgudan istalgan masofada"
+    ],
+    "reason": "Fokusdan yaqin iborasi ko‘zgu bilan fokus oralig‘i sifatida aniq va tabiiy berildi."
+  },
+  "701": {
+    "question_text": "Yorug‘lik nuri tekis ko‘zguga tik tushsa, qanday qaytadi?",
+    "options": [
+      "Sirtga tik chiziqdan 30° og‘ib",
+      "Sirtga tik chiziqdan 45° og‘ib",
+      "O‘zi kelgan yo‘l bo‘ylab orqaga",
+      "Sirtga tik chiziqdan 60° og‘ib"
+    ],
+    "explanation": "Nur ko‘zguga tik tushganda tushish va qaytish burchaklari nol bo‘ladi. Nur o‘zi kelgan yo‘ldan orqaga qaytadi.",
+    "reason": "Normal atamasi sirtga tik yo‘nalish bilan tushuntirildi va qaytaruvchi sirt aytildi."
+  },
+  "703": {
+    "question_text": "Nur havodan ikki yuzi parallel bo‘lgan shisha plastinkaga qiya kirdi va boshqa yuzidan yana havoga chiqdi. Chiqqan nur dastlabki nurga nisbatan qanday yo‘naladi?",
+    "reason": "Kiruvchi va chiquvchi muhitning havo ekani savolda ochiq aytildi."
+  },
+  "706": {
+    "question_text": "Ideal yig‘uvchi linza o‘zining optik o‘qiga parallel tushgan nurlarni qanday yo‘naltiradi?",
+    "reason": "Ideal model va fokusni belgilaydigan yo‘nalish ochiq aytildi."
+  },
+  "712": {
+    "question_text": "Lupa orqali matnning tik va kattalashgan mavhum tasvirini ko‘rish uchun matnni linzadan qanday masofada joylashtiramiz?",
+    "options": [
+      "Fokus masofasidan uzoqroq",
+      "Fokus masofasidan yaqinroq",
+      "Fokus masofasidan ikki baravar uzoqroq",
+      "Istalgan masofada"
+    ],
+    "explanation": "Matn yig‘uvchi linza bilan uning fokusi orasida bo‘lsa, linza tik va kattalashgan mavhum tasvir hosil qiladi.",
+    "reason": "Matnning linzagacha masofasi aniq ifodalandi; fokusdagi burchak kattalashtirish bilan aralashishi mumkin bo‘lgan variant o‘zgartirildi."
+  },
+  "715": {
+    "question_text": "Quyosh nurining inson ko‘ziga ko‘rinmaydigan va terining qorayishiga ta’sir qiladigan qismi qaysi?",
+    "reason": "Noaniq «teriga ta’sir» aniq hodisa bilan almashtirildi."
+  },
+  "717": {
+    "question_text": "Kundalik hayotdagi haroratlarda jismlarning issiqlik nurlanishi ko‘proq qaysi diapazonda bo‘ladi?",
+    "reason": "Harorat sohasi aniq aytildi; diapazonning qo‘shimchasi variantlarga moslashtirildi."
+  },
+  "718": {
+    "question_text": "Ko‘rinadigan yorug‘lik bilan radioto‘lqinning umumiy xususiyati qaysi?",
+    "options": [
+      "Ikkalasi bo‘ylama tovush to‘lqini",
+      "Ikkalasining tarqalishi uchun havo zarur",
+      "Ikkalasi faqat qattiq jismlarda tarqaladi",
+      "Ikkalasi elektromagnit to‘lqin"
+    ],
+    "reason": "Savol va to‘g‘ri variantning so‘z shakllari muvofiqlashtirildi."
+  },
+  "719": {
+    "question_text": "Yorug‘likning tarqalishi uchun moddiy muhit kerakmi?",
+    "options": [
+      "Shart emas, vakuumda ham tarqaladi",
+      "Albatta havo kerak",
+      "Albatta suv kerak",
+      "Albatta shisha kerak"
+    ],
+    "reason": "Vakuum ichida muhit so‘ralgan g‘aliz tuzilma tabiiy savolga almashtirildi."
+  },
+  "721": {
+    "explanation": "Sariq qog‘oz odatda qizil va yashil nurlarni yaxshi, ko‘k nurni esa kam qaytaradi. Faqat ko‘k nur tushganda qaytadigan yorug‘lik kam bo‘lib, qog‘oz qoramtir ko‘rinishi mumkin.",
+    "reason": "Sariq rang faqat sariq nurni qaytarishdan hosil bo‘ladi degan noto‘liq izoh tuzatildi."
+  },
+  "724": {
+    "options": [
+      "Nurni to‘liq yutadi",
+      "Nurni turli yo‘nalishlarga qaytaradi",
+      "Nurni to‘liq o‘tkazadi",
+      "Nurni bir nuqtaga jamlaydi"
+    ],
+    "reason": "G‘aliz «keng qaytaradi» ifodasi aniq yo‘nalishlar bilan berildi."
+  },
+  "730": {
+    "question_text": "Kamera obyektividagi barmoq izi suratni nega xiralashtirishi mumkin?",
+    "reason": "Qaysi shisha va qanday surat nazarda tutilgani aytildi."
+  },
+  "731": {
+    "question_text": "Suvdagi baliqqa havodan qaraganda, baliq nega haqiqiy joyidan siljigandek ko‘rinadi?",
+    "reason": "Kuzatuvchining havoda ekanligi ochiq aytildi."
+  },
+  "749": {
+    "question_text": "Tekis ko‘zguga tik tushgan yorug‘lik nuri o‘zi kelgan yo‘l bo‘ylab orqaga qaytadi.",
+    "explanation": "Ko‘zguga tik tushgan nur uchun tushish va qaytish burchaklari nolga teng.",
+    "reason": "Qaytaruvchi sirt ko‘rsatildi, normal atamasi sodda ifodalandi."
+  },
+  "755": {
+    "question_text": "Ideal yig‘uvchi linza optik o‘qiga parallel tushgan nurlarni fokusga yo‘naltiradi.",
+    "reason": "Ideal model va yo‘nalish sharti tasdiqqa kiritildi."
+  },
+  "785": {
+    "question_text": "Gitara torining tebranuvchi qismi uzunligini o‘zgartirmasdan tarangligini oshirsak, ohangi odatda qanday o‘zgaradi?",
+    "reason": "Ohangni taqqoslash uchun uzunlikning o‘zgarmasligi savolga kiritildi."
+  },
+  "786": {
+    "question_text": "Gitara torining tarangligini o‘zgartirmasdan tebranuvchi qismini qisqartirsak, tovushining ohangi qanday o‘zgaradi?",
+    "reason": "«Ohang nima qiladi» iborasi tabiiylashtirildi."
+  },
+  "787": {
+    "question_text": "Materiali, uzunligi va tarangligi bir xil gitara torlaridan yo‘g‘onrog‘i odatda qanday ohang beradi?",
+    "reason": "Izohdagi bir xil material sharti savolga ham kiritildi."
+  },
+  "790": {
+    "question_text": "Bir xil zallardan biri bo‘sh, ikkinchisi yumshoq mebel bilan jihozlangan. Nega bo‘sh zalda tovushning qaytishi ko‘proq seziladi?",
+    "reason": "Xona kattaligi ta’sirini ajratish uchun zallar tengligi aytildi; qaytish aks-sado va jarangni qamrab oladi."
+  },
+  "794": {
+    "question_text": "Ochiq joyda tinch turgan manbaning o‘zgarmas tovushini uzoqroq joyda turib eshitsak, tovush odatda qanday eshitiladi?",
+    "reason": "Manba tovushi saqlanishi aytildi; Doppler ta’sirini ajratish uchun tinglovchi tinch turishi belgilandi."
+  },
+  "796": {
+    "question_text": "Poyezd bir xil ohangda hushtak chalib, yo‘l bo‘yida tinch turgan odamga yaqinlashmoqda. Hushtak ohangi poyezd uzoqlashayotgandagiga qaraganda qanday eshitiladi?",
+    "reason": "Manba ohangi va kuzatuvchining tinch holati aytildi; poyezdning harakati alohida jumlada berildi."
+  },
+  "810": {
+    "question_text": "To‘lqinning tarqalish tezligi o‘zgarmasdan chastotasi oshsa, to‘lqin uzunligi qanday o‘zgaradi?",
+    "options": [
+      "Ortadi",
+      "Kamayadi",
+      "O‘zgarmaydi",
+      "Chastota bilan birga ortadi"
+    ],
+    "reason": "Savol va oxirgi variantdagi g‘aliz iboralar tuzatildi."
+  },
+  "818": {
+    "question_text": "Bir xil prujinaga osilgan yukning massasi oshirilsa, uning tebranish davri odatda qanday o‘zgaradi?",
+    "options": [
+      "Qisqaradi",
+      "Uzayadi",
+      "O‘zgarmaydi",
+      "Faqat tebranish amplitudasi o‘zgaradi"
+    ],
+    "reason": "Noaniq tezroq/sekinroq tebranish o‘rniga o‘lchanadigan tebranish davri aniq so‘raldi."
+  },
+  "824": {
+    "question_text": "Suv yuzasida yura oladigan ayrim hasharotlarni asosan nima tutib turadi?",
+    "reason": "Suv sirtiga oid g‘aliz tuzilma tabiiylashtirildi."
+  },
+  "830": {
+    "question_text": "Bir xil tinch suyuqlik solingan ikkita keng, ochiq tutash idishda suyuqlik sathi teng. Ularning ichidagi bosim qayerda teng bo‘ladi?",
+    "reason": "Suyuqlik turi va tinch holat sharti savolga kiritildi."
+  },
+  "836": {
+    "question_text": "Hajmi o‘zgarmaydigan jism suyuqlikka to‘liq botirilgan. Suyuqlik zichligi o‘zgarmasa, jismni chuqurroq tushirish Arximed kuchini qanday o‘zgartiradi?",
+    "reason": "Jismning hajmi saqlanishi aniq aytildi va so‘z tartibi tuzatildi."
+  },
+  "838": {
+    "question_text": "Muzning toza suv yuzasida suzishi uning zichligi haqida nimani ko‘rsatadi?",
+    "options": [
+      "Muzning zichligi suvnikidan kattaroq",
+      "Muzning zichligi suvnikidan kichikroq",
+      "Muzga og‘irlik kuchi ta’sir qilmaydi",
+      "Muzning massasi har qanday suvning massasidan kichikroq"
+    ],
+    "reason": "Zichlikning suvga nisbatan taqqoslanishi variantlarda to‘liq aytildi."
+  },
+  "840": {
+    "question_text": "Ochiq idishdagi suv yuzasiga ta’sir qiladigan atmosfera bosimi haqida qaysi fikr to‘g‘ri?",
+    "reason": "«Bosim nima qiladi» ifodasi savolga mos tabiiy tuzilma bilan almashtirildi."
+  },
+  "841": {
+    "question_text": "Bir xil zichlikdagi tinch suv solingan ochiq idishlarda sirt bosimi teng. Bir xil chuqurlikdagi bosim idish shakliga qanday bog‘liq?",
+    "reason": "Sirt bosimi va zichlik tengligi savolga kiritildi."
+  },
+  "842": {
+    "question_text": "Bir xil ikki chelak suvga to‘liq botirilgan. Ochiq chelak suvga to‘lgan, yopiq chelakda havo bor. Nega ochiq chelakka Arximed kuchi kichikroq ta’sir qiladi?",
+    "options": [
+      "Massasi kamaygani uchun",
+      "Ichida havo qolmagani uchun",
+      "Tashqi bosim yo‘qligi uchun",
+      "Suv zichligi ortgani uchun"
+    ],
+    "explanation": "Ochiq chelakning ichi suv bilan to‘ladi. Yopiq chelak ichidagi havo esa suv egallay oladigan hajmni to‘sib, ko‘proq suv siqib chiqarilishiga va kattaroq Arximed kuchiga sabab bo‘ladi.",
+    "reason": "Ochiq chelakning suvga to‘lishi, yopiq chelakdagi havo va ikkala chelakning to‘liq botirilishi saqlanib savol hamda variantlar qisqartirildi."
+  },
+  "853": {
+    "question_text": "Qishda tashqaridan kirgan havo xona ichida isitilsa va unga suv bug‘i qo‘shilmasa, u nega quruqroq seziladi?",
+    "explanation": "Havodagi suv bug‘i miqdori o‘zgarmasdan harorat ko‘tarilsa, nisbiy namlik kamayadi.",
+    "reason": "Suv bug‘i qo‘shilmasligi savolga kiritildi; havo jumlaning aniq egasi sifatida berildi."
+  },
+  "858": {
+    "question_text": "Gaz yopiq, qattiq idishda isitildi. Hajmi o‘zgarmasa, gazning bosimi qanday o‘zgaradi?",
+    "reason": "«Bosimi nima qiladi» ifodasi tabiiylashtirildi."
+  },
+  "859": {
+    "question_text": "Porshenli idishdagi gazning miqdori va harorati o‘zgarmasdan hajmi kamaytirildi. Bosimi qanday o‘zgaradi?",
+    "reason": "Gaz miqdori saqlanishi aytildi va siqish tabiiy jumlada berildi."
+  },
+  "861": {
+    "question_text": "Dengiz sathidan balandlik oshgani sari atmosfera bosimi odatda qanday o‘zgaradi?",
+    "reason": "Balandlikning hisob boshi aytildi, «nima qiladi» iborasi tuzatildi."
+  },
+  "864": {
+    "question_text": "Burilayotgan mashinada yo‘lovchi nega tashqariga og‘ayotgandek tuyuladi?",
+    "options": [
+      "Faqat tashqariga tortadigan yangi kuch tufayli",
+      "Faqat havo mashina ichiga oqishi tufayli",
+      "Faqat og‘irlik kuchi burilishi tufayli",
+      "Tananing to‘g‘ri chiziqli harakatini saqlashga intilishi tufayli"
+    ],
+    "reason": "Savol va variantlar sabab shakliga moslashtirildi; inersiyaning fizik mazmuni aniq berildi."
+  },
+  "865": {
+    "question_text": "Mashina to‘g‘ri chiziq bo‘ylab o‘zgarmas tezlikda ketmoqda. Unga ta’sir qiladigan natijaviy kuch qanday?",
+    "reason": "Natijaviy kuch mashinaga ta’sir qilishi aniq aytildi."
+  },
+  "866": {
+    "question_text": "Kitob gorizontal stol ustida tinch yotibdi. Stolning kitobga ta’sir qiladigan tayanch kuchi qaysi tomonga yo‘nalgan?",
+    "reason": "Tayanch kuchi yuqoriga yo‘nalishi uchun stolning gorizontalligi belgilandi."
+  },
+  "867": {
+    "question_text": "Odam devorni itarganda, devor odamga qanday kuch bilan ta’sir qiladi?",
+    "explanation": "Nyutonning uchinchi qonuniga ko‘ra, odam va devor bir-biriga kattaliklari teng, yo‘nalishlari qarama-qarshi kuchlar bilan ta’sir qiladi. Bu kuchlar turli jismlarga ta’sir qiladi.",
+    "reason": "Kuch bilan ta’sir qilish tabiiy ifodalandi; kuchlar yo‘nalishi va ta’sir etadigan jismlar aniq tushuntirildi."
+  },
+  "871": {
+    "question_text": "Bir xil tuxum bir xil balandlikdan tashlansa, nega yumshoq gilamda qattiq polga qaraganda kamroq sinishi mumkin?",
+    "reason": "Tushishdan oldingi sharoitlar tengligi aniq aytildi."
+  },
+  "872": {
+    "question_text": "Bir xil mashina kattaroq tezlikda kelayotgan bo‘lsa, bir xil tormozlash kuchi bilan to‘xtashi uchun odatda qanday masofa kerak?",
+    "reason": "Izohdagi bir xil tormozlash kuchi sharti savolga kiritildi."
+  },
+  "876": {
+    "options": [
+      "Oyoqlar orasidagi tayanch yuzaga",
+      "Tayanch yuzasining markaziga",
+      "Tayanch yuzasining ichiga",
+      "Tayanch yuzasidan tashqariga"
+    ],
+    "explanation": "Og‘irlik markazidan pastga tushirilgan tik chiziq oyoqlar hosil qilgan tayanch yuzasidan tashqariga chiqsa, odamning gavdasiga ag‘daruvchi ta’sir paydo bo‘ladi.",
+    "reason": "Og‘irlik markazining tik proyeksiyasi savolda tushuntirildi; to‘rtta variant qisqa joylashuv javoblariga aylantirildi. To‘g‘ri indeks 3 saqlandi.",
+    "question_text": "Turgan odam oldinga egilganda, og‘irlik markazidan pastga tushirilgan tik chiziq qayerga tushsa, yiqilishi mumkin?"
+  },
+  "877": {
+    "options": [
+      "Tinchlik ishqalanishi kuchliroq bo‘lishi mumkin",
+      "Tinchlik ishqalanishi doimo kichikroq",
+      "Sirpanish ishqalanishi doimo kattaroq",
+      "Harakatda qutining massasi kamayadi"
+    ],
+    "reason": "Boshlash va davomli surish qiyoslanadigan savol tabiiy qisqartirildi; maksimumning ma’nosi izohda ochildi, variantlar uzunligi yaqinlashtirildi.",
+    "question_text": "Qutini joyidan qo‘zg‘atish nega surib davom ettirishdan qiyinroq bo‘lishi mumkin?",
+    "explanation": "Qutini qo‘zg‘atishda tinchlik ishqalanishining eng katta kuchini yengish kerak. Ko‘p sirtlarda bu kuch sirpanish ishqalanishidan kattaroq."
+  },
+  "881": {
+    "question_text": "Odam sumkani bir xil balandlikda ushlab, gorizontal yo‘lda tekis yurmoqda. Sumkaga ta’sir qiladigan vertikal tayanch kuchi ideal holatda qancha mexanik ish bajaradi?",
+    "reason": "Sumkaning siljishi gorizontal ekani va kuchning yo‘nalishi ochiq berildi."
+  },
+  "885": {
+    "question_text": "Ideal qo‘zg‘aluvchi blokdagi yukni ikki tik arqon qismi tutib turibdi. Blok og‘irligini hisobga olmang. Muvozanatda erkin uchdagi kuch yuk og‘irligiga nisbatan qanday?",
+    "reason": "Ikki tik arqon qismi, muvozanat, ideal blok va uning og‘irligi hisobga olinmasligi saqlanib uzun savol qisqartirildi."
+  },
+  "887": {
+    "question_text": "Tishlari tashqi gardishida joylashgan va bir-biriga bevosita ilashgan ikkita tishli g‘ildirak qanday yo‘nalishda aylanadi?",
+    "reason": "Ichki tishli uzatmadagi bir xil yo‘nalishdan ajratish uchun tashqi ilashish sharti qo‘shildi."
+  },
+  "892": {
+    "explanation": "Foydali ish koeffitsiyenti motor bergan foydali energiyaning motor sarflagan jami energiyaga nisbatidir.",
+    "reason": "Qisqartma va kirish/chiqish iboralari sodda to‘liq izohga almashtirildi."
+  },
+  "893": {
+    "question_text": "Oddiy motorning foydali ish koeffitsiyenti (FIK) nega 100 % dan kichik bo‘ladi?",
+    "options": [
+      "Sarflangan energiyaning bir qismi foydali ishga aylanmaydi",
+      "Foydali energiya sarflangan energiyadan ko‘p bo‘ladi",
+      "Sarflangan barcha energiya foydali ishga aylanadi",
+      "Ishqalanish foydali ishni ko‘paytiradi"
+    ],
+    "reason": "FIK qisqartmasi mustaqil savolda ochildi; energiya sarfi haqidagi variant tushuntirildi."
+  },
+  "896": {
+    "question_text": "Quyosh fonarida nurdan elektr olish va energiyani saqlash vazifalari qanday taqsimlangan?",
+    "options": [
+      "Nurdan elektrni akkumulyator oladi, panel saqlaydi",
+      "Har ikki vazifani faqat panel bajaradi",
+      "Har ikki vazifani faqat akkumulyator bajaradi",
+      "Nurdan elektrni panel oladi, akkumulyator saqlaydi"
+    ],
+    "reason": "Nurdan elektr olish va energiyani saqlash savolda aniq berildi; variantlar qisqa, parallel jumlalarga aylantirildi."
+  },
+  "897": {
+    "question_text": "Tormozlashda harakat energiyasining bir qismini qayta ishlatish uchun saqlaydigan transport vositasi nimani kamaytirishi mumkin?",
+    "reason": "Energiyani qayta olish mexanizmi sodda va mustaqil kontekstda tushuntirildi."
+  },
+  "899": {
+    "question_text": "To‘pning massasi o‘zgarmasdan tezligi ikki baravar oshsa, kinetik energiyasi qanday o‘zgaradi?",
+    "reason": "Bir xil massali to‘p iborasi o‘zgarmas massa sharti sifatida tabiiy berildi."
+  },
+  "902": {
+    "question_text": "Tashqi turtki berilmaydigan, ishqalanish va havo qarshiligi bo‘lmagan tebranish tizimida kinetik va potensial energiyalar yig‘indisi qanday bo‘ladi?",
+    "reason": "Mexanik energiya saqlanishi uchun tashqaridan energiya berilmasligi ham aytildi."
+  },
+  "904": {
+    "question_text": "Ikki idishdagi suvning harorati bir xil. Qaysi idishdagi suvning ichki energiyasi ko‘proq?",
+    "options": [
+      "Suvning massasi kichikroq bo‘lgan idishda",
+      "Ikkalasida har doim teng",
+      "Faqat suv sathi balandligi belgilaydi",
+      "Suvning massasi kattaroq bo‘lgan idishda"
+    ],
+    "reason": "«Katta suv massalisi» kabi g‘aliz variantlar tabiiy yozildi."
+  },
+  "908": {
+    "question_text": "Massalari teng bo‘lgan suv va metallning haroratini bir xil miqdorda oshirish uchun nega turlicha energiya kerak?",
+    "explanation": "Solishtirma issiqlik sig‘imi moddaning 1 kg massasi haroratini 1 °C ga oshirish uchun kerak bo‘ladigan energiyani bildiradi. Suv va metall uchun bu qiymat turlicha.",
+    "reason": "Haroratning bir xil ortishi sharti aniq berildi; solishtirma issiqlik sig‘imi ta’rifi to‘ldirildi."
+  },
+  "909": {
+    "question_text": "Massalari teng bo‘lgan ikki moddaga bir xil issiqlik miqdori berildi. Solishtirma issiqlik sig‘imi kattaroq moddaning harorati qanday o‘zgaradi? Moddalar holati o‘zgarmasin.",
+    "reason": "Taqqoslash konteksti tabiiy berildi va erish/qaynash kabi holat o‘zgarishi chiqarildi."
+  },
+  "914": {
+    "question_text": "Havo harorati va havo oqimi o‘zgarmasdan namligi oshsa, ho‘l kiyim avvalgiga nisbatan qanday quriydi?",
+    "options": [
+      "Tezroq quriydi",
+      "Sekinroq quriydi",
+      "Bir xil tezlikda quriydi",
+      "Ikki baravar tezroq quriydi"
+    ],
+    "explanation": "Nam havoda kiyimdagi suv sekinroq bug‘lanadi, shuning uchun kiyimning qurishi ham sekinlashadi.",
+    "reason": "Harorat va havo oqimi o‘zgarmasligi saqlandi; namlikning qurish tezligiga ta’siri uchun to‘rtta qisqa, bir xil tuzilishdagi variant berildi. To‘g‘ri indeks 1 saqlandi."
+  },
+  "916": {
+    "options": [
+      "Har doim ko‘proq yuk ko‘tarish uchun",
+      "Og‘irlik markazini ko‘tarish uchun",
+      "Kengayishni butunlay to‘xtatish uchun",
+      "Qismlar erkin siljishi uchun"
+    ],
+    "reason": "Haroratdagi kengayish va qisqarish savolga ko‘chirildi; tirqishlar vazifasi qisqa variantda saqlandi.",
+    "question_text": "Metall ko‘prik qiziganda kengayib, soviganda qisqaradi. Undagi tirqishlar nima uchun kerak?"
+  },
+  "917": {
+    "question_text": "Metall sim mahkam tortib qo‘yilmagan holda sovisa, uzunligi odatda qanday o‘zgaradi?",
+    "reason": "Erkin holda sovish va uzunlik o‘zgarishi tabiiy tushuntirildi."
+  },
+  "921": {
+    "question_text": "Muzlatkichning orqa qismi nega xonaga issiqlik chiqaradi?",
+    "options": [
+      "Ichkaridan olingan issiqlik tashqariga chiqariladi",
+      "Ichkaridagi issiqlik butunlay yo‘q qilinadi",
+      "Tashqaridagi havo faqat muzlatkich ichida sovitiladi",
+      "Ichkaridagi barcha energiya o‘z joyida saqlanadi"
+    ],
+    "reason": "Savol va variantlar bir-biriga mos sabab shaklida berildi."
+  },
+  "922": {
+    "question_text": "Xona tashqi muhit bilan issiqlik almashmaydi. Elektr tarmog‘iga ulangan muzlatkich shu xonada eshigi ochiq holda uzoq vaqt ishlasa, xona harorati qanday o‘zgaradi?",
+    "reason": "Issiqlik chegarasi va tashqaridan elektr energiyasi kelishi ochiq aytildi."
+  },
+  "924": {
+    "question_text": "Chizg‘ichdagi belgiga tik qaramasdan, qiya qarab o‘qiganda paydo bo‘lishi mumkin bo‘lgan xato nima deyiladi?",
+    "reason": "G‘aliz «qiya ko‘z bilan» iborasi tuzatildi."
+  },
+  "928": {
+    "question_text": "Toza shisha menzurkadagi suvning sirti botiq bo‘ladi. Hajmni shu sirtning qaysi qismidan o‘qiymiz?",
+    "options": [
+      "Botiq sirtning yuqori chetidan",
+      "Idishning tashqi tagidan",
+      "Faqat idishning yuqori chetidan",
+      "Botiq sirtning eng past nuqtasidan"
+    ],
+    "reason": "Menisk atamasi suv sirtining shakli orqali tushuntirildi."
+  },
+  "929": {
+    "question_text": "Suvni yutmaydigan va unda erimaydigan notekis tosh menzurkadagi suvga to‘liq botirildi. Uning hajmi nimadan aniqlanadi?",
+    "options": [
+      "Suv hajmi ko‘rsatkichining ortishidan",
+      "Faqat toshning massasidan",
+      "Faqat toshning balandligidan",
+      "Faqat toshning tashqi yuzasidan"
+    ],
+    "reason": "Toshning to‘liq botirilishi savolda berildi; hajmni aniqlashga oid uzun to‘g‘ri variant qisqartirildi. Suvni yutmaslik va erimaslik saqlandi."
+  },
+  "933": {
+    "options": [
+      "1 m/s²",
+      "2 m/s²",
+      "0,5 m/s²",
+      "0 m/s²"
+    ],
+    "reason": "Bir nyutonning ma’nosi 1 kg massaga beradigan tezlanish orqali so‘raldi; to‘rtta variant bir xil birlikda qisqartirildi. To‘g‘ri indeks 0 va fizik ma’no saqlandi.",
+    "question_text": "Bir nyuton natijaviy kuch massasi 1 kg bo‘lgan jismga qanday tezlanish beradi?",
+    "explanation": "F = ma dan a = 1 N ÷ 1 kg = 1 m/s²."
+  },
+  "934": {
+    "options": [
+      "Har soniyada 1 N kuch ta’sir etishiga",
+      "Har soniyada 1 J energiya uzatilishiga",
+      "Har metrga 1 J energiya to‘g‘ri kelishiga",
+      "Har litrga 1 kg massa to‘g‘ri kelishiga"
+    ],
+    "reason": "Qisqa birliklar savolga mos to‘liq variantlarga aylantirildi."
+  },
+  "936": {
+    "options": [
+      "Yo‘l har doim yo‘nalishga ega",
+      "Ko‘chishning kattaligi har doim yo‘ldan katta",
+      "Yo‘l va ko‘chish har doim aynan teng",
+      "Ko‘chish boshlang‘ich va oxirgi nuqtalarga bog‘liq"
+    ],
+    "explanation": "Yo‘l — jism bosib o‘tgan traektoriyaning uzunligi. Ko‘chish esa boshlang‘ich nuqtadan oxirgi nuqtaga yo‘nalgan vektordir.",
+    "reason": "Variantlarda nuqtalar va vektor kattaligi ajratildi; izohdagi g‘aliz vektor ta’rifi tuzatildi."
+  },
+  "944": {
+    "question_text": "Gitara torining tebranuvchi qismi uzunligini o‘zgartirmasdan tarangligini oshirish uning ohangini odatda pasaytiradi.",
+    "reason": "Taqqoslash uchun tor uzunligi saqlanishi aytildi."
+  },
+  "946": {
+    "question_text": "Karnaydagi ovoz kuchini oshirish bir xil notaning chastotasini albatta oshiradi.",
+    "reason": "Karnayni baland joyga qo‘yish bilan ovoz kuchini oshirish aralashmasligi uchun ibora tuzatildi."
+  },
+  "949": {
+    "question_text": "Bir xil ohangda tovush chiqarayotgan manba tinch turgan kuzatuvchiga yaqinlashganda, uning ohangi odatda pastroq eshitiladi.",
+    "reason": "Manba ohangining o‘zgarmasligi va kuzatuvchining tinchligi aytildi."
+  },
+  "966": {
+    "question_text": "Materiali bir xil bo‘lgan toza shisha naychalarning ichki diametri qanchalik katta bo‘lsa, suv kapillyar ta’sir tufayli shunchalik balandroq ko‘tariladi.",
+    "reason": "Kapillyar ko‘tarilish va diametrning taqqoslanishi tabiiyroq ifodalandi."
+  },
+  "967": {
+    "question_text": "Quvurdan har soniyada o‘tadigan suv hajmi o‘zgarmasa, quvurning torroq qismida oqim tezligi kattaroq bo‘ladi.",
+    "reason": "Suv sarfi hajmiy oqim sifatida tushuntirildi."
+  },
+  "971": {
+    "question_text": "Sirt bosimi va suv zichligi teng bo‘lsa ham, bir xil chuqurlikdagi tinch suvning bosimi kengroq idishda albatta kattaroq bo‘ladi.",
+    "reason": "Bosimlarni taqqoslash uchun izohdagi zarur shartlar tasdiqqa kiritildi."
+  },
+  "983": {
+    "question_text": "Odam devorni itarganda, devor ham odamga qarama-qarshi yo‘nalgan kuch bilan ta’sir qiladi.",
+    "reason": "Majhul va g‘aliz «devorga itarilganda» ifodasi tuzatildi."
+  },
+  "989": {
+    "question_text": "Jismning massasi o‘zgarmasdan tezligi ikki baravar oshsa, kinetik energiyasi ham faqat ikki baravar oshadi.",
+    "reason": "O‘zgarmas massa sharti tabiiy jumlada berildi."
+  },
+  "990": {
+    "question_text": "Ideal oddiy mexanizm yukni ko‘tarishga kerak bo‘lgan kuchni kamaytirsa, shu kuch qo‘yilgan nuqta bosib o‘tadigan yo‘l uzayadi.",
+    "reason": "G‘aliz «kuch ta’siridagi yo‘l» kuch qo‘yilgan nuqtaning harakati orqali ochildi."
+  },
+  "999": {
+    "question_text": "Jismning massasi va hajmini o‘lchash uning o‘rtacha zichligini aniqlashga imkon beradi.",
+    "reason": "Zichlikni o‘lchash uchun aloqasiz «bir xil sharoit» iborasi olib tashlandi; notekis jism uchun o‘rtacha zichlik aniq aytildi."
+  }
+}

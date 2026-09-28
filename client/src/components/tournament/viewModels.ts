@@ -81,6 +81,8 @@ export const getTournamentFormatLabelKey = (format: string): string | null => {
 
 export const isTournamentEligibleForMmr = (tournament: Tournament, userMmr: number): boolean => {
   if (typeof tournament.isEligible === 'boolean') return tournament.isEligible;
+  if (tournament.eligibilityMode === 'open') return true;
+  if (tournament.eligibilityMode === 'top_n' || tournament.ratingSource === 'topic') return false;
   return userMmr >= tournament.minMmr && userMmr <= tournament.maxMmr;
 };
 
@@ -100,13 +102,15 @@ export const canRegisterForTournament = (tournament: Tournament, userMmr: number
   return (
     registrationAvailable(tournament) &&
     !isRegistered &&
+    !tournament.qualification?.checkedInAt &&
     !tournament.waitlistPosition &&
     isTournamentEligibleForMmr(tournament, userMmr) &&
-    !isTournamentFull(tournament)
+    (tournament.eligibilityMode==='top_n' || !isTournamentFull(tournament))
   );
 };
 
 export const canJoinTournamentWaitlist = (tournament: Tournament, userMmr: number): boolean =>
+  tournament.eligibilityMode!=='top_n' &&
   registrationAvailable(tournament) &&
   !tournament.isRegistered &&
   !tournament.waitlistPosition &&
@@ -114,7 +118,7 @@ export const canJoinTournamentWaitlist = (tournament: Tournament, userMmr: numbe
   isTournamentFull(tournament);
 
 export const canWithdrawFromTournament = (tournament: Tournament): boolean => {
-  return Boolean(tournament.isRegistered || tournament.waitlistPosition) &&
+  return (tournament.eligibilityMode!=='top_n' || registrationAvailable(tournament)) && Boolean(tournament.isRegistered || tournament.waitlistPosition || tournament.qualification?.checkedInAt) &&
     (tournament.status === 'registration' || tournament.status === 'upcoming');
 };
 
@@ -129,6 +133,7 @@ export const getTournamentPrimaryAction = (tournament: Tournament, userMmr: numb
   }
 
   if (canRegisterForTournament(tournament, userMmr)) {
+    if(tournament.eligibilityMode==='top_n') return {kind:'register',labelKey:'tournaments.qualification.checkIn',fallbackLabel:'Confirm check-in',variant:'gaming'};
     return { kind: 'register', labelKey: 'tournaments.actions.register', fallbackLabel: 'Register', variant: 'gaming' };
   }
 

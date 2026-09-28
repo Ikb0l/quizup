@@ -3,6 +3,8 @@ import { assertPlayerProvisioningReady } from './auth-telegram';
 import { invalidateConfigCache, invalidateCategoriesCache, invalidateRankTiersCache } from './config';
 import { validateQuestionText, validateQuestionOptions, parseQuestionCorrectIndex } from './question-content';
 import { freezeProgressionContext, freezeProgressionQuestions } from './progression/sources';
+import { advanceOvertime, createOvertimeRules, getMatchStageMetadata, initializeMatchQuestions, matchScoresTied, OVERTIME_MAX_EXTRA_QUESTIONS } from './match-overtime';
+import { resolveMatchMode, resolveMatchRatingPolicy, resolveMatchRatingPolicyFromCategories, validateMatchRatingPolicy } from './rating-policy';
 import {
   getCategoryTypeByKey,
   getCategoriesFromDb,
@@ -191,17 +193,37 @@ export function matchInit(
   var countdownSeconds = clampInt(matchPacing.countdownSeconds, 0, 15);
   var revealDelayMs = clampInt(matchPacing.revealDelayMs, 0, 60000);
   var questionPoolQuestions: any[] | null = null;
+  var overtimeEnabled = params.overtimeEnabled === 'true' && !practiceMode && !botMatch && !isChallenge;
+  var tournamentUnrated = params.tournamentUnrated === 'true';
+  var frozenRatingCategories: {[category: string]: any} | null = null;
 
   // If tournament match, prefer tournament-specific settings
   if (isTournament && tournamentId) {
     try {
       var tournamentSettings = nk.sqlQuery(
-        `SELECT question_count, time_per_question_ms, question_pool_ids, content_frozen_at FROM tournaments WHERE id = $1`,
+        `SELECT question_count, time_per_question_ms, question_pool_ids, content_frozen_at, overtime_enabled, match_rating_mode,
+          frozen_rating_categories::text AS frozen_rating_categories FROM tournaments WHERE id = $1`,
         [tournamentId]
       );
       var settingRows = Array.isArray(tournamentSettings) ? tournamentSettings : [];
       if (settingRows.length > 0) {
         var row = settingRows[0];
+        overtimeEnabled = row.overtime_enabled === true && !botMatch;
+        tournamentUnrated = row.match_rating_mode === 'unrated';
+        if (row.content_frozen_at) {
+          if (row.frozen_rating_categories == null) {
+            // Legacy events started before the policy schema explicitly keep
+            // their original global+topic rules, even after topic archival.
+            frozenRatingCategories = {};
+            frozenRatingCategories[category] = { id: category, categoryKey: category,
+              parentId: null, ratingPolicy: 'global', ratingPolicyVersion: 1 };
+          } else {
+            frozenRatingCategories = typeof row.frozen_rating_categories === 'string'
+              ? JSON.parse(row.frozen_rating_categories) : row.frozen_rating_categories;
+            if (!frozenRatingCategories || typeof frozenRatingCategories !== 'object'
+              || Array.isArray(frozenRatingCategories)) throw new Error('Frozen tournament rating rules are invalid');
+          }
+        }
         var qc = row.question_count ? parseInt(row.question_count) : 0;
         if (Number.isFinite(qc) && qc > 0) {
           var clampedQc = clampInt(qc, MIN_MATCH_QUESTIONS, row.content_frozen_at ? SYSTEM_HARD_MATCH_QUESTIONS : runtimeQuestionCap);
@@ -298,8 +320,18 @@ export function matchInit(
             }
 
             var loaded: any[] = [];
+            var replayExcludedIds: {[id: string]: boolean} = {};
+            if (params.tournamentExcludedQuestionIds) {
+              var replayExcluded = JSON.parse(params.tournamentExcludedQuestionIds);
+              if (!Array.isArray(replayExcluded) || replayExcluded.length > 3000
+                || replayExcluded.some(function(id: any) { return typeof id !== 'string'; })) {
+                throw new Error('Invalid tiebreak question exclusions');
+              }
+              replayExcluded.forEach(function(id: string) { replayExcludedIds[id] = true; });
+            }
             for (var qi = 0; qi < qRows.length; qi++) {
               var qRow = qRows[qi];
+              if (replayExcludedIds[qRow.id]) continue;
               var opts = parseOptions(qRow.options);
               if (!opts || opts.length < 2 || opts.length > 6) continue;
               var correctIndex = typeof qRow.correct_index === 'number'
@@ -324,9 +356,14 @@ export function matchInit(
               });
             }
 
-            if (loaded.length >= questionsPerMatch) {
-              questionPoolQuestions = loaded;
-              logger.debug('Loaded tournament question pool: ' + loaded.length + ' questions for category ' + category);
+            var tournamentNeeded = questionsPerMatch + (overtimeEnabled ? OVERTIME_MAX_EXTRA_QUESTIONS : 0);
+            if (loaded.length >= tournamentNeeded) {
+              // Waiting fixtures can live for two minutes. Retain only this
+              // game's bounded reserve, never a full frozen bank per runtime.
+              questionPoolQuestions = selectQuestionsFromList(category, loaded, nk, logger,
+                getRecentQuestionIds(nk, logger, expectedPlayers, category), tournamentNeeded, false);
+              if (questionPoolQuestions.length !== tournamentNeeded) throw new Error('Not enough unique tournament questions');
+              logger.debug('Reserved ' + questionPoolQuestions.length + ' tournament questions for category ' + category);
             } else {
               throw new Error('Configured tournament question pool has no valid questions');
             }
@@ -349,6 +386,8 @@ export function matchInit(
     parentCategory: parentCategory || null,
     matchId: matchId,
     questions: [] as unknown as any[],
+    overtime: createOvertimeRules(questionsPerMatch, overtimeEnabled),
+    overtimeReserveQuestions: [] as any[],
     currentQuestionIndex: 0,
     questionsAsked: 0,
     revealedQuestionCount: 0,
@@ -396,7 +435,20 @@ export function matchInit(
     matchPacing: matchPacing,
     // Optional tournament question pool (preloaded at match init)
     questionPoolQuestions: questionPoolQuestions,
+    questionPoolQuestionsReserved: questionPoolQuestions !== null,
   };
+  var unratedTournamentGame = tournamentUnrated || botMatch || tournamentPlayer1IsBot || tournamentPlayer2IsBot;
+  if (!isTournament && resolveMatchMode(state) === 'ranked' && params.ratingPolicy !== undefined) {
+    // Only the server's allocator creates these params. A policy edit between
+    // allocation and init cannot change the impact already promised in queue.
+    var admittedPolicy = validateMatchRatingPolicy(JSON.parse(params.ratingPolicy), category);
+    if (!admittedPolicy) throw new Error('Allocated match rating policy is missing');
+    (state as any).ratingPolicy = admittedPolicy;
+  } else {
+    (state as any).ratingPolicy = frozenRatingCategories
+      ? resolveMatchRatingPolicyFromCategories(frozenRatingCategories, category, resolveMatchMode(state), unratedTournamentGame)
+      : resolveMatchRatingPolicy(nk, logger, category, resolveMatchMode(state), unratedTournamentGame);
+  }
 
   if (isChallenge && params.challengeId) {
     var challengeClaim = nk.sqlExec(`UPDATE pending_challenges SET runtime_match_id=$1
@@ -421,6 +473,7 @@ export function matchInit(
       category: category,
       parentCategory: parentCategory || null,
       status: 'waiting',
+      activity: 'waiting',
       isChallenge: isChallenge,
       isTournament: isTournament,
       isPractice: practiceMode,
@@ -844,7 +897,8 @@ export function matchJoin(
       isBot: p.isBot === true,
     });
   }
-  dispatcher.broadcastMessage(1, JSON.stringify({ players: playerList, mode: state.practiceMode ? 'practice' : 'ranked', category: state.category, parentCategory: state.parentCategory || null }));
+  dispatcher.broadcastMessage(1, JSON.stringify({ players: playerList, mode: resolveMatchMode(state), category: state.category, parentCategory: state.parentCategory || null,
+    ...getMatchStageMetadata(state), ratingPolicy: state.ratingPolicy || null }));
 
   var realPlayerIds = getRealPlayerIds(state.players);
   var readyToStart = (state.botMatch || state.practiceMode)
@@ -853,28 +907,44 @@ export function matchJoin(
 
   // Start countdown if we have enough players
   if (state.phase === 'waiting' && readyToStart) {
-    var excludeIds = getRecentQuestionIds(nk, logger, realPlayerIds, state.category);
+    var excludeIds = state.questionPoolQuestionsReserved ? [] : getRecentQuestionIds(nk, logger, realPlayerIds, state.category);
+    var requestedQuestions = state.questionsPerMatch + (state.overtime && state.overtime.enabled ? OVERTIME_MAX_EXTRA_QUESTIONS : 0);
     var selectedQuestions = (state.questionPoolQuestions && Array.isArray(state.questionPoolQuestions) && state.questionPoolQuestions.length > 0)
-      ? selectQuestionsFromList(state.category, state.questionPoolQuestions, nk, logger, excludeIds, state.questionsPerMatch, false)
-      : selectQuestions(state.category, nk, logger, excludeIds, state.questionsPerMatch, false);
-    if (!Array.isArray(selectedQuestions) || selectedQuestions.length < state.questionsPerMatch) {
+      ? selectQuestionsFromList(state.category, state.questionPoolQuestions, nk, logger, excludeIds, requestedQuestions, false)
+      : selectQuestions(state.category, nk, logger, excludeIds, requestedQuestions, false);
+    if (!Array.isArray(selectedQuestions) || selectedQuestions.length < requestedQuestions) {
       logger.error(
         'Cannot start match due to zero available real questions'
         + ' (matchId=' + (state.matchId || '')
         + ', category=' + state.category
-        + ', requested=' + state.questionsPerMatch
+        + ', requested=' + requestedQuestions
         + ', pool=' + (state.questionPoolQuestions ? state.questionPoolQuestions.length : 0)
         + ')'
       );
       endMatch(state, tick, dispatcher, nk, logger, null, 'insufficient_questions');
       return { state: state };
     }
-    state.questions = randomizeOptionsForQuestions(selectedQuestions);
+    if (state.overtime && state.overtime.enabled) {
+      // Keep regulation's existing difficulty mix. Reserving fifteen extra
+      // items must not turn a seven-question regulation game into an arbitrary
+      // prefix of a larger shuffled bank.
+      var regulation = selectQuestionsFromList(state.category, selectedQuestions, nk, logger, [], state.questionsPerMatch, false);
+      var regulationIds: {[id: string]: boolean} = {};
+      regulation.forEach(function(question: any) { regulationIds[question.id] = true; });
+      selectedQuestions = regulation.concat(selectedQuestions.filter(function(question: any) { return !regulationIds[question.id]; }));
+    }
+    try { initializeMatchQuestions(state, randomizeOptionsForQuestions(selectedQuestions)); }
+    catch (error) {
+      logger.error('Cannot freeze match question identities: ' + error);
+      endMatch(state, tick, dispatcher, nk, logger, null, 'insufficient_questions');
+      return { state: state };
+    }
     // The selected questions are now independent copies. The tournament pool is
     // no longer needed and would otherwise be retained in every match state and
     // duplicated in the durable completion snapshot.
     state.questionPoolQuestions = null;
     freezeProgressionQuestions(state, nk, logger);
+    publishMatchActivity(state, dispatcher, logger, 'playing');
     var countdownSeconds = clampInt(state.countdownSeconds, 0, 15);
     if (countdownSeconds <= 0) {
       logger.debug('Match ready, starting immediately (no countdown)');
@@ -893,6 +963,9 @@ export function matchJoin(
           category: state.category,
           parentCategory: state.parentCategory || null,
           matchPacing: state.matchPacing || null,
+          mode: resolveMatchMode(state),
+          ratingPolicy: state.ratingPolicy || null,
+          ...getMatchStageMetadata(state),
         })
       );
     }
@@ -1524,7 +1597,16 @@ export function matchLoop(
     if (ticksSincePhaseStart >= revealDelayTicks) {
       state.currentQuestionIndex++;
       if (state.currentQuestionIndex >= state.questions.length) {
-        endMatch(state, tick, dispatcher, nk, logger);
+        var overtimeTransition = advanceOvertime(state);
+        if (overtimeTransition === 'started') {
+          freezeProgressionQuestions(state, nk, logger);
+          startRoundIntro(state, tick, dispatcher, logger);
+        } else if (overtimeTransition === 'unavailable') {
+          endMatch(state, tick, dispatcher, nk, logger, null, 'insufficient_questions');
+        } else if (state.isTournament && matchScoresTied(state)) {
+          state.tiebreakRequired = true;
+          endMatch(state, tick, dispatcher, nk, logger, null, 'tiebreak_required');
+        } else endMatch(state, tick, dispatcher, nk, logger);
       } else {
         startRoundIntro(state, tick, dispatcher, logger);
       }
@@ -1635,3 +1717,4 @@ export function matchSignal(
 }
 
 // ============================================================================
+import { publishMatchActivity } from './topic-activity';

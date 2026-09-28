@@ -1,0 +1,64 @@
+131|PK|Pokiston|Osiyo
+132|PW|Palau|Okeaniya
+133|PA|Panama|Shimoliy Amerika
+134|PG|Papua-Yangi Gvineya|Okeaniya
+135|PY|Paragvay|Janubiy Amerika
+136|PE|Peru|Janubiy Amerika
+137|PH|Filippin|Osiyo
+138|PL|Polsha|Yevropa
+139|PT|Portugaliya|Yevropa
+140|QA|Qatar|Osiyo
+141|RO|Ruminiya|Yevropa
+142|RU|Rossiya|Yevropa va Osiyo
+143|RW|Ruanda|Afrika
+144|KN|Sent-Kits va Nevis|Shimoliy Amerika
+145|LC|Sent-Lyusiya|Shimoliy Amerika
+146|VC|Sent-Vinsent va Grenadinlar|Shimoliy Amerika
+147|WS|Samoa|Okeaniya
+148|SM|San-Marino|Yevropa
+149|ST|San-Tome va Prinsipi|Afrika
+150|SA|Saudiya Arabistoni|Osiyo
+151|SN|Senegal|Afrika
+152|RS|Serbiya|Yevropa
+153|SC|Seyshel orollari|Afrika
+154|SL|Syerra-Leone|Afrika
+155|SG|Singapur|Osiyo
+156|SK|Slovakiya|Yevropa
+157|SI|Sloveniya|Yevropa
+158|SB|Solomon orollari|Okeaniya
+159|SO|Somali|Afrika
+160|ZA|Janubiy Afrika Respublikasi|Afrika
+161|SS|Janubiy Sudan|Afrika
+162|ES|Ispaniya|Yevropa
+163|LK|Shri-Lanka|Osiyo
+164|SD|Sudan|Afrika
+165|SR|Surinam|Janubiy Amerika
+166|SE|Shvetsiya|Yevropa
+167|CH|Shveytsariya|Yevropa
+168|SY|Suriya|Osiyo
+169|TJ|Tojikiston|Osiyo
+170|TZ|Tanzaniya|Afrika
+171|TH|Tailand|Osiyo
+172|TL|Sharqiy Timor|Osiyo
+173|TG|Togo|Afrika
+174|TO|Tonga|Okeaniya
+175|TT|Trinidad va Tobago|Shimoliy Amerika
+176|TN|Tunis|Afrika
+177|TR|Turkiya|Yevropa va Osiyo
+178|TM|Turkmaniston|Osiyo
+179|TV|Tuvalu|Okeaniya
+180|UG|Uganda|Afrika
+181|UA|Ukraina|Yevropa
+182|AE|Birlashgan Arab Amirliklari|Osiyo
+183|GB|Buyuk Britaniya|Yevropa
+184|US|AQSH|Shimoliy Amerika
+185|UY|Urugvay|Janubiy Amerika
+186|UZ|O‘zbekiston|Osiyo
+187|VU|Vanuatu|Okeaniya
+188|VE|Venesuela|Janubiy Amerika
+189|VN|Vyetnam|Osiyo
+190|YE|Yaman|Osiyo
+191|ZM|Zambiya|Afrika
+192|ZW|Zimbabve|Afrika
+193|PS|Falastin|Osiyo
+194|VA|Vatikan|Yevropa

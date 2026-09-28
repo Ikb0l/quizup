@@ -30,12 +30,12 @@ function IncomingChallenge({
   const seconds = Math.max(0, Math.ceil((challenge.expiresAt - now) / 1000));
   const total = Math.max(1, Math.ceil((challenge.expiresAt - startedAt) / 1000));
   useEffect(() => {
-    gameSounds.onMatchFound();
+    gameSounds.onChallenge(challenge.challengeId);
     clearError();
     void fetchCategories();
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
-  }, [clearError, fetchCategories]);
+  }, [challenge.challengeId, clearError, fetchCategories]);
   const category = categories.find((c) => c.id === challenge.category);
   const decline = async () => {
     if (busy) return;

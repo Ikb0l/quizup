@@ -1,3 +1,4 @@
+import { runTournamentQualificationJobs } from '../main/tournament-qualification';
 import { decodeData } from '../main/utils';
 import { getPlayerGameState } from '../main/friends';
 import { RuntimeLeaseLock, tryAcquireRuntimeLock, releaseRuntimeLock } from '../main/runtime-locks';
@@ -293,7 +294,7 @@ export function autoStartTournament(
     if (!mutationLock) return;
 
     var lockResult = nk.sqlQuery(
-      `SELECT status, seeding_mode, best_of_by_round, bot_policy FROM tournaments WHERE id = $1`,
+      `SELECT status, seeding_mode, best_of_by_round, bot_policy,eligibility_mode,qualification_rules FROM tournaments WHERE id = $1`,
       [tournamentId]
     );
     var lockRows = Array.isArray(lockResult) ? lockResult : [];
@@ -337,7 +338,8 @@ export function autoStartTournament(
       );
     }
 
-    if (participantCount < 2) {
+    var minimum=lockRows[0].eligibility_mode==='top_n'?Number(parseJsonb<any>(lockRows[0].qualification_rules,{}).minParticipants) || 2:2;
+    if (participantCount < minimum) {
       nk.sqlExec(
         `UPDATE tournaments SET status = 'cancelled', updated_at = NOW()
          WHERE id = $1 AND status IN ('registration', 'upcoming')`,
@@ -370,6 +372,7 @@ export function autoStartTournament(
 
 export function syncTournamentStatuses(nk: nkruntime.Nakama, logger: nkruntime.Logger): void {
   try {
+    runTournamentQualificationJobs(nk,logger);
     nk.sqlExec(
       `UPDATE tournaments SET status = 'registration', updated_at = NOW()
        WHERE status = 'upcoming' AND registration_start <= NOW() AND registration_end > NOW()`

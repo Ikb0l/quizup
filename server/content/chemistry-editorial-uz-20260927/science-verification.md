@@ -1,0 +1,1 @@
+Fenolftalein, 663-savol: pH 9–10 da pushti rang sharti [Texas universitetining laboratoriya dars materiali](https://anderson.cm.utexas.edu/courses/ch204/CH204Lecture4.pdf) orqali tekshirildi. Savol matni manbadan olinmadi; faqat indikatorning rang o‘zgarish sharti tekshirildi.

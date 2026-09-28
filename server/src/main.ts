@@ -4,6 +4,7 @@ import { rpcCategoryImage } from './main/category-images';
 import { rpcQuestionImage } from './main/question-images';
 import { rpcCommunityRead, rpcCommunityWrite, rpcAdminCommunityRead, rpcAdminCommunityWrite, rpcCronCommunityDispatch, rpcCommunityMedia, rpcAdminCommunityMedia } from './main/community';
 import { rpcGetMatchResult } from './main/match-completion';
+import { rpcGetTopicActivity } from './main/topic-activity';
 import { rpcExportMyProgression, rpcGetProgressionCatalog, rpcGetMyProgression, rpcGetMyTopicProgression, rpcListMyAchievements, rpcListMyRewards, rpcGetProgressionReceipt, rpcListProgressionReceipts, rpcGetPlayerProgression, rpcUpdateProgressionProfile, rpcAckProgressionCelebrations } from './main/progression/rpc';
 import { rpcAdminProgressionOverview, rpcAdminProgressionPlayer, rpcAdminProgressionSources, rpcAdminProgressionDraftSave, rpcAdminProgressionPreview, rpcAdminProgressionPublish, rpcAdminProgressionRetry, rpcAdminProgressionCorrect, rpcAdminProgressionReconcile } from './main/progression/admin';
 import { rpcCronProgressionReconcile } from './main/progression/recovery';
@@ -39,6 +40,7 @@ import { rpcAdminGetAuditLog, rpcAdminListAuditLogs, rpcAdminListBans } from './
 import { rpcAdminUpdateGameSettings, rpcGetGameSettings } from './main/game-settings';
 import { rpcTelegramWebLogin, rpcValidateReferralCode, rpcWebLogin, rpcWebLogout, rpcWebRegister, rpcGetMyReferralCode, rpcAdminCreateReferralCode, rpcAdminListReferralCodes, rpcAdminToggleReferralCode, rpcAdminGetReferralCodeUsage } from './main/web-auth';
 import { beforeMatchmakerAdd, onMatchmakerMatched } from './main/matchmaker';
+import { rpcBeginMatchmaking, rpcCancelMatchmaking, rpcGetMatchmakingStatus } from './main/matchmaking-search';
 import { matchInit, matchJoinAttempt, matchJoin, matchLeave, matchLoop, matchTerminate, matchSignal } from './main/match-handlers';
 import { refreshQuestionCache } from './main/match-helpers';
 import { assertApplicationSchema } from './main/schema-readiness';
@@ -344,6 +346,7 @@ export const InitModule: nkruntime.InitModule = function(
     rpcDeclineChallenge: rpcDeclineChallenge,
     rpcGetBlockedUsers: rpcGetBlockedUsers,
     rpcGetCategories: rpcGetCategories,
+    rpcGetTopicActivity: rpcGetTopicActivity,
     rpcGetTopicFollows: rpcGetTopicFollows,
     rpcSetTopicFollow: rpcSetTopicFollow,
     rpcGetCategoryMmr: rpcGetCategoryMmr,
@@ -501,6 +504,7 @@ export const InitModule: nkruntime.InitModule = function(
 
   // Register RPCs - Game Data
   initializer.registerRpc('get_categories', rpcGetCategories);
+  initializer.registerRpc('get_topic_activity', rpcGetTopicActivity);
   initializer.registerRpc('get_topic_follows', rpcGetTopicFollows);
   initializer.registerRpc('set_topic_follow', rpcSetTopicFollow);
   initializer.registerRpc('get_leaderboard', rpcGetLeaderboard);
@@ -716,6 +720,9 @@ export const InitModule: nkruntime.InitModule = function(
 
   // Register matchmaker callback
   initializer.registerRtBefore('MatchmakerAdd', beforeMatchmakerAdd);
+  initializer.registerRpc('begin_matchmaking', rpcBeginMatchmaking);
+  initializer.registerRpc('cancel_matchmaking', rpcCancelMatchmaking);
+  initializer.registerRpc('get_matchmaking_status', rpcGetMatchmakingStatus);
   initializer.registerMatchmakerMatched(onMatchmakerMatched);
 
   // Register authoritative match handler

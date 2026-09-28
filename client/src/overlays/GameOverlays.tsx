@@ -1,5 +1,6 @@
 import { useDialog } from '../hooks/useDialog';
 import { MessageIcon } from '../components/ui/Icons';
+import { VectorMotion } from '../components/ui/VectorMotion';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
@@ -263,7 +264,7 @@ export function ToastContainer() {
             )}
           >
             <div className="flex items-start gap-3">
-              <span className="text-2xl shrink-0" aria-hidden="true">{toast.type === 'direct_message' ? <MessageIcon className="w-6 h-6" /> : toast.icon}</span>
+              <span className="text-2xl shrink-0" aria-hidden="true">{toast.type === 'direct_message' ? <MessageIcon className="w-6 h-6" /> : ['tournament_victory', 'tournament_match_forfeit_win'].includes(toast.type) ? <VectorMotion kind="trophy" size={28} /> : ['tournament_match_ready', 'friend_challenge', 'tournament_ready_check'].includes(toast.type) ? <VectorMotion kind="connect" size={28} animateOnMount={false} /> : toast.icon}</span>
               <div className="flex-1 min-w-0">
                 <h4 className={cn('font-semibold text-sm', toast.type === 'direct_message' ? 'text-slate-900' : 'text-white')}>{toast.title}</h4>
                 {toast.body && (

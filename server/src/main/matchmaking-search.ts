@@ -1,0 +1,179 @@
+import { assertPlayerProvisioningReady } from './auth-telegram';
+import { getCategoriesFromDb, getPlayableCategoryKeys, getMmrFloor, getMmrCeiling, getCompetitionAdmissionsEnabled } from './config';
+import { rankedResetEpoch } from './ranked-reset';
+import { RatingMode, resolveCategoryRatingPolicy } from './rating-policy';
+import { GAME_CONFIG } from './constants';
+
+export const SEARCH_LEASE_MS = 75000;
+export function assertMatchmakingAdmissions(nk: nkruntime.Nakama, logger: nkruntime.Logger): void {
+  if (!getCompetitionAdmissionsEnabled(nk)) {
+    throw new Error('New competitive games are temporarily paused. Please try again shortly.');
+  }
+}
+export interface SearchIntent {
+  id: string; parent: string; topics: string[]; mode: RatingMode;
+  policies: {[key: string]: string}; startedAt: number; expiresAt: number;
+  sessionId: string | null; ticketGeneration: number; allocationId?: string; ticketAdds?: number[];
+}
+export function searchRange(startedAt: number, now = Date.now()): number {
+  var elapsed = Math.max(0, now - startedAt);
+  return elapsed < 15000 ? 100 : elapsed < 30000 ? 150 : 200;
+}
+export function readSearchOwner(nk: nkruntime.Nakama, userId: string): nkruntime.StorageObject | undefined {
+  return nk.storageRead([{ collection: 'player_state', key: 'game_state', userId: userId }])[0];
+}
+export function ownerWrite(userId: string, record: nkruntime.StorageObject | undefined, value: any): nkruntime.StorageWriteRequest {
+  return { collection: 'player_state', key: 'game_state', userId: userId,
+    version: record?.version || '*', permissionRead: 0, permissionWrite: 0, value: value };
+}
+function assertSearchUser(ctx: nkruntime.Context, nk: nkruntime.Nakama): void {
+  if (!ctx.userId) throw { code: 16, message: 'Authentication required' };
+  assertPlayerProvisioningReady(nk, ctx.userId);
+  if (rankedResetEpoch(nk).active) throw new Error('Ranked play is paused for maintenance');
+}
+export function buildSearchSelection(nk: nkruntime.Nakama, logger: nkruntime.Logger, input: any): {
+  parent: string; topics: string[]; mode: RatingMode; policies: {[key: string]: string};
+} {
+  var categories = getCategoriesFromDb(nk, logger, true), parentKey = String(input.category || '');
+  var parent = categories[parentKey];
+  if (!parent) throw new Error('Select an active category');
+  var children = Object.keys(categories).filter(function(key) { return categories[key].parentId === parent.id; });
+  if (!children.length) children = [parentKey];
+  var selected: string[] = Array.isArray(input.subcategories) ? input.subcategories : [];
+  if (selected.some(function(key) { return typeof key !== 'string' || children.indexOf(key) < 0; })) {
+    throw new Error('Selected topic is outside this category');
+  }
+  var explicit = input.allInCategory !== true && selected.length > 0;
+  if (!explicit) selected = children;
+  var requested = selected.filter(function(key, i, list) { return list.indexOf(key) === i; });
+  selected = getPlayableCategoryKeys(nk, logger, selected).filter(function(key, i, list) { return list.indexOf(key) === i; }).sort();
+  if (!selected.length || (explicit && requested.length !== selected.length)) throw new Error('Selected topics have insufficient active questions');
+  var policies: {[key: string]: string} = {}, modes: RatingMode[] = [];
+  selected.forEach(function(key) {
+    var resolved = resolveCategoryRatingPolicy(categories, key);
+    policies[key] = resolved.version;
+    if (modes.indexOf(resolved.mode) < 0) modes.push(resolved.mode);
+  });
+  var mode: RatingMode = input.ratingMode || (modes.length === 1 ? modes[0] : '');
+  if (['learning', 'topic', 'global'].indexOf(mode) < 0) throw new Error('Choose one rating mode for this search');
+  // An explicit scope is allowed to select that advertised subset of All topics.
+  if (input.ratingMode && !explicit) selected = selected.filter(function(key) { return resolveCategoryRatingPolicy(categories, key).mode === mode; });
+  if (!selected.length || selected.some(function(key) { return resolveCategoryRatingPolicy(categories, key).mode !== mode; })) {
+    throw new Error('Selected topics do not share the chosen rating mode');
+  }
+  var selectedPolicies: {[key: string]: string} = {};
+  selected.forEach(function(key) { selectedPolicies[key] = policies[key]; });
+  return { parent: parentKey, topics: selected, mode: mode, policies: selectedPolicies };
+}
+
+export function rpcBeginMatchmaking(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  assertSearchUser(ctx, nk);
+  assertMatchmakingAdmissions(nk, logger);
+  var input = JSON.parse(payload || '{}'), id = String(input.searchId || '');
+  if (!/^[a-zA-Z0-9_-]{12,100}$/.test(id)) throw new Error('Invalid search identity');
+  var selection = buildSearchSelection(nk, logger, input), now = Date.now();
+  var conduct = nk.storageRead([{ collection: 'player_data', key: 'ranked_conduct', userId: ctx.userId }])[0]?.value;
+  if (selection.mode !== 'learning' && Number(conduct?.cooldownUntil) > now) {
+    throw new Error('Ranked cooldown: try again in ' + Math.ceil((conduct.cooldownUntil - now) / 1000) + ' seconds');
+  }
+  for (var attempt = 0; attempt < 4; attempt++) {
+    var record = readSearchOwner(nk, ctx.userId), old = record?.value;
+    if (old?.matchId && old.phase !== 'idle' && nk.matchGet(old.matchId)) {
+      return JSON.stringify({ matchId: old.matchId, searchId: old.startupOperationId || null });
+    }
+    if (old?.phase === 'allocating' && old.search?.expiresAt > now) throw new Error('Match allocation is in progress; retry shortly');
+    if (old?.search?.id === id && old.phase === 'searching' && old.search.expiresAt > now) {
+      if (old.search.parent !== selection.parent || old.search.mode !== selection.mode
+        || JSON.stringify(old.search.topics) !== JSON.stringify(selection.topics)) throw new Error('Search identity cannot change topics');
+      return JSON.stringify({ searchId: id, mode: old.search.mode, topics: old.search.topics, startedAt: old.search.startedAt });
+    }
+    if (old?.phase === 'searching' && old.search?.expiresAt > now && old.search.id !== input.replacesSearchId) {
+      throw new Error('A search is already active in another session; cancel it there or wait for it to expire');
+    }
+    // Rate-limit new intent creation in the same CAS as ownership. Unlike the
+    // generic limiter this cannot be bypassed with concurrent writes or errors.
+    var recent: number[] = (Array.isArray(old?.searchStarts) ? old.searchStarts : []).filter(function(at: number) { return at > now - 10000; });
+    if (recent.length >= 3) throw new Error('Please wait a few seconds before starting another search');
+    recent.push(now);
+    var continuing = old?.search?.id === input.replacesSearchId && old?.phase === 'searching'
+      && old.search.parent === selection.parent && old.search.mode === selection.mode
+      && JSON.stringify(old.search.topics) === JSON.stringify(selection.topics);
+    var search: SearchIntent = { id: id, ...selection, startedAt: continuing ? old.search.startedAt : now, expiresAt: now + SEARCH_LEASE_MS,
+      sessionId: null, ticketGeneration: 0 };
+    try {
+      nk.storageWrite([ownerWrite(ctx.userId, record, { phase: 'searching', matchId: null, search: search,
+        searchStarts: recent, updatedAt: now })]);
+      return JSON.stringify({ searchId: id, mode: search.mode, topics: search.topics, startedAt: search.startedAt });
+    } catch (error) { if (attempt === 3) throw error; }
+  }
+  throw new Error('Could not start matchmaking');
+}
+
+export function rpcCancelMatchmaking(ctx: nkruntime.Context, _logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  if (!ctx.userId) throw new Error('Authentication required');
+  var id = String(JSON.parse(payload || '{}').searchId || '');
+  if (!id) throw new Error('Search identity required');
+  for (var attempt = 0; attempt < 4; attempt++) {
+    var record = readSearchOwner(nk, ctx.userId), value = record?.value;
+    if (value?.matchId && value.startupOperationId === id && value.phase !== 'idle' && nk.matchGet(value.matchId)) {
+      return JSON.stringify({ cancelled: false, matchId: value.matchId });
+    }
+    if (!value?.search || value.search.id !== id || value.phase === 'idle') return JSON.stringify({ cancelled: true });
+    // A matched hook owns both users while allocating. Do not report a false
+    // cancellation or clear one participant out of its atomic reservation.
+    if (value.phase === 'allocating' && value.search.expiresAt > Date.now()) {
+      return JSON.stringify({ cancelled: false, pending: true });
+    }
+    try {
+      nk.storageWrite([ownerWrite(ctx.userId, record, { phase: 'idle', matchId: null,
+        searchStarts: value.searchStarts || [], updatedAt: Date.now() })]);
+      return JSON.stringify({ cancelled: true });
+    } catch (error) { if (attempt === 3) throw error; }
+  }
+  throw new Error('Cancellation could not be confirmed');
+}
+
+export function rpcGetMatchmakingStatus(ctx: nkruntime.Context, _logger: nkruntime.Logger, nk: nkruntime.Nakama): string {
+  if (!ctx.userId) throw new Error('Authentication required');
+  var state = readSearchOwner(nk, ctx.userId)?.value;
+  if (state?.matchId && state.phase !== 'idle' && nk.matchGet(state.matchId)) return JSON.stringify({ phase: state.phase, matchId: state.matchId });
+  if (state?.search?.expiresAt > Date.now()) return JSON.stringify({ phase: state.phase, searchId: state.search.id,
+    startedAt: state.search.startedAt, category: state.search.parent, topics: state.search.topics, ratingMode: state.search.mode });
+  return JSON.stringify({ phase: 'idle' });
+}
+
+export function readMatchmakingRatings(nk: nkruntime.Nakama, logger: nkruntime.Logger, userIds: string[]): {[id: string]: any} {
+  var requests: nkruntime.StorageReadRequest[] = [];
+  userIds.forEach(function(userId) { ['global_mmr', 'category_mmr'].forEach(function(key) {
+    requests.push({ collection: 'player_data', key: key, userId: userId });
+  }); });
+  var rows = nk.storageRead(requests), ratings: {[id: string]: any} = {};
+  var floor = getMmrFloor(nk, logger), ceiling = getMmrCeiling(nk, logger);
+  function rating(record: any): number {
+    var value = record ? record.mmr : GAME_CONFIG.STARTING_MMR;
+    if (!Number.isSafeInteger(value) || value < floor || value > ceiling) throw new Error('Current rating is unavailable');
+    return value;
+  }
+  userIds.forEach(function(userId) {
+    var global = rows.find(function(row) { return row.userId === userId && row.key === 'global_mmr'; });
+    var topics = rows.find(function(row) { return row.userId === userId && row.key === 'category_mmr'; });
+    if (!global?.value) throw new Error('Current global rating is unavailable');
+    var topicValues = topics?.value || {};
+    ratings[userId] = { global: rating(global.value), globalVersion: global.version || '', topicVersion: topics?.version || '',
+      topics: topicValues, rating: function(key: string) { return rating(topicValues[key]); },
+      established: function(key: string) { return !!topicValues[key] && Number(topicValues[key].gamesPlayed) >= 5; } };
+  });
+  return ratings;
+}
+
+export function compatibleSearchTopics(a: SearchIntent, b: SearchIntent, ra: any, rb: any, now = Date.now()): string[] {
+  if (a.parent !== b.parent || a.mode !== b.mode) return [];
+  var limit = Math.min(searchRange(a.startedAt, now), searchRange(b.startedAt, now));
+  if (a.mode === 'global' && Math.abs(ra.global - rb.global) > limit) return [];
+  return a.topics.filter(function(key) {
+    if (b.topics.indexOf(key) < 0 || a.policies[key] !== b.policies[key]) return false;
+    if (a.mode === 'learning') return true;
+    if (a.mode === 'global' && !(ra.established(key) && rb.established(key))) return true;
+    return Math.abs(ra.rating(key) - rb.rating(key)) <= limit;
+  });
+}

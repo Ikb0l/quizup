@@ -53,6 +53,51 @@ test('round slate retains real scores and an incoming question immediately takes
   await expect(page.getByRole('heading', { name: 'Which word best completes this sentence?' })).toBeVisible();
   await expect(page.locator('.match-round-content')).toHaveCount(0);
 });
+
+test('final question and overtime retain the match layout at 320px and announce frozen stage rules', async t => {
+  const page = await setup(t, '?round');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.evaluate(() => {
+    const game = window.matchSequenceFixture.game, now = Date.now();
+    game.getState().handleRoundIntro({ questionNumber: 7, totalQuestions: 7, category: 'english', startsAtMs: now, endsAtMs: now + 1200, serverTimeMs: now,
+      scores: {}, stage: 'regulation', regulationQuestions: 7, blockLength: 7, blockQuestionNumber: 7, lastQuestionOfStage: true });
+  });
+  await expect(page.getByRole('heading', { name: 'Final question', exact: true })).toBeVisible();
+  await expect(page.locator('.duel-scoreboard')).toBeVisible();
+  for (const [block, absolute, total, length] of [[1, 8, 10, 3], [2, 11, 15, 5], [3, 16, 22, 7]]) {
+    await page.evaluate(({ block, absolute, total, length }) => {
+      const game = window.matchSequenceFixture.game, now = Date.now();
+      game.getState().handleRoundIntro({ questionNumber: absolute, totalQuestions: total, category: 'english', startsAtMs: now, endsAtMs: now + 1200, serverTimeMs: now,
+        scores: {}, stage: 'overtime', overtimeBlock: block, blockQuestionNumber: 1, blockLength: length, regulationQuestions: 7 });
+    }, { block, absolute, total, length });
+    await expect(page.getByRole('heading', { name: `Overtime ${block}`, exact: true })).toBeVisible();
+    await expect(page.getByText(`${length} more questions. Scores carry over; streaks reset.`, { exact: true })).toBeVisible();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    await expect(page.locator('.match-round-impact > i').first()).toHaveCSS('animation-name', 'none');
+  }
+  await page.evaluate(() => window.matchSequenceFixture.read(false, 16));
+  await expect(page.getByRole('heading', { name: 'Which word best completes this sentence?' })).toBeVisible();
+  await expect(page.locator('.match-round-content')).toHaveCount(0);
+});
+
+test('overtime recovery does not replay impact rings and topic-only results show their committed change', async t => {
+  const page = await setup(t, '?round', 'no-preference');
+  await page.evaluate(() => {
+    const game = window.matchSequenceFixture.game, now = Date.now();
+    game.getState().handleRoundIntro({ questionNumber: 8, totalQuestions: 10, category: 'english', startsAtMs: now - 400, endsAtMs: now + 800, serverTimeMs: now,
+      scores: {}, stage: 'overtime', overtimeBlock: 1, blockQuestionNumber: 1, blockLength: 3, regulationQuestions: 7, authoritativeSnapshot: true });
+  });
+  await expect(page.locator('.match-round-impact > i').first()).toHaveCSS('animation-name', 'none');
+  await page.evaluate(() => {
+    const fixture = window.matchSequenceFixture;
+    fixture.richResults('win');
+    fixture.game.setState(state => ({ matchRatingPolicy: { version: 1, mode: 'topic', category: 'english', global: false, topic: true, seasonId: 'legacy-v1', formulaVersion: 'fixed-30-v1' },
+      matchResult: { ...state.matchResult, mmrChanges: Object.fromEntries(state.players.map((player, index) => [player.userId,
+        { oldMmr: 1200, newMmr: index ? 1170 : 1230, change: index ? -30 : 30, globalOldMmr: 1000, globalNewMmr: 1000, globalChange: 0, newRankTier: 'silver' }])) } }));
+  });
+  await expect(page.getByText('Topic MMR only', { exact: true })).toBeVisible();
+  await expect(page.locator('.duel-player__detail').first()).toContainText('+30');
+});
 test('question gets two reading seconds before all options appear with the full answer clock', async t => {
   const page = await setup(t, '?read&auto');
   await page.evaluate(() => window.matchSequenceFixture.read(true, 6));
@@ -218,4 +263,21 @@ test('sequence motion follows preferences and responsive screens keep identities
   }
   await page.evaluate(() => window.matchSequenceFixture.round());
   await expect(page.getByRole('heading', { name: '5-raund', exact: true })).toBeVisible();
+});
+
+test('perfect accuracy adds a truthful result badge without pushing phone actions off-screen', async t => {
+  const browser = await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH ? {executablePath:process.env.CHROMIUM_PATH}:{})});
+  t.after(()=>browser.close());
+  const page = await browser.newPage({viewport:{width:320,height:568},reducedMotion:'reduce'});
+  await page.goto((process.env.CLIENT_TEST_URL || 'http://localhost:5200')+'/tests/match-sequence-harness.html?round');
+  await page.waitForFunction(()=>window.matchSequenceFixture);
+  await page.evaluate(()=>{
+    const f=window.matchSequenceFixture;f.start({number:7,total:7});f.results('loss');
+    f.game.setState(state=>({matchResult:{...state.matchResult,playerStats:Object.fromEntries(Object.keys(state.matchResult.playerStats).map(id=>[id,{correctAnswers:7,totalAnswers:7,averageTime:3200}]))}}));
+  });
+  await expect(page.locator('.match-result-highlight')).toHaveText('Perfect accuracy');
+  await expect(page.locator('.duel-result-actions button').first()).toBeInViewport();
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+  await page.evaluate(()=>window.matchSequenceFixture.game.setState(state=>({matchResult:{...state.matchResult,ratingPending:true}})));
+  await expect(page.locator('.match-result-highlight')).toHaveCount(0);
 });

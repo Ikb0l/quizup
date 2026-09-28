@@ -1,50 +1,78 @@
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { beforeMatchmakerAdd } = require('../../build/main/matchmaker.js');
-const { CATEGORIES_CACHE_STORE, CONFIG_CACHE_STORE } = require('../../build/main/config.js');
-const logger={info(){},warn(){},error(){},debug(){}};
-const userId='11111111-1111-4111-8111-111111111111';
-function fixture(rating=1730) {
- CATEGORIES_CACHE_STORE.cache.value=null;CATEGORIES_CACHE_STORE.cache.expiresAt=0;CONFIG_CACHE_STORE.cache={};
- return {
-  storageRead(requests){return requests.some(r=>r.key==='provisioning')?[{key:'provisioning',value:{status:'complete',schemaVersion:1}}]:[{value:{mmr:rating}}]},
-  sqlQuery(sql,p){
-   if(sql.includes('FROM categories'))return [{id:'root',category_key:'science',is_active:true},{id:'a',category_key:'physics',parent_id:'root',is_active:true},{id:'b',category_key:'biology',parent_id:'root',is_active:true}];
-   if(sql.includes('question_count'))return (p[0]||[]).map(category=>({category,question_count:1000}));
-   return [];
-  }
- };
-}
-function queue(nk,properties={category:'science',all_in_category:'1'}) {
- return beforeMatchmakerAdd({userId},logger,nk,{matchmakerAdd:{query:'*',stringProperties:properties,numericProperties:{mmr:0,range:300,account_id:123}}}).matchmakerAdd;
-}
-test('queue query uses current stored rating and authenticated identity',()=>{
- const result=queue(fixture());
- assert.equal(result.numericProperties.mmr,1730);
- assert.match(result.query,/mmr:>=1430/);assert.match(result.query,/mmr:<=2030/);
- assert.ok(result.query.includes('-properties.account_id:'+userId));
- assert.equal(result.stringProperties.account_id,userId);assert.equal(result.numericProperties.account_id,undefined);
- assert.equal(result.minCount,2);assert.equal(result.maxCount,2);
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {fixture,logger,ids}=require('./matchmaking-fixture.cjs');
+const {beforeMatchmakerAdd}=require('../../build/main/matchmaker.js');
+const {rpcBeginMatchmaking,rpcCancelMatchmaking,searchRange}=require('../../build/main/matchmaking-search.js');
+test('queue uses server rating, authenticated identity and elapsed-time window, ignoring forged hints',()=>{
+ const f=fixture({ratings:[1730,1000]});f.start(0);const t=f.ticket(0);
+ assert.equal(t.numericProperties.mmr,1730);assert.equal(t.numericProperties.range,100);
+ assert.ok(t.query.includes('-properties.account_id:'+ids[0]));assert.ok(t.query.includes('properties.global_band:'));
+ const pattern=t.query.match(/global_band:\/(.*?)\//)[1];
+ assert.ok(new RegExp('^'+pattern+'$').test('r1630w100'));assert.equal(new RegExp('^'+pattern+'$').test('r1629w100'),false);
+ assert.equal(t.stringProperties.region,undefined);assert.equal(t.minCount,2);assert.equal(t.maxCount,2);
 });
-test('single, multi and all-topic queries match precisely overlapping sets',()=>{
- const nk=fixture();
- const all=queue(nk),one=queue(nk,{category:'science',subcategory:'physics'}),multi=queue(nk,{category:'science',subcategories:'biology,physics'}),other=queue(nk,{category:'science',subcategory:'biology'});
- const accepts=(ticket,opponent)=>new RegExp('^'+ticket.query.match(/topics:\/(.*?)\//)[1]+'$').test(opponent.stringProperties.topics);
- for(const [left,right] of [[all,one],[all,multi],[one,multi]]){assert.equal(accepts(left,right),true);assert.equal(accepts(right,left),true)}
- assert.equal(accepts(one,other),false);assert.equal(accepts(other,one),false);
+test('waiting widens symmetrically to100,150,200 and cannot be accelerated by client',()=>{
+ const f=fixture();f.start(0);assert.equal(f.ticket(0).numericProperties.range,100);
+ f.editOwner(0,v=>v.search.startedAt=Date.now()-16000);assert.equal(f.ticket(0,2).numericProperties.range,150);
+ f.editOwner(0,v=>v.search.startedAt=Date.now()-31000);assert.equal(f.ticket(0,3).numericProperties.range,200);
+ assert.equal(searchRange(Date.now()-1000000),200);
 });
-test('unavailable ratings and invalid selections never become default queue intent',()=>{
- const nk=fixture();nk.storageRead=()=>{throw new Error('storage unavailable')};
- assert.throws(()=>queue(nk),/unavailable/);
- assert.throws(()=>queue(fixture(),{category:'science',subcategory:'missing'}),/outside/);
- assert.throws(()=>queue(fixture(),{category:'missing'}),error=>error.message.includes('active category'));
+test('ticket generations and session binding reject stale replacements and other tabs',()=>{
+ const f=fixture();f.start(0);f.ticket(0);
+ assert.throws(()=>f.ticket(0),/Stale/);
+ const e={matchmakerAdd:{stringProperties:{search_id:f.owner(0).value.search.id,search_protocol:'2'},numericProperties:{search_generation:2}}};
+ assert.throws(()=>beforeMatchmakerAdd({...f.ctx(0),sessionId:'other'},logger,f.nk,e),/another session/);
+ f.start(0,['biology'],{suffix:'second'});assert.equal(f.owner(0).value.search.ticketGeneration,0);
 });
-test('queue admission requires a valid authenticated envelope',()=>{
+test('begin is idempotent, preserves wait and rejects mutation under same identity',()=>{
+ const f=fixture();const first=f.start(0);f.editOwner(0,v=>v.search.startedAt-=20000);
+ const again=f.start(0);assert.equal(again.startedAt,first.startedAt-20000);
+ assert.throws(()=>f.start(0,['biology']),/cannot change/);
+});
+test('invalid selection and mixed policy require an explicit available scope',()=>{
+ const f=fixture();assert.throws(()=>f.start(0,['missing']),/outside/);
+ f.nk.categories[2].rating_policy='learning';
+ const {CATEGORIES_CACHE_STORE}=require('../../build/main/config.js');CATEGORIES_CACHE_STORE.cache.value=null;
+ assert.throws(()=>f.start(0,[]),/Choose one rating mode/);
+ const scoped=f.start(0,[],{ratingMode:'learning'});assert.deepEqual(scoped.topics,['biology']);
+ assert.throws(()=>f.start(1,[],{ratingMode:'topic'}),/do not share/);
+});
+test('missing ratings and expired searches cannot enter the queue',()=>{
+ const f=fixture();f.start(0);f.nk.put(ids[0],'player_data','global_mmr',{mmr:null});
+ assert.throws(()=>f.ticket(0),/rating is unavailable/);
+ f.editOwner(0,v=>v.search.expiresAt=Date.now()-1);assert.throws(()=>f.ticket(0),/no longer active/);
+});
+test('admission requires authentication, protocol2 and active provisioning',()=>{
  assert.throws(()=>beforeMatchmakerAdd({},logger,{},{}),e=>e.code===16);
- assert.throws(()=>beforeMatchmakerAdd({userId},logger,{},{}),e=>e.code===3);
+ const f=fixture();f.start(0);assert.throws(()=>f.ticket(0,1,{search_protocol:'1'}),/refresh/);
 });
-test('ranked queue admission stops during the reset maintenance barrier',()=>{
- const nk=fixture(), query=nk.sqlQuery.bind(nk);
- nk.sqlQuery=(sql,params)=>sql.includes('ranked_reset_control')?[{epoch:1,active:true}]:query(sql,params);
- assert.throws(()=>queue(nk),/paused for maintenance/);
+test('cancellation affects only its owned search and is idempotent',()=>{
+ const f=fixture();const old=f.start(0);f.start(0,['biology'],{suffix:'new'});
+ assert.equal(JSON.parse(rpcCancelMatchmaking(f.ctx(0),logger,f.nk,JSON.stringify({searchId:old.searchId}))).cancelled,true);
+ assert.equal(f.owner(0).value.phase,'searching');
+ const current=f.owner(0).value.search.id;
+ for(let i=0;i<2;i++)assert.equal(JSON.parse(rpcCancelMatchmaking(f.ctx(0),logger,f.nk,JSON.stringify({searchId:current}))).cancelled,true);
+ assert.equal(f.owner(0).value.phase,'idle');
+});
+test('new search cooldown and admission maintenance are authoritative',()=>{
+ const f=fixture();f.nk.put(ids[0],'player_data','ranked_conduct',{cooldownUntil:Date.now()+60000});
+ assert.throws(()=>f.start(0),/cooldown/);
+ const query=f.nk.sqlQuery;f.nk.sqlQuery=(sql,p)=>sql.includes('ranked_reset_control')?[{epoch:1,active:true}]:query(sql,p);
+ assert.throws(()=>rpcBeginMatchmaking(f.ctx(1),logger,f.nk,'{}'),/maintenance/);
+});
+test('live admission flag stops new queues while cancellation stays available; read errors fail closed',()=>{
+ const f=fixture();const begun=f.start(0),query=f.nk.sqlQuery;
+ f.nk.sqlQuery=(sql,p)=>p?.[0]==='competition_admissions_enabled'?[{config_value:false}]:query(sql,p);
+ assert.throws(()=>f.ticket(0),/paused/);
+ assert.equal(JSON.parse(rpcCancelMatchmaking(f.ctx(0),logger,f.nk,JSON.stringify({searchId:begun.searchId}))).cancelled,true);
+ f.nk.sqlQuery=(sql,p)=>{if(p?.[0]==='competition_admissions_enabled')throw Error('configuration unavailable');return query(sql,p);};
+ assert.throws(()=>f.start(1),/configuration unavailable/);
+});
+test('decimal interval serialization exactly respects inclusive bounds including zero',()=>{
+ const {numericRangePattern}=require('../../build/main/matchmaker.js');
+ for(const center of [0,1,99,100,999,1000,1730,9800,10000])for(const radius of [25,100,150,200]){
+  const regex=new RegExp('^'+numericRangePattern(center-radius,center+radius)+'$');
+  for(let candidate=Math.max(0,center-radius-2);candidate<=center+radius+2;candidate++)
+   assert.equal(regex.test(String(candidate)),candidate>=center-radius&&candidate<=center+radius,`${center}/${radius}/${candidate}`);
+ }
 });

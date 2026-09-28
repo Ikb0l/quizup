@@ -11,14 +11,15 @@ const { generateTournamentBracket } = require('../../build/features/tournaments.
 test('PostgreSQL atomic start: concurrent starts, rollback, retries and pooled connection health',
   { skip: process.env.TOURNAMENT_SQL_TESTS !== '1' }, async (t) => {
   let connection;
-  if(process.env.ADMIN_WORKSPACE_DATABASE_URL) connection={connectionString:process.env.ADMIN_WORKSPACE_DATABASE_URL};
+  if(process.env.TOURNAMENT_TEST_DATABASE_URL) connection={connectionString:process.env.TOURNAMENT_TEST_DATABASE_URL};
+  else if(process.env.ADMIN_WORKSPACE_DATABASE_URL) connection={connectionString:process.env.ADMIN_WORKSPACE_DATABASE_URL};
   else {
     const [container] = JSON.parse(execFileSync('docker', ['inspect', 'beneficial-knowledge-wsl-postgres'], { encoding: 'utf8' }));
     const env=Object.fromEntries(container.Config.Env.map(v=>[v.slice(0,v.indexOf('=')),v.slice(v.indexOf('=')+1)]));
     connection={host:'127.0.0.1',port:5433,database:env.POSTGRES_DB,user:env.POSTGRES_USER,password:env.POSTGRES_PASSWORD};
   }
   const schema = 'tournament_atomic_qa_' + randomUUID().replaceAll('-', '');
-  const pool=new Pool({...connection,max:4,options:'-c search_path='+schema+',public'});
+  const pool=new Pool({...connection,max:4,application_name:schema,options:'-c search_path='+schema+',public'});
   try {
     await pool.query('CREATE SCHEMA ' + schema);
     await pool.query(`
@@ -91,7 +92,7 @@ test('PostgreSQL atomic start: concurrent starts, rollback, retries and pooled c
       await assert.rejects(start(f), /cannot start from status paused/);
       assert.deepEqual(await state(f), { status: 'paused', matches: 0, active: 0 });
     });
-    assert.equal((await pool.query("SELECT count(*)::int AS count FROM pg_stat_activity WHERE datname=current_database() AND state LIKE 'idle in transaction%'")).rows[0].count, 0);
+    assert.equal((await pool.query("SELECT count(*)::int AS count FROM pg_stat_activity WHERE datname=current_database() AND state LIKE 'idle in transaction%' AND application_name=$1",[schema])).rows[0].count, 0);
   } finally {
     await pool.query('DROP SCHEMA IF EXISTS ' + schema + ' CASCADE');
     await pool.end();

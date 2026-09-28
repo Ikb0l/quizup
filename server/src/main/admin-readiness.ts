@@ -29,7 +29,7 @@ export function rpcAdminTournamentPreflight(ctx: nkruntime.Context, logger: nkru
   var pool = request.questionPoolIds;
   if (pool !== undefined && (!Array.isArray(pool) || pool.length > 500)) throw new Error('Select up to 500 questions');
   var result = nk.sqlQuery('SELECT tournament_content_readiness($1,$2::uuid[],$3)::text AS data',
-    [request.category || null, pool && pool.length ? '{' + pool.join(',') + '}' : null, count]);
+    [request.category || null, pool && pool.length ? '{' + pool.join(',') + '}' : null, count + (request.overtimeEnabled === false ? 0 : 15)]);
   return JSON.stringify(parseJsonb(Array.isArray(result) && result.length ? result[0].data : null, {}));
 }
 

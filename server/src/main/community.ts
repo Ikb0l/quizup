@@ -108,6 +108,18 @@ export function rpcCommunityWrite(ctx: nkruntime.Context, logger: nkruntime.Logg
   if (request.images != null && request.operation !== 'post_create' && request.operation !== 'post_edit') throw new Error('COMMUNITY_INVALID');
   // Successful retries are handled before any business rate counters in SQL.
   var response = queryCommunity(nk, logger, 'community_write', [ctx.userId, JSON.stringify(request)]);
+  if (request.operation === 'reaction' || request.operation === 'bookmark') {
+    // Read current, permission-filtered counts even when replaying a write receipt.
+    // This optional snapshot must never turn a committed write into a failure.
+    try {
+      var rows: any = nk.sqlQuery('SELECT community_content_json($1::uuid,c)::text AS result FROM community_content c WHERE c.id=$2::uuid', [ctx.userId, request.targetId]);
+      if (rows.length && rows[0].result) {
+        var content = JSON.parse(rows[0].result);
+        response.interaction = { myReaction: content.myReaction, reactionCounts: content.reactionCounts };
+        if (request.operation === 'bookmark') response.interaction.bookmarked = content.bookmarked;
+      }
+    } catch (_) { logger.warn('Community interaction snapshot deferred to next read'); }
+  }
   if (response.report) response.report = publicReport(response.report);
   dispatchCommunity(nk, logger);
   return JSON.stringify(response);

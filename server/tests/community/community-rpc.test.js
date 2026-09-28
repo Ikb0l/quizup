@@ -29,3 +29,33 @@ test('community cron rejects ordinary player sessions and non-RPC execution', ()
   assert.throws(() => rpcCronCommunityDispatch({ userId: user, executionMode: 'rpc' }, logger, {}, ''), /Service authentication required/);
   assert.throws(() => rpcCronCommunityDispatch({ executionMode: 'match' }, logger, {}, ''), /Service authentication required/);
 });
+
+test('interaction writes return fresh viewer-filtered counts without returning content or private fields', () => {
+  let snapshots = 0;
+  const nk = { sqlQuery(sql, params) {
+    if (sql.includes('community_write(')) return [{ result: '{"success":true}' }];
+    if (sql.includes('community_content_json(')) {
+      snapshots++; assert.equal(params[0], user); assert.equal(params[1], user);
+      return [{ result: JSON.stringify({ myReaction: 'like', reactionCounts: { like: 7, helpful: 1, celebrate: 0 }, bookmarked: true, body: 'Do not return', authorId: user }) }];
+    }
+    if (sql.includes('community_dispatch(')) return [{ result: '{}' }];
+    if (sql.includes('community_claim_signals(')) return [{ result: '[]' }];
+    throw new Error('Unexpected SQL');
+  } };
+  for (const operation of ['reaction', 'bookmark']) {
+    const response = JSON.parse(rpcCommunityWrite({ userId: user }, logger, nk, JSON.stringify({ operation, requestId: user, targetId: user, targetType: 'post', reaction: 'like', value: true })));
+    assert.equal(response.interaction.reactionCounts.like, 7);
+    assert.equal(response.interaction.body, undefined);
+    assert.equal(response.interaction.authorId, undefined);
+    assert.equal(response.interaction.bookmarked, operation === 'bookmark' ? true : undefined);
+  }
+  assert.equal(snapshots, 2);
+});
+test('a failed optional interaction snapshot still acknowledges the committed reaction', () => {
+  const nk = { sqlQuery(sql) {
+    if (sql.includes('community_write(')) return [{ result: '{"success":true}' }];
+    throw new Error('Temporary read outage');
+  } };
+  const response = JSON.parse(rpcCommunityWrite({ userId: user }, logger, nk, JSON.stringify({ operation: 'reaction', requestId: user, targetId: user, targetType: 'post', reaction: 'like' })));
+  assert.equal(response.success, true); assert.equal(response.interaction, undefined);
+});

@@ -765,6 +765,31 @@
       "inProgress": "Jarayonda",
       "eligibleToJoin": "Siz ushbu turnirga qo'shilish uchun mossiz.",
       "notRegistered": "Hozircha ro'yxatdan o'tmagansiz."
+    },
+    "qualification": {
+      "ratingSource": "Saralash reytingi",
+      "global": "Umumiy",
+      "unrated": "Turnir o‘yinlari reytingga ta’sir qilmaydi.",
+      "topicPolicy": "O‘yin reytingi tanlangan mavzu qoidalariga bog‘liq.",
+      "rules": "Eng yaxshi {{count}} · {{games}} haqiqiy o‘yin · {{opponents}} raqib · oxirgi {{days}} kunda faol · mavsum {{season}}",
+      "checkInBy": "Ishtirokni tasdiqlash muddati",
+      "place": "Belgilangan o‘rin {{rank}} · {{status}}",
+      "notSelected": "Saralash ro‘yxati kutilmoqda yoki siz bu turnirga saralanmagansiz.",
+      "checkedIn": "Ishtirok tasdiqlandi. Muddat tugagach, zaxira o‘yinchilari belgilangan tartibda o‘rin oladi.",
+      "minimum": "Boshlash uchun kamida {{count}} ishtirokchi kerak. Bo‘sh o‘rinlar raqibsiz o‘tish hisoblanadi; botlar qo‘shilmaydi.",
+      "captured": "Saralash ro‘yxati olingan vaqt",
+      "snapshotRule": "Faqat ro‘yxat olingan paytgacha saqlangan natijalar hisoblanadi. Tenglikda reyting, turli raqiblar (64 tagacha), g‘alabalar va o‘yinchi IDsi qo‘llanadi.",
+      "checkIn": "Ishtirokni tasdiqlash",
+      "unavailable": "Kerakli reyting hozir mavjud emas.",
+      "points": "{{count}} musobaqa ochkosi",
+      "status": {
+        "qualified": "Saralangan",
+        "reserve": "Zaxira",
+        "promoted": "O‘rin berilgan",
+        "expired": "Muddati tugagan",
+        "declined": "Rad etilgan"
+      },
+      "engagedGames": "Saralash uchun kamida 3 savolli o‘yinda ikkala o‘yinchi kamida 80% savolga qoida buzmasdan javob berishi kerak."
     }
   },
   "wallet": {
@@ -1324,6 +1349,23 @@
     "seconds": "soniya"
   },
   "playPicker": {
+    "mostActive": "Hozir eng faol",
+    "playingNow": "Hozir o‘ynalmoqda",
+    "live": "Jonli",
+    "activeGames_one": "{{count}} ta o‘yin",
+    "activeGames_other": "{{count}} ta o‘yin",
+    "activeGamesMinimum_one": "{{count}}+ ta o‘yin",
+    "activeGamesMinimum_other": "{{count}}+ ta o‘yin",
+    "checkingActivity": "Jonli o‘yinlar tekshirilmoqda…",
+    "activityEmpty": "Hozircha o‘yinlar yo‘q. Mavzuni tanlab, birinchi bo‘ling.",
+    "activityUnavailable": "Jonli faollik hozir ko‘rinmayapti. Istalgan mavzuda o‘ynashingiz mumkin.",
+    "allTopics": "Barcha mavzular",
+    "searchTopics": "Mavzuni qidiring",
+    "noSearchResults": "Qidiruvga mos mavzu topilmadi.",
+    "topicStep": "01 / Mavzuni tanlang",
+    "setupStep": "02 / O‘yinni sozlang",
+    "rankedShort": "Raqib toping",
+    "practiceShort": "O‘z tezligingizda",
     "title": "Oʻynash",
     "chooseTopic": "Mavzu tanlang",
     "subtopics": "Kichik mavzular",
@@ -2159,6 +2201,20 @@
       "changeVisibility": "Ko‘rinishni o‘zgartirish"
     }
   },
+  "matchEnergy": {
+    "tier1": "Zo‘r boshlanish",
+    "tier2": "Olovli seriya",
+    "tier3": "Ajoyib seriya",
+    "tier4": "To‘xtatib bo‘lmas",
+    "tier5": "Qoyilmaqom",
+    "lead": "Peshqadam bo‘ldingiz",
+    "comeback": "Kuchli qaytish",
+    "perfect": "Barchasi to‘g‘ri",
+    "clutch": "So‘nggi savolda g‘alaba",
+    "nextStreak": "Ketma-ket {{count}} ta to‘g‘ri javob. Keyingi marrangiz: {{target}}.",
+    "closeScore_one": "Atigi {{count}} ochko farq",
+    "closeScore_other": "Atigi {{count}} ochko farq"
+  },
   "matchGameplay": {
     "answered": "Javob berdi",
     "finalQuestion": "Oxirgi savol",
@@ -2177,10 +2233,22 @@
     "roundComplete": "Raund tugadi",
     "points": "+{{count}} ball",
     "streak": "Ketma-ket {{count}} ta to‘g‘ri javob",
+    "streakLabel": "Ketma-ket",
     "tookLead": "Siz oldinga o‘tdingiz",
     "tied": "Hisob tenglashdi"
   },
   "matchSequence": {
+    "topicMmr": "mavzu MMR",
+    "rating": {
+      "learning": "MMR o‘zgarmaydi",
+      "topic": "Faqat mavzu MMR",
+      "global": "Umumiy va mavzu MMR"
+    },
+    "finalQuestion": "So‘nggi savol",
+    "overtime": "{{number}}-qo‘shimcha bosqich",
+    "overtimeQuestion": "QB {{block}} · {{total}} tadan {{number}}",
+    "overtimeRule": "Yana {{count}} ta savol. Ballar saqlanadi, ketma-ketliklar yangidan boshlanadi.",
+    "tiebreakRequired": "Hisob hali ham teng. Turnirdagi bahsingiz hal qiluvchi o‘yinni kutmoqda; hech kim keyingi bosqichga o‘tmadi.",
     "answersIn": "Javoblar {{count}} soniyada",
     "round": "{{number}}-raund",
     "roundOf": "{{total}} tadan {{number}}",
@@ -2250,6 +2318,12 @@
     }
   },
   "community": {
+    "postActions": "Post amallari",
+    "commentActions": "Izoh amallari",
+    "deletePost": "Post o‘chirilsinmi?",
+    "deleteComment": "Izoh o‘chirilsinmi?",
+    "deleting": "O‘chirilmoqda…",
+    "reviewUpdated": "Yangilangan matnni ko‘rish",
     "yourCommunity": "Sizning hamjamiyatingiz",
     "refreshing": "Postlar yangilanmoqda…",
     "pullRefresh": "Yangilash uchun pastga torting",
@@ -2432,5 +2506,17 @@
     "photoReattach": "Suratning muddati tugagan yoki u mavjud emas. Uni olib tashlab, qayta qo‘shing.",
     "optionalTitle": "Sarlavha (ixtiyoriy)",
     "captionHint": "Nimani ulashmoqchisiz?"
+  },
+  "matchmaking": {
+    "rating": {
+      "learning": "O‘rganish · MMR o‘zgarmaydi",
+      "topic": "Faqat mavzu MMR reytingi",
+      "global": "Umumiy + mavzu MMR reytingi"
+    },
+    "chooseRating": "Reyting turini tanlang",
+    "filteredTopics": "Qidiruvga shu reyting turidagi {{count}} ta mavzu kiradi.",
+    "overtimeAvailable": "Durang? Qo‘shimcha 3, keyin 5, keyin 7 ta savol.",
+    "overtimeByTopic": "Qo‘shimcha raundlar mavzudagi savollar soniga bog‘liq.",
+    "playBot": "Bot bilan o‘ynash · MMR o‘zgarmaydi"
   }
 }

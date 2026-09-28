@@ -5,7 +5,8 @@ import type { Category } from '../shared/types/game';
 import { useDialog } from '../hooks/useDialog';
 import { useSettingsStore } from '../stores/settingsStore';
 import { TopicArtwork } from './discovery/DiscoveryUI';
-import { BookIcon, CheckIcon, ChevronRightIcon, PlayIcon, TrophyIcon, XIcon } from './ui/Icons';
+import { BookIcon, ChevronRightIcon, PlayIcon, TrophyIcon, XIcon } from './ui/Icons';
+import { PlayTopicList } from './PlayTopicList';
 import '../styles/play-picker.css';
 
 type MatchMode = 'ranked' | 'practice';
@@ -25,6 +26,7 @@ interface PlayMatchModalProps {
     subcategories: string[];
     allInCategory: boolean;
     mode: MatchMode;
+    ratingMode?: 'learning' | 'topic' | 'global';
   }) => void;
 }
 
@@ -50,6 +52,7 @@ function PlayDialog({
   const titleId = useId();
   const modeHintId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const changeRef = useRef<HTMLButtonElement>(null);
   const submitRequested = useRef(false);
@@ -62,6 +65,7 @@ function PlayDialog({
   const parents = categories.filter((category) => !category.parentId);
   const [parentId, setParentId] = useState(selectedParentCategoryId || '');
   const [subIds, setSubIds] = useState(selectedAllInCategory ? [] : selectedSubcategoryIds);
+  const [ratingMode, setRatingMode] = useState<'learning' | 'topic' | 'global' | ''>('');
   const [mode, setMode] = useState<MatchMode>(selectedMode);
   const [editing, setEditing] = useState(!selectedParentCategoryId);
   const [submitting, setSubmitting] = useState(false);
@@ -69,13 +73,17 @@ function PlayDialog({
   const parent = parents.find((category) => category.id === parentId) || parents[0];
   const children = categories.filter((category) => category.parentId === parent?.id);
   const validSubIds = subIds.filter((id) => children.some((child) => child.id === id));
-  const selection = validSubIds.length
+  const chosenTopics = validSubIds.length
     ? children.filter((child) => validSubIds.includes(child.id))
     : children.length
       ? children
       : parent
         ? [parent]
         : [];
+  const ratingModes = [...new Set(chosenTopics.map(category => category.effectiveRatingPolicy || 'global'))];
+  const effectiveRatingMode = ratingModes.length === 1 ? ratingModes[0] : ratingModes.includes(ratingMode || 'global') && ratingMode ? ratingMode : '';
+  const selection = mode === 'practice' || !effectiveRatingMode ? chosenTopics
+    : chosenTopics.filter(category => (category.effectiveRatingPolicy || 'global') === effectiveRatingMode);
   const topic = validSubIds.length === 1 ? selection[0] : parent;
   const counts = [
     ...new Set(
@@ -89,7 +97,7 @@ function PlayDialog({
       selection.map((category) => category.timePerQuestion).filter((value): value is number => value != null)
     ),
   ];
-  const blocked = submitting || !!isLoadingCategories || !!categoriesError || !isPresent;
+  const blocked = submitting || !!isLoadingCategories || !!categoriesError || !isPresent || (mode === 'ranked' && !effectiveRatingMode);
   const transition = reduceMotion ? { duration: 0.1 } : motionTiming;
 
   // Motion 11 reads this preference on mount; keep an open sheet in sync with OS changes too.
@@ -102,13 +110,19 @@ function PlayDialog({
   }, []);
 
   useEffect(() => {
-    if (previousEditing.current === editing) return;
+    const changedView = previousEditing.current !== editing;
     previousEditing.current = editing;
-    const focusTarget = editing
-      ? dialogRef.current?.querySelector<HTMLButtonElement>('.play-picker__topic-choice[aria-pressed="true"]')
-      : changeRef.current;
-    focusTarget?.focus({ preventScroll: true });
-  }, [editing]);
+    if (editing && parentId) {
+      const selected = bodyRef.current?.querySelector<HTMLButtonElement>(
+        '.play-picker__topic-choice[aria-pressed="true"]'
+      );
+      selected?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (changedView) selected?.focus({ preventScroll: true });
+    } else {
+      if (bodyRef.current) bodyRef.current.scrollTop = 0;
+      if (changedView) changeRef.current?.focus({ preventScroll: true });
+    }
+  }, [editing, parentId, parent?.id]);
 
   const submit = () => {
     if (!parent || submitRequested.current || blocked) return;
@@ -116,9 +130,10 @@ function PlayDialog({
     setSubmitting(true);
     onConfirm({
       parentCategory: parent.id,
-      subcategories: validSubIds,
+      subcategories: mode === 'ranked' && validSubIds.length ? selection.map(category => category.id) : validSubIds,
       allInCategory: validSubIds.length === 0,
       mode,
+      ...(mode === 'ranked' && effectiveRatingMode ? { ratingMode: effectiveRatingMode } : {}),
     });
   };
 
@@ -133,7 +148,7 @@ function PlayDialog({
       transition={transition}
     >
       <motion.div
-        className="play-picker"
+        className={`play-picker${editing ? ' play-picker--topics' : ''}`}
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
@@ -146,11 +161,11 @@ function PlayDialog({
         transition={transition}
       >
         <header className="play-picker__header">
-          <h1 id={titleId}>
+          <div><span className="play-picker__eyebrow">{t(editing ? 'playPicker.topicStep' : 'playPicker.setupStep')}</span><h1 id={titleId}>
             {t(editing ? 'playPicker.chooseTopic' : 'playPicker.title', {
               defaultValue: editing ? 'Choose a topic' : 'Play',
             })}
-          </h1>
+          </h1></div>
           <button
             className="play-picker__close"
             type="button"
@@ -161,7 +176,18 @@ function PlayDialog({
             <XIcon size={21} />
           </button>
         </header>
-        <div className="play-picker__body">
+        <div
+          className="play-picker__body"
+          ref={bodyRef}
+          onFocusCapture={(event) => {
+            if (editing && event.target instanceof HTMLElement) {
+              event.target.closest('.play-picker__topic-choice, .play-picker__active-choice')?.scrollIntoView({
+                block: 'nearest',
+                inline: 'nearest',
+              });
+            }
+          }}
+        >
           {categoriesError ? (
             <div className="play-picker__notice" role="alert">
               <p>{t('discovery.loadError')}</p>
@@ -187,29 +213,16 @@ function PlayDialog({
               transition={transition}
             >
               {editing ? (
-                <div className="play-picker__topics">
-                  {parents.map((category) => (
-                    <button
-                      key={category.id}
-                      type="button"
-                      className="play-picker__topic-choice"
-                      aria-pressed={parent?.id === category.id}
-                      onClick={() => {
+                <PlayTopicList categories={categories} selected={parentId} onSelect={category => {
                         setParentId(category.id);
                         setSubIds([]);
+                        setRatingMode('');
                         setEditing(false);
-                      }}
-                    >
-                      <TopicArtwork topic={category} />
-                      <strong>{category.name}</strong>
-                      {parent?.id === category.id ? <CheckIcon size={18} /> : <ChevronRightIcon size={18} />}
-                    </button>
-                  ))}
-                </div>
+                      }} />
               ) : (
                 <>
                   <div className="play-picker__topic">
-                    <TopicArtwork topic={topic || parent} />
+                    <TopicArtwork topic={topic || parent} priority="high" />
                     <strong>{topic?.name}</strong>
                     <button
                       className="play-picker__change"
@@ -286,15 +299,29 @@ function PlayDialog({
                           <strong>
                             {t(value === 'ranked' ? 'search.modeRanked' : 'search.modePractice')}
                           </strong>
+                          <small aria-hidden="true">{t(value === 'ranked' ? 'playPicker.rankedShort' : 'playPicker.practiceShort')}</small>
                         </span>
                       </button>
                     ))}
                   </div>
                   <p id={modeHintId} className="play-picker__mode-hint" aria-live="polite">
-                    {t(mode === 'ranked' ? 'playPicker.rankedHint' : 'playPicker.practiceHint', {
-                      defaultValue: mode === 'ranked' ? 'Play for rating' : 'Solo, no rating changes',
-                    })}
+                    {mode === 'practice' ? t('playPicker.practiceHint') : effectiveRatingMode
+                      ? t(`matchmaking.rating.${effectiveRatingMode}`) : t('matchmaking.chooseRating')}
                   </p>
+                  {mode === 'ranked' && ratingModes.length > 1 && (
+                    <label className="play-picker__rating-choice">
+                      <span>{t('matchmaking.chooseRating')}</span>
+                      <select value={effectiveRatingMode} onChange={event => setRatingMode(event.target.value as typeof ratingMode)}>
+                        <option value="" disabled>{t('matchmaking.chooseRating')}</option>
+                        {ratingModes.map(value => <option key={value} value={value}>{t(`matchmaking.rating.${value}`)}</option>)}
+                      </select>
+                      {effectiveRatingMode && <small>{t('matchmaking.filteredTopics', { count: selection.length })}</small>}
+                    </label>
+                  )}
+                  {mode === 'ranked' && effectiveRatingMode && effectiveRatingMode !== 'learning' && (
+                    <p className="play-picker__mode-hint">{t(selection.every(category => category.overtimeAvailable)
+                      ? 'matchmaking.overtimeAvailable' : 'matchmaking.overtimeByTopic')}</p>
+                  )}
                   <div className="play-picker__rules">
                     {counts.length === 1 && (
                       <span>

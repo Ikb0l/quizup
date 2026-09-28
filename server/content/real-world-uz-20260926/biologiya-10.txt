@@ -1,0 +1,120 @@
+@mcq|irsiyat va farqlar|easy
+Bir oiladagi bolalar bir-biridan farq qilishi irsiyatning qaysi xususiyatini ko‘rsatadi?|Genlarning turlicha birlashishi|Barcha genning bir xil bo‘lishi|Faqat tana bo‘yining o‘zgarishi|Faqat tug‘ilish vaqtining tengligi|Jinsiy ko‘payishda irsiy ma’lumot turlicha kombinatsiyalanadi.
+Sport natijasida rivojlangan mushak bilan tug‘ma belgi orasidagi farq nima?|Mashq ta’siri keyin orttiriladi|Mashq doimo irsiy genni almashtiradi|Tug‘ma belgi faqat mashqdan keladi|Mushak faqat irsiyatsiz rivojlanadi|Mashq natijasidagi o‘zgarish orttirilgan belgi hisoblanadi.
+DNKdagi bir belgi bilan bog‘liq ma’lumot bo‘lagi nima deyiladi?|Gen|Ferment|Gormon|To‘qima|Gen DNKning funksional irsiy ma’lumot saqlovchi bo‘lagidir.
+Genning turli ko‘rinishlari nima deyiladi?|Allellar|Vorsinkalar|Alveolalar|Nefronlar|Allellar bir genning variantlaridir.
+Nasldan naslga o‘tadigan ma’lumot asosan qaysi hujayralar orqali uzatiladi?|Jinsiy hujayralar|Teri yuzasi hujayralari|Tirnoq hujayralari|Qonning barcha hujayralari|Jinsiy ko‘payishda tuxum va spermatozoid irsiy ma’lumot beradi.
+Urug‘lanishda yangi organizmning boshlang‘ich hujayrasi nima deyiladi?|Zigota|Neyron|Trombotsit|Vorsinka|Zigota jinsiy hujayralar birikishidan hosil bo‘ladi.
+Odamning odatiy tana hujayrasida xromosomalar qanday joylashadi?|Juftlar holida|Juftlashmagan holda|Faqat membranada|Faqat ribosomada|Odamning odatiy tana hujayrasida 23 juft xromosoma bor.
+Odamning odatiy jinsiy hujayrasida nechta xromosoma bo‘ladi?|23 ta|46 ta|44 ta|48 ta|Jinsiy hujayralarda xromosomalar to‘plami tana hujayrasidagining yarmidir.
+Bir xil genli o‘simliklar turli sharoitda farqli bo‘lishi nimani ko‘rsatadi?|Muhitning belgiga ta’sirini|Barcha genning almashganini|Har biri boshqa tur ekanini|Genlarning umuman yo‘qligini|Belgi namoyon bo‘lishiga irsiyat bilan birga muhit ham ta’sir qiladi.
+Genetik ma’lumotdagi doimiy o‘zgarishning biologik nomi qaysi?|Mutatsiya|Transpiratsiya|Changlanish|So‘rilish|Mutatsiya genetik ma’lumotdagi o‘zgarishdir.
+@mcq|nasl va ko‘payish|easy
+Jinsiy ko‘payishda avlod xilma-xilligi nimadan ortadi?|Irsiy ma’lumot birlashishidan|Faqat suv so‘rilishidan|Faqat tana kattalashishidan|Faqat oziq zaxiralashdan|Ota-ona irsiy ma’lumotining birikishi turli kombinatsiyalar beradi.
+Tuxumdan chiqqan jo‘ja dastlabki rivojlanish oziqini qayerdan olgan?|Tuxumdagi zaxiradan|Faqat tashqi havodan|Faqat onaning patidan|Faqat tuproqdan|Tuxum sarig‘i embrion rivojlanishi uchun oziq zaxirasidir.
+Sutemizuvchi bolasiga sut berishi nimani ta’minlaydi?|Oziq va suyuqlikni|Faqat nafas havosini|Faqat barcha minerallarni|Faqat tashqi himoyani|Sut yosh bola uchun oziq modda va suv manbaidir.
+Baliq tuxumlari nega ko‘pincha ko‘p bo‘ladi?|Ko‘p tuxum omon qolmaydi|Har bir tuxumning massasi katta|Har bir tuxumda ko‘p embrion bor|Barcha tuxum faqat quruqlikda qoladi|Ko‘p turlarda tuxum va yosh baliqning yashab qolish darajasi past bo‘lishi mumkin.
+Qush ota-onasining jo‘jaga oziq keltirishi nimaga yordam beradi?|Yoshning yashab qolishiga|Faqat pat rangining tengligiga|Faqat tuxum sonining ortishiga|Faqat jo‘janing irsiy o‘zgarishiga|Ota-ona parvarishi yosh organizmning rivojlanishini ta’minlaydi.
+Kapalak lichinkasi odatda hayotining qaysi ishiga ko‘p energiya sarflaydi?|Oziqlanish va o‘sishga|Uchish va juft topishga|Tuxum qo‘yish va ko‘chishga|Gul changlatish va sayrashga|Lichinka bosqichi faol oziqlanish va o‘sish bilan bog‘liq.
+G‘umbak ichida hasharotda asosan nima kechadi?|Tana tuzilishi qayta shakllanadi|Faqat tashqi rang o‘zgaradi|Faqat tana suv yutadi|Rivojlanish to‘liq to‘xtaydi|G‘umbakda voyaga yetgan hasharot tuzilmalari rivojlanadi.
+Itbaliq voyaga yetgan baqadan qaysi xususiyati bilan farq qiladi?|Dastlab jabra bilan nafas oladi|Dastlab faqat o‘pka ishlaydi|Dastlab quruqlikda yashaydi|Dastlab kattadek oyoqlari bor|Itbaliq suvdagi lichinka bosqichi bo‘lib, unda jabralar bor.
+Bir hujayrali organizm ikkiga bo‘linishi qaysi ko‘payish turiga misol?|Jinssiz|Jinsiy|Urug‘lanishli|Gametali|Bitta hujayradan ikki yangi hujayra hosil bo‘ladi.
+Ota-ona parvarishi kuchli bo‘lgan turda nimaga imkon ko‘proq bo‘lishi mumkin?|Yosh avlodning omon qolishiga|Har bir tuxumning teng rangiga|Barcha yirtqichning yo‘qolishiga|Oziqqa ehtiyojning tugashiga|Parvarish oziq, issiqlik va himoya ta’minlashi mumkin.
+@mcq|moslashuv va tanlanish|medium
+Qorli joyda oq rang hayvonga ko‘pincha qanday foyda beradi?|Kamroq ko‘zga tashlanadi|Har doim ko‘proq issiqlik oladi|Oziqni o‘zi yaratadi|Doimo barcha yirtqichni haydaydi|Muhitga mos rang yashirinish imkonini oshirishi mumkin.
+Tabiiy tanlanishda qaysi organizmlar ko‘proq avlod qoldirishi mumkin?|Muhitga mos belgililar|Faqat eng kattalari|Faqat eng yorqinlari|Faqat eng keksa individlar|Mos irsiy belgi muayyan muhitda ko‘payish muvaffaqiyatini oshirishi mumkin.
+Bir muhitda foydali belgi boshqa muhitda qanday bo‘lishi mumkin?|Foydasiz yoki zararli|Doimo xuddi shunday foydali|Doimo butunlay yo‘qolgan|Har doim barcha genga teng|Belgining foydasi yashash sharoitiga bog‘liq.
+Kaktusning suv yig‘uvchi poyasi qaysi muhitga moslashuv?|Quruq muhitga|Faqat muzli dengizga|Faqat qorong‘i g‘orga|Faqat suv tubiga|Suv zaxirasi qurg‘oqchilik davrida foydalaniladi.
+Qushning suzishga mos panjasidagi parda nimaga yordam beradi?|Suvni itarishga|Havoda qanot qoqishga|Yerda chuqur qazishga|Shoxlarni mahkam tutishga|Panjarali oyoq suvga kattaroq yuza bilan ta’sir qiladi.
+Baliqning oqimga mos tanasi qanday foyda beradi?|Suv qarshiligini kamaytiradi|Suv qarshiligini oshiradi|Jabra yuzasini doimo kamaytiradi|Harakatni doimo sekinlashtiradi|Silliq va oqimga mos shakl suzish samaradorligini oshiradi.
+Uzoq vaqt davomida populyatsiyaning irsiy belgilar tarkibi o‘zgarishi nima?|Evolyutsiya|Kunlik o‘sish|Modda almashinuvi|Orttirilgan ko‘nikma|Evolyutsiya avlodlar davomida irsiy tarkibdagi o‘zgarishdir.
+Uy hayvonini kerakli belgilari bo‘yicha ko‘paytirish nima?|Sun’iy tanlash|Faqat tabiiy tanlanish|Faqat mavsumiy ko‘chish|Faqat tasodifiy kuzatuv|Odam nasl uchun kerakli belgili individlarni tanlaydi.
+Tur ichida irsiy xilma-xillikning foydasi nimada?|O‘zgarishlarga javoblar turlicha|Barcha individ teng javob beradi|Barcha kasallik avtomatik yo‘qoladi|Oziq ehtiyoji butunlay tugaydi|Turlicha irsiy belgilar ayrim sharoitlarda turli imkoniyatlar beradi.
+Qazilma qoldiq biolog uchun nimaga dalil bo‘lishi mumkin?|Oldingi hayot shakllariga|Kelajakdagi barcha turlarga|Hozirgi barcha genlarga|Faqat suvdagi mineralga|Qazilmalar o‘tmishda yashagan organizmlar haqida ma’lumot beradi.
+@mcq|tirik organizmlarni ajratish|easy
+Sutemizuvchi bilan sudralib yuruvchini ajratishda qaysi belgi eng foydali?|Sut bezlari mavjudligi|Faqat yashash joyi|Faqat tana kattaligi|Faqat harakat tezligi|Sut bezlari sutemizuvchilarga xos belgi hisoblanadi.
+Qushni ko‘rshapalakdan ajratadigan belgi qaysi?|Pat mavjudligi|Havoda uchishi|Quruqlikda yashashi|Umurtqa mavjudligi|Pat qushlarning asosiy ajratuvchi belgisidir.
+O‘rgimchakni chumolidan ajratishda odatdagi oyoqlar soni qanday?|8 va 6|6 va 8|4 va 6|8 va 4|O‘rgimchakda to‘rt juft, chumolida uch juft oyoq bo‘ladi.
+Qarag‘ayni olma daraxtidan ajratadigan ko‘payish belgisi qaysi?|Urug‘lari meva ichida emas|Umuman urug‘i bo‘lmaydi|Faqat spora bilan ko‘payadi|Urug‘i olmanikidek mevada|Qarag‘ay ochiq urug‘li, olma esa yopiq urug‘li o‘simlikdir.
+Moxni ko‘pchilik gulli o‘simlikdan ajratadigan belgi qaysi?|Spora bilan ko‘payishi|Fotosintez qilmasligi|Urug‘i meva ichida bo‘lishi|Hamma hujayrasida yadro yo‘qligi|Moxlarda gul va urug‘ hosil bo‘lmaydi, ular spora hosil qiladi.
+Zamburug‘ni yashil o‘simlikdan ajratadigan asosiy oziqlanish farqi qaysi?|Tayyor organik modda oladi|Fotosintez orqali shakar yaratadi|Faqat mineral bilan oziqlanadi|Faqat havodagi azotni oladi|Zamburug‘lar fotosintez qilmay, tayyor organik moddalardan foydalanadi.
+Bir hujayrali organizmga misol qaysi?|Amyoba|Chumoli|Qarag‘ay|Yomg‘ir chuvalchangi|Amyoba bitta hujayradan tuzilgan organizmdir.
+Umurtqasiz hayvonni ko‘rsating.|Meduza|Baqa|Ilon|Sazan|Meduzada umurtqa pog‘onasi yo‘q.
+O‘simlik va hayvonning umumiy belgisi qaysi?|Hujayralardan tuzilgan|Hammasi gul ochadi|Hammasi faol yuradi|Hammasi fotosintez qiladi|O‘simlik va hayvonlar hujayrali tirik organizmlardir.
+Tirik organizmni toshdan ajratadigan jarayonlar majmuasi qaysi?|Modda almashinuvi|Faqat shakl o‘zgarishi|Faqat hajmning ortishi|Faqat suv bilan namlanish|Tirik organizmda boshqariladigan biologik modda almashinuvi kechadi.
+@mcq|kuzatish va dalil|medium
+Bir gulga kelgan asalarilar sonini solishtirishda nima teng bo‘lishi kerak?|Kuzatuv vaqti|Faqat qalam rangi|Faqat daftar nomi|Faqat kuzatuvchi yoshi|Bir xil davomiylikdagi kuzatuv sonlarni taqqoslashga imkon beradi.
+Bir martalik kuzatuvdan barcha hayvonlar haqida xulosa qilish nega qiyin?|Namuna cheklangan|Barcha hayvon bir xil|Bir kuzatuv doimo yolg‘on|O‘lchash imkonsiz|Bitta namuna umumiy xilma-xillikni yetarlicha ko‘rsatmasligi mumkin.
+Ikki ekin hosilini taqqoslashda maydonlar har xil bo‘lsa, qaysi ko‘rsatkich foydali?|Bir xil maydonga hosil|Faqat jami hosil|Faqat jami meva soni|Faqat dala uzunligi|Maydon birligiga hosil turli o‘lchamli dalalarni adolatliroq taqqoslaydi.
+Qushlarni hisoblashda bir qushni qayta sanash qanday xatoga olib keladi?|Sonni ortiqcha baholashga|Sonni kam baholashga|Turni avtomatik aniqlashga|Har qanday xatoni yo‘qotishga|Takroriy hisob haqiqiy individlar sonini oshirib ko‘rsatadi.
+O‘simlik barglari sarg‘aysa, sababni aniqlash uchun nima kerak?|Qo‘shimcha sharoit ma’lumoti|Faqat bitta rang nomi|Faqat bitta barg uzunligi|Faqat tuvak shakli|Sarg‘ayishga suv, mineral, yosh va boshqa omillar ta’sir qilishi mumkin.
+Hayvonning xulqini qayd etishda qaysi yozuv xolisroq?|5 daqiqada 3 marta yedi|Juda och edi|Xafa bo‘lib ko‘rindi|Ovqatni juda yaxshi ko‘rdi|Aniq kuzatilgan harakatni yozish taxmindan ajratiladi.
+Yangi o‘g‘it hosilni oshirganini tekshirishda nima bilan solishtirish kerak?|O‘g‘itsiz o‘xshash guruh bilan|Faqat boshqa turdagi ekin bilan|Faqat o‘tgan yil narxi bilan|Faqat katta maydon bilan|Mos nazorat guruhi o‘g‘itning alohida ta’sirini baholashga yordam beradi.
+Tajribada olingan jadval nimani saqlaydi?|Kuzatilgan natijalarni|Faqat oldindan kutilgan javobni|Faqat namunaning nomini|Faqat kuzatuvchi taxminini|Jadval natijalarni tartibli yozish va taqqoslash imkonini beradi.
+Hayvon turini ajratishda qaysi dalil ishonchliroq?|Bir nechta xos belgi|Faqat katta-kichikligi|Faqat kuzatilgan kun|Faqat yashagan joyi|Tur aniqlashda bir nechta xos belgini birga ko‘rish foydali.
+Bir xil tajribaning qayta o‘tkazilishi qaysi xususiyatni tekshiradi?|Takrorlanuvchanlikni|Faqat namunalar yoshini|Faqat daftar tozaligini|Faqat guruh nomini|Takrorlash natija qay darajada qaytarilishini tekshiradi.
+@tf|irsiyat va farqlar|easy
+Bir oiladagi bolalar genlarning turli kombinatsiyalarini olishi mumkin.|T|Jinsiy ko‘payish irsiy xilma-xillik beradi.
+Sport bilan olingan har bir belgi albatta avlodga gen orqali o‘tadi.|F|Orttirilgan jismoniy o‘zgarishlar avtomatik irsiy bo‘lmaydi.
+Allellar bir genning turli variantlaridir.|T|Ular belgining turlicha namoyon bo‘lishiga ta’sir qilishi mumkin.
+Gen va gormon bir xil turdagi molekula hisoblanadi.|F|Gen DNK bo‘lagi, gormon esa signal beruvchi moddadir.
+Zigota jinsiy hujayralar birikishidan hosil bo‘ladi.|T|Urug‘lanish yangi organizm rivojlanishini boshlaydi.
+Odamning odatiy jinsiy hujayrasida 46 ta xromosoma bor.|F|Odatda unda 23 ta xromosoma bo‘ladi.
+Muhit belgining namoyon bo‘lishiga ta’sir qilishi mumkin.|T|Masalan, oziq va yorug‘lik o‘sishga ta’sir qiladi.
+Mutatsiya faqat odamning yangi odat o‘rganishidir.|F|Mutatsiya irsiy ma’lumotdagi o‘zgarishdir.
+Irsiy ma’lumot jinsiy hujayralar orqali avlodga o‘tadi.|T|Jinsiy ko‘payishda ota-ona ma’lumoti birlashadi.
+Bir xil genli o‘simliklar barcha sharoitda bir xil bo‘yda o‘sadi.|F|Muhit ham o‘sish natijasiga ta’sir qiladi.
+@tf|nasl va ko‘payish|easy
+Tuxum sarig‘i embrion uchun oziq zaxirasidir.|T|Rivojlanishda shu zaxiradan foydalaniladi.
+Sutemizuvchining suti yosh bola uchun faqat suv bo‘lib xizmat qiladi.|F|Sutda suv bilan birga oqsil, yog‘, uglevod va boshqa oziq moddalar bor.
+Ota-ona parvarishi yosh avlodning yashab qolishiga yordam beradi.|T|Parvarish oziq va himoya berishi mumkin.
+G‘umbak bosqichida hasharot tanasi hech qanday o‘zgarmaydi.|F|Bu davrda tana tuzilmasi qayta shakllanadi.
+Itbaliq baqaning lichinka bosqichidir.|T|U metamorfoz orqali voyaga yetgan baqaga aylanadi.
+Itbaliq odatda tug‘ilgan zahoti faqat o‘pka bilan nafas oladi.|F|Itbaliqning dastlabki nafas olishida jabralar qatnashadi.
+Jinssiz ko‘payishda ikkita jinsiy hujayraning birikishi shart emas.|T|Ko‘p usullarda bitta organizmdan avlod hosil bo‘ladi.
+Bakteriyaning ikkiga bo‘linishi odatda urug‘lanish hisoblanadi.|F|Bu jinssiz ko‘payish usulidir.
+Lichinka bosqichi ko‘pincha faol oziqlanish bilan bog‘liq.|T|Olingan oziq o‘sish va rivojlanishga sarflanadi.
+Har bir hayvon turida ota-ona bir xil darajada parvarish qiladi.|F|Turlar orasida parvarish darajasi juda farq qiladi.
+@tf|moslashuv va tanlanish|medium
+Muhitga mos rang organizmning sezilishini kamaytirishi mumkin.|T|Kamuflyaj yashirinishga yordam beradi.
+Tabiiy tanlanishda har doim eng katta individ eng ko‘p avlod qoldiradi.|F|Muvaffaqiyat muhitga mos irsiy belgilarga bog‘liq.
+Belgining foydasi yashash sharoitiga bog‘liq.|T|Bir muhitda foydali belgi boshqa muhitda zararli bo‘lishi mumkin.
+Kaktusning qalin poyasi suvni asosan tashqariga tez chiqarish uchun moslashgan.|F|Poya quruq davr uchun suv zaxiralashi mumkin.
+Suzuvchi qush panjasidagi parda suvni itarishga yordam beradi.|T|Katta yuza suzishni yengillashtiradi.
+Baliqning oqimga mos tanasi odatda suv qarshiligini oshiradi.|F|Bunday shakl suv qarshiligini kamaytiradi.
+Evolyutsiya populyatsiyada avlodlar davomida kechadi.|T|Bu irsiy tarkib o‘zgarishidir.
+Odam kerakli belgili hayvonlarni tanlasa, bu faqat tabiiy tanlanishdir.|F|Odam boshqaradigan tanlash sun’iy tanlash deyiladi.
+Irsiy xilma-xillik sharoit o‘zgarganda turli javoblar bo‘lishiga imkon beradi.|T|Populyatsiyadagi barcha individ bir xil xususiyatga ega emas.
+Qazilma qoldiqlar faqat kelajakdagi organizmlar haqida ma’lumot beradi.|F|Ular o‘tmishdagi hayot haqida dalildir.
+@tf|tirik organizmlarni ajratish|easy
+Qushlarning patlari ularni sutemizuvchilardan ajratishga yordam beradi.|T|Pat qushlarga xos asosiy belgidir.
+Ko‘rshapalak uchgani uchun biologik jihatdan qush hisoblanadi.|F|Ko‘rshapalak sutemizuvchidir.
+O‘rgimchakda odatda to‘rt juft oyoq bo‘ladi.|T|Bu jami sakkiz oyoqdir.
+Chumolining odatdagi oyoqlari to‘rt juftdir.|F|Chumoli hasharot bo‘lib, uch juft oyoqqa ega.
+Qarag‘ay urug‘lari olmanikidek meva ichida bo‘lmaydi.|T|Qarag‘ay ochiq urug‘li o‘simlikdir.
+Moxning asosiy ko‘payish birligi guldagi urug‘ hisoblanadi.|F|Mox spora hosil qiladi.
+Amyoba bir hujayrali organizmdir.|T|Bitta hujayra uning hayotiy vazifalarini bajaradi.
+Meduza umurtqali hayvondir.|F|Meduzada umurtqa pog‘onasi yo‘q.
+O‘simliklar ham hayvonlar kabi hujayralardan tuzilgan.|T|Hujayra ularning asosiy tuzilma birligidir.
+Hajmi ortgan har qanday kristal tirik organizm bo‘ladi.|F|Kristalning kattalashishi biologik o‘sish va modda almashinuvi emas.
+@tf|kuzatish va dalil|medium
+Asalarilar sonini taqqoslashda kuzatuv davomiyligi muhim.|T|Uzoqroq kuzatuvda ko‘proq kelish qayd etilishi mumkin.
+Bir martalik bitta kuzatuv barcha turlar haqida qat’iy xulosa beradi.|F|Namuna hajmi va xilma-xilligi hisobga olinishi kerak.
+Turli dalalar hosilini maydon birligiga solishtirish foydali.|T|Bu maydon kattaligi ta’sirini cheklaydi.
+Bir qushni ikki marta sanash haqiqiy sonni kamaytirib ko‘rsatadi.|F|Bu hisoblangan sonni orttiradi.
+Barg sarg‘ayishining bir necha xil sababi bo‘lishi mumkin.|T|Yosh, mineral, suv va boshqa omillar ta’sir qilishi mumkin.
+Hayvonni “xafa” deb yozish bevosita o‘lchangan miqdoriy natijadir.|F|Bu talqin, bevosita kuzatilgan harakat alohida qayd etilishi kerak.
+Nazorat guruhi tajriba ta’sirini ajratishga yordam beradi.|T|Guruhlar taqqoslanadigan sharoitlarda bo‘lishi kerak.
+Jadvaldagi natija har qanday talqinni avtomatik tasdiqlaydi.|F|Ma’lumotga mos xulosa va tajriba sharoitini hisobga olish kerak.
+Turni aniqlashda bir nechta belgidan foydalanish mumkin.|T|Turga xos belgilar yig‘indisi aniqlashga yordam beradi.
+Takrorlanmagan natija hech qanday tekshirishga muhtoj emas.|F|Takrorlash natijaning ishonchliligini baholashga yordam beradi.
+@mcq|kundalik biologiya|easy
+Novvoy xamirda xamirturushning qaysi mahsulotidan foydalanadi?|Karbonat angidriddan|Kisloroddan|Kraxmaldan|Xlorofilldan|Gaz pufaklari xamirni ko‘taradi.
+Pishmagan pomidorning yashil rangini asosan qaysi pigment belgilaydi?|Xlorofill|Karotinoid|Antosian|Melanin|Yashil rang xlorofill bilan bog‘liq.
+Kesilgan daraxtning yillik halqalari asosan nimani baholashga yordam beradi?|Yoshini|Genlar sonini|Barglar sonini|Har kungi gul sonini|Mo‘tadil sharoitda yillik o‘sish halqalari yoshni baholashga yordam beradi.
+Iliq suvdagi baliqning kislorod tanqisligiga uchrashi nimaga bog‘liq bo‘lishi mumkin?|Erigan kislorod kamayishiga|Kislorod eruvchanligi ortishiga|Jabra havo bilan nafas olishiga|Barcha oziqning yo‘qolishiga|Suv harorati oshganda kislorodning eruvchanligi odatda kamayadi.
+@tf|kundalik biologiya|easy
+Ko‘pchilik o‘simliklarda fotosintez ham, nafas olish ham kechadi.|T|Nafas olish kunduz va tunda, fotosintez esa yorug‘likda kechadi.
+Yillik halqalar har bir daraxtda har doim mutlaq aniq yosh beradi.|F|Halqa hosil bo‘lishi iqlim va o‘sish sharoitiga bog‘liq.
+DNKdagi barcha o‘zgarishlar organizmga albatta zarar keltiradi.|F|Mutatsiyalar zararli, foydali yoki sezilarli ta’sirsiz bo‘lishi mumkin.
+Qon aylanishi oziq moddalarning to‘qimalarga yetishini ta’minlaydi.|T|Qon kislorod, oziq modda va boshqa moddalarni tashiydi.

@@ -1,0 +1,105 @@
+@mcq|elektr zanjiri|easy
+Lampochka yonishi uchun oddiy zanjir qanday bo‘lishi kerak?|Yopiq|Ochiq|Uzilgan|Faqat bitta qutbga ulangan|Yopiq zanjir tok uchun uzluksiz yo‘l beradi.
+Batareyaning ikki qutbi odatda qanday belgilanadi?|Plus va minus|Shimol va janub|Faza va nol|Kirish va chiqish|Plus va minus elektr potensiallari farqini bildiradi.
+Elektr zanjiridagi kalitning vazifasi nima?|Tok yo‘lini ochib-yopish|Kuchlanishni ikki baravar qilish|Tokni kuchlanishga aylantirish|Qarshilikni doimo kamaytirish|Kalit zanjirning uzluksizligini boshqaradi.
+Uy chiroqlari odatda nima uchun parallel ulanadi?|Mustaqil ishlashi uchun|Tok hammasidan bir yo‘lda o‘tishi uchun|Kuchlanish bo‘linishi uchun|Bittasi boshqasini boshqarishi uchun|Parallel tarmoqlardagi qurilmalar bir-biridan mustaqil ishlashi mumkin.
+Ketma-ket ulangan chiroqlardan biri zanjirni uzsa, boshqalari odatda nima qiladi?|O‘chadi|Yorqinlashadi|Xiralashib yonaveradi|Avvalgi yorqinlikda yonadi|Bitta uzilish ketma-ket zanjirdagi tok yo‘lini to‘xtatadi.
+Parallel ulangan chiroqlardan biri o‘chsa, boshqasi odatda nima qiladi?|Yonishda davom etadi|Albatta o‘chadi|Albatta xiralashadi|Albatta ikki baravar yorqinlashadi|Ikkinchi chiroqning alohida tok yo‘li saqlanadi.
+Elektr zanjiridagi saqlagich odatda qachon uziladi?|Tok me’yordan oshganda|Tok nolga tushganda|Zanjir ochilganda|Qurilma kam tok olganda|Saqlagich ortiqcha tokda zanjirni uzishga mo‘ljallangan.
+Qisqa tutashuvda tok nega juda kattalashishi mumkin?|Qarshilik juda kichiklashadi|Qarshilik juda kattalashadi|Kuchlanish doimo nol bo‘ladi|Tok yo‘li butunlay uziladi|Kichik qarshilik katta tokning o‘tishiga imkon beradi.
+Qaysi o‘lchov asbobi tok kuchini o‘lchaydi?|Ampermetr|Voltmetr|Ommetr|Vattmetr|Ampermetr elektr tokining kuchini o‘lchaydi.
+Qaysi asbob ikki nuqta orasidagi elektr kuchlanishni o‘lchaydi?|Voltmetr|Ampermetr|Ommetr|Vattmetr|Voltmetr potensiallar farqini o‘lchaydi.
+@mcq|elektr va energiya|medium
+Elektr choynakda elektr energiyasi asosan nimaga aylanadi?|Ichki energiyaga|Mexanik energiyaga|Yorug‘lik energiyasiga|Kimyoviy energiyaga|Isitgich suvning ichki energiyasini oshiradi.
+Elektr ventilyatorda asosiy foydali energiya o‘zgarishi qaysi?|Elektrdan mexanik energiyaga|Mexanikdan elektr energiyaga|Elektrdan kimyoviy energiyaga|Issiqlikdan mexanik energiyaga|Elektr motor qanotlarni aylantiradi.
+Quyosh paneli asosiy foydali chiqishda qanday energiya beradi?|Elektr energiyasi|Ichki energiya|Mexanik energiya|Kimyoviy energiya|Fotoelektrik panel nur energiyasini elektr energiyasiga aylantiradi.
+Oddiy dinamo qanday energiya o‘zgarishiga asoslangan?|Mexanikdan elektrga|Elektrdan mexanikka|Kimyoviydan elektrga|Issiqlikdan kimyoviyga|Aylanish yordamida elektr energiyasi hosil qilinadi.
+Quvvat belgisi W bo‘lsa, bu nimani bildiradi?|Energiya sarflash tezligini|Jami sarflangan energiyani|Elektr zaryadi miqdorini|Kuchlanishning o‘zgarishini|Vatt vaqt birligidagi energiya almashinuvini bildiradi.
+Hisoblagichdagi kWh qanday kattalikni bildiradi?|Energiyani|Quvvatni|Kuchlanishni|Tok kuchini|Kilovatt-soat sarflangan energiya birligidir.
+Bir xil vaqt ishlagan qurilmalardan quvvati kattasi odatda qancha energiya sarflaydi?|Ko‘proq|Kamroq|Teng|Faqat kuchlanish belgilaydi|Energiya quvvat bilan vaqt ko‘paytmasiga teng.
+Doimiy tokda kuchlanish o‘zgarmasa, tok ortishi bilan elektr quvvati qanday o‘zgaradi?|Ortadi|Kamayadi|O‘zgarmaydi|Tokka teskari o‘zgaradi|Elektr quvvati kuchlanish va tok ko‘paytmasidir.
+Om qonuniga ko‘ra, kuchlanish bir xil bo‘lsa, qarshilik oshganda tok qanday o‘zgaradi?|Kamayadi|Ortadi|O‘zgarmaydi|Ikki baravar ortadi|Rezistorda tok kuchi kuchlanishning qarshilikka nisbatidir.
+Bir xil rezistorda kuchlanish ikki baravar oshsa, tok qanday o‘zgaradi?|Ikki baravar ortadi|Ikki baravar kamayadi|O‘zgarmaydi|To‘rt baravar ortadi|Om qonuni qo‘llanadigan rezistorda qarshilik o‘zgarmasa, tok kuchlanishga mutanosib.
+@mcq|statik elektr|easy
+Plastmassa taroq sochga ishqalangach qog‘ozni tortishi nimaga bog‘liq?|Elektrlanishga|Magnitlanishga|Issiqlik kengayishiga|Havo bosimiga|Ishqalashda zaryadlar taqsimoti o‘zgarishi mumkin.
+Bir xil elektr zaryadlar qanday ta’sirlashadi?|Itarishadi|Tortishishadi|Ta’sirsiz qoladi|Faqat tegishganda tortishadi|Bir xil ishorali zaryadlar itarishadi.
+Qarama-qarshi elektr zaryadlar qanday ta’sirlashadi?|Tortishadi|Itarishadi|Ta’sirsiz qoladi|Faqat tegishganda itarishadi|Turli ishorali zaryadlar tortishadi.
+Ishqalashda jism zaryadi ko‘pincha qaysi zarrachalar ko‘chishi bilan o‘zgaradi?|Elektronlar|Protonlar|Neytronlar|Atom yadrolari|Oddiy ishqalanib elektrlanishda elektronlar jismlar orasida ko‘chadi.
+Chaqmoq asosan qanday hodisadir?|Elektr razryadi|Elektr induksiyasi|Magnit qutblanishi|Issiqlik kengayishi|Chaqmoq katta elektr zaryadlari orasidagi razryaddir.
+Quruq havoda kiyimning elektrlanishi nam havoga qaraganda ko‘proq sezilishi nimaga bog‘liq?|Zaryad sekinroq tarqaladi|Zaryad tezroq tarqaladi|Havo tokni yaxshi o‘tkazadi|Zaryadlar tezroq muvozanatlanadi|Namlik zaryadlarning tarqalishini osonlashtirishi mumkin.
+Elektr qurilmasini himoyaviy yerga ulashning vazifasi nima?|Nosozlik toki uchun yo‘l berish|Nosozlik tokini butunlay to‘xtatish|Qurilma quvvatini ko‘paytirish|Oddiy tok yo‘lini doimo uzish|Himoyaviy yerga ulash nosozlik tokiga yo‘l beradi va himoya qurilmasining ishlashiga yordam beradi.
+Elektr zaryadining birligi qaysi?|Kulon|Vatt|Om|Volt|Kulon elektr zaryadining SI birligidir.
+Neytral atomda elektronlar soni nimaga teng?|Protonlar soniga|Neytronlar soniga|Proton va neytronlar yig‘indisiga|Elektron qatlamlari soniga|Musbat va manfiy zaryadlar soni muvozanatda bo‘ladi.
+Elektronlar ortiqcha bo‘lsa, jism qanday zaryadga ega?|Manfiy|Musbat|Neytral|Navbat bilan musbat va manfiy|Elektronning zaryadi manfiy.
+@mcq|magnitlar|easy
+Kompas ignasi nima uchun yo‘naladi?|Yer magnit maydoni tufayli|Yer magnit maydonisiz tortishish tufayli|Atmosfera bosimi tufayli|Havo oqimi tufayli|Kompasning magnit ignasi Yer maydoniga mos yo‘naladi.
+Magnit ikki bo‘lakka ajratilsa, odatda nima hosil bo‘ladi?|Ikki qutbli ikkita magnit|Yakka qutbli ikkita bo‘lak|Bitta magnit va nomagnit bo‘lak|Faqat ikkita janub qutb|Har bo‘lak odatda o‘z shimoliy va janubiy qutbiga ega.
+Temir o‘zakli g‘altakdan tok o‘tkazilsa, nima hosil qilish mumkin?|Elektromagnit|Doimiy rezistor|Elektr izolyatori|Oddiy kondensator|G‘altakdagi tok magnit maydon hosil qiladi.
+Elektromagnitning qulayligi nimada?|Tok bilan boshqariladi|Faqat masofa bilan boshqariladi|Har doim bir xil kuchda qoladi|Tok yo‘nalishiga javob bermaydi|Tok yoqilishi va o‘chirilishi magnit ta’sirni boshqaradi.
+Tokning oqishi sim atrofida qaysi maydonni ham hosil qiladi?|Magnit maydon|Faqat elektr maydon|Faqat tortishish maydon|Faqat bosim maydoni|Elektr tokiga magnit maydon hamroh bo‘ladi.
+Doimiy magnitga qaysi metall kuchli tortilishi mumkin?|Temir|Mis|Alyuminiy|Oltin|Temir ferromagnit materialdir.
+Tayoq shaklidagi magnitning ta’siri odatda qayerida kuchliroq seziladi?|Qutblariga yaqin|Faqat geometrik o‘rtasida|Barcha joyida bir xil|Faqat markaziy yon sirtida|Tayoq shaklidagi magnit qutblarida maydon kuchliroq bo‘ladi.
+Magnit bilan temir orasiga yupqa qog‘oz qo‘yilsa, tortishish odatda nima qiladi?|Saqlanishi mumkin|Butunlay yo‘qoladi|Itarishishga aylanadi|Faqat tegishganda qoladi|Magnit ta’sir qog‘oz kabi nomagnit to‘siqdan o‘tishi mumkin.
+Qaysi qurilma elektr energiyasini aylanishga o‘tkazishda magnit maydondan foydalanadi?|Elektr motor|Elektr isitgich|Fotoelektrik panel|Oddiy rezistor|Elektr motor tok va magnit maydon ta’siridan foydalanadi.
+Magnit maydon qaysi kundalik asbobning ishlashida muhim?|Kompas|Suyuqlikli termometr|Aneroid barometr|Prujinali dinamometr|Kompas ignasi magnit maydon yo‘nalishiga javob beradi.
+@mcq|o‘lchash|easy
+Havo bosimini o‘lchaydigan asbob qaysi?|Barometr|Gigrometr|Anemometr|Termometr|Barometr atmosfera bosimini o‘lchaydi.
+Idishdagi gaz bosimini o‘lchaydigan asbob qaysi?|Manometr|Gigrometr|Ampermetr|Sekundomer|Manometr gaz yoki suyuqlik bosimini o‘lchaydi.
+Jism massasini aniqlash uchun qaysi asbob mos?|Tarozi|Menzurka|Termometr|Barometr|Tarozi massa yoki unga bog‘liq kuch orqali massani aniqlaydi.
+Prujinali dinamometr odatda nimani o‘lchaydi?|Kuchni|Hajmni|Haroratni|Chastotani|Dinamometr kuchni prujina deformatsiyasi orqali o‘lchaydi.
+Haroratni o‘lchash uchun qaysi asbob mos?|Termometr|Barometr|Gigrometr|Dinamometr|Termometr haroratni ko‘rsatadi.
+@tf|elektr zanjiri|easy
+Yopiq oddiy zanjir tok uchun uzluksiz yo‘l beradi.|T|Tok o‘tishi uchun to‘liq zanjir zarur.
+Ochiq kalit oddiy zanjirda tok yo‘lini uzmaydi.|F|Ochiq kalit tok yo‘lini to‘xtatadi.
+Parallel zanjirdagi lampalar mustaqil ishlashi mumkin.|T|Har bir tarmoqning alohida tok yo‘li bor.
+Ketma-ket zanjirda bitta chiroq uzilsa, qolganlari albatta yonaveradi.|F|Uzilish barcha ketma-ket qismlardagi tokni to‘xtatadi.
+Saqlagich ortiqcha tokda zanjirni uzishga mo‘ljallangan.|T|Bu zanjirning himoya funksiyasidir.
+Qisqa tutashuv odatda zanjir qarshiligini juda kattalashtiradi.|F|Qarshilik juda kichiklashib, tok ortishi mumkin.
+Ampermetr tok kuchini o‘lchaydi.|T|Uning o‘lchovi amper bilan ifodalanadi.
+Voltmetr elektr energiyasini kWh da o‘lchaydi.|F|Voltmetr kuchlanishni voltlarda o‘lchaydi.
+Izolyatsiyalangan simning metall o‘zagi tokni o‘tkazishi mumkin.|T|Qoplama izolyator, o‘zak esa o‘tkazgichdir.
+Batareyaning plus va minus qutblari bir xil potensialga ega bo‘lishi kerak.|F|Qutblar orasidagi potensial farqi kuchlanishni hosil qiladi.
+@tf|elektr va energiya|medium
+Kilovatt-soat energiya birligidir.|T|U quvvat bilan vaqt ko‘paytmasiga mos keladi.
+Vatt sarflangan energiyaning o‘zi, vaqtga bog‘liq emas.|F|Vatt energiya almashinuv tezligi bo‘lgan quvvat birligidir.
+Elektr choynak elektr energiyasini asosan issiqlikka aylantiradi.|T|Isitgich va suvning ichki energiyasi ortadi.
+Elektr motor asosiy foydali ishida mexanik energiyani elektrga aylantiradi.|F|Motor elektr energiyasini mexanik energiyaga aylantiradi.
+Generator mexanik energiyadan elektr energiyasi olishi mumkin.|T|Harakat elektr hosil qilishda ishlatiladi.
+Fotoelektrik panel elektr ishlab chiqarishi uchun avval mexanik aylanish kerak.|F|Panel nur energiyasini bevosita elektr energiyasiga aylantiradi; aylanish talab etilmaydi.
+Bir xil vaqt davomida kattaroq doimiy quvvat ko‘proq energiya sarflaydi.|T|Energiya quvvat bilan vaqt ko‘paytmasidir.
+Om qonunida qarshilik ortsa, bir xil kuchlanishda tok ham ortadi.|F|Tok kuchi qarshilikka teskari mutanosib.
+Om qonuni qo‘llanadigan rezistorda kuchlanish oshsa, tok ham oshadi.|T|Qarshilik o‘zgarmasa, tok kuchlanishga mutanosib.
+Qurilma ishlash vaqtini uzaytirish uning umumiy sarfini doimo kamaytiradi.|F|Quvvat o‘zgarmasa, uzoqroq vaqt ko‘proq energiya sarflaydi.
+@tf|statik elektr|easy
+Ishqalash jismlar orasida elektronlar ko‘chishiga olib kelishi mumkin.|T|Zaryadlar muvozanati o‘zgaradi.
+Bir xil ishorali elektr zaryadlar o‘zaro tortishadi.|F|Bir xil ishorali zaryadlar itarishadi.
+Turli ishorali elektr zaryadlar o‘zaro tortishadi.|T|Musbat va manfiy zaryadlar tortishadi.
+Chaqmoq faqat bulutdan yerga tushishi mumkin.|F|Elektr razryadi bir bulut ichida yoki bulutlar orasida ham sodir bo‘ladi.
+Manfiy zaryadli jismda elektronlar ortiqcha bo‘lishi mumkin.|T|Elektronlarning zaryadi manfiy.
+Neytral atomda elektronlar soni protonlar sonidan albatta ko‘p bo‘ladi.|F|Neytral atomda bu sonlar teng.
+Kulon elektr zaryadining birligidir.|T|U zaryad miqdorini ifodalaydi.
+Elektr zaryadini om bilan o‘lchashadi.|F|Om qarshilik, kulon esa zaryad birligidir.
+Quruq havo statik zaryadning saqlanishini osonlashtirishi mumkin.|T|Namlik zaryadning tarqalishiga yordam berishi mumkin.
+Plastmassa taroqning qog‘ozni tortishi uning albatta magnit ekanini bildiradi.|F|Tortishish statik elektrlanish tufayli ham bo‘ladi.
+@tf|magnitlar|easy
+Kompas Yer magnit maydoniga javob beradi.|T|Magnit igna maydon yo‘nalishiga moslanadi.
+Magnitni ikkiga bo‘lish odatda yakka shimol va yakka janub qutb yaratadi.|F|Har bo‘lak odatda yana ikki qutbli magnit bo‘ladi.
+Tokli g‘altak magnit maydon hosil qilishi mumkin.|T|Elektromagnit shu hodisaga asoslanadi.
+Elektromagnitda tok yo‘nalishi almashsa, magnit qutblari o‘zgarishsiz qoladi.|F|Tok yo‘nalishi almashganda g‘altakning shimoliy va janubiy qutblari o‘rin almashadi.
+Magnit temirni masofadan tortishi mumkin.|T|Magnit maydon tegmasdan ta’sir ko‘rsatadi.
+Yupqa qog‘oz magnitning temirga ta’sirini har doim butunlay to‘sadi.|F|Nomagnit qog‘oz ta’sirni to‘liq to‘smaydi.
+Elektr motor magnit kuchdan foydalanishi mumkin.|T|Motorning tokli qismlariga magnit kuch ta’sir qiladi.
+Mis va temir oddiy magnitga bir xil kuchli tortiladi.|F|Temir kuchli, mis esa juda boshqacha ta’sirlashadi.
+Magnitning qutblari yaqinida ta’sir kuchliroq bo‘lishi mumkin.|T|Tayoq shaklidagi magnitda maydon qutblarda kuchliroq.
+Kompas katta temir buyum yonida ham faqat Yer maydoniga mos yo‘naladi.|F|Yaqin magnitlangan temir yoki tokli sim kompas ko‘rsatishini o‘zgartirishi mumkin.
+@tf|o‘lchash|easy
+Barometr atmosfera bosimini o‘lchaydi.|T|Havo bosimi uning asosiy o‘lchovidir.
+Termometr jismning jami ichki energiyasini o‘lchaydi.|F|Termometr haroratni o‘lchaydi; ichki energiya massa va modda turiga ham bog‘liq.
+Sekundomer vaqt oralig‘ini o‘lchaydi.|T|U qisqa vaqt oralig‘ini sanash uchun ishlatiladi.
+Dinamometr o‘lchaydigan kuchning SI birligi kilogrammdir.|F|Kuchning SI birligi nyuton, massaning birligi kilogrammdir.
+Manometr bosimni o‘lchash uchun ishlatiladi.|T|U idishdagi gaz yoki suyuqlik bosimini ko‘rsatishi mumkin.
+Massa bilan og‘irlik bir xil fizik kattalikdir.|F|Massa kilogrammda, og‘irlik kuchi esa nyutonda o‘lchanadi.
+Metr uzunlikning SI birligidir.|T|Metr uzunlik va masofani ifodalaydi.
+Kilogramm og‘irlik kuchining SI birligidir.|F|Kilogramm massa birligi; og‘irlik kuchi nyutonda ifodalanadi.
+Hajm litr yoki kub metr bilan ifodalanishi mumkin.|T|Ikkalasi hajm birliklaridir.
+Nyuton energiyaning SI birligidir.|F|Nyuton kuch birligi; energiyaning SI birligi joul hisoblanadi.

@@ -16,6 +16,9 @@ test('capacity options require a realizable exact pair split on the isolated por
   assert.equal(options.disconnectIntervalMs, 100);
   assert.equal(options.idleUsers, 0);
   assert.equal(options.matchmakerWindow, 0);
+  const smallEvents = parseArgs(['--users', '512', '--tournaments', '20', '--tournament-size', '8']);
+  assert.equal(smallEvents.tournaments * (smallEvents.tournamentSize - 1), 140);
+  assert.throws(() => parseArgs(['--tournament-size', '12']), /supported fixture bracket/);
   const paced = parseArgs(['--users', '5000', '--idle-users', '5000', '--tournaments', '20',
     '--matchmaker-window', '256', '--matchmaker-batch', '128']);
   assert.equal(paced.users + paced.idleUsers, 10000);

@@ -765,6 +765,31 @@
       "inProgress": "In progress",
       "eligibleToJoin": "You are eligible to join this tournament.",
       "notRegistered": "Not currently registered."
+    },
+    "qualification": {
+      "ratingSource": "Qualification rating",
+      "global": "Global",
+      "unrated": "Event games do not affect rating.",
+      "topicPolicy": "Game rating follows the gameplay topic policy.",
+      "rules": "Top {{count}} · {{games}} human games · {{opponents}} opponents · active within {{days}} days · season {{season}}",
+      "checkInBy": "Check in by",
+      "place": "Frozen rank {{rank}} · {{status}}",
+      "notSelected": "Awaiting the snapshot, or not selected for this event.",
+      "checkedIn": "Check-in confirmed. Reserve players are promoted in frozen ranking order after the deadline.",
+      "minimum": "At least {{count}} checked-in players are required to start. Empty bracket slots receive byes; no bots are added.",
+      "captured": "Actual qualification snapshot",
+      "snapshotRule": "Only results committed at the actual snapshot count. Ties use rating, tracked distinct opponents (up to 64), wins, then stable player ID.",
+      "checkIn": "Confirm check-in",
+      "unavailable": "The required rating is unavailable.",
+      "points": "{{count}} competition points",
+      "status": {
+        "qualified": "Qualified",
+        "reserve": "Reserve",
+        "promoted": "Promoted",
+        "expired": "Expired",
+        "declined": "Declined"
+      },
+      "engagedGames": "Qualifying games require at least 3 questions and both players answering at least 80% with valid answers."
     }
   },
   "wallet": {
@@ -1324,6 +1349,23 @@
     "seconds": "seconds"
   },
   "playPicker": {
+    "mostActive": "Most active now",
+    "playingNow": "Playing now",
+    "live": "Live",
+    "activeGames_one": "{{count}} game",
+    "activeGames_other": "{{count}} games",
+    "activeGamesMinimum_one": "{{count}}+ game",
+    "activeGamesMinimum_other": "{{count}}+ games",
+    "checkingActivity": "Checking live games…",
+    "activityEmpty": "No matches underway yet. Pick a topic and start one.",
+    "activityUnavailable": "Live activity is unavailable. All topics are ready to play.",
+    "allTopics": "All topics",
+    "searchTopics": "Find a topic",
+    "noSearchResults": "No topics match your search.",
+    "topicStep": "01 / Choose your topic",
+    "setupStep": "02 / Make it your match",
+    "rankedShort": "Find an opponent",
+    "practiceShort": "Play at your pace",
     "title": "Play",
     "chooseTopic": "Choose a topic",
     "subtopics": "Subtopics",
@@ -2167,6 +2209,20 @@
       "changeVisibility": "Change visibility"
     }
   },
+  "matchEnergy": {
+    "tier1": "Heating up",
+    "tier2": "On fire",
+    "tier3": "Blazing",
+    "tier4": "Unstoppable",
+    "tier5": "Incredible",
+    "lead": "Lead taken",
+    "comeback": "Comeback",
+    "perfect": "Perfect accuracy",
+    "clutch": "Final-question winner",
+    "nextStreak": "{{count}} correct in a row. Next milestone: {{target}}.",
+    "closeScore_one": "Just {{count}} point apart",
+    "closeScore_other": "Just {{count}} points apart"
+  },
   "matchGameplay": {
     "answered": "Answered",
     "finalQuestion": "Final question",
@@ -2186,10 +2242,22 @@
     "points_one": "+{{count}} point",
     "points_other": "+{{count}} points",
     "streak": "{{count}} correct in a row",
+    "streakLabel": "In a row",
     "tookLead": "You take the lead",
     "tied": "Scores are tied"
   },
   "matchSequence": {
+    "topicMmr": "topic MMR",
+    "rating": {
+      "learning": "No MMR",
+      "topic": "Topic MMR only",
+      "global": "Global + topic MMR"
+    },
+    "finalQuestion": "Final question",
+    "overtime": "Overtime {{number}}",
+    "overtimeQuestion": "OT {{block}} · {{number}} of {{total}}",
+    "overtimeRule": "{{count}} more questions. Scores carry over; streaks reset.",
+    "tiebreakRequired": "Still tied. Your tournament fixture is awaiting a tiebreak; neither player has advanced.",
     "answersIn": "Answers in {{count}}s",
     "round": "Round {{number}}",
     "roundOf": "{{number}} of {{total}}",
@@ -2259,6 +2327,12 @@
     }
   },
   "community": {
+    "postActions": "Post options",
+    "commentActions": "Comment options",
+    "deletePost": "Delete post?",
+    "deleteComment": "Delete comment?",
+    "deleting": "Deleting…",
+    "reviewUpdated": "Review updated content",
     "yourCommunity": "Your community",
     "refreshing": "Updating your feed…",
     "pullRefresh": "Pull to refresh",
@@ -2441,5 +2515,19 @@
     "photoReattach": "This photo has expired or is unavailable. Remove it and attach it again.",
     "optionalTitle": "A title, if you like",
     "captionHint": "What would you like to share?"
+  },
+  "matchmaking": {
+    "rating": {
+      "learning": "Learning · no MMR changes",
+      "topic": "Topic MMR only",
+      "global": "Global + topic MMR"
+    },
+    "chooseRating": "Choose rating scope",
+    "filteredTopics": "Search includes {{count}} topics with this rating scope.",
+    "filteredTopics_one": "Search includes {{count}} topic with this rating scope.",
+    "filteredTopics_other": "Search includes {{count}} topics with this rating scope.",
+    "overtimeAvailable": "Tied? Overtime: 3, then 5, then 7 extra questions.",
+    "overtimeByTopic": "Overtime depends on the topic’s available question bank.",
+    "playBot": "Play a bot · no MMR"
   }
 }

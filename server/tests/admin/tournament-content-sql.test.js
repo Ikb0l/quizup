@@ -17,8 +17,8 @@ test('tournament preflight and atomic snapshots survive edits, archives, retries
   assert.equal((await check(null)).rows[0].data.ready, true);
   assert.equal((await check([ids[0]])).rows[0].data.ready, false);
   assert.equal((await check([ids[0],randomUUID()])).rows[0].data.ready, false);
-  const event = (await db.query(`INSERT INTO tournaments(name,format,total_rounds,bracket_size,category,question_count,registration_start,registration_end,tournament_start,created_by)
-    VALUES('Snapshot verification','single_elimination',3,8,$1,2,now()+interval '1 hour',now()+interval '2 hours',now()+interval '3 hours',$2) RETURNING id`, [category,actor])).rows[0].id;
+  const event = (await db.query(`INSERT INTO tournaments(name,format,total_rounds,bracket_size,category,question_count,registration_start,registration_end,tournament_start,created_by,overtime_enabled)
+    VALUES('Snapshot verification','single_elimination',3,8,$1,2,now()+interval '1 hour',now()+interval '2 hours',now()+interval '3 hours',$2,false) RETURNING id`, [category,actor])).rows[0].id;
   await assert.rejects(db.query('UPDATE categories SET is_active=false WHERE category_key=$1',[category]), /upcoming tournaments/);
   const entrants = [];
   for (const [index,user] of [actor,other].entries()) entrants.push((await db.query(`INSERT INTO tournament_participants(tournament_id,user_id,mmr_at_registration,seed_number) VALUES($1,$2,1000,$3) RETURNING id`, [event,user,index+1])).rows[0].id);

@@ -8,7 +8,7 @@ export type TournamentStatus =
 export type TournamentParticipantStatus =
   'registered' | 'checked_in' | 'active' | 'eliminated' | 'winner' | 'forfeited' | 'disqualified' | 'waiting';
 
-export type TournamentMatchStatus = 'pending' | 'ready' | 'in_progress' | 'completed' | 'bye' | 'forfeit';
+export type TournamentMatchStatus = 'pending' | 'ready' | 'in_progress' | 'completed' | 'bye' | 'forfeit' | 'tiebreak_pending';
 
 export interface TournamentBotDifficultyProfile {
   baseAccuracy: number;
@@ -57,6 +57,17 @@ export interface Tournament {
   registrationAvailable?: boolean;
   participantStatus?: TournamentParticipantStatus;
   finalPlacement?: number | null;
+  ratingSource?: 'global' | 'topic';
+  ratingTopic?: string | null;
+  eligibilityMode?: 'open' | 'mmr_range' | 'top_n';
+  matchRatingMode?: 'topic_policy' | 'unrated';
+  placementRewardPolicy?: 'legacy_mmr' | 'progression';
+  overtimeEnabled?: boolean;
+  qualificationRules?: {seasonId?:string;topN?:number;reserveCount?:number;minGames?:number;minOpponents?:number;activityDays?:number;minParticipants?:number;cutoffAt?:string;checkInDeadline?:string};
+  qualificationVersion?:number;
+  qualification?: {rank:number;rating:number;status:string;checkedInAt?:string|null}|null;
+  qualificationSnapshot?:{capturedAt:string;scheduledAt:string;candidateCount:number;finalizedAt:string|null;timingSkewMs:number}|null;
+  eligibilityReason?:string|null;
   eligibilityMmr?: number;
   eligibilityMmrBasis?: 'global' | 'category' | string;
   isEligible?: boolean;
@@ -581,6 +592,7 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
             const addSeat = !waitlisted && !tournament.isRegistered;
             return {
               ...tournament,
+              qualification:tournament.qualification?{...tournament.qualification,checkedInAt:new Date().toISOString()}:tournament.qualification,
               isRegistered: !waitlisted,
               waitlistPosition: waitlisted ? outcome.position ?? tournament.waitlistPosition ?? null : null,
               participantStatus: waitlisted ? 'waiting' : 'registered',
@@ -637,8 +649,10 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
             : get().myTournaments.find(item => item.id === tournamentId)?.waitlistPosition
               ?? get().tournaments.find(item => item.id === tournamentId)?.waitlistPosition
         );
+        const event = get().currentTournament?.tournament.id===tournamentId?get().currentTournament?.tournament:
+          get().myTournaments.find(item=>item.id===tournamentId) || get().tournaments.find(item=>item.id===tournamentId);
         let withdrewRegistered = !waiting;
-        if (waiting) {
+        if (waiting && event?.eligibilityMode!=='top_n') {
           const result = await nakama.rpc<{ withdrawn?: boolean }>('withdraw_from_waitlist', { tournamentId });
           if (result.withdrawn === false) {
             await nakama.rpc('withdraw_from_tournament', { tournamentId });

@@ -232,41 +232,5 @@ body .discovery-nav__play small { color: var(--ui-brand); font-weight: 700; }
 .duel-result-actions .duel-button--another:not(:disabled):hover { background: var(--ui-coral); }
 .duel-result-actions .duel-button--review:not(:disabled):hover { background: #009acb; }
 
-/* R09: the existing topic/mode selection uses the reference's dark play overlay. */
-.play-picker-backdrop { background: #101012c9; }
-.play-picker-backdrop .play-picker {
-  --reference-ink: #fff; --reference-muted: #d1ced8; --reference-line: #ffffff30;
-  --reference-paper: #2a292f; --reference-red: #ff6870;
-  --font-display: var(--ui-font-title); font-family: var(--ui-font-body);
-  color: #fff; background: #202024; border: 0; border-radius: 0;
-}
-.play-picker-backdrop .play-picker__header h1 { font-family: var(--ui-font-title); font-weight: 700; }
-.play-picker-backdrop .play-picker__topic { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 16px; position: relative; padding-block: 12px 24px; }
-.play-picker-backdrop .play-picker__topic > .topic-art { width: 104px; height: 104px; border-radius: 10px; }
-.play-picker-backdrop .play-picker__topic > strong { text-align: center; font-size: 1.65rem; font-weight: 750; }
-.play-picker-backdrop .play-picker__change { position: absolute; top: 12px; right: 0; }
-.play-picker-backdrop .play-picker__modes { background: #3c3b42; }
-.play-picker-backdrop .play-picker__mode-selection { background: #fff; border-color: #fff; box-shadow: 0 2px 4px #0002; }
-.play-picker-backdrop .play-picker__mode { color: #ddd8e6; font-weight: 650; }
-.play-picker-backdrop .play-picker__mode[aria-pressed='true'] { color: var(--ui-brand); }
-.play-picker-backdrop .play-picker__footer { background: #202024; border-color: #ffffff24; }
-.play-picker-backdrop .play-picker__start { color: var(--ui-brand); background: #fff; border-radius: 6px; font-size: 1.2rem; font-weight: 750; box-shadow: 0 3px 0 #111; }
-.play-picker-backdrop .play-picker__start:not(:disabled):hover { background: #f6f3f7; color: var(--ui-brand); }
-.play-picker-backdrop .play-picker__topic-choice { border-radius: 0; border: 0; border-bottom: 1px solid #ffffff24; }
-.play-picker-backdrop .play-picker__topic-choice[aria-pressed='true'] { background: #ffffff0d; }
-.play-picker-backdrop .play-picker__topic-choice { color: #fff; }
-.play-picker-backdrop .play-picker__topic-choice > strong { font-size: 1rem; font-weight: 700; }
-.play-picker-backdrop .play-picker__topic-choice:is(:hover, :focus-visible) { background: #3b3b45; color: #fff; }
-.play-picker-backdrop .play-picker__topic-choice[aria-pressed='true']:is(:hover, :focus-visible) { background: #543442; }
-.play-picker-backdrop .play-picker__close:is(:hover, :focus-visible) { background: #3b3b45; color: #fff; }
-.play-picker-backdrop .play-picker__change { color: #ffabb5; font-size: .875rem; font-weight: 700; }
-.play-picker-backdrop .play-picker__mode:not([aria-pressed='true']):hover { color: #fff; }
-.play-picker-backdrop :is(.play-picker__subtopics summary, .play-picker__checks label) { font-size: .9375rem; font-weight: 600; }
-.play-picker-backdrop :is(.play-picker__mode-hint, .play-picker__subtopic-count) { font-size: .875rem; }
-.play-picker-backdrop .play-picker__rules > span { font-size: .8125rem; }
-@media (max-height: 640px) {
-  .play-picker-backdrop .play-picker__topic { gap: 12px; padding-block: 4px 16px; }
-  .play-picker-backdrop .play-picker__topic > .topic-art { width: 76px; height: 76px; }
-  .play-picker-backdrop .play-picker__topic > strong { font-size: 1.35rem; }
-}
+/* The play picker owns its responsive surfaces in play-picker.css. */
 @media (max-width: 359px) { .discovery#rankings-screen .competition-periods button { font-size: .8125rem; } }

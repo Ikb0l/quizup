@@ -1,0 +1,5878 @@
+[
+  {
+    "id": "75cfa4c9-5f3d-51b0-94b8-d03c874fb74b",
+    "review_number": 5,
+    "before": {
+      "question_text": "Tuzli suv qanday modda tizimiga misol?",
+      "options": [
+        "Bir jinsli aralashma",
+        "Sof kimyoviy birikma",
+        "Bir jinsli bo‘lmagan aralashma",
+        "Sof kimyoviy element"
+      ],
+      "correct_index": 0,
+      "explanation": "Tuz to‘liq eriganida suv va tuz bir jinsli eritma hosil qiladi."
+    },
+    "after": {
+      "question_text": "Tuz suvda to‘liq eriganda qanday aralashma hosil bo‘ladi?",
+      "options": [
+        "Bir jinsli aralashma",
+        "Sof kimyoviy birikma",
+        "Bir jinsli bo‘lmagan aralashma",
+        "Sof kimyoviy element"
+      ],
+      "correct_index": 0,
+      "explanation": "Tuz to‘liq eriganida suv va tuz bir jinsli eritma hosil qiladi."
+    },
+    "reason": "Sun’iy «modda tizimi» iborasi o‘rniga tushunarli savol va to‘liq erish sharti berildi.",
+    "manualReview": true
+  },
+  {
+    "id": "7dea0ded-dbd9-5899-9f5c-ce67d9377cf7",
+    "review_number": 15,
+    "before": {
+      "question_text": "Qaysi aralashma odatda bir jinsli emas?",
+      "options": [
+        "Tuzli suv",
+        "Shakarli suv",
+        "Qumli suv",
+        "Toza havo"
+      ],
+      "correct_index": 2,
+      "explanation": "Qumli suvda tarkib sirt va hajm bo‘ylab bir xil bo‘lmaydi."
+    },
+    "after": {
+      "question_text": "Qaysi aralashma odatda bir jinsli emas?",
+      "options": [
+        "Tuzli suv",
+        "Shakarli suv",
+        "Qumli suv",
+        "Toza havo"
+      ],
+      "correct_index": 2,
+      "explanation": "Qum suvda erimaydi, shu sababli aralashmaning hamma joyida tarkib bir xil bo‘lmaydi."
+    },
+    "reason": "Izohdagi mavhum sirt va hajm ifodasi oddiy sabab bilan almashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "2cf07921-9f68-5bdc-b4cc-b5629c28bb2d",
+    "review_number": 16,
+    "before": {
+      "question_text": "Temirning zanglashida odatda nimalar birgalikda muhim?",
+      "options": [
+        "Azot va suv",
+        "Kislorod va yog‘",
+        "Karbonat angidrid va yog‘",
+        "Kislorod va suv"
+      ],
+      "correct_index": 3,
+      "explanation": "Temir zanglashi odatda kislorod va namlik ishtirokida tezlashadi."
+    },
+    "after": {
+      "question_text": "Temir zanglashi uchun odatda qaysi ikki modda kerak?",
+      "options": [
+        "Azot va suv",
+        "Kislorod va yog‘",
+        "Karbonat angidrid va yog‘",
+        "Kislorod va suv"
+      ],
+      "correct_index": 3,
+      "explanation": "Temir zanglashi odatda kislorod va namlik ishtirokida tezlashadi."
+    },
+    "reason": "Savolning g‘aliz tuzilishi tabiiy va aniq ifodaga almashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "a57bba54-ab11-52c8-ba3c-a97fd5e61650",
+    "review_number": 24,
+    "before": {
+      "question_text": "Yonuvchi modda kislorod yetishmasa yonganda qaysi gaz hosil bo‘lishi mumkin?",
+      "options": [
+        "Kislorod",
+        "Ozon",
+        "Vodorod",
+        "Uglerod monoksid"
+      ],
+      "correct_index": 3,
+      "explanation": "Uglerodli moddalarning to‘liq bo‘lmagan yonishida CO hosil bo‘lishi mumkin."
+    },
+    "after": {
+      "question_text": "Uglerodli yoqilg‘i kislorod yetishmaydigan sharoitda yonganda qaysi gaz hosil bo‘lishi mumkin?",
+      "options": [
+        "Kislorod",
+        "Ozon",
+        "Vodorod",
+        "Uglerod monoksid"
+      ],
+      "correct_index": 3,
+      "explanation": "Uglerodli moddalarning to‘liq bo‘lmagan yonishida CO hosil bo‘lishi mumkin."
+    },
+    "reason": "CO hosil bo‘lishi uchun yoqilg‘ida uglerod bo‘lishi kerakligi aniqlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "d738ed04-0b32-56fe-9860-12e4c0f25089",
+    "review_number": 34,
+    "before": {
+      "question_text": "Kislota va asos o‘zaro ta’sirlashib bir-birini kamaytirishi qanday jarayon?",
+      "options": [
+        "Oksidlanish",
+        "Neytrallanish",
+        "Kristallanish",
+        "Gidroliz"
+      ],
+      "correct_index": 1,
+      "explanation": "Neytrallanishda kislota va asos o‘zaro reaksiyaga kirishadi."
+    },
+    "after": {
+      "question_text": "Kislota va asos o‘zaro reaksiyaga kirishib, tuz va suv hosil qilishi qanday jarayon deyiladi?",
+      "options": [
+        "Oksidlanish",
+        "Neytrallanish",
+        "Kristallanish",
+        "Gidroliz"
+      ],
+      "correct_index": 1,
+      "explanation": "Neytrallanishda kislota va asos o‘zaro reaksiyaga kirishadi."
+    },
+    "reason": "«Bir-birini kamaytirish» kimyoviy ma’noni bermaydi; neytrallanish sodda ifodalandi.",
+    "manualReview": true
+  },
+  {
+    "id": "b924a2e8-8df5-5909-81ba-a55664eb746b",
+    "review_number": 38,
+    "before": {
+      "question_text": "Erituvchining bir qismi bug‘lansa, erigan modda miqdori o‘zgarmasa, eritma qanday bo‘ladi?",
+      "options": [
+        "Suyultirilganroq",
+        "Konsentrlanganroq",
+        "Konsentratsiyasi o‘zgarmaydi",
+        "Sof erituvchiga aylanadi"
+      ],
+      "correct_index": 1,
+      "explanation": "Erituvchi kamayib, erigan moddaning ulushi ortadi."
+    },
+    "after": {
+      "question_text": "Erituvchining bir qismi bug‘lanib, erigan modda miqdori o‘zgarmasa, eritma qanday o‘zgaradi?",
+      "options": [
+        "Suyuladi",
+        "Konsentratsiyasi ortadi",
+        "Konsentratsiyasi o‘zgarmaydi",
+        "Sof erituvchiga aylanadi"
+      ],
+      "correct_index": 1,
+      "explanation": "Erituvchi kamayib, erigan moddaning ulushi ortadi."
+    },
+    "reason": "G‘aliz qiyosiy variantlar tabiiy fe’llar bilan ifodalandi.",
+    "manualReview": true
+  },
+  {
+    "id": "f39b4c66-465d-57a0-83dd-dea73c8b3c8f",
+    "review_number": 39,
+    "before": {
+      "question_text": "Osh tuzini eritadigan suv qo‘shilsa, eritmaning konsentratsiyasi odatda qanday o‘zgaradi?",
+      "options": [
+        "Ortadi",
+        "O‘zgarmaydi",
+        "Kamayadi",
+        "Ikki baravar ortadi"
+      ],
+      "correct_index": 2,
+      "explanation": "Qo‘shimcha erituvchi erigan moddaning ulushini kamaytiradi."
+    },
+    "after": {
+      "question_text": "Tuzli eritmaga toza suv qo‘shilsa, eritmaning konsentratsiyasi qanday o‘zgaradi?",
+      "options": [
+        "Ortadi",
+        "O‘zgarmaydi",
+        "Kamayadi",
+        "Ikki baravar ortadi"
+      ],
+      "correct_index": 2,
+      "explanation": "Qo‘shimcha erituvchi erigan moddaning ulushini kamaytiradi."
+    },
+    "reason": "Savolda mavjud eritma ko‘rsatilmagan edi; suyultirish holati aniqlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "3fea68c4-129b-5135-8921-f18571c49315",
+    "review_number": 42,
+    "before": {
+      "question_text": "Bir xil element atomlarini qaysi son belgilaydi?",
+      "options": [
+        "Neytronlar soni",
+        "Protonlar soni",
+        "Barcha nuklonlar soni",
+        "Ionning elektronlari soni"
+      ],
+      "correct_index": 1,
+      "explanation": "Elementning atom raqami yadrosidagi protonlar soniga teng."
+    },
+    "after": {
+      "question_text": "Atomning qaysi elementga tegishli ekanini nima belgilaydi?",
+      "options": [
+        "Neytronlar soni",
+        "Protonlar soni",
+        "Barcha nuklonlar soni",
+        "Ionning elektronlari soni"
+      ],
+      "correct_index": 1,
+      "explanation": "Elementning atom raqami yadrosidagi protonlar soniga teng."
+    },
+    "reason": "Qayta o‘qishda savolda «son»ning ikki marta so‘ralishi qisqartirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "31a61145-d0a8-5ad7-ade4-410a77105a32",
+    "review_number": 45,
+    "before": {
+      "question_text": "Po‘lat asosan qaysi metall asosidagi qotishma?",
+      "options": [
+        "Temir",
+        "Mis",
+        "Kumush",
+        "Oltin"
+      ],
+      "correct_index": 0,
+      "explanation": "Po‘latning asosiy elementi temir bo‘lib, uning tarkibida uglerod ham mavjud."
+    },
+    "after": {
+      "question_text": "Po‘latning asosiy metalli qaysi?",
+      "options": [
+        "Temir",
+        "Mis",
+        "Kumush",
+        "Oltin"
+      ],
+      "correct_index": 0,
+      "explanation": "Po‘latning asosiy elementi temir bo‘lib, uning tarkibida uglerod ham mavjud."
+    },
+    "reason": "Takroriy «asosan ... asosidagi» tuzilishi qisqartirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "6dcf2a2c-5aec-53aa-a19a-753e9b6b74b3",
+    "review_number": 93,
+    "before": {
+      "question_text": "Barcha plastmassalar qizdirilganda qayta eritilib shakllantirilishi mumkin.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Termoreaktiv plastmassalar qayta qizdirilganda odatdagi tarzda erimaydi."
+    },
+    "after": {
+      "question_text": "Barcha plastmassalarni qizdirib, qayta eritish va ularga yangi shakl berish mumkin.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Termoreaktiv plastmassalar qotgandan so‘ng qayta qizdirilganda erimaydi."
+    },
+    "reason": "Qayta shakllantirish tabiiy ifodalandi va izohdagi mavhum «odatdagi tarzda» olib tashlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "277d62ed-c967-59c7-8598-c7d86125d395",
+    "review_number": 100,
+    "before": {
+      "question_text": "Olmaning kesilgan yuzasi havoda qorayishi ko‘pincha nimaga bog‘liq?",
+      "options": [
+        "Faqat suv bug‘lanishiga",
+        "Oksidlanish jarayoniga",
+        "Shakarning kristallanishiga",
+        "Oqsilning muzlashiga"
+      ],
+      "correct_index": 1,
+      "explanation": "Havo kislorodi va fermentlar olma yuzasidagi moddalar o‘zgarishida qatnashadi."
+    },
+    "after": {
+      "question_text": "Kesilgan olmaning yuzasi havoda qorayishi ko‘pincha nimaga bog‘liq?",
+      "options": [
+        "Faqat suv bug‘lanishiga",
+        "Oksidlanish jarayoniga",
+        "Shakarning kristallanishiga",
+        "Oqsilning muzlashiga"
+      ],
+      "correct_index": 1,
+      "explanation": "Olma yuzasidagi ayrim moddalar fermentlar yordamida havodagi kislorod bilan reaksiyaga kirishib, qorayadi."
+    },
+    "reason": "So‘z tartibi va izohdagi mavhum «moddalar o‘zgarishi» aniqlashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "461bbb6b-fe0b-5324-b6a0-d3a469195e88",
+    "review_number": 101,
+    "before": {
+      "question_text": "Shakar issiq suvda odatda qanday eriydi?",
+      "options": [
+        "Sekinroq",
+        "Bir xil tezlikda",
+        "Tezroq",
+        "Faqat sirtida eriydi"
+      ],
+      "correct_index": 2,
+      "explanation": "Issiqlik ko‘p hollarda shakar erish tezligini oshiradi."
+    },
+    "after": {
+      "question_text": "Shakar sovuq suvga qaraganda issiq suvda odatda qanday eriydi?",
+      "options": [
+        "Sekinroq",
+        "Bir xil tezlikda",
+        "Tezroq",
+        "Faqat sirtida eriydi"
+      ],
+      "correct_index": 2,
+      "explanation": "Issiqlik ko‘p hollarda shakar erish tezligini oshiradi."
+    },
+    "reason": "«Tezroq» javobi uchun taqqoslanayotgan sharoit ko‘rsatildi.",
+    "manualReview": true
+  },
+  {
+    "id": "192684a2-0e66-53df-ac4e-73102d610c90",
+    "review_number": 105,
+    "before": {
+      "question_text": "Suvda yog‘ning mayda tomchilarini tarqatib aralashma olish nima hosil qiladi?",
+      "options": [
+        "Haqiqiy eritma",
+        "Qattiq suspenziya",
+        "Emulsiya",
+        "Gaz aerozoli"
+      ],
+      "correct_index": 2,
+      "explanation": "Emulsiya bir suyuqlik tomchilarining ikkinchi suyuqlikda tarqalishidir."
+    },
+    "after": {
+      "question_text": "Yog‘ning mayda tomchilari suvda tarqalganda qanday aralashma hosil bo‘ladi?",
+      "options": [
+        "Haqiqiy eritma",
+        "Qattiq suspenziya",
+        "Emulsiya",
+        "Gaz aerozoli"
+      ],
+      "correct_index": 2,
+      "explanation": "Emulsiya bir suyuqlik tomchilarining ikkinchi suyuqlikda tarqalishidir."
+    },
+    "reason": "Uzun va g‘aliz savol tabiiy shaklda yozildi.",
+    "manualReview": true
+  },
+  {
+    "id": "f653ccc1-6700-5015-947f-e38c6bae6232",
+    "review_number": 108,
+    "before": {
+      "question_text": "Zanglamaydigan po‘latning himoyasida qaysi element muhim?",
+      "options": [
+        "Natriy",
+        "Xrom",
+        "Geliy",
+        "Vodorod"
+      ],
+      "correct_index": 1,
+      "explanation": "Xrom sirtida himoya qiluvchi oksid qatlami hosil bo‘lishiga yordam beradi."
+    },
+    "after": {
+      "question_text": "Zanglamaydigan po‘latni korroziyadan himoya qilishda qaysi element muhim?",
+      "options": [
+        "Natriy",
+        "Xrom",
+        "Geliy",
+        "Vodorod"
+      ],
+      "correct_index": 1,
+      "explanation": "Xrom po‘lat sirtida himoya qiluvchi oksid qatlami hosil bo‘lishiga yordam beradi."
+    },
+    "reason": "Himoya obyekti aniqlandi: qatlam po‘lat sirtida hosil bo‘ladi.",
+    "manualReview": true
+  },
+  {
+    "id": "453662d6-44fd-5952-ab47-cd5689e3ec5f",
+    "review_number": 113,
+    "before": {
+      "question_text": "Rezina cho‘zilgach qayta shaklga kelishiga asosan nima yordam beradi?",
+      "options": [
+        "Metall kristallarining tuzilishi",
+        "Erigan tuzlarning miqdori",
+        "Polimer zanjirlarining tuzilishi",
+        "Suv tomchilarining kattaligi"
+      ],
+      "correct_index": 2,
+      "explanation": "Rezina zanjirlari cho‘zilish va qaytishga mos tuzilgan."
+    },
+    "after": {
+      "question_text": "Rezina cho‘zilgandan keyin avvalgi shakliga qaytishiga asosan nima yordam beradi?",
+      "options": [
+        "Metall kristallarining tuzilishi",
+        "Erigan tuzlarning miqdori",
+        "Polimer zanjirlarining tuzilishi",
+        "Suv tomchilarining kattaligi"
+      ],
+      "correct_index": 2,
+      "explanation": "Rezina polimer zanjirlarining tuzilishi tufayli cho‘zilib, yana avvalgi shakliga qayta oladi."
+    },
+    "reason": "«Qayta shaklga kelish» o‘rniga tabiiy ifoda qo‘llandi.",
+    "manualReview": true
+  },
+  {
+    "id": "e25d2a38-9d0f-5c10-a69e-7fe03931dd5d",
+    "review_number": 127,
+    "before": {
+      "question_text": "Bir xil haroratda CO₂ bosimi oshirilsa, ichimlikda u odatda qanday eriydi?",
+      "options": [
+        "Ko‘proq",
+        "Kamroq",
+        "O‘zgarmaydi",
+        "Butunlay chiqib ketadi"
+      ],
+      "correct_index": 0,
+      "explanation": "Bir xil haroratda gaz bosimi yuqorilashi eruvchanlikni oshirishi mumkin."
+    },
+    "after": {
+      "question_text": "Harorat o‘zgarmaganda, ichimlik ustidagi CO₂ gazining bosimini oshirish uning eruvchanligiga qanday ta’sir qiladi?",
+      "options": [
+        "Ko‘proq CO₂ eriydi",
+        "Kamroq CO₂ eriydi",
+        "Erigan CO₂ miqdori o‘zgarmaydi",
+        "Erigan CO₂ ning hammasi chiqib ketadi"
+      ],
+      "correct_index": 0,
+      "explanation": "Bir xil haroratda gaz bosimi yuqorilashi eruvchanlikni oshirishi mumkin."
+    },
+    "reason": "Mustaqil qayta o‘qishdan keyin bosimni oshirishning eruvchanlikka ta’siri tabiiyroq ifodalandi; harorat va gaz sharti saqlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "cad2eb6f-6729-52ce-914a-cc19627574bb",
+    "review_number": 132,
+    "before": {
+      "question_text": "Kimyoviy jadvaldagi Na qaysi elementni bildiradi?",
+      "options": [
+        "Azot",
+        "Natriy",
+        "Nikel",
+        "Neon"
+      ],
+      "correct_index": 1,
+      "explanation": "Na natriy elementining belgisidir."
+    },
+    "after": {
+      "question_text": "Na kimyoviy belgisi qaysi elementni bildiradi?",
+      "options": [
+        "Azot",
+        "Natriy",
+        "Nikel",
+        "Neon"
+      ],
+      "correct_index": 1,
+      "explanation": "Na natriy elementining belgisidir."
+    },
+    "reason": "«Kimyoviy jadval» o‘rniga belgi bevosita so‘raldi.",
+    "manualReview": true
+  },
+  {
+    "id": "c1e27f01-d26e-57f8-ad08-6899845e9be2",
+    "review_number": 133,
+    "before": {
+      "question_text": "Kimyoviy jadvaldagi K qaysi elementni bildiradi?",
+      "options": [
+        "Kalsiy",
+        "Kremniy",
+        "Kaliy",
+        "Kripton"
+      ],
+      "correct_index": 2,
+      "explanation": "K kaliy elementining belgisidir."
+    },
+    "after": {
+      "question_text": "K kimyoviy belgisi qaysi elementni bildiradi?",
+      "options": [
+        "Kalsiy",
+        "Kremniy",
+        "Kaliy",
+        "Kripton"
+      ],
+      "correct_index": 2,
+      "explanation": "K kaliy elementining belgisidir."
+    },
+    "reason": "Kimyoviy belgini so‘rash sodda va tabiiy qilindi.",
+    "manualReview": true
+  },
+  {
+    "id": "6bf02a69-3ed6-5ef3-8b93-c94cdd4f4d9a",
+    "review_number": 138,
+    "before": {
+      "question_text": "Yopiq idishda kimyoviy reaksiya sodir bo‘lsa, umumiy massa odatda qanday qoladi?",
+      "options": [
+        "Ortadi",
+        "Kamayadi",
+        "Avval ortib keyin kamayadi",
+        "Saqlanadi"
+      ],
+      "correct_index": 3,
+      "explanation": "Oddiy kimyoviy reaksiyada yopiq tizimning umumiy massasi saqlanadi."
+    },
+    "after": {
+      "question_text": "Yopiq idishda kimyoviy reaksiya sodir bo‘lganda moddalarning umumiy massasiga nima bo‘ladi?",
+      "options": [
+        "Ortadi",
+        "Kamayadi",
+        "Avval ortib keyin kamayadi",
+        "Saqlanadi"
+      ],
+      "correct_index": 3,
+      "explanation": "Oddiy kimyoviy reaksiyada yopiq tizimning umumiy massasi saqlanadi."
+    },
+    "reason": "«Qanday qoladi» tuzilishi variantlarga mos ravon savolga almashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "f457b278-b67a-5577-b824-2081b3ffbb01",
+    "review_number": 139,
+    "before": {
+      "question_text": "Qaynayotgan ochiq qozonda suv massasi kamayishining asosiy sababi nima?",
+      "options": [
+        "Bug‘ning tashqariga chiqishi",
+        "Suvning kislorodga ajralishi",
+        "Suvning vodorodga ajralishi",
+        "Suvning tuzga aylanishi"
+      ],
+      "correct_index": 0,
+      "explanation": "Suv bug‘i idishdan chiqadi; modda yo‘qdan yo‘qolmaydi."
+    },
+    "after": {
+      "question_text": "Qaynayotgan ochiq qozonda suv massasi kamayishining asosiy sababi nima?",
+      "options": [
+        "Bug‘ning tashqariga chiqishi",
+        "Suvning kislorodga ajralishi",
+        "Suvning vodorodga ajralishi",
+        "Suvning tuzga aylanishi"
+      ],
+      "correct_index": 0,
+      "explanation": "Suvning bir qismi bug‘lanib, idishdan chiqib ketadi. Shu sababli qozonda qolgan suvning massasi kamayadi."
+    },
+    "reason": "Noto‘g‘ri tuzilgan «yo‘qdan yo‘qolmaydi» iborasi o‘rniga aniq sabab berildi.",
+    "manualReview": true
+  },
+  {
+    "id": "8aa44793-8dbc-56d8-ad1b-9d5ed8e66b5e",
+    "review_number": 158,
+    "before": {
+      "question_text": "Zanglamaydigan po‘latda xromning himoya bilan bog‘liq roli yo‘q.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Xrom himoyalovchi oksid qatlamining hosil bo‘lishiga yordam beradi."
+    },
+    "after": {
+      "question_text": "Zanglamaydigan po‘latdagi xrom uni korroziyadan himoya qilishga yordam bermaydi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Xrom himoyalovchi oksid qatlamining hosil bo‘lishiga yordam beradi."
+    },
+    "reason": "Mavhum «himoya bilan bog‘liq roli» sodda ifodaga almashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "f61d7114-74e7-53dc-b481-44bdf1e52d81",
+    "review_number": 170,
+    "before": {
+      "question_text": "Uglerodli modda to‘liq yonganda uglerodning asosiy mahsuloti CO bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "To‘liq yonishda asosiy mahsulot CO₂, CO esa to‘liq bo‘lmagan yonishda uchraydi."
+    },
+    "after": {
+      "question_text": "Uglerodli modda to‘liq yonganda uning tarkibidagi uglerod asosan CO ga aylanadi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "To‘liq yonishda asosiy mahsulot CO₂, CO esa to‘liq bo‘lmagan yonishda uchraydi."
+    },
+    "reason": "«Uglerodning asosiy mahsuloti» g‘aliz ifodasi ravonlashtirildi; yolg‘on hukm saqlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "b79a1e0c-cedb-516b-b994-4477e6070e6e",
+    "review_number": 171,
+    "before": {
+      "question_text": "Bir xil haroratda eriyotgan gazning bosimi ortsa, uning suyuqlikdagi eruvchanligi oshishi mumkin.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Ko‘p gazlar uchun eruvchanlik bosimga bog‘liq."
+    },
+    "after": {
+      "question_text": "Harorat o‘zgarmaganda, suyuqlik ustidagi gazning bosimi oshirilsa, shu gazning suyuqlikdagi eruvchanligi ortishi mumkin.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Ko‘p gazlar uchun eruvchanlik bosimga bog‘liq."
+    },
+    "reason": "Bosim gazning suyuqlik ustidagi bosimi ekanligi aniqlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "62a16881-b9d6-5c1e-9136-77395fc44f62",
+    "review_number": 213,
+    "before": {
+      "question_text": "400 g eritmada 20 g tuz bor. Faqat suv va tuz bo‘lsa, suv qancha?",
+      "options": [
+        "400 g",
+        "20 g",
+        "380 g",
+        "420 g"
+      ],
+      "correct_index": 2,
+      "explanation": "Hisob: 400 - 20 = 380 g."
+    },
+    "after": {
+      "question_text": "400 g eritma faqat suv va 20 g tuzdan iborat. Unda necha gramm suv bor?",
+      "options": [
+        "400 g",
+        "20 g",
+        "380 g",
+        "420 g"
+      ],
+      "correct_index": 2,
+      "explanation": "Hisob: 400 - 20 = 380 g."
+    },
+    "reason": "Eritma tarkibi va so‘ralgan massa ravon ifodalandi.",
+    "manualReview": true
+  },
+  {
+    "id": "1f250a74-f315-5b47-8c3e-e5217877bbb5",
+    "review_number": 215,
+    "before": {
+      "question_text": "600 g eritmada 60 g tuz bor. Faqat suv va tuz bo‘lsa, suv qancha?",
+      "options": [
+        "600 g",
+        "60 g",
+        "660 g",
+        "540 g"
+      ],
+      "correct_index": 3,
+      "explanation": "Hisob: 600 - 60 = 540 g."
+    },
+    "after": {
+      "question_text": "Faqat suv va tuzdan iborat 600 g eritmada 60 g tuz bor. Suvning massasi qancha?",
+      "options": [
+        "600 g",
+        "60 g",
+        "660 g",
+        "540 g"
+      ],
+      "correct_index": 3,
+      "explanation": "Hisob: 600 - 60 = 540 g."
+    },
+    "reason": "«Faqat suv va tuz bo‘lsa» sharti aniq jumlaga qo‘shildi.",
+    "manualReview": true
+  },
+  {
+    "id": "10017c64-357d-52db-9ca0-cab56a2b429f",
+    "review_number": 217,
+    "before": {
+      "question_text": "800 g eritmada 120 g tuz bor. Faqat suv va tuz bo‘lsa, suv qancha?",
+      "options": [
+        "680 g",
+        "800 g",
+        "120 g",
+        "920 g"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 800 - 120 = 680 g."
+    },
+    "after": {
+      "question_text": "800 g eritma suv va 120 g tuzdan tayyorlangan. Undagi suvning massasi qancha?",
+      "options": [
+        "680 g",
+        "800 g",
+        "120 g",
+        "920 g"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 800 - 120 = 680 g."
+    },
+    "reason": "Ikki tarkibiy qismdan iborat eritma ravon tasvirlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "693e4c72-cbbf-549e-aef6-792c1918c881",
+    "review_number": 219,
+    "before": {
+      "question_text": "1 000 g eritmada 200 g tuz bor. Faqat suv va tuz bo‘lsa, suv qancha?",
+      "options": [
+        "1 000 g",
+        "800 g",
+        "200 g",
+        "1 200 g"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 1000 - 200 = 800 g."
+    },
+    "after": {
+      "question_text": "Faqat tuz va suvdan iborat 1 000 g eritmada 200 g tuz bor. Necha gramm suv bor?",
+      "options": [
+        "1 000 g",
+        "800 g",
+        "200 g",
+        "1 200 g"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 1000 - 200 = 800 g."
+    },
+    "reason": "Savol mustaqil va tabiiy ifodalandi.",
+    "manualReview": true
+  },
+  {
+    "id": "7ba46d1c-bb1f-55d1-8bbd-e54caac66967",
+    "review_number": 221,
+    "before": {
+      "question_text": "1 200 g eritmada 300 g tuz bor. Faqat suv va tuz bo‘lsa, suv qancha?",
+      "options": [
+        "1 200 g",
+        "300 g",
+        "900 g",
+        "1 500 g"
+      ],
+      "correct_index": 2,
+      "explanation": "Hisob: 1200 - 300 = 900 g."
+    },
+    "after": {
+      "question_text": "1 200 g eritma faqat suv va 300 g tuzdan iborat. Undagi suvning massasi qancha?",
+      "options": [
+        "1 200 g",
+        "300 g",
+        "900 g",
+        "1 500 g"
+      ],
+      "correct_index": 2,
+      "explanation": "Hisob: 1200 - 300 = 900 g."
+    },
+    "reason": "Shart va so‘ralgan miqdor tabiiy tartibda berildi.",
+    "manualReview": true
+  },
+  {
+    "id": "b2327d89-aa44-526c-a5fd-fa880518d2bb",
+    "review_number": 233,
+    "before": {
+      "question_text": "400 g eritmadagi shakar ulushi 5%. Shakarsiz qismning massa ulushi qancha?",
+      "options": [
+        "95%",
+        "5%",
+        "100%",
+        "2,5%"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 100 - 5 = 95%."
+    },
+    "after": {
+      "question_text": "400 g eritma massasining 5% ini shakar tashkil etadi. Eritmaning qolgan qismi necha foiz?",
+      "options": [
+        "95%",
+        "5%",
+        "100%",
+        "2,5%"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 100 - 5 = 95%."
+    },
+    "reason": "«Shakarsiz qism» iborasi o‘rniga aniq va tabiiy ifoda ishlatildi.",
+    "manualReview": true
+  },
+  {
+    "id": "2fe6b4ca-cd1f-5f7b-a153-8610edca4b19",
+    "review_number": 235,
+    "before": {
+      "question_text": "600 g eritmadagi shakar ulushi 10%. Shakarsiz qismning massa ulushi qancha?",
+      "options": [
+        "10%",
+        "90%",
+        "100%",
+        "5%"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 100 - 10 = 90%."
+    },
+    "after": {
+      "question_text": "600 g eritmaning shakar bo‘yicha massa ulushi 10%. Eritmaning qolgan qismi necha foiz?",
+      "options": [
+        "10%",
+        "90%",
+        "100%",
+        "5%"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 100 - 10 = 90%."
+    },
+    "reason": "Qolgan qismning ulushi ravon so‘raldi.",
+    "manualReview": true
+  },
+  {
+    "id": "00e4f516-0dae-5636-b01a-81ac48b214ed",
+    "review_number": 237,
+    "before": {
+      "question_text": "800 g eritmadagi shakar ulushi 15%. Shakarsiz qismning massa ulushi qancha?",
+      "options": [
+        "15%",
+        "100%",
+        "85%",
+        "7,5%"
+      ],
+      "correct_index": 2,
+      "explanation": "Hisob: 100 - 15 = 85%."
+    },
+    "after": {
+      "question_text": "800 g eritma massasining 15% i shakar. Qolgan qismi eritma massasining necha foizini tashkil etadi?",
+      "options": [
+        "15%",
+        "100%",
+        "85%",
+        "7,5%"
+      ],
+      "correct_index": 2,
+      "explanation": "Hisob: 100 - 15 = 85%."
+    },
+    "reason": "«Shakarsiz qism» tabiiy savolga almashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "24e057f7-19fb-5e05-802f-a7fbba4df674",
+    "review_number": 239,
+    "before": {
+      "question_text": "1 000 g eritmadagi shakar ulushi 20%. Shakarsiz qismning massa ulushi qancha?",
+      "options": [
+        "20%",
+        "100%",
+        "10%",
+        "80%"
+      ],
+      "correct_index": 3,
+      "explanation": "Hisob: 100 - 20 = 80%."
+    },
+    "after": {
+      "question_text": "1 000 g eritma massasining 20% ini shakar tashkil etadi. Qolgan qismning massa ulushi necha foiz?",
+      "options": [
+        "20%",
+        "100%",
+        "10%",
+        "80%"
+      ],
+      "correct_index": 3,
+      "explanation": "Hisob: 100 - 20 = 80%."
+    },
+    "reason": "Foiz aynan massa ulushi ekanligi aniqlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "73df4353-b053-55e5-a4d0-0ee9186507cb",
+    "review_number": 241,
+    "before": {
+      "question_text": "1 200 g eritmadagi shakar ulushi 25%. Shakarsiz qismning massa ulushi qancha?",
+      "options": [
+        "75%",
+        "25%",
+        "100%",
+        "12,5%"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 100 - 25 = 75%."
+    },
+    "after": {
+      "question_text": "1 200 g eritmada shakarning massa ulushi 25%. Eritmaning qolgan qismi necha foiz?",
+      "options": [
+        "75%",
+        "25%",
+        "100%",
+        "12,5%"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 100 - 25 = 75%."
+    },
+    "reason": "G‘aliz «shakarsiz qism» ravonlashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "3fa341e6-749c-58da-836d-031805c521a8",
+    "review_number": 273,
+    "before": {
+      "question_text": "Eritmada 20 g tuz bor. 100 g toza suv qo‘shilsa, tuz massasi qancha bo‘ladi?",
+      "options": [
+        "20 g",
+        "120 g",
+        "40 g",
+        "10 g"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 20 = 20 g."
+    },
+    "after": {
+      "question_text": "Eritmada 20 g tuz bor. 100 g toza suv qo‘shilsa, tuz massasi qancha bo‘ladi?",
+      "options": [
+        "20 g",
+        "120 g",
+        "40 g",
+        "10 g"
+      ],
+      "correct_index": 0,
+      "explanation": "Toza suv qo‘shilganda eritmadagi tuz miqdori o‘zgarmaydi: 20 g tuz qoladi."
+    },
+    "reason": "O‘ziga tenglashtirilgan son o‘rniga sabab tushuntirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "c36445da-6513-59d5-bf76-b8810fc87a31",
+    "review_number": 274,
+    "before": {
+      "question_text": "20 g tuz bor eritmaga faqat toza suv qo‘shilsa, tuz massasi 20 g bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 20 = 20 g."
+    },
+    "after": {
+      "question_text": "Tarkibida 20 g tuz bo‘lgan eritmaga faqat toza suv qo‘shilsa, tuz massasi 20 g bo‘lib qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Qo‘shilgan suvda tuz yo‘q. Shuning uchun eritmadagi 20 g tuzning massasi o‘zgarmaydi."
+    },
+    "reason": "Gap tuzilishi tuzatildi va massa saqlanishi izohlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "2cc0f7c0-0cd2-5f1b-85a9-4462abef418f",
+    "review_number": 275,
+    "before": {
+      "question_text": "Eritmada 60 g tuz bor. 150 g toza suv qo‘shilsa, tuz massasi qancha bo‘ladi?",
+      "options": [
+        "210 g",
+        "60 g",
+        "120 g",
+        "30 g"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 60 = 60 g."
+    },
+    "after": {
+      "question_text": "Eritmada 60 g tuz bor. 150 g toza suv qo‘shilsa, tuz massasi qancha bo‘ladi?",
+      "options": [
+        "210 g",
+        "60 g",
+        "120 g",
+        "30 g"
+      ],
+      "correct_index": 1,
+      "explanation": "150 g toza suv eritmani suyultiradi, lekin undagi tuz massasi 60 g bo‘lib qoladi."
+    },
+    "reason": "Sun’iy tenglik o‘rniga suyultirishning ta’siri tushuntirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "e29a85c0-8253-5072-b763-edf174ebfb8b",
+    "review_number": 276,
+    "before": {
+      "question_text": "60 g tuz bor eritmaga faqat toza suv qo‘shilsa, tuz massasi 210 g bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 60 = 60 g."
+    },
+    "after": {
+      "question_text": "60 g tuz bo‘lgan eritmaga faqat toza suv qo‘shilsa, tuz massasi 210 g bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Suv qo‘shish tuz miqdorini oshirmaydi. Tuz massasi 60 g bo‘lib qoladi."
+    },
+    "reason": "G‘aliz «tuz bor eritma» tuzatildi; yolg‘on hukm va to‘g‘ri izoh saqlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "75720079-bf29-52d5-9a9f-5c968bb2a379",
+    "review_number": 277,
+    "before": {
+      "question_text": "Eritmada 120 g tuz bor. 200 g toza suv qo‘shilsa, tuz massasi qancha bo‘ladi?",
+      "options": [
+        "320 g",
+        "240 g",
+        "120 g",
+        "60 g"
+      ],
+      "correct_index": 2,
+      "explanation": "Hisob: 120 = 120 g."
+    },
+    "after": {
+      "question_text": "Eritmada 120 g tuz bor. 200 g toza suv qo‘shilsa, tuz massasi qancha bo‘ladi?",
+      "options": [
+        "320 g",
+        "240 g",
+        "120 g",
+        "60 g"
+      ],
+      "correct_index": 2,
+      "explanation": "200 g toza suv qo‘shilishi eritmadagi 120 g tuzning massasini o‘zgartirmaydi."
+    },
+    "reason": "Javobning sababi tabiiy tilda berildi.",
+    "manualReview": true
+  },
+  {
+    "id": "ea4f7f10-4865-5431-8cde-115457286853",
+    "review_number": 278,
+    "before": {
+      "question_text": "120 g tuz bor eritmaga faqat toza suv qo‘shilsa, tuz massasi 120 g bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 120 = 120 g."
+    },
+    "after": {
+      "question_text": "Tarkibida 120 g tuz bo‘lgan eritmaga faqat toza suv qo‘shilsa, tuz massasi 120 g bo‘lib qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Toza suvda tuz bo‘lmagani uchun mavjud 120 g tuzning miqdori saqlanadi."
+    },
+    "reason": "Jumla tabiiylashtirildi va tenglik mazmunli izohga almashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "c7736527-5ad3-559f-9723-084108528b9a",
+    "review_number": 279,
+    "before": {
+      "question_text": "Eritmada 200 g tuz bor. 250 g toza suv qo‘shilsa, tuz massasi qancha bo‘ladi?",
+      "options": [
+        "450 g",
+        "400 g",
+        "100 g",
+        "200 g"
+      ],
+      "correct_index": 3,
+      "explanation": "Hisob: 200 = 200 g."
+    },
+    "after": {
+      "question_text": "Eritmada 200 g tuz bor. 250 g toza suv qo‘shilsa, tuz massasi qancha bo‘ladi?",
+      "options": [
+        "450 g",
+        "400 g",
+        "100 g",
+        "200 g"
+      ],
+      "correct_index": 3,
+      "explanation": "250 g suv qo‘shilganda eritmaning umumiy massasi ortadi, tuz massasi esa 200 g bo‘lib qoladi."
+    },
+    "reason": "Eritma massasi bilan tuz massasi farqi tushuntirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "5b321e25-25c4-5856-892f-61967a3d83de",
+    "review_number": 280,
+    "before": {
+      "question_text": "200 g tuz bor eritmaga faqat toza suv qo‘shilsa, tuz massasi 100 g bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 200 = 200 g."
+    },
+    "after": {
+      "question_text": "200 g tuz bo‘lgan eritmaga faqat toza suv qo‘shilsa, tuz massasi 100 g bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Suv qo‘shish tuzni kamaytirmaydi. Eritmada 200 g tuz qoladi."
+    },
+    "reason": "Tabiiy so‘z tartibi va yolg‘on hukmga aniq izoh berildi.",
+    "manualReview": true
+  },
+  {
+    "id": "0e098f6a-0296-5bc3-ae61-b74f0c078097",
+    "review_number": 281,
+    "before": {
+      "question_text": "Eritmada 300 g tuz bor. 300 g toza suv qo‘shilsa, tuz massasi qancha bo‘ladi?",
+      "options": [
+        "300 g",
+        "600 g",
+        "150 g",
+        "900 g"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 300 = 300 g."
+    },
+    "after": {
+      "question_text": "Eritmada 300 g tuz bor. 300 g toza suv qo‘shilsa, tuz massasi qancha bo‘ladi?",
+      "options": [
+        "300 g",
+        "600 g",
+        "150 g",
+        "900 g"
+      ],
+      "correct_index": 0,
+      "explanation": "300 g toza suvda qo‘shimcha tuz yo‘q. Eritmadagi tuz massasi avvalgidek 300 g bo‘ladi."
+    },
+    "reason": "O‘ziga teng sonli ifoda mazmunli tushuntirishga almashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "e6eaaf2e-2640-597c-8707-93c1b067075e",
+    "review_number": 282,
+    "before": {
+      "question_text": "300 g tuz bor eritmaga faqat toza suv qo‘shilsa, tuz massasi 300 g bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 300 = 300 g."
+    },
+    "after": {
+      "question_text": "Tarkibida 300 g tuz bo‘lgan eritmaga faqat toza suv qo‘shilsa, tuz massasi 300 g bo‘lib qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Suv qo‘shilganda tuzning massa ulushi kamayadi, lekin tuzning o‘zi 300 g bo‘lib qoladi."
+    },
+    "reason": "G‘aliz shart tuzatildi, ulush va massa farqi izohlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "d55b4d43-035e-5ef4-bdcb-75880fabc1fc",
+    "review_number": 283,
+    "before": {
+      "question_text": "400 g shakarli eritmaga 100 g suv qo‘shildi. Eritma massasi qancha ortdi?",
+      "options": [
+        "500 g",
+        "100 g",
+        "400 g",
+        "50 g"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 100 = 100 g."
+    },
+    "after": {
+      "question_text": "400 g shakarli eritmaga 100 g suv qo‘shildi. Eritma massasi qancha ortdi?",
+      "options": [
+        "500 g",
+        "100 g",
+        "400 g",
+        "50 g"
+      ],
+      "correct_index": 1,
+      "explanation": "Eritmaga 100 g suv qo‘shilgani uchun uning massasi ham 100 g ortadi."
+    },
+    "reason": "Sun’iy hisob yozuvi oddiy sabab bilan almashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "0af033a2-011b-5a73-9277-d63a92e5cefb",
+    "review_number": 284,
+    "before": {
+      "question_text": "Eritmaga 100 g toza suv qo‘shilishi umumiy massani 500 g oshiradi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 100 = 100 g."
+    },
+    "after": {
+      "question_text": "Eritmaga 100 g toza suv qo‘shilishi umumiy massani 500 g oshiradi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "100 g suv umumiy massani 100 g oshiradi. Uni 500 g oshirmaydi."
+    },
+    "reason": "Noto‘g‘ri hukmning xatosi tushuntirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "00927fc3-8d71-58e9-a491-db019a2071eb",
+    "review_number": 285,
+    "before": {
+      "question_text": "600 g shakarli eritmaga 150 g suv qo‘shildi. Eritma massasi qancha ortdi?",
+      "options": [
+        "750 g",
+        "600 g",
+        "150 g",
+        "75 g"
+      ],
+      "correct_index": 2,
+      "explanation": "Hisob: 150 = 150 g."
+    },
+    "after": {
+      "question_text": "600 g shakarli eritmaga 150 g suv qo‘shildi. Eritma massasi qancha ortdi?",
+      "options": [
+        "750 g",
+        "600 g",
+        "150 g",
+        "75 g"
+      ],
+      "correct_index": 2,
+      "explanation": "Qo‘shilgan suvning massasi 150 g. Demak, eritma massasi 150 g ortadi."
+    },
+    "reason": "Tushuntirmaydigan tenglik mazmunli izohga almashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "7a20a08d-6905-568d-b7d6-3189784b3a59",
+    "review_number": 286,
+    "before": {
+      "question_text": "Eritmaga 150 g toza suv qo‘shilishi umumiy massani 150 g oshiradi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 150 = 150 g."
+    },
+    "after": {
+      "question_text": "Eritmaga 150 g toza suv qo‘shilishi umumiy massani 150 g oshiradi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Eritmaning massasiga qo‘shilgan 150 g suv massasi qo‘shiladi, shuning uchun massa 150 g ortadi."
+    },
+    "reason": "Massaning nima uchun ortishi izohlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "b7e7fad3-2787-5db2-a83c-dc1f218bf523",
+    "review_number": 287,
+    "before": {
+      "question_text": "800 g shakarli eritmaga 200 g suv qo‘shildi. Eritma massasi qancha ortdi?",
+      "options": [
+        "1 000 g",
+        "800 g",
+        "100 g",
+        "200 g"
+      ],
+      "correct_index": 3,
+      "explanation": "Hisob: 200 = 200 g."
+    },
+    "after": {
+      "question_text": "800 g shakarli eritmaga 200 g suv qo‘shildi. Eritma massasi qancha ortdi?",
+      "options": [
+        "1 000 g",
+        "800 g",
+        "100 g",
+        "200 g"
+      ],
+      "correct_index": 3,
+      "explanation": "Eritma massasi qo‘shilgan 200 g suv massasicha ortadi."
+    },
+    "reason": "Sun’iy tenglik o‘rniga javob sababi yozildi.",
+    "manualReview": true
+  },
+  {
+    "id": "dc92e79a-9d63-5352-b182-9cb641e47f0d",
+    "review_number": 288,
+    "before": {
+      "question_text": "Eritmaga 200 g toza suv qo‘shilishi umumiy massani 100 g oshiradi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 200 = 200 g."
+    },
+    "after": {
+      "question_text": "Eritmaga 200 g toza suv qo‘shilishi umumiy massani 100 g oshiradi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "200 g suv qo‘shilsa, massa 100 g emas, 200 g ortadi."
+    },
+    "reason": "Yolg‘on hukmning to‘g‘ri qiymati tushuntirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "9f5db414-1c27-5df7-b577-eeb2c393b479",
+    "review_number": 289,
+    "before": {
+      "question_text": "1 000 g shakarli eritmaga 250 g suv qo‘shildi. Eritma massasi qancha ortdi?",
+      "options": [
+        "250 g",
+        "1 250 g",
+        "1 000 g",
+        "125 g"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 250 = 250 g."
+    },
+    "after": {
+      "question_text": "1 000 g shakarli eritmaga 250 g suv qo‘shildi. Eritma massasi qancha ortdi?",
+      "options": [
+        "250 g",
+        "1 250 g",
+        "1 000 g",
+        "125 g"
+      ],
+      "correct_index": 0,
+      "explanation": "250 g suv qo‘shilishi eritma massasini 250 g oshiradi."
+    },
+    "reason": "Keraksiz o‘ziga tenglik tabiiy izohga almashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "4b2e2440-6a46-5f90-a532-667a576d4280",
+    "review_number": 290,
+    "before": {
+      "question_text": "Eritmaga 250 g toza suv qo‘shilishi umumiy massani 250 g oshiradi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 250 = 250 g."
+    },
+    "after": {
+      "question_text": "Eritmaga 250 g toza suv qo‘shilishi umumiy massani 250 g oshiradi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Umumiy massaning ortishi qo‘shilgan suv massasiga teng: 250 g."
+    },
+    "reason": "Massaning ortish qoidasi tushuntirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "167c6c7c-9cf3-5893-9628-701662adcace",
+    "review_number": 291,
+    "before": {
+      "question_text": "1 200 g shakarli eritmaga 300 g suv qo‘shildi. Eritma massasi qancha ortdi?",
+      "options": [
+        "1 500 g",
+        "300 g",
+        "1 200 g",
+        "150 g"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 300 = 300 g."
+    },
+    "after": {
+      "question_text": "1 200 g shakarli eritmaga 300 g suv qo‘shildi. Eritma massasi qancha ortdi?",
+      "options": [
+        "1 500 g",
+        "300 g",
+        "1 200 g",
+        "150 g"
+      ],
+      "correct_index": 1,
+      "explanation": "Eritmaga 300 g suv qo‘shildi, shu sababli uning massasi 300 g ortdi."
+    },
+    "reason": "Natijaning sababi tabiiy bayon qilindi.",
+    "manualReview": true
+  },
+  {
+    "id": "7df9ee1a-950f-5f6b-aee4-bae2ac5fad43",
+    "review_number": 292,
+    "before": {
+      "question_text": "Eritmaga 300 g toza suv qo‘shilishi umumiy massani 1 200 g oshiradi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 300 = 300 g."
+    },
+    "after": {
+      "question_text": "Eritmaga 300 g toza suv qo‘shilishi umumiy massani 1 200 g oshiradi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "300 g suv qo‘shish eritma massasini 300 g oshiradi. 1 200 g — qo‘shilgan suv massasi emas."
+    },
+    "reason": "Yolg‘on hukm uchun tushunarli izoh berildi.",
+    "manualReview": true
+  },
+  {
+    "id": "09e1d87f-34f9-5845-9c45-7b10cbaa0ede",
+    "review_number": 303,
+    "before": {
+      "question_text": "400 g, 5% tuzli eritmaga yana shunday 400 g eritma qo‘shildi. Tuz ulushi qancha?",
+      "options": [
+        "10%",
+        "2,5%",
+        "95%",
+        "5%"
+      ],
+      "correct_index": 3,
+      "explanation": "Hisob: 5 = 5%."
+    },
+    "after": {
+      "question_text": "Tuzning massa ulushi 5% bo‘lgan 400 g eritmaga xuddi shunday 400 g eritma qo‘shildi. Tuzning massa ulushi qancha bo‘ladi?",
+      "options": [
+        "10%",
+        "2,5%",
+        "95%",
+        "5%"
+      ],
+      "correct_index": 3,
+      "explanation": "Ikkala eritmada ham tuzning massa ulushi 5%. Ular qo‘shilganda bu ulush o‘zgarmaydi."
+    },
+    "reason": "Vergul bilan sanalgan shart o‘rniga eritma massasi va tuz ulushi tabiiy gapda berildi.",
+    "manualReview": true
+  },
+  {
+    "id": "1967b9b4-b2ee-5261-8e12-3ba4e0a63042",
+    "review_number": 304,
+    "before": {
+      "question_text": "Bir xil massa ulushli 5% tuzli eritmalar qo‘shilsa, yakuniy tuz ulushi 95% bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 5 = 5%."
+    },
+    "after": {
+      "question_text": "Tuzning massa ulushi 5% bo‘lgan ikkita eritma qo‘shilsa, yangi eritmada tuz ulushi 95% bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Bir xil tarkibli eritmalarni qo‘shish tuzning massa ulushini o‘zgartirmaydi: u 5% bo‘lib qoladi."
+    },
+    "reason": "G‘aliz shart va izoh ravonlashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "98f29994-14a3-5589-b7e0-7c16f8fc9c76",
+    "review_number": 305,
+    "before": {
+      "question_text": "600 g, 10% tuzli eritmaga yana shunday 600 g eritma qo‘shildi. Tuz ulushi qancha?",
+      "options": [
+        "10%",
+        "20%",
+        "5%",
+        "90%"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 10 = 10%."
+    },
+    "after": {
+      "question_text": "600 g eritmada tuzning massa ulushi 10%. Unga xuddi shunday 600 g eritma qo‘shildi. Tuz ulushi qancha bo‘ladi?",
+      "options": [
+        "10%",
+        "20%",
+        "5%",
+        "90%"
+      ],
+      "correct_index": 0,
+      "explanation": "Tuz massasi ham, eritma massasi ham ikki baravar ortadi. Tuz ulushi 10% bo‘lib qoladi."
+    },
+    "reason": "«600 g, 10%» ko‘rinishidagi g‘aliz boshlanish ravon gapga almashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "e5ea1e93-576d-5745-846b-dae141103093",
+    "review_number": 306,
+    "before": {
+      "question_text": "Bir xil massa ulushli 10% tuzli eritmalar qo‘shilsa, yakuniy tuz ulushi 10% bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 10 = 10%."
+    },
+    "after": {
+      "question_text": "Har birida tuzning massa ulushi 10% bo‘lgan eritmalar qo‘shilsa, yangi eritmada ham tuz ulushi 10% bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Bir xil konsentratsiyali eritmalar qo‘shilganda konsentratsiya o‘zgarmaydi."
+    },
+    "reason": "Shart va izoh tabiiy yozildi.",
+    "manualReview": true
+  },
+  {
+    "id": "e92964e6-2460-55ee-824e-cfccb84cf3d7",
+    "review_number": 307,
+    "before": {
+      "question_text": "800 g, 15% tuzli eritmaga yana shunday 800 g eritma qo‘shildi. Tuz ulushi qancha?",
+      "options": [
+        "30%",
+        "15%",
+        "7,5%",
+        "85%"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 15 = 15%."
+    },
+    "after": {
+      "question_text": "Tuzning massa ulushi 15% bo‘lgan 800 g eritmaga xuddi shunday 800 g eritma qo‘shildi. Tuz ulushi qancha bo‘ladi?",
+      "options": [
+        "30%",
+        "15%",
+        "7,5%",
+        "85%"
+      ],
+      "correct_index": 1,
+      "explanation": "Har ikkala eritmada tuz ulushi 15%. Ularni qo‘shish bu ulushni oshirmaydi yoki kamaytirmaydi."
+    },
+    "reason": "Massa va foizni vergul bilan sanash o‘rniga shart tabiiy ifodalandi.",
+    "manualReview": true
+  },
+  {
+    "id": "5d6c5e3b-a988-543d-879f-d4e53b068627",
+    "review_number": 308,
+    "before": {
+      "question_text": "Bir xil massa ulushli 15% tuzli eritmalar qo‘shilsa, yakuniy tuz ulushi 7,5% bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 15 = 15%."
+    },
+    "after": {
+      "question_text": "Tuzning massa ulushi 15% bo‘lgan eritmalar qo‘shilsa, yangi eritmada tuz ulushi 7,5% bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "15% li eritmalarni aralashtirish ularni suyultirmaydi. Tuz ulushi 15% bo‘lib qoladi."
+    },
+    "reason": "G‘aliz «bir xil massa ulushli» tuzatildi.",
+    "manualReview": true
+  },
+  {
+    "id": "2b1fd91d-8516-5018-a37d-c4c8d7d807d5",
+    "review_number": 309,
+    "before": {
+      "question_text": "1 000 g, 20% tuzli eritmaga yana shunday 1 000 g eritma qo‘shildi. Tuz ulushi qancha?",
+      "options": [
+        "40%",
+        "10%",
+        "20%",
+        "80%"
+      ],
+      "correct_index": 2,
+      "explanation": "Hisob: 20 = 20%."
+    },
+    "after": {
+      "question_text": "1 000 g eritmada tuzning massa ulushi 20%. Unga xuddi shunday 1 000 g eritma qo‘shildi. Tuzning massa ulushi qancha bo‘ladi?",
+      "options": [
+        "40%",
+        "10%",
+        "20%",
+        "80%"
+      ],
+      "correct_index": 2,
+      "explanation": "Ikkala eritma ham 20% li. Tuz va eritma massalari bir xil nisbatda ortgani uchun tuz ulushi 20% qoladi."
+    },
+    "reason": "G‘aliz vergulli boshlanish qisqa tabiiy gaplarga ajratildi.",
+    "manualReview": true
+  },
+  {
+    "id": "74e0a6a9-4882-5075-84d7-8d4e536030a1",
+    "review_number": 310,
+    "before": {
+      "question_text": "Bir xil massa ulushli 20% tuzli eritmalar qo‘shilsa, yakuniy tuz ulushi 20% bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 20 = 20%."
+    },
+    "after": {
+      "question_text": "20% li tuzli eritmalar qo‘shilsa, yangi eritmada ham tuzning massa ulushi 20% bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Bir xil tarkibli eritmalarni qo‘shish tuzning massa ulushiga ta’sir qilmaydi."
+    },
+    "reason": "Hukm ravonlashtirildi va izoh yozildi.",
+    "manualReview": true
+  },
+  {
+    "id": "7c1af50b-87b0-5fb0-a468-bc001d553b40",
+    "review_number": 311,
+    "before": {
+      "question_text": "1 200 g, 25% tuzli eritmaga yana shunday 1 200 g eritma qo‘shildi. Tuz ulushi qancha?",
+      "options": [
+        "50%",
+        "12,5%",
+        "75%",
+        "25%"
+      ],
+      "correct_index": 3,
+      "explanation": "Hisob: 25 = 25%."
+    },
+    "after": {
+      "question_text": "Tuzning massa ulushi 25% bo‘lgan 1 200 g eritmaga xuddi shunday 1 200 g eritma qo‘shildi. Tuz ulushi qancha bo‘ladi?",
+      "options": [
+        "50%",
+        "12,5%",
+        "75%",
+        "25%"
+      ],
+      "correct_index": 3,
+      "explanation": "Tuz massasi va umumiy massa ikki baravar ortadi, ularning nisbati esa 25% bo‘lib qoladi."
+    },
+    "reason": "Massa va foiz mustaqil tushunarli shartda yozildi.",
+    "manualReview": true
+  },
+  {
+    "id": "1585f12b-5ddb-51d8-85cb-f98b5ae49e5b",
+    "review_number": 312,
+    "before": {
+      "question_text": "Bir xil massa ulushli 25% tuzli eritmalar qo‘shilsa, yakuniy tuz ulushi 50% bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 25 = 25%."
+    },
+    "after": {
+      "question_text": "25% li tuzli eritmalar qo‘shilsa, yangi eritmada tuzning massa ulushi 50% bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "25% li eritmalar qo‘shilganda tuz ulushi 25% qoladi. Faqat eritmaning umumiy miqdori ortadi."
+    },
+    "reason": "Hukm tabiiylashtirildi va xatosi tushuntirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "0977d1b0-40bf-58ee-87b5-d3465ff9071a",
+    "review_number": 313,
+    "before": {
+      "question_text": "400 g shakarli eritmadan 100 g suv bug‘landi. Shakar chiqmasa, massa qancha qoldi?",
+      "options": [
+        "300 g",
+        "400 g",
+        "500 g",
+        "100 g"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 400 - 100 = 300 g."
+    },
+    "after": {
+      "question_text": "400 g shakarli eritmadan faqat 100 g suv bug‘landi. Idishda necha gramm eritma qoldi?",
+      "options": [
+        "300 g",
+        "400 g",
+        "500 g",
+        "100 g"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 400 - 100 = 300 g."
+    },
+    "reason": "«Shakar chiqmasa» o‘rniga bug‘langan modda aniqlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "4c0101d7-1160-5912-8d3e-089a50e0a16e",
+    "review_number": 315,
+    "before": {
+      "question_text": "600 g shakarli eritmadan 150 g suv bug‘landi. Shakar chiqmasa, massa qancha qoldi?",
+      "options": [
+        "600 g",
+        "450 g",
+        "750 g",
+        "150 g"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 600 - 150 = 450 g."
+    },
+    "after": {
+      "question_text": "600 g shakarli eritmadan 150 g suv bug‘landi, shakar esa idishda qoldi. Qolgan eritmaning massasi qancha?",
+      "options": [
+        "600 g",
+        "450 g",
+        "750 g",
+        "150 g"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 600 - 150 = 450 g."
+    },
+    "reason": "Qoldiq massasi tabiiy ifodalandi.",
+    "manualReview": true
+  },
+  {
+    "id": "7122de61-37f5-5317-b187-999f8327df52",
+    "review_number": 317,
+    "before": {
+      "question_text": "800 g shakarli eritmadan 200 g suv bug‘landi. Shakar chiqmasa, massa qancha qoldi?",
+      "options": [
+        "800 g",
+        "1 000 g",
+        "600 g",
+        "200 g"
+      ],
+      "correct_index": 2,
+      "explanation": "Hisob: 800 - 200 = 600 g."
+    },
+    "after": {
+      "question_text": "800 g shakarli eritmadan faqat suv bug‘lanib, massa 200 g kamaydi. Necha gramm eritma qoldi?",
+      "options": [
+        "800 g",
+        "1 000 g",
+        "600 g",
+        "200 g"
+      ],
+      "correct_index": 2,
+      "explanation": "Hisob: 800 - 200 = 600 g."
+    },
+    "reason": "Noaniq «chiqish» ifodasi aniqlashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "8b3a15f6-6aea-53be-9ee8-f857f3e8251b",
+    "review_number": 319,
+    "before": {
+      "question_text": "1 000 g shakarli eritmadan 250 g suv bug‘landi. Shakar chiqmasa, massa qancha qoldi?",
+      "options": [
+        "1 000 g",
+        "1 250 g",
+        "250 g",
+        "750 g"
+      ],
+      "correct_index": 3,
+      "explanation": "Hisob: 1000 - 250 = 750 g."
+    },
+    "after": {
+      "question_text": "1 000 g shakarli eritmadan faqat 250 g suv bug‘landi. Qolgan eritmaning massasi qancha?",
+      "options": [
+        "1 000 g",
+        "1 250 g",
+        "250 g",
+        "750 g"
+      ],
+      "correct_index": 3,
+      "explanation": "Hisob: 1000 - 250 = 750 g."
+    },
+    "reason": "Shart ixcham va tabiiy yozildi.",
+    "manualReview": true
+  },
+  {
+    "id": "11aab2f4-cef5-5a02-b02a-4af60c474e36",
+    "review_number": 321,
+    "before": {
+      "question_text": "1 200 g shakarli eritmadan 300 g suv bug‘landi. Shakar chiqmasa, massa qancha qoldi?",
+      "options": [
+        "900 g",
+        "1 200 g",
+        "1 500 g",
+        "300 g"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 1200 - 300 = 900 g."
+    },
+    "after": {
+      "question_text": "1 200 g shakarli eritmadan 300 g suv bug‘landi. Shakar idishda qolgan bo‘lsa, necha gramm eritma qoldi?",
+      "options": [
+        "900 g",
+        "1 200 g",
+        "1 500 g",
+        "300 g"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 1200 - 300 = 900 g."
+    },
+    "reason": "Shartdagi g‘aliz ibora tuzatildi.",
+    "manualReview": true
+  },
+  {
+    "id": "e1a6d09f-4327-5267-8383-46cb66156e4e",
+    "review_number": 323,
+    "before": {
+      "question_text": "Eritmada 20 g tuz bor. Faqat suv bug‘lansa, tuz massasi qancha qoladi?",
+      "options": [
+        "10 g",
+        "20 g",
+        "40 g",
+        "120 g"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 20 = 20 g."
+    },
+    "after": {
+      "question_text": "Eritmada 20 g tuz bor. Faqat suv bug‘lansa, tuz massasi qancha qoladi?",
+      "options": [
+        "10 g",
+        "20 g",
+        "40 g",
+        "120 g"
+      ],
+      "correct_index": 1,
+      "explanation": "Faqat suv bug‘langan. Tuz uchib ketmagani uchun uning massasi 20 g qoladi."
+    },
+    "reason": "Javob sababi tushuntirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "ea23103e-d403-5d72-aa00-ac1a0557255b",
+    "review_number": 324,
+    "before": {
+      "question_text": "Eritmada 20 g tuz bor. Faqat suv bug‘lansa, tuz massasi 40 g qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 20 = 20 g."
+    },
+    "after": {
+      "question_text": "Eritmada 20 g tuz bor. Faqat suv bug‘lansa, tuz massasi 40 g qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Suvning bug‘lanishi tuz miqdorini oshirmaydi. Tuz massasi 20 g bo‘lib qoladi."
+    },
+    "reason": "Yolg‘on hukmga aniq izoh yozildi.",
+    "manualReview": true
+  },
+  {
+    "id": "491000e8-9c27-5743-ac43-bcc18c32d03b",
+    "review_number": 325,
+    "before": {
+      "question_text": "Eritmada 60 g tuz bor. Faqat suv bug‘lansa, tuz massasi qancha qoladi?",
+      "options": [
+        "30 g",
+        "120 g",
+        "60 g",
+        "210 g"
+      ],
+      "correct_index": 2,
+      "explanation": "Hisob: 60 = 60 g."
+    },
+    "after": {
+      "question_text": "Eritmada 60 g tuz bor. Faqat suv bug‘lansa, tuz massasi qancha qoladi?",
+      "options": [
+        "30 g",
+        "120 g",
+        "60 g",
+        "210 g"
+      ],
+      "correct_index": 2,
+      "explanation": "Suv bug‘lanadi, 60 g tuz esa idishda qoladi."
+    },
+    "reason": "O‘ziga tenglik olib tashlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "56c963d8-29ea-52f0-876c-05f38db75afa",
+    "review_number": 326,
+    "before": {
+      "question_text": "Eritmada 60 g tuz bor. Faqat suv bug‘lansa, tuz massasi 60 g qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 60 = 60 g."
+    },
+    "after": {
+      "question_text": "Eritmada 60 g tuz bor. Faqat suv bug‘lansa, tuz massasi 60 g qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Faqat suv bug‘langani uchun dastlabki 60 g tuzning massasi saqlanadi."
+    },
+    "reason": "Massa saqlanishi izohlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "21b0a145-b6e8-57ac-a446-837ab81167ff",
+    "review_number": 327,
+    "before": {
+      "question_text": "Eritmada 120 g tuz bor. Faqat suv bug‘lansa, tuz massasi qancha qoladi?",
+      "options": [
+        "60 g",
+        "240 g",
+        "320 g",
+        "120 g"
+      ],
+      "correct_index": 3,
+      "explanation": "Hisob: 120 = 120 g."
+    },
+    "after": {
+      "question_text": "Eritmada 120 g tuz bor. Faqat suv bug‘lansa, tuz massasi qancha qoladi?",
+      "options": [
+        "60 g",
+        "240 g",
+        "320 g",
+        "120 g"
+      ],
+      "correct_index": 3,
+      "explanation": "Bug‘langan modda suv bo‘lsa, eritmadagi 120 g tuzning massasi o‘zgarmaydi."
+    },
+    "reason": "Mazmunli izoh berildi.",
+    "manualReview": true
+  },
+  {
+    "id": "41faaa91-a9d0-551d-b8aa-b7b2f6ea0c4c",
+    "review_number": 328,
+    "before": {
+      "question_text": "Eritmada 120 g tuz bor. Faqat suv bug‘lansa, tuz massasi 60 g qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 120 = 120 g."
+    },
+    "after": {
+      "question_text": "Eritmada 120 g tuz bor. Faqat suv bug‘lansa, tuz massasi 60 g qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Suv bug‘langanda tuz kamaymaydi. Idishda 120 g tuz qoladi."
+    },
+    "reason": "Noto‘g‘ri miqdor tushuntirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "264937da-8dec-55a2-890a-1cefa6c53b02",
+    "review_number": 329,
+    "before": {
+      "question_text": "Eritmada 200 g tuz bor. Faqat suv bug‘lansa, tuz massasi qancha qoladi?",
+      "options": [
+        "200 g",
+        "100 g",
+        "400 g",
+        "450 g"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 200 = 200 g."
+    },
+    "after": {
+      "question_text": "Eritmada 200 g tuz bor. Faqat suv bug‘lansa, tuz massasi qancha qoladi?",
+      "options": [
+        "200 g",
+        "100 g",
+        "400 g",
+        "450 g"
+      ],
+      "correct_index": 0,
+      "explanation": "Faqat suvning massasi kamayadi, tuzning massasi esa 200 g qoladi."
+    },
+    "reason": "Suv va tuz massalari ajratib izohlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "4817e4ba-7a72-54da-94ac-5831b073726c",
+    "review_number": 330,
+    "before": {
+      "question_text": "Eritmada 200 g tuz bor. Faqat suv bug‘lansa, tuz massasi 200 g qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 200 = 200 g."
+    },
+    "after": {
+      "question_text": "Eritmada 200 g tuz bor. Faqat suv bug‘lansa, tuz massasi 200 g qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Tuz bug‘lanib chiqmagan, shu sababli uning 200 g massasi saqlanadi."
+    },
+    "reason": "Sun’iy tenglik o‘rniga sabab berildi.",
+    "manualReview": true
+  },
+  {
+    "id": "5dd736b6-0716-58d5-8d68-650aa44ccb16",
+    "review_number": 331,
+    "before": {
+      "question_text": "Eritmada 300 g tuz bor. Faqat suv bug‘lansa, tuz massasi qancha qoladi?",
+      "options": [
+        "150 g",
+        "300 g",
+        "600 g",
+        "900 g"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 300 = 300 g."
+    },
+    "after": {
+      "question_text": "Eritmada 300 g tuz bor. Faqat suv bug‘lansa, tuz massasi qancha qoladi?",
+      "options": [
+        "150 g",
+        "300 g",
+        "600 g",
+        "900 g"
+      ],
+      "correct_index": 1,
+      "explanation": "Suvning bug‘lanishi 300 g tuz miqdoriga ta’sir qilmaydi."
+    },
+    "reason": "Qisqa mazmunli izoh yozildi.",
+    "manualReview": true
+  },
+  {
+    "id": "b2f6857c-7529-56db-960f-741fcf9fa071",
+    "review_number": 332,
+    "before": {
+      "question_text": "Eritmada 300 g tuz bor. Faqat suv bug‘lansa, tuz massasi 900 g qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 300 = 300 g."
+    },
+    "after": {
+      "question_text": "Eritmada 300 g tuz bor. Faqat suv bug‘lansa, tuz massasi 900 g qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Suv bug‘lanishi tuzni ko‘paytirmaydi. Tuz massasi 900 g emas, 300 g bo‘ladi."
+    },
+    "reason": "Noto‘g‘ri hukm izohlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "4a6067d1-61ca-5f53-97d9-4e734094d13b",
+    "review_number": 334,
+    "before": {
+      "question_text": "380 g sof suvdan 100 g bug‘ chiqsa, suyuq qoldiq 280 g bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 380 - 100 = 280 g."
+    },
+    "after": {
+      "question_text": "380 g sof suvning 100 g qismi bug‘lanib ketganda, 280 g suyuq suv qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 380 - 100 = 280 g."
+    },
+    "reason": "Sun’iy «suyuq qoldiq» tabiiylashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "852327e8-2931-5abe-ad2c-0638742ebaaa",
+    "review_number": 336,
+    "before": {
+      "question_text": "540 g sof suvdan 150 g bug‘ chiqsa, suyuq qoldiq 540 g bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 540 - 150 = 390 g."
+    },
+    "after": {
+      "question_text": "540 g sof suvdan 150 g bug‘lanib ketganda, 540 g suyuq suv qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 540 - 150 = 390 g."
+    },
+    "reason": "Qolgan suv tabiiy ifodalandi.",
+    "manualReview": true
+  },
+  {
+    "id": "cda684ee-7771-5557-a4ed-e897d698981c",
+    "review_number": 338,
+    "before": {
+      "question_text": "680 g sof suvdan 200 g bug‘ chiqsa, suyuq qoldiq 480 g bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 680 - 200 = 480 g."
+    },
+    "after": {
+      "question_text": "680 g sof suvning 200 g qismi bug‘lanib ketganda, 480 g suyuq suv qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 680 - 200 = 480 g."
+    },
+    "reason": "G‘aliz qoldiq iborasi almashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "2a286dad-e157-53f4-bfae-9e208079e635",
+    "review_number": 340,
+    "before": {
+      "question_text": "800 g sof suvdan 250 g bug‘ chiqsa, suyuq qoldiq 1 050 g bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 800 - 250 = 550 g."
+    },
+    "after": {
+      "question_text": "800 g sof suvdan 250 g bug‘lanib ketganda, 1 050 g suyuq suv qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 800 - 250 = 550 g."
+    },
+    "reason": "Yolg‘on hukm ravon ifodalandi.",
+    "manualReview": true
+  },
+  {
+    "id": "d6cda577-c837-5aed-81a0-121821ba5d5f",
+    "review_number": 342,
+    "before": {
+      "question_text": "900 g sof suvdan 300 g bug‘ chiqsa, suyuq qoldiq 600 g bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 900 - 300 = 600 g."
+    },
+    "after": {
+      "question_text": "900 g sof suvning 300 g qismi bug‘langanda, 600 g suyuq suv qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 900 - 300 = 600 g."
+    },
+    "reason": "«Suyuq qoldiq» tabiiy ifodaga almashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "e868c449-9000-5649-a805-924294550979",
+    "review_number": 353,
+    "before": {
+      "question_text": "400 g eritmada 20 g tuz bor. Suv to‘liq chiqarilib, tuz saqlansa, qoldiq qancha?",
+      "options": [
+        "20 g",
+        "400 g",
+        "380 g",
+        "40 g"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 20 = 20 g."
+    },
+    "after": {
+      "question_text": "Faqat suv va tuzdan iborat 400 g eritmada 20 g tuz bor. Suv to‘liq bug‘latilib, tuz saqlansa, qattiq qoldiqning massasi qancha?",
+      "options": [
+        "20 g",
+        "400 g",
+        "380 g",
+        "40 g"
+      ],
+      "correct_index": 0,
+      "explanation": "Barcha suv bug‘latilgach, dastlabki 20 g tuz qoladi."
+    },
+    "reason": "Boshqa erigan moddalar bo‘lmasligi aniqlandi va izoh berildi.",
+    "manualReview": true
+  },
+  {
+    "id": "95791cf9-e8fe-53ef-ac53-8f81084843b9",
+    "review_number": 354,
+    "before": {
+      "question_text": "400 g eritmadagi 20 g tuz saqlanib, suv chiqarilsa, qattiq qoldiq 20 g bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 20 = 20 g."
+    },
+    "after": {
+      "question_text": "Faqat suv va 20 g tuzdan iborat 400 g eritmaning barcha suvi bug‘latilsa va tuz saqlansa, 20 g qattiq tuz qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Qoldiq faqat tuzdan iborat, uning massasi 20 g."
+    },
+    "reason": "To‘liq bug‘latish va tarkib sharti ravshanlashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "225bae86-9ff7-5eab-bc73-6ae20710e36f",
+    "review_number": 355,
+    "before": {
+      "question_text": "600 g eritmada 60 g tuz bor. Suv to‘liq chiqarilib, tuz saqlansa, qoldiq qancha?",
+      "options": [
+        "600 g",
+        "60 g",
+        "540 g",
+        "120 g"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 60 = 60 g."
+    },
+    "after": {
+      "question_text": "600 g eritma faqat suv va 60 g tuzdan iborat. Suv to‘liq bug‘latilib, tuz saqlansa, necha gramm qattiq tuz qoladi?",
+      "options": [
+        "600 g",
+        "60 g",
+        "540 g",
+        "120 g"
+      ],
+      "correct_index": 1,
+      "explanation": "Suv chiqarilgach, idishda 60 g tuz qoladi."
+    },
+    "reason": "Qoldiq tarkibi aniqlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "1e920672-6530-5afc-899e-caf6b52916e8",
+    "review_number": 356,
+    "before": {
+      "question_text": "600 g eritmadagi 60 g tuz saqlanib, suv chiqarilsa, qattiq qoldiq 120 g bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 60 = 60 g."
+    },
+    "after": {
+      "question_text": "Faqat suv va 60 g tuzdan iborat 600 g eritmaning barcha suvi bug‘latilsa va tuz saqlansa, 120 g qattiq tuz qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Suv bug‘lanishi tuz massasini oshirmaydi. Qoldiq massasi 60 g bo‘ladi."
+    },
+    "reason": "To‘liq bug‘latish sharti va xato miqdor izohlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "ddc870c0-1878-52ad-93a5-6c49fa79d0d3",
+    "review_number": 357,
+    "before": {
+      "question_text": "800 g eritmada 120 g tuz bor. Suv to‘liq chiqarilib, tuz saqlansa, qoldiq qancha?",
+      "options": [
+        "800 g",
+        "680 g",
+        "120 g",
+        "240 g"
+      ],
+      "correct_index": 2,
+      "explanation": "Hisob: 120 = 120 g."
+    },
+    "after": {
+      "question_text": "Faqat suv va tuzdan tayyorlangan 800 g eritmada 120 g tuz bor. Suv to‘liq bug‘latilib, tuz saqlansa, qoldiq massasi qancha?",
+      "options": [
+        "800 g",
+        "680 g",
+        "120 g",
+        "240 g"
+      ],
+      "correct_index": 2,
+      "explanation": "Suvning hammasi ketgach, 120 g qattiq tuz qoladi."
+    },
+    "reason": "Boshqa moddalar bo‘lmasligi ko‘rsatildi.",
+    "manualReview": true
+  },
+  {
+    "id": "3611a7d4-c096-58d6-82ec-101dd5f0e217",
+    "review_number": 358,
+    "before": {
+      "question_text": "800 g eritmadagi 120 g tuz saqlanib, suv chiqarilsa, qattiq qoldiq 120 g bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 120 = 120 g."
+    },
+    "after": {
+      "question_text": "Suv va 120 g tuzdan iborat 800 g eritmaning barcha suvi bug‘latilib, tuz saqlansa, 120 g qattiq qoldiq qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Qoldiqning massasi dastlabki tuz massasiga teng: 120 g."
+    },
+    "reason": "Tarkib va to‘liq chiqarish aniqlashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "6188e1d7-0d99-5124-80f5-4aad8705c32b",
+    "review_number": 359,
+    "before": {
+      "question_text": "1 000 g eritmada 200 g tuz bor. Suv to‘liq chiqarilib, tuz saqlansa, qoldiq qancha?",
+      "options": [
+        "1 000 g",
+        "800 g",
+        "400 g",
+        "200 g"
+      ],
+      "correct_index": 3,
+      "explanation": "Hisob: 200 = 200 g."
+    },
+    "after": {
+      "question_text": "1 000 g eritma faqat suv va 200 g tuzdan iborat. Suv to‘liq bug‘latilib, tuz saqlansa, necha gramm qoldiq qoladi?",
+      "options": [
+        "1 000 g",
+        "800 g",
+        "400 g",
+        "200 g"
+      ],
+      "correct_index": 3,
+      "explanation": "Idishdagi barcha suv chiqarilganda 200 g tuz qoladi."
+    },
+    "reason": "Qoldiq hisobining tarkib sharti aniqlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "7bfb917a-5f24-5faf-8b06-87f0dae81326",
+    "review_number": 360,
+    "before": {
+      "question_text": "1 000 g eritmadagi 200 g tuz saqlanib, suv chiqarilsa, qattiq qoldiq 800 g bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 200 = 200 g."
+    },
+    "after": {
+      "question_text": "Faqat suv va 200 g tuzdan iborat 1 000 g eritmaning barcha suvi bug‘latilib, tuz saqlansa, qattiq qoldiq 800 g bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "800 g — chiqarilgan suvning massasi. Qattiq tuzning massasi 200 g bo‘ladi."
+    },
+    "reason": "Tarkib sharti va chalg‘ituvchi miqdor tushuntirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "89eb1f86-afb3-59c5-a7df-ae14d79eb570",
+    "review_number": 361,
+    "before": {
+      "question_text": "1 200 g eritmada 300 g tuz bor. Suv to‘liq chiqarilib, tuz saqlansa, qoldiq qancha?",
+      "options": [
+        "300 g",
+        "1 200 g",
+        "900 g",
+        "600 g"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 300 = 300 g."
+    },
+    "after": {
+      "question_text": "Faqat suv va tuzdan iborat 1 200 g eritmada 300 g tuz bor. Suv to‘liq bug‘latilib, tuz saqlansa, qattiq qoldiq massasi qancha?",
+      "options": [
+        "300 g",
+        "1 200 g",
+        "900 g",
+        "600 g"
+      ],
+      "correct_index": 0,
+      "explanation": "Qattiq qoldiq — eritmadagi 300 g tuz."
+    },
+    "reason": "Tarkib aniqlandi, sun’iy tenglik tuzatildi.",
+    "manualReview": true
+  },
+  {
+    "id": "dfbffb6c-a481-5295-ae99-b5eb9e09d3bd",
+    "review_number": 362,
+    "before": {
+      "question_text": "1 200 g eritmadagi 300 g tuz saqlanib, suv chiqarilsa, qattiq qoldiq 300 g bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 300 = 300 g."
+    },
+    "after": {
+      "question_text": "Suv va 300 g tuzdan iborat 1 200 g eritmaning barcha suvi bug‘latilib, tuz saqlansa, 300 g qattiq qoldiq qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Suv to‘liq chiqariladi, 300 g tuz esa idishda qoladi."
+    },
+    "reason": "To‘liq chiqarish sharti ravonlashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "67255af7-9f5c-58e0-91b1-91477be998e2",
+    "review_number": 383,
+    "before": {
+      "question_text": "20 g temir va 80 g qumdan temir to‘liq ajratildi. Qum massasi qancha?",
+      "options": [
+        "20 g",
+        "100 g",
+        "60 g",
+        "80 g"
+      ],
+      "correct_index": 3,
+      "explanation": "Hisob: 80 = 80 g."
+    },
+    "after": {
+      "question_text": "20 g temir va 80 g qumdan temir to‘liq ajratildi. Qum massasi qancha?",
+      "options": [
+        "20 g",
+        "100 g",
+        "60 g",
+        "80 g"
+      ],
+      "correct_index": 3,
+      "explanation": "Temir olib tashlangan, qum esa yo‘qotilmagan. Uning massasi 80 g qoladi."
+    },
+    "reason": "Ajratish mazmuni tushuntirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "e6f79a50-a3b6-58fe-a546-b100abff2aa2",
+    "review_number": 384,
+    "before": {
+      "question_text": "20 g temir va 80 g qumdan temir to‘liq olinsa, 100 g qum qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 80 = 80 g."
+    },
+    "after": {
+      "question_text": "20 g temir va 80 g qumdan temir to‘liq olinsa, 100 g qum qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "100 g — dastlabki aralashma massasi. Temir ajratilgach, 80 g qum qoladi."
+    },
+    "reason": "Xato miqdor izohlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "750b57df-1bc3-546b-a8fa-fd0d1f7f971c",
+    "review_number": 385,
+    "before": {
+      "question_text": "30 g temir va 120 g qumdan temir to‘liq ajratildi. Qum massasi qancha?",
+      "options": [
+        "120 g",
+        "30 g",
+        "150 g",
+        "90 g"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 120 = 120 g."
+    },
+    "after": {
+      "question_text": "30 g temir va 120 g qumdan temir to‘liq ajratildi. Qum massasi qancha?",
+      "options": [
+        "120 g",
+        "30 g",
+        "150 g",
+        "90 g"
+      ],
+      "correct_index": 0,
+      "explanation": "Faqat temir ajratilgan. Qumning 120 g massasi o‘zgarmaydi."
+    },
+    "reason": "O‘ziga tenglik o‘rniga sabab berildi.",
+    "manualReview": true
+  },
+  {
+    "id": "76dfe4ff-97cf-532a-a434-2028137efb14",
+    "review_number": 386,
+    "before": {
+      "question_text": "30 g temir va 120 g qumdan temir to‘liq olinsa, 120 g qum qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 120 = 120 g."
+    },
+    "after": {
+      "question_text": "30 g temir va 120 g qumdan temir to‘liq olinsa, 120 g qum qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Temir chiqarib olinganda aralashmadagi 120 g qum qoladi."
+    },
+    "reason": "Ajratish natijasi ravon izohlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "970367d4-415e-58d8-bae8-1e48486dee66",
+    "review_number": 387,
+    "before": {
+      "question_text": "40 g temir va 160 g qumdan temir to‘liq ajratildi. Qum massasi qancha?",
+      "options": [
+        "40 g",
+        "160 g",
+        "200 g",
+        "120 g"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 160 = 160 g."
+    },
+    "after": {
+      "question_text": "40 g temir va 160 g qumdan temir to‘liq ajratildi. Qum massasi qancha?",
+      "options": [
+        "40 g",
+        "160 g",
+        "200 g",
+        "120 g"
+      ],
+      "correct_index": 1,
+      "explanation": "40 g temir ajratib olinadi, dastlabki 160 g qum esa qoladi."
+    },
+    "reason": "Tarkibiy qismlar tushuntirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "ac29c3d1-3a8d-57b6-b5f7-0886170ae653",
+    "review_number": 388,
+    "before": {
+      "question_text": "40 g temir va 160 g qumdan temir to‘liq olinsa, 40 g qum qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 160 = 160 g."
+    },
+    "after": {
+      "question_text": "40 g temir va 160 g qumdan temir to‘liq olinsa, 40 g qum qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "40 g — temirning massasi. Qolgan qumning massasi 160 g."
+    },
+    "reason": "Yolg‘on hukmning xatosi izohlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "0656dd2c-a2e7-5e08-b654-6818cbd60627",
+    "review_number": 389,
+    "before": {
+      "question_text": "50 g temir va 200 g qumdan temir to‘liq ajratildi. Qum massasi qancha?",
+      "options": [
+        "50 g",
+        "250 g",
+        "200 g",
+        "150 g"
+      ],
+      "correct_index": 2,
+      "explanation": "Hisob: 200 = 200 g."
+    },
+    "after": {
+      "question_text": "50 g temir va 200 g qumdan temir to‘liq ajratildi. Qum massasi qancha?",
+      "options": [
+        "50 g",
+        "250 g",
+        "200 g",
+        "150 g"
+      ],
+      "correct_index": 2,
+      "explanation": "Temirni ajratish qum miqdorini o‘zgartirmaydi. 200 g qum qoladi."
+    },
+    "reason": "Mazmunli izoh yozildi.",
+    "manualReview": true
+  },
+  {
+    "id": "bb510943-f107-5058-ba1d-046f9fcc6857",
+    "review_number": 390,
+    "before": {
+      "question_text": "50 g temir va 200 g qumdan temir to‘liq olinsa, 200 g qum qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 200 = 200 g."
+    },
+    "after": {
+      "question_text": "50 g temir va 200 g qumdan temir to‘liq olinsa, 200 g qum qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "50 g temir olinib, aralashmadagi 200 g qum saqlanadi."
+    },
+    "reason": "Sun’iy tenglik almashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "e1223722-55ac-5de0-bae9-07a28e1088de",
+    "review_number": 391,
+    "before": {
+      "question_text": "60 g temir va 240 g qumdan temir to‘liq ajratildi. Qum massasi qancha?",
+      "options": [
+        "60 g",
+        "300 g",
+        "180 g",
+        "240 g"
+      ],
+      "correct_index": 3,
+      "explanation": "Hisob: 240 = 240 g."
+    },
+    "after": {
+      "question_text": "60 g temir va 240 g qumdan temir to‘liq ajratildi. Qum massasi qancha?",
+      "options": [
+        "60 g",
+        "300 g",
+        "180 g",
+        "240 g"
+      ],
+      "correct_index": 3,
+      "explanation": "Faqat 60 g temir ajratilganligi sababli 240 g qum qoladi."
+    },
+    "reason": "Javob sababi tushuntirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "9387c2c1-ae2a-5e4a-8f0a-b4572392e24b",
+    "review_number": 392,
+    "before": {
+      "question_text": "60 g temir va 240 g qumdan temir to‘liq olinsa, 180 g qum qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 240 = 240 g."
+    },
+    "after": {
+      "question_text": "60 g temir va 240 g qumdan temir to‘liq olinsa, 180 g qum qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Qumning massasi kamaytirilmagan. Temir ajratilgach, 240 g qum qoladi."
+    },
+    "reason": "Xato javobga aniq izoh berildi.",
+    "manualReview": true
+  },
+  {
+    "id": "28e2d2eb-776e-54fe-8e24-af2f2c64e945",
+    "review_number": 401,
+    "before": {
+      "question_text": "Aralashma 300 g, unda 60 g temir bor. Qolgan qismi necha gramm?",
+      "options": [
+        "240 g",
+        "300 g",
+        "60 g",
+        "360 g"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 300 - 60 = 240 g."
+    },
+    "after": {
+      "question_text": "300 g aralashmada 60 g temir bor. Aralashmaning qolgan qismi necha gramm?",
+      "options": [
+        "240 g",
+        "300 g",
+        "60 g",
+        "360 g"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 300 - 60 = 240 g."
+    },
+    "reason": "Telegraphic shart tabiiylashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "7c532a16-c49c-5de5-844a-574a56f3d079",
+    "review_number": 424,
+    "before": {
+      "question_text": "100 g ida 5 g shakar bor mahsulotning 400 g ida 10 g shakar bor.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 400 × 5 ÷ 100 = 20 g."
+    },
+    "after": {
+      "question_text": "Mahsulotning har 100 grammida 5 g shakar bo‘lsa, 400 grammida 10 g shakar bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 400 × 5 ÷ 100 = 20 g."
+    },
+    "reason": "«100 g ida ... bor mahsulot» tuzilishi ravonlashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "aa2da36e-5252-5169-bd58-1cf8aab7b43a",
+    "review_number": 426,
+    "before": {
+      "question_text": "100 g ida 10 g shakar bor mahsulotning 600 g ida 60 g shakar bor.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 600 × 10 ÷ 100 = 60 g."
+    },
+    "after": {
+      "question_text": "Har 100 grammida 10 g shakar bo‘lgan mahsulotning 600 grammida 60 g shakar bor.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 600 × 10 ÷ 100 = 60 g."
+    },
+    "reason": "G‘aliz qo‘shimcha va so‘z tartibi tuzatildi.",
+    "manualReview": true
+  },
+  {
+    "id": "ca0a1f2d-791b-5253-b9b4-db34b9b38bae",
+    "review_number": 428,
+    "before": {
+      "question_text": "100 g ida 15 g shakar bor mahsulotning 800 g ida 800 g shakar bor.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 800 × 15 ÷ 100 = 120 g."
+    },
+    "after": {
+      "question_text": "Mahsulotning har 100 grammida 15 g shakar bor. Shu mahsulotning 800 grammida 800 g shakar bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 800 × 15 ÷ 100 = 120 g."
+    },
+    "reason": "Yolg‘on hukm tabiiy gaplarda berildi.",
+    "manualReview": true
+  },
+  {
+    "id": "9cd6363e-65aa-5d0c-a35b-20af7da38465",
+    "review_number": 430,
+    "before": {
+      "question_text": "100 g ida 20 g shakar bor mahsulotning 1 000 g ida 200 g shakar bor.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 1000 × 20 ÷ 100 = 200 g."
+    },
+    "after": {
+      "question_text": "Har 100 grammida 20 g shakar bo‘lgan mahsulotning 1 000 grammida 200 g shakar bor.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 1000 × 20 ÷ 100 = 200 g."
+    },
+    "reason": "«g ida» ifodasi to‘g‘ri yozildi.",
+    "manualReview": true
+  },
+  {
+    "id": "757589b0-bcfa-5e8c-8949-694e7b093157",
+    "review_number": 432,
+    "before": {
+      "question_text": "100 g ida 25 g shakar bor mahsulotning 1 200 g ida 25 g shakar bor.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 1200 × 25 ÷ 100 = 300 g."
+    },
+    "after": {
+      "question_text": "Mahsulotning har 100 grammida 25 g shakar bo‘lsa, 1 200 grammida 25 g shakar bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 1200 × 25 ÷ 100 = 300 g."
+    },
+    "reason": "Sun’iy gramm qo‘shimchalari tuzatildi.",
+    "manualReview": true
+  },
+  {
+    "id": "1d221ddd-f096-5026-b5be-10260b241401",
+    "review_number": 434,
+    "before": {
+      "question_text": "100 g ida 1 g tuz bor mahsulotning 200 g ida 2 g tuz bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 1 × 2 = 2 g."
+    },
+    "after": {
+      "question_text": "Har 100 grammida 1 g tuz bo‘lgan mahsulotning 200 grammida 2 g tuz bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 1 × 2 = 2 g."
+    },
+    "reason": "Shart tabiiy so‘z tartibida yozildi.",
+    "manualReview": true
+  },
+  {
+    "id": "42916a1c-b377-527e-abad-3f010ac5b53e",
+    "review_number": 436,
+    "before": {
+      "question_text": "100 g ida 2 g tuz bor mahsulotning 200 g ida 1 g tuz bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 2 × 2 = 4 g."
+    },
+    "after": {
+      "question_text": "Mahsulotning har 100 grammida 2 g tuz bor. Uning 200 grammida 1 g tuz bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 2 × 2 = 4 g."
+    },
+    "reason": "G‘aliz tuzilish ikkita tushunarli gapga ajratildi.",
+    "manualReview": true
+  },
+  {
+    "id": "c19f66a3-761c-5830-b293-2be90f38c644",
+    "review_number": 438,
+    "before": {
+      "question_text": "100 g ida 3 g tuz bor mahsulotning 200 g ida 6 g tuz bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 3 × 2 = 6 g."
+    },
+    "after": {
+      "question_text": "Har 100 grammida 3 g tuz bo‘lgan mahsulotning 200 grammida 6 g tuz bor.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 3 × 2 = 6 g."
+    },
+    "reason": "Grammga qo‘shimcha tabiiy yozildi.",
+    "manualReview": true
+  },
+  {
+    "id": "529a7aa3-c31f-58cf-9ed3-5632c70f824d",
+    "review_number": 440,
+    "before": {
+      "question_text": "100 g ida 4 g tuz bor mahsulotning 200 g ida 4 g tuz bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 4 × 2 = 8 g."
+    },
+    "after": {
+      "question_text": "Mahsulotning har 100 grammida 4 g tuz bo‘lsa, 200 grammida ham 4 g tuz bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 4 × 2 = 8 g."
+    },
+    "reason": "Yolg‘on hukm ma’nosi saqlanib, tili tuzatildi.",
+    "manualReview": true
+  },
+  {
+    "id": "08af678e-4088-5a64-869f-c189930b7525",
+    "review_number": 442,
+    "before": {
+      "question_text": "100 g ida 5 g tuz bor mahsulotning 200 g ida 10 g tuz bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 5 × 2 = 10 g."
+    },
+    "after": {
+      "question_text": "Har 100 grammida 5 g tuz bo‘lgan mahsulotning 200 grammida 10 g tuz bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 5 × 2 = 10 g."
+    },
+    "reason": "G‘aliz «g ida» tabiiy ifodaga almashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "38c7f673-ca31-5f97-b030-c62acdde853e",
+    "review_number": 443,
+    "before": {
+      "question_text": "Eritmaning har bir litrida 10 g modda bor. 2 litrida qancha modda?",
+      "options": [
+        "10 g",
+        "20 g",
+        "2 g",
+        "5 g"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 10 × 2 = 20 g."
+    },
+    "after": {
+      "question_text": "Eritmaning har bir litrida 10 g modda erigan. Uning 2 litrida necha gramm shu modda bor?",
+      "options": [
+        "10 g",
+        "20 g",
+        "2 g",
+        "5 g"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 10 × 2 = 20 g."
+    },
+    "reason": "Modda eritmada eriganligi aniqlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "e75ab5b1-04c7-5668-82fa-a64b1e3efc85",
+    "review_number": 444,
+    "before": {
+      "question_text": "Har litrida 10 g modda bor eritmaning 2 litrida 2 g modda bor.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 10 × 2 = 20 g."
+    },
+    "after": {
+      "question_text": "Har bir litrida 10 g modda erigan eritmaning 2 litrida shu moddaning massasi 2 g bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 10 × 2 = 20 g."
+    },
+    "reason": "Noaniq «modda» erigan modda sifatida ifodalandi.",
+    "manualReview": true
+  },
+  {
+    "id": "310ec253-7faa-5369-8211-84bd1045f509",
+    "review_number": 445,
+    "before": {
+      "question_text": "Eritmaning har bir litrida 15 g modda bor. 3 litrida qancha modda?",
+      "options": [
+        "15 g",
+        "3 g",
+        "45 g",
+        "5 g"
+      ],
+      "correct_index": 2,
+      "explanation": "Hisob: 15 × 3 = 45 g."
+    },
+    "after": {
+      "question_text": "Har bir litr eritmada 15 g modda erigan. Eritmaning 3 litrida shu moddaning massasi qancha?",
+      "options": [
+        "15 g",
+        "3 g",
+        "45 g",
+        "5 g"
+      ],
+      "correct_index": 2,
+      "explanation": "Hisob: 15 × 3 = 45 g."
+    },
+    "reason": "Erigan modda miqdori ravshan so‘raldi.",
+    "manualReview": true
+  },
+  {
+    "id": "ea6fa117-2b0c-56d3-be95-0ca22cdab05c",
+    "review_number": 446,
+    "before": {
+      "question_text": "Har litrida 15 g modda bor eritmaning 3 litrida 45 g modda bor.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 15 × 3 = 45 g."
+    },
+    "after": {
+      "question_text": "Eritmaning har litrida 15 g modda erigan bo‘lsa, 3 litrida 45 g shu modda bor.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 15 × 3 = 45 g."
+    },
+    "reason": "Erigan modda ekanligi ko‘rsatildi.",
+    "manualReview": true
+  },
+  {
+    "id": "8e8c232f-a0e8-5de7-a55c-27aa907315c9",
+    "review_number": 447,
+    "before": {
+      "question_text": "Eritmaning har bir litrida 20 g modda bor. 4 litrida qancha modda?",
+      "options": [
+        "20 g",
+        "4 g",
+        "5 g",
+        "80 g"
+      ],
+      "correct_index": 3,
+      "explanation": "Hisob: 20 × 4 = 80 g."
+    },
+    "after": {
+      "question_text": "Bir litr eritmada 20 g modda erigan. Shu eritmaning 4 litrida necha gramm erigan modda bor?",
+      "options": [
+        "20 g",
+        "4 g",
+        "5 g",
+        "80 g"
+      ],
+      "correct_index": 3,
+      "explanation": "Hisob: 20 × 4 = 80 g."
+    },
+    "reason": "Erigan modda bilan umumiy eritma farqlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "bec748af-8696-52c4-9d7b-1d559ad216c9",
+    "review_number": 448,
+    "before": {
+      "question_text": "Har litrida 20 g modda bor eritmaning 4 litrida 20 g modda bor.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 20 × 4 = 80 g."
+    },
+    "after": {
+      "question_text": "Har bir litrida 20 g modda erigan eritmaning 4 litrida shu moddaning massasi 20 g bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 20 × 4 = 80 g."
+    },
+    "reason": "Shartdagi moddaning holati aniqlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "b681589b-eb0e-562d-9844-1cf8b21782ec",
+    "review_number": 449,
+    "before": {
+      "question_text": "Eritmaning har bir litrida 25 g modda bor. 5 litrida qancha modda?",
+      "options": [
+        "125 g",
+        "25 g",
+        "5 g",
+        "375 g"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 25 × 5 = 125 g."
+    },
+    "after": {
+      "question_text": "Eritmaning har bir litrida 25 g modda erigan. Uning 5 litrida shu moddaning massasi qancha?",
+      "options": [
+        "125 g",
+        "25 g",
+        "5 g",
+        "375 g"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 25 × 5 = 125 g."
+    },
+    "reason": "Savol ravon va aniq ifodalandi.",
+    "manualReview": true
+  },
+  {
+    "id": "d4a782a8-6599-5e90-9d0f-056347cb096c",
+    "review_number": 450,
+    "before": {
+      "question_text": "Har litrida 25 g modda bor eritmaning 5 litrida 125 g modda bor.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 25 × 5 = 125 g."
+    },
+    "after": {
+      "question_text": "Har litrida 25 g modda erigan eritmaning 5 litrida 125 g shu modda bor.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 25 × 5 = 125 g."
+    },
+    "reason": "Erigan modda aniqlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "467a7161-f2f1-5d10-9dc9-5087c9775ef0",
+    "review_number": 451,
+    "before": {
+      "question_text": "Eritmaning har bir litrida 30 g modda bor. 6 litrida qancha modda?",
+      "options": [
+        "30 g",
+        "180 g",
+        "6 g",
+        "5 g"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 30 × 6 = 180 g."
+    },
+    "after": {
+      "question_text": "Bir litr eritmada 30 g modda erigan. Shu eritmaning 6 litrida necha gramm erigan modda bor?",
+      "options": [
+        "30 g",
+        "180 g",
+        "6 g",
+        "5 g"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 30 × 6 = 180 g."
+    },
+    "reason": "Modda miqdori ravshanlashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "e83a08f5-33a3-5b0e-8a76-00d00dacab22",
+    "review_number": 452,
+    "before": {
+      "question_text": "Har litrida 30 g modda bor eritmaning 6 litrida 5 g modda bor.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 30 × 6 = 180 g."
+    },
+    "after": {
+      "question_text": "Eritmaning har litrida 30 g modda erigan bo‘lsa, uning 6 litrida 5 g shu modda bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 30 × 6 = 180 g."
+    },
+    "reason": "Yolg‘on hukm tabiiy va aniq yozildi.",
+    "manualReview": true
+  },
+  {
+    "id": "d74d9b3c-764b-5f9c-9215-f8ea79ae452b",
+    "review_number": 483,
+    "before": {
+      "question_text": "Yopiq tizimda moddalarning jami massasi 400 g edi. Oddiy kimyoviy reaksiyadan keyin qancha?",
+      "options": [
+        "800 g",
+        "400 g",
+        "200 g",
+        "300 g"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 400 = 400 g."
+    },
+    "after": {
+      "question_text": "Yopiq tizimdagi moddalarning umumiy massasi 400 g. Kimyoviy reaksiyadan keyin u qancha bo‘ladi?",
+      "options": [
+        "800 g",
+        "400 g",
+        "200 g",
+        "300 g"
+      ],
+      "correct_index": 1,
+      "explanation": "Yopiq tizimda modda tashqariga chiqmaydi va tashqaridan kirmaydi. Reaksiyadan keyin umumiy massa 400 g qoladi."
+    },
+    "reason": "Tugallanmagan savol va sun’iy tenglik tuzatildi.",
+    "manualReview": true
+  },
+  {
+    "id": "3d82e624-bfb5-5392-b572-bf818612b106",
+    "review_number": 484,
+    "before": {
+      "question_text": "Oddiy kimyoviy reaksiyada 400 g moddaning yopiq tizimdagi jami massasi 300 g qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 400 = 400 g."
+    },
+    "after": {
+      "question_text": "Yopiq tizimdagi moddalarning umumiy massasi 400 g bo‘lsa, kimyoviy reaksiyadan keyin 300 g qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Kimyoviy reaksiyada yopiq tizimning umumiy massasi saqlanadi: 400 g."
+    },
+    "reason": "G‘aliz hukm va izoh ravonlashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "c507c27c-c27c-51a0-88b6-09c3c2cded4f",
+    "review_number": 485,
+    "before": {
+      "question_text": "Yopiq tizimda moddalarning jami massasi 600 g edi. Oddiy kimyoviy reaksiyadan keyin qancha?",
+      "options": [
+        "1 200 g",
+        "300 g",
+        "600 g",
+        "500 g"
+      ],
+      "correct_index": 2,
+      "explanation": "Hisob: 600 = 600 g."
+    },
+    "after": {
+      "question_text": "Yopiq tizimdagi moddalarning jami massasi 600 g edi. Kimyoviy reaksiyadan keyingi umumiy massa qancha?",
+      "options": [
+        "1 200 g",
+        "300 g",
+        "600 g",
+        "500 g"
+      ],
+      "correct_index": 2,
+      "explanation": "Massa saqlanishi qonuniga ko‘ra, yopiq tizimda umumiy massa 600 g bo‘lib qoladi."
+    },
+    "reason": "So‘ralgan miqdor to‘liq ifodalandi.",
+    "manualReview": true
+  },
+  {
+    "id": "68da6307-57bb-52ba-a5c1-aee5d56d0f14",
+    "review_number": 486,
+    "before": {
+      "question_text": "Oddiy kimyoviy reaksiyada 600 g moddaning yopiq tizimdagi jami massasi 600 g qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 600 = 600 g."
+    },
+    "after": {
+      "question_text": "Yopiq tizimda moddalarning umumiy massasi 600 g bo‘lsa, kimyoviy reaksiyadan keyin ham 600 g bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Reaksiya moddalarni o‘zgartiradi, lekin yopiq tizimdagi umumiy massani o‘zgartirmaydi."
+    },
+    "reason": "Massa saqlanishi tabiiy bayon qilindi.",
+    "manualReview": true
+  },
+  {
+    "id": "a0f51ae2-5ab4-5c56-aaf3-42c53acc07ba",
+    "review_number": 487,
+    "before": {
+      "question_text": "Yopiq tizimda moddalarning jami massasi 800 g edi. Oddiy kimyoviy reaksiyadan keyin qancha?",
+      "options": [
+        "1 600 g",
+        "400 g",
+        "700 g",
+        "800 g"
+      ],
+      "correct_index": 3,
+      "explanation": "Hisob: 800 = 800 g."
+    },
+    "after": {
+      "question_text": "Yopiq tizimdagi moddalar jami 800 g. Kimyoviy reaksiyadan keyin ularning umumiy massasi qancha bo‘ladi?",
+      "options": [
+        "1 600 g",
+        "400 g",
+        "700 g",
+        "800 g"
+      ],
+      "correct_index": 3,
+      "explanation": "Yopiq tizimda massa saqlanadi, shuning uchun umumiy massa 800 g qoladi."
+    },
+    "reason": "Telegraphic savol va tenglik almashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "739f98b4-07c0-5a83-a229-c2057e4b387d",
+    "review_number": 488,
+    "before": {
+      "question_text": "Oddiy kimyoviy reaksiyada 800 g moddaning yopiq tizimdagi jami massasi 400 g qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 800 = 800 g."
+    },
+    "after": {
+      "question_text": "Yopiq tizimdagi 800 g moddaning umumiy massasi kimyoviy reaksiyadan keyin 400 g qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Yopiq tizimda kimyoviy reaksiya massani kamaytirmaydi. Umumiy massa 800 g bo‘ladi."
+    },
+    "reason": "Hukm va izoh tabiiylashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "76fa62b7-65f2-5f81-a3bb-b65448d2845e",
+    "review_number": 489,
+    "before": {
+      "question_text": "Yopiq tizimda moddalarning jami massasi 1 000 g edi. Oddiy kimyoviy reaksiyadan keyin qancha?",
+      "options": [
+        "1 000 g",
+        "2 000 g",
+        "500 g",
+        "900 g"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 1000 = 1 000 g."
+    },
+    "after": {
+      "question_text": "Yopiq tizimda moddalarning umumiy massasi 1 000 g edi. Kimyoviy reaksiyadan keyin qancha massa qoladi?",
+      "options": [
+        "1 000 g",
+        "2 000 g",
+        "500 g",
+        "900 g"
+      ],
+      "correct_index": 0,
+      "explanation": "Tizim yopiq bo‘lgani uchun moddalarning umumiy massasi 1 000 g bo‘lib qoladi."
+    },
+    "reason": "Savol tugallandi va sabab berildi.",
+    "manualReview": true
+  },
+  {
+    "id": "ad79ba2e-4695-5d03-810e-b994790d4124",
+    "review_number": 490,
+    "before": {
+      "question_text": "Oddiy kimyoviy reaksiyada 1 000 g moddaning yopiq tizimdagi jami massasi 1 000 g qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Hisob: 1000 = 1 000 g."
+    },
+    "after": {
+      "question_text": "Yopiq tizimdagi moddalarning umumiy massasi 1 000 g bo‘lsa, kimyoviy reaksiyadan keyin ham 1 000 g bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Massa saqlanishi qonuni yopiq tizimdagi kimyoviy reaksiyada amal qiladi."
+    },
+    "reason": "So‘z tartibi va izoh tuzatildi.",
+    "manualReview": true
+  },
+  {
+    "id": "1168baf0-4140-5a1d-956c-ad8edb7721ea",
+    "review_number": 491,
+    "before": {
+      "question_text": "Yopiq tizimda moddalarning jami massasi 1 200 g edi. Oddiy kimyoviy reaksiyadan keyin qancha?",
+      "options": [
+        "2 400 g",
+        "1 200 g",
+        "600 g",
+        "1 100 g"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 1200 = 1 200 g."
+    },
+    "after": {
+      "question_text": "Yopiq tizimdagi moddalarning jami massasi 1 200 g. Kimyoviy reaksiyadan keyin ularning umumiy massasi qancha bo‘ladi?",
+      "options": [
+        "2 400 g",
+        "1 200 g",
+        "600 g",
+        "1 100 g"
+      ],
+      "correct_index": 1,
+      "explanation": "Yopiq tizimda modda yo‘qotilmaydi yoki qo‘shilmaydi. Umumiy massa 1 200 g qoladi."
+    },
+    "reason": "Tugallanmagan savol va mazmunsiz hisob tuzatildi.",
+    "manualReview": true
+  },
+  {
+    "id": "1b30fbeb-05c5-5a32-866e-8682c47cea76",
+    "review_number": 492,
+    "before": {
+      "question_text": "Oddiy kimyoviy reaksiyada 1 200 g moddaning yopiq tizimdagi jami massasi 2 400 g qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Hisob: 1200 = 1 200 g."
+    },
+    "after": {
+      "question_text": "Yopiq tizimda moddalarning umumiy massasi 1 200 g bo‘lsa, kimyoviy reaksiyadan keyin 2 400 g bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Reaksiya umumiy massani ikki baravar oshirmaydi. Yopiq tizimda massa 1 200 g bo‘lib qoladi."
+    },
+    "reason": "Yolg‘on hukm ravonlashtirildi va izohlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "e32cc9d0-d791-5b3e-ab84-a849541fbb5f",
+    "review_number": 500,
+    "before": {
+      "question_text": "Suv bug‘ini sovitib yig‘ishning asosiy jarayoni qaysi?",
+      "options": [
+        "Yonish",
+        "Kondensatsiya",
+        "Neytrallanish",
+        "Oksidlanish"
+      ],
+      "correct_index": 1,
+      "explanation": "Bug‘ soviganda suyuq suvga aylanadi."
+    },
+    "after": {
+      "question_text": "Suv bug‘i sovib, suyuq suvga aylanishi nima deyiladi?",
+      "options": [
+        "Yonish",
+        "Kondensatsiya",
+        "Neytrallanish",
+        "Oksidlanish"
+      ],
+      "correct_index": 1,
+      "explanation": "Bug‘ soviganda suyuq suvga aylanadi."
+    },
+    "reason": "«Sovitib yig‘ish» mavhum iborasi bevosita holat o‘zgarishi bilan ifodalandi.",
+    "manualReview": true
+  },
+  {
+    "id": "d32082f7-4f06-5c7f-8666-c5b193037fa3",
+    "review_number": 503,
+    "before": {
+      "question_text": "Bir xil massa moddaning kukun holida tezroq reaksiyaga kirishishi nimaga bog‘liq?",
+      "options": [
+        "Sirt yuzasi kattaroq",
+        "Zichligi har doim kichikroq",
+        "Atom massasi kichikroq",
+        "Eruvchanlik chegarasi yuqoriroq"
+      ],
+      "correct_index": 0,
+      "explanation": "Kattaroq sirt reaksiyaga tegishadigan joylarni ko‘paytiradi."
+    },
+    "after": {
+      "question_text": "Bir xil moddaning teng massali namunalaridan kukun holidagisi yirik bo‘lagiga qaraganda nega tezroq reaksiyaga kirishishi mumkin?",
+      "options": [
+        "Umumiy sirt yuzasi kattaroq bo‘lgani uchun",
+        "Zichligi har doim kichikroq bo‘lgani uchun",
+        "Atom massasi kichikroq bo‘lgani uchun",
+        "Eruvchanlik chegarasi yuqoriroq bo‘lgani uchun"
+      ],
+      "correct_index": 0,
+      "explanation": "Kukunning boshqa modda bilan tegishadigan umumiy yuzasi katta bo‘ladi, shuning uchun reaksiya tezlashishi mumkin."
+    },
+    "reason": "Taqqoslash sharti va variantlar tabiiylashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "f64ed7da-b629-5d1c-a57e-a264a0da0d82",
+    "review_number": 504,
+    "before": {
+      "question_text": "Reaksiyani tezlashtirib, jarayon oxirida qayta tiklanadigan modda nima?",
+      "options": [
+        "Indikator",
+        "Katalizator",
+        "Erituvchi",
+        "Reaksiya mahsuloti"
+      ],
+      "correct_index": 1,
+      "explanation": "Katalizator muqobil reaksiya yo‘lini ta’minlaydi."
+    },
+    "after": {
+      "question_text": "Reaksiyani tezlashtirib, jarayon oxirida qayta tiklanadigan modda nima?",
+      "options": [
+        "Indikator",
+        "Katalizator",
+        "Erituvchi",
+        "Reaksiya mahsuloti"
+      ],
+      "correct_index": 1,
+      "explanation": "Katalizator reaksiyaning osonroq yo‘l bilan borishiga yordam berib, uni tezlashtiradi. Jarayon oxirida katalizator qayta tiklanadi."
+    },
+    "reason": "Mavhum «muqobil yo‘lni ta’minlash» tushunarli izohga almashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "d9c7d75f-2d39-5aea-9cbe-0cfe99c50c54",
+    "review_number": 505,
+    "before": {
+      "question_text": "Ko‘p reaksiyalarni qizdirish nega tezlashtiradi?",
+      "options": [
+        "Faol to‘qnashuvlar kamayadi",
+        "Faollanish to‘sig‘i doimo yo‘qoladi",
+        "Faol to‘qnashuvlar ko‘payadi",
+        "Zarralar harakati sekinlashadi"
+      ],
+      "correct_index": 2,
+      "explanation": "Harorat oshishi faol to‘qnashuvlar sonini ko‘paytirishi mumkin."
+    },
+    "after": {
+      "question_text": "Qizdirish ko‘plab kimyoviy reaksiyalarni nega tezlashtiradi?",
+      "options": [
+        "Faol to‘qnashuvlar kamayadi",
+        "Faollanish to‘sig‘i doimo yo‘qoladi",
+        "Faol to‘qnashuvlar ko‘payadi",
+        "Zarralar harakati sekinlashadi"
+      ],
+      "correct_index": 2,
+      "explanation": "Harorat oshishi faol to‘qnashuvlar sonini ko‘paytirishi mumkin."
+    },
+    "reason": "So‘z tartibi ravonlashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "817ffd6f-6d1e-57d3-820d-fe0e105b06bf",
+    "review_number": 511,
+    "before": {
+      "question_text": "Yopiq tizimdagi kimyoviy reaksiya atomlarga odatda nima qiladi?",
+      "options": [
+        "Ularni qayta guruhlaydi",
+        "Protonlar sonini o‘zgartiradi",
+        "Neytronlar sonini o‘zgartiradi",
+        "Ularni boshqa element qiladi"
+      ],
+      "correct_index": 0,
+      "explanation": "Oddiy reaksiyada atomlar yangi bog‘lanishlar bilan qayta joylashadi."
+    },
+    "after": {
+      "question_text": "Oddiy kimyoviy reaksiyada atomlar odatda qanday o‘zgaradi?",
+      "options": [
+        "Qayta guruhlanadi",
+        "Protonlar soni o‘zgaradi",
+        "Neytronlar soni o‘zgaradi",
+        "Boshqa element atomiga aylanadi"
+      ],
+      "correct_index": 0,
+      "explanation": "Oddiy reaksiyada atomlar yangi bog‘lanishlar bilan qayta joylashadi."
+    },
+    "reason": "«Atomlarga nima qiladi» tuzilishi tabiiy savolga almashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "731410b6-20e8-52ce-86f2-275dfd482985",
+    "review_number": 515,
+    "before": {
+      "question_text": "An’anaviy sovun qattiq suvda nega kamroq ko‘piklanishi mumkin?",
+      "options": [
+        "Kalsiy va magniy bilan ta’sir",
+        "Faqat natriy bilan ta’sir",
+        "Faqat shakar bilan ta’sir",
+        "Faqat haroratning pasayishi"
+      ],
+      "correct_index": 0,
+      "explanation": "Sovun qattiqlik ionlari bilan erimaydigan birikmalar hosil qilishi mumkin."
+    },
+    "after": {
+      "question_text": "Oddiy sovun qattiq suvda nega kamroq ko‘piklanishi mumkin?",
+      "options": [
+        "Kalsiy va magniy ionlari bilan birikadi",
+        "Faqat natriy ionlari bilan birikadi",
+        "Faqat shakar bilan birikadi",
+        "Suv harorati pasayadi"
+      ],
+      "correct_index": 0,
+      "explanation": "Sovun qattiq suvdagi kalsiy va magniy ionlari bilan erimaydigan birikmalar hosil qilishi mumkin."
+    },
+    "reason": "Sovun haqidagi savolning variantlari takroriy uzun iboralarsiz qisqartirildi; kalsiy va magniy bilan birikish mazmuni saqlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "542bfaeb-5cc3-5941-8605-cb6916711c6e",
+    "review_number": 516,
+    "before": {
+      "question_text": "Suvda erigan CO₂ qanday kuchsiz kislota hosil qilishda qatnashadi?",
+      "options": [
+        "Sirka kislotasi",
+        "Karbonat kislotasi",
+        "Nitrat kislotasi",
+        "Limon kislotasi"
+      ],
+      "correct_index": 1,
+      "explanation": "CO₂ ning suv bilan muvozanatida karbonat kislotasi hosil bo‘lishi mumkin."
+    },
+    "after": {
+      "question_text": "Suvda erigan CO₂ qaysi kuchsiz kislota hosil bo‘lishida qatnashadi?",
+      "options": [
+        "Sirka kislotasi",
+        "Karbonat kislotasi",
+        "Nitrat kislotasi",
+        "Limon kislotasi"
+      ],
+      "correct_index": 1,
+      "explanation": "CO₂ ning bir qismi suv bilan reaksiyaga kirishib, karbonat kislotasini hosil qiladi."
+    },
+    "reason": "Savol va muvozanatning mavhum izohi soddalashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "48f40756-ad57-5f32-83de-a0579b2b9650",
+    "review_number": 529,
+    "before": {
+      "question_text": "Sovun yog‘li kirni suv bilan yuvishda qanday yordam beradi?",
+      "options": [
+        "Yog‘ni suvga aylantiradi",
+        "Yog‘ni qattiq tuz qiladi",
+        "Yog‘ni mayda tarqatadi",
+        "Yog‘ni butunlay bug‘latadi"
+      ],
+      "correct_index": 2,
+      "explanation": "Sovun molekulalari yog‘ bilan suv orasida bog‘lovchi rol o‘ynaydi."
+    },
+    "after": {
+      "question_text": "Sovun yog‘li kirni suv bilan yuvishda qanday yordam beradi?",
+      "options": [
+        "Yog‘ni suvga aylantiradi",
+        "Yog‘ni qattiq tuzga aylantiradi",
+        "Yog‘ni suvda mayda tomchilar holida tarqatadi",
+        "Yog‘ni butunlay bug‘latadi"
+      ],
+      "correct_index": 2,
+      "explanation": "Sovun molekulasining bir qismi suv, ikkinchi qismi yog‘ bilan ta’sirlashadi. Bu yog‘li kirning suvda tarqalib, yuvilib ketishiga yordam beradi."
+    },
+    "reason": "Yog‘ni tarqatishning holati va mexanizmi tushuntirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "7d028250-a9c9-57fe-b9e7-988b94ecc9c0",
+    "review_number": 530,
+    "before": {
+      "question_text": "Sirt-faol moddaning suv bilan bog‘lana oladigan qismi qanday ataladi?",
+      "options": [
+        "Gidrofob",
+        "Lipofil",
+        "Uchuvchan",
+        "Gidrofil"
+      ],
+      "correct_index": 3,
+      "explanation": "Gidrofil qism suvli muhit bilan yaxshi ta’sirlashadi."
+    },
+    "after": {
+      "question_text": "Sirt-faol modda molekulasining suv bilan yaxshi ta’sirlashadigan qismi nima deyiladi?",
+      "options": [
+        "Gidrofob",
+        "Lipofil",
+        "Uchuvchan",
+        "Gidrofil"
+      ],
+      "correct_index": 3,
+      "explanation": "Gidrofil qism suvli muhit bilan yaxshi ta’sirlashadi."
+    },
+    "reason": "Kimyoviy bog‘ hosil bo‘lishini anglatishi mumkin bo‘lgan «bog‘lanish» aniqlashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "a3252563-de3b-502b-8468-443f99a0a97d",
+    "review_number": 531,
+    "before": {
+      "question_text": "Sirt-faol moddaning yog‘ bilan yaxshiroq bog‘lanadigan qismi qanday ataladi?",
+      "options": [
+        "Gidrofob",
+        "Gidrofil",
+        "Ionlangan",
+        "Kristallangan"
+      ],
+      "correct_index": 0,
+      "explanation": "Gidrofob qism suvdan ko‘ra yog‘li muhitga moyilroq."
+    },
+    "after": {
+      "question_text": "Sirt-faol modda molekulasining suvdan ko‘ra yog‘ bilan yaxshiroq ta’sirlashadigan qismi nima deyiladi?",
+      "options": [
+        "Gidrofob",
+        "Gidrofil",
+        "Ionlangan",
+        "Kristallangan"
+      ],
+      "correct_index": 0,
+      "explanation": "Gidrofob qism suvdan ko‘ra yog‘li muhitga moyilroq."
+    },
+    "reason": "Gidrofob qism xususiyati ravshanlashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "ff89d233-1e04-504a-9314-f7165f57487d",
+    "review_number": 545,
+    "before": {
+      "question_text": "Kukun moddaning umumiy sirt yuzasi katta bo‘lishi mumkin.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Maydalanish reaksiyaga tegishish yuzasini oshiradi."
+    },
+    "after": {
+      "question_text": "Kukun holidagi moddaning umumiy sirt yuzasi yirik bo‘lak holidagiga qaraganda kattaroq bo‘lishi mumkin.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Maydalash moddaning boshqa modda bilan tegishadigan umumiy yuzasini oshiradi."
+    },
+    "reason": "Taqqoslash va g‘aliz «reaksiyaga tegishish» tuzatildi.",
+    "manualReview": true
+  },
+  {
+    "id": "e512322f-efe1-5102-b7a2-5954c4f1355a",
+    "review_number": 571,
+    "before": {
+      "question_text": "Rux qoplamasi temirni zangdan himoyalashda ishlatiladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Rux sirt himoyasi va elektrokimyoviy ta’sir beradi."
+    },
+    "after": {
+      "question_text": "Rux qoplamasi temirni zangdan himoyalashda ishlatiladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Rux temir sirtini qoplaydi va temirdan oldin oksidlanib, uni himoya qiladi."
+    },
+    "reason": "«Elektrokimyoviy ta’sir beradi» oddiy sabab bilan almashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "4ec25200-085e-5839-b099-4f87cc3ce55e",
+    "review_number": 572,
+    "before": {
+      "question_text": "Rux qoplama temirni zanglashga ko‘proq moyil qiladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Rux qoplama temirni sirt va elektrokimyoviy himoya orqali zanglashdan saqlaydi."
+    },
+    "after": {
+      "question_text": "Rux qoplamasi temirning zanglashini tezlashtiradi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Rux qoplamasi temirni havo va namlikdan ajratadi. Ruxning temirdan oldin oksidlanishi ham temirni himoya qiladi."
+    },
+    "reason": "«Rux qoplama» grammatikasi va mavhum izoh tuzatildi.",
+    "manualReview": true
+  },
+  {
+    "id": "f9a3dd4b-22bc-5881-bd5a-01eb8fd330d4",
+    "review_number": 575,
+    "before": {
+      "question_text": "Sovun yog‘li kirni suvda mayda tarqalgan holatga keltirishga yordam beradi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Molekulaning turli qismlari suv va yog‘ bilan ta’sirlashadi."
+    },
+    "after": {
+      "question_text": "Sovun yog‘li kirni suvda mayda tomchilar holida tarqatishga yordam beradi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Molekulaning turli qismlari suv va yog‘ bilan ta’sirlashadi."
+    },
+    "reason": "G‘aliz «tarqalgan holatga keltirish» soddalashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "7adae9d3-2be7-54be-b026-063472abbfab",
+    "review_number": 577,
+    "before": {
+      "question_text": "Gidrofil qism suv bilan yaxshi ta’sirlashadi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Gidrofil suvga moyil xususiyatni anglatadi."
+    },
+    "after": {
+      "question_text": "Sirt-faol modda molekulasining gidrofil qismi suv bilan yaxshi ta’sirlashadi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Gidrofil qism suvga moyil bo‘ladi."
+    },
+    "reason": "Hukm mustaqil o‘qilganda tushunarli qilindi.",
+    "manualReview": true
+  },
+  {
+    "id": "4ba5e08c-9742-54e2-9973-a233dd5202d0",
+    "review_number": 578,
+    "before": {
+      "question_text": "Gidrofob qism suvli muhitga gidrofil qismdan ko‘proq moyil.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Gidrofob qism suvdan ko‘ra yog‘li muhit bilan yaxshi ta’sirlashadi."
+    },
+    "after": {
+      "question_text": "Sirt-faol modda molekulasining gidrofob qismi gidrofil qismiga qaraganda suvga ko‘proq moyil.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Gidrofob qism suvdan ko‘ra yog‘li muhit bilan yaxshi ta’sirlashadi."
+    },
+    "reason": "Qaysi moddaning qismi ekanligi qo‘shildi; yolg‘on hukm saqlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "2932561f-254d-57b2-87da-e0c8f6a391ed",
+    "review_number": 581,
+    "before": {
+      "question_text": "Kimyoviy modda tabiiy manbadan ham kelishi mumkin.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Suv, shakar va o‘simlik moddalari ham kimyoviy moddalardir."
+    },
+    "after": {
+      "question_text": "Kimyoviy moddalar tabiiy manbalardan ham olinishi mumkin.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Suv, shakar va o‘simlik moddalari ham kimyoviy moddalardir."
+    },
+    "reason": "«Manbadan kelishi» tabiiy ifodaga almashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "337db6eb-1ca3-583b-b5f6-1bc2ce823727",
+    "review_number": 592,
+    "before": {
+      "question_text": "Metallarning tok o‘tkazishida qaysi zarrachalar siljishi muhim?",
+      "options": [
+        "Yadro protonlari",
+        "Yadro neytronlari",
+        "Qotgan ionlar",
+        "Erkin elektronlar"
+      ],
+      "correct_index": 3,
+      "explanation": "Metall ichidagi harakatchan elektronlar elektr zaryadini tashiydi."
+    },
+    "after": {
+      "question_text": "Metallarning tok o‘tkazishida qaysi zarrachalar siljishi muhim?",
+      "options": [
+        "Yadrodagi protonlar",
+        "Yadrodagi neytronlar",
+        "Kristall panjaradagi ionlar",
+        "Erkin elektronlar"
+      ],
+      "correct_index": 3,
+      "explanation": "Metall ichidagi harakatchan elektronlar elektr zaryadini tashiydi."
+    },
+    "reason": "«Qotgan ionlar» o‘rniga aniq ilmiy ma’no berildi.",
+    "manualReview": true
+  },
+  {
+    "id": "97612011-4fcd-5ae5-953c-bc595c0c5705",
+    "review_number": 595,
+    "before": {
+      "question_text": "Na⁺ belgisidagi musbat ishora nimani anglatadi?",
+      "options": [
+        "Ionning manfiy zaryadini",
+        "Atomning massa sonini",
+        "Ionning musbat zaryadini",
+        "Atomdagi neytronlar sonini"
+      ],
+      "correct_index": 2,
+      "explanation": "Na⁺ bir musbat zaryadli natriy ionidir."
+    },
+    "after": {
+      "question_text": "Na⁺ belgisidagi musbat ishora nimani anglatadi?",
+      "options": [
+        "Ionning manfiy zaryadini",
+        "Atomning massa sonini",
+        "Ionning musbat zaryadini",
+        "Atomdagi neytronlar sonini"
+      ],
+      "correct_index": 2,
+      "explanation": "Na⁺ — bir birlik musbat zaryadga ega natriy ioni."
+    },
+    "reason": "G‘aliz «bir musbat zaryadli» ifodasi tuzatildi.",
+    "manualReview": true
+  },
+  {
+    "id": "5bd32df3-693c-52f7-a4d8-1e5ed9b9ff13",
+    "review_number": 597,
+    "before": {
+      "question_text": "Ca²⁺ ionining elektr zaryadi qanday?",
+      "options": [
+        "Ikki musbat",
+        "Ikki manfiy",
+        "Bir musbat",
+        "Bir manfiy"
+      ],
+      "correct_index": 0,
+      "explanation": "Yuqoridagi 2+ ionning ikki birlik musbat zaryadini bildiradi."
+    },
+    "after": {
+      "question_text": "Ca²⁺ ionining elektr zaryadi qanday?",
+      "options": [
+        "Ikki birlik musbat (+2)",
+        "Ikki birlik manfiy (−2)",
+        "Bir birlik musbat (+1)",
+        "Bir birlik manfiy (−1)"
+      ],
+      "correct_index": 0,
+      "explanation": "Ca²⁺ dagi 2+ belgisi ionning zaryadi ikki birlik musbat ekanini ko‘rsatadi."
+    },
+    "reason": "Zaryad variantlari va yuqori indeks izohi ravonlashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "45d31767-377c-5f49-91ff-085b84d479c7",
+    "review_number": 603,
+    "before": {
+      "question_text": "Kimyoviy belgida N qaysi elementni bildiradi?",
+      "options": [
+        "Natriy",
+        "Neon",
+        "Azot",
+        "Nikel"
+      ],
+      "correct_index": 2,
+      "explanation": "N azot, Na natriy, Ne neon, Ni nikel belgisidir."
+    },
+    "after": {
+      "question_text": "N kimyoviy belgisi qaysi elementni bildiradi?",
+      "options": [
+        "Natriy",
+        "Neon",
+        "Azot",
+        "Nikel"
+      ],
+      "correct_index": 2,
+      "explanation": "N azot, Na natriy, Ne neon, Ni nikel belgisidir."
+    },
+    "reason": "G‘aliz «kimyoviy belgida N» tuzatildi.",
+    "manualReview": true
+  },
+  {
+    "id": "5600458e-52de-5ecb-9f5d-23555feef3af",
+    "review_number": 614,
+    "before": {
+      "question_text": "Ftor, xlor va brom qaysi oilaga kiradi?",
+      "options": [
+        "Inert gazlar",
+        "Galogenlar",
+        "Ishqoriy metallar",
+        "Ishqoriy yer metallari"
+      ],
+      "correct_index": 1,
+      "explanation": "Bu elementlar davriy jadvalning galogenlar guruhiga mansub."
+    },
+    "after": {
+      "question_text": "Ftor, xlor va brom qaysi elementlar guruhiga kiradi?",
+      "options": [
+        "Inert gazlar",
+        "Galogenlar",
+        "Ishqoriy metallar",
+        "Ishqoriy yer metallari"
+      ],
+      "correct_index": 1,
+      "explanation": "Bu elementlar davriy jadvalning galogenlar guruhiga mansub."
+    },
+    "reason": "Mavhum oila atamasi aniq guruhga almashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "61d769d7-7704-5728-a8b1-15bdf72b0c2d",
+    "review_number": 615,
+    "before": {
+      "question_text": "Neon va argon qaysi oilaga mansub?",
+      "options": [
+        "Galogenlar",
+        "Ishqoriy metallar",
+        "Inert gazlar",
+        "Og‘ir metall qotishmalari"
+      ],
+      "correct_index": 2,
+      "explanation": "Neon va argon odatdagi sharoitda kimyoviy faoliyati juda past gazlardir."
+    },
+    "after": {
+      "question_text": "Neon va argon qaysi elementlar guruhiga mansub?",
+      "options": [
+        "Galogenlar",
+        "Ishqoriy metallar",
+        "Inert gazlar",
+        "Og‘ir metall qotishmalari"
+      ],
+      "correct_index": 2,
+      "explanation": "Neon va argon odatdagi sharoitda juda kam reaksiyaga kirishadigan inert gazlardir."
+    },
+    "reason": "Guruh va kimyoviy faollik tabiiy ifodalandi.",
+    "manualReview": true
+  },
+  {
+    "id": "d80f8a7f-93de-5104-b1f5-6d080c97c70f",
+    "review_number": 616,
+    "before": {
+      "question_text": "Natriy va kaliy qanday elementlar oilasiga kiradi?",
+      "options": [
+        "Galogenlar",
+        "Inert gazlar",
+        "Ishqoriy yer metallari",
+        "Ishqoriy metallar"
+      ],
+      "correct_index": 3,
+      "explanation": "Natriy va kaliy davriy jadvalning birinchi guruhidagi ishqoriy metallardir."
+    },
+    "after": {
+      "question_text": "Natriy va kaliy qaysi elementlar guruhiga kiradi?",
+      "options": [
+        "Galogenlar",
+        "Inert gazlar",
+        "Ishqoriy yer metallari",
+        "Ishqoriy metallar"
+      ],
+      "correct_index": 3,
+      "explanation": "Natriy va kaliy davriy jadvalning birinchi guruhidagi ishqoriy metallardir."
+    },
+    "reason": "«Elementlar oilasi» soddalashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "08ebb771-4ab0-5424-b296-9027cefc8644",
+    "review_number": 617,
+    "before": {
+      "question_text": "Magniy va kalsiy qaysi elementlar oilasiga mansub?",
+      "options": [
+        "Ishqoriy yer metallari",
+        "Ishqoriy metallar",
+        "Galogenlar",
+        "Inert gazlar"
+      ],
+      "correct_index": 0,
+      "explanation": "Magniy va kalsiy ikkinchi guruh metallari hisoblanadi."
+    },
+    "after": {
+      "question_text": "Magniy va kalsiy qaysi elementlar guruhiga mansub?",
+      "options": [
+        "Ishqoriy yer metallari",
+        "Ishqoriy metallar",
+        "Galogenlar",
+        "Inert gazlar"
+      ],
+      "correct_index": 0,
+      "explanation": "Magniy va kalsiy ikkinchi guruh metallari hisoblanadi."
+    },
+    "reason": "Guruh savoli ravonlashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "575c8235-5367-551e-96e6-42649ff36fce",
+    "review_number": 619,
+    "before": {
+      "question_text": "Qaysi element ko‘plab o‘g‘itlarda o‘simlik uchun kerakli oziq sifatida uchraydi?",
+      "options": [
+        "Geliy",
+        "Neon",
+        "Fosfor",
+        "Argon"
+      ],
+      "correct_index": 2,
+      "explanation": "Fosfor o‘simliklarning asosiy oziq elementlaridan biridir."
+    },
+    "after": {
+      "question_text": "Ko‘plab o‘g‘itlarda o‘simliklar uchun oziq element sifatida qaysi element uchraydi?",
+      "options": [
+        "Geliy",
+        "Neon",
+        "Fosfor",
+        "Argon"
+      ],
+      "correct_index": 2,
+      "explanation": "Fosfor o‘simliklarning asosiy oziq elementlaridan biridir."
+    },
+    "reason": "G‘aliz oziq ifodasi tuzatildi.",
+    "manualReview": true
+  },
+  {
+    "id": "0999f354-ad45-5af0-a4e5-a058b1f6bf3e",
+    "review_number": 625,
+    "before": {
+      "question_text": "Na₂CO₃ formulasidagi 2 indeksi nimani bildiradi?",
+      "options": [
+        "Ikki natriy atomini",
+        "Ikki uglerod atomini",
+        "Ikki kislorod atomini",
+        "Butun birikma zaryadini"
+      ],
+      "correct_index": 0,
+      "explanation": "Pastki indeks o‘zidan oldingi elementning formula birligidagi sonini ko‘rsatadi."
+    },
+    "after": {
+      "question_text": "Na₂CO₃ formulasidagi 2 indeksi nimani bildiradi?",
+      "options": [
+        "Ikki natriy atomini",
+        "Ikki uglerod atomini",
+        "Ikki kislorod atomini",
+        "Butun birikma zaryadini"
+      ],
+      "correct_index": 0,
+      "explanation": "Na₂CO₃ ning bir formula birligida ikkita natriy atomi hisobga olinadi. 2 indeksi Na ga tegishli."
+    },
+    "reason": "Mavhum «formula birligidagi soni» aniq misol bilan tushuntirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "54daa987-a9e9-5adc-bed6-cff1310a740c",
+    "review_number": 630,
+    "before": {
+      "question_text": "Karbonat ionining formulasi qaysi?",
+      "options": [
+        "HCO₃⁻",
+        "CO₃²⁻",
+        "SO₄²⁻",
+        "NO₃⁻"
+      ],
+      "correct_index": 1,
+      "explanation": "Karbonat ionida bitta uglerod, uchta kislorod va ikki manfiy zaryad mavjud."
+    },
+    "after": {
+      "question_text": "Karbonat ionining formulasi qaysi?",
+      "options": [
+        "HCO₃⁻",
+        "CO₃²⁻",
+        "SO₄²⁻",
+        "NO₃⁻"
+      ],
+      "correct_index": 1,
+      "explanation": "Karbonat ioni bitta uglerod va uchta kislorod atomidan iborat. Uning zaryadi ikki birlik manfiy."
+    },
+    "reason": "Zaryad zarracha sifatida sanalishi o‘rniga alohida ifodalandi.",
+    "manualReview": true
+  },
+  {
+    "id": "db68b9fd-8f35-599d-ba26-5c835ce9639c",
+    "review_number": 647,
+    "before": {
+      "question_text": "Bir jinsli eritmaning turli joylaridan olingan kichik namunalarda nima bir xil bo‘ladi?",
+      "options": [
+        "Har birining massasi",
+        "Idishlar shakli",
+        "Tarkibiy ulushlar",
+        "Zarralarning joyi"
+      ],
+      "correct_index": 2,
+      "explanation": "Bir jinsli eritmada tarkibiy qismlar bir tekis tarqalgan."
+    },
+    "after": {
+      "question_text": "Bir jinsli eritmaning turli joylaridan olingan kichik namunalarda nima bir xil bo‘ladi?",
+      "options": [
+        "Har bir namunaning massasi",
+        "Idishlarning shakli",
+        "Tarkibiy qismlarning massa ulushlari",
+        "Zarralarning aniq joylashuvi"
+      ],
+      "correct_index": 2,
+      "explanation": "Bir jinsli eritmada tarkibiy qismlar bir tekis tarqalgan."
+    },
+    "reason": "Qisqa, g‘aliz variantlar ravshanlashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "a4df9141-56f9-5b6b-8a3a-2f2fd75ab29f",
+    "review_number": 648,
+    "before": {
+      "question_text": "Suv va etanol aralashtirilganda odatda qanday tizim hosil bo‘ladi?",
+      "options": [
+        "Ikki ajralgan qatlam",
+        "Qattiq kristall",
+        "Suvsiz cho‘kma",
+        "Bir jinsli eritma"
+      ],
+      "correct_index": 3,
+      "explanation": "Etanol va suv o‘zaro yaxshi aralashadi."
+    },
+    "after": {
+      "question_text": "Suv va etanol aralashtirilganda odatda nima hosil bo‘ladi?",
+      "options": [
+        "Ikki ajralgan qatlam",
+        "Qattiq kristall",
+        "Suvsiz cho‘kma",
+        "Bir jinsli eritma"
+      ],
+      "correct_index": 3,
+      "explanation": "Etanol va suv o‘zaro yaxshi aralashadi."
+    },
+    "reason": "Mavhum tizim atamasi olib tashlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "9cd170ed-5820-5a2d-a7e2-96de87a736c7",
+    "review_number": 659,
+    "before": {
+      "question_text": "Neytral eritma bilan solishtirganda kislotali suvli eritmada qaysi ion ko‘proq?",
+      "options": [
+        "OH⁻",
+        "Na⁺",
+        "H₃O⁺",
+        "Cl⁻"
+      ],
+      "correct_index": 2,
+      "explanation": "Kislotali eritmada gidroksoniy ionlari miqdori gidroksid ionlaridan ko‘p."
+    },
+    "after": {
+      "question_text": "Qaysi ionning OH⁻ ionlariga nisbatan ko‘pligi suvli eritmaning kislotali ekanini bildiradi?",
+      "options": [
+        "OH⁻",
+        "Na⁺",
+        "H₃O⁺",
+        "Cl⁻"
+      ],
+      "correct_index": 2,
+      "explanation": "Kislotali eritmada gidroksoniy ionlari miqdori gidroksid ionlaridan ko‘p."
+    },
+    "reason": "Neytral eritmaga nisbatan boshqa ionlar ham ortishi mumkin; kislotalilik mezoni aniqlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "355b8124-2768-5c02-920b-1bece9c8e1ef",
+    "review_number": 660,
+    "before": {
+      "question_text": "Ishqoriy suvli eritmada qaysi ion H₃O⁺ dan ko‘proq bo‘ladi?",
+      "options": [
+        "Cl⁻",
+        "NO₃⁻",
+        "Ca²⁺",
+        "OH⁻"
+      ],
+      "correct_index": 3,
+      "explanation": "Ishqoriy muhitda gidroksid ionlari ustun bo‘ladi."
+    },
+    "after": {
+      "question_text": "Qaysi ionning H₃O⁺ ionlariga nisbatan ko‘pligi suvli eritmaning ishqoriy ekanini bildiradi?",
+      "options": [
+        "Cl⁻",
+        "NO₃⁻",
+        "Ca²⁺",
+        "OH⁻"
+      ],
+      "correct_index": 3,
+      "explanation": "Ishqoriy muhitda gidroksid ionlari ustun bo‘ladi."
+    },
+    "reason": "Boshqa ionlar miqdori haqida noaniqlik bartaraf etildi.",
+    "manualReview": true
+  },
+  {
+    "id": "e1ffc606-9807-532e-8988-2d34e49e84a7",
+    "review_number": 663,
+    "before": {
+      "question_text": "Fenolftalein odatdagi kuchsiz ishqoriy muhitda qanday rangga o‘tadi?",
+      "options": [
+        "Ko‘k",
+        "Sariq",
+        "Pushti",
+        "Qora"
+      ],
+      "correct_index": 2,
+      "explanation": "Fenolftalein ishqoriy muhitda pushti rang hosil qiladi."
+    },
+    "after": {
+      "question_text": "pH qiymati 9–10 bo‘lgan ishqoriy eritmada fenolftalein qanday rangga o‘tadi?",
+      "options": [
+        "Ko‘k",
+        "Sariq",
+        "Pushti",
+        "Qora"
+      ],
+      "correct_index": 2,
+      "explanation": "Bu pH oralig‘ida fenolftalein pushti rangga o‘tadi."
+    },
+    "reason": "Har qanday kuchsiz ishqoriy muhit rang bermaydi; indikatorning rang berish oralig‘i aniqlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "93b49f93-23e0-52e6-9733-0e165a3efcd4",
+    "review_number": 666,
+    "before": {
+      "question_text": "Kislotaning kuchi va konsentratsiyasi haqida qaysi fikr to‘g‘ri?",
+      "options": [
+        "Ular aynan bir tushuncha",
+        "Ular turli tushunchalar",
+        "Ikkalasi faqat hajmga teng",
+        "Ikkalasi faqat zichlikka teng"
+      ],
+      "correct_index": 1,
+      "explanation": "Kuch ionlanish darajasi bilan, konsentratsiya esa eritmadagi miqdor bilan bog‘liq."
+    },
+    "after": {
+      "question_text": "Kislotaning kuchi va konsentratsiyasi haqida qaysi fikr to‘g‘ri?",
+      "options": [
+        "Ular aynan bir tushuncha",
+        "Ular turli tushunchalar",
+        "Ikkalasi faqat hajmga teng",
+        "Ikkalasi faqat zichlikka teng"
+      ],
+      "correct_index": 1,
+      "explanation": "Kislotaning kuchi uning suvda qanchalik oson ionlanishiga bog‘liq. Konsentratsiya esa eritmada qancha kislota borligini bildiradi."
+    },
+    "reason": "Atamalar oddiy va kimyoviy jihatdan aniq tushuntirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "466bca9a-2009-5653-8a36-582583470cbb",
+    "review_number": 673,
+    "before": {
+      "question_text": "Indikator qog‘oziga tomizilgan eritma natijasini qanday baholash kerak?",
+      "options": [
+        "Rang shkalasi bilan solishtirib",
+        "Faqat eritma rangi bilan",
+        "Faqat eritma hajmi bilan",
+        "Faqat eritma harorati bilan"
+      ],
+      "correct_index": 0,
+      "explanation": "Rang shkalasi indikatorning taxminiy pH oralig‘ini aniqlashga yordam beradi."
+    },
+    "after": {
+      "question_text": "Indikator qog‘oziga eritma tomizilgandan keyin pH ni qanday baholash mumkin?",
+      "options": [
+        "Rang shkalasi bilan solishtirib",
+        "Faqat eritma rangi bilan",
+        "Faqat eritma hajmi bilan",
+        "Faqat eritma harorati bilan"
+      ],
+      "correct_index": 0,
+      "explanation": "Rang shkalasi indikatorning taxminiy pH oralig‘ini aniqlashga yordam beradi."
+    },
+    "reason": "«Eritma natijasi» mavhum iborasi tuzatildi.",
+    "manualReview": true
+  },
+  {
+    "id": "09c7c9bc-85f9-5ae9-8ab0-df9dfaff482b",
+    "review_number": 674,
+    "before": {
+      "question_text": "Kislota va asos aralashganda yakuniy pH nimaga bog‘liq?",
+      "options": [
+        "Faqat idish hajmiga",
+        "Turi va miqdoriga",
+        "Faqat aralashtirish vaqtiga",
+        "Faqat eritmalarning rangiga"
+      ],
+      "correct_index": 1,
+      "explanation": "Moddalarning kuchi va miqdori yakuniy muhitni belgilaydi."
+    },
+    "after": {
+      "question_text": "Kislota va asos aralashganda yakuniy pH nimaga bog‘liq?",
+      "options": [
+        "Faqat idish hajmiga",
+        "Kislota va asosning turi hamda miqdoriga",
+        "Faqat aralashtirish vaqtiga",
+        "Faqat eritmalarning rangiga"
+      ],
+      "correct_index": 1,
+      "explanation": "Moddalarning kuchi va miqdori yakuniy muhitni belgilaydi."
+    },
+    "reason": "Qaysi moddalarning turi va miqdori nazarda tutilgani aniqlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "f97be5f7-0c63-5c48-9023-53ceb5bca63a",
+    "review_number": 676,
+    "before": {
+      "question_text": "Yog‘li dog‘ga sirt-faol modda ta’sirining asosiy natijasi nima?",
+      "options": [
+        "Yog‘ katta tomchiga yig‘iladi",
+        "Yog‘ faqat kristallanadi",
+        "Yog‘ suvni bug‘latadi",
+        "Yog‘ suvda mayda tarqaladi"
+      ],
+      "correct_index": 3,
+      "explanation": "Sirt-faol modda yog‘ tomchilarini suvli muhitda tarqatishga yordam beradi."
+    },
+    "after": {
+      "question_text": "Yog‘li dog‘ga sirt-faol modda ta’sirining asosiy natijasi nima?",
+      "options": [
+        "Yog‘ yirik tomchiga yig‘iladi",
+        "Yog‘ faqat kristallanadi",
+        "Yog‘ suvni bug‘latadi",
+        "Yog‘ suvda mayda tomchilar holida tarqaladi"
+      ],
+      "correct_index": 3,
+      "explanation": "Sirt-faol modda yog‘ tomchilarini suvli muhitda tarqatishga yordam beradi."
+    },
+    "reason": "Yog‘ning mayda tarqalish shakli ko‘rsatildi.",
+    "manualReview": true
+  },
+  {
+    "id": "007c1796-6c1f-5fcd-a71f-795af89c84c3",
+    "review_number": 683,
+    "before": {
+      "question_text": "Faollashtirilgan ko‘mir filtri ayrim hidli moddalarni qanday ushlaydi?",
+      "options": [
+        "Faqat mexanik elaydi",
+        "Faqat gazga aylantiradi",
+        "Sirtiga adsorbsiyalaydi",
+        "Faqat kristallantiradi"
+      ],
+      "correct_index": 2,
+      "explanation": "Ko‘mirning katta sirt yuzasi ayrim moddalarni adsorbsiyalashga yordam beradi."
+    },
+    "after": {
+      "question_text": "Faollashtirilgan ko‘mir filtri ayrim hidli moddalarni qanday ushlaydi?",
+      "options": [
+        "Faqat mexanik ravishda elaydi",
+        "Faqat gazga aylantiradi",
+        "O‘z sirtida to‘playdi (adsorbsiya)",
+        "Faqat kristallantiradi"
+      ],
+      "correct_index": 2,
+      "explanation": "Ko‘mirning katta sirt yuzasi ayrim moddalarni adsorbsiyalashga yordam beradi."
+    },
+    "reason": "Adsorbsiya varianti oddiy tilda tushuntirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "520e93f4-92a8-59a0-b029-67fbb351e7a8",
+    "review_number": 686,
+    "before": {
+      "question_text": "Aseton kabi uchuvchan erituvchini ochiq qoldirish nima sababli miqdorini kamaytiradi?",
+      "options": [
+        "Tez kristallanadi",
+        "Tez bug‘lanadi",
+        "Havo bilan to‘liq yonadi",
+        "Suvga to‘liq parchalanadi"
+      ],
+      "correct_index": 1,
+      "explanation": "Uchuvchan erituvchilar xona haroratida ham bug‘lanishi mumkin."
+    },
+    "after": {
+      "question_text": "Aseton kabi uchuvchan erituvchi ochiq idishda qoldirilsa, uning miqdori nega kamayadi?",
+      "options": [
+        "Tez kristallanadi",
+        "Tez bug‘lanadi",
+        "Havo bilan to‘liq yonadi",
+        "Suvga to‘liq parchalanadi"
+      ],
+      "correct_index": 1,
+      "explanation": "Uchuvchan erituvchilar xona haroratida ham bug‘lanishi mumkin."
+    },
+    "reason": "G‘aliz savol tabiiy tuzildi.",
+    "manualReview": true
+  },
+  {
+    "id": "515dc690-be8f-5a57-97d3-eac7c5070e8e",
+    "review_number": 688,
+    "before": {
+      "question_text": "Sovun ko‘pigida gaz qaysi muhit ichida ushlangan?",
+      "options": [
+        "Metall kristall ichida",
+        "Qattiq tuz donasida",
+        "Sof vakuumda",
+        "Yupqa suyuq pardada"
+      ],
+      "correct_index": 3,
+      "explanation": "Ko‘pik gaz pufakchalarini ajratib turadigan suyuq pardalardan iborat."
+    },
+    "after": {
+      "question_text": "Sovun ko‘pigida gaz qayerda joylashgan?",
+      "options": [
+        "Metall kristall ichida",
+        "Qattiq tuz donasida",
+        "Sof vakuumda",
+        "Yupqa suyuq parda bilan o‘ralgan pufakchada"
+      ],
+      "correct_index": 3,
+      "explanation": "Ko‘pik gaz pufakchalarini ajratib turadigan suyuq pardalardan iborat."
+    },
+    "reason": "Gaz suyuq pardada emas, parda o‘ragan pufakcha ichida joylashadi.",
+    "manualReview": true
+  },
+  {
+    "id": "de081483-6592-5444-8465-aa838e7c2de6",
+    "review_number": 689,
+    "before": {
+      "question_text": "Shampun suv bilan yog‘li kirni ajratishda asosan qaysi modda turidan foydalanadi?",
+      "options": [
+        "Sirt-faol moddalardan",
+        "Faqat eritilgan shakardan",
+        "Faqat mineral pigmentdan",
+        "Faqat oqsil tolalaridan"
+      ],
+      "correct_index": 0,
+      "explanation": "Shampundagi sirt-faol moddalar yog‘li kirni yuvishda yordam beradi."
+    },
+    "after": {
+      "question_text": "Shampun yog‘li kirni suv bilan yuvishda asosan qaysi turdagi moddalardan foydalanadi?",
+      "options": [
+        "Sirt-faol moddalardan",
+        "Faqat eritilgan shakardan",
+        "Faqat mineral pigmentdan",
+        "Faqat oqsil tolalaridan"
+      ],
+      "correct_index": 0,
+      "explanation": "Shampundagi sirt-faol moddalar yog‘li kirni yuvishda yordam beradi."
+    },
+    "reason": "So‘z tartibi ravonlashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "f6b71fea-a897-57cb-9122-98057ad80e36",
+    "review_number": 692,
+    "before": {
+      "question_text": "Tozalash vositasining qadoqdagi qo‘llash miqdori nimani belgilaydi?",
+      "options": [
+        "Eritmaning atom massasini",
+        "Faqat idishning zichligini",
+        "Faqat vositaning pH qiymatini",
+        "Tavsiya etilgan dozasini"
+      ],
+      "correct_index": 3,
+      "explanation": "Yo‘riqnomadagi doza vositani belgilangan sharoitda ishlatish miqdorini ko‘rsatadi."
+    },
+    "after": {
+      "question_text": "Tozalash vositasi qadog‘idagi qo‘llash miqdori haqidagi ko‘rsatma nimani bildiradi?",
+      "options": [
+        "Eritmaning atom massasini",
+        "Faqat idishning zichligini",
+        "Faqat vositaning pH qiymatini",
+        "Tavsiya etilgan dozasini"
+      ],
+      "correct_index": 3,
+      "explanation": "Yo‘riqnomadagi doza vositani belgilangan sharoitda ishlatish miqdorini ko‘rsatadi."
+    },
+    "reason": "Qayta o‘qishda «qadog‘idagi» imlosi tuzatildi.",
+    "manualReview": true
+  },
+  {
+    "id": "bd7b3d8d-1819-5845-8dca-ffcd4eb870cd",
+    "review_number": 701,
+    "before": {
+      "question_text": "Mayonezdagi yog‘ va suvli qismning ajralishini kamaytiradigan modda qanday vazifa bajaradi?",
+      "options": [
+        "Emulgator",
+        "Kristallantiruvchi",
+        "Kislota indikatori",
+        "Qattiq filtr"
+      ],
+      "correct_index": 0,
+      "explanation": "Emulgator yog‘ tomchilarining birlashishini kamaytirib emulsiyani barqarorlashtiradi."
+    },
+    "after": {
+      "question_text": "Mayonezda yog‘ tomchilari va suvli qismning ajralishini kamaytiradigan modda nima deyiladi?",
+      "options": [
+        "Emulgator",
+        "Kristallantiruvchi",
+        "Kislota indikatori",
+        "Qattiq filtr"
+      ],
+      "correct_index": 0,
+      "explanation": "Emulgator yog‘ tomchilarining birlashishini kamaytirib emulsiyani barqarorlashtiradi."
+    },
+    "reason": "Vazifa va modda nomi grammatik jihatdan moslashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "11734858-5a44-524c-898e-6c1bab7c6268",
+    "review_number": 706,
+    "before": {
+      "question_text": "Tuzlash oziq-ovqatdagi mikroblar o‘sishini nimani kamaytirib sekinlashtirishi mumkin?",
+      "options": [
+        "Mahsulotdagi mineral miqdorini",
+        "Mavjud suv faolligini",
+        "Mahsulotdagi barcha yog‘ni",
+        "Mahsulotning umumiy massasini"
+      ],
+      "correct_index": 1,
+      "explanation": "Tuz suv faolligini kamaytiradi; bu ko‘p mikroorganizmlar o‘sishini cheklashi mumkin."
+    },
+    "after": {
+      "question_text": "Tuzlash oziq-ovqatdagi nimani kamaytirib, mikroblarning o‘sishini sekinlashtiradi?",
+      "options": [
+        "Mineral moddalar miqdorini",
+        "Mikroblar foydalana oladigan suvni",
+        "Barcha yog‘ni",
+        "Umumiy massasini"
+      ],
+      "correct_index": 1,
+      "explanation": "Tuz mikroblar foydalanishi mumkin bo‘lgan suvni kamaytiradi. Bu suv faolligining pasayishi deyiladi va ko‘plab mikroblarning ko‘payishini cheklaydi."
+    },
+    "reason": "Savolning so‘z tartibi ravonlashtirildi, variantlar ixchamlashtirildi. Suv faolligi tushunchasi kundalik til bilan javobda ifodalandi va izohda tushuntirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "206e2692-48b3-571d-8894-ef7561e0eaf6",
+    "review_number": 707,
+    "before": {
+      "question_text": "Quruq meva odatda nega yangi mevadan uzoqroq saqlanadi?",
+      "options": [
+        "Barcha mikrobi yo‘qolgan",
+        "Barcha oqsili yo‘qolgan",
+        "Mavjud suvi kamroq",
+        "Barcha kislotasi yo‘qolgan"
+      ],
+      "correct_index": 2,
+      "explanation": "Suv faolligining kamayishi ko‘p mikroorganizmlarning ko‘payishini qiyinlashtiradi."
+    },
+    "after": {
+      "question_text": "Quruq meva odatda nega yangi mevadan uzoqroq saqlanadi?",
+      "options": [
+        "Undagi barcha mikroblar yo‘qolgan",
+        "Undagi barcha oqsillar yo‘qolgan",
+        "Mikroblar foydalana oladigan suv kamroq",
+        "Undagi barcha kislotalar yo‘qolgan"
+      ],
+      "correct_index": 2,
+      "explanation": "Quritilgan mevada mikroblar foydalana oladigan suv kam bo‘ladi, shu sababli ko‘plab mikroblar sekinroq ko‘payadi."
+    },
+    "reason": "Variantlardagi g‘aliz ko‘plik va suv faolligi izohi tuzatildi.",
+    "manualReview": true
+  },
+  {
+    "id": "a43ef05e-8d9d-548b-b68e-6e6393de65b1",
+    "review_number": 711,
+    "before": {
+      "question_text": "Metallning yassi varaq qilib ishlanish qobiliyati nima bilan bog‘liq?",
+      "options": [
+        "Mo‘rtlik",
+        "Eruvchanlik",
+        "Bolg‘alanuvchanlik",
+        "Uchuvchanlik"
+      ],
+      "correct_index": 2,
+      "explanation": "Bolg‘alanuvchan metall bosim ostida sinmasdan shaklini o‘zgartira oladi."
+    },
+    "after": {
+      "question_text": "Metallni bosim bilan yupqa varaq shakliga keltirish imkonini beradigan xossa nima deyiladi?",
+      "options": [
+        "Mo‘rtlik",
+        "Eruvchanlik",
+        "Bolg‘alanuvchanlik",
+        "Uchuvchanlik"
+      ],
+      "correct_index": 2,
+      "explanation": "Bolg‘alanuvchan metall bosim ostida sinmasdan shaklini o‘zgartira oladi."
+    },
+    "reason": "Metallning o‘zi shakllanishi to‘g‘ri so‘raldi.",
+    "manualReview": true
+  },
+  {
+    "id": "d95c38b3-46b1-51f6-a4dc-59f9efae2037",
+    "review_number": 712,
+    "before": {
+      "question_text": "Metallni ingichka simga tortish qobiliyati nima deyiladi?",
+      "options": [
+        "Mo‘rtlik",
+        "Eruvchanlik",
+        "G‘ovaklik",
+        "Cho‘ziluvchanlik"
+      ],
+      "correct_index": 3,
+      "explanation": "Cho‘ziluvchan metall ingichka sim shakliga keltirilishi mumkin."
+    },
+    "after": {
+      "question_text": "Metallni cho‘zib, ingichka simga aylantirish imkonini beradigan xossa nima deyiladi?",
+      "options": [
+        "Mo‘rtlik",
+        "Eruvchanlik",
+        "G‘ovaklik",
+        "Cho‘ziluvchanlik"
+      ],
+      "correct_index": 3,
+      "explanation": "Cho‘ziluvchan metall ingichka sim shakliga keltirilishi mumkin."
+    },
+    "reason": "«Metallni ... qobiliyati» tuzilishi ravonlashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "6f586529-d9e1-5ba2-b114-fcf9d74dbcd8",
+    "review_number": 717,
+    "before": {
+      "question_text": "Alyuminiy oshxona folgasi tayyorlashga qaysi xossasi bilan mos?",
+      "options": [
+        "Yupqa yoyilishi",
+        "Suvda yaxshi erishi",
+        "Oson alangalanishi",
+        "Suyuq holda turishi"
+      ],
+      "correct_index": 0,
+      "explanation": "Alyuminiy yengil va yupqa varaq holida ishlanishi mumkin."
+    },
+    "after": {
+      "question_text": "Alyuminiyni oshxona folgasi tayyorlashda ishlatishga qaysi xossasi imkon beradi?",
+      "options": [
+        "Yupqa varaq shakliga keltirish mumkinligi",
+        "Suvda yaxshi erishi",
+        "Oson alangalanishi",
+        "Suyuq holatda turishi"
+      ],
+      "correct_index": 0,
+      "explanation": "Alyuminiy yengil va yupqa varaq holida ishlanishi mumkin."
+    },
+    "reason": "Qayta o‘qishda savolning g‘aliz tuzilishi ravonlashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "139a95a4-4ca3-5843-9ce1-c3aaa33b5685",
+    "review_number": 723,
+    "before": {
+      "question_text": "Zangning asosiy tarkibi qaysi element birikmalariga bog‘liq?",
+      "options": [
+        "Mis",
+        "Kumush",
+        "Temir",
+        "Alyuminiy"
+      ],
+      "correct_index": 2,
+      "explanation": "Zang asosan temir oksidlari va oksigidroksidlaridan tashkil topadi."
+    },
+    "after": {
+      "question_text": "Zang asosan qaysi metallning birikmalaridan iborat?",
+      "options": [
+        "Mis",
+        "Kumush",
+        "Temir",
+        "Alyuminiy"
+      ],
+      "correct_index": 2,
+      "explanation": "Zang asosan temir oksidlari va oksigidroksidlaridan tashkil topadi."
+    },
+    "reason": "Mavhum «tarkibi ... bog‘liq» bevosita so‘raldi.",
+    "manualReview": true
+  },
+  {
+    "id": "c248da72-ed98-5261-acb5-f32096886e41",
+    "review_number": 725,
+    "before": {
+      "question_text": "Zanglamaydigan po‘lat haqida qaysi fikr to‘g‘ri?",
+      "options": [
+        "Ayrim muhitda korroziyalanadi",
+        "Har qanday muhitga chidamli",
+        "Tarkibida xrom bo‘lmaydi",
+        "Faqat sof temirdan iborat"
+      ],
+      "correct_index": 0,
+      "explanation": "Zanglamaydigan po‘lat chidamli, ammo ayrim agressiv sharoitlarda korroziyaga uchrashi mumkin."
+    },
+    "after": {
+      "question_text": "Zanglamaydigan po‘lat haqida qaysi fikr to‘g‘ri?",
+      "options": [
+        "Ayrim muhitda korroziyalanadi",
+        "Har qanday muhitga chidamli",
+        "Tarkibida xrom bo‘lmaydi",
+        "Faqat sof temirdan iborat"
+      ],
+      "correct_index": 0,
+      "explanation": "Zanglamaydigan po‘lat korroziyaga chidamli, ammo ayrim sharoitlarda, masalan, xloridlar ko‘p bo‘lgan muhitda ham korroziyaga uchrashi mumkin."
+    },
+    "reason": "Mavhum «agressiv sharoit» aniq misol bilan tushuntirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "6ee8d826-9895-5278-9d6a-44c51bf58295",
+    "review_number": 728,
+    "before": {
+      "question_text": "Qattiq temirning magnitga tortilishi uni qumdan ajratishda qaysi usulni beradi?",
+      "options": [
+        "Kristallanish",
+        "Fraksion distillash",
+        "Xromatografiya",
+        "Magnitli ajratish"
+      ],
+      "correct_index": 3,
+      "explanation": "Temir magnitga tortiladi, qumning katta qismi esa kuchli tortilmaydi."
+    },
+    "after": {
+      "question_text": "Temirni magnitga tortilish xossasi orqali qumdan ajratish qaysi usul deyiladi?",
+      "options": [
+        "Kristallanish",
+        "Fraksion distillash",
+        "Xromatografiya",
+        "Magnitli ajratish"
+      ],
+      "correct_index": 3,
+      "explanation": "Temir magnitga tortiladi, qumning katta qismi esa kuchli tortilmaydi."
+    },
+    "reason": "G‘aliz «qaysi usulni beradi» ravonlashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "6b6db3c7-47ea-52e3-ad78-1622bf96b099",
+    "review_number": 729,
+    "before": {
+      "question_text": "Polimer zanjirini tuzishga qatnashadigan kichik molekula nima deyiladi?",
+      "options": [
+        "Monomer",
+        "Izotop",
+        "Indikator",
+        "Erituvchi"
+      ],
+      "correct_index": 0,
+      "explanation": "Monomerlar kimyoviy bog‘lanib polimer molekulalarini hosil qiladi."
+    },
+    "after": {
+      "question_text": "Polimer zanjirini hosil qilishda qatnashadigan kichik molekula nima deyiladi?",
+      "options": [
+        "Monomer",
+        "Izotop",
+        "Indikator",
+        "Erituvchi"
+      ],
+      "correct_index": 0,
+      "explanation": "Monomerlar kimyoviy bog‘lanib polimer molekulalarini hosil qiladi."
+    },
+    "reason": "«Tuzishga qatnashish» grammatikasi tuzatildi.",
+    "manualReview": true
+  },
+  {
+    "id": "f71de319-d61f-5251-8917-50c0be4e1b6d",
+    "review_number": 732,
+    "before": {
+      "question_text": "Qotgach, qayta qizdirishda odatdagidek erimaydigan plastmassa qaysi tur?",
+      "options": [
+        "Termoplast",
+        "Suvda erigan",
+        "Gazsimon",
+        "Termoreaktiv"
+      ],
+      "correct_index": 3,
+      "explanation": "Termoreaktiv polimerning tarmoqlangan tuzilmasi uni qayta eritishni qiyinlashtiradi."
+    },
+    "after": {
+      "question_text": "Qotgandan keyin qayta qizdirilganda erimaydigan plastmassa qaysi turga kiradi?",
+      "options": [
+        "Termoplast",
+        "Polietilen",
+        "Polipropilen",
+        "Termoreaktiv plastmassa"
+      ],
+      "correct_index": 3,
+      "explanation": "Termoreaktiv polimerlarda zanjirlar o‘zaro ko‘ndalang bog‘lar bilan ulanadi. Shu sababli ular qayta qizdirilganda erimaydi."
+    },
+    "reason": "Qayta o‘qishda «suvda erigan» va «gazsimon» kabi plastmassa turi bo‘lmagan variantlar termoplastik material nomlari bilan almashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "67e00d16-07ed-5fcc-a71f-fafe192f2402",
+    "review_number": 742,
+    "before": {
+      "question_text": "Silikon materiallar ko‘p polimerlardan zanjiridagi qaysi juftlik bilan farq qiladi?",
+      "options": [
+        "Temir va mis",
+        "Kremniy va kislorod",
+        "Natriy va xlor",
+        "Kalsiy va azot"
+      ],
+      "correct_index": 1,
+      "explanation": "Silikonlarning asosiy zanjirida almashib keluvchi kremniy va kislorod atomlari bor."
+    },
+    "after": {
+      "question_text": "Silikonlarning asosiy zanjirida qaysi ikki element atomlari navbatma-navbat joylashgan?",
+      "options": [
+        "Temir va mis",
+        "Kremniy va kislorod",
+        "Natriy va xlor",
+        "Kalsiy va azot"
+      ],
+      "correct_index": 1,
+      "explanation": "Silikonlarning asosiy zanjirida almashib keluvchi kremniy va kislorod atomlari bor."
+    },
+    "reason": "«Zanjiridagi juftlik» tabiiy va aniq ifodaga almashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "439ff09b-66a1-5c96-84fe-5637cc8df82c",
+    "review_number": 764,
+    "before": {
+      "question_text": "Havoni azot va kislorodga sanoatda ajratishning asosiy usullaridan biri qaysi?",
+      "options": [
+        "Oddiy qog‘oz filtrlash",
+        "Quruq elash",
+        "Magnit bilan ajratish",
+        "Suyultirib distillash"
+      ],
+      "correct_index": 3,
+      "explanation": "Suyuq havo qismlari turli qaynash harorati asosida ajratiladi."
+    },
+    "after": {
+      "question_text": "Havoni azot va kislorodga sanoatda ajratishning asosiy usullaridan biri qaysi?",
+      "options": [
+        "Oddiy qog‘oz filtrdan o‘tkazish",
+        "Quruq holda elash",
+        "Magnit bilan ajratish",
+        "Havoni suyuqlantirib, distillash"
+      ],
+      "correct_index": 3,
+      "explanation": "Suyuq havo qismlari turli qaynash harorati asosida ajratiladi."
+    },
+    "reason": "«Suyultirish» eritmani suyultirishni anglatadi; kerakli jarayon suyuqlantirish ekanligi yozildi.",
+    "manualReview": true
+  },
+  {
+    "id": "2043d2ec-0fc4-5d97-8726-415978b94635",
+    "review_number": 766,
+    "before": {
+      "question_text": "Suvga ortiqcha nitrat va fosfat kelishi ko‘pincha nimani kuchaytiradi?",
+      "options": [
+        "Suv o‘tlarining yo‘qolishini",
+        "Suv o‘tlarining o‘sishini",
+        "Suvdagi tuzning bug‘lanishini",
+        "Suvning o‘z-o‘zidan tozalanishini"
+      ],
+      "correct_index": 1,
+      "explanation": "Ortiqcha oziq moddalar suv o‘tlarining ko‘payishiga va suv muhitining buzilishiga olib kelishi mumkin."
+    },
+    "after": {
+      "question_text": "Suvga ortiqcha nitrat va fosfat tushishi ko‘pincha nimani kuchaytiradi?",
+      "options": [
+        "Suv o‘tlarining yo‘qolishini",
+        "Suv o‘tlarining o‘sishini",
+        "Suvdagi tuzning bug‘lanishini",
+        "Suvning o‘z-o‘zidan tozalanishini"
+      ],
+      "correct_index": 1,
+      "explanation": "Ortiqcha oziq moddalar suv o‘tlarining ko‘payishiga va suv muhitining buzilishiga olib kelishi mumkin."
+    },
+    "reason": "Sun’iy «suvga kelish» tabiiylashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "2ecb792b-6356-5338-90fd-28276534f0f4",
+    "review_number": 769,
+    "before": {
+      "question_text": "Oqova suvdagi yirik qattiq chiqindilarni dastlab ajratishga qaysi usul mos?",
+      "options": [
+        "Panjara va elaklar",
+        "Kimyoviy neytrallash",
+        "Oddiy xlorlash",
+        "Faqat adsorbsiyalash"
+      ],
+      "correct_index": 0,
+      "explanation": "Yirik zarralar mexanik panjara va elaklarda ushlanadi."
+    },
+    "after": {
+      "question_text": "Oqova suvdagi yirik qattiq chiqindilarni dastlab ajratish uchun qaysi vositalar mos?",
+      "options": [
+        "Panjara va elaklar",
+        "Kislota va ishqorlar",
+        "Faqat xlorli moddalar",
+        "Faqat adsorbentlar"
+      ],
+      "correct_index": 0,
+      "explanation": "Yirik zarralar mexanik panjara va elaklarda ushlanadi."
+    },
+    "reason": "Usul savoli va vosita variantlari o‘zaro moslashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "c0750eed-4079-5bd7-b335-a132d63fb154",
+    "review_number": 774,
+    "before": {
+      "question_text": "Suvdagi ko‘p erigan ionlar elektr o‘tkazuvchanlikka odatda qanday ta’sir qiladi?",
+      "options": [
+        "Kamaytiradi",
+        "Oshiradi",
+        "O‘zgartirmaydi",
+        "Doimo nolga tushiradi"
+      ],
+      "correct_index": 1,
+      "explanation": "Harakatchan ionlar suvli eritmada elektr zaryadini tashiydi."
+    },
+    "after": {
+      "question_text": "Suvda erigan ionlar miqdori ortishi elektr o‘tkazuvchanlikka odatda qanday ta’sir qiladi?",
+      "options": [
+        "Kamaytiradi",
+        "Oshiradi",
+        "O‘zgartirmaydi",
+        "Doimo nolga tushiradi"
+      ],
+      "correct_index": 1,
+      "explanation": "Harakatchan ionlar suvli eritmada elektr zaryadini tashiydi."
+    },
+    "reason": "Omilning o‘zgarishi aniq ifodalandi.",
+    "manualReview": true
+  },
+  {
+    "id": "4fbd55f9-1b31-59cd-8504-3c37f15463f4",
+    "review_number": 778,
+    "before": {
+      "question_text": "Batareyalarni alohida yig‘ish nega foydali?",
+      "options": [
+        "Hammasi oddiy tuz bo‘lgani uchun",
+        "Metall va elektrolitlarni yig‘ish uchun",
+        "Hammasi bir xil tarkibli bo‘lgani uchun",
+        "Hammasi suvda zararsiz erigani uchun"
+      ],
+      "correct_index": 1,
+      "explanation": "Batareyalardagi metallar va boshqa moddalar maxsus qayta ishlash yoki utilizatsiyani talab qilishi mumkin."
+    },
+    "after": {
+      "question_text": "Batareyalarni alohida yig‘ish nega foydali?",
+      "options": [
+        "Hammasi oddiy tuz bo‘lgani uchun",
+        "Maxsus qayta ishlashga topshirish uchun",
+        "Hammasi bir xil tarkibli bo‘lgani uchun",
+        "Hammasi suvda zararsiz erigani uchun"
+      ],
+      "correct_index": 1,
+      "explanation": "Batareyalardagi metallar va boshqa moddalarni maxsus usulda qayta ishlash yoki xavfsiz yo‘q qilish kerak bo‘lishi mumkin."
+    },
+    "reason": "To‘g‘ri variantda takroriy tarkib tafsiloti qisqartirildi, izohdagi utilizatsiya atamasi oddiy til bilan tushuntirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "d1c7f278-2164-56b2-b764-cca77d62f9b5",
+    "review_number": 790,
+    "before": {
+      "question_text": "Bir tajribada gaz hajmini vaqt bo‘yicha o‘lchash nimani kuzatishga yordam beradi?",
+      "options": [
+        "Gazning element turini",
+        "Reaksiya tezligini",
+        "Atomning proton sonini",
+        "Faqat eritma zichligini"
+      ],
+      "correct_index": 1,
+      "explanation": "Vaqt birligida ajralgan gaz hajmi reaksiya tezligi haqida ma’lumot beradi."
+    },
+    "after": {
+      "question_text": "Gaz ajraladigan reaksiyada gaz hajmini vaqt davomida o‘lchash nimani kuzatishga yordam beradi?",
+      "options": [
+        "Gazning element turini",
+        "Reaksiya tezligini",
+        "Atomning proton sonini",
+        "Faqat eritma zichligini"
+      ],
+      "correct_index": 1,
+      "explanation": "Vaqt birligida ajralgan gaz hajmi reaksiya tezligi haqida ma’lumot beradi."
+    },
+    "reason": "Tajriba kimyoviy reaksiya ekanligi ko‘rsatildi.",
+    "manualReview": true
+  },
+  {
+    "id": "cfc520a5-c383-5f5f-b6ae-1994ff927dd2",
+    "review_number": 792,
+    "before": {
+      "question_text": "Katalizator reaksiyada nimani o‘zgartirmaydi?",
+      "options": [
+        "Reaksiyaning tezligini",
+        "Reaksiya yo‘lini",
+        "Boshlanish energiya to‘sig‘ini",
+        "Umumiy massa saqlanishini"
+      ],
+      "correct_index": 3,
+      "explanation": "Katalizator massa saqlanish qonunini buzmaydi."
+    },
+    "after": {
+      "question_text": "Katalizator reaksiyada nimani o‘zgartirmaydi?",
+      "options": [
+        "Reaksiyaning tezligini",
+        "Reaksiyaning borish yo‘lini",
+        "Reaksiyaning faollanish energiyasini",
+        "Massa saqlanishi qonunining amal qilishini"
+      ],
+      "correct_index": 3,
+      "explanation": "Katalizator massa saqlanish qonunini buzmaydi."
+    },
+    "reason": "Qayta o‘qishda barcha variantlarni qonun sifatida so‘ragan savol tuzatildi.",
+    "manualReview": true
+  },
+  {
+    "id": "1b8cf13d-6134-5be1-923a-99fec0a94d7c",
+    "review_number": 793,
+    "before": {
+      "question_text": "Kimyoviy tenglamani tenglashtirishda nima o‘zgartiriladi?",
+      "options": [
+        "Oldingi koeffitsiyentlar",
+        "Elementlarning belgilari",
+        "Formuladagi indekslar",
+        "Element atom raqamlari"
+      ],
+      "correct_index": 0,
+      "explanation": "Koeffitsiyentlar o‘zgartirilib har bir element atomlari soni ikki tomonda teng qilinadi."
+    },
+    "after": {
+      "question_text": "Kimyoviy tenglamani tenglashtirishda nima o‘zgartiriladi?",
+      "options": [
+        "Formulalar oldidagi koeffitsiyentlar",
+        "Elementlarning belgilari",
+        "Formuladagi indekslar",
+        "Elementlarning atom raqamlari"
+      ],
+      "correct_index": 0,
+      "explanation": "Koeffitsiyentlar o‘zgartirilib har bir element atomlari soni ikki tomonda teng qilinadi."
+    },
+    "reason": "Koeffitsiyent qayerda turishi aniqlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "02dd8539-6aa8-540a-8303-78ff511a73a8",
+    "review_number": 800,
+    "before": {
+      "question_text": "Tajriba qayta bajarilganda yaqin natijalar chiqishi nimani qo‘llab-quvvatlaydi?",
+      "options": [
+        "Barcha xatolar yo‘qligini",
+        "Sababning albatta aniqligini",
+        "Asbobning mutlaqo aniqligini",
+        "Natijaning takrorlanuvchanligini"
+      ],
+      "correct_index": 3,
+      "explanation": "Takrorlanadigan natijalar o‘lchovning barqarorligini ko‘rsatadi, ammo barcha xatolarni inkor qilmaydi."
+    },
+    "after": {
+      "question_text": "Tajriba takrorlanganda natijalarning bir-biriga yaqin chiqishi qaysi xususiyatni ko‘rsatadi?",
+      "options": [
+        "Barcha xatolar yo‘qligini",
+        "Sababning albatta aniqligini",
+        "Asbobning mutlaqo aniqligini",
+        "Natijaning takrorlanuvchanligini"
+      ],
+      "correct_index": 3,
+      "explanation": "Takrorlanadigan natijalar o‘lchovning barqarorligini ko‘rsatadi, ammo barcha xatolarni inkor qilmaydi."
+    },
+    "reason": "Qayta o‘qishda «nimadan» so‘rog‘i tushum kelishigidagi variantlar bilan moslashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "6a9de6b9-5b3c-51f8-a2fb-ef98b87e269c",
+    "review_number": 803,
+    "before": {
+      "question_text": "Elektronlar atom yadrosidan tashqarida joylashadi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Atom yadrosida proton va neytronlar, undan tashqarida esa elektronlar joylashadi."
+    },
+    "after": {
+      "question_text": "Elektronlar atom yadrosidan tashqarida joylashadi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Yadroda protonlar va odatda neytronlar bo‘ladi. Elektronlar esa yadrodan tashqarida joylashadi."
+    },
+    "reason": "Vodorod-1 yadrosida neytron yo‘qligi hisobga olindi.",
+    "manualReview": true
+  },
+  {
+    "id": "607eaea1-e7a8-57ac-9d98-fcbb1d0823db",
+    "review_number": 806,
+    "before": {
+      "question_text": "Atomning element turini elektronlar soni bir o‘zi belgilaydi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Element turini yadroning protonlar soni belgilaydi."
+    },
+    "after": {
+      "question_text": "Atomning qaysi elementga mansubligini faqat elektronlar soni belgilaydi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Element turini yadroning protonlar soni belgilaydi."
+    },
+    "reason": "G‘aliz «element turini bir o‘zi» tabiiylashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "19fac8de-a39e-58d8-a3e8-2e30b343ae0f",
+    "review_number": 830,
+    "before": {
+      "question_text": "Kimyoviy belgida Ag oltinni bildiradi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Ag kumushni, Au esa oltinni bildiradi."
+    },
+    "after": {
+      "question_text": "Ag kimyoviy belgisi oltinni bildiradi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Ag kumushni, Au esa oltinni bildiradi."
+    },
+    "reason": "«Kimyoviy belgida Ag» tuzilishi tuzatildi.",
+    "manualReview": true
+  },
+  {
+    "id": "58362a67-53e4-53a5-9ed3-01f6bcbb5253",
+    "review_number": 837,
+    "before": {
+      "question_text": "Kimyoviy tenglamadagi oldingi koeffitsiyent butun formulaga tegishli.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Masalan, 2H₂O ikkita suv molekulasini bildiradi."
+    },
+    "after": {
+      "question_text": "Kimyoviy tenglamada formula oldidagi koeffitsiyent butun formulaga tegishli.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Masalan, 2H₂O ikkita suv molekulasini bildiradi."
+    },
+    "reason": "Koeffitsiyentning o‘rni aniqlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "27b38f3a-9b1d-5f05-bed6-e3dc326d826c",
+    "review_number": 839,
+    "before": {
+      "question_text": "NO₃⁻ nitrat ionining formulasidir.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Nitrat ionida bir azot, uch kislorod va bir manfiy zaryad mavjud."
+    },
+    "after": {
+      "question_text": "NO₃⁻ nitrat ionining formulasidir.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Nitrat ioni bitta azot va uchta kislorod atomidan iborat. Uning zaryadi bir birlik manfiy."
+    },
+    "reason": "Zaryad atomlar qatorida sanalishidan saqlanib, alohida ifodalandi.",
+    "manualReview": true
+  },
+  {
+    "id": "92d0db4e-3faa-5955-880b-05a0c31f5797",
+    "review_number": 843,
+    "before": {
+      "question_text": "To‘yinmagan eritmada shu sharoitda yana erigan modda qo‘shilishi mumkin.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "To‘yinmagan eritma eruvchanlik chegarasiga yetmagan bo‘ladi."
+    },
+    "after": {
+      "question_text": "To‘yinmagan eritmada ayni sharoitda shu moddaning qo‘shimcha miqdori erishi mumkin.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "To‘yinmagan eritma eruvchanlik chegarasiga yetmagan bo‘ladi."
+    },
+    "reason": "«Erigan modda qo‘shilishi» to‘yinmaganlikni tushuntirmaydi; yana erish imkoniyati yozildi.",
+    "manualReview": true
+  },
+  {
+    "id": "d53cc5f1-dd3a-516f-b316-0f919d323772",
+    "review_number": 856,
+    "before": {
+      "question_text": "Bir jinsli eritmaning kichik namunalari doimo bir xil massaga ega.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Namunalarning massasi hajmiga bog‘liq; bir xil bo‘ladigan narsa tarkibiy ulushlardir."
+    },
+    "after": {
+      "question_text": "Bir jinsli eritmaning kichik namunalari doimo bir xil massaga ega.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Namunalarning hajmlari har xil bo‘lsa, massalari ham har xil bo‘ladi. Bir xil bo‘ladigan miqdor — tarkibiy qismlarning massa ulushlari."
+    },
+    "reason": "Mavhum «bir xil bo‘ladigan narsa» aniq miqdor bilan almashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "b5ef0972-e0e1-5e17-8b30-f546bbef9a0c",
+    "review_number": 861,
+    "before": {
+      "question_text": "Filtrlashdan keyin yig‘ilgan suyuqlik filtrat deyiladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Filtrat filtrdan o‘tgan qismdir."
+    },
+    "after": {
+      "question_text": "Filtrdan o‘tib yig‘ilgan suyuqlik filtrat deyiladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Filtrat filtrdan o‘tgan qismdir."
+    },
+    "reason": "Filtrlashdan keyin yig‘ilgan har qanday suyuqlik emas, filtrdan o‘tgan suyuqlik nazarda tutilgani aniqlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "3bfe6d0f-d381-54ca-ad87-51e20585b1fa",
+    "review_number": 883,
+    "before": {
+      "question_text": "Fenolftalein neytral muhitda odatda rangsiz bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "U odatdagi ishqoriy pH oralig‘ida pushti tusga o‘tadi."
+    },
+    "after": {
+      "question_text": "Fenolftalein neytral muhitda odatda rangsiz bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Fenolftalein neytral muhitda rangsiz, pH 9–10 bo‘lgan ishqoriy muhitda esa pushti bo‘ladi."
+    },
+    "reason": "Izohdagi noaniq pH oralig‘i aniqlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "dfa82484-4bd9-597c-b63b-745c100e1743",
+    "review_number": 888,
+    "before": {
+      "question_text": "Har qanday rangli meva sharbati aniq pH o‘lchagich hisoblanadi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Rangli sharbatlar bir xil sezgirlikka ega emas va aniq o‘lchov uchun kalibrlangan usul kerak."
+    },
+    "after": {
+      "question_text": "Har qanday rangli meva sharbati aniq pH o‘lchagich hisoblanadi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Meva sharbatlari pH o‘zgarishiga bir xil sezgir emas. Ularning rangi aniq pH qiymatini ishonchli ko‘rsatmaydi."
+    },
+    "reason": "Murakkab kalibrlash iborasi sodda izohga almashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "c31d1904-3873-5088-96da-d10dd0767a2e",
+    "review_number": 892,
+    "before": {
+      "question_text": "Tiniq suv ko‘rinishi uning ichishga yaroqliligini kafolatlaydi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Ko‘zga ko‘rinmaydigan mikroblar yoki erigan zararli moddalar bo‘lishi mumkin."
+    },
+    "after": {
+      "question_text": "Suvning tiniq bo‘lishi uning ichishga yaroqliligini kafolatlaydi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Ko‘zga ko‘rinmaydigan mikroblar yoki erigan zararli moddalar bo‘lishi mumkin."
+    },
+    "reason": "G‘aliz «tiniq suv ko‘rinishi» tuzatildi.",
+    "manualReview": true
+  },
+  {
+    "id": "e5822d45-083c-5dcc-b2e0-d7f2feee2080",
+    "review_number": 902,
+    "before": {
+      "question_text": "Distillangan suv atmosferaga tegsa, hech qanday gazni erita olmaydi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "U havodagi gazlarni, jumladan CO₂ ni eritishi mumkin."
+    },
+    "after": {
+      "question_text": "Distillangan suv havo bilan tegishganda hech qanday gazni erita olmaydi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "U havodagi gazlarni, jumladan CO₂ ni eritishi mumkin."
+    },
+    "reason": "«Atmosferaga tegish» tabiiy ifodaga almashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "f74fac7d-82ba-560c-b36d-9421486d1930",
+    "review_number": 906,
+    "before": {
+      "question_text": "Kalsiy ionlarining miqdori suv qattiqligiga ta’sir qilmaydi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Kalsiy suvning qattiqligini hosil qiluvchi asosiy ionlardan biridir."
+    },
+    "after": {
+      "question_text": "Kalsiy ionlarining miqdori suv qattiqligiga ta’sir qilmaydi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Kalsiy ionlari suvning qattiqligini keltirib chiqaradigan asosiy ionlardan biridir."
+    },
+    "reason": "Kalsiy elementi emas, kalsiy ionlari nazarda tutilgani aniqlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "caed5d4a-a5f2-594a-af3a-80086f64bf5d",
+    "review_number": 917,
+    "before": {
+      "question_text": "Jelatin oqsil tabiatli moddadir.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "U kollagendan olinadi."
+    },
+    "after": {
+      "question_text": "Jelatin oqsil turidagi moddadir.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "U kollagendan olinadi."
+    },
+    "reason": "Ortiqcha akademik «oqsil tabiatli» soddalashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "a2b4c15b-e504-527c-b236-20018f45ec1b",
+    "review_number": 918,
+    "before": {
+      "question_text": "Pektin jele tayyorlashda asosan oqsil bo‘g‘inlaridan iborat bo‘ladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Pektin o‘simlik polisaxaridi bo‘lib, oqsil emas."
+    },
+    "after": {
+      "question_text": "Jele tayyorlashda ishlatiladigan pektin asosan oqsil bo‘g‘inlaridan iborat.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Pektin o‘simlik polisaxaridi bo‘lib, oqsil emas."
+    },
+    "reason": "So‘z tartibi tuzatilib, yolg‘on hukm saqlandi.",
+    "manualReview": true
+  },
+  {
+    "id": "33fd402f-76e6-533a-ac97-d0a00719404d",
+    "review_number": 923,
+    "before": {
+      "question_text": "Quritish oziq-ovqatdagi suv faolligini kamaytirishi mumkin.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Kamroq mavjud suv ko‘p mikroorganizmlarning o‘sishini cheklaydi."
+    },
+    "after": {
+      "question_text": "Quritish oziq-ovqatdagi suv faolligini kamaytirishi mumkin.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Quritilganda mikroblar foydalana oladigan suv kamayadi. Bu ko‘plab mikroorganizmlarning o‘sishini cheklaydi."
+    },
+    "reason": "G‘aliz «kamroq mavjud suv» sodda tushuntirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "bf1e0b15-7886-5df3-a158-a3428970e708",
+    "review_number": 929,
+    "before": {
+      "question_text": "Tuz yoki shakar bilan saqlashda ularning miqdori muhim.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Suv faolligi va saqlash natijasi tarkib hamda sharoitga bog‘liq."
+    },
+    "after": {
+      "question_text": "Oziq-ovqatni tuz yoki shakar yordamida saqlashda ularning miqdori muhim.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Tuz va shakar miqdori mikroblar foydalana oladigan suvga ta’sir qiladi. Saqlanish muddati tarkib va sharoitga ham bog‘liq."
+    },
+    "reason": "Saqlash obyekti va suv faolligi tushuntirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "02899988-d484-56f3-a46c-f8f5f2bdbe7b",
+    "review_number": 933,
+    "before": {
+      "question_text": "Mis sim shakliga ishlanishi mumkin.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Misning cho‘ziluvchanligi sim tayyorlashga mos."
+    },
+    "after": {
+      "question_text": "Misni cho‘zib, simga aylantirish mumkin.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Misning cho‘ziluvchanligi sim tayyorlashga mos."
+    },
+    "reason": "«Sim shakliga ishlanish» tabiiylashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "d55dc6e0-84bc-548c-9699-25d7d9c77fae",
+    "review_number": 938,
+    "before": {
+      "question_text": "Latun sof bitta elementdan tuzilgan metall hisoblanadi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Latun mis va rux asosidagi qotishmadir."
+    },
+    "after": {
+      "question_text": "Latun faqat bitta elementdan iborat sof metalldir.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Latun mis va rux asosidagi qotishmadir."
+    },
+    "reason": "G‘aliz «sof bitta elementdan» ravonlashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "e45de9be-60a0-5b7e-b9b9-a4a0a3c01159",
+    "review_number": 940,
+    "before": {
+      "question_text": "Tok o‘tayotgan metall simda musbat metall ionlari suyuqlikdagidek erkin oqadi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Qattiq metallda ionlar kristall tuzilma atrofida qoladi, tokni elektronlar tashiydi."
+    },
+    "after": {
+      "question_text": "Tok o‘tayotgan metall simda musbat metall ionlari suyuqlikdagidek erkin oqadi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Qattiq metalldagi ionlar asosan kristall panjaradagi o‘z joylari atrofida tebranadi. Elektr tokini esa harakatchan elektronlar tashiydi."
+    },
+    "reason": "Ionlar kristall tuzilma atrofida emas, panjaradagi joylari atrofida tebranadi.",
+    "manualReview": true
+  },
+  {
+    "id": "eb4a691f-44f4-5178-8ce9-5c860bf894e0",
+    "review_number": 946,
+    "before": {
+      "question_text": "Rux qoplama tirnalganda faqat temir birinchi bo‘lib oksidlanishi shart.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Rux faolroq bo‘lib, ayrim sharoitlarda avval oksidlanib temirni himoyalaydi."
+    },
+    "after": {
+      "question_text": "Temirdagi rux qoplamasi tirnalsa, albatta temir birinchi bo‘lib oksidlanadi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Rux faolroq bo‘lib, ayrim sharoitlarda avval oksidlanib temirni himoyalaydi."
+    },
+    "reason": "Yolg‘on hukmning g‘aliz tuzilishi soddalashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "5d7aa034-1d94-5d74-8421-1265f2a58a14",
+    "review_number": 948,
+    "before": {
+      "question_text": "Zanglamaydigan po‘lat har qanday kislota va tuzga mutlaqo chidamli.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Ayrim agressiv muhitlar uning himoya qatlamiga zarar yetkazishi mumkin."
+    },
+    "after": {
+      "question_text": "Zanglamaydigan po‘lat har qanday kislota va tuzga mutlaqo chidamli.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Ayrim kislotalar yoki xloridlar ko‘p bo‘lgan muhit po‘latning himoya qatlamiga zarar yetkazishi mumkin."
+    },
+    "reason": "Mavhum «agressiv muhit» aniq misolga almashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "73c34719-8948-5d03-adf9-18ddbbf24d76",
+    "review_number": 949,
+    "before": {
+      "question_text": "Mis patinasi misning muhit bilan reaksiyalari mahsulotlarini o‘z ichiga oladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Sirtida turli mis birikmalari hosil bo‘lishi mumkin."
+    },
+    "after": {
+      "question_text": "Mis sirtidagi yashil qatlam — patina — misning muhit bilan reaksiyalarida hosil bo‘lgan birikmalardan iborat.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Sirtida turli mis birikmalari hosil bo‘lishi mumkin."
+    },
+    "reason": "Patina atamasi mustaqil hukmda tushuntirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "b1a17975-dd41-558b-b487-96182ccd51ba",
+    "review_number": 970,
+    "before": {
+      "question_text": "Barcha matolar bir xil tozalash vositasiga bir xil javob beradi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Tola tarkibi va bo‘yoqlari turlicha bo‘lgani uchun parvarish sharoiti ham farq qiladi."
+    },
+    "after": {
+      "question_text": "Bir xil tozalash vositasi barcha matolarga bir xil ta’sir qiladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Tola tarkibi va bo‘yoqlari turlicha bo‘lgani uchun parvarish sharoiti ham farq qiladi."
+    },
+    "reason": "Sun’iy «javob beradi» tabiiy ta’sir fe’li bilan almashtirildi.",
+    "manualReview": true
+  },
+  {
+    "id": "78f0d767-f932-5fae-889e-bfe30a56f851",
+    "review_number": 988,
+    "before": {
+      "question_text": "Havodagi oddiy chang filtri barcha CO₂ molekulalarini ushlab qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Zarracha filtri changni ushlaydi, CO₂ kabi gazlarni to‘liq ajratmaydi."
+    },
+    "after": {
+      "question_text": "Havodagi changni ushlaydigan oddiy filtr barcha CO₂ molekulalarini ham ushlab qoladi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 1,
+      "explanation": "Zarracha filtri changni ushlaydi, CO₂ kabi gazlarni to‘liq ajratmaydi."
+    },
+    "reason": "Filtr qaysi modda uchun ishlatilishi tabiiy ifodalandi.",
+    "manualReview": true
+  },
+  {
+    "id": "b9258a19-381a-56e6-8057-abfcca55ddfc",
+    "review_number": 997,
+    "before": {
+      "question_text": "Tenglama tenglashtirilganda element formulalari saqlanadi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Atomlar hisobini teng qilish uchun oldingi koeffitsiyentlar o‘zgartiriladi."
+    },
+    "after": {
+      "question_text": "Kimyoviy tenglama tenglashtirilganda moddalarning formulalari o‘zgartirilmaydi.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correct_index": 0,
+      "explanation": "Har bir element atomlari sonini ikki tomonda teng qilish uchun formulalar oldidagi koeffitsiyentlar o‘zgartiriladi."
+    },
+    "reason": "«Element formulalari» atamasi moddalarning formulalariga tuzatildi.",
+    "manualReview": true
+  }
+]

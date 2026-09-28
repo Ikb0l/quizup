@@ -1,0 +1,140 @@
+@mcq|xona yuzasi|medium|floor_area_minus_furniture
+To‘g‘ri to‘rtburchak xonaning eni 5 m, bo‘yi 4 m. 6 m² ni mebel egallaydi. Ochiq pol yuzasi qancha?|14 m²|20 m²|26 m²|9 m²|Xona yuzasidan mebel egallagan qism ayriladi.|5*4-6
+To‘g‘ri to‘rtburchak 6×3 m xonada 4 m² gilam va 2 m² stol bor. Ular ustma-ust emas. Qolgan pol qancha?|12 m²|18 m²|14 m²|16 m²|Ikkala buyumning yuzasi umumiy yuzadan ayriladi.|6*3-4-2
+To‘g‘ri to‘rtburchak xona 24 m², eni 4 m. Uzunligi bo‘ylab 2 m qisqa gilam kerak. Gilam uzunligi qancha?|4 m|6 m|8 m|2 m|Xona uzunligi 6 m, gilam undan 2 m qisqa.|24/4-2
+Ikkita yonma-yon xona 12 m² va 15 m². 3 m² qismini kafel qoplasa, parket kerak bo‘lgan yuza qancha?|24 m²|27 m²|30 m²|15 m²|Jami yuzadan kafel qismi ayriladi.|12+15-3
+@mcq|kafel|medium|tile_grid_spares
+Polga 8 qator qilib har qatorga 6 tadan kafel ketadi. 5 ta zaxira bilan jami nechta olish kerak?|53|48|43|19|48 ta kerakli kafelga zaxira qo‘shiladi.|8*6+5
+Bir qutida 12 ta kafel bor. 5 quti olindi, 4 ta kafel singan. Ishlatishga yaroqli kafel nechta?|56|60|48|64|Qutilardagi jami kafeldan singanlar ayriladi.|12*5-4
+6 qatorning har biriga 9 kafel qo‘yiladi. 2 qator tayyor. Qolgan qatorlarga nechta kafel kerak?|36|54|18|45|Qolgan to‘rtta qator hisoblanadi.|(6-2)*9
+Yo‘lakka 40 ta kafel kerak. 3 qutining har birida 15 ta bor. Ish tugagach nechta kafel ortadi?|5|45|25|10|45 ta kafeldan ishlatilgan 40 tasi ayriladi.|3*15-40
+@mcq|gilam o‘lchovi|medium|rug_side_margins
+Xona eni 4 m. Gilamning har yonida 50 cm ochiq joy qoldiriladi. Gilam eni necha santimetr?|300 cm|350 cm|450 cm|200 cm|400 cm dan ikki yonning 100 cm joyi ayriladi.|4*100-2*50
+5 m uzun xonada gilam ikki uchidan 1 m qisqa turadi. Gilam uzunligi qancha?|3 m|4 m|6 m|2 m|Har ikki uchdagi masofa ayriladi.|5-2*1
+Gilam eni 2 m, uzunligi 3 m. Bir xil ikkita gilam ustma-ust qo‘yilmasa, jami qancha polni yopadi?|12 m²|6 m²|10 m²|8 m²|Bir gilamning 6 m² yuzasi ikki marta olinadi.|2*3*2
+Yo‘lak uzunligi 700 cm. 250 cm lik ikki gilam uchi bilan tutashtirildi. Necha cm joy ochiq qoladi?|200 cm|450 cm|500 cm|100 cm|Ikki gilamning 500 cm uzunligi ayriladi.|700-2*250
+@mcq|devor yuzasi|medium|wall_openings_subtract
+Devor 4 m keng va 3 m baland. Deraza 2 m². Derazadan tashqari bo‘yaladigan yuza qancha?|10 m²|12 m²|14 m²|5 m²|Devor yuzasidan deraza ayriladi.|4*3-2
+Xona devorlarining jami yuzasi 40 m². Eshik 2 m², deraza 3 m². Bo‘yoq necha m² ga kerak?|35 m²|40 m²|38 m²|45 m²|Ikkala ochiq joyning yuzasi ayriladi.|40-2-3
+Ikki bir xil devorning har biri 5 m ga 2 m. Bittasida 2 m² eshik bor. Jami bo‘yaladigan yuza qancha?|18 m²|20 m²|8 m²|22 m²|Ikki devor yuzasidan bitta eshik ayriladi.|2*5*2-2
+Devorning 18 m² qismidan 6 m² i allaqachon bo‘yalgan. Qolgan yuza uch teng ishga bo‘linsa, har biri qancha?|4 m²|6 m²|12 m²|8 m²|12 m² qolgan yuza uchga bo‘linadi.|(18-6)/3
+@mcq|javon va mebel|easy|shelf_width_fit
+Javon tokchasi 100 cm. 8 kitobning har biri 7 cm qalinlikda. Bo‘sh uzunlik qancha?|44 cm|56 cm|93 cm|86 cm|Kitoblar egallagan 56 cm ayriladi.|100-8*7
+180 cm devorga 60 cm va 80 cm enli ikki javon qo‘yildi. Ular orasiga eng ko‘pi necha cm joy qoladi?|40 cm|140 cm|100 cm|120 cm|Ikki javon eni devor uzunligidan ayriladi.|180-60-80
+Tokchaga 15 cm enli 6 quti sig‘gan, yana 10 cm bo‘sh joy bor. Tokcha uzunligi qancha?|100 cm|90 cm|75 cm|25 cm|Qutilar uzunligiga bo‘sh joy qo‘shiladi.|15*6+10
+Javonda 120 cm joy bor. 30 cm lik ikki quti qo‘yilgach, 15 cm lik nechta quti sig‘adi?|4|8|6|2|Qolgan 60 cm kichik quti eniga bo‘linadi.|(120-2*30)/15
+@mcq|mebel joylashuvi|medium|furniture_clearance
+Xona eni 320 cm, karavot eni 160 cm. Ikki yondagi yo‘lak teng bo‘lsa, har biri necha cm?|80 cm|160 cm|240 cm|100 cm|Bo‘sh 160 cm ikkala yon uchun teng bo‘linadi.|(320-160)/2
+Stol uzunligi 180 cm. Har ikki uchida 30 cm joy qoldirilsa, o‘rtadagi bezak uchun qancha uzunlik qoladi?|120 cm|150 cm|180 cm|90 cm|Ikkala uchdagi 60 cm ayriladi.|180-2*30
+Ikki divan 210 cm va 180 cm uzunlikda. Ular orasida 40 cm joy kerak. Jami devor uzunligi qancha bo‘lishi kerak?|430 cm|390 cm|350 cm|470 cm|Ikki divan va oraliq uzunliklari qo‘shiladi.|210+180+40
+240 cm uzun devorga 90 cm lik ikki komod qo‘yildi. Qolgan joyni teng ikkiga bo‘lsak, har bo‘lak qancha?|30 cm|60 cm|90 cm|75 cm|Qolgan 60 cm ikkiga bo‘linadi.|(240-2*90)/2
+@mcq|arqon va lenta|easy|rope_multiple_cuts
+10 m arqondan 2 m lik uch bo‘lak kesildi. Arqonning qancha qismi qoldi?|4 m|6 m|8 m|3 m|Uch bo‘lakning 6 m uzunligi ayriladi.|10-3*2
+600 cm lenta 4 sovg‘aga 80 cm dan sarflandi. Qancha lenta qoldi?|280 cm|320 cm|520 cm|400 cm|To‘rtta sovg‘a sarfi lentadan ayriladi.|600-4*80
+Bir bo‘lak 150 cm, boshqasi undan 50 cm uzun. Ikki bo‘lakni kesish uchun qancha arqon kerak?|350 cm|300 cm|200 cm|250 cm|Ikkinchi bo‘lak 200 cm bo‘ladi.|150+(150+50)
+12 m simning 5 m qismi chiroqqa, 3 m qismi rozetkaga ketdi. Qolgan sim necha santimetr?|400 cm|800 cm|700 cm|200 cm|Qolgan 4 m santimetrga o‘tkaziladi.|(12-5-3)*100
+@mcq|parda va mato|medium|curtain_width_allowance
+Deraza eni 180 cm. Parda eni derazadan ikki baravar bo‘lsin. Ikki teng pardadan har biri necha cm bo‘ladi?|180 cm|360 cm|90 cm|270 cm|Jami 360 cm ikki pardaga bo‘linadi.|180*2/2
+Bir pardaga 220 cm mato va etak uchun 20 cm kerak. Uch pardaga jami necha metr mato ketadi?|7,2 m|6,6 m|2,4 m|6 m|Har parda 240 cm, jami 720 cm.|(220+20)*3/100
+Karniz 250 cm, deraza 190 cm. Karniz ikki tomondan teng chiqib tursa, har tomonda necha cm ortadi?|30 cm|60 cm|40 cm|20 cm|Ortiqcha 60 cm ikki tomonga bo‘linadi.|(250-190)/2
+500 cm matodan 160 cm lik ikki parda kesildi. Qolgan mato qancha?|180 cm|340 cm|320 cm|140 cm|Ikki parda uchun 320 cm mato olinadi.|500-2*160
+@mcq|rom va chetlar|medium|trim_three_sides
+Eshik balandligi 200 cm, eni 80 cm. Faqat ikki yon va tepasiga bezak qo‘yilsa, qancha uzunlik kerak?|480 cm|560 cm|280 cm|400 cm|Ikki balandlik va bitta en qo‘shiladi.|2*200+80
+Rasm romi 40 cm ga 30 cm. Bir butun chetini o‘rashga 150 cm lenta olindi. Qancha ortadi?|10 cm|140 cm|70 cm|80 cm|140 cm perimetr 150 cm dan ayriladi.|150-2*(40+30)
+Deraza eni 120 cm. Tepasidagi bezak ikki tomondan 15 cm ortib turadi. Bezak uzunligi qancha?|150 cm|135 cm|120 cm|180 cm|Deraza eniga ikki tomondagi chiqish qo‘shiladi.|120+2*15
+Bir tokchaning old cheti 80 cm. 5 tokchani bezash uchun 5 m lenta olindi. Qolgan lenta necha cm?|100 cm|400 cm|420 cm|200 cm|500 cm dan beshta chet uzunligi ayriladi.|5*100-5*80
+@mcq|hovli va yo‘lak|medium|garden_partial_boundary
+6 m ga 4 m gulzorning faqat uch tomoni, biri 6 m va ikkitasi 4 m, o‘raladi. Necha metr chet kerak?|14 m|20 m|10 m|24 m|Ko‘rsatilgan uch tomon uzunliklari qo‘shiladi.|6+2*4
+To‘g‘ri to‘rtburchak 4×3 m maydonchaning cheti yoritiladi, 2 m kirish joyi ochiq qoladi. Necha metr chiroq lenta kerak?|12 m|14 m|16 m|10 m|14 m perimetrdan kirish joyi ayriladi.|2*(4+3)-2
+Yo‘lak uzunligi 12 m, eni 2 m. Uning 8 m² qismi ta’mirlangan. Yana qancha yuza ta’mirlanadi?|16 m²|24 m²|20 m²|10 m²|24 m² yuzadan ta’mirlangan qism ayriladi.|12*2-8
+Kvadrat gulzorning tomoni 3 m. Atrofini ikki qator ip bilan o‘rashga necha metr ip kerak?|24 m|12 m|18 m|9 m|12 m perimetr ikki marta o‘raladi.|3*4*2
+@mcq|uy buyumlari massasi|easy|household_mass_combine
+Chamadon 12 kg, sumka 5 kg. 3 kg kitob chamadondan olindi. Ikkala yuk jami necha kg bo‘ldi?|14 kg|17 kg|20 kg|9 kg|Ikkala yuk massasidan olingan kitob ayriladi.|12+5-3
+Bir quti 8 kg, ikkinchisi undan 3 kg yengil. Ikkala quti jami qancha?|13 kg|16 kg|19 kg|11 kg|Ikkinchi quti 5 kg bo‘ladi.|8+(8-3)
+Chelak bilan qum 15 kg, bo‘sh chelak 2 kg. Qumning 4 kg qismi olindi. Qancha qum qoldi?|9 kg|13 kg|11 kg|17 kg|Idish massasi va olingan qum ayriladi.|15-2-4
+500 g lik 6 kitob va 1 kg daftar qutiga qo‘yildi. Buyumlar jami necha kilogramm?|4 kg|3 kg|7 kg|2 kg|Kitoblar 3000 g, daftar 1000 g.|(500*6+1000)/1000
+@mcq|jo‘natma massasi|medium|package_tare_and_contents
+Jo‘natma 2400 g, bo‘sh quti 400 g. Ichida bir xil 4 buyum bor. Har buyum massasi qancha?|500 g|600 g|700 g|400 g|Sof 2000 g massa to‘rtga bo‘linadi.|(2400-400)/4
+Ikki jo‘natmada 900 g va 700 g buyum bor. Har birining bo‘sh qutisi 100 g. Jami jo‘natma massasi qancha?|1800 g|1600 g|1700 g|2000 g|Buyumlar va ikkala quti massasi qo‘shiladi.|900+700+2*100
+3 kg gacha yuk oladigan qutiga 1200 g va 900 g buyum solindi. Yana necha gramm yuk sig‘adi?|900 g|2100 g|1800 g|1200 g|3000 gramm chegaradan buyumlar ayriladi.|3*1000-1200-900
+Jo‘natma ichidagi 1500 g buyumga 250 g quti va 50 g o‘rash qog‘ozi qo‘shildi. Jami massa qancha?|1800 g|1750 g|1550 g|1500 g|Uch massa qo‘shiladi.|1500+250+50
+@mcq|idish sig‘imi|easy|container_fill_room
+10 litrli chelakda 3 litr suv bor. 4 litr quyilgach, yana qancha suv sig‘adi?|3 litr|7 litr|6 litr|1 litr|Sig‘imdan bor va qo‘shilgan suv ayriladi.|10-3-4
+Ikki idish 8 litr va 5 litr. Birinchida 6, ikkinchida 3 litr suv bor. Jami bo‘sh sig‘im qancha?|4 litr|9 litr|13 litr|2 litr|Umumiy sig‘imdan mavjud suv ayriladi.|8+5-6-3
+12 litrli idishning uchdan ikki qismi suvga to‘la. To‘ldirish uchun yana qancha kerak?|4 litr|8 litr|6 litr|2 litr|To‘la 8 litr jami sig‘imdan ayriladi.|12-12*2/3
+20 litrli bidondan 6 litr olindi, keyin 3 litr qo‘shildi. Bidon avval to‘la edi. Endi qancha suv bor?|17 litr|14 litr|23 litr|11 litr|Olingan suv ayrilib, quyilgani qo‘shiladi.|20-6+3
+@mcq|hajm birliklari|medium|mixed_container_volumes
+1,5 litrli ikkita to‘la shisha va 500 ml lik bitta to‘la shishada jami qancha millilitr suv bor?|3500 ml|3000 ml|2000 ml|2500 ml|1500 ml ikki marta va 500 ml bir marta olinadi.|1500*2+500
+2 litr suvdan 3 stakanga 250 ml dan quyildi. Idishda necha litr suv qoldi?|1,25 litr|1,75 litr|0,75 litr|2,75 litr|Qolgan 1250 ml litrga o‘tkaziladi.|(2000-3*250)/1000
+To‘la 750 ml lik va to‘la 1 litrli shishalardagi suv 250 ml dan quyilsa, nechta to‘la stakan chiqadi?|7|4|3|8|Jami 1750 ml suv stakan hajmiga bo‘linadi.|(750+1000)/250
+Bir idishda 2 litr, boshqasida 1250 ml suv bor. Birinchi idishda necha ml ko‘p suv bor?|750 ml|3250 ml|1250 ml|1000 ml|2000 ml dan ikkinchi idish hajmi ayriladi.|2*1000-1250
+@mcq|quti hajmi|medium|box_volume_practical
+Ichki o‘lchami 20×10×5 cm bo‘lgan to‘g‘ri burchakli qutida 250 cm³ ko‘pik bor. Qancha hajm bo‘sh?|750 cm³|1000 cm³|1250 cm³|250 cm³|Qutining 1000 cm³ hajmidan ko‘pik egallagan 250 cm³ ayriladi.|20*10*5-250
+Ikki to‘g‘ri burchakli qutining har biri ichidan 10×5×4 cm. Ikkalasining ichki hajmi jami qancha?|400 cm³|200 cm³|100 cm³|800 cm³|Bir quti hajmi ikki marta olinadi.|10*5*4*2
+Qutining to‘g‘ri to‘rtburchak tubi 30×20 cm. Uning ichida 5 cm balandlikda qum bor. Qum hajmi qancha?|3000 cm³|600 cm³|1500 cm³|6000 cm³|Tub yuzasi qum balandligiga ko‘paytiriladi.|30*20*5
+To‘g‘ri burchakli quti hajmi 600 cm³, tub yuzasi 100 cm². Ichki balandligi qancha?|6 cm|60 cm|5 cm|10 cm|Hajm tub yuzasiga bo‘linadi.|600/100
+@mcq|ko‘chirish|medium|load_limit_trips
+Aravacha 30 kg ko‘taradi. Unga 12 kg va 9 kg quti qo‘yildi. Yana qancha yuk qo‘ysa bo‘ladi?|9 kg|21 kg|18 kg|12 kg|Chegaradan ikkala quti massasi ayriladi.|30-12-9
+Liftning yuk chegarasi 200 kg. 70 kg va 60 kg odam bilan 25 kg quti bor. Yana qancha yuk mumkin?|45 kg|155 kg|70 kg|75 kg|Barcha mavjud yuklar chegaradan ayriladi.|200-70-60-25
+Ikki ishchi 80 kg mebelning massasini teng ko‘taradi. Har biri yana 5 kg asbob olsa, biriga qancha yuk tushadi?|45 kg|40 kg|85 kg|50 kg|Mebel ulushiga asbob massasi qo‘shiladi.|80/2+5
+6 qutining har biri 8 kg. Mashinaga 40 kg yuk qo‘yildi. Qolgan qutilar massasi jami qancha?|8 kg|48 kg|32 kg|16 kg|Jami 48 kg dan ortilgan 40 kg ayriladi.|6*8-40
+@mcq|bo‘yoq sarfi|medium|paint_coats_coverage
+Bir litr bo‘yoq bir qatlamda 5 m² ni qoplaydi. 20 m² devorni ikki qatlam bo‘yashga necha litr kerak?|8 litr|4 litr|10 litr|2 litr|40 m² qatlam yuzasi bir litr qoplamaga bo‘linadi.|20*2/5
+10 m² ni bo‘yashda har qatlamga 2 litr kerak. Uch qatlamga 8 litr bo‘yoqdan qancha ortadi?|2 litr|6 litr|4 litr|10 litr|Uch qatlamga 6 litr sarflanadi.|8-3*2
+Bitta banka bo‘yoq 8 m² ni qoplaydi. Ikki banka ochildi va 11 m² bo‘yaldi. Bo‘yoq yana necha m² ga yetadi?|5 m²|16 m²|3 m²|19 m²|16 m² imkoniyatdan bo‘yalgan qism ayriladi.|2*8-11
+24 m² devorga bir qatlam uchun 3 litr ketadi. Faqat 8 m² qismi bo‘yalsa, necha litr ishlatiladi?|1 litr|3 litr|2 litr|6 litr|8 m² umumiy yuzaning uchdan biri.|3*8/24
+@mcq|pol materiali|medium|floor_material_packs
+Bir parket qutisi 2 m² polga yetadi. 7 qutidan 10 m² yotqizildi. Qolgan material necha m² ga yetadi?|4 m²|14 m²|12 m²|6 m²|14 m² qoplamadan ishlatilgan 10 m² ayriladi.|7*2-10
+Oshxona 9 m², yo‘lak 6 m². 3 m² lik rulonlardan ikkalasini qoplashga nechta kerak?|5|3|2|6|Jami 15 m² uchga bo‘linadi.|(9+6)/3
+18 m² pol uchun 20 m² qoplama olindi. Kesishda 1 m² chiqindi chiqdi. Ishdan keyin yaroqli qoplama qancha ortadi?|1 m²|2 m²|3 m²|19 m²|Pol sarfi va chiqindi jami qoplamadan ayriladi.|20-18-1
+Gilam ruloni eni 2 m, uzunligi 6 m. Undan 4 m uzunlik kesildi. Qolgan gilam yuzasi qancha?|4 m²|8 m²|12 m²|2 m²|Qolgan 2 m uzunlik eniga ko‘paytiriladi.|2*(6-4)
+@mcq|pog‘ona va qavat|medium|stair_floors_intervals
+Birinchi qavatdan to‘rtinchi qavatgacha har qavat oralig‘ida 18 pog‘ona bor. Jami nechta pog‘ona chiqiladi?|54|72|36|18|Uch qavat oralig‘i bosiladi.|(4-1)*18
+Zinada har pog‘ona 15 cm baland. 8 pog‘ona ko‘tarilganda balandlik necha santimetr oshadi?|120 cm|23 cm|80 cm|150 cm|Pog‘ona balandligi sakkizga ko‘paytiriladi.|15*8
+Zina 24 pog‘onali. 9 pog‘ona chiqilgach, yana 5 pog‘ona chiqildi. Tepaga nechta pog‘ona qoldi?|10|15|19|14|Bosilgan 14 pog‘ona umumiy sondan ayriladi.|24-9-5
+Lift 2-qavatdan 6-qavatga, keyin 3-qavatga bordi. Jami nechta qavat oralig‘ini bosdi?|7|4|3|1|Yuqoriga to‘rt, pastga uch oraliq bosiladi.|(6-2)+(6-3)
+@mcq|chiroq va kabel|medium|light_strip_sizing
+5 m lik chiroq lentasidan 180 cm va 220 cm qismlar kesildi. Necha cm lenta qoldi?|100 cm|400 cm|280 cm|320 cm|500 cm dan ikki kesim ayriladi.|5*100-180-220
+Tokchaning ikki yoniga 75 cm dan, oldiga 120 cm chiroq qo‘yiladi. Jami uzunlik qancha?|270 cm|195 cm|150 cm|345 cm|Ikki yon va old uzunligi qo‘shiladi.|2*75+120
+2 m lik uchta kabel tutashtirildi. Ikki ulanishning har birida 10 cm dan uzunlik yo‘qoldi. Jami uzunlik necha cm?|580 cm|600 cm|570 cm|540 cm|600 cm dan ikkita ulanish sarfi ayriladi.|3*2*100-2*10
+Xona chetiga 14 m chiroq kerak. 4 m lik ikkita va 3 m lik ikkita lenta bor. Yetmaydigan uzunlik qancha?|0 m|4 m|6 m|3 m|Bor lentalar jami kerakli 14 m ga teng.|14-(2*4+2*3)
+@tf|xona yuzasi|medium|tf_floor_area_after_items
+Tomoni 4 m kvadrat xonada mebel 5 m² ni egallasa, ochiq pol 11 m² bo‘ladi.|T|16 m² dan 5 m² ayriladi.|4*4-5|11
+@tf|kafel|easy|tf_tile_spares_exclude_broken
+Har birida 10 kafelli 4 qutidan 3 kafel sinsa, 43 kafel ishlatish mumkin.|F|Singanlar ayrilib, 37 kafel qoladi.|4*10-3|43
+@tf|gilam o‘lchovi|medium|tf_rug_two_margins
+300 cm enli xonada gilamning ikki yonida 40 cm dan joy qolsa, gilam eni 220 cm bo‘ladi.|T|Xona enidan ikkita 40 cm joy ayriladi.|300-2*40|220
+@tf|devor yuzasi|medium|tf_wall_window_add_wrong
+5 m ga 3 m devorda 2 m² deraza bo‘lsa, bo‘yaladigan yuza 17 m² bo‘ladi.|F|Deraza ayriladi, 13 m² bo‘yaladi.|5*3-2|17
+@tf|javon va mebel|easy|tf_shelf_books_remainder
+90 cm tokchaga 6 cm qalinlikdagi 10 kitob qo‘yilsa, 30 cm bo‘sh joy qoladi.|T|Kitoblar 60 cm joy egallaydi.|90-6*10|30
+@tf|mebel joylashuvi|medium|tf_bed_side_space
+300 cm xonaga 180 cm enli karavot markazga qo‘yilsa, har yonida 120 cm yo‘lak qoladi.|F|Jami 120 cm ikki yonga bo‘linib, 60 cm qoladi.|(300-180)/2|120
+@tf|arqon va lenta|easy|tf_rope_cut_left
+9 m arqondan 2 m lik uch bo‘lak kesilsa, 3 m arqon qoladi.|T|Jami 6 m kesilib, 3 m qoladi.|9-3*2|3
+@tf|parda va mato|medium|tf_curtain_hem_all
+Har pardaga 200 cm va etakka 10 cm mato kerak bo‘lsa, ikki parda uchun 400 cm yetadi.|F|Etaklar bilan jami 420 cm kerak.|(200+10)*2|400
+@tf|rom va chetlar|medium|tf_door_trim_three_sides
+Eshikning ikki yoni 190 cm dan, tepasi 90 cm bo‘lsa, shu uch tomon uchun 470 cm bezak kerak.|T|Ikki balandlik va bir en qo‘shiladi.|2*190+90|470
+@tf|hovli va yo‘lak|medium|tf_square_two_loops
+Tomoni 4 m kvadrat gulzorni ikki qator ip bilan o‘rash uchun 16 m ip kerak.|F|Bitta aylana 16 m, ikkita aylana 32 m.|4*4*2|16
+@tf|uy buyumlari massasi|easy|tf_bucket_sand_remaining
+Chelak bilan qum 18 kg, chelak 3 kg bo‘lsa, 5 kg qum olingach 10 kg qum qoladi.|T|Idish va olingan qum massalari ayriladi.|18-3-5|10
+@tf|jo‘natma massasi|medium|tf_package_tare_split
+2000 g jo‘natmaning qutisi 200 g, ichida 3 bir xil buyum bo‘lsa, har buyum 700 g bo‘ladi.|F|Sof 1800 g massa uchga bo‘linib, 600 g chiqadi.|(2000-200)/3|700
+@tf|idish sig‘imi|easy|tf_container_topup_room
+8 litrli idishdagi 2 litr suvga 3 litr qo‘shilsa, yana 3 litr joy qoladi.|T|Sig‘imdan jami 5 litr suv ayriladi.|8-2-3|3
+@tf|hajm birliklari|medium|tf_mixed_bottles_wrong
+To‘la 1 litrli shisha va to‘la 500 ml lik ikki shishada jami 1500 ml suv bor.|F|1000 ml ga ikki marta 500 ml qo‘shilib, 2000 ml bo‘ladi.|1000+2*500|1500
+@tf|quti hajmi|medium|tf_box_volume_two
+Ichki o‘lchami 10×4×5 cm bo‘lgan ikki to‘g‘ri burchakli qutining hajmi jami 400 cm³ bo‘ladi.|T|Har quti 200 cm³, ikkisi 400 cm³.|10*4*5*2|400
+@tf|ko‘chirish|easy|tf_cart_load_available
+25 kg ko‘taradigan aravachaga 8 kg va 9 kg yuk qo‘yilsa, yana 17 kg yuk mumkin.|F|17 kg yuk bor, yana 8 kg mumkin.|25-8-9|17
+@tf|bo‘yoq sarfi|medium|tf_paint_second_coat
+Bir litr bo‘yoq 4 m² ga yetsa, 12 m² devorni ikki qatlam bo‘yash uchun 6 litr kerak.|T|Jami 24 m² qatlam yuzasi to‘rtga bo‘linadi.|12*2/4|6
+@tf|pol materiali|medium|tf_carpet_left_area
+Eni 3 m, uzunligi 5 m gilamdan 2 m uzunlik kesilsa, qolgan gilam yuzasi 6 m² bo‘ladi.|F|Qolgan uzunlik 3 m, yuza 9 m².|3*(5-2)|6
+@tf|pog‘ona va qavat|medium|tf_floor_intervals_count
+Birinchi qavatdan beshinchigacha har oraliqda 16 pog‘ona bo‘lsa, jami 64 pog‘ona chiqiladi.|T|To‘rtta qavat oralig‘i hisoblanadi.|(5-1)*16|64
+@tf|chiroq va kabel|medium|tf_cable_join_count
+1 m lik uch kabelda ikki ulanishning har biri 5 cm qisqartirsa, umumiy uzunlik 285 cm bo‘ladi.|F|Ikki ulanishda 10 cm ketib, 290 cm qoladi.|3*100-2*5|285

@@ -106,7 +106,7 @@ export function TopicsScreen({ onOpenTopic }: { onOpenTopic: (id: string) => voi
           <button className="topics-browse-banner" onClick={() => showCollection('all')}>
             <span className="topics-browse-banner__mosaic" aria-hidden="true">
               {[...parents, ...categories.filter((c) => c.parentId)].slice(0, 18).map((topic) => (
-                <TopicArtwork key={topic.id} topic={topic} />
+                <TopicArtwork key={topic.id} topic={topic} priority="low" />
               ))}
             </span>
             <span className="topics-browse-banner__copy">

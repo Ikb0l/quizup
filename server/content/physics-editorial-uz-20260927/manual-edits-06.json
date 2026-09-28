@@ -1,0 +1,142 @@
+{
+  "504": {
+    "question_text": "Ventilyator esayotganida terlagan odam nega odatda salqinlik sezadi?",
+    "options": [
+      "Terning bug‘lanishi sekinlashadi",
+      "Terning bug‘lanishi tezlashadi",
+      "Ventilyator tana haroratini o‘lchaydi",
+      "Ventilyator havoni har doim sovitadi"
+    ],
+    "reason": "Savol va variantlar bitta tabiiy sabab-oqibat shakliga keltirildi."
+  },
+  "505": {
+    "question_text": "Issiq choy solingan idishning qopqog‘ini yopish choyning sovishiga odatda qanday ta’sir qiladi?",
+    "reason": "Qopqoqning qayerga qo‘yilishi va so‘ralgan ta’siri aniq aytildi."
+  },
+  "507": {
+    "question_text": "Qishda havodagi suv bug‘i sovuq derazada tomchilarga aylanishi qaysi jarayon bilan bog‘liq?",
+    "reason": "Namlikning bug‘ holati va sovuq sirtning o‘rni aniq ifodalandi."
+  },
+  "510": {
+    "options": [
+      "Suvni shina ostida saqlaydi",
+      "Shinaning yo‘lga tegishini kamaytiradi",
+      "Tormoz kuchini doimo kamaytiradi",
+      "Suvni chiqarib yuboradi"
+    ],
+    "explanation": "Shinadagi kanallar suvni chetga chiqarib, shinaning yo‘lga yaxshiroq tegishini ta’minlaydi.",
+    "reason": "G‘aliz «yo‘l bilan tegish» ifodasi variant va izohda tuzatildi."
+  },
+  "511": {
+    "question_text": "Massasi kattaroq aravani xuddi shunday tezlanish bilan harakatlantirish uchun nega kattaroq natijaviy kuch kerak?",
+    "reason": "Bir xil tezlanish sharti savolning o‘ziga kiritildi."
+  },
+  "513": {
+    "question_text": "Arava tekis yo‘lda to‘g‘ri chiziq bo‘ylab o‘zgarmas tezlikda ketmoqda. Gorizontal yo‘nalishdagi natijaviy kuch qancha?",
+    "reason": "Tezlik kattaligi saqlangan burilishdan ajratish uchun to‘g‘ri chiziqli harakat belgilandi."
+  },
+  "514": {
+    "question_text": "Richagning tayanch nuqtasi yuk bilan kuch qo‘yiladigan joy orasida. Shu joylar o‘zgarmasdan tayanch yukka yaqinlashtirilsa, yukni ko‘tarishga kerak bo‘lgan kuch qanday o‘zgaradi?",
+    "options": [
+      "Ortadi",
+      "O‘zgarmaydi",
+      "Yukning og‘irligiga teng bo‘ladi",
+      "Kamayadi"
+    ],
+    "reason": "Richagning tuzilishi va o‘zgarmas nuqtalar aytildi; variantlar savolning fe’l shakliga moslashtirildi."
+  },
+  "515": {
+    "options": [
+      "Ishqalanishni",
+      "Tortish kuchini",
+      "Zanjir uzunligini",
+      "Aylanish tezligini har qanday holatda"
+    ],
+    "reason": "Oxirgi variantdagi g‘aliz so‘z tartibi tuzatildi."
+  },
+  "517": {
+    "question_text": "Poyabzal tagining g‘adir-budur bo‘lishi sirpanmasdan yurishga odatda qanday yordam beradi?",
+    "options": [
+      "Yerga tushadigan bosimni kamaytiradi",
+      "Og‘irlik markazini ko‘taradi",
+      "Yer bilan ishqalanishni kuchaytiradi",
+      "Yer bilan tegishishni butunlay yo‘qotadi"
+    ],
+    "reason": "Savol va barcha variantlar tabiiy jumlalarga aylantirildi."
+  },
+  "518": {
+    "question_text": "Yer sirtiga yaqin joyda bir xil yukni tik ko‘tarish masofasini ikki baravar oshirsak, uning tortishish potensial energiyasining ortishi qanday o‘zgaradi?",
+    "explanation": "Potensial energiyaning ortishi ko‘tarilgan balandlikka to‘g‘ri mutanosib. Yukni ikki baravar ko‘p balandlikka ko‘tarish energiya ortishini ham ikki baravar oshiradi.",
+    "reason": "Yakuniy balandlik emas, ko‘tarilgan balandlik taqqoslanayotgani aniq aytildi; savol tabiiyroq yozildi."
+  },
+  "522": {
+    "question_text": "Ishqalanish bo‘lmasa, yukni tik ko‘tarish o‘rniga qiya tekislik bo‘ylab bir xil balandlikka ko‘tarishning asosiy qulayligi nima?",
+    "options": [
+      "Qisqaroq yo‘l bosiladi",
+      "Yukning massasi kamayadi",
+      "Bajarilgan mexanik ish kamayadi",
+      "Kamroq kuch kerak bo‘ladi"
+    ],
+    "reason": "Qiya tekislikning ideal sharti va variantlar tabiiy ifodalandi."
+  },
+  "524": {
+    "question_text": "Ikkita motor bir xil ishni bajardi. Ishni kamroq vaqtda bajargan motorning qaysi kattaligi kattaroq bo‘ladi?",
+    "options": [
+      "Bajargan ishi",
+      "O‘rtacha quvvati",
+      "Ishlash vaqti",
+      "Har qanday holatda foydali energiyasi"
+    ],
+    "reason": "So‘ralayotgan taqqoslash va o‘rtacha quvvat aniq ifodalandi."
+  },
+  "529": {
+    "question_text": "Mebelning og‘irligi o‘zgarmasa, oyoqlarining polga tegadigan yuzasini kengaytirish bosimni qanday o‘zgartiradi?",
+    "options": [
+      "Oshiradi",
+      "O‘zgartirmaydi",
+      "Kamaytiradi",
+      "Bosimni nolga tushiradi"
+    ],
+    "reason": "Og‘irlik o‘zgarmasligi aytildi; to‘rtinchi chalg‘ituvchi variant qisqartirilib qolgan variantlarga mos fe’lda berildi."
+  },
+  "531": {
+    "question_text": "Suv yuzasida tinch qalqib turgan jismga ta’sir qiladigan Arximed kuchi uning og‘irlik kuchiga nisbatan qanday?",
+    "reason": "Kuchlarning tengligi uchun tinch holat sharti aniq aytildi."
+  },
+  "538": {
+    "question_text": "Qo‘ldan sovuqroq, haroratlari esa o‘zaro teng bo‘lgan metall va yog‘och buyumlardan metall qo‘ldagi issiqlikni tezroq olib ketishi mumkin.",
+    "reason": "Bir xil harorat qaysi jismlarga tegishli ekani aniq aytildi."
+  },
+  "545": {
+    "question_text": "Suvning harorati, havo namligi va havo oqimi o‘zgarmasa, suvning ochiq yuzasini kattalashtirish bug‘lanishni sekinlashtiradi.",
+    "reason": "Bug‘lanish sur’atini taqqoslashda boshqa muhim shartlar o‘zgarmasligi aytildi."
+  },
+  "549": {
+    "explanation": "Suvning chetga chiqishi shinaning yo‘lga yaxshiroq tegishiga yordam beradi.",
+    "reason": "G‘aliz «orasidagi tegish» iborasi tabiiylashtirildi."
+  },
+  "551": {
+    "question_text": "Massasi kattaroq aravaga bir xil tezlanish berish uchun kattaroq natijaviy kuch kerak.",
+    "reason": "Amaliy itarish kuchi bilan natijaviy kuch ajratildi."
+  },
+  "553": {
+    "question_text": "Bir jismga bir xil yo‘nalishda ta’sir qiladigan ikkita kuchning yig‘indisi shu yo‘nalishda bo‘ladi.",
+    "reason": "Noaniq «yig‘ilishi mumkin» o‘rniga aniq fizik tasdiq berildi."
+  },
+  "554": {
+    "question_text": "Jism to‘g‘ri chiziq bo‘ylab o‘zgarmas tezlikda harakatlanayotganda unga ta’sir qiladigan natijaviy kuch albatta katta bo‘ladi.",
+    "reason": "G‘aliz harakat nomi tabiiy jumla bilan ochildi."
+  },
+  "566": {
+    "question_text": "Yukning massasi o‘zgarmasa, uni Yer sirtidan balandroqqa ko‘tarish tortishish potensial energiyasini oshiradi.",
+    "reason": "Yerga nisbatan balandlik va o‘zgarmas massa sharti aniq ifodalandi."
+  },
+  "593": {
+    "question_text": "Parallel ulangan ikkita chiroqdan birining tarmog‘i uzildi, ikkinchisining tarmog‘i esa butun. Ikkinchi chiroq odatda nima qiladi?",
+    "reason": "O‘chishga sabab bo‘lgan uzilish qisqa tutashuvdan ajratildi."
+  },
+  "600": {
+    "question_text": "Fotoelektrik quyosh paneli quyosh nurini qaysi turdagi foydali energiyaga aylantiradi?",
+    "reason": "G‘aliz «asosiy foydali chiqish» iborasi tuzatilib, panel turi aniq aytildi."
+  }
+}

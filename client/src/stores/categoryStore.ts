@@ -2,6 +2,7 @@
 import { create } from 'zustand';
 import nakama from '../shared/lib/nakama';
 import type { Category } from '../shared/types/game';
+import { warmCategoryArtwork } from '../shared/lib/categoryArtworkCache';
 
 const CATEGORY_STALE_MS = 30_000;
 
@@ -20,6 +21,11 @@ interface CategoryState {
 
 // Server category response type
 interface ServerCategory {
+  ratingPolicy?: Category['ratingPolicy'];
+  ratingPolicyVersion?: number;
+  effectiveRatingPolicy?: Category['effectiveRatingPolicy'];
+  ratingPolicySource?: string;
+  overtimeAvailable?: boolean;
   databaseId?: string;
   id: string;
   name?: string;
@@ -51,6 +57,11 @@ function normalizeCategoryIcon(icon?: string): string {
 function mapServerCategories(serverCategories: ServerCategory[]): Category[] {
   return serverCategories.map((category) => ({
     id: category.id,
+    ratingPolicy: category.ratingPolicy,
+    ratingPolicyVersion: category.ratingPolicyVersion,
+    effectiveRatingPolicy: category.effectiveRatingPolicy,
+    ratingPolicySource: category.ratingPolicySource,
+    overtimeAvailable: category.overtimeAvailable,
     databaseId: category.databaseId,
     name: category.name || category.id,
     icon: normalizeCategoryIcon(category.icon),
@@ -107,7 +118,12 @@ export const useCategoryStore = create<CategoryState>((set, get) => ({
         'get_categories',
         {}
       );
-      return mapServerCategories(data.categories || []);
+      const categories = mapServerCategories(data.categories || []);
+      // Start a small first-row warmup as soon as metadata arrives, without
+      // delaying the screen or downloading the whole topic catalogue.
+      warmCategoryArtwork(categories.filter(category => !category.parentId).slice(0, 6)
+        .map(category => ({ id: category.artworkId, url: category.iconUrl })));
+      return categories;
     })();
 
     try {

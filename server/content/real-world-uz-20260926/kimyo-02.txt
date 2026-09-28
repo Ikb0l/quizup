@@ -1,0 +1,105 @@
+@mcq|oshxona kimyosi|easy
+Sut achiganda ko‘pincha qaysi modda ko‘payadi?|Sut kislotasi|Sirka kislotasi|Limon kislotasi|Osh tuzi|Bakteriyalar sut shakaridan sut kislotasi hosil qiladi.
+Xamirda achitqi hosil qiladigan qaysi gaz uni ko‘taradi?|Karbonat angidrid|Kislorod|Geliy|Azot|Hosil bo‘lgan CO₂ pufakchalari xamir hajmini oshiradi.
+Olmaning kesilgan yuzasi havoda qorayishi ko‘pincha nimaga bog‘liq?|Oksidlanish jarayoniga|Faqat suv bug‘lanishiga|Shakarning kristallanishiga|Oqsilning muzlashiga|Havo kislorodi va fermentlar olma yuzasidagi moddalar o‘zgarishida qatnashadi.
+Shakar issiq suvda odatda qanday eriydi?|Tezroq|Sekinroq|Bir xil tezlikda|Faqat sirtida eriydi|Issiqlik ko‘p hollarda shakar erish tezligini oshiradi.
+Maydalangan shakar nega suvda tezroq erishi mumkin?|Sirt yuzasi kattalashadi|Eruvchanlik chegarasi oshadi|Molekula massasi kamayadi|Erituvchi zichligi kamayadi|Mayda bo‘laklar erituvchi bilan kattaroq umumiy yuzada tegishadi.
+Suvga yog‘ qo‘shilganda alohida qatlamlar hosil bo‘lishi nimani ko‘rsatadi?|O‘zaro yaxshi erimasligini|O‘zaro to‘liq erishini|Bir xil tarkibli ekanini|Gaz hosil bo‘lganini|Suv va ko‘p yog‘lar bir jinsli eritma hosil qilmaydi.
+Sut qanday aralashmaga misol?|Emulsiyaga|Haqiqiy eritmaga|Qotishmaga|Gaz aralashmasiga|Sutda yog‘ning mayda tomchilari suvli muhitda tarqalgan.
+Suvda yog‘ning mayda tomchilarini tarqatib aralashma olish nima hosil qiladi?|Emulsiya|Haqiqiy eritma|Qattiq suspenziya|Gaz aerozoli|Emulsiya bir suyuqlik tomchilarining ikkinchi suyuqlikda tarqalishidir.
+Shakarni juda qizdirganda jigarranglashishi qaysi jarayon bilan bog‘liq?|Karamellanish|Kristallanish|Neytrallanish|Oddiy erish|Karamellanishda shakar kimyoviy o‘zgarishlarga uchraydi.
+Tuxum oqi pishganda undagi oqsillarda nima o‘zgaradi?|Fazoviy tuzilish|Aminokislotalar ketma-ketligi|Har bir aminokislota turi|Faqat molekulalar soni|Qizdirish oqsillarning fazoviy tuzilishini o‘zgartiradi.
+@mcq|uy-ro‘zg‘or materiallari|easy
+Zanglamaydigan po‘latning himoyasida qaysi element muhim?|Xrom|Natriy|Geliy|Vodorod|Xrom sirtida himoya qiluvchi oksid qatlami hosil bo‘lishiga yordam beradi.
+Alyuminiy sirtida hosil bo‘ladigan yupqa oksid qatlami odatda qanday rol o‘ynaydi?|Korroziyadan himoyalaydi|Korroziyani tezlashtiradi|Metallni oson eritadi|Tokni kuchaytiradi|Oksid qatlami ichki metallning keyingi oksidlanishini cheklaydi.
+Shisha tayyorlashda ishlatiladigan qumning asosiy moddasi ko‘pincha qaysi?|Kremniy dioksid|Natriy xlorid|Temir sulfat|Kalsiy oksalat|Oddiy shisha tarkibining asosida kremniy dioksid turadi.
+Plastmassalarning asosiy yirik molekulalari nima deyiladi?|Polimerlar|Monomerlar|Izotoplar|Elektrolitlar|Polimerlar takrorlanuvchi bo‘g‘inlardan tuzilgan uzun molekulalardir.
+Bir xil kichik bo‘g‘inlardan uzun molekula hosil bo‘lishi qanday jarayon?|Polimerlanish|Gidroliz|Distillash|Kristallanish|Polimerlanishda kichik molekulalar uzun zanjirlarga birlashadi.
+Rezina cho‘zilgach qayta shaklga kelishiga asosan nima yordam beradi?|Polimer zanjirlarining tuzilishi|Metall kristallarining tuzilishi|Erigan tuzlarning miqdori|Suv tomchilarining kattaligi|Rezina zanjirlari cho‘zilish va qaytishga mos tuzilgan.
+Qaysi material odatda elektr izolyatori?|Quruq rezina|Mis|Alyuminiy|Temir|Quruq rezina elektr tokini yaxshi o‘tkazmaydi.
+Qaysi material qotishma hisoblanadi?|Latun|Sof mis|Mis oksidi|Natriy xlorid|Latun odatda mis va rux qotishmasidir.
+Latun odatda qaysi metallardan tayyorlanadi?|Mis va rux|Temir va kumush|Oltin va qalay|Alyuminiy va simob|Latunning asosiy tarkibi mis bilan ruxdir.
+Ko‘mir va neft tarkibida ko‘p uchraydigan element qaysi?|Uglerod|Kremniy|Kalsiy|Xlor|Bu yoqilg‘ilarning ko‘p birikmalari uglerodga boy.
+@mcq|gazlar va atmosfera|easy
+CO₂ formulasidagi C qaysi elementni bildiradi?|Uglerod|Kalsiy|Xlor|Mis|C uglerodning kimyoviy belgisidir.
+O₂ va O₃ orasidagi asosiy farq nima?|Molekuladagi atomlar soni|Atomlardagi protonlar soni|Kislorodning element turi|Kislorodning atom raqami|O₂ ikki, O₃ uch kislorod atomidan iborat.
+Ozonning formulasi qaysi?|O₃|O₂|CO|CO₂|Ozon molekulasida uch kislorod atomi bor.
+Atmosferaning ozon qatlami qaysi nurni kamaytiradi?|Ultrabinafsha nurni|Infraqizil nurni|Radio to‘lqinlarini|Ko‘rinadigan qizil nurni|Ozon qatlami Quyoshning zararli ultrabinafsha nurlanishining bir qismini yutadi.
+Geliy bilan to‘ldirilgan shar ko‘tarilishining asosiy sababi nima?|Geliy havodan yengilroq|Geliy havodan og‘irroq|Geliy kuchli magnitlanadi|Geliy kislorodga aylanadi|Geliy gazining zichligi havonikidan kichik.
+Qaysi gaz odatdagi sharoitda yonmaydigan inert gaz?|Geliy|Vodorod|Metan|Propan|Geliy juda kam reaksiyaga kirishadigan inert gazdir.
+Tabiiy gazning asosiy tarkibiy qismi ko‘pincha qaysi?|Metan|Kislorod|Geliy|Ozon|Tabiiy gazda ko‘pincha metan eng katta ulushni tashkil etadi.
+Metanning kimyoviy formulasi qaysi?|CH₄|CO₂|NH₃|H₂O|Metan bir uglerod va to‘rt vodorod atomidan iborat.
+Uglerodli yoqilg‘i to‘liq yonganda asosiy uglerodli mahsulot qaysi?|Karbonat angidrid|Uglerod monoksid|Metan|Sof vodorod|Yetarli kisloroddagi to‘liq yonishda uglerod CO₂ ga aylanadi.
+Bir xil haroratda CO₂ bosimi oshirilsa, ichimlikda u odatda qanday eriydi?|Ko‘proq|Kamroq|O‘zgarmaydi|Butunlay chiqib ketadi|Bir xil haroratda gaz bosimi yuqorilashi eruvchanlikni oshirishi mumkin.
+@mcq|atom va elementlar|easy
+Temirning kimyoviy belgisi qaysi?|Fe|Cu|Al|Ag|Fe temir elementining belgisidir.
+Misning kimyoviy belgisi qaysi?|Cu|Fe|Ca|C|Cu mis elementining belgisidir.
+Alyuminiyning kimyoviy belgisi qaysi?|Al|Ag|Au|Ar|Al alyuminiy elementining belgisidir.
+Kalsiyning kimyoviy belgisi qaysi?|Ca|C|Cu|Cl|Ca kalsiy elementining belgisidir.
+Kimyoviy jadvaldagi Na qaysi elementni bildiradi?|Natriy|Azot|Nikel|Neon|Na natriy elementining belgisidir.
+Kimyoviy jadvaldagi K qaysi elementni bildiradi?|Kaliy|Kalsiy|Kremniy|Kripton|K kaliy elementining belgisidir.
+Atom yadrosidagi zaryadsiz zarracha qaysi?|Neytron|Proton|Elektron|Ion|Neytron elektr jihatidan neytral zarrachadir.
+Elektron yo‘qotgan atom odatda qanday ion bo‘ladi?|Musbat|Manfiy|Neytral|Zaryadi o‘zgarmaydi|Elektron yo‘qotilganda musbat zaryad ustun bo‘lib qoladi.
+Elektron qabul qilgan atom odatda qanday ion bo‘ladi?|Manfiy|Musbat|Neytral|Zaryadi o‘zgarmaydi|Elektron qo‘shilganda manfiy zaryad ortadi.
+Bir elementning neytronlar soni farqli atomlari nima deyiladi?|Izotoplar|Ionlar|Izomerlar|Molekulalar|Izotoplar bir xil proton soni, turlicha neytron soniga ega.
+@mcq|o‘zgarish va modda saqlanishi|medium
+Yopiq idishda kimyoviy reaksiya sodir bo‘lsa, umumiy massa odatda qanday qoladi?|Saqlanadi|Ortadi|Kamayadi|Avval ortib keyin kamayadi|Oddiy kimyoviy reaksiyada yopiq tizimning umumiy massasi saqlanadi.
+Qaynayotgan ochiq qozonda suv massasi kamayishining asosiy sababi nima?|Bug‘ning tashqariga chiqishi|Suvning kislorodga ajralishi|Suvning vodorodga ajralishi|Suvning tuzga aylanishi|Suv bug‘i idishdan chiqadi; modda yo‘qdan yo‘qolmaydi.
+Qaysi jarayonda molekula tarkibi odatda o‘zgarmaydi?|Suvning muzlashi|Qog‘ozning yonishi|Temirning zanglashi|Yoqilg‘ining yonishi|Muzlash suvning holatini o‘zgartiradi, H₂O tarkibi saqlanadi.
+Qaysi jarayon aralashma qismlarining turli qaynash haroratidan foydalanadi?|Distillash|Magnitlash|Elash|Oddiy filtrlash|Distillash uchuvchanlik yoki qaynash harorati farqiga asoslanadi.
+Gaz ajralishi har doim kimyoviy reaksiya bo‘lganini isbotlaydimi?|Yo‘q, fizik jarayon ham bo‘ladi|Ha, faqat reaksiya bo‘ladi|Ha, gaz tiniq bo‘lsa|Ha, idish ochiq bo‘lsa|Masalan, qaynash yoki erigan gazning chiqishi fizik jarayon bo‘lishi mumkin.
+@tf|oshxona kimyosi|easy
+Shakarni maydalash erituvchi bilan tegishadigan yuzani oshiradi.|T|Ko‘proq umumiy sirt erish tezligini oshirishi mumkin.
+Shakar suvda eriganda uning molekulalari suv molekulalariga aylanadi.|F|Shakar molekulalari eritmada tarqaladi, suvga aylanmaydi.
+Sut achishida sut kislotasi hosil bo‘lishi mumkin.|T|Sut kislotasi bakteriyalari sut shakarini parchalaydi.
+Olmaning kesilgan yuzasi qorayishi faqat suv bug‘lanishidan yuz beradi.|F|Olma qorayishida kislorod va fermentlar qatnashgan kimyoviy jarayonlar muhim.
+Yog‘ va suv aralashmasida alohida qatlamlar hosil bo‘lishi mumkin.|T|Ko‘p yog‘lar suvda yaxshi erimaydi.
+Emulsiya bir suyuqlikning ikkinchisida mayda tomchi holida tarqalishidir.|T|Sut emulsiyaga tanish misollardan biridir.
+Sutning barcha tarkibiy qismlari suvda bir xil molekulyar eritma hosil qiladi.|F|Sutda yog‘ tomchilari va oqsil zarralari ham bo‘lib, u oddiy bir jinsli eritma emas.
+Qizdirish tuxum oqsillarining fazoviy tuzilishini o‘zgartirishi mumkin.|T|Issiqlik oqsillar denaturatsiyasiga olib kelishi mumkin.
+Karamellanishda shakar tarkibi saqlanib, faqat shakli o‘zgaradi.|F|Karamellanish qizdirilgan shakarning kimyoviy o‘zgarishidir.
+Shakarni aralashtirish uning erish tezligiga ta’sir qilishi mumkin.|T|Aralashtirish erish joyiga yangi erituvchi yetkazadi.
+@tf|uy-ro‘zg‘or materiallari|easy
+Latun mis va rux asosidagi qotishmadir.|T|Bu ikki metall latunning asosiy tarkibidir.
+Bronza bilan latun har doim bir xil tarkibli materialdir.|F|An’anaviy bronza mis-qalay, latun esa mis-rux qotishmasidir.
+Plastmassalar tarkibida uzun polimer molekulalari bo‘lishi mumkin.|T|Polimerlar plastmassalarning asosiy tarkibiy qismlaridir.
+Polimerlanishda uzun zanjirlar alohida kichik molekulalarga ajraladi.|F|Polimerlanishda kichik molekulalar uzun polimer zanjirlariga birlashadi.
+Alyuminiy oksidining yupqa qatlami metallni himoya qilishi mumkin.|T|Sirt qatlami keyingi oksidlanishni cheklaydi.
+Zanglamaydigan po‘latda xromning himoya bilan bog‘liq roli yo‘q.|F|Xrom himoyalovchi oksid qatlamining hosil bo‘lishiga yordam beradi.
+Quruq rezina elektrdan izolyatsiyalash uchun ishlatilishi mumkin.|T|U odatda elektr tokini yomon o‘tkazadi.
+Shishaning asosiy moddasi natriy xlorid hisoblanadi.|F|Oddiy shishaning tarkibida kremniy dioksid asosiy o‘rin tutadi.
+Rezina elastikligi polimer zanjirlarining tuzilishiga bog‘liq.|T|Zanjirlarning joylashuvi cho‘zilish va qaytishga ta’sir qiladi.
+Qotishmadagi barcha elementlar albatta metall bo‘lishi kerak.|F|Po‘latda metall bo‘lmagan uglerod ham mavjud.
+@tf|gazlar va atmosfera|easy
+Ozon molekulasi uchta kislorod atomidan iborat.|T|Ozonning formulasi O₃.
+Ozon va kislorod gazi boshqa-boshqa elementlardan tashkil topgan.|F|Ikkalasi ham kislorod elementining shakllaridir.
+Ozon qatlami ultrabinafsha nurning bir qismini yutadi.|T|Bu Yer yuziga yetadigan ayrim UV nurlarini kamaytiradi.
+Geliy havodan zichroq bo‘lgani uchun sharni ko‘taradi.|F|Geliy gazining zichligi havonikidan kichik.
+Geliy odatdagi sharoitda juda kam kimyoviy reaksiyaga kirishadi.|T|U inert gazlar guruhiga mansub.
+Metanning formulasi CO₂ hisoblanadi.|F|Metanning formulasi CH₄.
+Tabiiy gaz tarkibida ko‘pincha metan asosiy ulushga ega.|T|Metan tabiiy gazning muhim tarkibiy qismidir.
+Uglerodli modda to‘liq yonganda uglerodning asosiy mahsuloti CO bo‘ladi.|F|To‘liq yonishda asosiy mahsulot CO₂, CO esa to‘liq bo‘lmagan yonishda uchraydi.
+Bir xil haroratda eriyotgan gazning bosimi ortsa, uning suyuqlikdagi eruvchanligi oshishi mumkin.|T|Ko‘p gazlar uchun eruvchanlik bosimga bog‘liq.
+Ochiq gazli ichimlikdan chiqayotgan barcha pufakchalar kisloroddir.|F|Bunday ichimlikda odatda karbonat angidrid ajraladi.
+@tf|atom va elementlar|easy
+Fe temirning kimyoviy belgisi.|T|Fe temir elementini bildiradi.
+Cu kalsiyning kimyoviy belgisi.|F|Cu mis, Ca esa kalsiy belgisidir.
+Al alyuminiyning kimyoviy belgisi.|T|Al alyuminiyni bildiradi.
+Na azotning kimyoviy belgisi.|F|Na natriy, N esa azot belgisidir.
+K kaliy elementini bildiradi.|T|K kaliyning kimyoviy belgisidir.
+Neytron musbat elektr zaryadiga ega.|F|Neytron zaryadsiz; proton musbat zaryadlangan.
+Atom elektron yo‘qotsa, musbat ion hosil qilishi mumkin.|T|Musbat va manfiy zaryadlar muvozanati o‘zgaradi.
+Atom elektron qabul qilsa, odatda musbat ion hosil bo‘ladi.|F|Elektron qo‘shilishi manfiy zaryadni oshiradi.
+Izotoplar protonlar soni bir xil, neytronlar soni turlicha bo‘lgan atomlardir.|T|Ular bir elementga tegishli bo‘ladi.
+Bir elementning izotoplari albatta turli proton soniga ega.|F|Protonlar soni bir xil bo‘ladi.
+@tf|o‘zgarish va modda saqlanishi|medium
+Oddiy kimyoviy reaksiyada yopiq tizimning umumiy massasi saqlanadi.|T|Tizimdan modda chiqmasa yoki kirmasa, massa o‘zgarmaydi.
+Qozondan bug‘ chiqsa ham, undagi suv massasi o‘zgarmaydi.|F|Bug‘ qozondan chiqqanda idishda qolgan suv massasi kamayadi.
+Distillashda bug‘ qayta suyuqlikka aylantiriladi.|T|Kondensatsiya distillashning muhim bosqichidir.
+Kimyoviy reaksiya doimo moddaning faqat shaklini o‘zgartiradi.|F|Reaksiyada kimyoviy tarkib yoki bog‘lanishlar o‘zgaradi.
+Suvning muzlashi fizik holat o‘zgarishidir.|T|Muz va suyuq suv H₂O dan iborat.
+Gaz pufakchalari ko‘rinishi har doim yangi modda hosil bo‘lganini isbotlaydi.|F|Qaynash yoki erigan gazning chiqishi ham pufakcha hosil qiladi.
+Element kimyoviy usulda oddiyroq elementlarga parchalanmaydi.|T|Element bir turdagi atomlar bilan belgilanadi.
+Sof birikma har qanday nisbatdagi elementlardan tuzilishi mumkin.|F|Muayyan birikmaning tarkibi aniq kimyoviy nisbatga ega.
+Aralashma tarkibiy qismlari fizik usullar bilan ajratilishi mumkin.|T|Mos usul ularning xossalari farqiga bog‘liq.
+Shishaning sinishi yangi modda hosil qiladigan kimyoviy o‘zgarishdir.|F|Shisha sinishida odatda tarkib saqlanib, shakl va o‘lcham o‘zgaradi.

@@ -24,6 +24,8 @@ declare namespace nkruntime {
   }
 
   export interface Nakama {
+    localcacheGet(key: string): string | number | boolean | undefined;
+    localcachePut(key: string, value: string | number | boolean, ttl?: number): void;
     authenticateCustom(id: string, username?: string, create?: boolean, metadata?: object): AuthResult;
     storageRead(reads: StorageReadRequest[]): StorageObject[];
     storageWrite(writes: StorageWriteRequest[]): StorageWriteAck[];

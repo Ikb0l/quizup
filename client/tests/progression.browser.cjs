@@ -304,6 +304,10 @@ test('match XP is an inline receipt for earned, pending and ineligible results, 
   await page.evaluate(() => window.progressionFixture.setReceiptStatus('applied'));
   await expect(page.locator('.match-xp__earned')).toHaveText('+112 XP');
   await expect(page.locator('.match-xp [role=progressbar]')).toHaveAttribute('aria-valuenow', '10');
+  assert.equal(await page.locator('.match-xp__track').evaluate(track => {
+    const bounds = track.getBoundingClientRect(), glint = track.querySelector('.progression-meter__glint').getBoundingClientRect();
+    return glint.height <= bounds.height + 1 && glint.width <= bounds.width + 1 && glint.y >= bounds.y - 1 && glint.bottom <= bounds.bottom + 1;
+  }), true, 'the SVG glint is confined to the XP fill, not the result screen');
   await expect(page.locator('.duel--results .progression-card')).toHaveCount(0);
   const back = page.locator('.duel-button--back');
   await back.scrollIntoViewIfNeeded();

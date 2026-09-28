@@ -1,0 +1,110 @@
+@mcq|yorug‘lik va ko‘rish|easy
+Kitob yozuvini ko‘rishimizga nima sabab?|Undan qaytgan yorug‘lik|Ko‘zdan kitobga chiqqan yorug‘lik|Kitobning o‘z ko‘rinadigan nuri|Faqat kitobdan o‘tgan yorug‘lik|Buyumdan qaytgan yorug‘lik ko‘zga tushadi.
+Yorug‘lik manbai bo‘lgan buyumni belgilang.|Yonib turgan chiroq|Oddiy ko‘zgu|Oq qog‘oz|Yoritilgan devor|Chiroq yorug‘lik chiqaradi, qolgan buyumlar asosan uni qaytaradi.
+Oy nega ko‘pincha yorug‘ ko‘rinadi?|Quyosh nurini qaytaradi|O‘z ko‘rinadigan nurini chiqaradi|Faqat Yer nurini qaytaradi|Atmosferasida nur hosil qiladi|Oy ko‘rinadigan yorug‘ligining asosiy manbai Quyoshdir.
+Shaffof deraza bilan xira shisha orasidagi asosiy farq nima?|Xira shisha nurni sochadi|Xira shisha nurni to‘liq yutadi|Xira shisha nurni tartibli o‘tkazadi|Shaffof shisha nurni ko‘proq sochadi|Xira shisha o‘tuvchi yorug‘likni turli yo‘nalishlarga sochadi.
+Soyaning hosil bo‘lishiga qaysi holat sabab?|Buyum nurni to‘sadi|Buyum nurni o‘tkazadi|Buyum nurni chiqaradi|Buyum nurni jamlaydi|Yorug‘lik yo‘lini to‘sgan buyum orqasida soya hosil bo‘ladi.
+Kichik chiroq buyumga yaqinlashtirilsa, uzoq devordagi soya odatda qanday o‘zgaradi?|Kattalashadi|Kichrayadi|O‘lchami o‘zgarmaydi|Faqat cheti yumshaydi|Chiroq buyumga yaqin bo‘lsa, nurlar devorga kengroq yoyiladi.
+Qora sirtga tushgan yorug‘likning ko‘p qismi odatda nima bo‘ladi?|Yutiladi|Ko‘proq qaytariladi|Ko‘proq o‘tkaziladi|To‘liq bir rangga ajratiladi|Qora sirt ko‘rinadigan yorug‘likni ko‘proq yutadi.
+Oq qog‘oz oq ko‘rinishining asosiy sababi nima?|Ko‘p rang nurlarini qaytaradi|Faqat bitta rangni qaytaradi|Ko‘p rang nurlarini yutadi|Ko‘rinadigan nur chiqaradi|Oq sirt ko‘rinadigan ranglarni nisbatan keng qaytaradi.
+Qizil buyum oq yorug‘likda nega qizil ko‘rinadi?|Qizil nurni ko‘proq qaytaradi|Qizil nurni ko‘proq yutadi|Barcha rangni teng qaytaradi|Faqat ko‘k nurni qaytaradi|Qaytgan yorug‘lik tarkibi buyumning ko‘rinadigan rangiga ta’sir qiladi.
+Bir xil sirtni yorug‘roq qilish uchun nima ko‘payishi kerak?|Unga tushgan yorug‘lik|Undan yutilgan nur ulushi|Nur manbaigacha masofa|Faqat yoritilish vaqti|Sirtga ko‘proq yorug‘lik tushsa, odatda undan ko‘proq yorug‘lik qaytadi.
+@mcq|ko‘zgu va qaytish|easy
+Tekis ko‘zguda odam tasvirining o‘lchami qanday?|Odamnikiga teng|Ikki baravar katta|Ikki baravar kichik|Uzoqlashganda kichikroq|Ideal tekis ko‘zgu buyumga teng o‘lchamli tasvir beradi.
+Tekis ko‘zgudagi tasvirni ko‘zgu ortiga ekran qo‘yib tutish mumkinmi?|Yo‘q, tasvir mavhum|Ha, tasvir haqiqiy|Ha, faqat buyum uzoq bo‘lsa|Ha, faqat ekran yaqin bo‘lsa|Nurlar ko‘zgu ortida haqiqatan yig‘ilmaydi.
+Tekis ko‘zguda tasvir ko‘zgu ortida qayerda ko‘rinadi?|Buyum masofasicha uzoqda|Buyum masofasidan ikki hissa uzoqda|Buyum masofasining yarmicha uzoqda|Ko‘zgu yuzasining o‘zida|Buyum va tasvirning ko‘zgugacha masofasi teng.
+Silliq ko‘zgu bilan g‘adir-budur devor orasidagi farq nima?|Devorda nur tarqoq qaytadi|Devorda nur tartibli qaytadi|Ko‘zguda nur tarqoq qaytadi|Ko‘zguda nur asosan o‘tadi|G‘adir-budur sirt nurni ko‘p yo‘nalishga qaytaradi.
+Avtomobil yon ko‘zgusi qavariq bo‘lsa, asosiy foyda nima?|Kengroq maydon ko‘rinadi|Buyumlar kattaroq ko‘rinadi|Masofa har doim yaqinroq ko‘rinadi|Har bir tasvir haqiqiy bo‘ladi|Qavariq ko‘zgu kengroq ko‘rish maydonini beradi.
+Qavariq ko‘zguda buyumning tasviri odatda qanday?|Kichraygan|Kattalashgan|Teskari|Haqiqiy|Qavariq ko‘zgu tik, mavhum va kichraygan tasvir beradi.
+Yuzni kattalashtiruvchi botiq ko‘zgu qanday sharoitda ishlaydi?|Yuz fokusdan yaqin turganda|Yuz fokusdan uzoq turganda|Yuz aynan fokusda turganda|Yuz har qanday uzoqlikda|Buyum botiq ko‘zguga fokusdan yaqin bo‘lsa, tik kattalashgan tasvir ko‘rinadi.
+Periskopdagi ko‘zgular yorug‘likka nima qiladi?|Yo‘nalishini o‘zgartiradi|Parallel nurlarni fokuslaydi|Yorug‘lik chastotasini oshiradi|Buyum tasvirini doimo kattalashtiradi|Ko‘zgular nur yo‘lini qaytish orqali buradi.
+Nur sirtga normal bo‘ylab tushsa, qanday qaytadi?|O‘z yo‘li bo‘ylab|Normalga 30° burchakda|Normalga 45° burchakda|Normalga 60° burchakda|Tushish va qaytish burchaklari normalga nisbatan nol bo‘ladi.
+Ko‘zgu chang bilan qoplansa, aniq tasvir nega yomonlashadi?|Nur ko‘proq sochiladi|Nur kamroq sochiladi|Nur tartibliroq qaytadi|Ko‘rinadigan fokus uzoqlashadi|Chang tekis qaytishga xalaqit beradi va nurni sochadi.
+@mcq|sinish va linzalar|medium
+Parallel sirtli shisha plastinkadan qiya o‘tgan nur havoga chiqsa, dastlabki nurga nisbatan qanday bo‘ladi?|Parallel, lekin siljigan|Doimo orqaga qaytgan|Doimo normal bo‘ylab yo‘nalgan|Chastotasi doimo ikki baravar|Ikkala tomonda bir xil havo bo‘lsa, parallel sirtlardagi sinish nur yo‘nalishini tiklaydi, ammo yo‘lini yon tomonga siljitadi.
+Suv tubi ko‘pincha haqiqiydan sayozroq ko‘rinishiga nima sabab?|Yorug‘likning sinishi|Yorug‘likning qaytishi|Suvning tiniqligi|Suvdagi to‘lqinlarning siljishi|Suvdan chiqqan nurlarning sinishi ko‘rinadigan chuqurlikni o‘zgartiradi.
+Havodan shishaga qiya kirgan nur odatda qaysi tomonga og‘adi?|Normal tomonga|Normaldan uzoqqa|Sirt bo‘ylab|Tushgan yo‘li bo‘ylab orqaga|Optik zichroq muhitga kirganda nur normalga yaqinlashadi.
+Yig‘uvchi linza parallel nurlarga nima qiladi?|Bir nuqtaga yaqinlashtiradi|Bir-biridan uzoqlashtiradi|Parallel holda o‘tkazadi|Faqat tartibli qaytaradi|Ideal yig‘uvchi linza parallel nurlarni fokusga yo‘naltiradi.
+Sochuvchi linza parallel nurlarga nima qiladi?|Tarqatadi|Haqiqiy fokusga yig‘adi|Parallel holda o‘tkazadi|Faqat tekis qaytaradi|Sochuvchi linzadan keyin nurlar bir-biridan uzoqlashadi.
+Linzaning optik kuchi odatda qaysi birlikda ifodalanadi?|Dioptriya|Gers|Lumen|Lyuks|Dioptriya metrda olingan fokus masofasining teskari qiymatiga mos keladi.
+Kamera linzasi tasvirni qayerga yo‘naltiradi?|Sensor yoki plyonkaga|Faqat oldingi linza yuzasiga|Faqat diafragma teshigiga|Faqat kamera tashqi qobig‘iga|Linza nurlarni sezuvchi sirtga fokuslaydi.
+Kamera fokusi noto‘g‘ri bo‘lsa, tasvir qanday chiqadi?|Xira|Aniq|Faqat qoramtir|Faqat rangsiz|Nurlar sensor yuzasida aniq yig‘ilmaydi.
+Projektor ekranda qanday tasvir hosil qilishi kerak?|Haqiqiy|Mavhum|Faqat tekis ko‘zgu tasviri|Faqat linza ustidagi tasvir|Ekranga tushadigan tasvir nurlar haqiqatan uchrashadigan tasvirdir.
+Ko‘zga yaqin matnni kattalashtirishda lupani qanday ishlatish kerak?|Matn fokusdan yaqin bo‘lsin|Matn fokusdan uzoq bo‘lsin|Matn aynan fokusda bo‘lsin|Matn istalgan masofada bo‘lsin|Fokus ichidagi buyum tik va kattalashgan mavhum tasvir beradi.
+@mcq|rang va nurlar|medium
+Prizma oq yorug‘likni ranglarga ajratishi nima bilan bog‘liq?|Ranglar turlicha sinadi|Ranglar bir xil sinadi|Prizma yangi ranglar yaratadi|Ranglar faqat qaytib ajraladi|Turli to‘lqin uzunliklari shishada turlicha sinadi.
+Kamalak hosil bo‘lishida asosan qaysi obyektlar qatnashadi?|Suv tomchilari|Faqat quruq havo|Faqat chang zarralari|Faqat tutun zarralari|Tomchilarda nur sinadi, ichkarida qaytadi va ranglarga ajraladi.
+Quyosh nuridagi ko‘rinmaydigan, teriga ta’sir qiluvchi nur qaysi?|Ultrabinafsha|Radioto‘lqin|Ko‘rinadigan yashil|Ko‘rinadigan qizil|Ultrabinafsha ko‘rinadigan ranglardan tashqaridagi elektromagnit nurlanishdir.
+Televizor pultlarida ko‘pincha qaysi nurlanish ishlatiladi?|Infraqizil|Ultrabinafsha|Mikroto‘lqin|Ko‘rinadigan ko‘k|Ko‘p oddiy pultlar infraqizil signal uzatadi.
+Issiq jismlarning issiqlik nurlanishi ko‘pincha qaysi diapazonda kuchli?|Infraqizilda|Ultrabinafshada|Ko‘rinadigan ko‘kda|Rentgen diapazonida|Kundalik haroratdagi jismlar asosan infraqizil nurlanish chiqaradi.
+Yorug‘lik va radioto‘lqinning umumiy tomoni qaysi?|Elektromagnit to‘lqin|Ikkalasi bo‘ylama tovush|Ikkalasiga havo kerak|Ikkalasi faqat qattiq jismda tarqaladi|Ular elektromagnit spektrning turli qismlaridir.
+Vakuumda yorug‘lik tarqalishi uchun nima zarur?|Muhit shart emas|Havo zarur|Suv zarur|Shisha zarur|Yorug‘lik elektromagnit to‘lqin bo‘lib, vakuumda ham tarqaladi.
+Qizil filtr oq nurdan asosan nimani o‘tkazadi?|Qizil nurni|Ko‘k nurni|Yashil nurni|Barcha rangni teng|Filtr boshqa ranglarning katta qismini yutib, qizil qismini o‘tkazadi.
+Oddiy sariq qog‘oz faqat ko‘k nurda qanday ko‘rinishi mumkin?|Qoramtir|Yorqin sariq|Yorqin ko‘k|Oppoq|Buyum mavjud bo‘lmagan sariq nurni qaytara olmaydi, ko‘kni esa kam qaytarishi mumkin.
+Qorong‘i xonadagi rangli buyumni rangiga qarab ajratish nega qiyin?|Yetarli nur qaytmaydi|Ko‘z buyumga nur yubormaydi|Buyum faqat o‘zi nur chiqarishi kerak|Ranglar faqat kuchli qaytishda yo‘qoladi|Rangni ko‘rish buyumdan qaytgan yorug‘likka bog‘liq.
+@mcq|kundalik optika|easy
+Nam yo‘lda chiroqning tasviri cho‘zilib ko‘rinishi nimaga bog‘liq?|Yorug‘lik qaytishiga|Yorug‘lik sinishiga|Yorug‘likning to‘liq yutilishiga|Faqat yorug‘lik dispersiyasiga|Nam sirt va uning notekisligi nur qaytishini o‘zgartiradi.
+Oq devor projektor ekraniga nega mos?|Nurni keng qaytaradi|Nurni to‘liq yutadi|Nurni to‘liq o‘tkazadi|Nurni bir nuqtaga jamlaydi|Oq sirt tasvir yorug‘ligini tomoshabinlar tomon qaytaradi.
+Ko‘zni qamashtiruvchi kuchli nur nimani kamaytirishi mumkin?|Tasvirdagi kontrastni|Ko‘zga tushgan nur miqdorini|Sirtga tushgan nur miqdorini|Chiroqning nurlanish quvvatini|Kuchli tarqoq yoki to‘g‘ri nur kontrastni kamaytirishi mumkin.
+Velosipeddagi nur qaytargich qanday ishlaydi?|Tushgan nurni qaytaradi|Nur energiyasini zaxiralaydi|Batareyasiz nur ishlab chiqaradi|Tushgan nurni to‘liq yutadi|Nur qaytargich boshqa manbadan tushgan yorug‘likni qaytaradi.
+Quyosh va lampadan bir payt hosil bo‘lgan ikki soya nimani ko‘rsatadi?|Ikki yorug‘lik manbaini|Yorug‘likning ikki chastotasini|Buyumning ikki fokusini|Faqat bitta keng manbani|Har bir manba alohida soya yo‘nalishini hosil qilishi mumkin.
+Telefonning avtomatik yorqinligi qaysi ma’lumotdan foydalanishi mumkin?|Atrofdagi yorug‘likdan|Ekrandan qaytgan tovushdan|Faqat batareya kuchlanishidan|Faqat ekran haroratidan|Yorug‘lik sensori atrof yoritilishini baholaydi.
+Katta chiroq hosil qilgan soyaning cheti nega yumshoq bo‘lishi mumkin?|Yarimsoya hosil bo‘ladi|Faqat to‘liq soya bo‘ladi|Nur manbai nuqtaga aylanadi|Barcha nurlar bir xil to‘siladi|Keng manbaning bir qismi ko‘rinadigan sohalar yarimsoya beradi.
+Shishadagi barmoq izi suratni nega xiralashtirishi mumkin?|Nurni sochadi|Fokus masofasini atay o‘zgartiradi|Nurlarni aniqroq jamlaydi|Yorug‘likni bir tekis kuchaytiradi|Izlar nur yo‘liga xalaqit beradi va sochilishni oshiradi.
+Suvdagi baliqni ko‘rishda joyi nega haqiqiydan siljigan ko‘rinadi?|Nur chegarada sinadi|Nur faqat sirtga qaytadi|Nur suvda butunlay yutiladi|Nur suvda to‘g‘ri yo‘lini saqlaydi|Suv-havo chegarasidagi sinish ko‘rinadigan joyni o‘zgartiradi.
+Teleskopning asosiy optik vazifasi qaysi?|Uzoq obyekt nurini yig‘ish|Uzoq obyektni o‘zi yoritish|Masofani jismonan qisqartirish|Faqat obyekt rangini o‘zgartirish|Teleskop yorug‘lik yig‘ib uzoq obyektni kattaroq va aniqroq ko‘rishga yordam beradi.
+@tf|yorug‘lik va ko‘rish|easy
+Oddiy kitobdan qaytgan yorug‘lik ko‘zga tushganda uni ko‘ramiz.|T|Kitob odatda o‘zi yorug‘lik manbai emas.
+Oy ko‘rinadigan yorug‘ligining asosiy qismini o‘zi ishlab chiqaradi.|F|Oy asosan Quyosh nurini qaytaradi.
+Xira shisha yorug‘likni sochishi mumkin.|T|Shuning uchun uning ortidagi tasvir aniq ko‘rinmaydi.
+Soya faqat yorug‘likning buyumdan qaytishi tufayli hosil bo‘ladi.|F|Soya buyum yorug‘likning to‘g‘ridan-to‘g‘ri o‘tishini to‘sganda hosil bo‘ladi.
+Qora sirt ko‘rinadigan nurning ko‘p qismini yutadi.|T|Qaytadigan yorug‘lik miqdori kamroq bo‘ladi.
+Oq sirt faqat bitta rangdagi nurni qaytaradi.|F|Oq sirt ko‘p ko‘rinadigan ranglarni qaytaradi.
+Buyumning ko‘rinadigan rangi yorituvchi nur tarkibiga ham bog‘liq.|T|Qaytadigan rang uchun tegishli yorug‘lik mavjud bo‘lishi kerak.
+Ko‘rish uchun buyum har doim o‘zi yorug‘lik chiqarishi shart.|F|Ko‘plab buyumlarni qaytgan nur orqali ko‘ramiz.
+Kichik manba odatda aniqroq soyalar beradi.|T|Keng manba esa sezilarli yarimsoya hosil qilishi mumkin.
+Ko‘rinadigan nur buyumga tushganda uning hammasi albatta qaytadi.|F|Yorug‘likning bir qismi yutilishi yoki buyumdan o‘tishi ham mumkin.
+@tf|ko‘zgu va qaytish|easy
+Tekis ko‘zgudagi tasvir buyumga teng o‘lchamli bo‘ladi.|T|Ideal tekis ko‘zgu kattalashtirmaydi.
+Tekis ko‘zgudagi tasvir odatda ekranga bevosita tushiriladigan haqiqiy tasvirdir.|F|U ko‘zgu ortida ko‘rinadigan mavhum tasvirdir.
+Qavariq ko‘zgu kengroq ko‘rish maydonini berishi mumkin.|T|Avtomobil ko‘zgularida bu foydali bo‘ladi.
+Qavariq ko‘zgu buyumni odatda kattalashtiradi.|F|U odatda kichraygan tik tasvir beradi.
+G‘adir-budur sirt nurni tarqoq qaytaradi.|T|Sirtning turli qismlari nurni turli yo‘nalishga qaytaradi.
+Oddiy tekis ko‘zguli periskop uzoqdagi buyumni albatta kattalashtiradi.|F|Tekis ko‘zgular nur yo‘nalishini buradi, ammo tasvirni optik kattalashtirmaydi.
+Normal bo‘ylab tushgan nur o‘z yo‘li bo‘ylab qaytadi.|T|Tushish va qaytish burchagi normalga nisbatan nol.
+Tekis ko‘zguda buyum ko‘zgudan uzoqlashsa, tasvir yuzaga yaqinlashadi.|F|Tasvir ham ko‘zgu ortida shuncha uzoqlashadi.
+Botiq ko‘zgu yaqin yuzni kattalashtirib ko‘rsatishi mumkin.|T|Yuz fokus masofasi ichida bo‘lishi kerak.
+Chang qatlami ko‘zgu tasvirini har doim yanada aniq qiladi.|F|Chang nurni sochib tasvir sifatini pasaytirishi mumkin.
+@tf|sinish va linzalar|medium
+Suvdagi buyum joyi yorug‘lik sinishi sabab boshqacha ko‘rinishi mumkin.|T|Nur suv-havo chegarasida yo‘nalishini o‘zgartiradi.
+Havodan shishaga qiya kirgan nur odatda normaldan uzoqlashadi.|F|U odatda normalga yaqinlashadi.
+Yig‘uvchi linza parallel nurlarni fokusga yo‘naltiradi.|T|Bu ideal optik modelda yig‘uvchi linzaning asosiy xususiyatidir.
+Sochuvchi linza parallel nurlarni haqiqiy fokusda yig‘adi.|F|U nurlarni tarqatadi.
+Lupa odatda yig‘uvchi linzadir.|T|Fokus ichidagi buyumni kattalashtirib ko‘rsatadi.
+Kamera sensorida hosil bo‘lgan optik tasvir mavhum bo‘ladi.|F|Sensor yoki plyonkada yorug‘lik haqiqatan yig‘ilib, haqiqiy tasvir hosil qiladi.
+Fokusning noto‘g‘ri sozlanishi tasvirni xiralashtiradi.|T|Nurlar sezuvchi yuzada aniq yig‘ilmaydi.
+Ekranga tushgan projektor tasviri mavhum bo‘ladi.|F|Ekranda haqiqiy tasvir hosil bo‘ladi.
+Ko‘rinadigan suv chuqurligi haqiqiy chuqurlikdan farq qilishi mumkin.|T|Bunga nur sinishi sabab bo‘ladi.
+Lupa ostidagi buyum har qanday masofada tik va katta ko‘rinadi.|F|Tasvir turi buyumning fokusga nisbatan joyiga bog‘liq.
+@tf|rang va nurlar|medium
+Prizma oq nurdan turli ranglarni ajratishi mumkin.|T|Ranglarning shishadagi sinishi turlicha.
+Kamalakdagi ranglar suv tomchilari barcha ranglarni bir xil sindirgani uchun ajraladi.|F|Tomchilar turli ranglarni turlicha sindiradi; qaytish bilan birga ranglar ajraladi.
+Infraqizil nur inson ko‘ziga odatda ko‘rinmaydi.|T|U ko‘rinadigan spektrdan tashqarida.
+Ultrabinafsha nurning to‘lqin uzunligi ko‘rinadigan qizil nurnikidan uzunroq.|F|Ultrabinafsha nurning to‘lqin uzunligi ko‘rinadigan nurlarnikidan qisqaroq.
+Radioto‘lqin ham elektromagnit to‘lqindir.|T|U yorug‘lik bilan bir spektrga tegishli.
+Yorug‘lik vakuumda tarqala olmaydi.|F|Elektromagnit nurlanish vakuumda ham tarqaladi.
+Qizil filtr oq yorug‘likning qizil qismini ko‘proq o‘tkazadi.|T|Boshqa ranglarning ko‘p qismini cheklaydi.
+Rangli buyum har qanday yoritishda aynan bir xil ko‘rinadi.|F|Ko‘rinish yorug‘lik spektri va kuchiga bog‘liq.
+Issiq jism infraqizil nurlanish chiqarishi mumkin.|T|Kundalik haroratdagi jismlarning nurlanishi asosan infraqizildir.
+Qorong‘ida buyum rangini ko‘rish uchun nur shart emas.|F|Rangni ko‘rish ko‘zga tushadigan yorug‘likka bog‘liq.
+@tf|kundalik optika|easy
+Nur qaytargich tashqi manbadan tushgan nurni qaytaradi.|T|U har doim o‘zidan yorug‘lik chiqarmaydi.
+Ikki alohida chiroq bitta buyumdan faqat bitta soya hosil qilishi shart.|F|Har bir manba o‘z soyasini hosil qilishi mumkin.
+Keng yorug‘lik manbai yarimsoya hosil qilishi mumkin.|T|Buyum manbaning faqat bir qismini to‘sadi.
+Nam yo‘ldagi chiroq tasviri suvning nur chiqarishi natijasidir.|F|Yo‘l va suv chiroqdan tushgan nurni qaytaradi.
+Obyektivdagi barmoq izi suratni xiralashtirishi mumkin.|T|Ifloslik nurni sochadi.
+Telefon yorqinlik sensori asosan atrofdagi tovush kuchini o‘lchaydi.|F|Avtomatik yorqinlik uchun yorug‘lik sensori atrof yoritilishini baholaydi.
+Teleskop uzoq obyektlardan kelgan yorug‘likni yig‘adi.|T|Katta optik yuza ko‘proq nur yig‘ishga yordam beradi.
+Teleskopda yulduzlarni ko‘rish uchun faqat kattalashtirish muhim, nur yig‘ish ahamiyatsiz.|F|Ko‘proq nur yig‘ish xira osmon jismlarini ko‘rishda katta ahamiyatga ega.
+Oq ekran projektor nurini tomoshabinga qaytaradi.|T|Tasvir ekran yuzasidan qaytgan nur bilan ko‘rinadi.
+Suvda baliqning ko‘rinadigan joyi har doim haqiqiy joyiga aynan teng.|F|Nur sinishi ko‘rinadigan joyni o‘zgartirishi mumkin.

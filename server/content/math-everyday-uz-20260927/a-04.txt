@@ -1,0 +1,140 @@
+@mcq|jamg‘arma|easy|sayohat_konverti
+Sayohat konvertida 350 000 so‘m bor. Chipta 240 000 so‘mga olindi. Yotoq uchun qancha pul qoldi?|110 000 so‘m|90 000 so‘m|120 000 so‘m|590 000 so‘m|Konvertdan chipta narxi ayriladi.|350000-240000
+Safarga chipta uchun 200 000, yotoqqa 300 000 so‘m kerak. 350 000 so‘m jamg‘arilgan. Yana qancha yig‘iladi?|150 000 so‘m|50 000 so‘m|200 000 so‘m|250 000 so‘m|Safar xarajatidan jamg‘arma ayriladi.|200000+300000-350000
+Ikki dugona safarga umumiy 600 000 so‘m yig‘adi. Biri 280 000 so‘m qo‘shdi. Ikkinchisi qancha qo‘shishi kerak?|320 000 so‘m|280 000 so‘m|300 000 so‘m|340 000 so‘m|Maqsaddan birinchi hissa ayriladi.|600000-280000
+Sayohat uchun 480 000 so‘m jamg‘arma uchta teng konvertga ajratildi. Bir konvertga qancha solinadi?|160 000 so‘m|120 000 so‘m|180 000 so‘m|240 000 so‘m|Jamg‘arma uchga bo‘linadi.|480000/3
+@tf|jamg‘arma|easy|sayohat_konverti
+Sayohat konvertidagi 350 000 so‘mdan 240 000 so‘mlik chipta olinsa, qolgan pul 110 000 so‘m.|T|350 000 − 240 000 = 110 000.|350000-240000|110000
+@mcq|jamg‘arma|medium|zaxira_tiklash
+Zaxira 500 000 so‘m edi. Ta’mirga 180 000 so‘m ishlatilib, keyin 100 000 so‘m qo‘shildi. Zaxira hozir qancha?|420 000 so‘m|320 000 so‘m|480 000 so‘m|580 000 so‘m|Sarflangan ayrilib, yangi pul qo‘shiladi.|500000-180000+100000
+Zaxira konvertidan 120 000 so‘m olindi. Har keyingi oy 40 000 so‘m qaytarilsa, konvert necha oyda tiklanadi?|3 oy|2 oy|4 oy|6 oy|Olingan pul oylik qaytarishga bo‘linadi.|120000/40000
+Zaxiraga 400 000 so‘m ajratilgan. Uning choragi ta’mirga ketdi. Ta’mir xarajati qancha?|100 000 so‘m|40 000 so‘m|200 000 so‘m|300 000 so‘m|Zaxiraning choragi olinadi.|400000/4
+Zaxira uchun har oylik 60 000 so‘mlik ajratmaning yarmi uyda, yarmi kartada saqlanadi. To‘rt oyda kartaga qancha tushadi?|120 000 so‘m|60 000 so‘m|180 000 so‘m|240 000 so‘m|Oylik yarim ajratma to‘rtga ko‘payadi.|60000/2*4
+@tf|jamg‘arma|medium|zaxira_tiklash
+500 000 so‘mlik zaxiradan 180 000 sarflanib, 100 000 qo‘shilsa, yangi zaxira 580 000 so‘m.|F|Sarflangan pul avval ayriladi, natija 420 000.|500000-180000+100000|580000
+@mcq|byudjet|easy|bozor_konverti
+Bozor konvertida 200 000 so‘m bor. Go‘shtga 90 000, sabzavotga 45 000 so‘m ketdi. Meva uchun qancha qoldi?|65 000 so‘m|55 000 so‘m|75 000 so‘m|110 000 so‘m|Konvertdan ikkala xarajat ayriladi.|200000-90000-45000
+Bir haftalik oziq byudjeti 280 000 so‘m. Yetti kunga teng bo‘linsa, bir kunlik chegara qancha?|40 000 so‘m|35 000 so‘m|56 000 so‘m|70 000 so‘m|Hafta byudjeti yettiga bo‘linadi.|280000/7
+Oziq uchun 300 000 so‘m ajratildi, 240 000 so‘m sarflandi. Qolganining yarmi keyingi haftaga olib qo‘yildi. Qancha olib qo‘yildi?|30 000 so‘m|20 000 so‘m|40 000 so‘m|60 000 so‘m|Qolgan 60 000 ning yarmi olinadi.|(300000-240000)/2
+Bozor ro‘yxatidagi xarajat 160 000 so‘m edi. 25 000 so‘mlik shirinlik ro‘yxatdan chiqarildi. Yangi reja qancha?|135 000 so‘m|125 000 so‘m|145 000 so‘m|185 000 so‘m|Ro‘yxatdan chiqarilgan narx ayriladi.|160000-25000
+@tf|byudjet|easy|bozor_konverti
+200 000 so‘mlik bozor pulidan 90 000 va 45 000 so‘m sarflansa, qolgan pul 65 000 so‘m.|T|Ikkala xarajat jamg‘armadan ayriladi.|200000-90000-45000|65000
+@mcq|jamg‘arma|medium|ryukzak_maqsadi
+Ryukzak uchun 180 000 so‘m kerak. 100 000 so‘m bor, qolganini to‘rt haftada teng yig‘ishadi. Haftalik ajratma qancha?|20 000 so‘m|25 000 so‘m|40 000 so‘m|45 000 so‘m|Yetishmayotgan 80 000 to‘rtga bo‘linadi.|(180000-100000)/4
+Bola ryukzakka 30 000 so‘mdan uch marta pul qo‘shdi, avval 50 000 so‘mi bor edi. Hozir qancha yig‘ilgan?|140 000 so‘m|90 000 so‘m|110 000 so‘m|150 000 so‘m|Avvalgi pulga uch hissa qo‘shiladi.|50000+30000*3
+200 000 so‘mlik ryukzak uchun 160 000 so‘m yig‘ildi. Otasi qolgan pulning yarmini berdi. Bola yana qancha yig‘adi?|20 000 so‘m|10 000 so‘m|40 000 so‘m|80 000 so‘m|Yetishmagan 40 000 ning yarmi qoladi.|(200000-160000)/2
+Ryukzak narxi 150 000 so‘m edi. Bola 170 000 so‘m yig‘di va 10 000 so‘mlik kalitdon ham oldi. Qolgan pul qancha?|10 000 so‘m|20 000 so‘m|30 000 so‘m|40 000 so‘m|Ikkala xarid jamg‘armadan ayriladi.|170000-150000-10000
+@tf|jamg‘arma|medium|ryukzak_maqsadi
+180 000 so‘mlik ryukzakka 100 000 so‘m yig‘ilgan bo‘lsa, to‘rt haftaning har birida yana 45 000 so‘m kerak.|F|Faqat qolgan 80 000 to‘rtga bo‘linadi.|(180000-100000)/4|45000
+@mcq|jamg‘arma|easy|oilaviy_sovga_reja
+Ota-onaga sovg‘a uchun uch farzand 60 000 so‘mdan ajratdi. Umumiy sovg‘a byudjeti qancha?|180 000 so‘m|120 000 so‘m|160 000 so‘m|240 000 so‘m|Uch teng hissa qo‘shiladi.|60000*3
+Sovg‘aning narxi 210 000 so‘m. Uch farzand teng to‘laydi, har birida 50 000 so‘m bor. Bittasiga yana qancha kerak?|20 000 so‘m|10 000 so‘m|30 000 so‘m|70 000 so‘m|70 000 ulushdan bor pul ayriladi.|210000/3-50000
+Oila sovg‘a uchun 250 000 so‘m yig‘di. Buyum 220 000 va o‘ram 15 000 so‘m bo‘lsa, ortgan pul qancha?|15 000 so‘m|20 000 so‘m|30 000 so‘m|45 000 so‘m|Yig‘imdan ikkala narx ayriladi.|250000-220000-15000
+To‘rt aka-uka sovg‘aga 40 000 so‘mdan berdi. Onasi 60 000 so‘m qo‘shdi. Xarid uchun jami qancha bor?|220 000 so‘m|160 000 so‘m|200 000 so‘m|240 000 so‘m|To‘rt hissa va onaning puli qo‘shiladi.|40000*4+60000
+@tf|jamg‘arma|easy|oilaviy_sovga_reja
+Uch farzand ota-onasiga sovg‘a olish uchun 60 000 so‘mdan ajratsa, jami 180 000 so‘m yig‘iladi.|T|60 000 × 3 = 180 000.|60000*3|180000
+@mcq|byudjet|easy|xariddan_voz_kechish
+Har ish kuni 12 000 so‘mlik ichimlik olinadi. Besh ish kuni uni sotib olmasa, necha so‘m tejaladi?|60 000 so‘m|24 000 so‘m|48 000 so‘m|72 000 so‘m|Beshta olinmagan ichimlik narxi hisoblanadi.|12000*5
+Dilnoza 45 000 so‘mlik bezak o‘rniga 20 000 so‘mlik bezak oldi. Byudjetida qancha ko‘proq pul qoldi?|25 000 so‘m|20 000 so‘m|35 000 so‘m|65 000 so‘m|Ikki bezak narxi farqi olinadi.|45000-20000
+50 000 so‘mlik xarid bekor qilindi. Tejalgan puldan 15 000 so‘m yo‘lga berildi. Qancha pul saqlab qolindi?|35 000 so‘m|15 000 so‘m|25 000 so‘m|65 000 so‘m|Tejamdan yangi xarajat ayriladi.|50000-15000
+Har kuni 8 000 so‘mlik shirinlikdan voz kechilsa, o‘n kunda saqlangan pulga 20 000 so‘mlik nechta kitob olinadi?|4 ta|2 ta|5 ta|8 ta|80 000 tejam kitob narxiga bo‘linadi.|8000*10/20000
+@tf|byudjet|easy|xariddan_voz_kechish
+Besh ish kunida 12 000 so‘mlik ichimlik sotib olinmasa, saqlanadigan pul 48 000 so‘m.|F|12 000 × 5 = 60 000.|12000*5|48000
+@mcq|byudjet|medium|chontak_yol
+O‘quvchining haftalik puli 80 000 so‘m. Besh kun yo‘lga kuniga 8 000 so‘m ketsa, boshqa xaridlarga qancha qoladi?|40 000 so‘m|32 000 so‘m|48 000 so‘m|72 000 so‘m|Haftalik puldan besh kunlik yo‘l ayriladi.|80000-5*8000
+Bir qatnov 3 000 so‘m. Talaba haftada to‘rt kun borib keladi. Haftalik yo‘l byudjeti qancha?|24 000 so‘m|12 000 so‘m|18 000 so‘m|30 000 so‘m|To‘rt kunda sakkiz qatnov bo‘ladi.|3000*2*4
+Cho‘ntak pulidan 60 000 so‘m qoldi. Shu pul olti o‘qish kuniga teng ajratilsa, kunlik xarajat chegarasi qancha?|10 000 so‘m|6 000 so‘m|12 000 so‘m|15 000 so‘m|Qolgan pul oltiga bo‘linadi.|60000/6
+Haftalik yo‘l uchun 40 000 so‘m ajratildi. Ikki kunda 6 000 so‘mdan sarflandi. Yo‘l konvertida qancha qolgan?|28 000 so‘m|12 000 so‘m|22 000 so‘m|34 000 so‘m|Konvertdan ikki kun xarajati ayriladi.|40000-6000*2
+@tf|byudjet|medium|chontak_yol
+80 000 so‘mlik haftalik puldan besh kun yo‘lga 8 000 so‘mdan sarflansa, qolgan pul 40 000 so‘m.|T|Yo‘l xarajati jami 40 000.|80000-5*8000|40000
+@mcq|byudjet|medium|uyda_qahva
+Bir qahva kafeda 20 000, uyda tayyorlash 5 000 so‘m turadi. To‘rt qahvani uyda ichish qancha tejaydi?|60 000 so‘m|15 000 so‘m|20 000 so‘m|80 000 so‘m|Har qahvadagi 15 000 tejam to‘rtga ko‘payadi.|(20000-5000)*4
+Uy qahvasi bir piyola uchun 4 000 so‘m. Bir haftada yetti piyola ichilsa, xarajat qancha?|28 000 so‘m|14 000 so‘m|24 000 so‘m|32 000 so‘m|Bir piyola xarajati yettiga ko‘payadi.|4000*7
+Kafeda ikki qahvaga 40 000 so‘m ajratilgan. Uyda ikkisi 10 000 so‘mga tayyorlandi. Qolgan pulning yarmi saqlansa, qancha?|15 000 so‘m|10 000 so‘m|20 000 so‘m|30 000 so‘m|30 000 tejamning yarmi olinadi.|(40000-10000)/2
+Uy qahvasining bir piyolasi 5 000 so‘m. Kafedagi 25 000 so‘mlik bir qahva puliga nechta uy qahvasi tayyorlanadi?|5 ta|3 ta|4 ta|6 ta|Kafe narxi uy narxiga bo‘linadi.|25000/5000
+@tf|byudjet|medium|uyda_qahva
+Kafe qahvasi 20 000, uy qahvasi 5 000 so‘m bo‘lsa, to‘rtta uy qahvasidagi tejam 80 000 so‘m.|F|Har birida 15 000, jami 60 000 tejaladi.|(20000-5000)*4|80000
+@mcq|obuna|easy|kutubxona_karta
+Kutubxona a’zoligi oyiga 20 000 so‘m, bir yillik karta 180 000 so‘m. Yillik karta bir oyga o‘rtacha qancha tushadi?|15 000 so‘m|12 000 so‘m|18 000 so‘m|20 000 so‘m|Yillik narx o‘n ikki oyga bo‘linadi.|180000/12
+Kutubxonaga 12 oy har oy 20 000 so‘m to‘lash o‘rniga 180 000 so‘mlik karta olindi. Tejam qancha?|60 000 so‘m|20 000 so‘m|40 000 so‘m|80 000 so‘m|240 000 dan karta narxi ayriladi.|20000*12-180000
+Kutubxona kartasi 180 000 so‘m. Oila ikki farzandiga bittadan karta olsa, jami qancha to‘laydi?|360 000 so‘m|180 000 so‘m|240 000 so‘m|420 000 so‘m|Ikki karta narxi olinadi.|180000*2
+Kutubxonaning oylik a’zoligi 20 000 so‘m. Faqat besh oy a’zo bo‘lish uchun qancha pul kerak?|100 000 so‘m|80 000 so‘m|120 000 so‘m|180 000 so‘m|Besh oylik a’zolik hisoblanadi.|20000*5
+@tf|obuna|easy|kutubxona_karta
+180 000 so‘mlik bir yillik kutubxona kartasining bir oyga o‘rtacha narxi 15 000 so‘m.|T|180 000 ÷ 12 = 15 000.|180000/12|15000
+@mcq|obuna|medium|yillik_oylik_tanlov
+Ilova oyiga 30 000 so‘m, yillik obuna 300 000 so‘m. O‘n ikki oy uchun yillik obuna qancha tejaydi?|60 000 so‘m|30 000 so‘m|90 000 so‘m|120 000 so‘m|O‘n ikki oylik narxdan yillik narx ayriladi.|30000*12-300000
+Dasturga faqat olti oy kirish kerak. Oylik narx 25 000, yillik paket 240 000 so‘m. Arzon yo‘lning xarajati qancha?|150 000 so‘m|120 000 so‘m|240 000 so‘m|300 000 so‘m|Olti oylik to‘lov yillikdan arzon.|min(25000*6,240000)
+Yillik obuna 360 000 so‘m. Ikki kishi uning narxini teng bo‘lishadi. Har biri qancha beradi?|180 000 so‘m|120 000 so‘m|240 000 so‘m|360 000 so‘m|Obuna narxi ikkiga bo‘linadi.|360000/2
+Oylik obuna 40 000 so‘m edi, yangi tarif 50 000 so‘m. Uch oylik reja avvalgidan qancha qimmat?|30 000 so‘m|10 000 so‘m|20 000 so‘m|50 000 so‘m|Oylik farq uchga ko‘payadi.|(50000-40000)*3
+@tf|obuna|medium|yillik_oylik_tanlov
+Oyiga 30 000 so‘mlik ilovada 300 000 so‘mlik yillik obuna o‘n ikki oy uchun 30 000 so‘m tejaydi.|F|360 000 − 300 000 = 60 000.|30000*12-300000|30000
+@mcq|obuna|medium|mobil_reja
+Mobil tarif 40 000 so‘m, unga 15 000 so‘mlik qo‘shimcha internet olindi. Oylik aloqa xarajati qancha?|55 000 so‘m|25 000 so‘m|40 000 so‘m|70 000 so‘m|Tarif va qo‘shimcha paket qo‘shiladi.|40000+15000
+A tarif 30 000 so‘m va kerakli qo‘shimcha paket 20 000 so‘m. B tarif shu xizmatlar bilan 45 000 so‘m. B qancha arzon?|5 000 so‘m|10 000 so‘m|15 000 so‘m|20 000 so‘m|50 000 dan 45 000 ayriladi.|30000+20000-45000
+Telefon hisobiga 100 000 so‘m tushirildi. 35 000 so‘mlik tarif ikki marta yechilsa, balans qancha qoladi?|30 000 so‘m|35 000 so‘m|65 000 so‘m|70 000 so‘m|Balansdan ikki tarif ayriladi.|100000-35000*2
+Mobil aloqa uchun oyiga 60 000 so‘m ajratiladi, tarif 45 000 so‘m. To‘rt oyda ishlatilmagan ajratma qancha yig‘iladi?|60 000 so‘m|15 000 so‘m|45 000 so‘m|180 000 so‘m|Oylik 15 000 ortiqcha to‘rtga ko‘payadi.|(60000-45000)*4
+@tf|obuna|medium|mobil_reja
+40 000 so‘mlik tarif va 15 000 so‘mlik qo‘shimcha internetning bir oylik jami xarajati 55 000 so‘m.|T|Ikki xizmat narxi qo‘shiladi.|40000+15000|55000
+@mcq|obuna|medium|internet_gigabayt
+2 GB internet 12 000 so‘m, 5 GB paket 25 000 so‘m. Katta paketda bir GB necha so‘m?|5 000 so‘m|2 500 so‘m|6 000 so‘m|12 500 so‘m|25 000 beshga bo‘linadi.|25000/5
+2 GB paket 12 000, 5 GB paket 25 000 so‘m. Katta paketda har GB qancha arzon?|1 000 so‘m|2 000 so‘m|3 000 so‘m|5 000 so‘m|6 000 va 5 000 farqi olinadi.|12000/2-25000/5
+10 GB qo‘shimcha internet kerak. 5 GB paket 25 000 so‘m bo‘lsa, ikkita paket qancha turadi?|50 000 so‘m|25 000 so‘m|60 000 so‘m|75 000 so‘m|Ikkita katta paket olinadi.|25000*2
+Internet uchun 60 000 so‘m bor. Har 2 GB paket 12 000 so‘mdan bo‘lsa, jami qancha GB sotib olinadi?|10 GB|5 GB|8 GB|12 GB|Besh paketning har biri ikki GB.|60000/12000*2
+@tf|obuna|medium|internet_gigabayt
+5 GB internet 25 000 so‘m bo‘lsa, paketda har GB uchun 6 000 so‘m to‘langan bo‘ladi.|F|25 000 ÷ 5 = 5 000.|25000/5|6000
+@mcq|byudjet|easy|elektr_avans_reja
+Elektr hisobida 20 000 so‘m avans bor. Keyingi hisob 75 000 so‘m bo‘lishi kutiladi. Yana qancha qo‘shish kerak?|55 000 so‘m|45 000 so‘m|65 000 so‘m|95 000 so‘m|Hisobdan mavjud avans ayriladi.|75000-20000
+Uch oy elektrga 60 000 so‘mdan ajratilgan. Oylik hisoblar 50 000, 55 000, 45 000 so‘m. Jami qancha ortgan?|30 000 so‘m|15 000 so‘m|20 000 so‘m|60 000 so‘m|Uch ajratmadan uch hisob ayriladi.|60000*3-50000-55000-45000
+Elektr va suv uchun jami 100 000 so‘m bor. Elektr 65 000 so‘m bo‘lsa, suvga qancha ajratish mumkin?|35 000 so‘m|25 000 so‘m|45 000 so‘m|65 000 so‘m|Umumiy puldan elektr ayriladi.|100000-65000
+Oilaning elektr konvertida 80 000 so‘m qoldi. Ikki teng hisobga yetishi uchun har hisob ko‘pi bilan qancha bo‘lishi kerak?|40 000 so‘m|20 000 so‘m|60 000 so‘m|80 000 so‘m|Mavjud pul ikki hisobga bo‘linadi.|80000/2
+@tf|byudjet|easy|elektr_avans_reja
+Elektrga 20 000 so‘m avans turganida 75 000 so‘mlik hisob uchun yana 55 000 so‘m qo‘shish kerak.|T|75 000 − 20 000 = 55 000.|75000-20000|55000
+@mcq|obuna|medium|sport_tashrif
+Sport zaliga bir kirish 25 000 so‘m, 8 kirishlik karta 160 000 so‘m. Kartada bir kirish o‘rtacha qancha?|20 000 so‘m|16 000 so‘m|25 000 so‘m|40 000 so‘m|Karta narxi sakkizga bo‘linadi.|160000/8
+Sakkiz marta sport zaliga alohida 25 000 so‘mdan kirish o‘rniga 160 000 so‘mlik karta olindi. Tejam qancha?|40 000 so‘m|20 000 so‘m|25 000 so‘m|60 000 so‘m|200 000 dan karta narxi ayriladi.|25000*8-160000
+Sportchi faqat uch marta keladi. Bir martalik kirish 30 000, oylik cheksiz karta 120 000 so‘m. Arzon xarajat qancha?|90 000 so‘m|60 000 so‘m|120 000 so‘m|150 000 so‘m|Uch bir martalik to‘lov arzonroq.|min(30000*3,120000)
+160 000 so‘mlik sakkiz kirish kartasining to‘rtta kirishi ishlatildi. Qolgan kirishlarning dastlabki qiymati qancha?|80 000 so‘m|40 000 so‘m|100 000 so‘m|120 000 so‘m|Kartaning yarmi qolgan.|160000/8*(8-4)
+@tf|obuna|medium|sport_tashrif
+Sakkiz kirishlik 160 000 so‘mlik sport kartasida bir kirish o‘rtacha 25 000 so‘mga tushadi.|F|160 000 ÷ 8 = 20 000.|160000/8|25000
+@mcq|obuna|easy|saqlash_xizmati
+Fayl saqlash xizmati oyiga 15 000 so‘m. Uch oylik obuna uchun qancha pul kerak?|45 000 so‘m|30 000 so‘m|50 000 so‘m|60 000 so‘m|Uch oylik narx hisoblanadi.|15000*3
+Saqlash xizmatiga olti oy uchun 90 000 so‘m to‘landi. Har oyga o‘rtacha qancha to‘g‘ri keladi?|15 000 so‘m|10 000 so‘m|18 000 so‘m|30 000 so‘m|Umumiy narx oltiga bo‘linadi.|90000/6
+Bulut xizmati 20 000 so‘mlik rejadan 12 000 so‘mlik rejaga o‘zgartirildi. Besh oyda qancha tejaladi?|40 000 so‘m|8 000 so‘m|20 000 so‘m|60 000 so‘m|Oylik 8 000 tejam beshga ko‘payadi.|(20000-12000)*5
+Ikki xizmat oyiga 15 000 va 10 000 so‘m turadi. Uch oy ikkalasidan foydalanish qancha turadi?|75 000 so‘m|45 000 so‘m|60 000 so‘m|90 000 so‘m|Ikkala oylik yig‘indisi uchga ko‘payadi.|(15000+10000)*3
+@tf|obuna|easy|saqlash_xizmati
+20 000 so‘mlik saqlash rejasi 12 000 so‘mlik rejaga almashtirilsa, besh oylik tejam 40 000 so‘m.|T|8 000 × 5 = 40 000.|(20000-12000)*5|40000
+@mcq|obuna|medium|oilaviy_video
+Oilaviy video obunasi oyiga 60 000 so‘m. Uch kishi hisobni teng to‘lasa, ulush qancha?|20 000 so‘m|15 000 so‘m|30 000 so‘m|60 000 so‘m|Obuna narxi uchga bo‘linadi.|60000/3
+Uch kishining alohida obunasi oyiga 25 000 so‘mdan. Oilaviy obuna 60 000 so‘m. Oylik umumiy tejam qancha?|15 000 so‘m|5 000 so‘m|25 000 so‘m|35 000 so‘m|75 000 dan oilaviy narx ayriladi.|25000*3-60000
+Oilaviy obuna 80 000 so‘mni to‘rt kishi teng to‘laydi. Ikki oyda bir kishining to‘lovi qancha?|40 000 so‘m|20 000 so‘m|60 000 so‘m|80 000 so‘m|Oylik 20 000 ulush ikkiga ko‘payadi.|80000/4*2
+Obuna oyiga 50 000 so‘m. Uch oylik pul 180 000 so‘m ajratildi. Uch oy to‘langach qancha pul qoladi?|30 000 so‘m|20 000 so‘m|50 000 so‘m|130 000 so‘m|Ajratmadan uch oylik narx ayriladi.|180000-50000*3
+@tf|obuna|medium|oilaviy_video
+60 000 so‘mlik oilaviy obunani uch kishi teng to‘lasa, bir kishining oylik to‘lovi 30 000 so‘m.|F|60 000 ÷ 3 = 20 000.|60000/3|30000
+@mcq|byudjet|medium|ikki_daromad
+Mohira maoshdan 1 500 000, tikuvdan 300 000 so‘m topdi. Uy xarajati 1 200 000 so‘m bo‘lsa, qancha qoladi?|600 000 so‘m|300 000 so‘m|500 000 so‘m|900 000 so‘m|Ikki daromaddan uy xarajati ayriladi.|1500000+300000-1200000
+Talaba stipendiyadan 400 000 va ishidan 600 000 so‘m oladi. Daromadning choragini kitobga ajratsa, qancha ajratadi?|250 000 so‘m|100 000 so‘m|150 000 so‘m|500 000 so‘m|Bir millionning choragi olinadi.|(400000+600000)/4
+Oilada bir kishi 2 000 000, boshqasi 1 000 000 so‘m topdi. 600 000 so‘m umumiy jamg‘arildi. Sarflashga qancha qoladi?|2 400 000 so‘m|1 400 000 so‘m|1 600 000 so‘m|3 600 000 so‘m|Umumiy daromaddan jamg‘arma ayriladi.|2000000+1000000-600000
+Asosiy daromad 800 000, qo‘shimcha daromad 200 000 so‘m. Qo‘shimcha daromadning yarmi jamg‘arilsa, qancha jamg‘ariladi?|100 000 so‘m|50 000 so‘m|200 000 so‘m|500 000 so‘m|Faqat qo‘shimcha daromad ikkiga bo‘linadi.|200000/2
+@tf|byudjet|medium|ikki_daromad
+1 500 000 so‘m maosh va 300 000 so‘m tikuv pulidan 1 200 000 so‘m uy xarajati ayrilsa, 600 000 so‘m qoladi.|T|1 800 000 − 1 200 000 = 600 000.|1500000+300000-1200000|600000
+@mcq|byudjet|easy|kupura_konvert
+Konvertda uchta 50 000 va ikkita 20 000 so‘mlik pul bor. Konvertdagi jami summa qancha?|190 000 so‘m|150 000 so‘m|170 000 so‘m|210 000 so‘m|Har kupura turi alohida hisoblanadi.|50000*3+20000*2
+100 000 so‘mlik pul beshta teng kupuraga almashtirildi. Har kupura necha so‘mlik?|20 000 so‘m|10 000 so‘m|25 000 so‘m|50 000 so‘m|Jami pul beshga bo‘linadi.|100000/5
+Kassaga ikkita 50 000 so‘mlik pul berildi. 65 000 so‘mlik xarid qaytimi 5 000 so‘mlik kupuralarda berilsa, nechta bo‘ladi?|7 ta|5 ta|6 ta|8 ta|35 000 qaytim 5 000 ga bo‘linadi.|(50000*2-65000)/5000
+Hamyonda to‘rtta 20 000 so‘mlik kupura bor. 30 000 so‘mlik xariddan keyin jami qancha pul qoladi?|50 000 so‘m|40 000 so‘m|60 000 so‘m|70 000 so‘m|80 000 dan xarid ayriladi.|20000*4-30000
+@tf|byudjet|easy|kupura_konvert
+Uchta 50 000 va ikkita 20 000 so‘mlik pulning jami qiymati 170 000 so‘m.|F|150 000 + 40 000 = 190 000.|50000*3+20000*2|170000
+@mcq|byudjet|medium|dam_olish_reja
+Dam olish kuniga 120 000 so‘m ajratildi. Kino 40 000, taom 50 000 so‘m. Qancha pul ortadi?|30 000 so‘m|20 000 so‘m|40 000 so‘m|70 000 so‘m|Ajratmadan ikki xarajat ayriladi.|120000-40000-50000
+Ikki do‘stning dam olish byudjeti jami 200 000 so‘m. Har biriga teng ajratilsa, birining byudjeti qancha?|100 000 so‘m|50 000 so‘m|80 000 so‘m|200 000 so‘m|Umumiy byudjet ikkiga bo‘linadi.|200000/2
+Sayrga 150 000 so‘m bor. Yo‘lga 30 000 so‘m ketadi, qolgan pul uch kishining taomiga teng ajratiladi. Ulush qancha?|40 000 so‘m|30 000 so‘m|50 000 so‘m|60 000 so‘m|Yo‘ldan qolgan 120 000 uchga bo‘linadi.|(150000-30000)/3
+Dam olish byudjeti 180 000 so‘m. Rejalangan taom 90 000, o‘yin 60 000 so‘m. 20 000 so‘mlik sovg‘a ham olinsa, qancha qoladi?|10 000 so‘m|20 000 so‘m|30 000 so‘m|40 000 so‘m|Byudjetdan uch xarajat ayriladi.|180000-90000-60000-20000
+@tf|byudjet|medium|dam_olish_reja
+120 000 so‘mlik dam olish pulidan kino uchun 40 000, taom uchun 50 000 so‘m ketgach, 30 000 so‘m qoladi.|T|120 000 − 90 000 = 30 000.|120000-40000-50000|30000
+@mcq|byudjet|medium|kunlik_chegara
+Kunlik xarajat chegarasi 50 000 so‘m. Tushlikka 28 000, yo‘lga 8 000 so‘m ketdi. Chegaragacha qancha qolgan?|14 000 so‘m|12 000 so‘m|22 000 so‘m|36 000 so‘m|Chegaradan bugungi xarajatlar ayriladi.|50000-28000-8000
+Haftaning ikki kunida 45 000 va 35 000 so‘m sarflandi. Ikki kunlik 100 000 so‘m chegaradan qancha kam sarflangan?|20 000 so‘m|10 000 so‘m|30 000 so‘m|40 000 so‘m|100 000 dan ikki xarajat yig‘indisi ayriladi.|100000-45000-35000
+Hafta byudjeti 210 000 so‘m. Uch kunda 90 000 so‘m sarflandi. Qolgan to‘rt kunga teng ajratma qancha?|30 000 so‘m|22 500 so‘m|40 000 so‘m|52 500 so‘m|120 000 qolgan pul to‘rtga bo‘linadi.|(210000-90000)/4
+Bir haftalik 150 000 so‘m chegaraga nisbatan 165 000 so‘m sarflandi. Chegara necha so‘mga oshib ketdi?|15 000 so‘m|10 000 so‘m|25 000 so‘m|30 000 so‘m|Haqiqiy xarajatdan chegara ayriladi.|165000-150000
+@tf|byudjet|medium|kunlik_chegara
+50 000 so‘mlik kunlik chegaradan tushlikka 28 000 va yo‘lga 8 000 so‘m sarflansa, yana 22 000 so‘m ishlatish mumkin.|F|Chegaragacha 14 000 qoladi.|50000-28000-8000|22000

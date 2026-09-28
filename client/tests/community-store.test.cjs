@@ -46,7 +46,7 @@ test('pagination deduplicates overlapping IDs and failed pages retain cursor for
   fail = false; await store.getState().read(request, true);
   assert.equal(store.getState().entries[communityKey(request)].data.items.map(x => x.id).join(','), 'a,b');
 });
-test('desired-state reaction writes suppress concurrent duplicate actions and invalidate stale counts on success', async () => {
+test('desired-state reaction writes suppress duplicates without invalidating the feed on success', async () => {
   const pending = deferred();
   const { store, calls, communityKey } = fixture(name => name === 'community_write' ? pending.promise : Promise.resolve(page(['a'])));
   await store.getState().read(request);
@@ -54,7 +54,8 @@ test('desired-state reaction writes suppress concurrent duplicate actions and in
   const save = store.getState().write(payload); await assert.rejects(store.getState().write(payload), /BUSY/);
   pending.resolve({ success: true }); await save;
   assert.equal(calls.filter(c => c.name === 'community_write').length, 1);
-  assert.equal(store.getState().entries[communityKey(request)].stale, true);
+  assert.equal(store.getState().entries[communityKey(request)].stale, false);
+  assert.equal(store.getState().entries[communityKey(request)].data.items[0].myReaction, 'helpful');
 });
 test('unavailable responses revoke cached content; wrapped errors preserve rate-limit seconds', async () => {
   let fail = false;
@@ -158,4 +159,77 @@ test('photo drafts persist bounded references only and retry identity includes p
   assert.equal([...values.values()][0].includes('secret'), false);
   assert.equal(readCommunityDraft('owner', 'new').images[0].alt, 'A diagram');
   assert.equal(readCommunityDraft('other', 'new'), null);
+});
+
+const fullPost = (id = 'a') => ({ id, myReaction: null, reactionCounts: { like: 3, helpful: 2, celebrate: 0 }, bookmarked: false });
+const reactionIntent = { operation: 'reaction', targetId: 'a', targetType: 'post', reaction: 'like', requestId: 'like-receipt' };
+test('optimistic reactions reconcile canonical counts across feed, pins and detail while preserving unrelated entries', async () => {
+  const pending = deferred();
+  const { store, communityKey, calls } = fixture((name, payload) => name === 'community_write' ? pending.promise : Promise.resolve(payload.view === 'post' ? { post: fullPost() } : payload.view === 'config' ? { enabled: true } : { ...page([]), items: [fullPost(), fullPost('b')], pinned: [fullPost()] }));
+  const detail = { view: 'post', postId: 'a' }, config = { view: 'config' };
+  for (const query of [request, detail, config]) await store.getState().read(query);
+  const oldConfig = store.getState().entries[communityKey(config)], other = store.getState().entries[communityKey(request)].data.items[1], version = store.getState().version;
+  const saving = store.getState().write(reactionIntent);
+  assert.equal(store.getState().entries[communityKey(request)].data.items[0].reactionCounts.like, 4);
+  assert.equal(store.getState().entries[communityKey(detail)].data.post.myReaction, 'like');
+  pending.resolve({ success: true, interaction: { myReaction: 'like', reactionCounts: { like: 8, helpful: 2, celebrate: 1 } } }); await saving;
+  assert.equal(store.getState().entries[communityKey(request)].data.pinned[0].reactionCounts.like, 8);
+  assert.equal(store.getState().entries[communityKey(detail)].data.post.reactionCounts.like, 8);
+  assert.equal(store.getState().entries[communityKey(config)], oldConfig);
+  assert.equal(store.getState().entries[communityKey(request)].data.items[1], other);
+  assert.equal(store.getState().version, version);
+  assert.equal(calls.filter(call => call.name === 'community_read').length, 3);
+});
+test('failed reaction rolls back only its fields while a concurrent bookmark stays saved', async () => {
+  const pending = deferred();
+  const { store, communityKey } = fixture((name, payload) => name === 'community_read' ? Promise.resolve({ ...page([]), items: [fullPost()] }) : payload.operation === 'reaction' ? pending.promise : Promise.resolve({ success: true }));
+  await store.getState().read(request);
+  const saving = store.getState().write(reactionIntent);
+  await store.getState().write({ operation: 'bookmark', targetId: 'a', value: true, requestId: 'save' });
+  pending.reject(new Error('offline')); await assert.rejects(saving, /offline/);
+  const post = store.getState().entries[communityKey(request)].data.items[0];
+  assert.equal(post.bookmarked, true); assert.equal(post.myReaction, null); assert.equal(post.reactionCounts.like, 3);
+});
+test('a slow refresh or pagination cannot overwrite a reaction confirmed after its request began', async () => {
+  for (const append of [false, true]) {
+    const pending = deferred(); let count = 0;
+    const { store, communityKey } = fixture(name => name === 'community_write' ? Promise.resolve({ success: true, interaction: { myReaction: 'like', reactionCounts: { like: 9, helpful: 2, celebrate: 0 } } }) : ++count === 1 ? Promise.resolve({ ...page([], 'next'), items: [fullPost()] }) : pending.promise);
+    await store.getState().read(request);
+    const reading = store.getState().read(request, append, !append);
+    await store.getState().write(reactionIntent);
+    pending.resolve({ ...page([]), items: [fullPost(), fullPost('b')] }); await reading;
+    const data = store.getState().entries[communityKey(request)].data;
+    assert.equal(data.items.length, 2); assert.equal(data.items[0].myReaction, 'like'); assert.equal(data.items[0].reactionCounts.like, 9);
+  }
+});
+test('a refresh finishing during a pending reaction preserves its feedback and failure rolls back afterwards', async () => {
+  const pending = deferred();
+  const { store, communityKey } = fixture(name => name === 'community_write' ? pending.promise : Promise.resolve({ ...page([]), items: [fullPost()] }));
+  await store.getState().read(request);
+  const saving = store.getState().write(reactionIntent);
+  await store.getState().read(request, false, true);
+  assert.equal(store.getState().entries[communityKey(request)].data.items[0].myReaction, 'like');
+  pending.reject(new Error('offline')); await assert.rejects(saving);
+  assert.equal(store.getState().entries[communityKey(request)].data.items[0].myReaction, null);
+});
+test('unbookmark removes only the confirmed saved row; a failed remove keeps it and other feeds keep the post', async () => {
+  for (const fail of [false, true]) {
+    const pending = deferred(), saved = { ...request, scope: 'saved' };
+    const { store, communityKey } = fixture(name => name === 'community_write' ? pending.promise : Promise.resolve({ ...page([]), items: [{ ...fullPost(), bookmarked: true }] }));
+    await store.getState().read(request); await store.getState().read(saved);
+    const saving = store.getState().write({ operation: 'bookmark', targetId: 'a', value: false, requestId: 'unsave' });
+    assert.equal(store.getState().entries[communityKey(saved)].data.items.length, 1);
+    if (fail) { pending.reject(new Error('offline')); await assert.rejects(saving); } else { pending.resolve({ success: true }); await saving; }
+    assert.equal(store.getState().entries[communityKey(saved)].data.items.length, fail ? 1 : 0);
+    assert.equal(store.getState().entries[communityKey(request)].data.items.length, 1);
+  }
+});
+test('comment reactions update reply anchors without changing the containing post', async () => {
+  const { store, communityKey } = fixture(name => name === 'community_write' ? Promise.resolve({ success: true }) : Promise.resolve({ ...page([]), items: [fullPost()], anchorRoot: fullPost('root') }));
+  const comments = { view: 'comments', postId: 'post' };
+  await store.getState().read(comments); await store.getState().read(request);
+  const before = store.getState().entries[communityKey(request)];
+  await store.getState().write({ ...reactionIntent, targetType: 'comment', targetId: 'root' });
+  assert.equal(store.getState().entries[communityKey(comments)].data.anchorRoot.myReaction, 'like');
+  assert.equal(store.getState().entries[communityKey(request)], before);
 });

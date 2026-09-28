@@ -46,3 +46,4 @@
 .topic-art--cover.topic-art--5 { background: #c55d97; }
 .topic-art--cover > .topic-cover { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .topic-art--cover > img { width: 100%; height: 100%; object-fit: cover; }
+.topic-art--cover[data-artwork-state="loading"] { background: var(--discovery-soft, #e5e4e0); }

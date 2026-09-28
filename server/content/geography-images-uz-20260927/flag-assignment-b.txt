@@ -1,0 +1,65 @@
+66|GH|Gana|Afrika
+67|GR|Gretsiya|Yevropa
+68|GD|Grenada|Shimoliy Amerika
+69|GT|Gvatemala|Shimoliy Amerika
+70|GN|Gvineya|Afrika
+71|GW|Gvineya-Bisau|Afrika
+72|GY|Gayana|Janubiy Amerika
+73|HT|Gaiti|Shimoliy Amerika
+74|HN|Gonduras|Shimoliy Amerika
+75|HU|Vengriya|Yevropa
+76|IS|Islandiya|Yevropa
+77|IN|Hindiston|Osiyo
+78|ID|Indoneziya|Osiyo
+79|IR|Eron|Osiyo
+80|IQ|Iroq|Osiyo
+81|IE|Irlandiya|Yevropa
+82|IT|Italiya|Yevropa
+83|JM|Yamayka|Shimoliy Amerika
+84|JP|Yaponiya|Osiyo
+85|JO|Iordaniya|Osiyo
+86|KZ|Qozog‘iston|Osiyo
+87|KE|Keniya|Afrika
+88|KI|Kiribati|Okeaniya
+89|KP|Shimoliy Koreya|Osiyo
+90|KR|Janubiy Koreya|Osiyo
+91|KW|Kuvayt|Osiyo
+92|KG|Qirg‘iziston|Osiyo
+93|LA|Laos|Osiyo
+94|LV|Latviya|Yevropa
+95|LB|Livan|Osiyo
+96|LS|Lesoto|Afrika
+97|LR|Liberiya|Afrika
+98|LY|Liviya|Afrika
+99|LI|Lixtenshteyn|Yevropa
+100|LT|Litva|Yevropa
+101|LU|Lyuksemburg|Yevropa
+102|MG|Madagaskar|Afrika
+103|MW|Malavi|Afrika
+104|MY|Malayziya|Osiyo
+105|MV|Maldiv orollari|Osiyo
+106|ML|Mali|Afrika
+107|MT|Malta|Yevropa
+108|MH|Marshall orollari|Okeaniya
+109|MR|Mavritaniya|Afrika
+110|MU|Mavrikiy|Afrika
+111|MX|Meksika|Shimoliy Amerika
+112|FM|Mikroneziya|Okeaniya
+113|MD|Moldova|Yevropa
+114|MC|Monako|Yevropa
+115|MN|Mo‘g‘uliston|Osiyo
+116|ME|Chernogoriya|Yevropa
+117|MA|Marokash|Afrika
+118|MZ|Mozambik|Afrika
+119|MM|Myanma|Osiyo
+120|NA|Namibiya|Afrika
+121|NR|Nauru|Okeaniya
+122|NP|Nepal|Osiyo
+123|NL|Niderlandiya|Yevropa
+124|NZ|Yangi Zelandiya|Okeaniya
+125|NI|Nikaragua|Shimoliy Amerika
+126|NE|Niger|Afrika
+127|NG|Nigeriya|Afrika
+128|MK|Shimoliy Makedoniya|Yevropa
+129|NO|Norvegiya|Yevropa
+130|OM|Ummon|Osiyo

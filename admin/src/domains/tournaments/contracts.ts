@@ -4,6 +4,7 @@ const rewardEntrySchema = z.object({
   coins: z.number().optional(),
   badge: z.string().optional(),
   mmr_bonus: z.coerce.number().optional(),
+  competition_points: z.coerce.number().optional(),
 }).passthrough();
 
 const bestOfResyncSchema = z.object({
@@ -22,6 +23,15 @@ export const tournamentSummarySchema = z.object({
   format: z.string(),
   bracketSize: z.coerce.number(),
   category: z.string().nullable().optional(),
+  ratingSource: z.enum(['global','topic']).optional(),
+  ratingTopic: z.string().nullable().optional(),
+  eligibilityMode: z.enum(['open','mmr_range','top_n']).optional(),
+  qualificationVersion: z.coerce.number().optional(),
+  qualificationRules: z.record(z.string(),z.unknown()).optional(),
+  qualificationSnapshot: z.record(z.string(),z.unknown()).nullable().optional(),
+  matchRatingMode: z.enum(['topic_policy','unrated']).optional(),
+  placementRewardPolicy: z.enum(['legacy_mmr','progression']).optional(),
+  overtimeEnabled: z.boolean().optional(),
   minMmr: z.coerce.number(),
   maxMmr: z.coerce.number(),
   questionCount: z.coerce.number(),

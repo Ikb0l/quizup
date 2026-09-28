@@ -436,26 +436,22 @@ export function autoReportTournamentResult(
         loserParticipantId = match.player1_participant_id;
         winnerId = match.player2_id;
       } else {
-        // True tie - higher seed wins (lower seed number = higher seed).
-        // ⚠️  SEED TIEBREAKER: only hit when BOTH score and winnerId are
-        // unresolved.  In normal operation (match engine endMatch) this
-        // should be extremely rare — it means two humans tied on every
-        // question.  If this fires from the cron (stalled match / dead-man's
-        // switch), scores were 0-0 and we're guessing.  Log loudly.
-        logger.warn(
-          'SEED TIEBREAKER used for tournament match ' + tournamentMatchId +
-          ' (p1=' + match.player1_id + ' p2=' + match.player2_id +
-          ' p1Score=' + player1Score + ' p2Score=' + player2Score +
-          ' p1Seed=' + player1Seed + ' p2Seed=' + player2Seed +
-          ' forceSeriesComplete=' + (!!forceSeriesComplete) +
-          ' seriesWinsP1=' + seriesWinsP1 + ' seriesWinsP2=' + seriesWinsP2 +
-          ').  The higher seed wins — verify this is correct!'
-        );
-        var player1Wins = player1Seed <= player2Seed;
-        winnerParticipantId = player1Wins ? match.player1_participant_id : match.player2_participant_id;
-        loserParticipantId = player1Wins ? match.player2_participant_id : match.player1_participant_id;
-        winnerId = player1Wins ? match.player1_id : match.player2_id;
-        logger.info('Score tie resolved by seed - ' + (player1Wins ? 'player1' : 'player2') + ' wins');
+        // A draw cannot become an unpublished seed win. Accept the ordinal
+        // exactly once and keep the bracket waiting for an explicit replay.
+        var tied=nk.sqlQuery(`WITH event_state AS MATERIALIZED (
+          SELECT t.id FROM tournaments t JOIN tournament_matches m ON m.tournament_id=t.id
+          WHERE m.id=$1 AND t.status IN ('in_progress','paused') FOR UPDATE OF t
+        ) UPDATE tournament_matches tm SET status='tiebreak_pending',winner_participant_id=NULL,
+          player1_score=$2,player2_score=$3,series_game_count=series_game_count+1,
+          tiebreak_runtime_ids=tiebreak_runtime_ids || CASE WHEN nakama_match_id IS NULL THEN '[]'::jsonb ELSE jsonb_build_array(nakama_match_id) END,
+          nakama_match_id=NULL,ready_player1=false,ready_player2=false,spectator_count=0,last_activity_at=NOW()
+          WHERE tm.id=$1 AND tm.status IN ('ready','in_progress') AND tm.series_game_count=$4
+            AND ($5::text IS NULL OR tm.nakama_match_id=$5)
+            AND EXISTS(SELECT 1 FROM event_state WHERE id=tm.tournament_id) RETURNING tm.id`,
+          [tournamentMatchId,player1Score,player2Score,seriesGameCount,expectedRuntimeId || null]);
+        if(isStrict && (!Array.isArray(tied) || !tied.length)) throw new Error('Tournament match was updated concurrently');
+        logger.info('Tournament draw awaiting explicit tiebreak replay: '+tournamentMatchId);
+        return;
       }
     }
 
@@ -529,7 +525,7 @@ export function autoReportTournamentResult(
            started_at = CASE WHEN $9::boolean THEN started_at ELSE NULL END,
            completed_at = CASE WHEN $9::boolean THEN NOW() ELSE NULL END,
            last_activity_at = NOW()
-         WHERE tm.id = $7::uuid AND tm.status IN ('ready', 'in_progress')
+         WHERE tm.id = $7::uuid AND tm.status IN ('ready', 'in_progress', 'tiebreak_pending')
            AND tm.series_game_count = $8::integer
            AND ($15::text IS NULL OR tm.nakama_match_id = $15)
            AND EXISTS (SELECT 1 FROM winner_state)
@@ -2133,7 +2129,11 @@ export function distributeTournamentRewards(
         awardTournamentSqlReward(nk, tournamentId, p.user_id, rewardKey, 'badge', 0, badgeKey);
       }
 
-      // Award MMR bonus
+      var competitionPoints=Number(reward.competition_points);
+      if(Number.isInteger(competitionPoints) && competitionPoints>0) {
+        nk.sqlQuery('SELECT award_tournament_competition_points($1,$2,$3,$4)',[tournamentId,p.user_id,rewardKey,competitionPoints]);
+      }
+      // Honor legacy advertised MMR prizes; new events cannot configure them.
       var rewardMmrBonus = Number(reward.mmr_bonus);
       var skipMmrBonus = botInfluenced && botPolicy.skipMmrBonusWhenBotInfluenced;
       if (!skipMmrBonus &&

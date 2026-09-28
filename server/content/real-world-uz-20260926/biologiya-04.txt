@@ -1,0 +1,110 @@
+@mcq|hujayra faoliyati|easy
+Hujayrada oqsil tayyorlashda qaysi tuzilma bevosita qatnashadi?|Ribosoma|Vakuola|Xlorofill|Hujayra devori|Ribosomalar aminokislotalardan oqsil zanjirlarini yig‘adi.
+Ko‘p hujayralarda nafas olish bilan energiya olishda qaysi tuzilma muhim?|Mitoxondriya|Hujayra devori|Yadro qobig‘i|Katta vakuola|Mitoxondriya hujayra nafas olishining asosiy bosqichlarida qatnashadi.
+O‘simlik hujayrasiga qo‘shimcha mustahkamlik beradigan tashqi tuzilma qaysi?|Hujayra devori|Membrana retseptori|Ribosoma|Yadro qobig‘i|Hujayra devori o‘simlik hujayrasiga shakl va tayanch beradi.
+O‘simlik hujayra devorining asosiy moddasi qaysi?|Selluloza|Gemoglobin|Keratin|Insulin|Selluloza o‘simlik hujayra devorining muhim tarkibiy qismidir.
+Hujayra ichidagi ko‘plab jarayonlar kechadigan suyuqsimon muhit nima?|Sitoplazma|Hujayra devori|Membrana|Xromosoma|Sitoplazmada turli tuzilmalar va kimyoviy jarayonlar mavjud.
+O‘simlik hujayrasidagi katta markaziy vakuola nimani saqlashi mumkin?|Suv va erigan moddalarni|Faqat irsiy ma’lumotni|Faqat oqsil yig‘ish dasturini|Faqat fotosintez nurini|Vakuola suv va erigan moddalarni saqlab, turgorga yordam beradi.
+Bir xil vazifaga ixtisoslashgan o‘xshash hujayralar majmuasi nima?|To‘qima|A’zo|Organizm|Ekotizim|To‘qima vazifasi va tuzilishi o‘xshash hujayralardan tashkil topadi.
+Bir nechta to‘qimadan tuzilgan, muayyan vazifali tana qismi nima?|A’zo|Hujayra|Molekula|Gen|A’zo turli to‘qimalarning birgalikdagi faoliyatidan tuziladi.
+Qaysi tuzilma hayvon hujayrasida odatda yo‘q?|Xloroplast|Hujayra membranasi|Ribosoma|Mitoxondriya|Hayvon hujayralari odatda fotosintez qiluvchi xloroplastlarga ega emas.
+Yetilgan odam qizil qon hujayrasining muhim xususiyati qaysi?|Yadrosi yo‘q|Yadrosi ikkita|Sellulozali devori bor|Yashil pigmenti bor|Yetilgan eritrotsit yadro va ko‘plab organellalarini yo‘qotadi.
+@mcq|irsiyat|easy
+Irsiy ma’lumotni saqlovchi asosiy molekula qaysi?|DNK|Kraxmal|Gemoglobin|Selluloza|DNKda irsiy ma’lumot kodlangan.
+Irsiy ma’lumotning muayyan qismi nima deyiladi?|Gen|A’zo|To‘qima|Vakuola|Gen DNKning biologik vazifa bilan bog‘liq qismidir.
+DNKning hujayrada tartibli joylashgan yirik tuzilmasi nima?|Xromosoma|Ribosoma|Vakuola|Membrana|Xromosomalar DNK va unga bog‘liq oqsillardan tuzilgan.
+Odatdagi yadroli odam tana hujayrasida nechta xromosoma bo‘ladi?|46 ta|23 ta|44 ta|48 ta|Odatdagi tana hujayrasida 23 juft, jami 46 xromosoma mavjud.
+Odatdagi odam jinsiy hujayrasida nechta xromosoma bo‘ladi?|23 ta|46 ta|22 ta|48 ta|Jinsiy hujayra odatda tana hujayrasidagi to‘plamning yarmiga ega.
+Bola irsiy ma’lumotini odatda kimlardan oladi?|Ona va otadan|Faqat onadan|Faqat otadan|Faqat buvidan|Jinsiy ko‘payishda irsiy ma’lumot ikkala ota-onadan keladi.
+DNK ketma-ketligidagi o‘zgarish nima deyiladi?|Mutatsiya|Migratsiya|Transpiratsiya|Changlanish|Mutatsiya irsiy materialdagi o‘zgarishdir.
+Odamning ko‘plab xususiyatlariga nimalar birgalikda ta’sir qiladi?|Irsiyat va muhit|Faqat yosh va tana rangi|Faqat oziq va suv harorati|Faqat uyqu va qon guruhi|Ko‘plab belgilar genlar va muhitning o‘zaro ta’siriga bog‘liq.
+Bir tuxumli egizaklar odatda nimasi bilan juda o‘xshash?|Irsiy ma’lumoti|Barcha tajribasi|Barcha odati|Barcha jarohati|Ular bir urug‘langan tuxumdan rivojlanib, deyarli bir xil genomga ega.
+Bir tur ichidagi irsiy farqlar nimani hosil qiladi?|Genetik xilma-xillik|Bir xil irsiy nusxalar|Faqat mavsumiy o‘zgarish|Faqat oziq xilma-xilligi|Genetik xilma-xillik tur ichidagi irsiy farqlarni bildiradi.
+@mcq|mikroorganizmlar|easy
+Bakteriyalar odatda qanday ko‘payadi?|Ikkiga bo‘linib|Kurtaklanib|Urug‘ hosil qilib|Gametalar birikib|Ko‘p bakteriyalar hujayraning ikkiga bo‘linishi orqali ko‘payadi.
+Bakteriya hujayrasida DNK odatda qayerda joylashadi?|Sitoplazmadagi hududda|Membranali yadroda|Hujayra devori ichida|Ribosoma ichida|Bakteriyalarda membrana bilan o‘ralgan yadro mavjud emas.
+Virusning ko‘payishi uchun odatda nima kerak?|Tirik hujayra|Faqat oziqli suv|Faqat nam havo|Faqat iliq eritma|Virus o‘zini ko‘paytirishda mezbon hujayradan foydalanadi.
+Qaysi mikroorganizm zamburug‘lar guruhiga kiradi?|Achitqi|Sut kislotasi bakteriyasi|Ichak bakteriyasi|Virus|Achitqi bir hujayrali zamburug‘dir.
+Ko‘plab mog‘orlarning tarqalish birliklari nima?|Sporalar|Urug‘lar|Gul changi|Tuxumlar|Mog‘orlar sporalar orqali tarqalishi mumkin.
+Nonning mog‘orlashi odatda qaysi organizmlar bilan bog‘liq?|Zamburug‘lar|Bakteriyalar|Suvo‘tlar|Viruslar|Mog‘or zamburug‘lari nonning organik moddalaridan foydalanadi.
+Sovuqda ko‘plab mikroorganizmlarning faoliyati odatda qanday o‘zgaradi?|Sekinlashadi|Doimo tezlashadi|Doimo to‘liq to‘xtaydi|O‘zgarmay qoladi|Past harorat ko‘p mikroorganizmlarning o‘sishini sekinlashtiradi.
+Oziq-ovqatdagi suvni kamaytirish mikroblarning ko‘payishiga qanday ta’sir qilishi mumkin?|Cheklashi mumkin|Doimo tezlashtiradi|Har doim o‘zgartirmaydi|Hammasini darhol o‘ldiradi|Ko‘plab mikroorganizmlar faoliyati uchun yetarli suv kerak.
+Oziq-ovqatni sovitib saqlashning asosiy biologik foydasi nima?|Mikroblar o‘sishini sekinlashtiradi|Barcha mikroblarni yo‘q qiladi|Mikroblar o‘sishini tezlashtiradi|Oziqdagi barcha suvni chiqaradi|Sovuq ko‘p mikroorganizmlarning ko‘payish tezligini kamaytiradi.
+Mikroorganizmlarni o‘rganadigan fan nima deyiladi?|Mikrobiologiya|Astronomiya|Geologiya|Mexanika|Mikrobiologiya mikroorganizmlar va ularning faoliyatini o‘rganadi.
+@mcq|zamburug‘lar va organizmlar|easy
+Zamburug‘lar oziqni odatda qanday oladi?|Tayyor organik moddalardan|Fotosintez orqali|Faqat mineral tuzlardan|Faqat havodagi azotdan|Zamburug‘lar organik moddalarni tashqarida parchalab so‘radi.
+Zamburug‘ tanasidagi ingichka ipsimon tuzilmalar nima deyiladi?|Gifalar|Kapillyarlar|Ildiz tukchalari|Qon tomirlari|Ko‘p zamburug‘larning tanasi gifalar tarmog‘idan iborat.
+Zamburug‘ gifalarining umumiy tarmog‘i nima deyiladi?|Mitseliy|Floema|Ksilema|Qon plazmasi|Mitseliy zamburug‘ning vegetativ tanasini tashkil qiladi.
+Qo‘ziqorinning ko‘rinadigan qalpoqchali qismi ko‘pincha nimaga xizmat qiladi?|Spora hosil qilishga|Fotosintez qilishga|Suvni tuproqdan so‘rishga|Mineralni ildizda zaxiralashga|Meva tanasi sporalar hosil qilishda qatnashadi.
+Lishaynik odatda qaysi hamkorlikdan tuzilgan?|Zamburug‘ va suvo‘t|Zamburug‘ va o‘simlik ildizi|Bakteriya va o‘simlik bargi|Ikki xil hasharot|Lishaynikda zamburug‘ suvo‘t yoki sianobakteriya bilan hamkorlik qiladi.
+O‘simlik ildizi va zamburug‘ hamkorligi nima deyiladi?|Mikoriza|Migratsiya|Metamorfoz|Transpiratsiya|Mikoriza suv va mineral olishni yaxshilashi mumkin.
+Oziqni o‘zi organik modda sifatida yaratadigan organizm nima deyiladi?|Avtotrof|Geterotrof|Parazit|Yirtqich|Avtotroflar anorganik moddalardan organik oziq hosil qiladi.
+Tayyor organik oziqqa tayanadigan organizm nima deyiladi?|Geterotrof|Avtotrof|Fotosintezchi|Kimyosintezchi|Hayvonlar va zamburug‘lar geterotrof organizmlarga misoldir.
+Bir organizm foyda olib, mezbonga zarar yetkazadigan munosabat qaysi?|Parazitizm|Mutualizm|Raqobat|Kommensalizm|Parazit mezbonning resursidan foydalanib, unga zarar yetkazadi.
+Ikkala organizm ham foyda oladigan hamkorlik qanday ataladi?|Mutualizm|Parazitizm|Yirtqichlik|Raqobat|Mutualizmda ikkala ishtirokchi ham foyda ko‘radi.
+@mcq|ekologik munosabatlar|medium
+Bir xil cheklangan oziq uchun kurashayotgan ikki hayvon munosabati nima?|Raqobat|Mutualizm|Parazitlik|Kommensalizm|Bir xil cheklangan resursga talab raqobatni keltirib chiqaradi.
+Yirtqich va uning o‘ljasi orasidagi munosabat qaysi?|Yirtqichlik|Mutualizm|Parazitlik|Kommensalizm|Yirtqich o‘ljani tutib oziqlanadi.
+Asalari nektar olib, gulni changlatadi. Bu qanday munosabatga misol?|O‘zaro manfaatga|Faqat parazitizmga|Faqat yirtqichlikka|Bir tomonlama zararga|Asalari oziq oladi, o‘simlikning changlanishi yaxshilanadi.
+Bir hududdagi bir turga mansub individlar guruhi nima?|Populyatsiya|Hamjamiyat|Ekotizim|Biosfera|Populyatsiya bir hududda yashaydigan bir tur individlaridir.
+Bir hududdagi turli turlar populyatsiyalari birgalikda nima hosil qiladi?|Hamjamiyat|Bitta populyatsiya|Bitta organizm|Bitta tur|Biologik hamjamiyat turli populyatsiyalardan tashkil topadi.
+Oziq tarmog‘i oziq zanjiridan nimasi bilan kengroq?|Ko‘p oziq yo‘llarini ko‘rsatadi|Faqat bitta oziq yo‘lini ko‘rsatadi|Faqat o‘simliklar sonini ko‘rsatadi|Faqat bitta hayvonni ko‘rsatadi|Oziq tarmog‘i bir-biriga bog‘langan ko‘plab oziq zanjirlarini qamrab oladi.
+Oziq zanjirining yuqori pog‘onalariga odatda qanday energiya yetib boradi?|Kamroq|Har doim ko‘proq|Aynan o‘sha miqdor|Cheksiz miqdor|Har bosqichda energiyaning bir qismi sarflanadi va issiqlikka o‘tadi.
+O‘simlik qoldiqlarini parchalash tuproqqa nimani qaytaradi?|Mineral elementlarni|Faqat atmosfera azotini|Faqat gul changini|Faqat kislorod gazini|Parchalanishda moddalar aylanishga qaytariladi.
+Tabiatdagi turlar va genlar xilma-xilligi nima deyiladi?|Bioxilma-xillik|Gomeostaz|Refleks|Metamorfoz|Bioxilma-xillik tiriklikning turli darajadagi xilma-xilligini bildiradi.
+Mahalliy o‘simlik va hayvonlarni tabiiy joyida saqlash nimaga yordam beradi?|Yashash muhitini asrashga|Barcha raqobatni tugatishga|Barcha turlarni birlashtirishga|Barcha yirtqichlarni chiqarishga|Tabiiy muhitni asrash turlarni saqlashning muhim yo‘lidir.
+@tf|hujayra faoliyati|easy
+Ribosomalar oqsil sintezida qatnashadi.|T|Ribosoma aminokislotalardan oqsil zanjiri hosil qiladi.
+Mitoxondriyaning asosiy vazifasi irsiy ma’lumotning katta qismini saqlashdir.|F|Mitoxondriya energiya almashinuvida muhim; yadroli hujayrada asosiy DNK yadroda bo‘ladi.
+O‘simlik hujayra devorida selluloza bo‘ladi.|T|Selluloza hujayra devorining muhim tarkibidir.
+Hayvon hujayralarida o‘simlikdagi kabi sellulozali devor bor.|F|Hayvon hujayrasida membrana mavjud, lekin sellulozali devor yo‘q.
+To‘qima birgalikda ishlaydigan o‘xshash hujayralardan tuzilishi mumkin.|T|Hujayralar muayyan vazifaga ixtisoslashadi.
+Bir a’zo doimo faqat bitta hujayradan iborat.|F|A’zolar ko‘plab hujayralar va turli to‘qimalardan tuzilgan.
+O‘simlik vakuolasi hujayradagi suvni saqlashda qatnashadi.|T|Vakuoladagi suv turgorni saqlashga yordam beradi.
+Sitoplazma hujayraning faqat tashqi qattiq devoridir.|F|Sitoplazma hujayra ichidagi suyuqsimon muhitdir.
+Yetilgan odam eritrotsitida yadro bo‘lmaydi.|T|Bu uning gemoglobin tashishiga moslashgan xususiyatidir.
+Hayvon hujayrasi xloroplast orqali fotosintez qiladi.|F|Odatdagi hayvon hujayrasida xloroplast yo‘q.
+@tf|irsiyat|easy
+DNK irsiy ma’lumotni saqlaydi.|T|Genetik ma’lumot DNK ketma-ketligida kodlangan.
+Gen oqsilni aminokislotaga parchalaydigan fermentning boshqa nomidir.|F|Gen irsiy ma’lumot bilan bog‘liq DNK bo‘lagi, ferment esa reaksiya tezlashtiruvchi moddadir.
+Odatdagi odam tana hujayrasida xromosomalar juft holda uchraydi.|T|Odatda 23 juft xromosoma mavjud.
+Odatdagi odam jinsiy hujayrasida 46 xromosoma bo‘ladi.|F|Odatda jinsiy hujayrada 23 xromosoma bo‘ladi.
+Bolaning irsiy ma’lumotida ikkala ota-onaning hissasi mavjud.|T|Jinsiy ko‘payishda genetik material ikkala tomondan keladi.
+Mutatsiya doimo organizmga foyda keltiradi.|F|Mutatsiya foydali, zararli yoki deyarli ta’sirsiz bo‘lishi mumkin.
+Bir tuxumli egizaklarning tajribasi va muhiti farq qilishi mumkin.|T|Genetik o‘xshashlik hayot tajribasining aynan bir xil bo‘lishini anglatmaydi.
+Irsiyat odamning barcha ko‘nikmalarini mashqsiz tayyor beradi.|F|Ko‘nikmalar o‘rganish, mashq va muhit bilan ham bog‘liq.
+Genetik xilma-xillik bir tur ichida ham mavjud bo‘lishi mumkin.|T|Bir tur individlarining genetik tarkibi farqlanadi.
+Jismoniy mashq bilan orttirilgan har bir o‘zgarish DNK orqali avlodga o‘tadi.|F|Orttirilgan tana xususiyati odatda irsiy DNK o‘zgarishi degani emas.
+@tf|mikroorganizmlar|easy
+Bakteriyalar ko‘pincha hujayraning ikkiga bo‘linishi orqali ko‘payadi.|T|Bo‘linishdan ikki avlod hujayra hosil bo‘ladi.
+Bakteriya DNKsi odatda membranali yadro ichida joylashgan.|F|Bakteriyalarda membrana bilan o‘ralgan yadro bo‘lmaydi.
+Achitqi zamburug‘lar guruhiga kiradi.|T|U bir hujayrali zamburug‘dir.
+Mog‘or gulli o‘simlikning turi hisoblanadi.|F|Mog‘orlar zamburug‘larga mansub.
+Sovuq ko‘plab mikroorganizmlarning o‘sishini sekinlashtiradi.|T|Harorat ularning almashinuv tezligiga ta’sir qiladi.
+Sovutkich oziqdagi barcha mikroorganizmlarni bir zumda yo‘q qiladi.|F|Sovutish ko‘pincha o‘sishni sekinlashtiradi, to‘liq yo‘q qilish emas.
+Ko‘plab mikroorganizmlar faoliyati uchun suv muhim.|T|Suv hujayraviy jarayonlarda asosiy muhitdir.
+Virus o‘z ribosomalari bilan hujayrasiz mustaqil oqsil tayyorlaydi.|F|Viruslar mezbon hujayraning oqsil tayyorlash tizimidan foydalanadi.
+Mog‘or sporalar orqali tarqalishi mumkin.|T|Sporalar qulay sharoitda rivojlanadi.
+Barcha mikroorganizmlar oddiy ko‘z bilan alohida aniq ko‘rinadi.|F|Ko‘pchiligini ko‘rish uchun mikroskop kerak.
+@tf|zamburug‘lar va organizmlar|easy
+Zamburug‘lar tayyor organik moddalarni o‘zlashtiradi.|T|Ular geterotrof organizmlardir.
+Qo‘ziqorinning qalpoqchasi odatda fotosintezning asosiy joyi.|F|Qalpoqchali meva tanasi ko‘pincha sporalar hosil qiladi.
+Gifalar ko‘p zamburug‘larda ipsimon tuzilmalardir.|T|Gifalar birlashib mitseliy hosil qiladi.
+Mitseliy zamburug‘ning faqat bitta sporasi hisoblanadi.|F|Mitseliy gifalardan tashkil topgan tarmoqdir.
+Mikoriza o‘simlik ildizi va zamburug‘ hamkorligidir.|T|Ikkala tomon ham foyda olishi mumkin.
+Lishaynik odatda bitta turdagi o‘simlik ildizidan iborat.|F|Lishaynik zamburug‘ va fotosintezchi hamkorning birikmasidir.
+Avtotrof organizm organik oziqni o‘zi hosil qilishi mumkin.|T|Bunda yorug‘lik yoki kimyoviy energiya ishlatiladi.
+Geterotrof organizm faqat anorganik tuz bilan oziqlanadi.|F|U tayyor organik moddalarga tayanadi.
+Parazitizmda mezbon odatda zarar ko‘radi.|T|Parazit mezbon resursidan o‘z foydasi uchun foydalanadi.
+Mutualizmda ikkala organizm ham albatta zarar ko‘radi.|F|Mutualizm ikkala ishtirokchiga foyda beradi.
+@tf|ekologik munosabatlar|medium
+Bir hududda yashaydigan bir tur individlari populyatsiya hosil qiladi.|T|Populyatsiya bir turning mahalliy guruhidir.
+Populyatsiya tarkibida doimo barcha mavjud turlar bo‘ladi.|F|Populyatsiya bitta tur individlarini qamrab oladi.
+Oziq tarmog‘i bir nechta oziq zanjirini bog‘laydi.|T|Organizm turli oziq bog‘lanishlariga ega bo‘lishi mumkin.
+Oziq zanjirining yuqoriga har bir bosqichida energiya doimo ko‘payadi.|F|Har bosqichda energiyaning bir qismi sarflanadi.
+Parchalovchilar moddalarning tabiatdagi aylanishida qatnashadi.|T|Ular organik qoldiqlardagi moddalarni qaytaradi.
+Asalari bilan gul orasidagi hamkorlik faqat gulga zarar yetkazadi.|F|Asalari oziq oladi, gul esa changlanishdan foyda ko‘rishi mumkin.
+Cheklangan oziq bir tur individlari orasida ham raqobat tug‘dirishi mumkin.|T|Bir xil ehtiyojli individlar resursni bo‘lishadi.
+Tabiiy yashash joyini yo‘qotish turlarga hech qanday ta’sir qilmaydi.|F|Yashash muhiti yo‘qolishi populyatsiyalarni kamaytirishi mumkin.
+Bioxilma-xillik faqat organizmlar sonini emas, ularning farqlarini ham anglatadi.|T|U gen, tur va ekotizim xilma-xilligini qamrab oladi.
+Oziq tarmog‘idagi bir turning kamayishi boshqa turlarga ta’sir qila olmaydi.|F|Turlar o‘zaro oziq va boshqa munosabatlar bilan bog‘langan.

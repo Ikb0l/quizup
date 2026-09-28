@@ -46,6 +46,13 @@ function tournamentForm(tournament?: TournamentDetail['tournament']) {
       tournament?.bestOfByRound
     ),
     category: tournament?.category || '',
+    ratingSource:tournament?.ratingSource || 'global',
+    ratingTopic:tournament?.ratingTopic || '',
+    eligibilityMode:tournament?.eligibilityMode || (tournament?'mmr_range':'open'),
+    qualificationRules:{seasonId:'legacy-v1',topN:100,reserveCount:20,minGames:20,minOpponents:5,activityDays:14,minParticipants:2,
+      cutoffAt:'',checkInDeadline:'',...tournament?.qualificationRules},
+    matchRatingMode:tournament?.matchRatingMode || 'topic_policy',
+    overtimeEnabled:tournament?.overtimeEnabled ?? !tournament,
     questionCount: tournament?.questionCount || 7,
     timePerQuestionSeconds: (tournament?.timePerQuestionMs || 15000) / 1000,
     registrationStart: localDate(tournament?.registrationStart),
@@ -58,10 +65,10 @@ function tournamentForm(tournament?: TournamentDetail['tournament']) {
     questionPoolIds: tournament?.questionPoolIds || [],
     botPolicy: tournament?.botPolicyOverride || {},
     rewards: tournament?.rewards || {
-      '1st': { mmr_bonus: 100 },
-      '2nd': { mmr_bonus: 50 },
-      '3rd': { mmr_bonus: 25 },
-      top8: { mmr_bonus: 10 },
+      '1st': { competition_points: 100 },
+      '2nd': { competition_points: 50 },
+      '3rd': { competition_points: 25 },
+      top8: { competition_points: 10 },
       participant: {},
     },
   };
@@ -79,6 +86,7 @@ export function TournamentSetup({
   onClose?: () => void;
 }) {
   const embedded = Boolean(onClose);
+  const prizeField = tournament && tournament.placementRewardPolicy !== 'progression' ? 'mmr_bonus' : 'competition_points';
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { can } = useRBAC();
@@ -203,6 +211,7 @@ export function TournamentSetup({
   const content = {
     category: form.category || null,
     questionCount: form.questionCount,
+    overtimeEnabled:form.overtimeEnabled,
     questionPoolIds: customPool ? form.questionPoolIds : [],
   };
   const readiness = useQuery({
@@ -527,6 +536,29 @@ export function TournamentSetup({
             <section className="workspace-section">
               <h2>Competition rules</h2>
               <div className="grid sm:grid-cols-2 gap-5">
+                <label className="workspace-field"><span>Who qualifies</span>
+                  <Select value={form.eligibilityMode} onChange={e=>{set('eligibilityMode',e.target.value as typeof form.eligibilityMode);if(e.target.value==='top_n'){set('bracketSize',128);set('botPolicy',{enabled:false,fillOnStart:false,replaceMissingBeforeMatch:false});}}}>
+                    <option value="open">Open entry</option><option value="mmr_range">Rating range</option><option value="top_n">Top N eligible players</option>
+                  </Select>
+                </label>
+                <label className="workspace-field"><span>Qualification rating source</span>
+                  <Select value={form.ratingSource} onChange={e=>set('ratingSource',e.target.value as typeof form.ratingSource)}><option value="global">Global rating</option><option value="topic">Specified topic rating</option></Select>
+                </label>
+                {form.ratingSource==='topic' && <label className="workspace-field"><span>Qualification topic</span><Select value={form.ratingTopic} onChange={e=>set('ratingTopic',e.target.value)}><option value="">Choose a leaf topic</option>{categories.filter(c=>!categories.some(child=>child.parentId===c.id)).map(c=><option key={c.id} value={c.categoryKey}>{c.name}</option>)}</Select></label>}
+                <label className="workspace-field"><span>Match rating</span><Select value={form.matchRatingMode} onChange={e=>set('matchRatingMode',e.target.value as typeof form.matchRatingMode)}><option value="topic_policy">Use gameplay topic policy</option><option value="unrated">Unrated event games</option></Select></label>
+              </div>
+              {form.eligibilityMode==='top_n' && <div className="workspace-section">
+                <h3>Frozen qualification list</h3>
+                <p className="text-sm text-slate-500">Gameplay content is chosen separately. Qualifying games need at least 3 questions, with both humans answering at least 80% without invalid-answer flags. Eligible accounts are ranked by rating, tracked distinct opponents (up to 64), wins, then stable user ID. The actual committed database snapshot determines qualification; delayed results do not count retroactively. Reserves must check in before the same deadline and fill unclaimed places in ranking order. Bots are disabled.</p>
+                <div className="grid sm:grid-cols-3 gap-4">
+                  <label className="workspace-field"><span>Competition season</span><Input value={String(form.qualificationRules.seasonId)} onChange={e=>set('qualificationRules',{...form.qualificationRules,seasonId:e.target.value})}/></label>
+                  {([['topN','Qualified players',2,form.bracketSize],['reserveCount','Reserve players',0,1000],['minGames','Minimum human games',1,100000],['minOpponents','Minimum distinct opponents',1,64],['activityDays','Active in previous days',1,365],['minParticipants','Minimum to start',2,form.qualificationRules.topN]] as const).map(([key,label,min,max])=><label key={key} className="workspace-field"><span>{label}</span><Input type="number" min={min} max={Number(max)} value={Number(form.qualificationRules[key])} onChange={e=>set('qualificationRules',{...form.qualificationRules,[key]:Number(e.target.value)})}/></label>)}
+                  {([['cutoffAt','Scheduled snapshot'],['checkInDeadline','Check-in deadline']] as const).map(([key,label])=><label key={key} className="workspace-field"><span>{label}</span><Input type="datetime-local" required value={localDate(String(form.qualificationRules[key]))} onChange={e=>set('qualificationRules',{...form.qualificationRules,[key]:e.target.value?new Date(e.target.value).toISOString():''})}/></label>)}
+                </div>
+              </div>}
+              {check('Overtime: 3, then 5, then 7 extra questions',form.overtimeEnabled,value=>set('overtimeEnabled',value))}
+              <p className="text-sm text-slate-500">The frozen question bank must include 15 reserve questions per topic. A remaining tie waits for an explicit replay; seed alone never decides a winner.</p>
+              <div className="grid sm:grid-cols-2 gap-5">
                 <label className="workspace-field">
                   <span>Format</span>
                   <Select
@@ -756,7 +788,7 @@ export function TournamentSetup({
                   </p>
                 </div>
               )}
-              <h3 className="font-semibold mb-4">Rating rewards</h3>
+              <h3 className="font-semibold mb-4">{prizeField==='mmr_bonus'?'Legacy rating rewards':'Competition point rewards'}</h3>
               <div className="grid sm:grid-cols-3 gap-4">
                 {['1st', '2nd', '3rd', 'top8', 'participant'].map((key) => (
                   <label className="workspace-field" key={key}>
@@ -766,17 +798,17 @@ export function TournamentSetup({
                         : key === 'participant'
                           ? 'Participation'
                           : key}{' '}
-                      · MMR
+                      · {prizeField==='mmr_bonus'?'MMR':'competition points'}
                     </span>
                     <Input
                       type="number"
                       min={0}
                       max={10000}
-                      value={form.rewards[key]?.mmr_bonus || 0}
+                      value={Number(form.rewards[key]?.[prizeField]) || 0}
                       onChange={(e) =>
                         set('rewards', {
                           ...form.rewards,
-                          [key]: { ...form.rewards[key], mmr_bonus: Number(e.target.value) },
+                          [key]: { ...form.rewards[key], [prizeField]: Number(e.target.value) },
                         })
                       }
                     />
@@ -830,6 +862,7 @@ export function TournamentSetup({
                   <dd>{Object.entries(form.rewards).map(([place, reward]) => {
                     const parts = [
                       reward.mmr_bonus ? `+${reward.mmr_bonus} MMR` : '',
+                      reward.competition_points ? `+${reward.competition_points} competition points` : '',
                       reward.coins ? `${reward.coins} coins` : '',
                       reward.badge ? `badge ${reward.badge}` : '',
                     ].filter(Boolean);

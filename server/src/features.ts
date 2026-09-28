@@ -1,3 +1,4 @@
+import { rpcAdminTournamentQualification, rpcAdminReplayTournamentTiebreak } from './features/tournaments';
 import { rpcGetCurrentSeason, rpcGetSeasonLeaderboard, rpcAdminListSeasons, rpcAdminCreateSeason, rpcAdminEndSeason } from './features/seasons';
 import { rpcGetTournaments, rpcGetTournamentDetails, rpcRegisterForTournament, rpcWithdrawFromTournament, rpcWithdrawFromWaitlist, rpcGetMyTournaments, rpcAdminCreateTournament, rpcAdminUpdateTournament, rpcAdminStartTournament, rpcAdminCancelTournament, rpcAdminDeleteTournament, rpcAdminPauseTournament, rpcAdminResumeTournament, rpcAdminDisqualifyParticipant, rpcAdminForfeitParticipant, rpcAdminUpdateParticipantSeed, rpcAdminShuffleTournamentSeeds, rpcAdminGetTournamentProgressSnapshot, rpcAdminRecoverTournamentProgress } from './features/tournaments';
 import { rpcStartTournamentMatch, rpcReportTournamentMatchResult } from './features/tournament-matches';
@@ -42,6 +43,9 @@ export var FeatureRPCs = {
   admin_shuffle_tournament_seeds: rpcAdminShuffleTournamentSeeds,
   admin_get_tournament_progress_snapshot: rpcAdminGetTournamentProgressSnapshot,
   admin_recover_tournament_progress: rpcAdminRecoverTournamentProgress,
+
+  admin_tournament_qualification: rpcAdminTournamentQualification,
+  admin_replay_tournament_tiebreak: rpcAdminReplayTournamentTiebreak,
 
   // Tournament Matches
   start_tournament_match: rpcStartTournamentMatch,

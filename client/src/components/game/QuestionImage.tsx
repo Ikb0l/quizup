@@ -20,7 +20,7 @@ export function QuestionImage({ image }: { image: ImageDescriptor }) {
   const src = result.id === image.id ? result.src : undefined;
   const error = result.id === image.id && result.error;
   const close = () => { dialog.current?.close(); setExpanded(false); trigger.current?.focus(); };
-  return <figure className="question-image" style={{ '--question-image-ratio': `${image.width} / ${image.height}` } as React.CSSProperties}>
+  return <figure className="question-image" style={{ '--question-image-ratio': image.width / image.height } as React.CSSProperties}>
     {src ? <button type="button" ref={trigger} className="question-image__open" aria-label={t('questionImage.expand')} onClick={() => setExpanded(true)}>
       <img src={src} alt={image.alt} width={image.width} height={image.height} decoding="async" onError={() => { evictQuestionImage(image.id); setResult({ id: image.id, error: true }); }} />
       <span className="question-image__expand" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5" /></svg></span>

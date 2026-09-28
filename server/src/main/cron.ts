@@ -1,3 +1,4 @@
+import { dispatchTournamentQualificationPush } from './tournament-qualification';
 import { syncTournamentStatuses } from '../features/helpers';
 import { cleanupOldNotifications } from '../features/notifications';
 import { dispatchNotificationCampaigns, runCommunityOnlineDetector } from '../features/notification-campaigns';
@@ -125,6 +126,7 @@ export function rpcCronTournamentStatusSync(
 ): string {
   logger.debug('Running tournament status sync job');
   syncTournamentStatuses(nk, logger);
+  dispatchTournamentQualificationPush(nk,logger);
   return JSON.stringify({ success: true, job: 'tournament_status_sync' });
 }
 
