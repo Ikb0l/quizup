@@ -1,11 +1,12 @@
 import { validateCategoryArtworkId } from './category-images';
-import { requireAdminCapability } from './admin';
+import { requireAdminCapability, requireSuperAdmin } from './admin';
 import { withAdminMutationAudit } from './admin-mutation-audit';
 import { parseJsonb } from '../features/helpers';
-import { canonicalQuestionOptions, parseQuestionCorrectIndex, readQuestionPassage, validateQuestionOptions, validateQuestionText } from './question-content';
+import { canonicalQuestionOptions, parseQuestionCorrectIndex, readQuestionPassage, validateQuestionOptions, validateQuestionText, normalizeQuestionSelectionMetadata } from './question-content';
 import { readQuestionImage, validateQuestionImage } from './question-images';
 import { isValidCategoryFromDb } from './config';
 import { refreshQuestionCache } from './match-helpers';
+import { questionSelectionReadiness, saveQuestionSelectionPolicy, previewQuestionBankActivation } from './question-selection-admin';
 
 function uuid(value: any): string {
   if (typeof value !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) throw new Error('Invalid record ID');
@@ -49,7 +50,7 @@ export function normalizeAuthoredQuestion(nk: nkruntime.Nakama, logger: nkruntim
   var source = typeof (raw.sourceReference || raw.source_reference) === 'string' ? (raw.sourceReference || raw.source_reference).trim() : '';
   if (text.length > 12000 || passage.length > 60000 || explanation.length > 12000 || source.length > 2000 || options.some(function(v: string) { return v.length > 2000; })) throw new Error('Question text exceeds supported field lengths');
   if (raw.isActive !== undefined && typeof raw.isActive !== 'boolean') throw new Error('Publication state must be true or false');
-  return { category: category, questionType: type, difficulty: difficulty, questionText: text, options: options,
+  return { ...normalizeQuestionSelectionMetadata(raw), category: category, questionType: type, difficulty: difficulty, questionText: text, options: options,
     correctIndex: index, explanation: explanation, passageText: passage, sourceReference: source,
     image: validateQuestionImage(nk, userId, raw.image), isActive: raw.isActive !== false };
 }
@@ -58,6 +59,27 @@ export function rpcAdminQuestionWorkspace(ctx: nkruntime.Context, logger: nkrunt
   var req = requestObject(payload);
   var admin = requireAdminCapability(ctx, nk, logger, 'questions.view');
   var actor = ctx.userId || '';
+  if (req.action === 'previewTopicDeletion' || req.action === 'deleteTopicQuestions') {
+    requireSuperAdmin(ctx, nk, logger);
+    if (typeof req.category !== 'string' || !req.category.trim() || typeof req.includeSubtopics !== 'boolean') throw new Error('Select one topic and its scope');
+    if (req.action === 'previewTopicDeletion') {
+      return answer(jsonResult(rows(nk, 'SELECT preview_topic_question_deletion($1,$2)::text AS data', [req.category, req.includeSubtopics])));
+    }
+    if (typeof req.revision !== 'string' || !/^[a-f0-9]{32}$/.test(req.revision) || typeof req.confirmation !== 'string') throw new Error('Review the topic before deleting');
+    uuid(req.operationId);
+    nk = withAdminMutationAudit(nk, actor, admin.telegramId, 'delete_topic_questions', req);
+    var deleted = jsonResult(rows(nk, 'SELECT delete_topic_questions($1,$2,$3,$4,$5)::text AS data',
+      [actor, req.category, req.includeSubtopics, req.revision, req.confirmation]));
+    // Bank revisions invalidate every runtime's cache. Refresh this instance
+    // immediately as well; replaying the same operation is safe.
+    deleted.topics.forEach(function(topic: any) { refreshQuestionCache(topic.category, nk, logger); });
+    return answer(deleted);
+  }
+  if (req.action === 'selectionReadiness') return answer(questionSelectionReadiness(nk, logger, req.category));
+  if (req.action === 'saveSelectionPolicy') {
+    requireAdminCapability(ctx, nk, logger, 'questions.update');
+    return answer(saveQuestionSelectionPolicy(withAdminMutationAudit(nk, actor, admin.telegramId, 'question_selection_policy', req), req));
+  }
   if (req.action === 'listPage') {
     var draftLimit = Math.max(1, Math.min(100, Math.floor(Number(req.limit) || 50)));
     var draftCursor = req.cursor ? JSON.parse(String(req.cursor)) : null;
@@ -156,6 +178,7 @@ export function rpcAdminQuestionImports(ctx: nkruntime.Context, logger: nkruntim
   if (req.action === 'list') return answer(rows(nk, 'SELECT to_jsonb(j)::text AS data FROM admin_question_imports j WHERE owner_id=$1 ORDER BY created_at DESC LIMIT 100', [actor]).map(function(row: any) { return parseJsonb(row.data, {}); }));
   var id = uuid(req.id);
   if (req.action === 'create') {
+    if (req.metadata && req.metadata.stageOnly !== undefined && typeof req.metadata.stageOnly !== 'boolean') throw new Error('Invalid staged collection setting');
     if (typeof req.name !== 'string' || !req.name.trim() || req.name.length > 180 || !Number.isInteger(req.count) || req.count < 1 || req.count > 5000 || typeof req.sourceHash !== 'string' || !/^[0-9a-f]{64}$/.test(req.sourceHash)) throw new Error('Invalid upload manifest (maximum 5,000 questions)');
     if (req.metadata && req.metadata.restoreBackup) {
       requireAdminCapability(ctx, nk, logger, 'categories.manage');
@@ -184,7 +207,18 @@ export function rpcAdminQuestionImports(ctx: nkruntime.Context, logger: nkruntim
     return answer(jsonResult(result));
   }
   var job = jsonResult(rows(nk, 'SELECT to_jsonb(j)::text AS data FROM admin_question_imports j WHERE id=$1 AND owner_id=$2', [id, actor]));
+  if (!job) throw new Error('Import not found');
   if (req.action === 'get') return answer(job);
+  if (req.action === 'activationPreview') return answer(previewQuestionBankActivation(nk, logger, id));
+  if (req.action === 'activate' || req.action === 'restoreBank') {
+    requireAdminCapability(ctx, nk, logger, 'questions.update');
+    if (!req.revisions || typeof req.revisions !== 'object' || Array.isArray(req.revisions)) throw new Error('Review the collection before activation');
+    // Readiness and revisions are checked under the publication lock. Keep
+    // mutable prechecks out of the receipt path so a lost response can replay.
+    nk = withAdminMutationAudit(nk, actor, admin.telegramId, 'question_bank_' + req.action, req);
+    return answer(jsonResult(rows(nk, 'SELECT activate_question_import($1,$2,$3::jsonb,$4)::text AS data',
+      [actor, id, JSON.stringify(req.revisions), req.action === 'restoreBank'])));
+  }
   if (req.action === 'rows') {
     var offset = Number.isInteger(req.offset) && req.offset >= 0 ? req.offset : 0;
     return answer(rows(nk, `SELECT row_number,content::text AS content,error FROM admin_question_import_rows WHERE import_id=$1

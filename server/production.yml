@@ -38,7 +38,9 @@ match:
   deferred_queue_size: 128
   join_attempt_queue_size: 128
   join_marker_deadline_ms: 15000
-  max_empty_sec: 30
+  # Keep empty runtimes alive beyond reconnect/no-show windows (up to 180s
+  # for tournaments), so the match loop can settle them authoritatively.
+  max_empty_sec: 300
   label_update_interval_ms: 1000
 
 tracker:

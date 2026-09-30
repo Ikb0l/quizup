@@ -137,7 +137,7 @@ function TournamentReadyDialog({ readyCheck }: { readyCheck: ReadyCheckState }) 
     t,
   ]);
 
-  const showReady = !readyCheck.userReady && !readyCheck.nakamaMatchId && !finished;
+  const showReady = available && !readyCheck.userReady && !readyCheck.nakamaMatchId && !finished;
   const close = () => {
     if (joiningRef.current || joining || isReadyCancelling) return;
     setCancelFailed(false);
@@ -159,6 +159,8 @@ function TournamentReadyDialog({ readyCheck }: { readyCheck: ReadyCheckState }) 
 
   const status = finished
     ? t('tournament2026.readyFinished', 'This round has moved on. Open the bracket for the latest result.')
+    : readyCheck.availability === 'tiebreak_pending'
+      ? t('tournamentDetail.waitingTiebreak', 'Your match is tied. The organizer must arrange a tiebreak before either player can advance.')
     : !available
       ? t(
           'tournament2026.readyPaused',

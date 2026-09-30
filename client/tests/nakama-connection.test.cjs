@@ -48,6 +48,7 @@ function fixture(options = {}) {
     TextEncoder,
     TextDecoder,
     URLSearchParams,
+    sessionStorage: options.sessionStorage,
     setTimeout: options.setTimeout || setTimeout,
     clearTimeout,
     console: { warn() {}, error() {} },
@@ -211,10 +212,22 @@ test('a cancelled join leaves server membership after late acceptance', async ()
   sockets[0].joinMatch = () => new Promise(resolve => { accept = resolve; });
   sockets[0].leaveMatch = async id => left.push(id);
   const joining = api.joinMatch('abandoned').catch(error => error);
+  await flush();
   await api.leaveMatch();
   accept(); await joining;
   assert.deepEqual(left, ['abandoned']);
   assert.equal(api.getCurrentMatchId(), null);
+});
+
+test('cancelling during assignment acknowledgement never creates late membership', async () => {
+  const { api, sockets } = fixture();
+  const connected = api.connect(); await flush(); sockets[0].resolve(); await connected;
+  let acknowledge;
+  api.rpc = () => new Promise(resolve => { acknowledge = resolve; });
+  const joining = api.joinMatch('abandoned').catch(error => error);
+  await api.leaveMatch(); acknowledge({});
+  assert.match((await joining).message, /cancelled/);
+  assert.deepEqual(sockets[0].joins, []);
 });
 
 test('a lost solo-start response retries the same operation without creating a new intent', async () => {
@@ -412,6 +425,56 @@ test('cancellation before begin acknowledgement cleans up that exact late search
   assert.equal(api.logicalSearchId, null);
 });
 
+test('reload restores this tab search for cancellation without claiming another account',async()=>{
+ const values=new Map(),sessionStorage={getItem:key=>values.get(key)||null,setItem:(key,value)=>values.set(key,value),removeItem:key=>values.delete(key)};
+ const first=fixture({sessionStorage});
+ const search=await first.api.beginMatchmaking('science',['physics'],false);
+ const reloaded=fixture({sessionStorage}),calls=[];
+ reloaded.api.rpc=async(name,payload)=>{calls.push([name,payload]);return {cancelled:true};};
+ reloaded.api.session={user_id:'different-account',isexpired:()=>false};
+ await reloaded.api.cancelMatchmaking();assert.equal(calls.length,0);
+ reloaded.api.session={user_id:'player-one',isexpired:()=>false};
+ await reloaded.api.cancelMatchmaking();
+ assert.equal(calls[0][1].searchId,search.searchId);
+ assert.equal(values.has('iqb:search:player-one'),false);
+});
+test('cancelling an unacknowledged replacement also cancels its previous search after reload',async()=>{
+ const values=new Map(),sessionStorage={getItem:key=>values.get(key)||null,setItem:(key,value)=>values.set(key,value),removeItem:key=>values.delete(key)};
+ const {api}=fixture({sessionStorage});const original=await api.beginMatchmaking('science',['physics'],false);
+ let acknowledge;api.rpc=()=>new Promise(r=>acknowledge=r);
+ const replacement=api.beginMatchmaking('science',['biology'],false);
+ const id=api.logicalSearchId;
+ const reloaded=fixture({sessionStorage}),cancelled=[];
+ reloaded.api.rpc=async(name,payload)=>{cancelled.push(payload.searchId);return {cancelled:true};};
+ await reloaded.api.cancelMatchmaking();
+ assert.deepEqual(cancelled,[id,original.searchId]);
+ acknowledge({searchId:id});await replacement;
+});
+test('same-tab cancellation cleans both sides of an in-flight replacement',async()=>{
+ const {api}=fixture();const original=await api.beginMatchmaking('science',['physics'],false);
+ let acknowledge;const cancelled=[];
+ api.rpc=(name,payload)=>name==='begin_matchmaking'?new Promise(r=>acknowledge=r):(cancelled.push(payload.searchId),Promise.resolve({cancelled:true}));
+ const replacement=api.beginMatchmaking('science',['biology'],false).catch(error=>error);
+ const id=api.logicalSearchId;await api.cancelMatchmaking();
+ assert.deepEqual(cancelled,[id,original.searchId]);
+ acknowledge({searchId:id});assert.match((await replacement).message,/superseded/);
+ assert.equal(api.logicalSearchId,null);
+});
+test('an unconfirmed cancellation retains ownership and cannot authorize a new game',async()=>{
+ const {api}=fixture();await api.beginMatchmaking('science',[],true);const id=api.logicalSearchId;
+ api.rpc=async()=>({cancelled:false});
+ await assert.rejects(api.cancelMatchmaking(),/could not be confirmed/);
+ assert.equal(api.logicalSearchId,id);
+});
+test('cancellation acknowledgement cannot clear a new account search',async()=>{
+ const {api}=fixture();await api.beginMatchmaking('science',[],true);
+ let resolve;api.rpc=()=>new Promise(r=>resolve=r);
+ const cancelled=api.cancelMatchmaking();
+ api.session={user_id:'new-account',isexpired:()=>false};
+ api.logicalSearchId='new-account-search';api.logicalSearchOwner='new-account';
+ resolve({cancelled:true});await assert.rejects(cancelled,/session changed/);
+ assert.equal(api.logicalSearchId,'new-account-search');
+});
 test('a lost logical-search acknowledgement retries the same identity, while a rejected replacement preserves its previous owner', async()=>{
  const {api}=fixture();const calls=[];let first=true;
  api.rpc=async(name,payload)=>{calls.push(payload);if(first){first=false;throw Error('Network request failed');}return {searchId:payload.searchId,mode:'global'};};

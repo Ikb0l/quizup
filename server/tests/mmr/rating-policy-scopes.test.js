@@ -123,7 +123,7 @@ test('abandonment is an idempotent cooldown separate from rating and repeated ol
   for (let index = 0; index < 3; index++) applyRankedAbandonment(db, 'a', `left-${index}`, now + index * 1000);
   const conduct = db.get('a', 'ranked_conduct');
   assert.equal(conduct.incidents.length, 3);
-  assert.equal(conduct.cooldownUntil, now + 2000 + 60000);
+  assert.equal(conduct.cooldownUntil, now + 2000 + 3600000);
   applyRankedAbandonment(db, 'a', 'left-2', now + 2000);
   assert.deepEqual(db.get('a', 'ranked_conduct'), conduct);
   assert.deepEqual(db.get('a', 'global_mmr'), before);
@@ -135,9 +135,9 @@ test('late abandonment recovery keeps chronological incidents and cannot create 
   applyRankedAbandonment(db, 'a', 'recent-2', now - 1000);
   applyRankedAbandonment(db, 'a', 'earlier', now - 3000);
   const conduct = db.get('a', 'ranked_conduct');
-  assert.deepEqual(conduct.incidents, [now - 3000, now - 2000, now - 1000]);
-  assert.equal(conduct.cooldownUntil, now - 1000 + 60000);
-  applyRankedAbandonment(db, 'a', 'expired', now - 60 * 60 * 1000);
+  assert.deepEqual(conduct.incidents.map(event => event.at), [now - 3000, now - 2000, now - 1000]);
+  assert.equal(conduct.cooldownUntil, now - 1000 + 3600000);
+  applyRankedAbandonment(db, 'a', 'expired', now - 8 * 86400000);
   assert.deepEqual(db.get('a', 'ranked_conduct'), conduct);
 });
 

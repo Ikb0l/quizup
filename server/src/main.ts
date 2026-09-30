@@ -1,3 +1,5 @@
+import { rpcAdminGetRankedConduct, rpcAdminLiftRankedRestriction } from './main/ranked-conduct-admin';
+import { rpcGetRankedConduct, rpcMatchControl } from './main/ranked-conduct';
 import { rpcAdminCategoryImpact, rpcAdminTournamentPreflight, rpcAdminBeginQuestionExport } from './main/admin-readiness';
 import { rpcAdminQuestionWorkspace, rpcAdminQuestionImports } from './main/question-workspace';
 import { rpcCategoryImage } from './main/category-images';
@@ -23,6 +25,7 @@ import {
   rpcCronTournamentNoshowCheck,
   rpcCronTournamentReminders,
   rpcCronTournamentStatusSync,
+  rpcCronTournamentQualificationDispatch,
 } from './main/cron';
 import { getCategoriesFromDb } from './main/config';
 import { rpcAbandonMatchStartup, rpcGetCategories, rpcGetCategoryMmr, rpcGetDetailedProfile, rpcGetLeaderboard, rpcGetMatchHistory, rpcGetOnlineStats, rpcGetProfile, rpcGetQuestionStats, rpcGetQuestions, rpcHealthCheck, rpcOnlinePing, rpcServerStatus, rpcStartBotMatch, rpcStartPracticeMatch } from './main/rpc-core';
@@ -343,6 +346,7 @@ export const InitModule: nkruntime.InitModule = function(
     rpcCronTournamentNoshowCheck: rpcCronTournamentNoshowCheck,
     rpcCronTournamentReminders: rpcCronTournamentReminders,
     rpcCronTournamentStatusSync: rpcCronTournamentStatusSync,
+    rpcCronTournamentQualificationDispatch: rpcCronTournamentQualificationDispatch,
     rpcDeclineChallenge: rpcDeclineChallenge,
     rpcGetBlockedUsers: rpcGetBlockedUsers,
     rpcGetCategories: rpcGetCategories,
@@ -511,6 +515,10 @@ export const InitModule: nkruntime.InitModule = function(
   initializer.registerRpc('get_category_mmr', rpcGetCategoryMmr);
   initializer.registerRpc('get_question_stats', rpcGetQuestionStats);
   initializer.registerRpc('start_bot_match', rpcStartBotMatch);
+  initializer.registerRpc('admin_get_ranked_conduct', rpcAdminGetRankedConduct);
+  initializer.registerRpc('admin_lift_ranked_restriction', rpcAdminLiftRankedRestriction);
+  initializer.registerRpc('get_ranked_conduct', rpcGetRankedConduct);
+  initializer.registerRpc('match_control', rpcMatchControl);
   initializer.registerRpc('start_practice_match', rpcStartPracticeMatch);
   initializer.registerRpc('abandon_match_startup', rpcAbandonMatchStartup);
 
@@ -744,6 +752,7 @@ export const InitModule: nkruntime.InitModule = function(
   initializer.registerRpc('_cron_tournament_noshow_check', rpcCronTournamentNoshowCheck);
   initializer.registerRpc('_cron_tournament_reminders', rpcCronTournamentReminders);
   initializer.registerRpc('_cron_tournament_status_sync', rpcCronTournamentStatusSync);
+  initializer.registerRpc('_cron_tournament_qualification_dispatch', rpcCronTournamentQualificationDispatch);
   initializer.registerRpc('_cron_notification_cleanup', rpcCronNotificationCleanup);
   initializer.registerRpc('_cron_community_online_detector', rpcCronCommunityOnlineDetector);
   initializer.registerRpc('_cron_notification_campaign_dispatch', rpcCronNotificationCampaignDispatch);

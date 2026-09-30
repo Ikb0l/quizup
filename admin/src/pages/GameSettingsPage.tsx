@@ -1,3 +1,5 @@
+import { RankedConductSettings } from '../domains/gameSettings/RankedConductSettings';
+import { DEFAULT_CONDUCT_POLICY, conductPolicyErrors, type RankedConductPolicy } from '../domains/gameSettings/conductPolicy';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getErrorMessage } from '../lib/errors';
 import { confirmAction } from '../lib/confirm';
@@ -65,6 +67,7 @@ interface FlowPacingResolved {
 }
 
 interface GameSettingsResponse {
+  rankedConductPolicy?: RankedConductPolicy;
   configRevision?: number;
   questionsPerMatch?: number;
   questionsPerMatchNormal?: number;
@@ -104,6 +107,7 @@ interface GameSettingsResponse {
 }
 
 interface GameSettings {
+  rankedConductPolicy: RankedConductPolicy;
   questionsPerMatchNormal: number;
   questionsPerMatchVocabulary: number;
   maxQuestionsPerMatchNormal: number;
@@ -181,6 +185,7 @@ const DEFAULT_FLOW_PACING_PROFILES: FlowPacingProfiles = {
 const SETTINGS_SECTION_LINKS = [
   { id: 'settings-match', label: 'Match' },
   { id: 'settings-flow', label: 'Flow' },
+  { id: 'settings-conduct', label: 'Ranked conduct' },
   { id: 'settings-alerts', label: 'Alerts' },
   { id: 'settings-bots', label: 'Bot Policy' },
   { id: 'settings-bot-difficulty', label: 'Bot Difficulty' },
@@ -296,6 +301,7 @@ function normalizeGameSettingsState(input?: GameSettingsResponse | null): GameSe
     maxQuestionsPerMatchNormal: data.maxQuestionsPerMatchNormal ?? 50,
     maxQuestionsPerMatchVocabulary: data.maxQuestionsPerMatchVocabulary ?? 300,
     timePerQuestion: data.timePerQuestion ?? 15,
+    rankedConductPolicy: data.rankedConductPolicy || { ...DEFAULT_CONDUCT_POLICY, cooldownMinutes: [...DEFAULT_CONDUCT_POLICY.cooldownMinutes] },
     flowPacingProfiles: normalizeFlowPacingProfiles(data.flowPacingProfiles),
     flowPacingResolved: data.flowPacingResolved ?? null,
     communityAlertsEnabled: data.communityAlertsEnabled ?? true,
@@ -323,6 +329,8 @@ export default function GameSettingsPage() {
   const lastSnapshot = useRef<GameSettings>(normalizeGameSettingsState(null));
   const baselineRevision = useRef<number | null>(null);
   const settingsSaveAttempt = useRef<{ signature: string; id: string } | null>(null);
+  const saveInFlight = useRef(false);
+  const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [rankedResetReason, setRankedResetReason] = useState('');
   const [rankedResetConfirmText, setRankedResetConfirmText] = useState('');
@@ -339,7 +347,7 @@ export default function GameSettingsPage() {
   );
 
   useEffect(() => {
-    if (!gameSettingsQuery.data) {
+    if (!gameSettingsQuery.data || saveInFlight.current) {
       return;
     }
     const incoming = normalizeGameSettingsState(gameSettingsQuery.data);
@@ -360,10 +368,10 @@ export default function GameSettingsPage() {
   }, [gameSettingsQuery.data]);
 
   useEffect(() => {
-    if (!gameSettingsQuery.error) {
+    if (!gameSettingsQuery.error || saveInFlight.current) {
       return;
     }
-    setMessage({ type: 'error', text: 'Failed to load settings from server.' });
+    setMessage(current => current?.type === 'error' ? current : { type: 'error', text: 'Failed to load settings from server.' });
   }, [gameSettingsQuery.error]);
 
   useEffect(() => {
@@ -499,6 +507,11 @@ export default function GameSettingsPage() {
   }
 
   async function handleSave() {
+    if (saveInFlight.current) return;
+    if (Object.keys(conductPolicyErrors(settings.rankedConductPolicy)).length) {
+      setMessage({ type: 'error', text: 'Check the highlighted ranked conduct settings before saving.' });
+      return;
+    }
     const revealDelayMs = parseRevealDelaySeconds(revealDelayInput, revealDelayBadInput);
     if (revealDelayMs === undefined) {
       setMessage({ type: 'error', text: 'Enter a time from 0 to 10 seconds, or leave it blank for preset timing.' });
@@ -508,6 +521,8 @@ export default function GameSettingsPage() {
       setMessage({ type: 'error', text: 'Load the current settings revision before saving.' });
       return;
     }
+    saveInFlight.current = true;
+    setSaving(true);
     try {
       setMessage(null);
 
@@ -520,6 +535,7 @@ export default function GameSettingsPage() {
         maxQuestionsPerMatchNormal: settings.maxQuestionsPerMatchNormal,
         maxQuestionsPerMatchVocabulary: settings.maxQuestionsPerMatchVocabulary,
         timePerQuestion: settings.timePerQuestion,
+        rankedConductPolicy: settings.rankedConductPolicy,
         flowPacingProfiles: { ...settings.flowPacingProfiles, revealDelayMs },
         communityAlertsEnabled: settings.communityAlertsEnabled,
         communityOnlineThreshold: settings.communityOnlineThreshold,
@@ -547,10 +563,16 @@ export default function GameSettingsPage() {
       if (settingsSaveAttempt.current?.signature !== signature) {
         settingsSaveAttempt.current = { signature, id: crypto.randomUUID() };
       }
-      await updateGameSettingsMutation.mutateAsync({ ...update, operationId: settingsSaveAttempt.current.id });
-      settingsSaveAttempt.current = null;
-
+      const result = await updateGameSettingsMutation.mutateAsync({ ...update, operationId: settingsSaveAttempt.current.id });
       const refreshed = await gameSettingsQuery.refetch();
+      // React Query retains cached data on a failed read. Never replace the
+      // submitted draft with that old snapshot or discard its retry identity.
+      if (!refreshed.isSuccess || !refreshed.data ||
+          (typeof result.configRevision === 'number' && refreshed.data.configRevision < result.configRevision)) {
+        setMessage({ type: 'error', text: 'Settings were saved, but the latest values could not be loaded. Your edits are preserved; retry Save Settings to confirm.' });
+        return;
+      }
+      settingsSaveAttempt.current = null;
       if (refreshed.data) {
         const saved = normalizeGameSettingsState(refreshed.data);
         revealDelayEdited.current = false;
@@ -570,10 +592,14 @@ export default function GameSettingsPage() {
       } else {
         setMessage({ type: 'error', text: 'Failed to save settings: ' + details });
       }
+    } finally {
+      saveInFlight.current = false;
+      setSaving(false);
     }
   }
 
   function handleResetChanges() {
+    if (saveInFlight.current) return;
     revealDelayEdited.current = false;
     settingsSaveAttempt.current = null;
     lastSnapshot.current = baselineSettings;
@@ -635,6 +661,7 @@ export default function GameSettingsPage() {
   const flowPacing = settings.flowPacingProfiles;
   const flowPacingResolved = settings.flowPacingResolved;
   const revealDelayInvalid = parseRevealDelaySeconds(revealDelayInput, revealDelayBadInput) === undefined;
+  const conductInvalid = Object.keys(conductPolicyErrors(settings.rankedConductPolicy)).length > 0;
   const hasUnsavedChanges = JSON.stringify(settings) !== JSON.stringify(baselineSettings) || revealDelayBadInput || revealDelayInput !== revealDelaySeconds(baselineSettings.flowPacingProfiles.revealDelayMs);
   const isRankedResetBusy = startRankedResetMutation.isPending || continueRankedResetMutation.isPending;
   const rankedResetProgress = rankedResetJob?.progress;
@@ -653,13 +680,13 @@ export default function GameSettingsPage() {
     <div className="page-shell">
       <PageHeader
         title="Game Settings"
-        subtitle="Global match pacing, live alerts, and tournament bot policy."
+        subtitle="Match pacing, ranked conduct, live alerts, and tournament bot policy."
         actions={(
           <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" onClick={handleResetChanges} disabled={!hasUnsavedChanges || updateGameSettingsMutation.isPending}>
+            <Button variant="secondary" onClick={handleResetChanges} disabled={!hasUnsavedChanges || saving}>
               Reset Changes
             </Button>
-            <Button onClick={handleSave} loading={updateGameSettingsMutation.isPending} disabled={revealDelayInvalid}>
+            <Button onClick={handleSave} loading={saving} disabled={revealDelayInvalid || conductInvalid || !gameSettingsQuery.data}>
               Save Settings
             </Button>
           </div>
@@ -694,17 +721,7 @@ export default function GameSettingsPage() {
         </div>
       </div>
 
-      <div className="w-full max-w-5xl mx-auto bg-white rounded-xl shadow p-6 space-y-8">
-        {message && (
-          <div
-            className={`p-3 rounded-lg ${
-              message.type === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'
-            }`}
-          >
-            {message.text}
-          </div>
-        )}
-
+      <fieldset disabled={saving} aria-label="Game settings editor" aria-busy={saving} className="min-w-0 w-full max-w-5xl mx-auto bg-white rounded-xl shadow p-6 space-y-8">
         <section id="settings-match">
           <h2 className="text-lg font-semibold text-slate-900 mb-4">Match Settings</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -891,12 +908,12 @@ export default function GameSettingsPage() {
                 value={revealDelayInput}
                 onChange={(event) => updateRevealDelay(event.currentTarget.value, event.currentTarget.validity.badInput)}
                 placeholder="Preset timing"
-                disabled={updateGameSettingsMutation.isPending}
+                disabled={saving}
                 aria-invalid={revealDelayInvalid || undefined}
                 aria-describedby={revealDelayInvalid ? 'reveal-delay-help reveal-delay-error' : 'reveal-delay-help'}
                 className="w-40 max-w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 disabled:opacity-50"
               />
-              <Button variant="ghost" size="sm" onClick={() => updateRevealDelay('')} disabled={updateGameSettingsMutation.isPending || (revealDelayInput === '' && !revealDelayBadInput)}>
+              <Button variant="ghost" size="sm" onClick={() => updateRevealDelay('')} disabled={saving || (revealDelayInput === '' && !revealDelayBadInput)}>
                 Use preset
               </Button>
             </div>
@@ -917,7 +934,7 @@ export default function GameSettingsPage() {
             ] as const).map(({ key, label, fallback, choices, hint }) => {
               const value = flowPacing[key] ?? fallback;
               return <label key={key} className="block text-sm font-medium text-slate-700">{label}
-                <select value={value} disabled={updateGameSettingsMutation.isPending} onChange={event => setSettings(previous => ({ ...previous, flowPacingProfiles: { ...previous.flowPacingProfiles, [key]: Number(event.target.value) } }))} className="mt-2 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <select value={value} disabled={saving} onChange={event => setSettings(previous => ({ ...previous, flowPacingProfiles: { ...previous.flowPacingProfiles, [key]: Number(event.target.value) } }))} className="mt-2 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                   {!choices.some(choice => choice === value) && <option value={value}>{value / 1000} seconds</option>}
                   {choices.map(choice => <option value={choice} key={choice}>{choice ? choice / 1000 + ' seconds' : 'Off'}</option>)}
                 </select><small className="mt-2 block font-normal text-slate-600">{hint}</small>
@@ -939,6 +956,9 @@ export default function GameSettingsPage() {
             </div>
           )}
         </section>
+
+        <RankedConductSettings value={settings.rankedConductPolicy} saving={saving}
+          onChange={rankedConductPolicy => setSettings(previous => ({ ...previous, rankedConductPolicy }))} />
 
         <section id="settings-alerts">
           <h2 className="text-lg font-semibold text-slate-900 mb-4">Community Alerts</h2>
@@ -1368,18 +1388,27 @@ export default function GameSettingsPage() {
           )}
         </section>
 
-        <div className="flex justify-end">
-          <Button onClick={handleSave} loading={updateGameSettingsMutation.isPending} disabled={revealDelayInvalid}>
-            Save Settings
-          </Button>
-        </div>
-      </div>
+      </fieldset>
 
       <div className="w-full max-w-5xl mx-auto bg-blue-50 rounded-xl p-4">
         <h3 className="text-sm font-medium text-blue-800">Note</h3>
         <p className="text-sm text-blue-700 mt-1">
           Bot policy applies globally by default and can be overridden per tournament.
         </p>
+      </div>
+      <div className="settings-savebar" aria-label="Save game settings">
+        <div className="min-w-0 flex-1 text-sm">
+          {message && (message.type === 'error' || !hasUnsavedChanges) ? <p role={message.type === 'error' ? 'alert' : 'status'} className={message.type === 'error' ? 'text-red-700' : 'text-emerald-700'}>{message.text}</p>
+            : <p className="font-medium text-slate-800">{saving ? 'Saving changes…' : hasUnsavedChanges ? 'Unsaved changes' : 'All changes saved'}</p>}
+          {(conductInvalid || revealDelayInvalid) && <button type="button" className="mt-1 text-left text-xs text-red-700 underline underline-offset-2"
+            onClick={() => document.querySelector<HTMLInputElement>('[aria-invalid="true"]')?.focus()}>
+            Fix the highlighted fields to save.
+          </button>}
+        </div>
+        <div className="settings-savebar__actions">
+          <Button variant="secondary" onClick={handleResetChanges} disabled={!hasUnsavedChanges || saving}>Reset Changes</Button>
+          <Button onClick={handleSave} loading={saving} disabled={revealDelayInvalid || conductInvalid || !gameSettingsQuery.data}>Save Settings</Button>
+        </div>
       </div>
     </div>
   );

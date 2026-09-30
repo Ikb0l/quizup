@@ -1,4 +1,7 @@
 import { readQuestionImage } from './question-images';
+import { addConductIncident, assertRankedConduct, conductSnapshot, conductStatus, disconnectRemainingMs, getConductPolicy, isConductMatch, observeAfkRound, observeConductClock, publishConduct } from './ranked-conduct';
+import { getSelectionPolicy, SelectionContext, readSelectionHistory, reserveQuestionHistory } from './question-selection';
+import { releaseMatchQuestionCatalogue } from './question-catalogue';
 import { assertPlayerProvisioningReady } from './auth-telegram';
 import { invalidateConfigCache, invalidateCategoriesCache, invalidateRankTiersCache } from './config';
 import { validateQuestionText, validateQuestionOptions, parseQuestionCorrectIndex } from './question-content';
@@ -158,6 +161,8 @@ export function matchInit(
   }
   var allowSpectators = params.allowSpectators === 'true';
   var expectedPlayers: string[] = [];
+  var selectionPolicy = getSelectionPolicy(nk, logger);
+  var tournamentSelection: SelectionContext | undefined;
 
   // Track expected players whenever they are provided.
   var seenExpectedPlayers: {[key: string]: boolean} = {};
@@ -295,8 +300,8 @@ export function matchInit(
             }
 
             var qRowsResult = row.content_frozen_at ? nk.sqlQuery(
-              'SELECT (jsonb_populate_record(NULL::questions, content)).* FROM tournament_question_snapshots WHERE tournament_id=$1 AND category=$2 ORDER BY question_id', [tournamentId, category]) : nk.sqlQuery(
-              `SELECT id, category, difficulty, question_text, options, correct_index, explanation, source_reference, question_type, passage_text, image::text AS image
+              'SELECT (jsonb_populate_record(NULL::questions, content || jsonb_build_object(\'selection_key\',question_selection_key(content)))).* FROM tournament_question_snapshots WHERE tournament_id=$1 AND category=$2 ORDER BY question_id', [tournamentId, category]) : nk.sqlQuery(
+              `SELECT id, category, difficulty, question_text, options, correct_index, explanation, source_reference, question_type, passage_text, image::text AS image,selection_key,family_key,learning_objective,option_order,revision
                FROM questions
                WHERE is_active = true
                  AND category = $1
@@ -321,6 +326,7 @@ export function matchInit(
 
             var loaded: any[] = [];
             var replayExcludedIds: {[id: string]: boolean} = {};
+            var replayExcludedContent: {[key: string]: boolean} = {};
             if (params.tournamentExcludedQuestionIds) {
               var replayExcluded = JSON.parse(params.tournamentExcludedQuestionIds);
               if (!Array.isArray(replayExcluded) || replayExcluded.length > 3000
@@ -328,10 +334,11 @@ export function matchInit(
                 throw new Error('Invalid tiebreak question exclusions');
               }
               replayExcluded.forEach(function(id: string) { replayExcludedIds[id] = true; });
+              qRows.forEach(function(q: any) { if (replayExcludedIds[q.id] && q.selection_key) replayExcludedContent[q.selection_key] = true; });
             }
             for (var qi = 0; qi < qRows.length; qi++) {
               var qRow = qRows[qi];
-              if (replayExcludedIds[qRow.id]) continue;
+              if (replayExcludedIds[qRow.id] || replayExcludedContent[qRow.selection_key]) continue;
               var opts = parseOptions(qRow.options);
               if (!opts || opts.length < 2 || opts.length > 6) continue;
               var correctIndex = typeof qRow.correct_index === 'number'
@@ -353,15 +360,19 @@ export function matchInit(
                 questionType: qRow.question_type || 'mcq',
                 passageText: qRow.passage_text || '',
                 image: readQuestionImage(qRow.image),
+                selectionKey: qRow.selection_key || '', familyKey: qRow.family_key || '',
+                learningObjective: qRow.learning_objective || '', optionOrder: qRow.option_order || 'shuffle', revision: Number(qRow.revision || 1),
               });
             }
 
             var tournamentNeeded = questionsPerMatch + (overtimeEnabled ? OVERTIME_MAX_EXTRA_QUESTIONS : 0);
             if (loaded.length >= tournamentNeeded) {
+              if (selectionPolicy.version === 2) tournamentSelection = { policy: selectionPolicy,
+                history: readSelectionHistory(nk, logger, expectedPlayers, category, questionsPerMatch, selectionPolicy) };
               // Waiting fixtures can live for two minutes. Retain only this
               // game's bounded reserve, never a full frozen bank per runtime.
               questionPoolQuestions = selectQuestionsFromList(category, loaded, nk, logger,
-                getRecentQuestionIds(nk, logger, expectedPlayers, category), tournamentNeeded, false);
+                tournamentSelection ? [] : getRecentQuestionIds(nk, logger, expectedPlayers, category), tournamentNeeded, false, tournamentSelection);
               if (questionPoolQuestions.length !== tournamentNeeded) throw new Error('Not enough unique tournament questions');
               logger.debug('Reserved ' + questionPoolQuestions.length + ' tournament questions for category ' + category);
             } else {
@@ -379,6 +390,9 @@ export function matchInit(
 
   var matchId = (ctx as any).matchId || '';
   var state = {
+    selectionPolicy: selectionPolicy,
+    questionSelectionDiagnostics: tournamentSelection && tournamentSelection.diagnostics,
+    questionExposures: {},
     phase: 'waiting',
     players: {} as {[key: string]: any},
     questionSequenceClients: {} as {[sessionId: string]: nkruntime.Presence},
@@ -450,6 +464,16 @@ export function matchInit(
       : resolveMatchRatingPolicy(nk, logger, category, resolveMatchMode(state), unratedTournamentGame);
   }
 
+  if (isConductMatch(state)) {
+    (state as any).conductPolicy = getConductPolicy(nk, logger);
+    (state as any).conductAcknowledged = {};
+    (state as any).conductNextCooldown = {};
+    expectedPlayers.forEach(function(id) {
+      assertRankedConduct(nk, id, (state as any).ratingPolicy.mode);
+      (state as any).conductNextCooldown[id] = conductStatus(nk, id, (state as any).conductPolicy).nextCooldownSeconds;
+    });
+  }
+
   if (isChallenge && params.challengeId) {
     var challengeClaim = nk.sqlExec(`UPDATE pending_challenges SET runtime_match_id=$1
       WHERE id=$2 AND status='pending' AND expires_at>NOW() AND runtime_match_id IS NULL
@@ -493,6 +517,11 @@ export function matchJoinAttempt(
 ): {state: nkruntime.MatchState, accept: boolean, rejectMessage?: string} | null {
   logger.debug('matchJoinAttempt: userId=' + presence.userId + ', phase=' + state.phase +
     ', isChallenge=' + state.isChallenge + ', isTournament=' + state.isTournament);
+  var returningPlayer = state.players?.[presence.userId];
+  if (isConductMatch(state) && state.phase !== 'waiting' && state.phase !== 'ended'
+    && returningPlayer && !returningPlayer.connected && disconnectRemainingMs(state, returningPlayer, tick) <= 0) {
+    return {state:state,accept:false,rejectMessage:'Reconnect allowance has expired'};
+  }
 
   if (state.challengeId && state.phase !== 'ended') {
     var activeChallenge = nk.sqlQuery(`SELECT id FROM pending_challenges WHERE id=$1 AND status='accepted' AND runtime_match_id=$2`,
@@ -759,6 +788,13 @@ export function matchJoin(
 
     var existingPlayer = state.players[presence.userId];
     if (existingPlayer) {
+      // Admission and membership can land on different ticks. Recheck before
+      // clearing the disconnect clock so a late join cannot reset its budget.
+      if (state.phase !== 'ended' && isConductMatch(state) && !existingPlayer.connected
+          && disconnectRemainingMs(state, existingPlayer, tick) <= 0) {
+        dispatcher.matchKick([presence]);
+        continue;
+      }
       if (state.phase !== 'ended') {
         try { setPlayerGameState(nk, presence.userId, 'playing', state.matchId); }
         catch (error) {
@@ -881,6 +917,14 @@ export function matchJoin(
     ensureBotPlayer(state, logger);
   }
 
+  state.conductPresences = state.conductPresences || {};
+  presences.forEach(function(presence) {
+    if (!state.playerSessions[presence.userId]?.[presence.sessionId]) return;
+    state.conductPresences[presence.sessionId] = presence;
+    state.conductAcknowledged = state.conductAcknowledged || {};
+    state.conductAcknowledged[presence.userId] = true;
+  });
+  publishConduct(state, tick, dispatcher);
   // Broadcast player joined
   var playerList = [];
   for (var oderId in state.players) {
@@ -903,15 +947,34 @@ export function matchJoin(
   var realPlayerIds = getRealPlayerIds(state.players);
   var readyToStart = (state.botMatch || state.practiceMode)
     ? realPlayerIds.length === 1
-    : realPlayerIds.length === 2;
+    : realPlayerIds.length === 2 && realPlayerIds.every(function(id) { return state.players[id].connected; });
 
   // Start countdown if we have enough players
   if (state.phase === 'waiting' && readyToStart) {
-    var excludeIds = state.questionPoolQuestionsReserved ? [] : getRecentQuestionIds(nk, logger, realPlayerIds, state.category);
+    var selectionContext: SelectionContext | undefined;
+    var policy = state.selectionPolicy || { version: 1 };
+    if (policy.version === 2) {
+      try {
+        // A reserved tournament pool may mix fresh regulation candidates with
+        // older overtime reserves. Keep history when choosing the regulation
+        // subset, and include completions committed since this pool was reserved.
+        selectionContext = { policy: policy,
+          history: readSelectionHistory(nk, logger, realPlayerIds, state.category, state.questionsPerMatch, policy) };
+      } catch (error) {
+        logger.warn('Match admission deferred: ' + error);
+        endMatch(state, tick, dispatcher, nk, logger, null, 'insufficient_questions'); return { state: state };
+      }
+    }
+    var excludeIds = state.questionPoolQuestionsReserved || selectionContext ? [] : getRecentQuestionIds(nk, logger, realPlayerIds, state.category);
     var requestedQuestions = state.questionsPerMatch + (state.overtime && state.overtime.enabled ? OVERTIME_MAX_EXTRA_QUESTIONS : 0);
-    var selectedQuestions = (state.questionPoolQuestions && Array.isArray(state.questionPoolQuestions) && state.questionPoolQuestions.length > 0)
-      ? selectQuestionsFromList(state.category, state.questionPoolQuestions, nk, logger, excludeIds, requestedQuestions, false)
-      : selectQuestions(state.category, nk, logger, excludeIds, requestedQuestions, false);
+    var selectedQuestions: any[] = [];
+    try {
+      selectedQuestions = (state.questionPoolQuestions && Array.isArray(state.questionPoolQuestions) && state.questionPoolQuestions.length > 0)
+        ? selectQuestionsFromList(state.category, state.questionPoolQuestions, nk, logger, excludeIds, requestedQuestions, false, selectionContext)
+        : selectQuestions(state.category, nk, logger, excludeIds, requestedQuestions, false, selectionContext);
+    } catch (error) { logger.warn('Question selection unavailable: ' + error); }
+    finally { if (selectionContext) releaseMatchQuestionCatalogue(state.category); }
+    if (selectionContext && !state.questionSelectionDiagnostics) state.questionSelectionDiagnostics = selectionContext.diagnostics;
     if (!Array.isArray(selectedQuestions) || selectedQuestions.length < requestedQuestions) {
       logger.error(
         'Cannot start match due to zero available real questions'
@@ -928,7 +991,8 @@ export function matchJoin(
       // Keep regulation's existing difficulty mix. Reserving fifteen extra
       // items must not turn a seven-question regulation game into an arbitrary
       // prefix of a larger shuffled bank.
-      var regulation = selectQuestionsFromList(state.category, selectedQuestions, nk, logger, [], state.questionsPerMatch, false);
+      var regulation = selectQuestionsFromList(state.category, selectedQuestions, nk, logger, [], state.questionsPerMatch, false,
+        selectionContext ? { policy: policy, history: selectionContext.history } : undefined);
       var regulationIds: {[id: string]: boolean} = {};
       regulation.forEach(function(question: any) { regulationIds[question.id] = true; });
       selectedQuestions = regulation.concat(selectedQuestions.filter(function(question: any) { return !regulationIds[question.id]; }));
@@ -938,6 +1002,11 @@ export function matchJoin(
       logger.error('Cannot freeze match question identities: ' + error);
       endMatch(state, tick, dispatcher, nk, logger, null, 'insufficient_questions');
       return { state: state };
+    }
+    try { reserveQuestionHistory(nk, state, selectedQuestions); }
+    catch (error) {
+      logger.warn('Question history reservation failed: ' + error);
+      endMatch(state, tick, dispatcher, nk, logger, null, 'insufficient_questions'); return { state: state };
     }
     // The selected questions are now independent copies. The tournament pool is
     // no longer needed and would otherwise be retained in every match state and
@@ -1046,12 +1115,15 @@ export function matchLeave(
         playerSessionMap = {};
       }
       state.playerSessions[presence.userId] = playerSessionMap;
+      if (state.conductPresences) delete state.conductPresences[sessionId];
 
       if (hasActiveSessions(playerSessionMap)) {
         continue;
       }
 
+      if (!state.players[presence.userId].connected) continue;
       state.players[presence.userId].connected = false;
+      state.players[presence.userId].conductOpportunity = null;
       state.players[presence.userId].lastDisconnectTick = tick;
       dispatcher.broadcastMessage(3, JSON.stringify({ userId: presence.userId, oderId: presence.userId }));
     }
@@ -1121,7 +1193,7 @@ export function checkForDisconnectForfeit(
 
   var ticksPerSecond = state.tickRate || 10;
   var graceTicks = Math.ceil((GAME_CONFIG.DISCONNECT_GRACE_MS / 1000) * ticksPerSecond);
-  var totalGraceCapTicks = Math.ceil((180000 / 1000) * ticksPerSecond); // 3 min total disconnect cap
+  var totalGraceCapTicks = Math.ceil((180000 / 1000) * ticksPerSecond);
 
   // Check if any player has exceeded the TOTAL accumulated disconnect cap
   // (prevents disconnect/reconnect cycling abuse — 14 s disconnect, 1 s reconnect, repeat).
@@ -1137,7 +1209,8 @@ export function checkForDisconnectForfeit(
       var lastDisconnectTick = state.players[disconnectedId].lastDisconnectTick;
       var pastIndividualGrace = typeof lastDisconnectTick === 'number' && (tick - lastDisconnectTick) >= graceTicks;
       var pastTotalCap = playerExceededTotalCap(disconnectedId);
-      if (pastIndividualGrace || pastTotalCap) {
+      var expired = isConductMatch(state) ? disconnectRemainingMs(state, state.players[disconnectedId], tick) <= 0 : pastIndividualGrace || pastTotalCap;
+      if (expired) {
         var winnerId = connectedIds[0];
         var reason = pastTotalCap && !pastIndividualGrace ? 'total_disconnect_cap' : 'disconnect_grace';
         logger.info('Forfeit due to disconnect (' + reason + '). Winner: ' + winnerId + ' disconnectedId: ' + disconnectedId);
@@ -1155,12 +1228,21 @@ export function checkForDisconnectForfeit(
       var lastDisconnectTick = state.players[disconnectedId].lastDisconnectTick;
       var pastIndividualGrace = typeof lastDisconnectTick === 'number' && (tick - lastDisconnectTick) >= graceTicks;
       var pastTotalCap = playerExceededTotalCap(disconnectedId);
-      if (!pastIndividualGrace && !pastTotalCap) {
+      var expired = isConductMatch(state) ? disconnectRemainingMs(state, state.players[disconnectedId], tick) <= 0 : pastIndividualGrace || pastTotalCap;
+      if (!expired) {
         allPastGrace = false;
         break;
       }
     }
     if (allPastGrace) {
+      if (isConductMatch(state)) {
+        var ordered = disconnectedIds.slice().sort(function(a,b) { return state.players[a].lastDisconnectTick - state.players[b].lastDisconnectTick; });
+        // Only the earlier disconnect has an independent connected witness.
+        // Near-simultaneous losses are ambiguous (mobile/provider/server outage).
+        if (ordered.length === 2 && state.players[ordered[1]].lastDisconnectTick - state.players[ordered[0]].lastDisconnectTick >= ticksPerSecond * 10) {
+          addConductIncident(state, ordered[0], 'disconnect');
+        }
+      }
       logger.info('All players disconnected past grace period. Ending match as draw.');
       endMatch(state, tick, dispatcher, nk, logger, null, 'all_disconnected');
       return true;
@@ -1276,6 +1358,7 @@ export function matchLoop(
   state: nkruntime.MatchState,
   messages: nkruntime.MatchMessage[]
 ): {state: nkruntime.MatchState} | null {
+  observeConductClock(state);
   var ticksPerSecond = state.tickRate || 10;
   var ticksSincePhaseStart = tick - (state.phaseStartTick || 0);
   // Use settings from state (loaded from DB at match init), fall back to GAME_CONFIG defaults
@@ -1368,6 +1451,7 @@ export function matchLoop(
         }
       }
       if ((winnerId || state.practiceMode) && state.players[surrenderingPlayerId] && state.phase !== 'ended') {
+        addConductIncident(state, surrenderingPlayerId, 'surrender');
         endMatch(state, tick, dispatcher, nk, logger, winnerId, 'surrender');
         return { state: state };
       }
@@ -1547,7 +1631,7 @@ export function matchLoop(
         && !expectedPendingGrace
         && (missingExpectedCount > 0 || expectedDisconnectedPastGrace)
       ) {
-        clearExpectedPlayers();
+        if (!isConductMatch(state)) clearExpectedPlayers();
         logger.info('Waiting timeout reached. Recording no-show for ' + connectedExpectedIds[0]);
         endMatch(state, tick, dispatcher, nk, logger, connectedExpectedIds[0], 'no_show');
       } else if (expectedPendingGrace) {
@@ -1592,6 +1676,14 @@ export function matchLoop(
     }
     if (questionTimedOut || allAnswered) {
       revealAnswer(state, tick, dispatcher, logger);
+      var afkPlayers = observeAfkRound(state, tick, dispatcher);
+      if (afkPlayers.length === 1) {
+        var activeOpponent = Object.keys(state.players).find(function(id) { return id !== afkPlayers[0] && state.players[id].connected; });
+        if (activeOpponent) {
+          addConductIncident(state, afkPlayers[0], 'afk');
+          endMatch(state, tick, dispatcher, nk, logger, activeOpponent, 'afk');
+        }
+      }
     }
   } else if (state.phase === 'reveal') {
     if (ticksSincePhaseStart >= revealDelayTicks) {
@@ -1701,6 +1793,29 @@ export function matchSignal(
   state: nkruntime.MatchState,
   data: string
 ): {state: nkruntime.MatchState, data?: string} | null {
+  if (data && data[0] === '{') {
+    var control = JSON.parse(data);
+    if (control.type === 'player_control' && (isExpectedMatchPlayer(state, control.userId) || state.players?.[control.userId])) {
+      if (control.action === 'ack' && state.phase !== 'ended') {
+        state.conductAcknowledged = state.conductAcknowledged || {};
+        state.conductAcknowledged[control.userId] = true;
+      }
+      if (control.action === 'leave' && state.phase !== 'ended') {
+        addConductIncident(state, control.userId, 'surrender');
+        var winner = Object.keys(state.players || {}).find(function(id) { return id !== control.userId; }) || null;
+        endMatch(state, tick, dispatcher, nk, logger, winner, state.questionsAsked > 0 || !isConductMatch(state) ? 'surrender' : 'no_show');
+      }
+      if (control.action === 'leave' && state.phase === 'ended' && !state.completionOwnershipReleased) {
+        // An HTTP response is the client's permission to discard recovery.
+        // Do not acknowledge a leave while its durable effects are still pending.
+        endMatch(state, tick, dispatcher, nk, logger);
+        if (!state.completionOwnershipReleased) return { state: state,
+          data: JSON.stringify({ ...conductSnapshot(state, tick, control.userId), leavePending: true }) };
+      }
+      return { state: state, data: JSON.stringify(conductSnapshot(state, tick, control.userId)) };
+    }
+    if (control.type === 'discard_unjoined_match' && state.phase === 'waiting' && Object.keys(state.players || {}).length === 0) return null;
+  }
   if (data === 'cancel_tournament' && state.isTournament) {
     endMatch(state, tick, dispatcher, nk, logger, null, 'tournament_cancelled');
     return { state: state, data: 'cancelled' };

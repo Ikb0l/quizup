@@ -1,3 +1,4 @@
+import { assertRankedConduct } from './ranked-conduct';
 import { assertPlayerProvisioningReady } from './auth-telegram';
 import { getCategoriesFromDb, getPlayableCategoryKeys, getQuestionsPerMatch } from './config';
 import { rankedResetEpoch } from './ranked-reset';
@@ -52,6 +53,7 @@ export function beforeMatchmakerAdd(ctx: nkruntime.Context, logger: nkruntime.Lo
   if (!search || value.phase !== 'searching' || search.id !== supplied.search_id || search.expiresAt <= now) {
     throw new Error('This search is no longer active');
   }
+  assertRankedConduct(nk, ctx.userId, search.mode);
   if (!ctx.sessionId || (search.sessionId && search.sessionId !== ctx.sessionId)) throw new Error('This search belongs to another session');
   if (!Number.isSafeInteger(generation) || generation <= search.ticketGeneration || generation > 1000000000) throw new Error('Stale matchmaking ticket');
   var additions = (search.ticketAdds || []).filter(function(at) { return at > now - 10000; });
@@ -126,6 +128,7 @@ export function onMatchmakerMatched(_ctx: nkruntime.Context, logger: nkruntime.L
     if (!userId || value?.phase !== 'searching' || !search || search.id !== strings.search_id
       || search.expiresAt <= now || search.ticketGeneration !== Number(numbers.search_generation)
       || search.sessionId !== (presence.sessionId || presence.session_id)) throw new Error('Search ownership changed');
+    assertRankedConduct(nk, userId, search.mode);
     search.topics.forEach(function(key) {
       var policy = resolveCategoryRatingPolicy(categories, key);
       if (policy.mode !== search.mode || policy.version !== search.policies[key]) throw new Error('Topic rules changed');
@@ -147,7 +150,7 @@ export function onMatchmakerMatched(_ctx: nkruntime.Context, logger: nkruntime.L
       ...owner.value, phase: 'allocating', search: { ...owner.search, allocationId: allocationId, expiresAt: now + 30000 }, updatedAt: now,
     }); }));
     var configured = Number(categories[category]?.questionsPerMatch) || getQuestionsPerMatch(nk, logger);
-    var countRows = nk.sqlQuery('SELECT COUNT(*) AS count FROM questions WHERE category = $1 AND is_active = true', [category]) as any;
+    var countRows = nk.sqlQuery('SELECT COUNT(*) AS count FROM (SELECT DISTINCT selection_key FROM questions WHERE category = $1 AND is_active = true AND selection_valid=true) eligible', [category]) as any;
     var overtime = a.search.mode !== 'learning' && configured + 15 <= 1000 && Number(countRows[0]?.count) >= configured + 15;
     matchId = nk.matchCreate('quiz_match', { category: category, parentCategory: a.search.parent,
       player1: a.userId, player2: b.userId, overtimeEnabled: overtime ? 'true' : 'false',

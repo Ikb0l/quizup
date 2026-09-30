@@ -94,6 +94,7 @@ class DiagnosticsNakama {
       return [{ winner_id: event.winner_id }];
     }
     const query = sql.replace(/\s+/g, ' ').trim();
+    if (query.startsWith('SELECT id FROM user_bans')) return [];
     this.queries.push({ query, params });
     if (!query.startsWith('SELECT')) this.recordMutation(query, params);
     if (query.startsWith('SELECT admin_level FROM admin_users'))
@@ -240,7 +241,7 @@ test('ordinary admin views actual readiness, timestamps and series without any w
 
 for (const [label, ctx, adminLevel, expected] of [
   ['unauthenticated', {}, 'admin', /Authentication required/],
-  ['non-admin', ordinaryAdmin, null, /Unauthorized/],
+  ['non-admin', ordinaryAdmin, null, /Admin access required/],
 ]) {
   test(`diagnostic view rejects ${label} without tournament reads or writes`, () => {
     const nk = new DiagnosticsNakama({ adminLevel });
@@ -413,7 +414,7 @@ test('completed final in an active event is diagnosed as pending completion', (t
 // what the existing bounded maintenance pass actually did.
 for (const [label, ctx, adminLevel, expected] of [
   ['unauthenticated', {}, 'admin', /Authentication required/],
-  ['non-admin', ordinaryAdmin, null, /Unauthorized/],
+  ['non-admin', ordinaryAdmin, null, /Admin access required/],
   ['ordinary admin', ordinaryAdmin, 'admin', /Super admin access required/],
 ]) {
   test(`recovery rejects ${label} with no writes or maintenance`, () => {

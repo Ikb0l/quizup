@@ -36,6 +36,7 @@ export interface ToggleQuestionStatusInput {
 }
 
 export interface QuestionInputPayload {
+  familyKey?: string; learningObjective?: string; optionOrder?: string;
   category: string;
   difficulty: 'easy' | 'medium' | 'hard';
   questionText: string;

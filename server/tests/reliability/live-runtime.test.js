@@ -79,6 +79,15 @@ function fixtureStorageAtomic(ctx,logger,nk,payload){
     let started=false;
     for(let attempt=0;attempt<100;attempt++) {if(proc.exitCode!==null)throw Error('Nakama exited: '+output.slice(-4000));try{const r=await fetch(host+'/healthcheck');if(r.ok){started=true;break;}}catch{}await sleep(100);}
     assert.ok(started,'Nakama must finish startup and its schema readiness check');
+    // A cancellation may overtake the HTTP begin request, including across a
+    // solo startup. Exercise the real native storage CAS and separate ledger.
+    const cancelledSession=await account(),cancelledSearch=randomUUID(),soloOperation=randomUUID();
+    assert.equal((await rpc(cancelledSession.token,'cancel_matchmaking',{searchId:cancelledSearch})).cancelled,true);
+    const solo=await rpc(cancelledSession.token,'start_practice_match',{parentCategory:parent,subcategories:[topicA],allInCategory:false,startupOperationId:soloOperation});
+    assert.ok(solo.matchId);
+    await assert.rejects(rpc(cancelledSession.token,'begin_matchmaking',{searchId:cancelledSearch,category:parent,subcategories:[topicA],allInCategory:false}),/was cancelled/);
+    assert.equal((await rpc(cancelledSession.token,'get_matchmaking_status')).matchId,solo.matchId);
+    assert.equal((await rpc(cancelledSession.token,'abandon_match_startup',{startupOperationId:soloOperation,matchId:solo.matchId})).abandoned,true);
     // Exercise both sides of the single/all/multiple ticket intersection.
     for(const [left,right] of [ [[topicA],null], [[topicA],[topicA,topicB]], [null,[topicB]] ]) {
       const sessions=await Promise.all([account(),account()]);const peers=await Promise.all(sessions.map(socket));
@@ -120,7 +129,8 @@ function fixtureStorageAtomic(ctx,logger,nk,payload){
       VALUES($1,$2,1,1,'winners',$3,$4,'ready',true,true,NOW())`,[matchId,eventId,p1,p2]);
     const startedMatch=await rpc(sessions[0].token,'start_tournament_match',{matchId});
     await Promise.all(peers.map(peer=>peer.send({match_join:{match_id:startedMatch.matchId}})));
-    await peers[1].wait(p=>Number(p.match_data?.op_code)===20,20000);
+    const questionPacket=await peers[1].wait(p=>Number(p.match_data?.op_code)===20,20000);
+    const shownQuestion=JSON.parse(Buffer.from(questionPacket.match_data.data,'base64').toString()).question;
     await db.query(`UPDATE tournament_matches SET last_activity_at=NOW()-INTERVAL '2 minutes' WHERE id=$1`,[matchId]);
     const active=await rpc(sessions[0].token,'check_active_tournament_match');assert.equal(active.hasActiveMatch,true);assert.equal(active.nakamaMatchId,startedMatch.matchId);
     peers[0].ws.close();await sleep(250);
@@ -132,6 +142,22 @@ function fixtureStorageAtomic(ctx,logger,nk,payload){
     for(let i=0;i<40;i++){match=(await db.query('SELECT status,series_game_count,winner_participant_id FROM tournament_matches WHERE id=$1',[matchId])).rows[0];if(match.status==='completed')break;await sleep(100);}
     assert.equal(match.status,'completed');assert.equal(match.series_game_count,1);assert.equal(match.winner_participant_id,p2);
     assert.equal((await db.query('SELECT SUM(matches_played)::int AS count FROM tournament_participants WHERE tournament_id=$1',[eventId])).rows[0].count,2);
+    let histories=[];
+    for(let i=0;i<40;i++){
+      histories=(await db.query("SELECT value FROM storage WHERE collection='player_data' AND key=$1 AND user_id=ANY($2::uuid[])",['question_history:'+topicA,sessions.map(s=>s.user)])).rows;
+      if(histories.length===2&&histories.every(r=>!r.value.pending&&r.value.items.length))break;
+      await sleep(100);
+    }
+    assert.equal(histories.length,2,'Both participants must retain exposure after reconnect and surrender');
+    histories.forEach(({value})=>{
+      assert.equal(value.pending,undefined,'Completion clears this game reservation');
+      assert.deepEqual(value.items.map(q=>q.id),[shownQuestion.id],'Unused regulation and overtime reserves must not become confirmed history');
+      assert.match(value.items[0].key,/^[0-9a-f]{64}$/,'Frozen tournament content must retain its database identity');
+    });
+    const telemetry=(await db.query('SELECT diagnostics,question_keys FROM question_selection_events WHERE match_id=$1',[startedMatch.matchId])).rows;
+    assert.equal(telemetry.length,1);assert.equal(telemetry[0].diagnostics.version,2);assert.equal(telemetry[0].question_keys.length,1);
+    const analytics=(await db.query('SELECT shown,answered FROM question_revision_analytics WHERE question_id=$1',[shownQuestion.id])).rows;
+    assert.equal(analytics.length,1);assert.equal(Number(analytics[0].shown),2);assert.equal(Number(analytics[0].answered),0);
   } catch(error) {error.message+='\nNakama log tail: '+output.slice(-5000);throw error;}
   finally {
     clients.forEach(client=>client.ws.close());
@@ -143,6 +169,9 @@ function fixtureStorageAtomic(ctx,logger,nk,payload){
       await db.query('DELETE FROM admin_mutation_receipts WHERE operation_id=$1',[auditOperationId]);
     }
     if(eventId)await db.query('DELETE FROM tournaments WHERE id=$1',[eventId]);
+    await db.query('DELETE FROM question_revision_analytics_receipts WHERE match_id IN (SELECT match_id FROM question_selection_events WHERE category=ANY($1::text[]))',[[topicA,topicB]]);
+    await db.query('DELETE FROM question_selection_events WHERE category=ANY($1::text[])',[[topicA,topicB]]);
+    await db.query('DELETE FROM question_revision_analytics WHERE question_id IN (SELECT id FROM questions WHERE category=ANY($1::text[]))',[[topicA,topicB]]);
     await db.query('DELETE FROM questions WHERE category=ANY($1::text[])',[[topicA,topicB]]);
     await db.query('DELETE FROM categories WHERE category_key=ANY($1::text[])',[[parent,topicA,topicB]]);
     if(users.length)await db.query('DELETE FROM users WHERE id=ANY($1::uuid[])',[users]);

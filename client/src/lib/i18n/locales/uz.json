@@ -472,6 +472,7 @@
       "grandFinal": "Katta final"
     },
     "currentAction": {
+      "waiting_tiebreak": {"label": "Durang — tashkilotchi qarori kutilmoqda", "description": "Hech bir o‘yinchi keyingi bosqichga o‘tmadi. Tashkilotchi hal qiluvchi o‘yinni belgilashi kerak.", "cta": "Durang o‘yinni ko‘rish"},
       "none": {
         "label": "Amal yo'q",
         "description": "Hozircha turnir bo'yicha amal kerak emas.",
@@ -726,6 +727,7 @@
       "disqualified": "diskvalifikatsiya"
     },
     "matchStatus": {
+      "tiebreak_pending": "Hal qiluvchi o‘yin kutilmoqda",
       "live": "JONLI",
       "ready": "TAYYOR",
       "completed": "YAKUNLANGAN",
@@ -1006,6 +1008,10 @@
     "backToTopic": "Mavzuga qaytish",
     "matchPaused": "Qayta urinib koʻramiz",
     "couldNotStart": "Oʻyinni boshlab boʻlmadi.",
+    "preparingMatch": "Oʻyin tayyorlanmoqda…",
+    "searchAlreadyActive": "Raqib qidiruvi hali faol. Davom etish uchun qayta urinib koʻring. Boshqa oynani ochgan boʻlsangiz, avval oʻsha yerdagi qidiruvni yakunlang yoki bekor qiling.",
+    "searchCleanupPending": "Qidiruv tugaganini tasdiqlab boʻlmadi. Internet aloqasini tekshirib, qayta urinib koʻring. Raqib topilgan boʻlsa, sizni oʻsha oʻyinga qayta ulaymiz.",
+    "searchChanged": "Qidiruvingiz oʻzgardi. Davom etish uchun qayta urinib koʻring.",
     "tryPractice": "Mashq qilib koʻrish",
     "findingYourRival": "Sizga munosib raqib izlaymiz.",
     "preparingPractice": "Siz uchun yangi savollar tayyorlanmoqda.",
@@ -1348,7 +1354,30 @@
     "startsIn": "Boshlanishiga",
     "seconds": "soniya"
   },
+  "rankedConduct": {
+      "title": "Reytingli o‘yin vaqtincha cheklangan",
+      "restricted": "Reytingli o‘yin {{time}} dan keyin ochiladi",
+      "practiceAvailable": "Mashq o‘yinlarini davom ettirishingiz mumkin.",
+      "checkRestriction": "Reytingli o‘yinga cheklov qo‘yilgan. Qolgan vaqtni O‘ynash sahifasida ko‘ring.",
+      "leaveWarning": "O‘yin boshlanganidan keyin chiqish mag‘lubiyat hisoblanadi va reytingli o‘yin {{minutes}} daqiqaga cheklanadi.",
+      "leaveFailed": "Chiqish tasdiqlanmadi. Aloqani tekshirib qayta urinib ko‘ring yoki o‘yinga qayting.",
+      "afkWarning": "Hali o‘ynayapsizmi? Faolsizlik sababli mag‘lub bo‘lmaslik uchun savolga javob bering.",
+      "reason": {
+          "surrender": "Siz reytingli o‘yindan chiqdingiz.",
+          "disconnect": "Belgilangan vaqtda o‘yinga qaytmadingiz.",
+          "no_show": "Sizga yuborilgan o‘yinga qo‘shilmadingiz.",
+          "afk": "Reytingli o‘yinda uzoq vaqt javob bermadingiz."
+      }
+  },
   "playPicker": {
+    "all": "Barchasi",
+    "chooseSubtopics": "Kichik mavzularni tanlang",
+    "selectOneOrMore": "Bir yoki bir nechta mavzuni tanlang.",
+    "changeSubtopics": "Kichik mavzularni o‘zgartirish",
+    "searchSubtopics": "Kichik mavzuni qidiring",
+    "noSubtopicsFound": "Qidiruvga mos kichik mavzu topilmadi.",
+    "done": "Tayyor",
+    "globalMmr": "Umumiy MMR",
     "mostActive": "Hozir eng faol",
     "playingNow": "Hozir o‘ynalmoqda",
     "live": "Jonli",
@@ -1394,6 +1423,7 @@
     "loadMore": "Oldingi xabarlar",
     "settings": "Bildirishnoma sozlamalari",
     "open": {
+      "community": "Muhokamani ko‘rish",
       "tournament": "Turnirni koʻrish",
       "player": "Profilni koʻrish",
       "topic": "Mavzuni koʻrish",

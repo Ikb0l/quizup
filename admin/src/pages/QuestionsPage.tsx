@@ -1,3 +1,5 @@
+import { SelectionReadiness } from '../domains/questions/SelectionReadiness';
+import { DeleteTopicQuestions } from '../domains/questions/DeleteTopicQuestions';
 import adminNakama from '../lib/nakama';
 import { setQuestionPublication } from '../domains/questions/workspaceApi';
 import { QuestionImagePreview } from '../domains/questions/QuestionImageEditor';
@@ -76,7 +78,7 @@ const shuffleArray = <T,>(items: T[]): T[] => {
 const randomizePreviewQuestion = (question: QuestionContract): QuestionPreview => {
   const options = Array.isArray(question.options) ? question.options.slice() : [];
   const indices = options.map((_, index) => index);
-  const shuffledIndices = shuffleArray(indices);
+  const shuffledIndices = question.optionOrder === 'fixed' ? indices : shuffleArray(indices);
 
   const shuffledOptions: string[] = [];
   let newCorrectIndex = -1;
@@ -110,7 +112,7 @@ function parsePositiveInt(value: string | null, fallback: number) {
 export default function QuestionsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
-  const { canPerform, can } = useRBAC();
+  const { canPerform, can, isSuperAdmin } = useRBAC();
   const { categories, isLoading: categoriesLoading } = useCategories();
 
   const page = parsePositiveInt(searchParams.get('page'), 1);
@@ -152,6 +154,7 @@ export default function QuestionsPage() {
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
   const [selectedQuestionIds, setSelectedQuestionIds] = useState<Set<string>>(new Set());
   const [isBulkDeleting, setIsBulkDeleting] = useState(false);
+  const [showTopicDeletion, setShowTopicDeletion] = useState(false);
   const bulkDeleteQuestionsMutation = useBulkDeleteQuestionsMutation();
 
   const canCreate = can('questions.create');
@@ -460,6 +463,7 @@ export default function QuestionsPage() {
             <Button variant="secondary" onClick={() => void refetch()} loading={isFetching}>
               Refresh
             </Button>
+            {canDelete && isSuperAdmin && <Button variant="danger" onClick={() => setShowTopicDeletion(true)}>Delete all in a topic</Button>}
             {(canDelete || canUpdate) && selectedCount > 0 ? (
               <>
                 {canUpdate&&<><Button variant="secondary" disabled={isPublishing} onClick={()=>void changePublication(false)}>Archive selected</Button><Button variant="secondary" disabled={isPublishing} onClick={()=>void changePublication(true)}>Restore selected</Button></>}
@@ -487,6 +491,10 @@ export default function QuestionsPage() {
           </div>
         )}
       />
+
+      <SelectionReadiness category={category === 'all' ? undefined : category} canUpdate={canUpdate} />
+      {showTopicDeletion && <DeleteTopicQuestions categories={categories} initialCategory={category}
+        onClose={() => setShowTopicDeletion(false)} onDeleted={() => { setSelectedQuestionIds(new Set()); setPageParam(1); }} />}
 
       {(error || listError) ? (
         <div className="rounded-xl border border-yellow-300/75 bg-yellow-100/70 p-4">

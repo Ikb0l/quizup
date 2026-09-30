@@ -206,5 +206,53 @@
     "trimSeconds": null,
     "durationSeconds": 240.065,
     "bytes": 2881142
+  },
+  {
+    "path": "/sounds/quizup/search-pulse.mp3",
+    "source": "world_opponent.ogg",
+    "sourceSha256": "6589974fd20dc97c80c1e61b771319f49cc7e013dcc61d12299f1e74c557e3d6",
+    "trimSeconds": null,
+    "filters": [
+      "loudnorm=I=-19:TP=-2:LRA=11"
+    ],
+    "durationSeconds": 0.993,
+    "bytes": 10233
+  },
+  {
+    "path": "/sounds/quizup/topic-select.mp3",
+    "source": "play_topic_pad_10_l_1.ogg",
+    "sourceSha256": "b226a6bf9fa5d7abf886835741274aa77686aedf8251b1039220fa5c0c62306c",
+    "trimSeconds": 0.85,
+    "filters": [
+      "atrim=end=0.85",
+      "afade=t=out:st=0.73:d=0.12",
+      "loudnorm=I=-19:TP=-2:LRA=11"
+    ],
+    "durationSeconds": 0.888,
+    "bytes": 9188
+  },
+  {
+    "path": "/sounds/quizup/dismiss.mp3",
+    "source": "swish_sideways.ogg",
+    "sourceSha256": "37032225502df51c279cca0d7ebb510c94545f4ef13fe762639df640d31051f7",
+    "trimSeconds": null,
+    "filters": [
+      "loudnorm=I=-19:TP=-2:LRA=11"
+    ],
+    "durationSeconds": 0.34,
+    "bytes": 3702
+  },
+  {
+    "path": "/music/quizup/searching.mp3",
+    "source": "nice_short_pad_thingie_2_l_1.ogg",
+    "sourceSha256": "7971f7093e97e232b4dd2df5ee397711b46a7c8a92b8fca9d19fa00e240c5881",
+    "trimSeconds": null,
+    "filters": [
+      "afade=t=in:st=0:d=0.08",
+      "afade=t=out:st=12.8:d=0.25",
+      "loudnorm=I=-23:TP=-2:LRA=11"
+    ],
+    "durationSeconds": 13.113,
+    "bytes": 157720
   }
 ]

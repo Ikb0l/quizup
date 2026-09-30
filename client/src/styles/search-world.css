@@ -1,0 +1,151 @@
+/* A continuous Mercator camera sweep, matching the full-screen QuizUp reference.
+   All map geometry is prepared offline; the elapsed timer does not move it. */
+.search-world {
+  --world-size: max(115vh, 150vw);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: size;
+  background: #030603;
+}
+.search-world::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #0b0c0f99, transparent 14%, transparent 44%, #0b0c0f99 68%, #0b0c0fee 93%);
+}
+.search-world__track {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  width: calc(var(--world-size) * 2);
+  height: var(--world-size);
+  transform: translate3d(-25%, -50%, 0);
+}
+@supports (width: 1cqh) {
+  .search-world__track { --world-size: max(115cqh, 150cqw); }
+}
+.search-world__tile {
+  position: relative;
+  flex: 0 0 50%;
+  height: 100%;
+}
+.search-world__land { display: block; width: 100%; height: 100%; }
+.search-world__light, .search-world__connection { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.search-world__light { mask: url('/art/search-globe-map.svg') center / 100% 100% no-repeat; }
+.search-world__light-band { position: absolute; left: -25%; top: 0; width: 25%; height: 100%; background: linear-gradient(90deg, transparent, #ffd4773d, transparent); opacity: 0; }
+.search-world__connection { stroke: #ebbf68; stroke-width: 1.3; stroke-linecap: round; opacity: 0; }
+.search-world__connection > svg { display: block; width: 100%; height: 100%; }
+.search-world__anchor {
+  position: absolute;
+  width: clamp(24px, 4vh, 34px);
+  aspect-ratio: 36 / 44;
+  transform: translate(-50%, -100%);
+}
+.search-world__anchor::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 7px);
+  bottom: -2px;
+  width: 14px;
+  height: 6px;
+  border: 1px solid var(--world-pin-color);
+  border-radius: 50%;
+  opacity: 0;
+}
+.opponent-search[data-long-search] .search-world__anchor::after { border-width: 2px; }
+.search-world__player {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 100%;
+}
+.search-world__player > svg { display: block; width: 100%; height: 100%; }
+.search-world__player > img {
+  position: absolute;
+  left: 16.667%;
+  top: 11.364%;
+  width: 66.667%;
+  height: 54.545%;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid #172019;
+  background: #172019;
+}
+@keyframes search-world-circuit {
+  from { transform: translate3d(-25%, -50%, 0); }
+  to { transform: translate3d(-75%, -50%, 0); }
+}
+@keyframes search-world-player {
+  0%, 72%, 100% { opacity: 0; transform: scale(.55); }
+  8% { opacity: 1; transform: scale(1.06); }
+  13%, 57% { opacity: 1; transform: scale(1); }
+  65% { opacity: .6; transform: scale(.96); }
+}
+@keyframes search-world-arrival {
+  0%, 20%, 100% { opacity: 0; transform: scale(.6); }
+  8% { opacity: .65; transform: scale(1); }
+  19% { opacity: 0; transform: scale(2.4); }
+}
+@keyframes search-world-player-soft {
+  0%, 72%, 100% { opacity: 0; transform: scale(.8); }
+  12%, 55% { opacity: 1; transform: scale(1); }
+  65% { opacity: .5; transform: scale(.95); }
+}
+@keyframes search-world-player-spring {
+  0%, 72%, 100% { opacity: 0; transform: scale(.5); }
+  7% { opacity: 1; transform: scale(1.12); }
+  12%, 57% { opacity: 1; transform: scale(1); }
+  65% { opacity: .5; transform: scale(.94); }
+}
+@keyframes search-world-trail {
+  0%, 18%, 100% { opacity: 0; }
+  4% { opacity: .5; }
+  14% { opacity: .25; }
+}
+@keyframes search-world-light {
+  0%, 32%, 100% { opacity: 0; transform: translateX(0); }
+  3% { opacity: .8; }
+  26% { opacity: .8; transform: translateX(500%); }
+  30% { opacity: 0; transform: translateX(500%); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .opponent-search:not([data-motion='reduced']) .search-world__track {
+    animation: search-world-circuit 72s linear infinite;
+  }
+  .opponent-search:not([data-motion='reduced']) .search-world__player {
+    animation: search-world-player 12s ease-out var(--world-pin-delay) infinite both;
+  }
+  .opponent-search:not([data-motion='reduced']) .search-world__player[data-arrival='1'] { animation-name: search-world-player-soft; }
+  .opponent-search:not([data-motion='reduced']) .search-world__player[data-arrival='2'] { animation-name: search-world-player-spring; }
+  .opponent-search:not([data-motion='reduced']) .search-world__connection { animation: search-world-trail 24s linear var(--connection-delay) infinite both; }
+  .opponent-search:not([data-motion='reduced']) .search-world__light-band { animation: search-world-light 24s linear infinite; }
+  .opponent-search:not([data-motion='reduced']) .search-world__anchor::after {
+    animation: search-world-arrival 12s ease-out var(--world-pin-delay) infinite both;
+  }
+}
+.opponent-search[data-motion='paused'] :is(.search-world__track, .search-world__player, .search-world__connection, .search-world__light-band) { animation-play-state: paused; }
+.opponent-search[data-motion='paused'] .search-world__anchor::after { animation-play-state: paused; }
+@media (orientation: landscape) and (max-height: 540px) {
+  .search-world { --world-size: max(140vh, 105vw); }
+  @supports (width: 1cqh) {
+    .search-world__track { --world-size: max(140cqh, 105cqw); }
+  }
+}
+/* A wide, full-world view on desktop. Fit latitude to the available height and
+   longitude to the width; the artwork, trails and pin coordinates share this
+   projection. Phones keep their established square Mercator close-up. */
+@media (min-width: 900px) and (min-height: 541px) and (min-aspect-ratio: 4/3) {
+  .search-world { --world-size: 100vw; }
+  .search-world__track {
+    top: 56%;
+    height: 112vh;
+  }
+  @supports (width: 1cqh) {
+    .search-world__track { --world-size: 100cqw; height: 112cqh; }
+  }
+}

@@ -1,4 +1,14 @@
 // Shared structural checks for authored/imported content. These cannot verify facts.
+export function normalizeQuestionSelectionMetadata(raw: any): { familyKey: string; learningObjective: string; optionOrder: string } {
+  var family = raw.familyKey !== undefined ? raw.familyKey : raw.family_key;
+  var objective = raw.learningObjective !== undefined ? raw.learningObjective : raw.learning_objective;
+  var order = raw.optionOrder !== undefined ? raw.optionOrder : raw.option_order;
+  if (family !== undefined && (typeof family !== 'string' || family.trim().length > 120)) throw new Error('Question family must be at most 120 characters');
+  if (objective !== undefined && (typeof objective !== 'string' || objective.trim().length > 300)) throw new Error('Learning objective must be at most 300 characters');
+  if (order !== undefined && order !== 'shuffle' && order !== 'fixed') throw new Error('Answer order must be shuffle or fixed');
+  return { familyKey: (family || '').trim(), learningObjective: (objective || '').trim(), optionOrder: order || 'shuffle' };
+}
+
 export function validateQuestionText(value: any): string {
   if (typeof value !== 'string' || !value.trim()) throw new Error('Question text required');
   return value.trim();

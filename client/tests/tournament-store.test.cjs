@@ -393,3 +393,14 @@ test('reset invalidates in-flight reads and ready confirmations', async () => {
   assert.equal(store.getState().readyCheck, null);
   assert.equal(store.getState().isReadyConfirming, false);
 });
+
+for(const otherEvent of [false,true])test(`tiebreak ready state cannot confirm or misreport a completed round (other event: ${otherEvent})`,async()=>{
+  const {store,calls}=fixture(async rpc=>rpc==='get_current_tournament_action'
+    ? {action:otherEvent?{kind:'registered',tournamentId:'other'}:{kind:'waiting_tiebreak',tournamentId:'event',matchId:'match',tournamentStatus:'in_progress'}}
+    : {tournament:{status:'in_progress'},matches:[{id:'match',status:'tiebreak_pending'}],userParticipant:{status:'active'}});
+  store.getState().initiateReadyCheck('event','match','Opponent');
+  await store.getState().refreshReadyCheck();
+  assert.equal(store.getState().readyCheck.availability,'tiebreak_pending');
+  assert.equal(store.getState().readyCheck.nakamaMatchId,null);
+  const before=calls.length;await store.getState().confirmReady();assert.equal(calls.length,before);
+});

@@ -1,3 +1,4 @@
+import { formatConductTime } from '../hooks/useRankedConduct';
 import { useDialog } from '../hooks/useDialog';
 import { MessageIcon } from '../components/ui/Icons';
 import { VectorMotion } from '../components/ui/VectorMotion';
@@ -23,21 +24,34 @@ export function ReconnectLeaveOverlay() {
   const { t } = useTranslation();
   const { phase, connectionState, manualReconnect, manualReconnectInProgress,
     manualReconnectError, lastDisconnectAt, matchId, lastMatchId, leftIntentionally,
-    leavePromptOpen, closeLeavePrompt, confirmLeaveMatch, isSpectator, matchMode } = useGameStore();
+    leavePromptOpen, closeLeavePrompt, confirmLeaveMatch, isSpectator, matchMode, matchConduct, leaveInProgress, handleMatchConduct } = useGameStore();
   const [now, setNow] = useState(Date.now);
   const dialogRef = useRef<HTMLDivElement>(null);
   const active = ['matched', 'countdown', 'round_intro', 'question', 'reveal'].includes(phase);
   const disconnected = active && (connectionState !== 'connected' || manualReconnectInProgress);
   const open = disconnected || (active && leavePromptOpen);
   const practice = matchMode === 'practice';
-  const remainingMs = lastDisconnectAt ? Math.max(0, DISCONNECT_GRACE_MS - (now - lastDisconnectAt)) : DISCONNECT_GRACE_MS;
+  const conduct = matchConduct?.matchId === matchId ? matchConduct : null;
+  const allowance = conduct?.rated ? conduct.reconnectRemainingMs : DISCONNECT_GRACE_MS;
+  const clockStart = conduct?.connected === false ? conduct.receivedAt : lastDisconnectAt;
+  const remainingMs = clockStart ? Math.max(0, allowance - (now - clockStart)) : allowance;
   const expired = !!lastDisconnectAt && remainingMs <= 0;
-  const canReconnect = !!lastDisconnectAt && !leftIntentionally && !!(matchId || lastMatchId) && !expired;
+  const canReconnect = !!lastDisconnectAt && !leftIntentionally && !!(matchId || lastMatchId);
   useEffect(() => {
     if (!disconnected) return;
     const timer = window.setInterval(() => setNow(Date.now()), 500);
     return () => clearInterval(timer);
   }, [disconnected]);
+  useEffect(() => {
+    if (!disconnected || !matchId || isSpectator) return;
+    let disposed = false;
+    const refresh = () => {
+      void nakama.matchControl('status', matchId).then(data => { if (!disposed) handleMatchConduct(data); }).catch(() => {});
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 5000);
+    return () => { disposed = true; window.clearInterval(timer); };
+  }, [disconnected, matchId, isSpectator, handleMatchConduct]);
   useDialog({ open, onClose: closeLeavePrompt, dialogRef, closeOnEscape: !disconnected });
   if (!open) return null;
   const title = disconnected ? 'overlay.connectionLostTitle' : practice ? 'matchUi.leavePractice' : isSpectator ? 'overlay.leaveMatchTitle' : 'overlay.surrenderMatchTitle';
@@ -47,14 +61,15 @@ export function ReconnectLeaveOverlay() {
       <div className="duel-dialog__header"><h2 id="match-recovery-title">{t(title)}</h2></div>
       <div className="duel-dialog__body">
         <p id="match-recovery-message">{t(message)}</p>
-        {disconnected && lastDisconnectAt && <div className="duel-recovery-time"><span>{t('overlay.gracePeriod')}</span><strong>{Math.floor(remainingMs / 60000)}:{String(Math.ceil(remainingMs / 1000) % 60).padStart(2, '0')}</strong><progress max={DISCONNECT_GRACE_MS} value={remainingMs} /></div>}
-        {disconnected && manualReconnectError && <p className="duel-notice" role="alert">{manualReconnectError}</p>}
+        {disconnected && lastDisconnectAt && <div className="duel-recovery-time"><span>{t('overlay.gracePeriod')}</span><strong>{formatConductTime(remainingMs)}</strong><progress max={Math.max(allowance, 1)} value={remainingMs} /></div>}
+        {!isSpectator && conduct?.rated && <p className="duel-notice">{t('rankedConduct.leaveWarning', {minutes:Math.ceil(conduct.nextCooldownSeconds/60)})}</p>}
+        {manualReconnectError && <p className="duel-notice" role="alert">{manualReconnectError.startsWith('rankedConduct.') ? t(manualReconnectError) : manualReconnectError}</p>}
         {disconnected && expired && !isSpectator && <p className="duel-notice" role="status">{t('overlay.graceExpired')}</p>}
         {disconnected && !canReconnect && !expired && <p className="duel-result-note">{t(isSpectator ? 'overlay.reconnectUnavailableSpectator' : 'overlay.reconnectUnavailablePlayer')}</p>}
       </div>
       <div className="duel-dialog__footer">
-        <button className="duel-button duel-button--wide" disabled={disconnected && (!canReconnect || manualReconnectInProgress)} onClick={() => disconnected ? void manualReconnect() : closeLeavePrompt()}>{t(disconnected ? manualReconnectInProgress ? 'matchUi.reconnecting' : 'overlay.reconnect' : 'overlay.returnToMatch')}</button>
-        <button className="duel-button duel-button--secondary duel-button--wide" onClick={() => void confirmLeaveMatch()}>{t(practice || isSpectator ? 'game.leave' : 'game.surrender')}</button>
+        <button className="duel-button duel-button--wide" disabled={leaveInProgress || (disconnected && (!canReconnect || manualReconnectInProgress))} onClick={() => disconnected ? void manualReconnect() : closeLeavePrompt()}>{t(disconnected ? manualReconnectInProgress ? 'matchUi.reconnecting' : 'overlay.reconnect' : 'overlay.returnToMatch')}</button>
+        <button className="duel-button duel-button--secondary duel-button--wide" disabled={leaveInProgress} onClick={() => void confirmLeaveMatch()}>{t(practice || isSpectator ? 'game.leave' : 'game.surrender')}</button>
       </div>
     </div>
   </div>;

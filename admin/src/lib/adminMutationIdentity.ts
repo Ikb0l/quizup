@@ -5,6 +5,7 @@ const auditedMutations = new Set([
   'create_tournament', 'update_tournament', 'start_tournament', 'cancel_tournament', 'delete_tournament',
   'pause_tournament', 'resume_tournament', 'disqualify_participant', 'forfeit_participant',
   'update_participant_seed', 'shuffle_tournament_seeds', 'repair_tournament_best_of',
+  'tournament_qualification', 'replay_tournament_tiebreak',
   'ban_user', 'unban_user', 'update_user_mmr',
 ].map(name => `admin_${name}`));
 

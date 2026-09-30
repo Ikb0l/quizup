@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 const stringValueSchema = z.string().nullable().optional().transform((value) => value ?? '');
 const nullableStringSchema = z.string().nullable().optional();
-const nullableNumberSchema = z.union([z.coerce.number(), z.null()]).optional().default(null);
+const nullableNumberSchema = z.coerce.number().nullable().optional().default(null);
 
 export const matchSummarySchema = z.object({
   matchId: z.string(),

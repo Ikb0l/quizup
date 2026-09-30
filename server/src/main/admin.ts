@@ -5,7 +5,7 @@ import { readQuestionImage, validateQuestionImage } from './question-images';
 import { decodeData } from './utils';
 import { withAdminMutationAudit } from './admin-mutation-audit';
 import { applyStorageEffects } from './storage-effects';
-import { canonicalQuestionOptions, parseQuestionCorrectIndex, readQuestionPassage, validateQuestionOptions, validateQuestionText } from './question-content';
+import { canonicalQuestionOptions, parseQuestionCorrectIndex, readQuestionPassage, validateQuestionOptions, validateQuestionText, normalizeQuestionSelectionMetadata } from './question-content';
 import { RateLimiter } from '../rate-limiter';
 import { getTelegramUserFromInitData } from './auth-telegram';
 import {
@@ -93,7 +93,7 @@ export function requireAdmin(
   }];
   var results = nk.storageRead(reads);
   if (results && results.length > 0 && results[0].value.telegramId) {
-    telegramId = results[0].value.telegramId;
+    telegramId = Number(results[0].value.telegramId);
   }
 
   // Fallback: try telegram storage key (used by local admin login)
@@ -105,7 +105,7 @@ export function requireAdmin(
     }];
     var telegramResults = nk.storageRead(telegramReads);
     if (telegramResults && telegramResults.length > 0 && telegramResults[0].value.telegramId) {
-      telegramId = telegramResults[0].value.telegramId;
+      telegramId = Number(telegramResults[0].value.telegramId);
     }
   }
 
@@ -138,8 +138,9 @@ export function requireAdmin(
     if (banCheckError instanceof Error && banCheckError.message.includes('admin access has been revoked')) {
       throw banCheckError;
     }
-    // For other errors (like table not existing), log and continue
-    logger.warn('Ban check error (non-fatal): ' + banCheckError);
+    // Revocation must remain effective when its backing store is unavailable.
+    logger.error('Admin ban check unavailable: ' + banCheckError);
+    throw new Error('Admin access could not be verified. Please retry.');
   }
 
   return { telegramId: telegramId, adminLevel: adminCheck.adminLevel };
@@ -1445,7 +1446,7 @@ export function rpcAdminListQuestions(
     params.push(limit);
     params.push(offset);
     var result = nk.sqlQuery(
-      `SELECT id, category, difficulty, question_text, options, correct_index, explanation, source_reference, passage_text, question_type, image::text AS image,
+      `SELECT id, category, difficulty, question_text, options, correct_index, explanation, source_reference, passage_text, question_type, image::text AS image, family_key, learning_objective, option_order,
               times_shown, times_correct, average_answer_time_ms, created_at, updated_at, is_active, revision
        FROM questions ${whereClause}
        ORDER BY ${orderBy} ${sortOrder}, created_at DESC
@@ -1479,6 +1480,7 @@ export function rpcAdminListQuestions(
         sourceReference: row.source_reference,
         passageText: row.passage_text || '',
         image: readQuestionImage(row.image),
+        familyKey: row.family_key || '', learningObjective: row.learning_objective || '', optionOrder: row.option_order || 'shuffle',
         timesShown: row.times_shown || 0,
         timesCorrect: row.times_correct || 0,
         averageAnswerTimeMs: row.average_answer_time_ms || 0,
@@ -1518,7 +1520,7 @@ export function rpcAdminGetQuestion(
     }
 
     var result = nk.sqlQuery(
-      `SELECT id, category, difficulty, question_text, options, correct_index, explanation, source_reference, passage_text, question_type, image::text AS image,
+      `SELECT id, category, difficulty, question_text, options, correct_index, explanation, source_reference, passage_text, question_type, image::text AS image, family_key, learning_objective, option_order,
               times_shown, times_correct, average_answer_time_ms, created_at, updated_at, is_active, revision
        FROM questions WHERE id = $1`,
       [questionId]
@@ -1555,6 +1557,7 @@ export function rpcAdminGetQuestion(
         sourceReference: row.source_reference,
         passageText: row.passage_text || '',
         image: readQuestionImage(row.image),
+        familyKey: row.family_key || '', learningObjective: row.learning_objective || '', optionOrder: row.option_order || 'shuffle',
         timesShown: row.times_shown || 0,
         timesCorrect: row.times_correct || 0,
         averageAnswerTimeMs: row.average_answer_time_ms || 0,
@@ -1626,11 +1629,12 @@ export function rpcAdminCreateQuestion(
 
     var questionId = nk.uuidv4();
     nk.sqlExec(
-      `INSERT INTO questions (id, category, difficulty, question_text, options, correct_index, explanation, source_reference, passage_text, question_type, created_by, image)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb)`,
+      `INSERT INTO questions (id, category, difficulty, question_text, options, correct_index, explanation, source_reference, passage_text, question_type, created_by, image, family_key, learning_objective, option_order)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, $13, $14, $15)`,
       [questionId, question.category, question.difficulty, questionText,
        JSON.stringify(options), question.correctIndex, question.explanation || '',
-       question.sourceReference || '', passageText, questionType, ctx.userId, image ? JSON.stringify(image) : null]
+       question.sourceReference || '', passageText, questionType, ctx.userId, image ? JSON.stringify(image) : null,
+       normalizeQuestionSelectionMetadata(question).familyKey, normalizeQuestionSelectionMetadata(question).learningObjective, normalizeQuestionSelectionMetadata(question).optionOrder]
     );
 
     // Refresh cache for this category
@@ -1796,6 +1800,13 @@ export function rpcAdminUpdateQuestion(
       params.push(updates.sourceReference);
     }
 
+    var selectionMetadata = normalizeQuestionSelectionMetadata(updates);
+    [['familyKey','family_key'],['learningObjective','learning_objective'],['optionOrder','option_order']].forEach(function(pair) {
+      if (updates[pair[0]] !== undefined || updates[pair[1]] !== undefined) {
+        setClauses.push(pair[1] + ' = $' + paramIndex++);
+        params.push((selectionMetadata as any)[pair[0]]);
+      }
+    });
     params.push(questionId);
     params.push(expectedRevision);
     requireContentWrite(nk.sqlExec(
@@ -2124,13 +2135,14 @@ export function rpcAdminBulkImportQuestions(
 
         var questionId = nk.uuidv4();
         var insertion = nk.sqlExec(
-          `INSERT INTO questions (id, category, difficulty, question_text, options, correct_index, explanation, source_reference, passage_text, question_type, created_by, image, import_fingerprint)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb,
+          `INSERT INTO questions (id, category, difficulty, question_text, options, correct_index, explanation, source_reference, passage_text, question_type, created_by, image, family_key, learning_objective, option_order, import_fingerprint)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, $13, $14, $15,
              md5((jsonb_build_array($2::text,$3::text,$4::text,$5::jsonb,$6::integer,$7::text,$8::text,$9::text,$10::text) || CASE WHEN $12::jsonb IS NULL THEN '[]'::jsonb ELSE jsonb_build_array($12::jsonb) END)::text))
            ON CONFLICT (import_fingerprint) DO NOTHING`,
           [questionId, qCategory, difficulty, questionText.trim(),
            JSON.stringify(options), correctIndex, q.explanation || '',
-           q.sourceReference || q.source_reference || '', passageText, questionType, ctx.userId, image ? JSON.stringify(image) : null]
+           q.sourceReference || q.source_reference || '', passageText, questionType, ctx.userId, image ? JSON.stringify(image) : null,
+           normalizeQuestionSelectionMetadata(q).familyKey, normalizeQuestionSelectionMetadata(q).learningObjective, normalizeQuestionSelectionMetadata(q).optionOrder]
         );
         if (insertion.rowsAffected > 0) imported++;
         else skipped++;
@@ -2178,6 +2190,7 @@ export function rpcAdminExportQuestions(
     }
 
     var query = `SELECT id, revision, is_active, category, difficulty, question_text, options, correct_index, explanation, source_reference, passage_text, question_type,
+                 family_key, learning_objective, option_order,
                  CASE WHEN image IS NULL THEN NULL ELSE image || jsonb_build_object('dataUrl', 'data:image/jpeg;base64,' ||
                    (SELECT replace(encode(jpeg,'base64'), E'\\n', '') FROM question_images WHERE id=questions.image_id)) END::text AS image
                  FROM ${snapshotSource} WHERE 1=1`;
@@ -2248,6 +2261,7 @@ export function rpcAdminExportQuestions(
         sourceReference: row.source_reference,
         passageText: row.passage_text || '',
         image: readQuestionImage(row.image),
+        familyKey: row.family_key || '', learningObjective: row.learning_objective || '', optionOrder: row.option_order || 'shuffle',
       });
     }
 
@@ -3421,7 +3435,8 @@ export function rpcAdminGetMatch(
     }
 
     var row = rows[0];
-    var questionsData = typeof row.questions_data === 'string' ? JSON.parse(row.questions_data) : (row.questions_data || []);
+    // Nakama can return PostgreSQL JSONB as UTF-8 bytes, not parsed JSON.
+    var questionsData = parseDbJsonValue(row.questions_data) || [];
 
     return JSON.stringify({
       match: {

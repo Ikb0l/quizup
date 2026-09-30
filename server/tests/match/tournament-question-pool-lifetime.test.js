@@ -3,8 +3,30 @@ const assert = require('node:assert/strict');
 const { matchJoin } = require('../../build/main/match-handlers.js');
 const { acceptMatchCompletion } = require('../../build/main/match-completion.js');
 const { endMatch } = require('../../build/main/match-helpers.js');
+const { normalizeSelectionPolicy } = require('../../build/main/question-selection.js');
+const { createOvertimeRules } = require('../../build/main/match-overtime.js');
 
 const logger = { info() {}, warn() {}, error() {}, debug() {} };
+
+test('a reserved tournament keeps fresh regulation questions ahead of seen overtime reserves', t => {
+  let seed = 73; t.mock.method(Math, 'random', () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296));
+  const ids = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222'];
+  const pool = Array.from({ length: 30 }, (_, i) => ({ id: 'q' + i, selectionKey: 'key' + i,
+    questionText: 'Question ' + i, options: ['First', 'Second'], correctIndex: 0, difficulty: 'medium' }));
+  const history = pool.slice(0, 15).map(q => ({ id: q.id, key: q.selectionKey, at: 100 }));
+  const state = { matchId: 'fresh-regulation', category: 'grammar', phase: 'waiting', players: {}, expectedPlayers: ids,
+    isTournament: true, tournamentMatchId: 'fixture', questionPoolQuestions: pool, questionPoolQuestionsReserved: true,
+    selectionPolicy: normalizeSelectionPolicy({}), questionsPerMatch: 15, overtime: createOvertimeRules(15, true), countdownSeconds: 1, tickRate: 5 };
+  const nk = { usersGetId: requested => requested.map(userId => ({ userId, username: userId })),
+    storageRead: reads => reads.filter(r => r.collection === 'player_data' && r.key === 'question_history:grammar')
+      .map(r => ({ ...r, version: '1', value: { items: history } })),
+    storageWrite() {}, sqlQuery: () => [], sqlExec: () => ({ rowsAffected: 1 }) };
+  matchJoin({}, logger, nk, { broadcastMessage() {} }, 1, state, ids.map(userId => ({ userId, username: userId, sessionId: userId })));
+  assert.equal(state.phase, 'countdown');
+  assert.equal(state.questions.length, 15); assert.equal(state.overtimeReserveQuestions.length, 15);
+  assert.ok(state.questions.every(q => Number(q.id.slice(1)) >= 15));
+  assert.equal(new Set(state.questions.concat(state.overtimeReserveQuestions).map(q => q.id)).size, 30);
+});
 
 test('a started tournament retains selected questions without saving the unused pool', () => {
   const ids = [

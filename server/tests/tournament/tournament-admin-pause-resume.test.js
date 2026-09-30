@@ -74,6 +74,7 @@ class AdminControlNakama {
       return [{ winner_id: event.winner_id }];
     }
     const query = sql.replace(/\s+/g, ' ').trim();
+    if (query.startsWith('SELECT id FROM user_bans')) return [];
     if (query.startsWith('SELECT admin_level FROM admin_users')) return [{ admin_level: this.adminLevel }];
     if (query.startsWith('SELECT status FROM tournaments')) return this.missing ? [] : [{ status: this.tournament.status }];
     if (query.startsWith('UPDATE tournaments') && /SET status = '(paused|in_progress)'/.test(query))

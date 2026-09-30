@@ -379,3 +379,56 @@ test('new frozen rules charge one ordinary forfeit loss while preserving legacy 
     assert.equal(state.lastMatchEnd.mmrChanges.u2.qualifying, modern ? false : undefined);
   }
 });
+
+test('conduct settlement retries without releasing ownership or applying a second rating loss', () => {
+  const {resolveMatchRatingPolicyFromCategories}=require('../../build/main/rating-policy.js');
+  const nk=new InMemoryNakamaMock(),state=buildRankedState(),dispatcher=new DispatcherMock();
+  state.ratingPolicy=resolveMatchRatingPolicyFromCategories({science:{id:'science',ratingPolicy:'global'}},'science','ranked');
+  const write=nk.storageWrite.bind(nk);let fail=true;
+  nk.storageWrite=writes=>{if(fail&&writes.some(w=>w.key==='ranked_conduct'))throw Error('conduct storage unavailable');return write(writes);};
+  endMatch(state,150,dispatcher,nk,createLogger(),'u1','forfeit');
+  assert.equal(state.completionOwnershipReleased,undefined);
+  assert.equal(dispatcher.messages.some(message=>message.opCode===30),false);
+  assert.equal(state.completionPending,true);
+  fail=false;endMatch(state,151,dispatcher,nk,createLogger());
+  const read=(id,key)=>nk.storageRead([{collection:'player_data',userId:id,key}])[0]?.value;
+  assert.equal(read('u2','ranked_conduct').incidents.length,1);
+  assert.equal(read('u2','global_mmr').mmr,1270);
+  assert.equal(state.completionOwnershipReleased,true);
+});
+
+test('acknowledged no-show records conduct without inventing an MMR win',()=>{
+  const {resolveMatchRatingPolicyFromCategories}=require('../../build/main/rating-policy.js');
+  const nk=new InMemoryNakamaMock(),state=buildRankedState();
+  state.ratingPolicy=resolveMatchRatingPolicyFromCategories({science:{id:'science',ratingPolicy:'global'}},'science','ranked');
+  state.expectedPlayers=['u1','u2'];state.conductAcknowledged={u2:true};delete state.players.u2;
+  state.questionsAsked=0;endMatch(state,150,new DispatcherMock(),nk,createLogger(),'u1','no_show');
+  assert.equal(state.lastMatchEnd.mmrChanges.u1.change,0);
+  const conduct=nk.storageRead([{collection:'player_data',userId:'u2',key:'ranked_conduct'}])[0]?.value;
+  assert.equal(conduct.incidents[0].reason,'no_show');
+});
+
+test('an observed server stall cancels abandonment ratings as well as conduct',()=>{
+  const {resolveMatchRatingPolicyFromCategories}=require('../../build/main/rating-policy.js');
+  const nk=new InMemoryNakamaMock(),state=buildRankedState();
+  state.ratingPolicy=resolveMatchRatingPolicyFromCategories({science:{id:'science',ratingPolicy:'global'}},'science','ranked');
+  state.conductSuppressed=true;
+  endMatch(state,150,new DispatcherMock(),nk,createLogger(),'u1','forfeit');
+  assert.equal(state.lastMatchEnd.mmrChanges.u1.change,0);
+  assert.equal(state.lastMatchEnd.mmrChanges.u2.change,0);
+  assert.equal(nk.storageRead([{collection:'player_data',userId:'u2',key:'ranked_conduct'}])[0]?.value,null);
+});
+
+test('leave control cannot acknowledge an uncommitted conduct restriction',()=>{
+  const {matchSignal}=require('../../build/main/match-handlers.js');
+  const {resolveMatchRatingPolicyFromCategories}=require('../../build/main/rating-policy.js');
+  const nk=new InMemoryNakamaMock(),state=buildRankedState(),dispatcher=new DispatcherMock();
+  state.ratingPolicy=resolveMatchRatingPolicyFromCategories({science:{id:'science',ratingPolicy:'global'}},'science','ranked');
+  const write=nk.storageWrite.bind(nk);let fail=true;
+  nk.storageWrite=writes=>{if(fail&&writes.some(w=>w.key==='ranked_conduct'))throw Error('unavailable');return write(writes);};
+  const leave=()=>matchSignal({},createLogger(),nk,dispatcher,150,state,JSON.stringify({type:'player_control',action:'leave',userId:'u2'}));
+  assert.equal(JSON.parse(leave().data).leavePending,true);assert.notEqual(state.completionOwnershipReleased,true);
+  fail=false;assert.equal(JSON.parse(leave().data).phase,'ended');
+  assert.equal(state.completionOwnershipReleased,true);
+  assert.equal(nk.storageRead([{collection:'player_data',userId:'u2',key:'ranked_conduct'}])[0].value.incidents.length,1);
+});

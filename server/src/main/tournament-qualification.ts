@@ -1,3 +1,4 @@
+import { RuntimeLeaseLock, tryAcquireRuntimeLock, releaseRuntimeLock } from './runtime-locks';
 import { canSendPushNotification, getBotToken, getUserLocale, getUserTelegramId, sendPushNotification, TelegramDeliveryResult } from '../telegram-bot';
 import { parseJsonb } from '../features/helpers';
 import { getCategoriesFromDb, getCompetitionAdmissionsEnabled } from './config';
@@ -82,9 +83,10 @@ export function validateTournamentCompetitionSettings(nk:nkruntime.Nakama,logger
     });
     if (typeof r.seasonId!=='string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(r.seasonId)) throw new Error('Published competition season is required');
     var cutoff=Date.parse(r.cutoffAt),deadline=Date.parse(r.checkInDeadline);
+    var open=Date.parse(request.registrationStart || (existing && existing.registration_start));
     var end=Date.parse(request.registrationEnd || (existing && existing.registration_end));
     var start=Date.parse(request.tournamentStart || (existing && existing.tournament_start));
-    if (!Number.isFinite(cutoff) || !Number.isFinite(deadline) || cutoff>=deadline || deadline>end || deadline>start) throw new Error('Qualification cutoff must precede check-in, registration close and tournament start');
+    if (!Number.isFinite(open) || !Number.isFinite(end) || !Number.isFinite(start) || !Number.isFinite(cutoff) || !Number.isFinite(deadline) || open>=deadline || cutoff>=deadline || deadline>end || deadline>start) throw new Error('Check-in must close after registration opens and the snapshot, and by registration close and tournament start');
     if (!existing && cutoff<=Date.now()) throw new Error('Publish a future qualification cutoff');
     value.qualificationRules={seasonId:r.seasonId,topN:r.topN,reserveCount:r.reserveCount,minGames:r.minGames,minOpponents:r.minOpponents,
       activityDays:r.activityDays,minParticipants:r.minParticipants,cutoffAt:new Date(cutoff).toISOString(),checkInDeadline:new Date(deadline).toISOString(),
@@ -118,14 +120,22 @@ export function runTournamentQualificationJobs(nk:nkruntime.Nakama,logger:nkrunt
 // Provider delivery follows the committed inbox/outbox. An ambiguous Telegram
 // outcome stays uncertain, because Telegram provides no idempotency key.
 export function dispatchTournamentQualificationPush(nk:nkruntime.Nakama,logger:nkruntime.Logger):void {
+  var lease:RuntimeLeaseLock|null=null;
+  var retainBackoff=false;
   try {
     if(!getBotToken(nk,logger)) return;
+    // Serial across workers; the lease exceeds the 4s batch budget plus one
+    // provider request's 10s timeout. A timed-out scheduler cannot overlap sends.
+    lease=tryAcquireRuntimeLock(nk,logger,'tournament_qualification_push',30000);
+    if(!lease) return;
+    var started=Date.now();
     var pending=nk.sqlQuery(`SELECT o.id,o.user_id,o.tournament_id,o.event,n.title,n.body,t.name
       FROM tournament_qualification_outbox o JOIN notifications n ON n.id=o.notification_id JOIN tournaments t ON t.id=o.tournament_id
       WHERE o.delivered_at IS NOT NULL AND o.telegram_status='pending' AND o.telegram_attempts<5 AND o.telegram_next_attempt_at<=NOW()
-      ORDER BY o.created_at,o.id LIMIT 5`);
+      ORDER BY o.created_at,o.id LIMIT 10`);
     var rows=Array.isArray(pending)?pending:[];
     for(var i=0;i<rows.length;i++) {
+      if(Date.now()-started>=4000) break;
       var row=rows[i];
       if(!getUserTelegramId(nk,row.user_id) || !canSendPushNotification(nk,row.user_id,'tournamentNotification')) {
         nk.sqlExec("UPDATE tournament_qualification_outbox SET telegram_status='skipped' WHERE id=$1 AND telegram_status='pending'",[row.id]);
@@ -146,9 +156,14 @@ export function dispatchTournamentQualificationPush(nk:nkruntime.Nakama,logger:n
       try {sendPushNotification(nk,logger,row.user_id,title,body,false,'tournamentNotification','t_'+row.tournament_id,locale,function(result){outcome=result;});}
       catch(_){logger.warn('Qualification notice provider outcome uncertain');}
       if(outcome.status==='retry') {
+        var retrySeconds=Math.max(1,Math.min(3600,Number(outcome.retryAfterSeconds)||1));
+        // Provider backoff applies to this entire queue, not just one recipient.
+        nk.sqlExec("UPDATE runtime_locks SET expires_at=NOW()+$3::integer*interval '1 second' WHERE lock_key=$1 AND owner=$2",
+          [lease.key,lease.owner,retrySeconds]);
+        retainBackoff=true;
         nk.sqlExec(`UPDATE tournament_qualification_outbox SET telegram_status='pending',telegram_error='telegram_rate_limited',
           telegram_next_attempt_at=NOW()+$3::integer*interval '1 second' WHERE id=$1 AND telegram_claim=$2 AND telegram_status='uncertain'`,
-          [row.id,claim,Math.max(1,Math.min(3600,Number(outcome.retryAfterSeconds)||1))]);
+          [row.id,claim,retrySeconds]);
         break;
       }
       if(outcome.status==='sent' || outcome.status==='rejected') nk.sqlExec(`UPDATE tournament_qualification_outbox
@@ -156,4 +171,5 @@ export function dispatchTournamentQualificationPush(nk:nkruntime.Nakama,logger:n
         [row.id,claim,outcome.status==='sent'?'sent':'skipped',outcome.status==='sent'?null:'telegram_rejected']);
     }
   } catch(_){logger.warn('Qualification push delivery pending retry');}
+  finally {if(!retainBackoff) releaseRuntimeLock(nk,logger,lease);}
 }

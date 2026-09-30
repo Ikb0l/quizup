@@ -1,3 +1,4 @@
+import { assertRankedConduct } from './ranked-conduct';
 import { assertPlayerProvisioningReady } from './auth-telegram';
 import { getCategoriesFromDb, getPlayableCategoryKeys, getMmrFloor, getMmrCeiling, getCompetitionAdmissionsEnabled } from './config';
 import { rankedResetEpoch } from './ranked-reset';
@@ -25,6 +26,28 @@ export function readSearchOwner(nk: nkruntime.Nakama, userId: string): nkruntime
 export function ownerWrite(userId: string, record: nkruntime.StorageObject | undefined, value: any): nkruntime.StorageWriteRequest {
   return { collection: 'player_state', key: 'game_state', userId: userId,
     version: record?.version || '*', permissionRead: 0, permissionWrite: 0, value: value };
+}
+// A cancelled HTTP begin can still reach the server after its cancellation.
+// Keep a bounded per-account ledger, separate from game_state so solo starts and
+// match completion cannot erase it. Both RPCs CAS this row with the owner change.
+const SEARCH_CANCELLATIONS_KEY = 'search_cancellations';
+const SEARCH_CANCELLATION_TTL_MS = 10 * 60 * 1000;
+function readSearchControl(nk: nkruntime.Nakama, userId: string) {
+  var records = nk.storageRead([
+    { collection: 'player_state', key: 'game_state', userId: userId },
+    { collection: 'player_state', key: SEARCH_CANCELLATIONS_KEY, userId: userId },
+  ]);
+  return { owner: records.find(function(r) { return r.key === 'game_state'; }),
+    cancellations: records.find(function(r) { return r.key === SEARCH_CANCELLATIONS_KEY; }) };
+}
+function recentCancellations(record: nkruntime.StorageObject | undefined): Array<{ id: string; expiresAt: number }> {
+  var items = record?.value?.items;
+  return Array.isArray(items) ? items.filter(function(item) { return item.expiresAt > Date.now(); }) : [];
+}
+function cancellationWrite(userId: string, record: nkruntime.StorageObject | undefined,
+  items: Array<{ id: string; expiresAt: number }>): nkruntime.StorageWriteRequest {
+  return { collection: 'player_state', key: SEARCH_CANCELLATIONS_KEY, userId: userId,
+    version: record?.version || '*', permissionRead: 0, permissionWrite: 0, value: { items: items } };
 }
 function assertSearchUser(ctx: nkruntime.Context, nk: nkruntime.Nakama): void {
   if (!ctx.userId) throw { code: 16, message: 'Authentication required' };
@@ -72,12 +95,11 @@ export function rpcBeginMatchmaking(ctx: nkruntime.Context, logger: nkruntime.Lo
   var input = JSON.parse(payload || '{}'), id = String(input.searchId || '');
   if (!/^[a-zA-Z0-9_-]{12,100}$/.test(id)) throw new Error('Invalid search identity');
   var selection = buildSearchSelection(nk, logger, input), now = Date.now();
-  var conduct = nk.storageRead([{ collection: 'player_data', key: 'ranked_conduct', userId: ctx.userId }])[0]?.value;
-  if (selection.mode !== 'learning' && Number(conduct?.cooldownUntil) > now) {
-    throw new Error('Ranked cooldown: try again in ' + Math.ceil((conduct.cooldownUntil - now) / 1000) + ' seconds');
-  }
+  assertRankedConduct(nk, ctx.userId, selection.mode);
   for (var attempt = 0; attempt < 4; attempt++) {
-    var record = readSearchOwner(nk, ctx.userId), old = record?.value;
+    var control = readSearchControl(nk, ctx.userId), record = control.owner, old = record?.value;
+    var cancellations = recentCancellations(control.cancellations);
+    if (cancellations.some(function(item) { return item.id === id; })) throw new Error('This search was cancelled. Start a new search.');
     if (old?.matchId && old.phase !== 'idle' && nk.matchGet(old.matchId)) {
       return JSON.stringify({ matchId: old.matchId, searchId: old.startupOperationId || null });
     }
@@ -102,7 +124,7 @@ export function rpcBeginMatchmaking(ctx: nkruntime.Context, logger: nkruntime.Lo
       sessionId: null, ticketGeneration: 0 };
     try {
       nk.storageWrite([ownerWrite(ctx.userId, record, { phase: 'searching', matchId: null, search: search,
-        searchStarts: recent, updatedAt: now })]);
+        searchStarts: recent, updatedAt: now }), cancellationWrite(ctx.userId, control.cancellations, cancellations)]);
       return JSON.stringify({ searchId: id, mode: search.mode, topics: search.topics, startedAt: search.startedAt });
     } catch (error) { if (attempt === 3) throw error; }
   }
@@ -112,21 +134,29 @@ export function rpcBeginMatchmaking(ctx: nkruntime.Context, logger: nkruntime.Lo
 export function rpcCancelMatchmaking(ctx: nkruntime.Context, _logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   if (!ctx.userId) throw new Error('Authentication required');
   var id = String(JSON.parse(payload || '{}').searchId || '');
-  if (!id) throw new Error('Search identity required');
+  if (!/^[a-zA-Z0-9_-]{12,100}$/.test(id)) throw new Error('Valid search identity required');
   for (var attempt = 0; attempt < 4; attempt++) {
-    var record = readSearchOwner(nk, ctx.userId), value = record?.value;
+    var control = readSearchControl(nk, ctx.userId), record = control.owner, value = record?.value;
     if (value?.matchId && value.startupOperationId === id && value.phase !== 'idle' && nk.matchGet(value.matchId)) {
       return JSON.stringify({ cancelled: false, matchId: value.matchId });
     }
-    if (!value?.search || value.search.id !== id || value.phase === 'idle') return JSON.stringify({ cancelled: true });
+    var ownsSearch = value?.search?.id === id && value.phase !== 'idle';
     // A matched hook owns both users while allocating. Do not report a false
     // cancellation or clear one participant out of its atomic reservation.
-    if (value.phase === 'allocating' && value.search.expiresAt > Date.now()) {
+    if (ownsSearch && value.phase === 'allocating' && value.search.expiresAt > Date.now()) {
       return JSON.stringify({ cancelled: false, pending: true });
     }
+    var cancellations = recentCancellations(control.cancellations);
+    if (!cancellations.some(function(item) { return item.id === id; })) {
+      // Never evict a live receipt to acknowledge another cancellation falsely.
+      if (cancellations.length >= 512) throw new Error('Too many search changes. Please try again shortly.');
+      cancellations.push({ id: id, expiresAt: Date.now() + SEARCH_CANCELLATION_TTL_MS });
+    }
     try {
-      nk.storageWrite([ownerWrite(ctx.userId, record, { phase: 'idle', matchId: null,
-        searchStarts: value.searchStarts || [], updatedAt: Date.now() })]);
+      var writes = [cancellationWrite(ctx.userId, control.cancellations, cancellations)];
+      if (ownsSearch) writes.push(ownerWrite(ctx.userId, record, { phase: 'idle', matchId: null,
+        searchStarts: value.searchStarts || [], updatedAt: Date.now() }));
+      nk.storageWrite(writes);
       return JSON.stringify({ cancelled: true });
     } catch (error) { if (attempt === 3) throw error; }
   }

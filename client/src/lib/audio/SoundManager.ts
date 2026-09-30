@@ -1,6 +1,7 @@
 import { Howl, Howler } from 'howler';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { SOUND_CATALOGUE, type SoundEffect } from './soundCatalogue';
+import { isAudioPageActive } from './audioLifecycle';
 export type { SoundEffect } from './soundCatalogue';
 
 type LoadedSound = { sound: Howl; ready: Promise<void>; settle: () => void; failed: boolean; retryAt: number };
@@ -19,9 +20,9 @@ class SoundManager {
   private recoveredAt = -Infinity;
   private generation = 0;
   private unsubscribe: (() => void) | null = null;
-  private visibility = () => { if (document.hidden) this.stopAll(); };
+  private visibility = () => { if (!isAudioPageActive()) this.stopAll(); else this.recover(); };
   private recover = () => {
-    if (document.hidden || !useSettingsStore.getState().settings.soundEffectsEnabled || performance.now() - this.recoveredAt < 5000) return;
+    if (!isAudioPageActive() || !useSettingsStore.getState().settings.soundEffectsEnabled || performance.now() - this.recoveredAt < 5000) return;
     this.recoveredAt = performance.now();
     void this.init(true).catch(() => {});
   };
@@ -29,6 +30,8 @@ class SoundManager {
   private connect() {
     if (this.unsubscribe) return;
     document.addEventListener('visibilitychange', this.visibility);
+    window.addEventListener('pagehide', this.visibility);
+    window.addEventListener('pageshow', this.visibility);
     window.addEventListener('online', this.recover);
     this.unsubscribe = useSettingsStore.subscribe(({ settings }, { settings: previous }) => {
       if (!settings.soundEffectsEnabled || settings.soundEffectsVolume <= 0) this.stopAll();
@@ -74,7 +77,7 @@ class SoundManager {
   /** Warm once outside the answer handler; muted sessions do not download FX. */
   async init(retryFailed = false): Promise<void> {
     this.connect();
-    if (!useSettingsStore.getState().settings.soundEffectsEnabled) return;
+    if (!isAudioPageActive() || !useSettingsStore.getState().settings.soundEffectsEnabled) return;
     const unique = new Map(Object.entries(SOUND_CATALOGUE).map(([effect, { src }]) => [src, effect as SoundEffect]));
     await Promise.all([...unique.values()].map(effect => this.load(effect, retryFailed).ready));
   }
@@ -83,7 +86,7 @@ class SoundManager {
 
   playWithVolume(effect: SoundEffect, volumePercent: number, rate = 1): void {
     const { settings } = useSettingsStore.getState();
-    if (!settings.soundEffectsEnabled || settings.soundEffectsVolume <= 0 || document.hidden) return;
+    if (!settings.soundEffectsEnabled || settings.soundEffectsVolume <= 0 || !isAudioPageActive()) return;
     try {
       this.connect();
       const { sound } = this.load(effect);
@@ -144,13 +147,18 @@ class SoundManager {
   stopRound(): void {
     for (const group of ['flow', 'answer', 'receipt', 'warning'] as const) this.stopGroup(group);
   }
+  /** Clear the old scene while letting the button that changed it finish. */
+  stopScene(): void {
+    for (const group of this.active.keys()) if (group !== 'ui') this.stopGroup(group);
+    for (const group of this.waiting.keys()) if (group !== 'ui') this.waiting.delete(group);
+  }
   stopAll(): void {
     for (const group of this.active.keys()) this.stopGroup(group);
     this.waiting.clear();
   }
   /** Establish permission on a gesture; later fresh cues may resume after idle. */
   unlock(): void {
-    if (document.hidden || !useSettingsStore.getState().settings.soundEffectsEnabled) return;
+    if (!isAudioPageActive() || !useSettingsStore.getState().settings.soundEffectsEnabled) return;
     this.wake();
   }
   private wake(): void {
@@ -181,6 +189,8 @@ class SoundManager {
     this.presented.clear();
     this.unsubscribe?.(); this.unsubscribe = null;
     document.removeEventListener('visibilitychange', this.visibility);
+    window.removeEventListener('pagehide', this.visibility);
+    window.removeEventListener('pageshow', this.visibility);
     window.removeEventListener('online', this.recover);
   }
 }

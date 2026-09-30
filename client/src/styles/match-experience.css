@@ -397,7 +397,6 @@
   .match-introduction__players .duel-avatar { width: 76px; height: 76px; }
   .match-introduction__status { min-height: 64px; padding-top: 8px; }
   .match-introduction__clock { width: 60px; height: 60px; }
-  .opponent-search__field { min-height: 120px; }
 }
 @media (orientation: landscape) and (max-height: 540px) {
   .duel--question .duel-wrap, .duel--reveal .duel-wrap {
@@ -419,9 +418,5 @@
   .match-introduction__status { min-height: 52px; }
   .match-introduction__clock { width: 44px; height: 44px; }
   .match-introduction__clock strong { font-size: 1.4rem; }
-  .opponent-search__layout { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; gap: 12px; padding: 12px 24px; }
-  .opponent-search__topic { grid-column: 1 / 3; }
-  .opponent-search__footer { justify-content: center; padding-top: 0; }
-  .opponent-search__field { align-items: center; }
 }
 .duel-answer-error { position: fixed; inset: auto 16px 12px; z-index: 7; padding: 12px; border: 1px solid var(--duel-wrong); border-radius: 8px; background: var(--arena-bg); color: var(--duel-wrong); text-align: center; font-size: .85rem; }

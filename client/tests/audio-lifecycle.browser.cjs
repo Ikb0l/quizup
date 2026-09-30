@@ -75,7 +75,8 @@ test('every supplied effect decodes, has audible samples and stays within the sm
   await page.evaluate(() => audioFixture.soundManager.init());
   const manifest = await page.evaluate(async () => (await fetch('/sounds/quizup/manifest.json')).json());
   const effects = manifest.filter(x => x.path.startsWith('/sounds/'));
-  assert.equal(effects.length, 23);
+  const catalogueSources = await page.evaluate(() => [...new Set(Object.values(audioFixture.catalogue).map(cue => cue.src))].sort());
+  assert.deepEqual(effects.map(cue => cue.path).sort(), catalogueSources);
   assert.ok(effects.reduce((sum, x) => sum + x.bytes, 0) < 450000);
   assert.ok(effects.every(x => x.bytes < 50000 && x.durationSeconds < 3.5));
   const names = await page.evaluate(() => Object.keys(audioFixture.catalogue));
@@ -292,4 +293,172 @@ test('streak intensity reuses one decoded sound and resets its rate without stac
   assert.equal(await page.evaluate(() => { const item=audioFixture.soundManager.active.get('answer');return item.sound.rate(item.id); }),1);
   assert.equal(await page.evaluate(()=>audioFixture.soundManager.sources.size),sources);
   await page.evaluate(()=>audioFixture.soundManager.stopRound());assert.equal(await active(page),0);
+});
+
+
+test('search ambience is a single stream and ends before countdown, cancellation and disconnect', async t => {
+  const page = await setup(t); await open(page, '?muted');
+  await page.locator('[data-music="searching"]').click();
+  const playing = () => page.evaluate(() => musicElements.filter(x => !x.paused).map(x => new URL(x.src).pathname));
+  await expect.poll(playing).toEqual(['/music/quizup/searching.mp3']);
+  await expect.poll(() => page.evaluate(() => audioFixture.musicManager.gain.gain.value)).toBeCloseTo(.15 * .65, 2);
+  await page.evaluate(() => audioFixture.game.setState({ phase: 'matched', matchJoinInProgress: true }));
+  await expect.poll(playing).toEqual([]);
+  await page.evaluate(() => audioFixture.game.setState({ phase: 'countdown', matchMode: 'ranked' }));
+  await expect.poll(playing).toEqual(['/music/quizup/ranked.mp3']);
+  await page.locator('[data-music="searching"]').click();
+  await expect.poll(playing).toEqual(['/music/quizup/searching.mp3']);
+  await page.evaluate(() => audioFixture.game.setState({ matchmakingRequested: false }));
+  await expect.poll(playing).toEqual([]);
+  await page.locator('[data-music="searching"]').click();
+  await expect.poll(playing).toEqual(['/music/quizup/searching.mp3']);
+  await page.evaluate(() => audioFixture.game.setState({ connectionState: 'disconnected' }));
+  await expect.poll(playing).toEqual([]);
+});
+
+test('search pulses are spaced, muteable, stop when hidden and never replay missed pulses', async t => {
+  const page = await setup(t); await open(page); await page.evaluate(() => audioFixture.soundManager.init());
+  // Unlock by a real gesture, then measure only the search session.
+  await page.locator('[data-effect="click"]').click();
+  await expect.poll(() => count(page)).toBe(1);
+  await page.clock.install({ time: new Date('2030-01-01T00:00:00Z') });
+  await page.clock.pauseAt(new Date('2030-01-01T00:00:01Z'));
+  await page.evaluate(() => {
+    window.startedCues = [];
+    audioFixture.game.setState({ phase: 'searching', matchMode: 'ranked', matchmakingRequested: true, connectionState: 'connected', matchJoinInProgress: false });
+  });
+  await expect.poll(() => count(page)).toBe(1);
+  await page.clock.runFor(7999); assert.equal(await count(page), 1);
+  await page.clock.runFor(2); await expect.poll(() => count(page)).toBe(2);
+  await hidden(page, true); assert.equal(await active(page), 0);
+  await page.clock.runFor(24000); assert.equal(await count(page), 2);
+  await hidden(page, false); await page.clock.runFor(100); assert.equal(await count(page), 2);
+  await page.clock.runFor(8000); await expect.poll(() => count(page)).toBe(3);
+  await page.evaluate(() => audioFixture.settings({ soundEffectsEnabled: false }));
+  await page.clock.runFor(16000); assert.equal(await count(page), 3);
+  await page.evaluate(() => audioFixture.settings({ soundEffectsEnabled: true }));
+  await expect.poll(() => count(page)).toBe(4);
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })));
+  await page.clock.runFor(16000); assert.equal(await count(page), 4);
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  await page.clock.runFor(100); assert.equal(await count(page), 4);
+  await page.evaluate(() => audioFixture.game.setState({ matchJoinInProgress: true }));
+  await page.clock.runFor(16000); assert.equal(await count(page), 4);
+  assert.equal(await active(page), 0);
+});
+
+test('topic selection and cancellation play exactly one dedicated cue instead of a generic click', async t => {
+  const page = await setup(t); await open(page); await page.evaluate(() => audioFixture.soundManager.init());
+  await page.getByRole('button', { name: 'Choose topic', exact: true }).click();
+  await expect.poll(() => count(page)).toBe(1);
+  assert.equal(await page.evaluate(() => audioFixture.soundManager.active.get('ui').effect), 'topicSelect');
+  await page.getByRole('button', { name: 'Cancel search', exact: true }).click();
+  await expect.poll(() => count(page)).toBe(2);
+  assert.equal(await page.evaluate(() => audioFixture.soundManager.active.get('ui').effect), 'dismiss');
+});
+
+
+test('page suspension stays silent through online, late cues and state changes until pageshow', async t => {
+  const page = await setup(t); await open(page); await page.evaluate(() => audioFixture.soundManager.init());
+  await page.locator('[data-music="ranked"]').click();
+  await page.waitForFunction(() => audioFixture.musicManager.track && !audioFixture.musicManager.track.paused);
+  const before = await count(page);
+  await page.evaluate(() => {
+    window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+    window.dispatchEvent(new Event('online'));
+    audioFixture.soundManager.play('victory');
+    audioFixture.game.setState({ phase: 'question', matchMode: 'practice' });
+  });
+  await page.waitForTimeout(100);
+  assert.equal(await count(page), before, 'late server cues must remain silent after pagehide');
+  assert.equal(await page.evaluate(() => musicElements.filter(x => !x.paused).length), 0, 'a late configuration or online event must not restart music');
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  await page.waitForFunction(() => audioFixture.musicManager.track.src.includes('practice.mp3') && !audioFixture.musicManager.track.paused);
+  assert.equal(await count(page), before, 'resume must not replay the discarded victory');
+});
+
+test('changing effects settings during page suspension cannot recreate a search pulse timer', async t => {
+  const page = await setup(t); await open(page); await page.evaluate(() => audioFixture.soundManager.init());
+  await page.locator('[data-music="searching"]').click();
+  await expect.poll(() => count(page)).toBe(1);
+  await page.clock.install({ time: new Date('2030-01-01T00:00:00Z') });
+  await page.clock.pauseAt(new Date('2030-01-01T00:00:01Z'));
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })));
+  const before = await count(page);
+  await page.evaluate(() => audioFixture.settings({ soundEffectsEnabled: false }));
+  await page.evaluate(() => audioFixture.settings({ soundEffectsEnabled: true }));
+  await page.clock.runFor(16000);
+  assert.equal(await count(page), before);
+  assert.equal(await active(page), 0);
+});
+
+test('successful cancellation preserves its short button cue while removing search audio', async t => {
+  const page = await setup(t); await open(page); await page.evaluate(() => audioFixture.soundManager.init());
+  await page.locator('[data-music="searching"]').click();
+  await expect.poll(() => count(page)).toBe(1);
+  await page.getByRole('button', { name: 'Cancel search', exact: true }).click();
+  await page.waitForFunction(() => audioFixture.game.getState().phase === 'idle');
+  await page.waitForTimeout(50);
+  const state = await page.evaluate(() => {
+    const voice = audioFixture.soundManager.active.get('ui');
+    return { phase: audioFixture.game.getState().phase, cue: voice?.effect,
+      playing: !!voice && voice.sound.playing(voice.id), search: audioFixture.soundManager.active.has('search') };
+  });
+  assert.deepEqual(state, { phase: 'idle', cue: 'dismiss', playing: true, search: false });
+  assert.equal(await page.evaluate(() => musicElements.filter(x => !x.paused).length), 0);
+});
+
+
+test('cancelling while search music is downloading cannot start it after the response arrives', async t => {
+  const page = await setup(t);
+  let release, requested = false;
+  const gate = new Promise(resolve => { release = resolve; });
+  await page.route('**/music/quizup/searching.mp3', async route => {
+    requested = true; await gate; await route.continue().catch(() => {});
+  });
+  await open(page, '?muted');
+  await page.locator('[data-music="searching"]').click();
+  await expect.poll(() => requested).toBe(true);
+  await page.getByRole('button', { name: 'Cancel search', exact: true }).click();
+  await page.waitForFunction(() => audioFixture.musicManager.context === null);
+  release();
+  await page.waitForTimeout(150);
+  assert.equal(await page.evaluate(() => musicElements.filter(x => !x.paused).length), 0);
+  assert.equal(await page.evaluate(() => audioFixture.musicManager.track.getAttribute('src')), null);
+  await page.locator('[data-music="practice"]').click();
+  await page.waitForFunction(() => audioFixture.musicManager.track.src.includes('practice.mp3') && !audioFixture.musicManager.track.paused);
+});
+
+test('effects enabled during suspension warm on return without playing missed sounds', async t => {
+  const page = await setup(t); await open(page, '?muted');
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })));
+  await page.evaluate(() => audioFixture.settings({ soundEffectsEnabled: true }));
+  await page.waitForTimeout(100);
+  assert.equal(await page.evaluate(() => audioFixture.soundManager.sources.size), 0);
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  await page.waitForFunction(() => audioFixture.soundManager.sources.get(audioFixture.catalogue.click.src)?.sound.state() === 'loaded');
+  assert.equal(await count(page), 0);
+  await page.locator('[data-effect="click"]').click();
+  await expect.poll(() => count(page)).toBe(1);
+});
+
+test('late gameplay feedback cannot vibrate a suspended page, and resumes for fresh visible events', async t => {
+  const page = await setup(t); await open(page); await page.evaluate(() => audioFixture.soundManager.init());
+  await page.locator('[data-effect="click"]').click();
+  await expect.poll(() => count(page)).toBe(1);
+  await page.evaluate(() => {
+    window.vibrationCalls = [];
+    Object.defineProperty(navigator, 'vibrate', { configurable: true, value: pattern => { window.vibrationCalls.push(pattern); return true; } });
+    audioFixture.settings({ hapticsEnabled: true });
+    window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+    audioFixture.gameSounds.onVictory();
+  });
+  assert.equal(await count(page), 1);
+  assert.equal(await page.evaluate(() => window.vibrationCalls.length), 0);
+  await page.evaluate(() => {
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    audioFixture.gameSounds.onAnswerCorrect();
+  });
+  await expect.poll(() => count(page)).toBe(2);
+  assert.equal(await page.evaluate(() => window.vibrationCalls.length), 1);
 });

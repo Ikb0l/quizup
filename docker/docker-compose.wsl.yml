@@ -56,6 +56,14 @@ services:
       service: tournament-cron
     container_name: beneficial-knowledge-wsl-tournament-cron
 
+  # Opt in explicitly when local notification delivery is wanted.
+  notification-cron:
+    extends:
+      file: docker-compose.dev.yml
+      service: notification-cron
+    container_name: beneficial-knowledge-wsl-notification-cron
+    profiles: [notifications]
+
   ai-generation-cron:
     extends:
       file: docker-compose.dev.yml

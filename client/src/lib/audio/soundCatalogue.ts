@@ -1,10 +1,13 @@
 /** Short, decoded effects. Long music is streamed separately by MusicManager. */
-const cue = (file: string, group: 'ui' | 'flow' | 'answer' | 'receipt' | 'warning' | 'result' | 'reward' | 'challenge', gain = 1) =>
+const cue = (file: string, group: 'ui' | 'search' | 'flow' | 'answer' | 'receipt' | 'warning' | 'result' | 'reward' | 'challenge', gain = 1) =>
   ({ src: '/sounds/quizup/' + file + '.mp3', group, gain });
 
 export const SOUND_CATALOGUE = {
   click: cue('click', 'ui', .4),
   navigate: cue('navigate', 'ui', .5),
+  topicSelect: cue('topic-select', 'ui', .45),
+  dismiss: cue('dismiss', 'ui', .4),
+  searchPulse: cue('search-pulse', 'search', .3),
   matchFound: cue('match-found', 'flow', .8),
   countdown: cue('countdown', 'flow', .65),
   roundIntro: cue('round-intro', 'flow', .55),
@@ -30,8 +33,10 @@ export const SOUND_CATALOGUE = {
 } as const;
 export type SoundEffect = keyof typeof SOUND_CATALOGUE;
 export const MUSIC_SOURCES = {
+  searching: '/music/quizup/searching.mp3',
   ranked: '/music/quizup/ranked.mp3',
   practice: '/music/quizup/practice.mp3',
   tournament: '/music/quizup/tournament.mp3',
 } as const;
 export type MusicContext = keyof typeof MUSIC_SOURCES;
+export const MUSIC_GAIN: Record<MusicContext, number> = { searching: .65, ranked: 1, practice: 1, tournament: 1 };

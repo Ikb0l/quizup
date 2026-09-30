@@ -45,7 +45,7 @@ test('Activity owns the community feed; the top bell owns unread counts and rest
 test('notification destinations return to the inbox and marking read updates only the bell', async t => {
   const page = await setup(t, '#/activity');
   await page.getByRole('button', { name: 'Notifications, 2 unread' }).click();
-  await page.locator('.activity-item__destination').click();
+  await page.getByRole('button', { name: 'View discussion', exact: true }).click();
   await expect(page.locator('.community-post--detail')).toBeVisible();
   await expect(page).toHaveURL(/#\/activity\/posts\/44444444-/);
   await expect(page.locator('.discovery-nav [aria-current="page"]')).toHaveText('Activity');
@@ -74,6 +74,10 @@ test('home bell, inbox settings and reload retain their return destination', asy
 test('a direct inbox link has a safe Activity fallback in Uzbek at 320px', async t => {
   const page = await setup(t, '#/notifications', 'uz');
   await expect(page.locator('.activity-item')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Muhokamani ko‘rish', exact: true }).click();
+  await expect(page.locator('.community-post--detail')).toBeVisible();
+  await page.locator('.discovery-header__identity button').click();
+  await expect(page).toHaveURL(/#\/notifications$/);
   await page.locator('.discovery-header__identity button').click();
   await expect(page).toHaveURL(/#\/activity$/);
   await expect(page.locator('.community-post')).toHaveCount(20);

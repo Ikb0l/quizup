@@ -108,6 +108,7 @@ export function TournamentSetup({
   });
   const [form, setForm] = useState(recovered?.form || initial);
   const [baseline, setBaseline] = useState(initial);
+  const [publishedQualificationRules, setPublishedQualificationRules] = useState(tournament?.qualificationRules || {});
   const [baseRevision, setBaseRevision] = useState(
     recovered?.revision ?? tournament?.revision ?? 0
   );
@@ -143,6 +144,7 @@ export function TournamentSetup({
         Object.assign(merged, { [key]: remote[key] });
     setForm(merged);
     setBaseline(remote);
+    setPublishedQualificationRules(latest.qualificationRules || {});
     setCustomPool(merged.questionPoolIds.length > 0);
     setBaseRevision(latest.revision);
     setCurrentStatus(latest.status);
@@ -228,7 +230,18 @@ export function TournamentSetup({
     !!form.tournamentStart &&
     new Date(form.registrationStart) < new Date(form.registrationEnd) &&
     new Date(form.registrationEnd) <= new Date(form.tournamentStart);
+  const qualificationScheduleValid = form.eligibilityMode !== 'top_n' || (
+    Number.isFinite(Date.parse(form.qualificationRules.cutoffAt)) &&
+    Number.isFinite(Date.parse(form.qualificationRules.checkInDeadline)) &&
+    Date.parse(form.qualificationRules.cutoffAt) < Date.parse(form.qualificationRules.checkInDeadline) &&
+    Date.parse(form.registrationStart) < Date.parse(form.qualificationRules.checkInDeadline) &&
+    Date.parse(form.qualificationRules.checkInDeadline) <= Date.parse(form.registrationEnd) &&
+    Date.parse(form.qualificationRules.checkInDeadline) <= Date.parse(form.tournamentStart)
+  );
   const issues = [
+    !paused && !qualificationScheduleValid
+      ? 'Check-in must close after registration opens and the snapshot, and no later than registration closes or the tournament starts.' : '',
+
     !form.name.trim() ? 'Enter a tournament name.' : '',
     !paused && !scheduleValid
       ? 'Registration must open before it closes, and close by the tournament start.'
@@ -270,6 +283,9 @@ export function TournamentSetup({
         : {
             ...form,
             ...content,
+            // Hidden defaults are for the top-N editor, not a change to published rules.
+            qualificationRules: form.eligibilityMode === 'top_n'
+              ? form.qualificationRules : publishedQualificationRules,
             name: form.name.trim(),
             bestOfByRound: bestOf,
             timePerQuestionMs: form.timePerQuestionSeconds * 1000,
@@ -549,6 +565,7 @@ export function TournamentSetup({
               </div>
               {form.eligibilityMode==='top_n' && <div className="workspace-section">
                 <h3>Frozen qualification list</h3>
+                <p className="text-sm text-slate-500">Allow time to check in after registration opens and the snapshot is captured. Check-in must close by registration close.</p>
                 <p className="text-sm text-slate-500">Gameplay content is chosen separately. Qualifying games need at least 3 questions, with both humans answering at least 80% without invalid-answer flags. Eligible accounts are ranked by rating, tracked distinct opponents (up to 64), wins, then stable user ID. The actual committed database snapshot determines qualification; delayed results do not count retroactively. Reserves must check in before the same deadline and fill unclaimed places in ranking order. Bots are disabled.</p>
                 <div className="grid sm:grid-cols-3 gap-4">
                   <label className="workspace-field"><span>Competition season</span><Input value={String(form.qualificationRules.seasonId)} onChange={e=>set('qualificationRules',{...form.qualificationRules,seasonId:e.target.value})}/></label>

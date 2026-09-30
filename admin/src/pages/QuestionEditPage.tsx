@@ -29,6 +29,7 @@ import { QuestionImageEditor } from '../domains/questions/QuestionImageEditor';
 import { PlayerQuestionPreview } from '../domains/questions/PlayerQuestionPreview';
 
 type Content = {
+  familyKey: string; learningObjective: string; optionOrder: string;
   category: string;
   difficulty: string;
   questionType: string;
@@ -43,6 +44,9 @@ type Content = {
 };
 function contentFrom(value: Record<string, unknown>): Content {
   return {
+    familyKey: String(value.familyKey || value.family_key || ''),
+    learningObjective: String(value.learningObjective || value.learning_objective || ''),
+    optionOrder: String(value.optionOrder || value.option_order || 'shuffle'),
     category: String(value.category || ''),
     difficulty: String(value.difficulty || 'medium'),
     questionType: String(value.questionType || value.question_type || 'mcq'),
@@ -565,6 +569,10 @@ function QuestionEditor({
                 )}
             </section>
             <section className="workspace-section">
+              <h2>Selection and learning</h2>
+              <label className="workspace-field"><span>Question family (optional)</span><Input maxLength={120} value={content.familyKey} onChange={e => update('familyKey', e.target.value)} placeholder="For example: present-perfect-experience" /><small>Use the same family for closely related variants to space them apart in a match.</small></label>
+              <label className="workspace-field"><span>Learning objective (optional)</span><Input maxLength={300} value={content.learningObjective} onChange={e => update('learningObjective', e.target.value)} /></label>
+              <label className="workspace-field"><span>Answer order</span><Select value={content.optionOrder} onChange={e => update('optionOrder', e.target.value)}><option value="shuffle">Shuffle choices for each match</option><option value="fixed">Keep the authored order</option></Select><small>Use fixed order when the wording refers to an option position.</small></label>
               <h2>Explanation and source</h2>
               <label className="workspace-field">
                 <span>Explanation</span>

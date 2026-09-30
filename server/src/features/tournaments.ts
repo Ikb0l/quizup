@@ -2617,7 +2617,7 @@ export function rpcAdminTournamentQualification(ctx:nkruntime.Context,logger:nkr
     else if(request.action==='finalize') nk.sqlQuery('SELECT finalize_tournament_qualification($1)',[request.tournamentId]);
     else if(request.action==='retry_notifications') {
       nk.sqlExec('UPDATE tournament_qualification_outbox SET attempts=0 WHERE tournament_id=$1 AND delivered_at IS NULL',[request.tournamentId]);
-      nk.sqlQuery('SELECT deliver_tournament_qualification_notifications(100)');
+      nk.sqlQuery('SELECT deliver_tournament_qualification_notifications(100,$1)',[request.tournamentId]);
     } else throw new Error('Unknown qualification action');
   }
   var snapshots=nk.sqlQuery('SELECT * FROM tournament_qualification_snapshots WHERE tournament_id=$1 ORDER BY version DESC',[request.tournamentId]);

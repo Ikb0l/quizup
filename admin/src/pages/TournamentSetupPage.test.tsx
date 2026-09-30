@@ -89,3 +89,23 @@ it('preserves existing coin and badge rewards while editing rating rewards', asy
   await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
   expect(update.mock.calls[0][0].rewards['1st']).toEqual({ mmr_bonus: 150, coins: 25, badge: 'champion' });
 });
+
+it('renaming an event with accepted entrants preserves its empty published qualification rules', async () => {
+  rpc.mockResolvedValue({ready:true,available:30,required:7,errors:[],topics:[]});
+  open({...tournament,status:'registration',qualificationRules:{}});
+  fireEvent.change(screen.getByLabelText('Name'),{target:{value:'Updated name'}});
+  fireEvent.click(screen.getByRole('button',{name:'6. Review'}));
+  const save=screen.getByRole('button',{name:'Save tournament'});
+  await waitFor(()=>expect((save as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(save);
+  await waitFor(()=>expect(update).toHaveBeenCalledOnce());
+  expect(update.mock.calls[0][0].qualificationRules).toEqual({});
+});
+it('blocks a top-N schedule whose check-in closes before registration opens',async()=>{
+  rpc.mockResolvedValue({ready:true,available:30,required:7,errors:[],topics:[]});
+  open({...tournament,status:'upcoming',eligibilityMode:'top_n',qualificationRules:{cutoffAt:'2026-01-01T08:00:00Z',checkInDeadline:'2026-01-01T09:00:00Z'}});
+  fireEvent.click(screen.getByRole('button',{name:'6. Review'}));
+  expect(await screen.findByText(/Check-in must close after registration opens/)).toBeTruthy();
+  expect((screen.getByRole('button',{name:'Save tournament'}) as HTMLButtonElement).disabled).toBe(true);
+  expect(update).not.toHaveBeenCalled();
+});

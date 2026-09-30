@@ -4,6 +4,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import UserDetailPage from './UserDetailPage';
 
 const { repair, adjust } = vi.hoisted(() => ({ repair: vi.fn(), adjust: vi.fn() }));
+vi.mock('../domains/users/RankedConductPanel', () => ({ RankedConductPanel: () => null }));
 vi.mock('../hooks/useRBAC', () => ({ useRBAC: () => ({ canPerform: () => true }) }));
 vi.mock('../hooks/useCategories', () => ({ useCategories: () => ({ categories: [] }) }));
 vi.mock('../stores/authStore', () => ({ useAdminAuthStore: (selector: (state: unknown) => unknown) => selector({ admin: { userId: 'admin-one' } }) }));

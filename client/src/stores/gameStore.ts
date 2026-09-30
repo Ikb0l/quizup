@@ -1,3 +1,4 @@
+import type { MatchConductData } from '../shared/lib/nakama';
 // Game and Matchmaking Store
 import { create } from 'zustand';
 import nakama, {
@@ -27,10 +28,8 @@ import { useCategoryStore } from './categoryStore';
 
 export const DISCONNECT_GRACE_MS = 60000;
 const MANUAL_RECONNECT_COOLDOWN_MS = 2000;
-const MANUAL_RECONNECT_WINDOW_MS = DISCONNECT_GRACE_MS;
 // The server decides whether a persisted match is still joinable.
 // A match may be active for much longer than the disconnect grace window.
-const SURRENDER_SEND_TIMEOUT_MS = 1200;
 
 let searchGeneration = 0;
 
@@ -425,6 +424,9 @@ interface GameState {
   matchId: string | null;
   matchCategory: string | null; // Server-authoritative categoryKey used for questions/MMR
   matchMode: MatchMode | null;
+  matchConduct: (MatchConductData & {receivedAt:number}) | null;
+  leaveInProgress: boolean;
+  handleMatchConduct: (data: MatchConductData) => void;
   matchRatingPolicy: MatchRatingPolicyData | null;
   players: Player[];
   opponentId: string | null;
@@ -547,6 +549,8 @@ export const useGameStore = create<GameState>((set, get) => ({
   matchId: null,
   matchCategory: null, matchRatingPolicy: null,
   matchMode: null,
+  matchConduct: null,
+  leaveInProgress: false,
   players: [],
   opponentId: null,
   countdown: 3,
@@ -627,6 +631,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       onPlayerJoined: state.handlePlayersJoined,
       onMatchStarting: state.handleCountdown,
       onPlayerLeft: state.handlePlayerLeft,
+      onMatchConduct: state.handleMatchConduct,
       onQuestion: state.handleQuestion,
       onRoundIntro: state.handleRoundIntro,
       onMediaPreflight: (data) => { void state.handleMediaPreflight(data); },
@@ -813,6 +818,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         await get().handleMatchFound({ matchId: cancelled.matchId, token: '', users: [] });
         return;
       }
+      if (!nakama.getSocket() || nakama.getConnectionState() !== 'connected') await nakama.connect();
+      if (!isCurrent()) return;
       const matchId = await nakama.startBotMatch(state.queueParentCategory, state.queueSubcategories,
         state.queueAllInCategory, startupOperationId);
       startupMatchId = matchId;
@@ -833,6 +840,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   startPractice: async () => {
+    if (get().matchJoinInProgress) return;
     const generation = ++searchGeneration;
     const owner = getSessionUserId();
     const isCurrent = () => generation === searchGeneration && owner === getSessionUserId();
@@ -847,6 +855,11 @@ export const useGameStore = create<GameState>((set, get) => ({
       set({ error: 'Please select a category first', phase: 'error' });
       return;
     }
+
+    // Claim the transition before the first await so repeated taps cannot create
+    // two solo-start intents or race an old search renewal.
+    clearMatchmakingTimers();
+    set({ matchJoinInProgress: true, matchmakingRequested: false });
 
     try {
       try {
@@ -898,7 +911,10 @@ export const useGameStore = create<GameState>((set, get) => ({
       clearMatchmakingTimers();
       const cancelled = await nakama.cancelMatchmaking();
       if (!isCurrent()) return;
-      if (cancelled?.matchId) { await get().joinDirectMatch(cancelled.matchId); return; }
+      if (cancelled?.matchId) {
+        set({ matchJoinInProgress: false });
+        await get().joinDirectMatch(cancelled.matchId); return;
+      }
 
       if (!nakama.getSocket() || nakama.getConnectionState() !== 'connected') {
         await nakama.connect();
@@ -985,6 +1001,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         matchCategory: null, matchRatingPolicy: null,
         matchId: null,
         matchMode: null,
+        matchConduct: null,
+        leaveInProgress: false,
         matchPacing: DEFAULT_MATCH_PACING,
         players: [],
         opponentId: null,
@@ -1002,7 +1020,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         leavePromptOpen: false,
       });
     } catch (error) {
-      if (generation === searchGeneration) set({ phase: 'error', matchmakingRequested: false, error: error instanceof Error ? error.message : 'Cancellation failed. Reconnect and try again.' });
+      if (generation === searchGeneration) set({ phase: 'error', matchmakingRequested: false, matchJoinInProgress: false, error: error instanceof Error ? error.message : 'Cancellation failed. Reconnect and try again.' });
       console.error('Error cancelling matchmaking:', error);
     }
   },
@@ -1145,6 +1163,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       matchId: null,
       matchCategory: null, matchRatingPolicy: null,
       matchMode: null,
+      matchConduct: null,
+      leaveInProgress: false,
       matchPacing: DEFAULT_MATCH_PACING,
       players: [],
       opponentId: null,
@@ -1191,11 +1211,16 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   returnToHome: () => {
-    ++searchGeneration;
+    const generation = ++searchGeneration, owner = getSessionUserId();
     clearMatchmakingTimers();
     nakama.clearMatchEventCallbacks();
     void nakama.leaveMatch();
     clearStoredMatch();
+    void nakama.cancelMatchmaking().then(result => {
+      if (result?.matchId && generation === searchGeneration && owner === getSessionUserId() && get().phase === 'idle') {
+        saveStoredMatch(result.matchId); set({ lastMatchId: result.matchId, lastMatchUserId: owner, leftIntentionally: false });
+      }
+    }).catch(error => console.warn('Search cleanup can be retried:', error));
     set({
       phase: 'idle',
       matchmakingRequested: false,
@@ -1206,6 +1231,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       matchId: null,
       players: [],
       matchMode: null,
+      matchConduct: null,
+      leaveInProgress: false,
       matchPacing: DEFAULT_MATCH_PACING,
       opponentId: null,
       countdown: 3,
@@ -1255,43 +1282,32 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   confirmLeaveMatch: () => {
-    const { connectionState, matchId, isSpectator } = get();
-    set({ leavePromptOpen: false, manualReconnectError: null, leftIntentionally: true });
-    if (matchId && !isSpectator) {
-      suppressTournamentRejoinPrompt(matchId);
-    }
-
-    const finalizeLeave = () => {
-      clearStoredMatch();
-      get().returnToHome();
-    };
-
-    if (connectionState === 'connected' && matchId && !isSpectator) {
-      const surrenderTask = Promise.race([
-        nakama.surrender(),
-        new Promise<void>((_resolve, reject) => {
-          setTimeout(() => reject(new Error('surrender_send_timeout')), SURRENDER_SEND_TIMEOUT_MS);
-        }),
-      ]);
-      void surrenderTask
-        .catch((error) => {
-          console.warn('Surrender failed:', error);
-        })
-        .finally(finalizeLeave);
-      return;
-    }
-
-    finalizeLeave();
+    const { matchId, lastMatchId, isSpectator, leaveInProgress } = get();
+    if (leaveInProgress) return;
+    const ownedMatch = matchId || lastMatchId;
+    if (isSpectator || !ownedMatch) { clearStoredMatch(); get().returnToHome(); return; }
+    set({leaveInProgress:true, manualReconnectError:null});
+    // Keep recovery available until the server acknowledges the surrender.
+    // Sending a WebSocket message alone is not proof of settlement.
+    void nakama.surrender(ownedMatch).then(() => {
+      if (get().matchId !== ownedMatch && get().lastMatchId !== ownedMatch) return;
+      suppressTournamentRejoinPrompt(ownedMatch);
+      clearStoredMatch(); get().returnToHome();
+    }).catch(() => {
+      if (get().matchId === ownedMatch || get().lastMatchId === ownedMatch) {
+        set({leavePromptOpen:true, leftIntentionally:false, manualReconnectError:'rankedConduct.leaveFailed'});
+      }
+    }).finally(() => set({leaveInProgress:false}));
   },
 
   resetGame: () => {
-    ++searchGeneration;
+    const generation = ++searchGeneration, owner = getSessionUserId();
     clearMatchmakingTimers();
     nakama.clearMatchEventCallbacks();
     void nakama.leaveMatch();
     clearStoredMatch();
     void nakama.cancelMatchmaking().then(result => {
-      if (result?.matchId && get().phase === 'idle') { saveStoredMatch(result.matchId); set({ lastMatchId: result.matchId, lastMatchUserId: getSessionUserId(), leftIntentionally: false }); }
+      if (result?.matchId && generation === searchGeneration && owner === getSessionUserId() && get().phase === 'idle') { saveStoredMatch(result.matchId); set({ lastMatchId: result.matchId, lastMatchUserId: owner, leftIntentionally: false }); }
     }).catch(error => console.warn('Search cleanup will expire:', error));
     set({
       phase: 'idle',
@@ -1308,6 +1324,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       matchId: null,
       matchCategory: null, matchRatingPolicy: null,
       matchMode: null,
+      matchConduct: null,
+      leaveInProgress: false,
       matchPacing: DEFAULT_MATCH_PACING,
       players: [],
       opponentId: null,
@@ -1502,7 +1520,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       return;
     }
 
-    if (!state.lastDisconnectAt || (now - state.lastDisconnectAt) > MANUAL_RECONNECT_WINDOW_MS) {
+    if (!state.lastDisconnectAt) {
       set({ manualReconnectError: 'Disconnect was too long ago. Start a new match.' });
       return;
     }
@@ -2062,6 +2080,13 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
   },
 
+  handleMatchConduct: (data: MatchConductData) => {
+    const state = get();
+    if (data.matchId !== (state.matchId || state.lastMatchId)) return;
+    if (state.matchConduct?.matchId === data.matchId && state.matchConduct.serverTimeMs > data.serverTimeMs) return;
+    set({matchConduct:{...data,receivedAt:Date.now()}});
+  },
+
   handlePlayerLeft: (data: { userId: string }) => {
     set({
       players: get().players.map(p =>
@@ -2380,7 +2405,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         connectionState: 'reconnecting',
         reconnectAttempt: 0,
         reconnectMax: null,
-        lastDisconnectAt: Date.now(),
+        lastDisconnectAt: get().lastDisconnectAt || Date.now(),
         manualReconnectError: null,
       });
     }

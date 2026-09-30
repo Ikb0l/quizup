@@ -171,11 +171,13 @@ export function rpcAdminGetQuestionAnalytics(
     var limit = Math.min(request.limit || 50, 100);
 
     var query = `SELECT q.id, q.category, q.difficulty, q.question_text,
-                        q.times_shown, q.times_correct, q.average_answer_time_ms,
-                        CASE WHEN q.times_shown > 0 THEN
-                          ROUND((q.times_correct::numeric / q.times_shown) * 100, 1)
-                        ELSE 0 END as accuracy_pct
-                 FROM questions q
+                        q.revision,coalesce(a.shown,0) AS times_shown,coalesce(a.correct,0) AS times_correct,
+                        CASE WHEN a.answered>0 THEN a.answer_time_ms/a.answered ELSE 0 END AS average_answer_time_ms,
+                        CASE WHEN a.shown>=20 THEN ROUND(a.correct::numeric/a.shown*100,1) ELSE NULL END AS accuracy_pct
+                 FROM questions q LEFT JOIN LATERAL (
+                   SELECT sum(shown) AS shown,sum(correct) AS correct,sum(answered) AS answered,sum(answer_time_ms) AS answer_time_ms
+                   FROM question_revision_analytics WHERE question_id=q.id AND revision=q.revision
+                 ) a ON true
                  WHERE q.is_active = true`;
     var params: any[] = [];
 
@@ -190,11 +192,11 @@ export function rpcAdminGetQuestionAnalytics(
     }
 
     if (sortBy === 'accuracy') {
-      query += ` ORDER BY accuracy_pct ASC`; // Hardest first
+      query += ` ORDER BY accuracy_pct ASC NULLS LAST`; // Hardest first
     } else if (sortBy === 'time') {
-      query += ` ORDER BY q.average_answer_time_ms DESC`; // Slowest first
+      query += ` ORDER BY average_answer_time_ms DESC NULLS LAST`; // Slowest first
     } else {
-      query += ` ORDER BY q.times_shown DESC`; // Most shown first
+      query += ` ORDER BY times_shown DESC`; // Most shown first
     }
 
     params.push(limit);
@@ -211,7 +213,8 @@ export function rpcAdminGetQuestionAnalytics(
         questionText: row.question_text.substring(0, 100) + (row.question_text.length > 100 ? '...' : ''),
         timesShown: parseInt(row.times_shown) || 0,
         timesCorrect: parseInt(row.times_correct) || 0,
-        accuracyPct: parseFloat(row.accuracy_pct) || 0,
+        accuracyPct: row.accuracy_pct == null ? null : Number(row.accuracy_pct),
+        revision: Number(row.revision || 1), sampleSufficient: Number(row.times_shown || 0) >= 20,
         avgAnswerTimeMs: parseInt(row.average_answer_time_ms) || 0,
       };
     });

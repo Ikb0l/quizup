@@ -123,6 +123,7 @@ export function BracketMatch({
   const isPending = match.status === 'pending';
   const isBye = match.status === 'bye';
   const isForfeit = match.status === 'forfeit';
+  const isTiebreak = match.status === 'tiebreak_pending';
   const isCurrentUserP1 = p1UserId === currentUserId;
   const isCurrentUserP2 = p2UserId === currentUserId;
   const bothAssigned = !!match.player1Id && !!match.player2Id;
@@ -141,7 +142,7 @@ export function BracketMatch({
     ? tr('tournaments.seriesLabel', 'Bo{{bestOf}} - {{wins1}}:{{wins2}}', { bestOf, wins1: match.seriesWinsPlayer1 || 0, wins2: match.seriesWinsPlayer2 || 0 })
     : null;
 
-  const showStatusBar = isLive || canPlay || isBye || isForfeit || (seriesInfo && !isMobile);
+  const showStatusBar = isTiebreak || isLive || canPlay || isBye || isForfeit || (seriesInfo && !isMobile);
 
   // Border style
   const borderClass = cn(
@@ -180,7 +181,8 @@ export function BracketMatch({
           isLive && 'bg-yellow-500/15 text-yellow-400',
           canPlay && !isLive && 'bg-accent-teal/15 text-accent-teal',
           isBye && 'bg-slate-500/15 text-slate-400',
-          isForfeit && 'bg-orange-500/15 text-orange-400',
+          isTiebreak && 'bg-amber-500/15 text-amber-300',
+        isForfeit && 'bg-orange-500/15 text-orange-400',
         )}>
           <div className="flex items-center gap-1">
             {(isLive || (canPlay && !isLive)) && (
@@ -193,6 +195,7 @@ export function BracketMatch({
             {isLive && <span>{tr('tournaments.matchStatus.live', 'LIVE')}</span>}
             {canPlay && !isLive && <span>{isMobile ? tr('tournaments.bracket.playShort', 'PLAY') : tr('tournaments.bracket.yourMatch', 'YOUR MATCH')}</span>}
             {isBye && <span>{tr('tournaments.bracket.bye', 'BYE')}</span>}
+            {isTiebreak && <span>{tr('tournaments.matchStatus.tiebreak_pending', 'Awaiting tiebreak')}</span>}
             {isForfeit && <span>{tr('tournaments.matchStatus.forfeitShort', 'FF')}</span>}
           </div>
           {seriesInfo && !isMobile && <span className="text-text-secondary/70">{seriesInfo}</span>}

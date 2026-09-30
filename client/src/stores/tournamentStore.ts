@@ -149,7 +149,7 @@ export interface ReadyCheckState {
   nakamaMatchId?: string | null;
   startedAt: number;
   sessionId: number;
-  availability: 'ready' | 'paused' | 'finished';
+  availability: 'ready' | 'paused' | 'finished' | 'tiebreak_pending';
 }
 
 export interface CurrentTournamentAction {
@@ -160,6 +160,7 @@ export interface CurrentTournamentAction {
     | 'rejoin_match'
     | 'waiting_for_opponent'
     | 'waiting_next_round'
+    | 'waiting_tiebreak'
     | 'view_results'
     | 'registered'
     | 'waiting_start'
@@ -816,7 +817,7 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
               ? 'finished'
               : matchingAction?.tournamentStatus === 'paused'
                 ? 'paused'
-                : 'ready',
+                : matchingAction?.kind === 'waiting_tiebreak' ? 'tiebreak_pending' : 'ready',
         },
       });
     },
@@ -963,7 +964,8 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
               opponentReady: action.opponentReady === true,
               nakamaMatchId:
                 !finished && action.kind === 'rejoin_match' ? action.nakamaMatchId || null : null,
-              availability: finished ? 'finished' : action.tournamentStatus === 'paused' ? 'paused' : 'ready',
+              availability: finished ? 'finished' : action.tournamentStatus === 'paused' ? 'paused'
+                : action.kind === 'waiting_tiebreak' ? 'tiebreak_pending' : 'ready',
             },
           });
         } else {
@@ -981,7 +983,7 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
           const match = detail.matches.find((item) => item.id === snapshot.matchId);
           const finished =
             !match ||
-            !['ready', 'in_progress'].includes(match.status) ||
+            !['ready', 'in_progress', 'tiebreak_pending'].includes(match.status) ||
             ['completed', 'cancelled'].includes(detail.tournament.status) ||
             ['eliminated', 'forfeited', 'disqualified'].includes(detail.userParticipant?.status || '');
           set({
@@ -998,7 +1000,7 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
                 ? 'finished'
                 : detail.tournament.status === 'paused'
                   ? 'paused'
-                  : 'ready',
+                  : match?.status === 'tiebreak_pending' ? 'tiebreak_pending' : 'ready',
             },
           });
         }

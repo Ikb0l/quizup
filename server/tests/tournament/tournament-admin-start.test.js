@@ -48,6 +48,7 @@ class AdminStartNakama {
 
   sqlQuery(sql, params = []) {
     const query = sql.replace(/\s+/g, ' ').trim();
+    if (query.startsWith('SELECT id FROM user_bans')) return [];
     if (query.startsWith('INSERT INTO runtime_locks') && params[0].startsWith('tournament_mutation:')) return this.mutationBusy ? [] : [{ owner: params[1] }];
     if (query.includes('initialize_tournament_bracket')) {
       const seeds = JSON.parse(params[1]);

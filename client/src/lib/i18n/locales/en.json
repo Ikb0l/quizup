@@ -472,6 +472,7 @@
       "grandFinal": "Grand Final"
     },
     "currentAction": {
+      "waiting_tiebreak": {"label": "Tied match — awaiting organizer", "description": "Neither player has advanced. The organizer must arrange a tiebreak.", "cta": "View tied match"},
       "none": {
         "label": "No action",
         "description": "No tournament action is needed right now.",
@@ -726,6 +727,7 @@
       "disqualified": "disqualified"
     },
     "matchStatus": {
+      "tiebreak_pending": "Awaiting tiebreak",
       "live": "LIVE",
       "ready": "READY",
       "completed": "COMPLETED",
@@ -1006,6 +1008,10 @@
     "backToTopic": "Back to topic",
     "matchPaused": "Let’s try again",
     "couldNotStart": "We couldn’t start this match.",
+    "preparingMatch": "Preparing your match…",
+    "searchAlreadyActive": "A search is still active. Try again to resume it. If you opened another window, finish or cancel the search there first.",
+    "searchCleanupPending": "We couldn’t confirm that the search ended. Check your connection and try again. If an opponent was found, we’ll reconnect you to that match.",
+    "searchChanged": "Your search changed. Please try again to continue.",
     "tryPractice": "Try a practice match",
     "findingYourRival": "Finding your next rival.",
     "preparingPractice": "A fresh set of questions, just for you.",
@@ -1348,7 +1354,30 @@
     "startsIn": "Starts in",
     "seconds": "seconds"
   },
+  "rankedConduct": {
+      "title": "Ranked play is temporarily restricted",
+      "restricted": "Ranked unlocks in {{time}}",
+      "practiceAvailable": "You can still play practice matches.",
+      "checkRestriction": "A ranked restriction was issued. Check the Play screen for the remaining time.",
+      "leaveWarning": "Leaving counts as a forfeit once play starts and restricts ranked play for {{minutes}} minutes.",
+      "leaveFailed": "Leaving was not confirmed. Check your connection and try again, or reconnect to your match.",
+      "afkWarning": "Still playing? Answer a question to avoid an inactivity forfeit.",
+      "reason": {
+          "surrender": "You left a ranked match.",
+          "disconnect": "You did not return within the reconnect allowance.",
+          "no_show": "You did not join a match you received.",
+          "afk": "You were inactive during a ranked match."
+      }
+  },
   "playPicker": {
+    "all": "All",
+    "chooseSubtopics": "Choose subtopics",
+    "selectOneOrMore": "Select one or more.",
+    "changeSubtopics": "Change subtopics",
+    "searchSubtopics": "Find a subtopic",
+    "noSubtopicsFound": "No subtopics match your search.",
+    "done": "Done",
+    "globalMmr": "Global MMR",
     "mostActive": "Most active now",
     "playingNow": "Playing now",
     "live": "Live",
@@ -1394,6 +1423,7 @@
     "loadMore": "Earlier updates",
     "settings": "Notification settings",
     "open": {
+      "community": "View discussion",
       "tournament": "View tournament",
       "player": "View profile",
       "topic": "View topic",

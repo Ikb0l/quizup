@@ -736,7 +736,7 @@ export function rpcGetCurrentTournamentAction(
        JOIN tournaments t ON t.id = tp.tournament_id
        LEFT JOIN tournament_matches tm ON tm.tournament_id = t.id
         AND (tm.player1_participant_id = tp.id OR tm.player2_participant_id = tp.id)
-        AND tm.status IN ('ready', 'in_progress')
+        AND tm.status IN ('ready', 'in_progress', 'tiebreak_pending')
        LEFT JOIN tournament_participants p1 ON p1.id = tm.player1_participant_id
        LEFT JOIN tournament_participants p2 ON p2.id = tm.player2_participant_id
        LEFT JOIN users u1 ON u1.id = p1.user_id
@@ -817,6 +817,9 @@ export function rpcGetCurrentTournamentAction(
     } else if (row.tournament_status === 'paused') {
       kind = 'view';
       label = 'Tournament paused';
+    } else if (row.match_status === 'tiebreak_pending') {
+      kind = 'waiting_tiebreak';
+      label = 'Tied match — awaiting organizer';
     } else if (row.match_status === 'ready') {
       if (opponentIsBot) {
         kind = 'play_match';

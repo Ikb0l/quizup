@@ -104,6 +104,62 @@ async function save() {
   await screen.findByText('Settings saved successfully!');
 }
 
+it('keeps the entire editor locked until the saved settings finish reloading', async () => {
+  const { input } = await openPage();
+  const original = rpc.getMockImplementation()!;
+  let finishRead!: () => void;
+  const readGate = new Promise<void>(resolve => { finishRead = resolve; });
+  rpc.mockImplementation(async (name, payload) => {
+    if (name === 'get_game_settings') await readGate;
+    return original(name, payload);
+  });
+  fireEvent.change(input, { target: { value: '2' } });
+  fireEvent.click(screen.getAllByRole('button', { name: 'Save Settings' })[0]);
+  await waitFor(() => expect(updates).toHaveLength(1));
+  // Covers fields outside the new conduct section as well as both save bars.
+  for (const field of screen.getAllByRole<HTMLInputElement>('spinbutton')) expect(field.matches(':disabled')).toBe(true);
+  for (const button of screen.getAllByRole<HTMLButtonElement>('button', { name: 'Reset Changes' })) expect(button.disabled).toBe(true);
+  await act(async () => { finishRead(); });
+  await screen.findByText('Settings saved successfully!');
+  expect(input.matches(':disabled')).toBe(false);
+  expect(input.value).toBe('2');
+});
+
+it('preserves the submitted draft and retry identity when saving succeeds but refreshing fails', async () => {
+  const { input } = await openPage();
+  const original = rpc.getMockImplementation()!;
+  let failReads = true;
+  rpc.mockImplementation(async (name, payload) => {
+    if (name === 'get_game_settings' && failReads) throw new Error('Read unavailable');
+    return original(name, payload);
+  });
+  fireEvent.change(input, { target: { value: '2' } });
+  fireEvent.click(screen.getAllByRole('button', { name: 'Save Settings' })[0]);
+  await screen.findByText(/Settings were saved, but the latest values could not be loaded/);
+  expect(input.value).toBe('2');
+  expect(screen.queryByText('Settings saved successfully!')).toBeNull();
+  failReads = false;
+  await save();
+  expect(updates).toHaveLength(2);
+  expect(updates[1].operationId).toBe(updates[0].operationId);
+  expect(saved.configRevision).toBe(1);
+  expect(input.value).toBe('2');
+});
+
+it('saves ranked conduct controls together and reloads the persisted policy', async () => {
+  const page = await openPage();
+  const reconnect = screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Reconnect window (seconds)' });
+  expect(reconnect.value).toBe('60');
+  fireEvent.change(reconnect, { target: { value: '45' } });
+  fireEvent.change(screen.getByRole('spinbutton', { name: '1st incident' }), { target: { value: '10' } });
+  await save();
+  expect(updates[0].rankedConductPolicy).toMatchObject({ version: 2, reconnectSeconds: 45, totalDisconnectSeconds: 90,
+    cooldownMinutes: [10, 15, 60, 360, 1440], afkWarningQuestions: 2, afkForfeitQuestions: 3 });
+  page.view.unmount();
+  await openPage();
+  expect(screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Reconnect window (seconds)' }).value).toBe('45');
+});
+
 describe('Round reveal override contract', () => {
   it.each([undefined, null, 0, 1000, 10000])('retains %s without coercing zero or null', (value) => {
     const data = gameSettingsResponseSchema.parse({
@@ -231,9 +287,9 @@ describe('Time between rounds control', () => {
     });
     await waitFor(() => expect(page.input.value).toBe('0'));
     fireEvent.change(page.input, { target: { value: '1' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Reset Changes' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Reset Changes' })[0]);
     expect(page.input.value).toBe('0');
-    expect((screen.getByRole('button', { name: 'Reset Changes' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getAllByRole('button', { name: 'Reset Changes' })[0] as HTMLButtonElement).disabled).toBe(true);
   });
 });
 
@@ -258,4 +314,50 @@ describe('Question reading and round introduction timing', () => {
     expect(result.flowPacingProfiles?.roundIntroMs).toBeNull();
     expect(gameSettingsResponseSchema.safeParse({ configRevision: 0, flowPacingProfiles: { ...profiles, questionReadMs: -1 } }).success).toBe(false);
   });
+});
+
+it('edits cooldowns in readable units and persists exact minutes', async () => {
+  await openPage();
+  const third = screen.getByRole<HTMLInputElement>('spinbutton', { name: '3rd incident' });
+  const fourth = screen.getByRole<HTMLInputElement>('spinbutton', { name: '4th incident' });
+  const fifth = screen.getByRole<HTMLInputElement>('spinbutton', { name: '5th incident and later' });
+  expect(third.value).toBe('1'); expect(fourth.value).toBe('6'); expect(fifth.value).toBe('1');
+  expect(screen.getByRole<HTMLSelectElement>('combobox', { name: '3rd incident unit' }).value).toBe('hours');
+  expect(screen.getByRole<HTMLSelectElement>('combobox', { name: '5th incident and later unit' }).value).toBe('days');
+  fireEvent.change(screen.getByRole('combobox', { name: '3rd incident unit' }), { target: { value: 'minutes' } });
+  expect(third.value).toBe('1');
+  expect(third.getAttribute('aria-invalid')).toBe('true');
+  fireEvent.change(third, { target: { value: '90' } });
+  fireEvent.change(fourth, { target: { value: '8' } });
+  fireEvent.change(fifth, { target: { value: '2' } });
+  await save();
+  expect(updates[0].rankedConductPolicy).toMatchObject({ cooldownMinutes: [5, 15, 90, 480, 2880] });
+});
+
+it('blocks all save controls for invalid conduct and restores the policy on reset', async () => {
+  await openPage();
+  const total = screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Total disconnect allowance (seconds)' });
+  fireEvent.change(total, { target: { value: '30' } });
+  expect(total.getAttribute('aria-invalid')).toBe('true');
+  expect(screen.getByText(/total allowance must be at least/)).toBeTruthy();
+  for (const button of screen.getAllByRole<HTMLButtonElement>('button', { name: 'Save Settings' })) {
+    expect(button.disabled).toBe(true); fireEvent.click(button);
+  }
+  expect(updates).toHaveLength(0);
+  fireEvent.click(screen.getAllByRole('button', { name: 'Reset Changes' })[0]);
+  expect(total.value).toBe('90'); expect(total.getAttribute('aria-invalid')).toBe('false');
+});
+
+it('does not save blank or fractional cooldowns and preserves drafts during a background refresh', async () => {
+  const { client } = await openPage();
+  const first = screen.getByRole<HTMLInputElement>('spinbutton', { name: '1st incident' });
+  fireEvent.change(first, { target: { value: '' } });
+  expect(first.value).toBe(''); expect(first.getAttribute('aria-invalid')).toBe('true');
+  await act(async () => { await client.invalidateQueries({ queryKey: GAME_SETTINGS_QUERY_KEY }); });
+  expect(first.value).toBe('');
+  fireEvent.change(first, { target: { value: '1.5' } });
+  expect(first.getAttribute('aria-invalid')).toBe('true');
+  expect(screen.getAllByRole<HTMLButtonElement>('button', { name: 'Save Settings' })[0].disabled).toBe(true);
+  fireEvent.change(first, { target: { value: '5' } });
+  expect(first.getAttribute('aria-invalid')).toBe('false');
 });

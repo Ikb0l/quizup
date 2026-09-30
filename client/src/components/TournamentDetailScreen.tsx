@@ -137,7 +137,7 @@ export function TournamentDetailScreen({
     );
   const myMatch = matches.find(
     (match) =>
-      ownMatch(match) && match.player1Id && match.player2Id && ['ready', 'in_progress'].includes(match.status)
+      ownMatch(match) && match.player1Id && match.player2Id && ['ready', 'in_progress', 'tiebreak_pending'].includes(match.status)
   );
   const opponentFor = (match: TournamentMatch) => {
     const player1 = participants.find((p) => p.id === match.player1Id);
@@ -280,6 +280,7 @@ export function TournamentDetailScreen({
   );
   const canPlay = Boolean(
     myMatch &&
+    myMatch.status !== 'tiebreak_pending' &&
     myParticipant &&
     (live || paused) &&
     !cancelled &&
@@ -484,7 +485,9 @@ export function TournamentDetailScreen({
                             ? paused
                               ? t('tournamentDetail.waitingResume', 'Waiting for resume')
                               : live
-                                ? t('tournamentDetail.waitingPairing', 'Waiting for your next match')
+                                ? myMatch?.status === 'tiebreak_pending'
+                                  ? t('tournamentDetail.waitingTiebreak', 'Your match is tied. The organizer must arrange a tiebreak before either player can advance.')
+                                  : t('tournamentDetail.waitingPairing', 'Waiting for your next match')
                                 : t('tournamentDetail.startsAt', {
                                     date: date(tournament.tournamentStart), defaultValue: 'Starts {{date}}',
                                   })

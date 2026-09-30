@@ -19,11 +19,16 @@ export function initializeMatchQuestions(state: any, selected: any[]): void {
   var needed = rules.regulationQuestions + (rules.enabled ? OVERTIME_MAX_EXTRA_QUESTIONS : 0);
   if (!Array.isArray(selected) || selected.length !== needed) throw new Error('Insufficient unique match questions');
   var seen: {[id: string]: boolean} = {};
+  var content: {[key: string]: boolean} = {};
   selected.forEach(function(question) {
     if (!question || typeof question.id !== 'string' || !question.id || seen[question.id]) {
       throw new Error('Repeated or invalid match question identity');
     }
     seen[question.id] = true;
+    if (state.selectionPolicy && state.selectionPolicy.version === 2 && question.selectionKey) {
+      if (content[question.selectionKey]) throw new Error('Repeated playable match content');
+      content[question.selectionKey] = true;
+    }
   });
   state.overtime = rules;
   state.questions = selected.slice(0, rules.regulationQuestions);

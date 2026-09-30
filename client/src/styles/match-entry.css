@@ -1,34 +1,5 @@
-/* R11 / R08: a map during search, then a full-height player introduction. */
-.opponent-search {
-  --search-ocean: #090c10;
-  --search-gold: #ffcf64;
-  --search-ring: #ffcf6445;
-  position: relative;
-  isolation: isolate;
-  background: var(--search-ocean);
-}
-.opponent-search__world { position: absolute; inset: 0; z-index: -1; overflow: clip; pointer-events: none; }
-.opponent-search__world img { width: 100%; height: 100%; object-fit: cover; object-position: 57% 42%; transform: scale(1.2); transform-origin: 57% 24%; }
-.opponent-search__world::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, #090c1070, transparent 20%, transparent 54%, var(--search-ocean) 88%); }
-.opponent-search__layout { display: flex; flex-direction: column; min-height: 100%; padding: max(var(--space-6), var(--safe-top)) var(--space-6) max(var(--space-6), env(safe-area-inset-bottom)); }
-.opponent-search__topic { text-align: center; font-family: var(--font-display); font-size: .9rem; font-weight: 500; overflow-wrap: anywhere; text-shadow: 0 1px 8px var(--search-ocean); }
-.opponent-search__field { display: grid; place-items: center; flex: 1; min-height: 220px; }
-.opponent-search__signal { position: relative; display: grid; justify-items: center; transform: translateY(-12px); }
-.opponent-search__ring { position: absolute; width: 190px; height: 190px; top: 30px; left: 50%; border: 1px solid var(--search-ring); border-radius: 50%; transform: translate(-50%, -50%); animation: opponent-search-wave 4s ease-out infinite; }
-.opponent-search__ring--second { animation-delay: -2s; }
-.opponent-search__pin { position: relative; display: grid; place-items: center; width: 62px; height: 72px; padding-bottom: 10px; filter: drop-shadow(0 4px 12px #0008); }
-.opponent-search__pin::before { content: ''; position: absolute; inset: 0; background: var(--arena-coral); clip-path: path('M31 0C14 0 0 14 0 31c0 16 31 41 31 41s31-25 31-41C62 14 48 0 31 0Z'); }
-.opponent-search__pin .duel-avatar { width: 50px; height: 50px; border: 2px solid var(--arena-ink); outline: 0; font-size: 1.15rem; }
-.opponent-search__you { position: relative; margin-top: var(--space-2); padding: var(--space-1) var(--space-3); border-radius: 4px; background: var(--search-ocean); color: var(--arena-ink); font-size: .7rem; font-weight: 500; }
-.opponent-search__footer { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); width: 100%; max-width: 560px; margin-inline: auto; text-align: center; padding-top: var(--space-8); }
-.opponent-search__footer h1 { margin: 0; color: var(--search-gold); font-family: var(--font-display); font-size: clamp(.85rem, 2.5vw, 1.05rem); font-weight: 600; line-height: 1.5; letter-spacing: .09em; text-transform: uppercase; }
-.opponent-search__elapsed { color: var(--arena-muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
-.opponent-search__notice { max-width: 42ch; margin: 0; color: var(--arena-ink); font-size: .8rem; line-height: 1.6; }
-.opponent-search__cancel { min-width: 180px; min-height: 48px; margin-top: var(--space-3); padding: var(--space-3) var(--space-6); border: 1px solid var(--arena-line); border-radius: 6px; color: var(--arena-ink); background: var(--search-ocean); font-size: .85rem; font-weight: 500; transition: background 160ms ease, border-color 160ms ease; }
-.opponent-search__cancel:hover { background: var(--arena-surface); border-color: var(--arena-muted); }
-.opponent-search__cancel:disabled { opacity: .55; }
-.opponent-search__cancel:focus-visible, .match-introduction button:focus-visible { outline: 2px solid var(--arena-ink); outline-offset: 4px; }
-
+/* Player introduction. Search layout and motion live in search-motion.css. */
+.match-introduction button:focus-visible { outline: 2px solid var(--arena-ink); outline-offset: 4px; }
 .match-introduction { --intro-bg: #24282e; --intro-seal: #0b0e12; display: flex; flex-direction: column; background: radial-gradient(ellipse at 50% 45%, #30343b, var(--intro-bg) 70%); }
 .match-introduction__header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); width: 100%; max-width: 1040px; margin-inline: auto; padding: max(var(--space-4), var(--safe-top)) var(--space-6) var(--space-4); }
 .match-introduction__header > span { color: var(--arena-muted); font-family: var(--font-display); font-size: .9rem; overflow-wrap: anywhere; }
@@ -57,9 +28,6 @@
 .match-introduction__connecting > span:nth-child(3) { animation-delay: .4s; }
 .match-introduction--solo .match-introduction__players { grid-template-rows: 1fr; }
 .match-introduction--solo .duel-player { display: flex; text-align: center; }
-@keyframes opponent-search-wave { 0% { opacity: .8; transform: translate(-50%, -50%) scale(.4); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.6); } }
 @media (min-width: 768px) {
-  .opponent-search__layout { padding-bottom: max(var(--space-8), env(safe-area-inset-bottom)); }
   .match-introduction__players .duel-player { column-gap: var(--space-8); }
 }
-@media (prefers-reduced-motion: reduce) { .opponent-search__ring { animation: none; } .opponent-search__ring--second { transform: translate(-50%, -50%) scale(1.4); opacity: .4; } }

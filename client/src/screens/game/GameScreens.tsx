@@ -1,3 +1,4 @@
+import { useRankedConduct, formatConductTime } from '../../hooks/useRankedConduct';
 import { ProgressionReceiptCard } from '../../components/progression/ProgressionReceipt';
 import { MatchCelebration } from '../../components/game/MatchCelebration';
 import { MatchIntroduction } from '../../components/game/MatchIntroduction';
@@ -8,9 +9,10 @@ import { ReadingDial } from '../../components/game/MatchTimerDial';
 import { ScoreAwards, type ScoreAward } from '../../components/game/MatchEffects';
 import { warmMatchArtwork } from '../../lib/gameplay/revealMotion';
 import { resultHighlight, roundMoment } from '../../lib/gameplay/matchMoments';
+import { matchErrorCopy } from '../../lib/gameplay/matchError';
 import { useAnswerWarning } from '../../hooks/useAnswerWarning';
 import { useMatchIdentity, useQuestionClock } from '../../hooks/useMatchPresentation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
 import { useGameStore, type MmrChange } from '../../stores/gameStore';
@@ -74,6 +76,13 @@ export function RoundIntroScreen() {
   </MatchShell>;
 }
 
+function RankedAfkWarning() {
+  const { t } = useTranslation();
+  const show = useGameStore(state => !state.isSpectator && state.connectionState === 'connected'
+    && state.matchConduct?.matchId === state.matchId && state.matchConduct?.rated && state.matchConduct.afkWarning);
+  return show ? <div className="ranked-afk-warning" role="alert">{t('rankedConduct.afkWarning')}</div> : null;
+}
+
 export function QuestionScreen() {
   const { t } = useTranslation();
   useEffect(warmMatchArtwork, []);
@@ -129,6 +138,7 @@ export function QuestionScreen() {
         waiting={answerSubmitted || confirmed}
         showAnswered={answersReady}
       />
+      <RankedAfkWarning />
       <QuestionContent
         key={`${currentQuestion.questionNumber}:${currentQuestion.question.id}`}
         text={currentQuestion.question.text}
@@ -181,6 +191,7 @@ export function RevealScreen() {
       className="duel-live duel--reveal"
     >
       <MatchScoreboard awards={awards} />
+      <RankedAfkWarning />
       <QuestionContent text={currentQuestion.question.text} passage={currentQuestion.question.passage} image={currentQuestion.question.image}>
         <MatchAnswers
           showScores
@@ -235,7 +246,12 @@ export function ResultsScreen({
   const automaticQueueEnabled = useSettingsStore((state) => state.settings.autoQueue);
   const tournamentId = matchResult?.tournamentId;
   const cancelled = matchResult?.outcome === 'cancelled_void';
-  const autoQueue = automaticQueueEnabled && !tournamentId && !cancelled;
+  const conductRelevant = !practice && !isSpectator && !tournamentId
+    && ['forfeit', 'surrender', 'no_show', 'afk', 'all_disconnected'].includes(matchResult?.reason || '');
+  const conduct = useRankedConduct(conductRelevant);
+  const restricted = conductRelevant && conduct.remainingMs > 0;
+  const possibleRestriction = conductRelevant && matchResult?.winnerId !== user?.userId;
+  const autoQueue = automaticQueueEnabled && !tournamentId && !cancelled && !restricted && !possibleRestriction;
   const [showReview, setShowReview] = useState(false);
   const [autoQueueCancelled, setAutoQueueCancelled] = useState(false);
   const [now, setNow] = useState(Date.now);
@@ -343,7 +359,8 @@ export function ResultsScreen({
       {matchResult.reason === 'media_unavailable' && <p className="duel-result-reason">{t('results.mediaUnavailable')}</p>}
       {matchResult.reason === 'ranked_reset' && <p className="duel-result-reason">{t('results.rankedReset')}</p>}
       {matchResult.reason === 'tiebreak_required' && <p role="status" className="duel-result-reason">{t('matchSequence.tiebreakRequired')}</p>}
-      {['forfeit', 'surrender', 'no_show'].includes(matchResult.reason || '') && (
+      {restricted && <p role="status" className="duel-result-reason">{t('rankedConduct.restricted', { time: formatConductTime(conduct.remainingMs) })}. {t('rankedConduct.practiceAvailable')}</p>}
+      {['forfeit', 'surrender', 'no_show', 'afk'].includes(matchResult.reason || '') && (
         <p className="duel-result-reason">
           {t(
             matchResult.reason === 'surrender'
@@ -445,7 +462,7 @@ export function ResultsScreen({
           </button>
         ) : (
           !isSpectator && (
-            <button className="duel-button duel-button--another duel-button--wide" onClick={playAgain}>
+            <button className="duel-button duel-button--another duel-button--wide" disabled={restricted} onClick={playAgain}>
               {t(practice ? 'results.playAgain' : 'matchUi.anotherOpponent')}
             </button>
           )
@@ -514,25 +531,37 @@ export function ResultsScreen({
 
 export function ErrorScreen() {
   const { t } = useTranslation();
-  const { error, returnToHome, startPractice, setQueueMode, queueParentCategory } = useGameStore();
+  const { error, returnToHome, startPractice, startSearching, queueMode, queueParentCategory, matchJoinInProgress } = useGameStore();
+  const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
+  const copy = matchErrorCopy(error);
+  const cooldownError = error?.includes('RANKED_COOLDOWN:');
+  const conduct = useRankedConduct(!!cooldownError);
+  const retry = async (practice: boolean) => {
+    if (pending.current || useGameStore.getState().matchJoinInProgress) return;
+    pending.current = true; setBusy(true);
+    try { await (practice ? startPractice() : startSearching()); }
+    finally { pending.current = false; setBusy(false); }
+  };
   return (
     <MatchShell title={t('matchUi.matchPaused')} onBack={returnToHome} className="duel--error">
       <div className="duel-empty">
         <span className="duel-result-emblem">
           <XIcon size={30} />
         </span>
-        <h1>{t('matchUi.couldNotStart')}</h1>
-        <p>{error || t('error.defaultMessage')}</p>
+        <h1>{t(cooldownError ? 'rankedConduct.title' : 'matchUi.couldNotStart')}</h1>
+        <p role="alert">{cooldownError ? conduct.remainingMs > 0
+          ? t('rankedConduct.restricted',{time:formatConductTime(conduct.remainingMs)}) : t('rankedConduct.checkRestriction')
+          : copy.key ? t(copy.key) : copy.message}</p>
+        {cooldownError && <p>{t('rankedConduct.practiceAvailable')}</p>}
         {queueParentCategory && (
-          <button
-            className="duel-button"
-            onClick={() => {
-              setQueueMode('practice');
-              void startPractice();
-            }}
-          >
-            {t('matchUi.tryPractice')}
-          </button>
+          <>
+            <button className="duel-button" disabled={busy || matchJoinInProgress || (queueMode !== 'practice' && !!cooldownError && conduct.remainingMs > 0)} onClick={() => void retry(queueMode === 'practice')}>
+              {t(busy || matchJoinInProgress ? 'matchUi.preparingMatch' : 'common.retry')}
+            </button>
+            {queueMode !== 'practice' && <button className="duel-button duel-button--secondary"
+              disabled={busy || matchJoinInProgress} onClick={() => void retry(true)}>{t('matchUi.tryPractice')}</button>}
+          </>
         )}
         <button className="duel-button duel-button--secondary" onClick={returnToHome}>
           {t('common.back')}

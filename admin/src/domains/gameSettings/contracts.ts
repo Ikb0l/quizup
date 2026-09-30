@@ -52,6 +52,7 @@ const flowPacingResolvedSchema = z.object({
 
 export const gameSettingsResponseSchema = z.object({
   configRevision: z.coerce.number().int().nonnegative(),
+  rankedConductPolicy: z.object({version:z.literal(2),reconnectSeconds:z.number(),totalDisconnectSeconds:z.number(),incidentWindowDays:z.number(),cooldownMinutes:z.array(z.number()).length(5),afkWarningQuestions:z.number(),afkForfeitQuestions:z.number(),afkAnswerSeconds:z.number()}).optional(),
   questionsPerMatch: z.coerce.number().optional(),
   questionsPerMatchNormal: z.coerce.number().optional(),
   questionsPerMatchVocabulary: z.coerce.number().optional(),

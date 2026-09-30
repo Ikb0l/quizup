@@ -28,7 +28,7 @@ test('progression writes enforce their server capabilities for a normal admin', 
 });
 test('progression inspection fails closed when the live ban check cannot run', () => {
   const f = fixture('admin', true);
-  assert.throws(() => admin.rpcAdminProgressionPlayer(ctx,logger,f.nk,JSON.stringify({userId})), /Database unavailable/);
+  assert.throws(() => admin.rpcAdminProgressionPlayer(ctx,logger,f.nk,JSON.stringify({userId})), /Admin access could not be verified/);
   assert.equal(f.sql.some(s => s.query.includes('FROM users')),false);
 });
 test('unknown caller and malformed correction requests never reach accounting SQL', () => {

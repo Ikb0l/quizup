@@ -54,9 +54,52 @@ test('cancellation affects only its owned search and is idempotent',()=>{
  for(let i=0;i<2;i++)assert.equal(JSON.parse(rpcCancelMatchmaking(f.ctx(0),logger,f.nk,JSON.stringify({searchId:current}))).cancelled,true);
  assert.equal(f.owner(0).value.phase,'idle');
 });
+test('cancel before begin is durable even after a solo game changes the owner',()=>{
+ const f=fixture(),searchId='late-search-identity';
+ assert.equal(JSON.parse(rpcCancelMatchmaking(f.ctx(0),logger,f.nk,JSON.stringify({searchId}))).cancelled,true);
+ const {setPlayerGameState}=require('../../build/main/friends.js');
+ setPlayerGameState(f.nk,ids[0],'matched','practice-match');
+ assert.throws(()=>f.start(0,['physics'],{searchId}),/was cancelled/);
+ assert.equal(f.owner(0).value.matchId,'practice-match');
+});
+test('cancel between begin read and write defeats the stale begin CAS',()=>{
+ const f=fixture(),searchId='racing-search-identity',write=f.nk.storageWrite;
+ let intercepted=false;
+ f.nk.storageWrite=requests=>{
+  if(!intercepted&&requests.some(r=>r.value.phase==='searching')){
+   intercepted=true;rpcCancelMatchmaking(f.ctx(0),logger,f.nk,JSON.stringify({searchId}));
+  }
+  return write(requests);
+ };
+ assert.throws(()=>f.start(0,['physics'],{searchId}),/was cancelled/);
+ assert.equal(f.owner(0),undefined,'confirmed cancellation must prevent a stale begin');
+});
+test('cancel retry after a concurrent begin clears that exact search',()=>{
+ const f=fixture(),searchId='racing-cancel-identity',write=f.nk.storageWrite;
+ let intercepted=false;
+ f.nk.storageWrite=requests=>{
+  if(!intercepted&&requests.some(r=>r.key==='search_cancellations')){
+   intercepted=true;f.start(0,['physics'],{searchId});
+  }
+  return write(requests);
+ };
+ assert.equal(JSON.parse(rpcCancelMatchmaking(f.ctx(0),logger,f.nk,JSON.stringify({searchId}))).cancelled,true);
+ assert.equal(f.owner(0).value.phase,'idle');
+ assert.throws(()=>f.start(0,['physics'],{searchId}),/was cancelled/);
+});
+test('cancellation ledger prunes expired entries without evicting live receipts',()=>{
+ const f=fixture(),items=Array.from({length:512},(_,i)=>({id:'old-search-identity-'+i,expiresAt:Date.now()+60000}));
+ f.nk.put(ids[0],'player_state','search_cancellations',{items});
+ assert.throws(()=>rpcCancelMatchmaking(f.ctx(0),logger,f.nk,'{"searchId":"another-search-identity"}'),/Too many/);
+ assert.equal(JSON.parse(rpcCancelMatchmaking(f.ctx(0),logger,f.nk,JSON.stringify({searchId:items[0].id}))).cancelled,true);
+ items.forEach(item=>item.expiresAt=Date.now()-1);
+ f.nk.put(ids[0],'player_state','search_cancellations',{items});
+ rpcCancelMatchmaking(f.ctx(0),logger,f.nk,'{"searchId":"another-search-identity"}');
+ assert.equal(f.nk.storageRead([{userId:ids[0],collection:'player_state',key:'search_cancellations'}])[0].value.items.length,1);
+});
 test('new search cooldown and admission maintenance are authoritative',()=>{
  const f=fixture();f.nk.put(ids[0],'player_data','ranked_conduct',{cooldownUntil:Date.now()+60000});
- assert.throws(()=>f.start(0),/cooldown/);
+ assert.throws(()=>f.start(0),/RANKED_COOLDOWN/);
  const query=f.nk.sqlQuery;f.nk.sqlQuery=(sql,p)=>sql.includes('ranked_reset_control')?[{epoch:1,active:true}]:query(sql,p);
  assert.throws(()=>rpcBeginMatchmaking(f.ctx(1),logger,f.nk,'{}'),/maintenance/);
 });

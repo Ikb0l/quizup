@@ -95,6 +95,7 @@ export function BracketListMatch({ match, participants, currentUserId, isUserMat
   const isPending = match.status === 'pending';
   const isBye = match.status === 'bye';
   const isForfeit = match.status === 'forfeit';
+  const isTiebreak = match.status === 'tiebreak_pending';
   const isCurrentUserP1 = p1UserId === currentUserId;
   const isCurrentUserP2 = p2UserId === currentUserId;
   const bothAssigned = !!match.player1Id && !!match.player2Id;
@@ -115,6 +116,7 @@ export function BracketListMatch({ match, participants, currentUserId, isUserMat
 
   const getStatusLabel = () => {
     if (isLive) return tr('tournaments.matchStatus.live', 'LIVE');
+    if (isTiebreak) return tr('tournaments.matchStatus.tiebreak_pending', 'Awaiting tiebreak');
     if (isReady) return tr('tournaments.matchStatus.ready', 'READY');
     if (isComplete) return tr('tournaments.matchStatus.completed', 'COMPLETED');
     if (isBye) return tr('tournaments.matchStatus.bye', 'BYE');
@@ -152,6 +154,7 @@ export function BracketListMatch({ match, participants, currentUserId, isUserMat
         isComplete && 'bg-white/3 text-text-secondary/60',
         isPending && 'bg-white/3 text-text-secondary/60',
         isBye && 'bg-slate-500/15 text-slate-400',
+        isTiebreak && 'bg-amber-500/15 text-amber-300',
         isForfeit && 'bg-orange-500/15 text-orange-400',
       )}>
         <div className="flex items-center gap-2">

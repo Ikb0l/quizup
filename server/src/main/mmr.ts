@@ -101,27 +101,7 @@ export function applyRankedResult(nk: nkruntime.Nakama, logger: nkruntime.Logger
   return changes;
 }
 
-export function applyRankedAbandonment(nk: nkruntime.Nakama, userId: string, matchId: string, completedAt: number): void {
-  if (!Number.isSafeInteger(completedAt) || completedAt <= 0 || !userId || !matchId) throw new Error('Invalid abandonment result');
-  applyStorageEffects(nk, [{ userId: userId, key: 'abandonment:' + matchId, reads: ['ranked_conduct'], apply: function(values) {
-    var conduct = values.ranked_conduct || {};
-    var incidents: number[] = (Array.isArray(conduct.incidents) ? conduct.incidents : []).filter(function(at: any) {
-      return Number.isSafeInteger(at) && at > 0;
-    });
-    var latest = Math.max(Date.now(), completedAt, incidents.length ? Math.max.apply(null, incidents) : 0);
-    incidents.push(completedAt);
-    incidents = incidents.filter(function(at) { return at >= latest - 30 * 60 * 1000; })
-      .sort(function(a, b) { return a - b; }).slice(-10);
-    var duration = incidents.length >= 5 ? 5 * 60 * 1000 : incidents.length >= 3 ? 60 * 1000 : 0;
-    // Recovery can arrive out of order. Base the penalty on the latest actual
-    // incident, not the old completion being replayed or the retry wall clock.
-    var latestIncident = incidents.length ? incidents[incidents.length - 1] : 0;
-    var cooldownUntil = Math.max(Number.isFinite(conduct.cooldownUntil) ? conduct.cooldownUntil : 0,
-      duration ? latestIncident + duration : 0);
-    return { values: { ranked_conduct: { incidents: incidents, cooldownUntil: cooldownUntil } },
-      permissions: { ranked_conduct: 0 }, receipt: { completedAt: completedAt, cooldownUntil: cooldownUntil } };
-  } }]);
-}
+export { applyRankedAbandonment } from './ranked-conduct';
 
 export function refreshPlayerRatingLeaderboards(nk: nkruntime.Nakama, logger: nkruntime.Logger,
   userId: string, category?: string, policy?: MatchRatingPolicy): void {

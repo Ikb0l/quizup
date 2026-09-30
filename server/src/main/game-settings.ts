@@ -1,3 +1,4 @@
+import { getConductPolicy, validateConductPolicy } from './ranked-conduct';
 import { withAdminMutationAudit } from './admin-mutation-audit';
 import { requireAdmin, logAdminAction } from './admin';
 import {
@@ -295,6 +296,7 @@ export function rpcGetGameSettings(
 
     return JSON.stringify({
       configRevision: configRevision,
+      rankedConductPolicy: getConductPolicy(nk, logger),
       questionsPerMatch: questionsPerMatch,
       questionsPerMatchNormal: questionsPerMatchNormal,
       questionsPerMatchVocabulary: questionsPerMatchVocabulary,
@@ -346,6 +348,7 @@ export function rpcAdminUpdateGameSettings(
     nk = withAdminMutationAudit(nk, ctx.userId || '', admin.telegramId, 'update_game_settings', request);
     invalidateConfigCache();
     var changes: { [key: string]: any } = {};
+    if (request.rankedConductPolicy !== undefined) changes.ranked_conduct_policy = validateConductPolicy(request.rankedConductPolicy);
 
     var questionsPerMatch = request.questionsPerMatch;
     var questionsPerMatchNormal = request.questionsPerMatchNormal;

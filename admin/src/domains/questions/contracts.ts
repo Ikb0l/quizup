@@ -14,6 +14,7 @@ export const questionSchema = z.object({
   id: z.string(),
   revision: z.coerce.number().int().optional().default(1),
   category: z.string(),
+  familyKey: z.string().optional(), learningObjective: z.string().optional(), optionOrder: z.enum(['shuffle','fixed']).optional(),
   difficulty: questionDifficultySchema,
   questionText: z.string(),
   passageText: z.string().optional().default(''),
@@ -61,6 +62,7 @@ export const questionImportResultSchema = z.object({
 export const questionExportItemSchema = z.object({
   id: z.string().optional(), revision: z.coerce.number().optional(), isActive: z.boolean().optional().default(true),
   category: z.string(),
+  familyKey: z.string().optional(), learningObjective: z.string().optional(), optionOrder: z.enum(['shuffle','fixed']).optional(),
   difficulty: questionDifficultySchema,
   questionText: z.string(),
   passageText: z.string().optional().default(''),

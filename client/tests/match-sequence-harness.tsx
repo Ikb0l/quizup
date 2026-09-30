@@ -25,6 +25,7 @@ import type { OwnerSnapshot, PublicProgression, Receipt } from '../src/shared/ty
 import { gameSounds } from '../src/lib/audio/useSoundEffects';
 import { useAppAudio } from '../src/lib/audio/useAppAudio';
 import { soundManager } from '../src/lib/audio/SoundManager';
+import { ReconnectLeaveOverlay } from '../src/overlays/GameOverlays';
 
 const params = new URLSearchParams(location.search);
 // Preview fixtures must not overwrite the user's app account/preferences.
@@ -148,6 +149,9 @@ export function Fixture() {
   useViewportMetrics();
   useAppAudio();
   const phase = useGameStore(state => state.phase);
-  return phase === 'countdown' ? <CountdownScreen /> : phase === 'round_intro' ? <RoundIntroScreen /> : phase === 'reveal' ? <RevealScreen /> : phase === 'results' ? <ResultsScreen /> : <QuestionScreen />;
+  return <>
+    {phase === 'countdown' ? <CountdownScreen /> : phase === 'round_intro' ? <RoundIntroScreen /> : phase === 'reveal' ? <RevealScreen /> : phase === 'results' ? <ResultsScreen /> : <QuestionScreen />}
+    {params.has('conduct') && <ReconnectLeaveOverlay />}
+  </>;
 }
 createRoot(document.getElementById('root')!).render(<Fixture />);

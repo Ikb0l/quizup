@@ -18,6 +18,7 @@ import { createRevealMotion } from '../../lib/gameplay/revealMotion';
 import { streakProgress } from '../../lib/gameplay/matchMoments';
 import { streakLength, streakTier } from '../../lib/gameplay/streakMilestones';
 import '../../styles/match-reactions.css';
+import { useGameplayHandoff } from '../../hooks/useMatchHandoff';
 
 export const MatchAvatar = memo(function MatchAvatar({
   name,
@@ -57,6 +58,8 @@ const MatchPortrait = memo(function MatchPortrait({
   const identity = useMatchPublicIdentity(userId);
   const frameId = safeFrameId(identity?.frame?.id);
   const motion = useMotionEnabled();
+  const portrait = useRef<HTMLDivElement>(null);
+  useGameplayHandoff(portrait, userId, motion);
   const receipt = useRef<HTMLElement>(null);
   const previous = useRef({ roundKey, answered });
   useLayoutEffect(() => {
@@ -74,7 +77,7 @@ const MatchPortrait = memo(function MatchPortrait({
     return () => { cancel(); document.removeEventListener('visibilitychange', cancel); };
   }, [answered, roundKey, motion]);
   const outgoing = wasLeading && !leading;
-  return <div className="duel-portrait" data-result={result ? result.answerIndex == null ? 'timeout' : result.correct ? 'correct' : 'wrong' : undefined}
+  return <div ref={portrait} className="duel-portrait" data-result={result ? result.answerIndex == null ? 'timeout' : result.correct ? 'correct' : 'wrong' : undefined}
     data-lead-enter={leading && !wasLeading && !!result || undefined}>
     {(leading || outgoing) && <div className="duel-portrait__leader" data-outgoing={outgoing || undefined} aria-hidden={outgoing || undefined}>
       <LeaderFire active={leading} />

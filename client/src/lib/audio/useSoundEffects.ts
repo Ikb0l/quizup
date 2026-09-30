@@ -2,6 +2,7 @@ import { useCallback, useEffect } from 'react';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { triggerHaptic, type HapticPattern } from '../haptics';
 import { soundManager, type SoundEffect } from './SoundManager';
+import { isAudioPageActive } from './audioLifecycle';
 
 // Hook for playing sounds in components
 export function useSoundEffects() {
@@ -40,7 +41,7 @@ export function useSoundEffects() {
 // Pre-defined sound trigger functions for common game events
 const triggerHapticIfEnabled = (pattern: HapticPattern = 'selection') => {
   const { settings } = useSettingsStore.getState();
-  if (!settings.hapticsEnabled || (typeof document !== 'undefined' && document.hidden)) return;
+  if (!settings.hapticsEnabled || !isAudioPageActive()) return;
   triggerHaptic(pattern);
 };
 
@@ -69,6 +70,7 @@ export const gameSounds = {
       return;
     }
     state.lastMatchFoundAt = now;
+    soundManager.stopGroup('search');
     soundManager.stop('matchFound');
     soundManager.play('matchFound');
     triggerHapticIfEnabled('notification');

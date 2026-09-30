@@ -1,3 +1,4 @@
+import { requireAdmin, requireSuperAdmin } from '../main/admin';
 import { runTournamentQualificationJobs } from '../main/tournament-qualification';
 import { decodeData } from '../main/utils';
 import { getPlayerGameState } from '../main/friends';
@@ -509,63 +510,7 @@ export function requireAdminForFeatures(
   nk: nkruntime.Nakama,
   logger: nkruntime.Logger
 ): void {
-  if (!ctx.userId) {
-    throw new Error('Authentication required');
-  }
-
-  var telegramId: number = 0;
-
-  // Try reading from global_mmr first (consistent with main.ts requireAdmin)
-  try {
-    var storageRead: nkruntime.StorageReadRequest[] = [
-      { collection: 'player_data', key: 'global_mmr', userId: ctx.userId },
-    ];
-    var results = nk.storageRead(storageRead);
-    if (results[0]?.value?.telegramId) {
-      telegramId = parseInt(results[0].value.telegramId.toString(), 10);
-    }
-  } catch (e) {
-    logger.warn('Error reading global_mmr data: ' + e);
-  }
-
-  // Fallback to telegram storage if not found
-  if (!telegramId) {
-    try {
-      var telegramRead: nkruntime.StorageReadRequest[] = [
-        { collection: 'player_data', key: 'telegram', userId: ctx.userId },
-      ];
-      var telegramResults = nk.storageRead(telegramRead);
-      if (telegramResults[0]?.value?.telegramId) {
-        telegramId = parseInt(telegramResults[0].value.telegramId.toString(), 10);
-      }
-    } catch (e) {
-      logger.warn('Error reading telegram data: ' + e);
-    }
-  }
-
-  if (!telegramId) {
-    throw new Error('Admin authentication required: Telegram ID not found');
-  }
-
-  // First check environment variable for bootstrap admins (like main.ts)
-  var envAdminIds = getAdminTelegramIdsFeatures(ctx);
-  if (envAdminIds.indexOf(telegramId) !== -1) {
-    return; // User is a super admin from env var
-  }
-
-  // Check database for admin users
-  try {
-    var adminCheck = nk.sqlQuery(
-      `SELECT admin_level FROM admin_users WHERE telegram_id = $1 AND is_active = true`,
-      [telegramId]
-    );
-    var rows = Array.isArray(adminCheck) ? adminCheck : [];
-    if (rows.length === 0) {
-      throw new Error('Unauthorized: Not an admin');
-    }
-  } catch (e) {
-    throw new Error('Unauthorized: Admin check failed - ' + e);
-  }
+  requireAdmin(ctx, nk, logger);
 }
 
 export function requireSuperAdminForFeatures(
@@ -573,28 +518,5 @@ export function requireSuperAdminForFeatures(
   nk: nkruntime.Nakama,
   logger: nkruntime.Logger
 ): void {
-  requireAdminForFeatures(ctx, nk, logger);
-  var adminInfo = getAdminInfoForFeatures(ctx, nk, logger);
-  var telegramId = adminInfo.telegramId;
-  if (!telegramId) {
-    throw new Error('Super admin authentication required');
-  }
-
-  var envAdminIds = getAdminTelegramIdsFeatures(ctx);
-  if (envAdminIds.indexOf(telegramId) !== -1) {
-    return;
-  }
-
-  try {
-    var result = nk.sqlQuery(
-      `SELECT admin_level FROM admin_users WHERE telegram_id = $1 AND is_active = true`,
-      [telegramId]
-    );
-    var rows = Array.isArray(result) ? result : [];
-    if (rows.length === 0 || rows[0].admin_level !== 'super_admin') {
-      throw new Error('Super admin access required');
-    }
-  } catch (e) {
-    throw new Error('Super admin access required');
-  }
+  requireSuperAdmin(ctx, nk, logger);
 }

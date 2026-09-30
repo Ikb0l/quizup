@@ -1,3 +1,4 @@
+import { BankActivation } from '../domains/questions/BankActivation';
 import { prepareBackupTopics } from '../domains/categories/backupArtwork';
 import { useEffect, useRef, useState } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -40,6 +41,7 @@ export default function QuestionImportsPage() {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [allowPartial, setAllowPartial] = useState(false);
+  const [stageOnly, setStageOnly] = useState(false);
   const [page, setPage] = useState<{ jobId: string | null; offset: number }>({ jobId: selected, offset: 0 });
   const offset = page.jobId === selected ? page.offset : 0;
   const worker = useRef<Worker | null>(null);
@@ -146,6 +148,7 @@ export default function QuestionImportsPage() {
             category,
             answerMode,
             rowOffset: parsed.rowOffset,
+            stageOnly,
             restoreBackup: restoreTopics,
             categories: restoreTopics ? backupCategories : undefined,
           },
@@ -334,6 +337,7 @@ export default function QuestionImportsPage() {
                 {parsed && (
                   <div className="workspace-section">
                     <h2>{fileName}</h2>
+                    <label className="my-4 flex gap-2 text-sm"><input type="checkbox" disabled={!!busy || !!job} checked={job ? job.metadata.stageOnly === true : stageOnly} onChange={e => setStageOnly(e.target.checked)} />Stage as a replacement bank. Questions stay inactive until a separate activation review.</label>
                     <p className="text-sm text-slate-500 mb-5">
                       {parsed.rows.length} questions ·{' '}
                       {Object.keys(parsed.assets).length} attachments
@@ -485,6 +489,7 @@ export default function QuestionImportsPage() {
               </aside>
             </div>
           )}
+          {job?.status === 'published' && job.metadata.stageOnly === true && <BankActivation id={job.id} canUpdate={can('questions.update')} />}
           {job && (
             <section className="workspace-section">
               <div className="flex flex-wrap justify-between gap-4">
@@ -536,7 +541,7 @@ export default function QuestionImportsPage() {
                           void perform(() => publishImport(job, allowPartial))
                         }
                       >
-                        Publish {job.valid_rows} questions
+                        {job.metadata.stageOnly ? 'Stage' : 'Publish'} {job.valid_rows} questions
                       </Button>
                     </>
                   )}

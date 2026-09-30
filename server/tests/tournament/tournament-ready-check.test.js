@@ -359,3 +359,12 @@ test('ready check still refuses new readiness and initializing runtime during pa
     assert.equal(nk.match.ready_player2, false);
   }
 });
+
+test('a tied active fixture is returned as waiting for a tiebreak, never the next round',()=>{
+  const row={tournament_id:'event',tournament_status:'in_progress',participant_id:'p1',participant_status:'active',
+    player1_participant_id:'p1',player2_participant_id:'p2',match_id:'match',match_status:'tiebreak_pending'};
+  const nk={sqlQuery(sql){if(sql.includes('SELECT t.id as tournament_id')){assert.match(sql,/tm.status IN \('ready', 'in_progress', 'tiebreak_pending'\)/);return[row];}return[];}};
+  const action=()=>JSON.parse(tournamentExperience.rpcGetCurrentTournamentAction({userId:'user'},createLogger(),nk,'{}')).action;
+  assert.equal(action().kind,'waiting_tiebreak');assert.equal(action().matchId,'match');assert.equal(action().nakamaMatchId,null);
+  row.participant_status='eliminated';assert.equal(action().kind,'view_results');
+});

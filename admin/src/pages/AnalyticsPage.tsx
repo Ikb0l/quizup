@@ -118,7 +118,7 @@ export default function AnalyticsPage() {
     const totalSessionSeconds = engagement.reduce((sum, row) => sum + row.totalSessionSeconds, 0);
     const avgSessionSeconds = totalSessions > 0 ? totalSessionSeconds / totalSessions : null;
     const weakestQuestion = filteredQuestionAnalytics.reduce<(typeof filteredQuestionAnalytics)[number] | null>(
-      (best, row) => (!best || row.accuracyPct < best.accuracyPct ? row : best),
+      (best, row) => (row.accuracyPct === null ? best : !best || best.accuracyPct === null || row.accuracyPct < best.accuracyPct ? row : best),
       null,
     );
     const strongestRetention = retentionCohorts.reduce<(typeof retentionCohorts)[number] | null>(
@@ -565,16 +565,16 @@ function QuestionsTab({
                         <div className="h-2 w-20 overflow-hidden rounded-full bg-slate-200">
                           <div
                             className={`h-full rounded-full ${
-                              question.accuracyPct < 30
+                              (question.accuracyPct ?? 0) < 30
                                 ? 'bg-rose-500'
-                                : question.accuracyPct < 60
+                                : (question.accuracyPct ?? 0) < 60
                                   ? 'bg-yellow-500'
                                   : 'bg-green-500'
                             }`}
-                            style={{ width: `${Math.max(2, question.accuracyPct)}%` }}
+                            style={{ width: `${question.accuracyPct === null ? 0 : Math.max(2, question.accuracyPct)}%` }}
                           />
                         </div>
-                        <span>{question.accuracyPct}%</span>
+                        <span>{question.accuracyPct === null ? 'Insufficient data (20 views needed)' : `${question.accuracyPct}%`}</span>
                       </div>
                     </td>
                     <td className="px-4 py-3 text-sm text-slate-700">{question.timesShown}</td>

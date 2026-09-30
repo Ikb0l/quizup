@@ -1707,3 +1707,5 @@ canvas {
   :root body input:not([type='checkbox']):not([type='radio']):not([type='range']),
   :root body textarea, :root body select { font-size: max(1rem, 16px); }
 }
+
+.ranked-afk-warning { margin-block: 8px 12px; padding: 12px 16px; border: 1px solid #ffc04a; border-radius: 12px; background: #26201a; color: #fff1cc; font: 600 14px/1.5 var(--font-body, sans-serif); pointer-events: none; }

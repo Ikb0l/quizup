@@ -1,3 +1,4 @@
+import { RankedConductPanel } from '../domains/users/RankedConductPanel';
 import { useEffect, useState, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useRBAC } from '../hooks/useRBAC';
@@ -226,20 +227,20 @@ export default function UserDetailPage() {
   }
 
   return (
-    <div className="page-shell">
-      <div className="flex items-center gap-4">
-        <Link to="/users" className="text-slate-600 hover:text-slate-800">
+    <div className="page-shell user-detail-page">
+      <div className="flex flex-wrap items-center gap-4">
+        <Link to="/users" aria-label="Back to users" className="flex min-h-11 min-w-11 shrink-0 items-center justify-center text-slate-600 hover:text-slate-800">
           <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
           </svg>
         </Link>
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-bold text-slate-800">{user.displayName || 'Unknown User'}</h1>
           <p className="text-slate-600">
             {user.username ? `@${user.username}` : user.userId}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
           {canPerform('adjust_mmr') && (
             <button
               disabled={!!pendingOperationId}
@@ -284,9 +285,9 @@ export default function UserDetailPage() {
       )}
 
       {pendingOperationId && (
-        <div role="status" className="flex items-center justify-between gap-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+        <div role="status" className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
           <span>The MMR adjustment outcome or reporting needs verification.</span>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {pendingAdjustment?.reason && <button type="button" onClick={() => void retryPendingAdjustment()}
               disabled={updateUserMmrMutation.isPending || repairingProjection}
               className="rounded-md border border-amber-500 px-3 py-2 font-medium disabled:opacity-50">
@@ -328,6 +329,8 @@ export default function UserDetailPage() {
         )}
       </div>
 
+      <RankedConductPanel key={user.userId} userId={user.userId} />
+
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <div className="px-6 py-4 border-b border-slate-200">
@@ -336,7 +339,7 @@ export default function UserDetailPage() {
           {categoryStatsEntries.length === 0 ? (
             <p className="p-6 text-sm text-slate-500">No category-specific history yet.</p>
           ) : (
-            <table className="min-w-full divide-y divide-slate-200">
+            <div className="user-history-table" role="region" aria-label="Scrollable history" tabIndex={0}><table className="min-w-full divide-y divide-slate-200">
               <thead className="bg-slate-50">
                 <tr>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase text-slate-500">Category</th>
@@ -359,7 +362,7 @@ export default function UserDetailPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </div>
 
@@ -370,7 +373,7 @@ export default function UserDetailPage() {
           {user.recentMatches.length === 0 ? (
             <p className="p-6 text-sm text-slate-500">No recent matches recorded.</p>
           ) : (
-            <table className="min-w-full divide-y divide-slate-200">
+            <div className="user-history-table" role="region" aria-label="Scrollable history" tabIndex={0}><table className="min-w-full divide-y divide-slate-200">
               <thead className="bg-slate-50">
                 <tr>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase text-slate-500">Match</th>
@@ -405,7 +408,7 @@ export default function UserDetailPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </div>
       </div>
@@ -418,7 +421,7 @@ export default function UserDetailPage() {
           {user.mmrHistory.length === 0 ? (
             <p className="p-6 text-sm text-slate-500">No manual MMR adjustments have been recorded.</p>
           ) : (
-            <table className="min-w-full divide-y divide-slate-200">
+            <div className="user-history-table" role="region" aria-label="Scrollable history" tabIndex={0}><table className="min-w-full divide-y divide-slate-200">
               <thead className="bg-slate-50">
                 <tr>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase text-slate-500">When</th>
@@ -439,7 +442,7 @@ export default function UserDetailPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </div>
 
@@ -450,7 +453,7 @@ export default function UserDetailPage() {
           {user.banHistory.length === 0 ? (
             <p className="p-6 text-sm text-slate-500">No bans recorded for this user.</p>
           ) : (
-            <table className="min-w-full divide-y divide-slate-200">
+            <div className="user-history-table" role="region" aria-label="Scrollable history" tabIndex={0}><table className="min-w-full divide-y divide-slate-200">
               <thead className="bg-slate-50">
                 <tr>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase text-slate-500">Status</th>
@@ -478,7 +481,7 @@ export default function UserDetailPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </div>
       </div>

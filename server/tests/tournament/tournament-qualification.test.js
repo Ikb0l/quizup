@@ -21,7 +21,7 @@ test('open entry does not invent a rating and frozen qualification ignores later
   assert.equal(resolveTournamentEligibility({eligibility_mode:'top_n'},{global:{mmr:9999},topics:{}},null).eligible,false);
 });
 test('qualification rejects absent seasons, invalid history, and cutoff after check-in',()=>{
-  const request={bracketSize:128,ratingSource:'global',eligibilityMode:'top_n',registrationEnd:'2100-02-02',tournamentStart:'2100-02-03',qualificationRules:{seasonId:'legacy-v1',topN:100,reserveCount:20,minGames:20,minOpponents:5,activityDays:14,minParticipants:2,cutoffAt:'2100-02-01',checkInDeadline:'2100-02-02'}};
+  const request={bracketSize:128,ratingSource:'global',eligibilityMode:'top_n',registrationStart:'2100-01-01',registrationEnd:'2100-02-02',tournamentStart:'2100-02-03',qualificationRules:{seasonId:'legacy-v1',topN:100,reserveCount:20,minGames:20,minOpponents:5,activityDays:14,minParticipants:2,cutoffAt:'2100-02-01',checkInDeadline:'2100-02-02'}};
   const accepted=validateTournamentCompetitionSettings({},logger,request);
   assert.equal(accepted.qualificationRules.distinctOpponentLimit,64);
   for(const change of [{minOpponents:65},{topN:129},{minGames:0},{seasonId:''},{checkInDeadline:'2100-01-01'}]){
@@ -64,11 +64,49 @@ test('qualification Telegram delivery never resends uncertain outcomes and retri
     for(const status of ['sent','uncertain','retry']){
       let state='pending',sends=0;const executed=[];
       telegram.sendPushNotification=(...args)=>{sends++;args[9]({status,retryAfterSeconds:3});return status==='sent';};
-      const nk={uuidv4:()=> 'claim',sqlQuery(sql){if(sql.includes('SELECT o.id'))return state==='pending'?[{id:'notice',user_id:'user',tournament_id:'event',event:'qualified',title:'Qualified',body:'Check in'}]:[];if(sql.includes("SET telegram_status='uncertain'")){if(state!=='pending')return[];state='uncertain';return[{id:'notice'}];}throw Error(sql);},sqlExec(sql,params){executed.push({sql,params});if(sql.includes("telegram_status='pending'"))state='pending';else if(sql.includes('telegram_status=$3'))state=params[2];}};
+      const nk={uuidv4:()=> 'claim',sqlQuery(sql){if(sql.includes('INSERT INTO runtime_locks'))return [{owner:arguments[1][1]}];if(sql.includes('SELECT o.id'))return state==='pending'?[{id:'notice',user_id:'user',tournament_id:'event',event:'qualified',title:'Qualified',body:'Check in'}]:[];if(sql.includes("SET telegram_status='uncertain'")){if(state!=='pending')return[];state='uncertain';return[{id:'notice'}];}throw Error(sql);},sqlExec(sql,params){executed.push({sql,params});if(sql.includes("telegram_status='pending'"))state='pending';else if(sql.includes('telegram_status=$3'))state=params[2];}};
       dispatchTournamentQualificationPush(nk,logger);
       assert.equal(state,status==='retry'?'pending':status);
       if(status!=='retry'){dispatchTournamentQualificationPush(nk,logger);assert.equal(sends,1);}
-      else assert.match(executed[0].sql,/telegram_next_attempt_at=NOW\(\)/);
+      else {assert.ok(executed.some(call=>/telegram_next_attempt_at=NOW\(\)/.test(call.sql)));assert.ok(executed.some(call=>/UPDATE runtime_locks SET expires_at/.test(call.sql)));}
     }
   }finally{Object.assign(telegram,original);}
+});
+
+test('qualification check-in must remain open after registration opens, on creates and schedule edits',()=>{
+  const request={bracketSize:128,ratingSource:'global',eligibilityMode:'top_n',registrationStart:'2100-02-03',registrationEnd:'2100-02-04',tournamentStart:'2100-02-05',qualificationRules:{seasonId:'legacy-v1',topN:100,reserveCount:20,minGames:20,minOpponents:5,activityDays:14,minParticipants:2,cutoffAt:'2100-02-01',checkInDeadline:'2100-02-02'}};
+  assert.throws(()=>validateTournamentCompetitionSettings({},logger,request),/after registration opens/);
+  assert.throws(()=>validateTournamentCompetitionSettings({},logger,{...request,registrationStart:'2100-02-02'}),/after registration opens/);
+  assert.doesNotThrow(()=>validateTournamentCompetitionSettings({},logger,{...request,registrationStart:'2100-02-01T12:00:00Z'}));
+  const existing={bracket_size:128,rating_source:'global',eligibility_mode:'top_n',qualification_rules:request.qualificationRules,registration_start:'2100-01-01',registration_end:'2100-02-04',tournament_start:'2100-02-05'};
+  assert.throws(()=>validateTournamentCompetitionSettings({},logger,{registrationStart:'2100-02-03'},existing),/after registration opens/);
+});
+
+test('qualification push drains ten fast deliveries per cycle and stops after a slow provider call',t=>{
+  const telegram=require('../../build/telegram-bot');
+  const locks=require('../../build/main/runtime-locks');
+  const {dispatchTournamentQualificationPush}=require('../../build/main/tournament-qualification');
+  let now=0,latency=0,sends=0,releases=0;
+  t.mock.method(Date,'now',()=>now);
+  t.mock.method(telegram,'getBotToken',()=> 'fixture');
+  t.mock.method(telegram,'getUserTelegramId',()=>123);
+  t.mock.method(telegram,'canSendPushNotification',()=>true);
+  t.mock.method(telegram,'getUserLocale',()=> 'en');
+  t.mock.method(telegram,'sendPushNotification',(...args)=>{sends++;now+=latency;args[9]({status:'sent'});return true;});
+  t.mock.method(locks,'tryAcquireRuntimeLock',()=>({key:'queue',owner:'worker'}));
+  t.mock.method(locks,'releaseRuntimeLock',()=>{releases++;});
+  const nk={uuidv4:()=> 'claim',sqlQuery(sql){
+    if(sql.includes('SELECT o.id')) {assert.match(sql,/LIMIT 10/);return Array.from({length:10},(_,i)=>({id:String(i),user_id:'user',tournament_id:'event'}));}
+    if(sql.includes("SET telegram_status='uncertain'"))return[{id:'notice'}];throw Error(sql);
+  },sqlExec(){return{rowsAffected:1};}};
+  dispatchTournamentQualificationPush(nk,logger);assert.equal(sends,10);
+  sends=0;latency=10000;dispatchTournamentQualificationPush(nk,logger);assert.equal(sends,1);assert.equal(releases,2);
+  t.mock.method(locks,'tryAcquireRuntimeLock',()=>null);
+  sends=0;dispatchTournamentQualificationPush(nk,logger);assert.equal(sends,0);
+});
+
+test('qualification delivery RPC is restricted to service authentication',()=>{
+  const {rpcCronTournamentQualificationDispatch}=require('../../build/main/cron');
+  assert.throws(()=>rpcCronTournamentQualificationDispatch({userId:'player',executionMode:'rpc'},logger,{},''),/Service authentication/);
+  assert.throws(()=>rpcCronTournamentQualificationDispatch({},logger,{},''),/Service authentication/);
 });

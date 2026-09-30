@@ -11,6 +11,9 @@ export function rewardItemFingerprint(question: any, nk: nkruntime.Nakama): stri
     passage: text(question.passageText || question.passage_text),
     type: question.questionType || question.question_type || 'mcq',
     options: options.slice().sort(), answer: options[question.correctIndex],
+    // Keep historical text-only hashes identical. Existing item IDs remain
+    // stable; newly authored image questions include their immutable asset.
+    ...(question.image && question.image.id ? { image: question.image.id, imageAlt: text(question.image.alt) } : {}),
   }));
 }
 

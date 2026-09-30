@@ -165,3 +165,17 @@ test('PostgreSQL audit failure rolls back mutations; retries and concurrent requ
   assert.equal((await db.query('SELECT count(*)::int n FROM mmr_adjustments')).rows[0].n,1);
   assert.equal((await db.query("SELECT count(*)::int n FROM admin_audit_log WHERE action_type='mmr_adjust'")).rows[0].n,1);
 });
+
+test('qualification, replay and event-scoped delivery use stable audited receipts',()=>{
+  const calls=[],actor=randomUUID(),operationId=randomUUID();
+  const nk={uuidv4:randomUUID,sqlQuery(sql,params){calls.push({sql,params});return [{result:JSON.stringify({rows:[{ok:true}],rowsAffected:1})}];}};
+  const statements=['SELECT snapshot_tournament_qualification($1)','SELECT finalize_tournament_qualification($1)',
+    'SELECT replay_tournament_tiebreak($1)','SELECT deliver_tournament_qualification_notifications(100,$1)',
+    'UPDATE tournament_qualification_outbox SET attempts=0 WHERE tournament_id=$1 AND delivered_at IS NULL'];
+  for(let attempt=0;attempt<2;attempt++){
+    const wrapped=withAdminMutationAudit(nk,actor,42,'qualification',{operationId});
+    for(const sql of statements)wrapped.sqlQuery(sql,['event']);
+  }
+  assert.ok(calls.every(call=>call.sql.includes('execute_admin_mutation')));
+  assert.deepEqual(calls.slice(0,5),calls.slice(5));
+});

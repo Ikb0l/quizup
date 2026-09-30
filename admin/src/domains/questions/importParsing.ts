@@ -19,6 +19,9 @@ export const IMPORT_FIELDS = [
   'image',
   'imageAlt',
   'isActive',
+  'familyKey',
+  'learningObjective',
+  'optionOrder',
 ] as const;
 
 // RFC-style quoted CSV, including escaped quotes and multiline cells.

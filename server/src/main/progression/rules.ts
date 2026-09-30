@@ -16,7 +16,7 @@ export function previewProgressionAward(input: any, rules: ProgressionRules = IN
   var secondary = input.mode === 'practice' || input.mode === 'challenge' || input.mode === 'friend_challenge' || input.mode === 'bot' || input.opponentIsBot === true;
   var multiplier = secondary ? rules.secondaryMultiplier : 1;
   var natural = input.reason === 'completed' || input.reason === 'normal' || input.reason === 'questions_complete';
-  var questionsEligible = natural || ((input.reason === 'surrender' || input.reason === 'forfeit' || input.reason === 'disconnect') && input.winnerId === input.userId);
+  var questionsEligible = natural || ((input.reason === 'surrender' || input.reason === 'forfeit' || input.reason === 'disconnect' || input.reason === 'afk') && input.winnerId === input.userId);
   var accepted = input.questions.filter(function(q: any) { return q.accepted === true; }).length;
   var engaged = natural && n >= 3 && accepted >= Math.ceil(n * .8);
   var fresh = 0, correct = 0, requestedQuestions = 0, grantedQuestions = 0;

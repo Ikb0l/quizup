@@ -14,7 +14,9 @@ import { autoReportTournamentResult } from './tournament-advance';
 import { rankedResetEpoch } from './ranked-reset';
 import { getMatchStageMetadata } from './match-overtime';
 import { resolveMatchMode, validateMatchRatingPolicy } from './rating-policy';
-import { applyRankedAbandonment } from './mmr';
+import { prepareConductOutcome, settleConduct, publishConduct, beginAnswerOpportunity, isConductMatch } from './ranked-conduct';
+import { SelectionContext, selectFairQuestions, markQuestionExposure, persistQuestionExposure, persistSelectionDiagnostics } from './question-selection';
+import { selectCatalogueQuestions, invalidateQuestionCatalogue } from './question-catalogue';
 
 // HELPER FUNCTIONS
 // ============================================================================
@@ -333,6 +335,7 @@ export function sendMatchStateSnapshot(
 ): void {
   if (state.phase === 'ended' && !state.completionOwnershipReleased) return;
   sendCompletedMatchReview(state, dispatcher, presence);
+  publishConduct(state, tick, dispatcher, presence);
 
   var ticksPerSecond = state.tickRate || 10;
 
@@ -377,12 +380,14 @@ export function sendMatchStateSnapshot(
   if (state.phase === 'question') {
     var questionPayload = buildQuestionPayload(state, tick);
     if (questionPayload.answersAvailable || !state.questionSequenceClients || state.questionSequenceClients[presence.sessionId]) {
+      markQuestionExposure(state, presence.userId);
       dispatcher.broadcastMessage(20, JSON.stringify({ ...questionPayload, authoritativeSnapshot: true }), [presence]);
     }
     return;
   }
 
   if (state.phase === 'reveal') {
+    markQuestionExposure(state, presence.userId);
     var questionPayloadForReveal = buildQuestionPayload(state, tick);
     dispatcher.broadcastMessage(20, JSON.stringify({ ...questionPayloadForReveal, authoritativeSnapshot: true }), [presence]);
     var revealPayload = state.lastReveal || buildRevealPayload(state);
@@ -403,6 +408,7 @@ export function refreshQuestionCache(
   nk: nkruntime.Nakama,
   logger: nkruntime.Logger
 ): void {
+  invalidateQuestionCatalogue(category);
   function getRows(result: any): any[] {
     if (Array.isArray(result)) return result;
     if (result && result.rows) return result.rows;
@@ -413,7 +419,7 @@ export function refreshQuestionCache(
     var revisionRows = nk.sqlQuery('SELECT revision FROM question_bank_revisions WHERE category=$1', [category]);
     var revision = Array.isArray(revisionRows) && revisionRows.length ? String(revisionRows[0].revision) : '0';
     // Load all questions for category at once (much more efficient than per-match queries)
-    var query = `SELECT id, category, difficulty, question_text, options, correct_index, explanation, source_reference, question_type, passage_text, image::text AS image
+    var query = `SELECT id, category, difficulty, question_text, options, correct_index, explanation, source_reference, question_type, passage_text, image::text AS image,selection_key,family_key,learning_objective,option_order,revision
                  FROM questions
                  WHERE category = $1 AND is_active = true
                  ORDER BY RANDOM()
@@ -467,6 +473,8 @@ export function refreshQuestionCache(
         sourceReference: row.source_reference || '',
         questionType: row.question_type || 'mcq',
         passageText: row.passage_text || '',
+        selectionKey: row.selection_key || '', familyKey: row.family_key || '', learningObjective: row.learning_objective || '',
+        optionOrder: row.option_order || 'shuffle', revision: Number(row.revision || 1),
                 image: readQuestionImage(row.image),
       });
     }
@@ -499,6 +507,7 @@ export function randomizeOptionsForQuestion(question: any): any {
   }
 
   var options = question.options.slice();
+  if ((question.optionOrder || question.option_order) === 'fixed') { copy.options = options; return copy; }
   if (options.length < 2) {
     copy.options = options;
     return copy;
@@ -588,12 +597,15 @@ export function selectQuestionsFromList(
   logger: nkruntime.Logger,
   excludeIds?: string[],
   questionsNeededOverride?: number,
-  allowSyntheticFallback: boolean = true
+  allowSyntheticFallback: boolean = true,
+  context?: SelectionContext
 ): any[] {
   category = normalizeCategory(category);
   var questionsNeeded = (typeof questionsNeededOverride === 'number' && questionsNeededOverride > 0)
     ? questionsNeededOverride
     : getQuestionsPerMatch(nk, logger);
+
+  if (context && context.policy.version === 2) return selectFairQuestions(allQuestions || [], questionsNeeded, nk, context);
 
   if (!Array.isArray(allQuestions) || allQuestions.length === 0) {
     if (allowSyntheticFallback) {
@@ -696,7 +708,8 @@ export function selectQuestions(
   logger: nkruntime.Logger,
   excludeIds?: string[],
   questionsNeededOverride?: number,
-  allowSyntheticFallback: boolean = true
+  allowSyntheticFallback: boolean = true,
+  context?: SelectionContext
 ): any[] {
   category = normalizeCategory(category);
   var now = Date.now();
@@ -704,6 +717,7 @@ export function selectQuestions(
   var questionsNeeded = (typeof questionsNeededOverride === 'number' && questionsNeededOverride > 0)
     ? questionsNeededOverride
     : getQuestionsPerMatch(nk, logger);
+  if (context && context.policy.version === 2) return selectCatalogueQuestions(category, questionsNeeded, nk, logger, context);
   var minRequired = Math.max(QUESTION_CACHE_MIN_SIZE, questionsNeeded);
 
   var revisions = nk.sqlQuery('SELECT revision FROM question_bank_revisions WHERE category=$1', [category]);
@@ -891,6 +905,9 @@ export function handleAnswer(
   var streakBonus = correct ? calculateStreakBonus(newStreak) : 0;
   var totalScore = baseScore + speedBonus + streakBonus;
 
+  var wasAfkWarned = player.afkMissedQuestions > 0;
+  player.afkMissedQuestions = 0; player.afkAnswerMs = 0;
+  if (wasAfkWarned) publishConduct(state, tick, dispatcher);
   player.answeredCurrent = true;
   player.score += totalScore;
   player.streak = newStreak;
@@ -1000,6 +1017,7 @@ export function publishQuestionOptions(state: any, tick: number, dispatcher: nkr
   }
   state.optionsBroadcast = true;
   state.optionsBroadcastAtMs = releasedAtMs;
+  beginAnswerOpportunity(state);
   state.lastQuestion = buildQuestionPayload(state, tick);
   dispatcher.broadcastMessage(20, JSON.stringify(state.lastQuestion));
 }
@@ -1022,8 +1040,10 @@ export function startQuestion(
   state.answerDeadlineMs = state.answersOpenAtMs + (state.timePerQuestionMs || GAME_CONFIG.TIME_PER_QUESTION_MS);
   state.optionsBroadcast = readMs === 0;
   state.optionsBroadcastAtMs = state.optionsBroadcast ? state.questionShownAtMs : null;
+  if (state.optionsBroadcast) beginAnswerOpportunity(state);
   state.phaseStartTick = tick;
   state.questionsAsked = Math.max(state.questionsAsked || 0, state.currentQuestionIndex + 1);
+  markQuestionExposure(state);
 
   for (var oderId in state.players) {
     state.players[oderId].answeredCurrent = false;
@@ -1070,8 +1090,8 @@ export function revealAnswer(
 
 function releaseCompletedMatchPlayers(state: any, nk: nkruntime.Nakama): boolean {
   var released = true;
-  Object.keys(state.players || {}).forEach(function(id) {
-    if (!state.players[id].isBot && !clearPlayerGameState(nk, id, state.matchId)) released = false;
+  Object.keys(state.players || {}).concat(state.expectedPlayers || []).filter(function(id, i, all) { return all.indexOf(id) === i; }).forEach(function(id) {
+    if (!state.players[id]?.isBot && !clearPlayerGameState(nk, id, state.matchId)) released = false;
   });
   state.completionOwnershipReleased = released;
   return released;
@@ -1119,7 +1139,12 @@ export function endMatch(
       }
     }
     // A connection lost before any question is played has the same policy as a never-joined opponent.
-    if (endReason === 'forfeit' && askedCount === 0) endReason = 'no_show';
+    if ((endReason === 'forfeit' || (endReason === 'surrender' && isConductMatch(state))) && askedCount === 0) endReason = 'no_show';
+    if (state.conductSuppressed && ['forfeit', 'surrender', 'no_show', 'afk'].indexOf(endReason || '') >= 0) {
+      // An observed server stall makes an abandonment result unreliable.
+      // Cancel its rating effects as well as the conduct restriction.
+      endReason = 'terminated';
+    }
     if (!state.practiceMode && !state.botMatch && !state.isChallenge && !hasBot) {
       var resetControl = rankedResetEpoch(nk);
       if (resetControl.active || Number(state.resetEpoch || 0) !== resetControl.epoch) endReason = 'ranked_reset';
@@ -1129,7 +1154,10 @@ export function endMatch(
     if (cancelled) winnerId = null;
     // This durable intent precedes every independent effect and includes the
     // frozen winner, outcome policy and question/participant facts for recovery.
+    if (!state.completionAccepted) prepareConductOutcome(state, endReason || 'completed', winnerId);
     acceptMatchCompletion(state, tick, nk, winnerId, endReason || 'completed');
+    var conductCommitted = false;
+    completionEffect(state, logger, 'abandonment', function() { settleConduct(state, nk); conductCommitted = true; });
     var finalScores: { [id: string]: number } = {}, playerStats: { [id: string]: any } = {};
     var mmrChanges: { [id: string]: any } = {};
     players.forEach(function(player) {
@@ -1193,12 +1221,7 @@ export function endMatch(
           refreshPlayerRatingLeaderboards(nk, logger, player.oderId, state.category, ratingPolicy);
         });
       });
-      if (ratingPolicy && !state.isTournament && askedCount > 0 && winnerId
-        && (endReason === 'surrender' || endReason === 'forfeit')) humans.forEach(function(player) {
-        if (player.oderId !== winnerId) completionEffect(state, logger, 'abandonment', function() {
-          applyRankedAbandonment(nk, player.oderId, state.matchId, state.completedAtMs);
-        });
-      });
+
     }
     var ratingPending = humans.some(function(player) { return mmrChanges[player.oderId].updateFailed; });
     var practiceSummary: any = null;
@@ -1231,9 +1254,16 @@ export function endMatch(
           player.streak, !cancelled && winnerId === player.oderId && stats.correctAnswers === askedCount,
           !cancelled && !!state.isChallenge && winnerId === player.oderId, state.matchId, stats.longestStreak);
       });
-      completionEffect(state, logger, 'recent:' + player.oderId, function() {
+      if (!state.selectionPolicy || state.selectionPolicy.version !== 2) completionEffect(state, logger, 'recent:' + player.oderId, function() {
         updateRecentQuestions(nk, logger, player.oderId, state.category,
           (state.questions || []).slice(0, askedCount).map(function(question: any) { return question.id; }), state.matchId);
+      });
+    });
+    // Exposure does not depend on ratings, XP or whether the player finished.
+    completionEffect(state, logger, 'question-selection', function() { persistSelectionDiagnostics(nk, state, resolveMatchMode(state)); });
+    humans.forEach(function(player) {
+      if (state.selectionPolicy && state.selectionPolicy.version === 2) completionEffect(state, logger, 'exposure:' + player.oderId, function() {
+        persistQuestionExposure(nk, state, player.oderId);
       });
     });
     if (!cancelled && endReason !== 'no_show' && !ratingPending && players.length === 2 && !hasBot) completionEffect(state, logger, 'analytics-history', function() {
@@ -1258,7 +1288,7 @@ export function endMatch(
     }
     // The final socket result and tournament report can both start another
     // game immediately. Release ownership before publishing either one.
-    if (releaseCompletedMatchPlayers(state, nk)) {
+    if (conductCommitted && releaseCompletedMatchPlayers(state, nk)) {
       try { dispatcher.broadcastMessage(30, JSON.stringify(matchEndPayload)); }
       catch (_) { /* Accepted results remain available after socket loss. */ }
     } else {

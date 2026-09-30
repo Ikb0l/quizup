@@ -19,23 +19,32 @@ import { useViewportMetrics } from '../src/hooks/useViewportMetrics';
 import type { Category } from '../src/shared/types/game';
 
 const params = new URLSearchParams(location.search);
-const names = ['Matematika', 'Kimyo', 'Biologiya', 'Fizika', 'English Grammar', 'LVL 3 Reading Vocab', 'Quiz', 'ELS Vocab', 'Geografiya'];
+const names = params.has('reference') ? ['General Knowledge: Science','General Knowledge: History','General Knowledge: Geography'] : ['Matematika', 'Kimyo', 'Biologiya', 'Fizika', 'English Grammar', 'LVL 3 Reading Vocab', 'Quiz', 'ELS Vocab', 'Geografiya'];
 const count = Math.max(0, Math.min(100, Number(params.get('count') || 9)));
 const artwork = (window as typeof window & { topicPickerArtwork?: string[] }).topicPickerArtwork;
 const roots: Category[] = Array.from({ length: count }, (_, i) => ({
   id: `topic-${i}`, name: params.has('long') ? `${names[i % names.length]}: advanced topics for curious learners` : names[i] || `Practice topic ${i + 1}`,
   parentId: null, questionsPerMatch: 15, timePerQuestion: 15,
+  ...(params.has('reference') ? {effectiveRatingPolicy: i === 0 ? 'global' as const : 'topic' as const} : {}),
+  ...(params.has('featured') ? {effectiveRatingPolicy: i === 6 ? 'global' as const : 'topic' as const} : {}),
   ...(artwork?.[i] ? { iconUrl: artwork[i] } : {}),
 }));
 const policies = ['learning', 'topic', 'global'] as const;
-const categories: Category[] = [...roots, ...Array.from({ length: count ? 24 : 0 }, (_, i) => ({
-  id: `child-${i}`, name: `Practice chapter ${i + 1}`, parentId: 'topic-4', questionsPerMatch: 15, timePerQuestion: 15,
-  ...(params.has('mixed') ? { effectiveRatingPolicy: policies[i % policies.length] } : {}),
+const categories: Category[] = [...roots, ...Array.from({ length: count ? Number(params.get('children') ?? 24) : 0 }, (_, i) => ({
+  id: `child-${i}`, name: params.has('levels') ? ['Beginner','Intermediate','Advanced'][i] || `Practice chapter ${i + 1}` : `Practice chapter ${i + 1}`, parentId: 'topic-4', questionsPerMatch: 15, timePerQuestion: 15,
+  ...(params.has('mixed') ? { effectiveRatingPolicy: policies[i % policies.length] } : params.has('featured') ? {effectiveRatingPolicy:'topic' as const} : {}),
 }))];
 const calls: unknown[] = [];
 let activityRequests = 0;
 const fixture = { calls, get activityRequests() { return activityRequests; } };
+if (params.has('conduct')) nakama.getSession = () => ({ user_id: 'conduct-preview' } as NonNullable<ReturnType<typeof nakama.getSession>>);
 nakama.rpc = async <T,>(name: string): Promise<T> => {
+  if (name === 'get_ranked_conduct' && params.has('conduct')) {
+    // Deliberately skew the server clock by a day; countdowns use durations.
+    const serverTimeMs = Date.now() + 86400000;
+    return { serverTimeMs, cooldownUntil: serverTimeMs + Number(params.get('conduct')) * 1000,
+      incidents: 1, reason: 'surrender', nextCooldownSeconds: 900 } as T;
+  }
   if (name !== 'get_topic_activity') throw new Error('Unexpected fixture request: ' + name);
   activityRequests++;
   if (params.has('activityError')) throw new Error('Activity unavailable');

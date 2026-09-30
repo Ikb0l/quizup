@@ -106,3 +106,74 @@ test('qualification SQL snapshot is atomic, deterministic and independent from p
     });
   }finally{await pool.end();}
 });
+
+async function audited(c,actor,operation,sql,values) {
+  const {withAdminMutationAudit}=require('../../build/main/admin-mutation-audit');
+  let statement,params;
+  const nk={uuidv4:randomUUID,sqlQuery(s,p){statement=s;params=p;return[{result:JSON.stringify({rows:[],rowsAffected:0})}];}};
+  withAdminMutationAudit(nk,actor,42,'tournament_qualification',{operationId:operation,reason:'Regression verification'}).sqlQuery(sql,values);
+  assert.match(statement,/execute_admin_mutation/);
+  return (await c.query(statement,params)).rows[0].result;
+}
+test('tournament review SQL protects scheduling, audit rollback, retries and delivery scope',{skip:!enabled},async t=>{
+  const pool=new Pool({connectionString:process.env.TOURNAMENT_TEST_DATABASE_URL});
+  async function isolated(run){const c=await pool.connect();try{await c.query('BEGIN');await run(c);}finally{await c.query('ROLLBACK');c.release();}}
+  try {
+    await t.test('impossible check-in windows cannot be inserted or introduced by a schedule edit',()=>isolated(async c=>{
+      const f=await fixture(c,{topN:2,count:2,reserves:0});
+      await c.query('SAVEPOINT invalid_schedule');
+      await assert.rejects(c.query(`UPDATE tournaments SET registration_start=(qualification_rules->>'checkInDeadline')::timestamptz WHERE id=$1`,[f.event]),/after registration opens/);
+      await c.query('ROLLBACK TO SAVEPOINT invalid_schedule');
+      await assert.rejects(c.query(`INSERT INTO tournaments(id,name,format,bracket_size,category,registration_start,registration_end,tournament_start,created_by,status,eligibility_mode,qualification_rules)
+        SELECT $2,'Impossible','single_elimination',128,category,now()+interval '3 hours',now()+interval '4 hours',now()+interval '5 hours',created_by,'upcoming','top_n',$3 FROM tournaments WHERE id=$1`,
+        [f.event,randomUUID(),JSON.stringify({...f.rules,cutoffAt:new Date(Date.now()+3600000).toISOString(),checkInDeadline:new Date(Date.now()+7200000).toISOString()})]),/after registration opens/);
+    }));
+    await t.test('snapshot and finalization are audited atomically; failed auditing rolls back qualification',()=>isolated(async c=>{
+      const f=await fixture(c,{topN:2,count:2,reserves:0}),operation=randomUUID();
+      await c.query(`CREATE FUNCTION pg_temp.reject_qualification_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected audit failure'; END $$;
+        CREATE TRIGGER reject_qualification_audit BEFORE INSERT ON admin_audit_log FOR EACH ROW EXECUTE FUNCTION pg_temp.reject_qualification_audit()`);
+      await c.query('SAVEPOINT before_snapshot');
+      await assert.rejects(audited(c,f.users[0],operation,'SELECT snapshot_tournament_qualification($1)',[f.event]),/injected audit failure/);
+      await c.query('ROLLBACK TO SAVEPOINT before_snapshot');
+      assert.equal((await c.query('SELECT count(*)::int n FROM tournament_qualifiers WHERE tournament_id=$1',[f.event])).rows[0].n,0);
+      assert.equal((await c.query('SELECT count(*)::int n FROM admin_mutation_receipts WHERE operation_id=$1',[operation])).rows[0].n,0);
+      await c.query('DROP TRIGGER reject_qualification_audit ON admin_audit_log');
+      const first=await audited(c,f.users[0],operation,'SELECT snapshot_tournament_qualification($1)',[f.event]);
+      assert.equal(await audited(c,f.users[0],operation,'SELECT snapshot_tournament_qualification($1)',[f.event]),first);
+      const audits=(await c.query("SELECT target_type FROM admin_audit_log WHERE metadata->>'operationId'=$1",[operation])).rows.map(r=>r.target_type);
+      for(const table of ['tournament_qualification_snapshots','tournament_qualifiers','tournament_qualification_outbox'])assert.ok(audits.includes(table),table);
+      for(const user of f.users)await c.query('SELECT register_qualified_tournament_player($1,$2)',[f.event,user]);
+      await closeCheckInFixture(c,f);
+      const finalize=randomUUID();await audited(c,f.users[0],finalize,'SELECT finalize_tournament_qualification($1)',[f.event]);
+      assert.ok((await c.query("SELECT count(*)::int n FROM admin_audit_log WHERE metadata->>'operationId'=$1",[finalize])).rows[0].n>0);
+    }));
+    await t.test('manual delivery retries affect only the selected event',()=>isolated(async c=>{
+      const a=await fixture(c,{topN:2,count:2,reserves:0}),b=await fixture(c,{topN:2,count:2,reserves:0});
+      await capture(c,a.event);await capture(c,b.event);
+      await audited(c,a.users[0],randomUUID(),'SELECT deliver_tournament_qualification_notifications(100,$1)',[a.event]);
+      const rows=(await c.query('SELECT tournament_id,count(*) FILTER(WHERE delivered_at IS NOT NULL)::int delivered FROM tournament_qualification_outbox GROUP BY tournament_id')).rows;
+      assert.equal(rows.find(r=>r.tournament_id===a.event).delivered,2);assert.equal(rows.find(r=>r.tournament_id===b.event).delivered,0);
+      await c.query('SELECT deliver_tournament_qualification_notifications(100)');
+      assert.equal((await c.query('SELECT count(*)::int n FROM tournament_qualification_outbox WHERE delivered_at IS NULL')).rows[0].n,0);
+    }));
+    await t.test('a lost replay response retries once through its receipt after the match becomes ready',()=>isolated(async c=>{
+      const f=await fixture(c,{topN:2,count:2,reserves:0});await capture(c,f.event);
+      for(const user of f.users)await c.query('SELECT register_qualified_tournament_player($1,$2)',[f.event,user]);
+      await closeCheckInFixture(c,f);await c.query('SELECT finalize_tournament_qualification($1)',[f.event]);
+      const seats=(await c.query('SELECT id,seed_number FROM tournament_participants WHERE tournament_id=$1 ORDER BY seed_number',[f.event])).rows;
+      const plan=[{round_number:1,match_number:1,bracket_type:'winners',player1_participant_id:seats[0].id,player2_participant_id:seats[1].id,status:'ready',best_of:1}];
+      await c.query('SELECT initialize_tournament_bracket($1,$2::jsonb,$3::jsonb)',[f.event,JSON.stringify(seats),JSON.stringify(plan)]);
+      const match=(await c.query('SELECT id FROM tournament_matches WHERE tournament_id=$1',[f.event])).rows[0].id;
+      await c.query(`UPDATE tournament_matches SET status='tiebreak_pending',category=$2,tiebreak_runtime_ids='["tied-runtime"]' WHERE id=$1`,[match,f.key]);
+      await c.query("INSERT INTO progression_accounts(epoch_id,user_id) VALUES('test',$1)",[f.users[0]]);
+      await c.query('INSERT INTO progression_releases(rules_version,catalogue_version,catalogue,hash) VALUES(\'test\',\'test\',\'{}\',\'test\')');
+      await c.query(`INSERT INTO progression_sources(epoch_id,user_id,sequence,source_kind,logical_source_id,match_id,rules_version,catalogue_version,completed_at_ms,reward_day,source_hash,facts)
+        VALUES('test',$1,1,'match_completed','tied-runtime','tied-runtime','test','test',1,current_date,'test',$2)`,[f.users[0],JSON.stringify({tournamentMatchId:match,questions:[]})]);
+      const operation=randomUUID(),first=await audited(c,f.users[0],operation,'SELECT replay_tournament_tiebreak($1)',[match]);
+      assert.equal(await audited(c,f.users[0],operation,'SELECT replay_tournament_tiebreak($1)',[match]),first);
+      assert.deepEqual((await c.query('SELECT status,tiebreak_replays FROM tournament_matches WHERE id=$1',[match])).rows[0],{status:'ready',tiebreak_replays:1});
+      const audit=(await c.query("SELECT old_value,new_value FROM admin_audit_log WHERE metadata->>'operationId'=$1 AND target_type='tournament_matches'",[operation])).rows;
+      assert.equal(audit.length,1);assert.equal(audit[0].old_value.status,'tiebreak_pending');assert.equal(audit[0].new_value.status,'ready');
+    }));
+  } finally {await pool.end();}
+});

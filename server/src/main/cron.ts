@@ -126,7 +126,6 @@ export function rpcCronTournamentStatusSync(
 ): string {
   logger.debug('Running tournament status sync job');
   syncTournamentStatuses(nk, logger);
-  dispatchTournamentQualificationPush(nk,logger);
   return JSON.stringify({ success: true, job: 'tournament_status_sync' });
 }
 
@@ -239,4 +238,14 @@ export function createLeaderboards(nk: nkruntime.Nakama, logger: nkruntime.Logge
     safeCreate(leaderboardId + '_weekly', '0 0 * * 1');
     safeCreate(leaderboardId + '_monthly', '0 0 1 * *');
   }
+}
+
+// Fast outbox delivery is independent of lifecycle/deadline maintenance.
+export function rpcCronTournamentQualificationDispatch(
+  ctx:nkruntime.Context, logger:nkruntime.Logger, nk:nkruntime.Nakama, _payload:string
+):string {
+  if(ctx.userId || ctx.executionMode !== 'rpc') throw new Error('Service authentication required');
+  nk.sqlQuery('SELECT deliver_tournament_qualification_notifications(200)');
+  dispatchTournamentQualificationPush(nk,logger);
+  return JSON.stringify({success:true,job:'tournament_qualification_dispatch'});
 }

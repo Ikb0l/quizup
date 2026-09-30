@@ -27,6 +27,8 @@ export var CONFIG_CACHE_TTL_MS = 30000; // Cache config for 30 seconds
 // after a save cause visible regressions (e.g. settings appearing "reset").
 // Keep them strongly consistent by bypassing per-runtime in-memory cache.
 var STRONGLY_CONSISTENT_CONFIG_KEYS: {[key: string]: true} = {
+  ranked_conduct_policy: true,
+  question_selection: true,
   question_counts: true,
   time_per_question_ms: true,
   flow_pacing_profiles: true,
@@ -1354,11 +1356,10 @@ export function getPlayableCategoryKeys(
   var questionCounts: {[key: string]: number} = {};
   try {
     var result = nk.sqlQuery(
-      `SELECT category, COUNT(*)::int AS question_count
-       FROM questions
-       WHERE is_active = true
-         AND category = ANY($1::text[])
-       GROUP BY category`,
+      `SELECT category, COUNT(*)::int AS question_count FROM (
+         SELECT DISTINCT category,selection_key FROM questions WHERE is_active=true AND selection_valid=true
+           AND category=ANY($1::text[])
+       ) eligible GROUP BY category`,
       [normalizedKeys]
     );
     var rows = Array.isArray(result) ? result : [];

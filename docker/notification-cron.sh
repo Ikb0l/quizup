@@ -37,6 +37,8 @@ stop_workers() {
 trap stop_workers TERM INT
 run_job '_cron_notification_campaign_dispatch' 1 &
 worker_pids="$worker_pids $!"
+run_job '_cron_tournament_qualification_dispatch' 1 &
+worker_pids="$worker_pids $!"
 run_job '_cron_tournament_reminders' 5 &
 worker_pids="$worker_pids $!"
 run_job '_cron_community_dispatch' 2 &

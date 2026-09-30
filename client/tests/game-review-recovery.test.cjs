@@ -9,7 +9,7 @@ const source=fs.readFileSync(require.resolve('../src/stores/gameStore.ts'),'utf8
 const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 function fixture(options = {}){
  const exports={};const audio=[];
- const nk={getSession:()=>({user_id:'me'}),getConnectionState:()=> 'connected',beginMatchmaking:async()=>({mode:'global',startedAt:Date.now()}), ...options.nakama};
+ const nk={getSession:()=>({user_id:'me'}),getConnectionState:()=> 'connected',beginMatchmaking:async()=>({mode:'global',startedAt:Date.now()}),cancelMatchmaking:async()=>({}), ...options.nakama};
  const values=new Map();
  const localStorage={getItem:key=>values.get(key)||null,setItem:(key,value)=>values.set(key,value),removeItem:key=>values.delete(key)};
  vm.runInNewContext(compiled,{exports,window:{localStorage},console:{warn(){},error(){}},Error,Date:options.Date || Date,setTimeout:options.setTimeout || setTimeout,clearTimeout:options.clearTimeout || clearTimeout,setInterval,clearInterval,
@@ -192,6 +192,40 @@ test('an account change during reconnect cannot restore the previous account mat
 });
 
 const flushSearch = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
+
+test('failed surrender preserves match recovery and duplicate clicks send one request', async () => {
+ let reject, calls = 0;
+ const {store,localStorage}=fixture({nakama:{surrender:()=>{calls++;return new Promise((_,r)=>{reject=r});}}});
+ localStorage.setItem('iqb:active_match',JSON.stringify({matchId:'match.nakama',userId:'me',savedAt:Date.now()}));
+ store.getState().confirmLeaveMatch();store.getState().confirmLeaveMatch();
+ assert.equal(calls,1);assert.equal(store.getState().leaveInProgress,true);
+ reject(Error('Network lost'));await flushSearch();
+ assert.equal(store.getState().matchId,'match.nakama');assert.equal(store.getState().phase,'question');
+ assert.equal(store.getState().leftIntentionally,false);assert.equal(store.getState().leavePromptOpen,true);
+ assert.equal(store.getState().manualReconnectError,'rankedConduct.leaveFailed');
+ assert.ok(localStorage.getItem('iqb:active_match'));assert.equal(store.getState().leaveInProgress,false);
+});
+test('successful surrender clears recovery only after server acknowledgement', async () => {
+ let acknowledge;
+ const {store,localStorage}=fixture({nakama:{surrender:()=>new Promise(resolve=>{acknowledge=resolve}),clearMatchEventCallbacks(){},leaveMatch:async()=>{}}});
+ localStorage.setItem('iqb:active_match','saved');store.getState().confirmLeaveMatch();
+ assert.equal(localStorage.getItem('iqb:active_match'),'saved');acknowledge();await flushSearch();
+ assert.equal(store.getState().phase,'idle');assert.equal(localStorage.getItem('iqb:active_match'),null);
+});
+test('late conduct responses cannot overwrite another match or a newer snapshot', () => {
+ const {store}=fixture();store.setState({lastMatchId:'old-match'});
+ const current={matchId:'match.nakama',serverTimeMs:100,rated:true,reconnectRemainingMs:18000,afkWarning:true};
+ store.getState().handleMatchConduct(current);
+ store.getState().handleMatchConduct({...current,matchId:'old-match',serverTimeMs:200});
+ store.getState().handleMatchConduct({...current,serverTimeMs:99,afkWarning:false});
+ assert.equal(store.getState().matchConduct.matchId,'match.nakama');
+ assert.equal(store.getState().matchConduct.afkWarning,true);
+});
+test('repeated socket failures preserve the start of the disconnect allowance', () => {
+ const {store}=fixture();store.setState({lastDisconnectAt:Date.now()-20000});
+ const start=store.getState().lastDisconnectAt;store.getState().handleDisconnect();store.getState().handleDisconnect();
+ assert.equal(store.getState().lastDisconnectAt,start);
+});
 function searchClock() {
  let now = 1_000_000, nextId = 0;
  const pending = new Map();
@@ -321,6 +355,37 @@ test('a slow cancellation cannot replace a newer search with the old allocation'
  assert.deepEqual(Array.from(store.getState().queueSubcategories), ['biology']);
 });
 
+test('practice double tap waits for one confirmed cancellation before one startup',async()=>{
+ let resolveCancellation,creates=0,cancellations=0;
+ const {store}=searchFixture({cancelMatchmaking:()=>{cancellations++;return new Promise(r=>resolveCancellation=r);},startPracticeMatch:async()=>{creates++;return 'practice';}});
+ const first=store.getState().startPractice();await flushSearch();
+ await store.getState().startPractice();
+ assert.equal(cancellations,1);assert.equal(creates,0);assert.equal(store.getState().matchJoinInProgress,true);
+ resolveCancellation({});await first;
+ assert.equal(creates,1);assert.equal(store.getState().matchId,'practice');
+});
+test('practice never creates a game after cancellation fails and unlocks retry',async()=>{
+ let creates=0;
+ const {store}=searchFixture({cancelMatchmaking:async()=>{throw new Error('Cancellation unconfirmed');},startPracticeMatch:async()=>{creates++;return 'practice';}});
+ await store.getState().startPractice();
+ assert.equal(creates,0);assert.equal(store.getState().phase,'error');assert.equal(store.getState().matchJoinInProgress,false);
+});
+test('human allocation wins over a bot or practice request in flight',async()=>{
+ for(const choice of ['startBotFromSearch','startPractice']){
+  let creates=0;const joined=[];
+  const {store}=searchFixture({cancelMatchmaking:async()=>({matchId:'human-match'}),joinMatch:async id=>joined.push(id),startBotMatch:async()=>{creates++;},startPracticeMatch:async()=>{creates++;}});
+  await store.getState().startSearching();await store.getState()[choice]();
+  assert.equal(creates,0);assert.deepEqual(joined,['human-match']);assert.equal(store.getState().matchId,'human-match');
+ }
+});
+test('returning home cancels the search and a late result cannot overwrite a later intent',async()=>{
+ let resolveCancellation,cancellations=0;
+ const {store,localStorage}=searchFixture({clearMatchEventCallbacks(){},leaveMatch:async()=>{},cancelMatchmaking:()=>{cancellations++;return new Promise(r=>resolveCancellation=r);}});
+ await store.getState().startSearching();store.getState().returnToHome();
+ assert.equal(cancellations,1);assert.equal(store.getState().phase,'idle');
+ await store.getState().startSearching();resolveCancellation({matchId:'old-match'});await flushSearch();
+ assert.equal(store.getState().phase,'searching');assert.equal(localStorage.getItem('iqb:active_match'),null);
+});
 test('a renewal failure recovers a concurrently committed authoritative match', async () => {
  const joined = [];
  const { store, nk, clock } = searchFixture({

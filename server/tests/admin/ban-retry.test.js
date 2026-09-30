@@ -12,6 +12,7 @@ test('a temporary-ban retry replays its original expiry and SQL receipt', () => 
   const nk = {
     storageRead: requests => requests.map(request => ({ value: { telegramId: request.userId === 'admin' ? 1 : 2 } })),
     sqlQuery(sql, params = []) {
+      if (sql.includes('SELECT id FROM user_bans')) return [];
       if (sql.includes('SELECT admin_level FROM admin_users')) return [{ admin_level: 'super_admin' }];
       if (sql.includes('SELECT execute_admin_mutation')) {
         const key = `${params[2]}:${params[3]}`;

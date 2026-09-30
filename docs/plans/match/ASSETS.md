@@ -49,8 +49,22 @@ Conversion: project longitude/latitude into a 1000 × 1000 Mercator square, clam
 
 Composition follows the user's R11 screenshot `8fd8c9eb-c6f9-4260-960f-de1e1c22502d.png`. The centered own-avatar marker and expanding rings are a decorative search indicator, not a geographical location. The backend currently supplies no candidate locations/presence list; other players' map pins are not fabricated. The real opponent appears in the R08 introduction after server player data arrives.
 
-### Current Uzbekistan search map
+### Previous Uzbekistan search map
 
 The local-only presentation now uses `client/public/art/search-uzbekistan-map.svg` with a separately rendered city overlay. The user explicitly requested a simulated Uzbekistan search animation; city pulses represent decorative scan points, with no named pretend players or GPS collection. Actual opponent identity appears only after matchmaking. The avatar is a search identity below the map, separate from geographical markers.
 
 The outline and city positions come from Natural Earth country polygons and populated places. The map uses a local equirectangular projection corrected at 41°N. Source URLs, public-domain attribution and conversion notes are in `client/public/art/search-uzbekistan-map.LICENSE.txt`. The SVG is served locally, with no map tile service or API key. Camera motion, scan and city pulses stop under reduced motion or while the tab is hidden. The user requested no pause/resume control on this screen.
+
+### Full-screen world search — September 30, 2026
+
+The user supplied QuizUp frames showing a large Mercator world map travelling eastward behind fixed search controls, with coloured avatar pins appearing along the way. `SearchWorldMap.tsx` now renders that composition using two identical world tiles and one continuous 72-second CSS translation. The second tile completes the circuit without a jump; 12-second staggered avatar arrivals repeat in phase at the seam. Pins share their tile's coordinate system, so they stay attached to the land.
+
+`client/public/art/search-globe-map.svg` is generated offline by `scripts/generate-search-globe.py` from the existing Natural Earth country dataset. The script retains country boundaries and polygon holes, simplifies coastlines within 0.45 projected pixels, and uses the reference's dark olive land colour (`#2e352d`). Attribution and source information accompany the SVG. Existing illustrated avatar assets provide decorative portraits; these are not online-player or GPS data.
+
+The world component is memoized independently of the elapsed timer. Motion uses CSS transforms and opacity, plus occasional SVG stroke trails, stops under either reduced-motion preference, and pauses with tab visibility. No map SDK, network tile service, location request or JavaScript animation loop is used. A fixed lower portrait, compact bot action, and readable foreground remain in the established search layout. Browser checks cover full background coverage, pin anchoring, staggered arrivals, the loop boundary, mobile/landscape controls, cancellation and reduced motion.
+
+The 24 decorative pin locations live in `client/src/lib/gameplay/searchWorldPins.json`. Each tip is checked against the actual rendered SVG coastline in browser coverage; approximate offshore placements and islands omitted by simplification were replaced with inland locations. Three arrival variants, brief connection trails, and a land-masked light sweep add variety. A longer wait strengthens arrival ripples without showing invented progress or player counts.
+
+Wide desktop screens fit longitude across the viewport and latitude to its height, applying identical scaling to the map, paths and pin coordinates. This keeps northern and southern land visible without showing two complete worlds side by side. Phones retain their close Mercator framing. Geometry and wrap coverage are checked at laptop, 1916 × 905, 2560 × 1440 and ultrawide sizes.
+
+`useMatchHandoff.ts` provides a short visual transition only when authoritative countdown data supplies the real opponent. It preserves a frozen search backdrop, moves the real portraits into their existing intro positions, then into the scoreboard. It never delays a server phase or question. Copies ignore pointer events and are removed on phase changes, resize, backgrounding or cleanup; reduced motion skips them. Existing match-found sound and sound preferences remain the sole audio source.

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import rpcWithSchema from '../../lib/rpc';
 import {
   gameSettingsMutationSuccessSchema,
@@ -35,11 +35,6 @@ export function useGameSettingsQuery() {
 }
 
 export function useUpdateGameSettingsMutation() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: updateGameSettings,
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: GAME_SETTINGS_QUERY_KEY });
-    },
-  });
+  // The editor owns the refresh so the draft stays locked until it is confirmed.
+  return useMutation({ mutationFn: updateGameSettings });
 }

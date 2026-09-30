@@ -1,4 +1,5 @@
-import { MUSIC_SOURCES, type MusicContext } from './soundCatalogue';
+import { MUSIC_GAIN, MUSIC_SOURCES, type MusicContext } from './soundCatalogue';
+import { isAudioPageActive } from './audioLifecycle';
 
 export const BACKGROUND_MUSIC_SRC = MUSIC_SOURCES.ranked;
 // A tiny silent WAV primes the same media element during a real user gesture.
@@ -23,7 +24,7 @@ class MusicManager {
   private epoch = 0;
   private retryAt = 0;
 
-  private allowed() { return this.enabled && this.unlocked && this.volume > 0 && !document.hidden && !!this.context; }
+  private allowed() { return this.enabled && this.unlocked && this.volume > 0 && isAudioPageActive() && !!this.context; }
 
   configure(context: MusicContext | null, enabled: boolean, volumePercent: number): void {
     if (this.context !== context) this.releaseSource();
@@ -73,16 +74,17 @@ class MusicManager {
 
   private applyVolume(): void {
     if (!this.track) return;
+    const volume = this.volume * (this.context ? MUSIC_GAIN[this.context] : 1);
     // iOS may ignore HTMLMediaElement.volume. GainNode controls the streamed
     // music independently of the device's volume and the effects channel.
     if (this.gain && this.output) {
       this.track.volume = 1;
-      const level = this.enabled && !this.priming ? this.volume : 0;
+      const level = this.enabled && !this.priming ? volume : 0;
       this.gain.gain.cancelScheduledValues(this.output.currentTime);
       this.gain.gain.setTargetAtTime(level, this.output.currentTime, .015);
     } else {
-      this.track.volume = this.enabled && !this.priming ? this.volume : 0;
-      this.track.muted = !this.enabled || this.priming || this.track.volume > this.volume + .01;
+      this.track.volume = this.enabled && !this.priming ? volume : 0;
+      this.track.muted = !this.enabled || this.priming || this.track.volume > volume + .01;
     }
   }
 
@@ -92,7 +94,7 @@ class MusicManager {
 
   /** Prepare during a gesture, including before an asynchronous match start. */
   unlock(enabled = this.enabled): void {
-    if (!enabled || document.hidden) return;
+    if (!enabled || !isAudioPageActive()) return;
     this.unlocked = true;
     try {
       const track = this.ensureOutput();
