@@ -45,6 +45,7 @@ export default function QuestionImportsPage() {
   const [page, setPage] = useState<{ jobId: string | null; offset: number }>({ jobId: selected, offset: 0 });
   const offset = page.jobId === selected ? page.offset : 0;
   const worker = useRef<Worker | null>(null);
+  const pendingImport = useRef<{ sourceHash: string; id: string } | null>(null);
   const stop = useRef(false);
   const mounted = useRef(true);
   const jobs = useInfiniteQuery({
@@ -102,6 +103,7 @@ export default function QuestionImportsPage() {
         return;
       }
       const result = event.data.result!;
+      if (pendingImport.current?.sourceHash !== result.hash) pendingImport.current = null;
       if (job && job.source_hash !== result.hash) {
         setError(
           'This file does not match the saved upload. Select the original file to resume.'
@@ -136,10 +138,11 @@ export default function QuestionImportsPage() {
         ? await prepareBackupTopics(parsed.categories, () => stop.current || !mounted.current, setBusy)
         : [];
       if (!backupCategories) { if (mounted.current) setBusy(''); return; }
+      if (!job && !pendingImport.current) pendingImport.current = { sourceHash: parsed.hash, id: crypto.randomUUID() };
       let current: QuestionImport =
         job ||
         (await createImport({
-          id: crypto.randomUUID(),
+          id: pendingImport.current!.id,
           name: fileName,
           sourceHash: parsed.hash,
           count: parsed.rows.length,
@@ -153,6 +156,7 @@ export default function QuestionImportsPage() {
             categories: restoreTopics ? backupCategories : undefined,
           },
         }));
+      queryClient.setQueryData(['admin', 'questionImport', current.id], current);
       if (mounted.current) setParams({ job: current.id }, { replace: true });
       // Fully acknowledged rows form a checkpoint; retries submit identical rows.
       for (
@@ -437,6 +441,7 @@ export default function QuestionImportsPage() {
                           variant="secondary"
                           onClick={() => {
                             stop.current = true;
+                            setBusy('Pausing after the current batch…');
                           }}
                         >
                           Pause upload
@@ -502,6 +507,7 @@ export default function QuestionImportsPage() {
                 </div>
                 <span className="badge badge-info">{job.status}</span>
               </div>
+              {job.status === 'uploading' && <progress className="my-4 h-2 w-full accent-primary-600" aria-label="Questions validated" max={job.expected_rows} value={job.received_rows} />}
               {job.status === 'published' ? (
                 <div className="mt-5 text-emerald-800">
                   Published {job.imported_rows} questions. {job.skipped_rows}{' '}

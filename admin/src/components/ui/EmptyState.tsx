@@ -13,12 +13,12 @@ export function EmptyState({ title, subtitle, icon, action, className }: EmptySt
   return (
     <div
       className={cn(
-        'rounded-2xl border border-dashed border-slate-300/90 bg-white/60 px-6 py-10 text-center backdrop-blur-sm',
+        'rounded-lg border border-slate-200 bg-slate-50/50 px-5 py-8 text-center',
         className,
       )}
     >
       {icon && <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center text-slate-400">{icon}</div>}
-      <p className="text-base font-semibold text-slate-700">{title}</p>
+      <p className="text-sm font-semibold text-slate-700">{title}</p>
       {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
@@ -26,4 +26,3 @@ export function EmptyState({ title, subtitle, icon, action, className }: EmptySt
 }
 
 export default EmptyState;
-

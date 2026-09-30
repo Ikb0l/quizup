@@ -6,7 +6,7 @@ const logger={info(){},warn(){},error(){},debug(){}};
 const ids=['11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222'];
 function fixture({mode='global', ratings=[1000,1000], topics=[1000,1000], games=10, counts={physics:40,biology:40}}={}) {
  CATEGORIES_CACHE_STORE.cache.value=null;CATEGORIES_CACHE_STORE.cache.expiresAt=0;CONFIG_CACHE_STORE.cache={};
- const data=new Map(), matches=new Map(); let version=0;
+ const data=new Map(), matches=new Map(), sessions=new Set(['session-0','session-1']); let version=0;
  const key=r=>r.userId+':'+r.collection+':'+r.key;
  const put=(userId,collection,name,value)=>data.set(key({userId,collection,key:name}),{userId,collection,key:name,value:structuredClone(value),version:String(++version)});
  ids.forEach((id,i)=>{
@@ -18,7 +18,11 @@ function fixture({mode='global', ratings=[1000,1000], topics=[1000,1000], games=
   ...['physics','biology'].map(category=>({id:category,category_key:category,parent_id:'root',is_active:true,
    rating_policy:'inherit',rating_policy_version:1,questions_per_match:7,min_questions_required:3}))];
  const nk={
-  categories, data, matches, creates:[], put,
+  categories, data, matches, sessions, creates:[], put,
+  streamUserList(stream,hidden,visible){
+   if(stream.mode!==0||hidden!==true||visible!==true)throw Error('Must check all notification presences');
+   return ids.flatMap((userId,i)=>userId===stream.subject&&sessions.has('session-'+i)?[{userId,sessionId:'session-'+i}]:[]);
+  },
   storageRead(requests){return requests.map(r=>data.get(key(r))).filter(Boolean).map(r=>structuredClone(r));},
   storageWrite(requests){
    for(const r of requests){const row=data.get(key(r));if((r.version==='*'&&row)||(r.version&&r.version!=='*'&&row?.version!==r.version))throw Error('version conflict');}

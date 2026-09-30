@@ -74,7 +74,7 @@ beforeEach(() => {
   });
 });
 
-async function openPage() {
+async function openPage(section = 'Match pacing') {
   const client = new QueryClient({
     defaultOptions: {
       queries: { retry: false, gcTime: 0, refetchOnWindowFocus: false },
@@ -88,6 +88,7 @@ async function openPage() {
       </QueryClientProvider>
     </StrictMode>
   );
+  fireEvent.click(await screen.findByRole('tab', { name: 'Match pacing' }));
   const input = await screen.findByRole<HTMLInputElement>('spinbutton', { name: /Time between rounds/ });
   await waitFor(() =>
     expect(input.value).toBe(
@@ -96,6 +97,7 @@ async function openPage() {
         : String(saved.flowPacingProfiles.revealDelayMs / 1000)
     )
   );
+  if (section !== 'Match pacing') fireEvent.click(screen.getByRole('tab', { name: section }));
   return { client, view, input };
 }
 
@@ -103,6 +105,31 @@ async function save() {
   fireEvent.click(screen.getAllByRole('button', { name: 'Save Settings' })[0]);
   await screen.findByText('Settings saved successfully!');
 }
+
+it('keeps drafts across settings sections and saves them together', async () => {
+  const { input } = await openPage();
+  fireEvent.change(input, { target: { value: '2' } });
+  fireEvent.click(screen.getByRole('tab', { name: 'Ranked conduct' }));
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'Reconnect window (seconds)' }), { target: { value: '75' } });
+  expect(screen.queryByRole('spinbutton', { name: /Time between rounds/ })).toBeNull();
+  fireEvent.click(screen.getByRole('tab', { name: 'Match pacing' }));
+  expect(input.value).toBe('2');
+  await save();
+  expect(updates[0].rankedConductPolicy).toMatchObject({ reconnectSeconds: 75 });
+  expect(updates[0].flowPacingProfiles.revealDelayMs).toBe(2000);
+});
+
+it('uses keyboard navigation and sends the error shortcut to the hidden invalid section', async () => {
+  await openPage('Ranked conduct');
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'Total disconnect allowance (seconds)' }), { target: { value: '30' } });
+  const conductTab = screen.getByRole('tab', { name: 'Ranked conduct' });
+  fireEvent.keyDown(conductTab, { key: 'Home' });
+  expect(screen.getByRole('tab', { name: 'Match rules' }).getAttribute('aria-selected')).toBe('true');
+  expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Match rules' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Fix the highlighted fields to save.' }));
+  expect(screen.getByRole('tab', { name: 'Ranked conduct' }).getAttribute('aria-selected')).toBe('true');
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('spinbutton', { name: 'Total disconnect allowance (seconds)' })));
+});
 
 it('keeps the entire editor locked until the saved settings finish reloading', async () => {
   const { input } = await openPage();
@@ -147,7 +174,7 @@ it('preserves the submitted draft and retry identity when saving succeeds but re
 });
 
 it('saves ranked conduct controls together and reloads the persisted policy', async () => {
-  const page = await openPage();
+  const page = await openPage('Ranked conduct');
   const reconnect = screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Reconnect window (seconds)' });
   expect(reconnect.value).toBe('60');
   fireEvent.change(reconnect, { target: { value: '45' } });
@@ -156,7 +183,7 @@ it('saves ranked conduct controls together and reloads the persisted policy', as
   expect(updates[0].rankedConductPolicy).toMatchObject({ version: 2, reconnectSeconds: 45, totalDisconnectSeconds: 90,
     cooldownMinutes: [10, 15, 60, 360, 1440], afkWarningQuestions: 2, afkForfeitQuestions: 3 });
   page.view.unmount();
-  await openPage();
+  await openPage('Ranked conduct');
   expect(screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Reconnect window (seconds)' }).value).toBe('45');
 });
 
@@ -317,7 +344,7 @@ describe('Question reading and round introduction timing', () => {
 });
 
 it('edits cooldowns in readable units and persists exact minutes', async () => {
-  await openPage();
+  await openPage('Ranked conduct');
   const third = screen.getByRole<HTMLInputElement>('spinbutton', { name: '3rd incident' });
   const fourth = screen.getByRole<HTMLInputElement>('spinbutton', { name: '4th incident' });
   const fifth = screen.getByRole<HTMLInputElement>('spinbutton', { name: '5th incident and later' });
@@ -335,7 +362,7 @@ it('edits cooldowns in readable units and persists exact minutes', async () => {
 });
 
 it('blocks all save controls for invalid conduct and restores the policy on reset', async () => {
-  await openPage();
+  await openPage('Ranked conduct');
   const total = screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Total disconnect allowance (seconds)' });
   fireEvent.change(total, { target: { value: '30' } });
   expect(total.getAttribute('aria-invalid')).toBe('true');
@@ -349,7 +376,7 @@ it('blocks all save controls for invalid conduct and restores the policy on rese
 });
 
 it('does not save blank or fractional cooldowns and preserves drafts during a background refresh', async () => {
-  const { client } = await openPage();
+  const { client } = await openPage('Ranked conduct');
   const first = screen.getByRole<HTMLInputElement>('spinbutton', { name: '1st incident' });
   fireEvent.change(first, { target: { value: '' } });
   expect(first.value).toBe(''); expect(first.getAttribute('aria-invalid')).toBe('true');

@@ -10,15 +10,14 @@ type PageHeaderProps = {
 
 export function PageHeader({ title, subtitle, actions, className }: PageHeaderProps) {
   return (
-    <div className={cn('flex flex-wrap items-start justify-between gap-4', className)}>
-      <div>
-        <h1 className="text-[clamp(1.55rem,2.4vw,2.1rem)] font-bold text-primary-ink">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-secondary-ink">{subtitle}</p>}
+    <div className={cn('admin-page-header', className)}>
+      <div className="min-w-0">
+        <h1>{title}</h1>
+        {subtitle && <p>{subtitle}</p>}
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {actions && <div className="admin-page-header__actions">{actions}</div>}
     </div>
   );
 }
 
 export default PageHeader;
-

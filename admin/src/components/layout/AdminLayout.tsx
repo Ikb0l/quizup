@@ -6,6 +6,7 @@ import CommandPalette from './CommandPalette';
 
 export default function AdminLayout() {
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [isNavigationOpen, setIsNavigationOpen] = useState(false);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -21,17 +22,17 @@ export default function AdminLayout() {
 
   return (
     <div className="admin-workspace relative min-h-screen">
-      {/* Sidebar */}
-      <Sidebar />
+      <a className="admin-skip-link" href="#admin-content">Skip to content</a>
+      <Sidebar open={isNavigationOpen} onClose={() => setIsNavigationOpen(false)} />
 
       {/* Main content area */}
-      <div className="lg:pl-64">
+      <div className="admin-main">
         {/* Header */}
-        <Header onOpenCommandPalette={() => setIsCommandPaletteOpen(true)} />
+        <Header onOpenNavigation={() => setIsNavigationOpen(true)} onOpenCommandPalette={() => setIsCommandPaletteOpen(true)} />
 
         {/* Page content */}
-        <main className="p-4 sm:p-6">
-          <div className="mx-auto w-full max-w-7xl">
+        <main id="admin-content" className="admin-content" tabIndex={-1}>
+          <div className="admin-content__inner">
             <Suspense fallback={<PageLoader />}>
               <Outlet />
             </Suspense>

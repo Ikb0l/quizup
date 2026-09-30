@@ -104,11 +104,10 @@ export default function SavedViewsToolbar({
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200/80 bg-white/80 p-4 shadow-sm">
+    <div className="admin-saved-views">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Saved Views</p>
-          <p className="mt-1 text-sm text-slate-600">Store reusable filter presets for this page.</p>
+          <p className="text-xs font-medium text-slate-500">Saved filters</p>
         </div>
         {isAdding ? (
           <div className="flex flex-wrap items-center gap-2">
@@ -140,11 +139,11 @@ export default function SavedViewsToolbar({
         )}
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="admin-saved-views__items flex flex-wrap gap-2">
         {preferencesQuery.isLoading && localViews.length === 0 ? (
           <span className="text-sm text-slate-500">Loading saved views...</span>
         ) : views.length === 0 ? (
-          <span className="text-sm text-slate-500">No saved views yet.</span>
+          <span className="text-xs text-slate-400">Save a filter you use often.</span>
         ) : views.map((view) => {
           const isActive = view.query === activeQuery;
           return (

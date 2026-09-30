@@ -111,15 +111,17 @@ export default function UsersPage() {
       />
 
       <div className="panel-card p-4">
-        <form onSubmit={handleSearch} className="flex flex-wrap gap-4">
-          <div className="flex-1 min-w-[200px]">
+        <form onSubmit={handleSearch} className="admin-filters">
+          <div className="min-w-0">
+            <label htmlFor="user-search">Find a player</label>
             <Input
-              type="text"
+              id="user-search" type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
               placeholder="Search by username, Telegram ID, or user ID..."
             />
           </div>
+          <label><span className="mb-1 block">Account status</span>
           <Select
             value={banStatus}
             onChange={(event) => updateParams({ banStatus: event.target.value === 'all' ? undefined : event.target.value })}
@@ -128,6 +130,8 @@ export default function UsersPage() {
             <option value="active">Active Only</option>
             <option value="banned">Banned Only</option>
           </Select>
+          </label>
+          <label><span className="mb-1 block">Activity</span>
           <Select
             value={activityBucket}
             onChange={(event) => updateParams({ activityBucket: event.target.value === 'all' ? undefined : event.target.value })}
@@ -138,6 +142,8 @@ export default function UsersPage() {
             <option value="active_30d">Active 30d</option>
             <option value="dormant_30d">Dormant 30d+</option>
           </Select>
+          </label>
+          <label><span className="mb-1 block">Rank</span>
           <Select
             value={rankTier}
             onChange={(event) => updateParams({ rankTier: event.target.value === 'all' ? undefined : event.target.value })}
@@ -148,6 +154,8 @@ export default function UsersPage() {
               </option>
             ))}
           </Select>
+          </label>
+          <label><span className="mb-1 block">Sort by</span>
           <Select
             value={sortBy}
             onChange={(event) => updateParams({ sortBy: event.target.value })}
@@ -158,6 +166,8 @@ export default function UsersPage() {
             <option value="winRate">Win Rate</option>
             <option value="createdAt">Join Date</option>
           </Select>
+          </label>
+          <label><span className="mb-1 block">Order</span>
           <Select
             value={sortOrder}
             onChange={(event) => updateParams({ sortOrder: event.target.value })}
@@ -165,6 +175,7 @@ export default function UsersPage() {
             <option value="desc">Descending</option>
             <option value="asc">Ascending</option>
           </Select>
+          </label>
           <Button type="submit">Search</Button>
         </form>
       </div>

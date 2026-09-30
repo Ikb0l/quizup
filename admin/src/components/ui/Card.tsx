@@ -10,19 +10,18 @@ type CardProps = HTMLAttributes<HTMLDivElement> & {
 
 const variantClasses: Record<CardVariant, string> = {
   glass: 'glass-card',
-  solid: 'bg-white border border-slate-200 shadow-soft',
-  soft: 'bg-slate-50/90 border border-slate-200/80 shadow-soft',
-  danger: 'bg-rose-50/80 border border-rose-200 shadow-soft',
-  success: 'bg-emerald-50/70 border border-emerald-200 shadow-soft',
+  solid: 'bg-white border border-slate-200',
+  soft: 'bg-slate-50 border border-slate-200',
+  danger: 'bg-rose-50 border border-rose-200',
+  success: 'bg-emerald-50 border border-emerald-200',
 };
 
 export function Card({ className, variant = 'glass', children, ...props }: CardProps) {
   return (
-    <div className={cn('rounded-2xl p-6', variantClasses[variant], className)} {...props}>
+    <div className={cn('admin-card rounded-xl p-5', variantClasses[variant], className)} {...props}>
       {children}
     </div>
   );
 }
 
 export default Card;
-

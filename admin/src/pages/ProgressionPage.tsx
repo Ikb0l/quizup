@@ -17,7 +17,7 @@ export default function ProgressionPage() {
   return <div className="space-y-6">
     <header className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold text-slate-900">Player progression</h1><p className="mt-1 text-sm text-slate-600">XP, levels, achievements and reward operations.</p></div>
       <button className={buttonClass} onClick={() => void overview.refetch()} disabled={overview.isFetching}>Refresh</button></header>
-    <nav aria-label="Progression sections" className="flex gap-2 overflow-x-auto border-b border-slate-200 pb-2">{tabs.map(t => <button key={t} aria-current={tab === t ? 'page' : undefined} className={`min-h-11 whitespace-nowrap rounded-lg px-4 text-sm capitalize ${tab === t ? 'bg-primary-600 text-white' : 'bg-white text-slate-600'}`} onClick={() => { const next = new URLSearchParams(params); next.set('tab', t); setParams(next); }}>{t}</button>)}</nav>
+    <nav aria-label="Progression sections" className="admin-tabs">{tabs.map(t => <button key={t} aria-current={tab === t ? 'page' : undefined} className={`min-h-11 whitespace-nowrap rounded-lg px-4 text-sm capitalize ${tab === t ? 'bg-primary-600 text-white' : 'bg-white text-slate-600'}`} onClick={() => { const next = new URLSearchParams(params); next.set('tab', t); setParams(next); }}>{t}</button>)}</nav>
     <ErrorBanner error={overview.error} />
     {overview.isLoading && <p role="status">Loading progression controls…</p>}
     {overview.data && <>

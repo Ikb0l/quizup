@@ -16,6 +16,7 @@ import { confirmAction } from '../lib/confirm';
 import { toastError, toastSuccess } from '../lib/toast';
 import { useAdminAuthStore } from '../stores/authStore';
 import { Button, Input, PageHeader, Section, Select, Spinner, Textarea } from '../components/ui';
+import { WorkspaceSectionNav } from '../components/ui/WorkspaceSectionNav';
 import {
   approveAiQuestion,
   createAiProviderProfile,
@@ -47,13 +48,13 @@ const QUESTION_TYPES: Array<{ id: QuestionType; label: string }> = [
 
 const DEFAULT_ALLOWED_TYPES: QuestionType[] = QUESTION_TYPES.map((item) => item.id);
 const AI_SECTION_LINKS = [
-  { id: 'ai-global-controls', label: 'Global' },
-  { id: 'ai-profiles', label: 'Profiles' },
-  { id: 'ai-source-packs', label: 'Source Packs' },
-  { id: 'ai-overrides', label: 'Overrides' },
-  { id: 'ai-run', label: 'Run' },
-  { id: 'ai-jobs', label: 'Jobs' },
-  { id: 'ai-review', label: 'Review' },
+  { id: 'ai-global-controls', label: 'Global controls', description: 'Budgets and safety limits' },
+  { id: 'ai-profiles', label: 'Providers & profiles', description: 'Credentials and model setup' },
+  { id: 'ai-source-packs', label: 'Source material', description: 'Documents and citations' },
+  { id: 'ai-overrides', label: 'Topic overrides', description: 'Rules for individual topics' },
+  { id: 'ai-run', label: 'Generate questions', description: 'Start or schedule a run' },
+  { id: 'ai-jobs', label: 'Generation jobs', description: 'Progress and recent runs' },
+  { id: 'ai-review', label: 'Review queue', description: 'Approve or reject questions' },
 ] as const;
 
 interface ProfileFormState {
@@ -161,6 +162,7 @@ function parseDocumentsJson(raw: string): Array<{ title: string; content: string
 }
 
 export default function AiQuestionGenerationPage() {
+  const [activeSection, setActiveSection] = useState('ai-run');
   const { categories, isLoading: isCategoryLoading } = useCategories();
   const { isSuperAdmin } = useRBAC();
   const adminId = useAdminAuthStore(state => state.admin?.userId);
@@ -938,29 +940,18 @@ export default function AiQuestionGenerationPage() {
         </Section>
       )}
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="settings-summary grid grid-cols-2 gap-4 md:grid-cols-4">
         <AiSummaryCard label="Kill Switch" value={settings.killSwitch ? 'Enabled' : 'Off'} tone={settings.killSwitch ? 'danger' : 'default'} />
         <AiSummaryCard label="Active Profiles" value={`${activeProfileCount} / ${profiles.length}`} />
         <AiSummaryCard label="Active Source Packs" value={`${activeSourcePackCount} / ${sourcePacks.length}`} />
         <AiSummaryCard label="Queue Pressure" value={`${pendingJobCount} jobs · ${filteredReviewQueue.length} reviews`} tone={filteredReviewQueue.length > 0 ? 'warning' : 'default'} />
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white/90 p-4 shadow-sm">
-        <div className="flex flex-wrap gap-2">
-          {AI_SECTION_LINKS.map((link) => (
-            <a
-              key={link.id}
-              href={`#${link.id}`}
-              className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-sm font-medium text-slate-700 transition hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700"
-            >
-              {link.label}
-            </a>
-          ))}
-        </div>
-      </div>
-
+      <div className="settings-workspace ai-workspace">
+        <WorkspaceSectionNav items={AI_SECTION_LINKS} value={activeSection} onChange={setActiveSection} label="AI workspace section" />
+        <div className="ai-workspace__panels min-w-0">
       <Section
-        id="ai-global-controls"
+        id="ai-global-controls" role="tabpanel" aria-labelledby="ai-global-controls-tab" hidden={activeSection !== 'ai-global-controls'}
         title="Global Controls"
         subtitle="Master toggles, safety limits, and default generation behavior."
         actions={
@@ -1117,7 +1108,7 @@ export default function AiQuestionGenerationPage() {
         </div>
       </Section>
 
-      <Section id="ai-profiles" title="Provider Credentials & Profiles" subtitle="Configure DeepSeek secret and model profiles.">
+      <Section id="ai-profiles" role="tabpanel" aria-labelledby="ai-profiles-tab" hidden={activeSection !== 'ai-profiles'} title="Provider Credentials & Profiles" subtitle="Configure DeepSeek secret and model profiles.">
         <div className="grid gap-4 md:grid-cols-[1fr_auto_auto]">
           <Input
             type={showApiKeyInput ? 'text' : 'password'}
@@ -1290,7 +1281,7 @@ export default function AiQuestionGenerationPage() {
         </div>
       </Section>
 
-      <Section id="ai-source-packs" title="Source Packs" subtitle="Source documents are chunked and used for citation-safe question generation.">
+      <Section id="ai-source-packs" role="tabpanel" aria-labelledby="ai-source-packs-tab" hidden={activeSection !== 'ai-source-packs'} title="Source Packs" subtitle="Source documents are chunked and used for citation-safe question generation.">
         <div className="grid gap-3 md:grid-cols-2">
           <Select
             value={sourcePackForm.categoryKey}
@@ -1380,7 +1371,7 @@ export default function AiQuestionGenerationPage() {
         </div>
       </Section>
 
-      <Section id="ai-overrides" title="Category Overrides" subtitle="Per-category profile/source pack and safety budget overrides.">
+      <Section id="ai-overrides" role="tabpanel" aria-labelledby="ai-overrides-tab" hidden={activeSection !== 'ai-overrides'} title="Category Overrides" subtitle="Per-category profile/source pack and safety budget overrides.">
         <div className="grid gap-4 md:grid-cols-3">
           <div>
             <label className="mb-1 block text-xs font-medium text-secondary-ink">Category</label>
@@ -1530,7 +1521,7 @@ export default function AiQuestionGenerationPage() {
         </div>
       </Section>
 
-      <Section id="ai-run" title="Generate Questions" subtitle="Run now or create scheduled generation jobs.">
+      <Section id="ai-run" role="tabpanel" aria-labelledby="ai-run-tab" hidden={activeSection !== 'ai-run'} title="Generate Questions" subtitle="Run now or create scheduled generation jobs.">
         {pendingRun?.key === runAttemptKey && (
           <div role="status" className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
             A generation request for {pendingRun.input.categoryKey} is awaiting confirmation. Retry uses the same operation ID.
@@ -1660,7 +1651,7 @@ export default function AiQuestionGenerationPage() {
       </Section>
 
       <Section
-        id="ai-jobs"
+        id="ai-jobs" role="tabpanel" aria-labelledby="ai-jobs-tab" hidden={activeSection !== 'ai-jobs'}
         title="Generation Jobs"
         subtitle="Recent jobs with run status and output metrics."
         actions={
@@ -1735,7 +1726,7 @@ export default function AiQuestionGenerationPage() {
       </Section>
 
       <Section
-        id="ai-review"
+        id="ai-review" role="tabpanel" aria-labelledby="ai-review-tab" hidden={activeSection !== 'ai-review'}
         title="Review Queue"
         subtitle="Review AI candidates that failed gates or are waiting for manual approval."
         actions={
@@ -1811,6 +1802,8 @@ export default function AiQuestionGenerationPage() {
           )}
         </div>
       </Section>
+        </div>
+      </div>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { SelectionReadiness } from '../domains/questions/SelectionReadiness';
+import { ActionMenu } from '../components/ui/ActionMenu';
 import { DeleteTopicQuestions } from '../domains/questions/DeleteTopicQuestions';
 import adminNakama from '../lib/nakama';
 import { setQuestionPublication } from '../domains/questions/workspaceApi';
@@ -463,26 +464,20 @@ export default function QuestionsPage() {
             <Button variant="secondary" onClick={() => void refetch()} loading={isFetching}>
               Refresh
             </Button>
-            {canDelete && isSuperAdmin && <Button variant="danger" onClick={() => setShowTopicDeletion(true)}>Delete all in a topic</Button>}
-            {(canDelete || canUpdate) && selectedCount > 0 ? (
-              <>
-                {canUpdate&&<><Button variant="secondary" disabled={isPublishing} onClick={()=>void changePublication(false)}>Archive selected</Button><Button variant="secondary" disabled={isPublishing} onClick={()=>void changePublication(true)}>Restore selected</Button></>}
-                {canDelete&&<Button onClick={handleBulkDelete} disabled={isBulkDeleting} variant="danger">
-                  {isBulkDeleting ? 'Deleting...' : `Delete Selected (${selectedCount})`}
-                </Button>}
-                <Button onClick={handleClearSelection} disabled={isBulkDeleting} variant="secondary">
-                  Clear Selection
-                </Button>
-              </>
-            ) : null}
             {canImport ? (
               <Link to="/questions/import" className="btn btn-secondary">Import questions</Link>
             ) : null}
+            <Link className="btn btn-secondary" to="/questions/drafts">My drafts</Link>
+            <ActionMenu label="Question tools">
+              <p className="text-xs font-medium text-slate-500">Preview & export</p>
             <Button onClick={openPreviewModal} variant="secondary">
               Preview
             </Button>
             {canExport ? (<div className="flex gap-2"><Select aria-label="Export scope" value={exportScope} onChange={e=>setExportScope(e.target.value)}><option value="filtered">Filtered results</option><option value="backup">Full question backup</option><option value="selected" disabled={!selectedCount}>Selected questions</option></Select><Button onClick={handleExport} disabled={isExporting} variant="secondary">{isExporting?'Preparing…':'Export'}</Button></div>) : null}
-            <Link className="btn btn-secondary" to="/questions/drafts">My drafts</Link>
+              <div className="admin-action-menu__danger">
+            {canDelete && isSuperAdmin && <Button variant="danger" onClick={() => setShowTopicDeletion(true)}>Delete all in a topic</Button>}
+              </div>
+            </ActionMenu>
             {canCreate ? (
               <Link to={"/questions/new?return="+encodeURIComponent("?"+searchParams.toString())} className="btn btn-primary">
                 Add Question
@@ -591,6 +586,18 @@ export default function QuestionsPage() {
         searchParams={searchParams}
         onApply={(next) => setSearchParams(next)}
       />
+
+      {(canDelete || canUpdate) && selectedCount > 0 && <div className="admin-bulk-toolbar" role="group" aria-label="Selected question actions">
+        <span>{selectedCount} selected</span>
+
+                {canUpdate&&<><Button variant="secondary" disabled={isPublishing} onClick={()=>void changePublication(false)}>Archive selected</Button><Button variant="secondary" disabled={isPublishing} onClick={()=>void changePublication(true)}>Restore selected</Button></>}
+                {canDelete&&<Button onClick={handleBulkDelete} disabled={isBulkDeleting} variant="danger">
+                  {isBulkDeleting ? 'Deleting...' : `Delete Selected (${selectedCount})`}
+                </Button>}
+                <Button onClick={handleClearSelection} disabled={isBulkDeleting} variant="secondary">
+                  Clear Selection
+                </Button>
+                    </div>}
 
       <DataTableShell>
         {isLoading ? (

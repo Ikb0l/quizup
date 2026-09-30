@@ -103,7 +103,7 @@ export default function ReferralCodesPage() {
 
   return (
     <div className="page-shell">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between admin-page-header">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Referral Codes</h1>
           <p className="text-slate-600">Manage referral codes for web user registration</p>

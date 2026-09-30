@@ -10,9 +10,9 @@ type SectionProps = HTMLAttributes<HTMLDivElement> & {
 
 export function Section({ title, subtitle, actions, className, children, ...props }: SectionProps) {
   return (
-    <Card className={cn('space-y-4', className)} {...props}>
+    <Card className={cn('admin-section space-y-5', className)} {...props}>
       {(title || subtitle || actions) && (
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="admin-section__header flex flex-wrap items-start justify-between gap-3">
           <div>
             {title && <h2 className="text-lg font-semibold text-primary-ink">{title}</h2>}
             {subtitle && <p className="mt-1 text-sm text-secondary-ink">{subtitle}</p>}
@@ -26,4 +26,3 @@ export function Section({ title, subtitle, actions, className, children, ...prop
 }
 
 export default Section;
-

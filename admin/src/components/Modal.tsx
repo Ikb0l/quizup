@@ -137,7 +137,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="admin-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
       role="presentation"
       onMouseDown={(event) => {
         if (!closeOnBackdrop) return;
@@ -152,7 +152,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={ariaLabel}
-        className={['w-full flex justify-center', className].filter(Boolean).join(' ')}
+        className={['admin-modal-dialog w-full flex justify-center', className].filter(Boolean).join(' ')}
         onMouseDown={(event) => event.stopPropagation()}
       >
         {children}

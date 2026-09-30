@@ -115,8 +115,8 @@ export default function TournamentsPage() {
   };
 
   return (
-    <div className="p-6">
-      <div className="flex flex-wrap justify-between items-center gap-4 mb-6">
+    <div className="page-shell">
+      <div className="flex flex-wrap justify-between items-center gap-4 mb-6 admin-page-header">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Tournaments</h1>
           <p className="mt-1 text-sm text-slate-600">Status updates automatically. Tournaments start on schedule, or you can start them early.</p>
@@ -129,12 +129,12 @@ export default function TournamentsPage() {
         </div>
       </div>
 
-      <div className="mb-4 flex flex-wrap gap-4">
+      <div className="admin-filter-row">
         <Input
           aria-label="Search tournaments" value={search}
           onChange={(event) => updateParams({ search: event.target.value || undefined })}
           placeholder="Search tournaments by name or description..."
-          className="min-w-[240px] flex-1"
+          className="min-w-0"
         />
         <Select
           aria-label="Tournament status" value={statusFilter}
@@ -190,7 +190,7 @@ export default function TournamentsPage() {
           No tournaments found
         </div>
       ) : (
-        <div className="bg-white rounded-lg shadow overflow-hidden">
+        <div className="bg-white rounded-lg shadow overflow-hidden admin-table-scroll">
           <table className="min-w-full divide-y divide-slate-200">
             <thead className="bg-slate-50">
               <tr>

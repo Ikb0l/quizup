@@ -109,15 +109,27 @@ export function rpcBeginMatchmaking(ctx: nkruntime.Context, logger: nkruntime.Lo
         || JSON.stringify(old.search.topics) !== JSON.stringify(selection.topics)) throw new Error('Search identity cannot change topics');
       return JSON.stringify({ searchId: id, mode: old.search.mode, topics: old.search.topics, startedAt: old.search.startedAt });
     }
+    var recoveringDisconnectedSearch = false;
     if (old?.phase === 'searching' && old.search?.expiresAt > now && old.search.id !== input.replacesSearchId) {
-      throw new Error('A search is already active in another session; cancel it there or wait for it to expire');
+      // Notification presences include hidden/invisible sessions. Nakama removes
+      // their native tickets before untracking the connection, so an absent
+      // owning session cannot still match. The owner CAS below protects races
+      // with allocation and a concurrent replacement from another device.
+      recoveringDisconnectedSearch = old.search.sessionId
+        ? !nk.streamUserList({ mode: 0, subject: ctx.userId }, true, true).some(function(presence) {
+          return presence.sessionId === old.search.sessionId;
+        })
+        : now - Number(old.updatedAt || old.search.startedAt) >= 10000;
+      if (!recoveringDisconnectedSearch) {
+        throw new Error('A search is already active in another session; cancel it there or wait for it to expire');
+      }
     }
     // Rate-limit new intent creation in the same CAS as ownership. Unlike the
     // generic limiter this cannot be bypassed with concurrent writes or errors.
     var recent: number[] = (Array.isArray(old?.searchStarts) ? old.searchStarts : []).filter(function(at: number) { return at > now - 10000; });
     if (recent.length >= 3) throw new Error('Please wait a few seconds before starting another search');
     recent.push(now);
-    var continuing = old?.search?.id === input.replacesSearchId && old?.phase === 'searching'
+    var continuing = (old?.search?.id === input.replacesSearchId || recoveringDisconnectedSearch) && old?.phase === 'searching'
       && old.search.parent === selection.parent && old.search.mode === selection.mode
       && JSON.stringify(old.search.topics) === JSON.stringify(selection.topics);
     var search: SearchIntent = { id: id, ...selection, startedAt: continuing ? old.search.startedAt : now, expiresAt: now + SEARCH_LEASE_MS,

@@ -356,10 +356,11 @@ export default function HomeControlPage() {
       )}
 
       <div className="border-b border-slate-200">
-        <nav className="flex gap-4">
+        <nav className="admin-tabs" aria-label="Home sections">
           {(['banners', 'featured', 'sections'] as const).map((tab) => (
             <button
               key={tab}
+              aria-current={activeTab === tab ? 'page' : undefined}
               type="button"
               onClick={() => setActiveTab(tab)}
               className={`border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
@@ -561,7 +562,7 @@ function BannersTab({ banners, categories, tournaments, onChange }: BannersTabPr
         </Button>
       )}
     >
-      <div className="overflow-hidden rounded-2xl border border-slate-200/80">
+      <div className="overflow-hidden rounded-2xl border border-slate-200/80 admin-table-scroll">
         <table className="min-w-full divide-y divide-slate-200">
           <thead className="bg-slate-50">
             <tr>

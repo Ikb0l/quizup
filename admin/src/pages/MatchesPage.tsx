@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useCategories } from '../hooks/useCategories';
 import { useMatchesQuery } from '../domains/matches/api';
 import SavedViewsToolbar from '../components/SavedViewsToolbar';
+import { PageHeader } from '../components/ui';
 
 const PAGE_SIZE = 20;
 
@@ -69,13 +70,10 @@ export default function MatchesPage() {
 
   return (
     <div className="page-shell">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-800">Match History</h1>
-        <p className="text-slate-600">Review completed matches across categories and users</p>
-      </div>
+      <PageHeader title="Match History" subtitle="Review completed matches across topics and players." />
 
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-        <div className="flex flex-wrap gap-4">
+        <div className="admin-match-filters">
           <select
             value={category}
             onChange={(event) => updateParams({ category: event.target.value === 'all' ? undefined : event.target.value })}

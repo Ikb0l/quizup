@@ -11,6 +11,7 @@ import {
   useStartRankedResetMutation,
 } from '../domains/jobs/api';
 import { Button, PageHeader } from '../components/ui';
+import { WorkspaceSectionNav } from '../components/ui/WorkspaceSectionNav';
 
 interface TournamentBotDifficultyProfile {
   baseAccuracy: number;
@@ -183,13 +184,13 @@ const DEFAULT_FLOW_PACING_PROFILES: FlowPacingProfiles = {
   revealDelayMs: null,
 };
 const SETTINGS_SECTION_LINKS = [
-  { id: 'settings-match', label: 'Match' },
-  { id: 'settings-flow', label: 'Flow' },
-  { id: 'settings-conduct', label: 'Ranked conduct' },
-  { id: 'settings-alerts', label: 'Alerts' },
-  { id: 'settings-bots', label: 'Bot Policy' },
-  { id: 'settings-bot-difficulty', label: 'Bot Difficulty' },
-  { id: 'settings-danger', label: 'Danger Zone' },
+  { id: 'settings-match', label: 'Match rules', description: 'Questions and answer time' },
+  { id: 'settings-flow', label: 'Match pacing', description: 'Countdowns and round flow' },
+  { id: 'settings-conduct', label: 'Ranked conduct', description: 'Reconnect and penalties' },
+  { id: 'settings-alerts', label: 'Notifications', description: 'Community and Telegram' },
+  { id: 'settings-bots', label: 'Tournament bots', description: 'Participation and rewards' },
+  { id: 'settings-bot-difficulty', label: 'Bot difficulty', description: 'Accuracy and reaction time' },
+  { id: 'settings-danger', label: 'Ranked reset', description: 'Maintenance controls' },
 ] as const;
 
 function formatRankedResetStage(stage: string): string {
@@ -315,6 +316,7 @@ function normalizeGameSettingsState(input?: GameSettingsResponse | null): GameSe
 }
 
 export default function GameSettingsPage() {
+  const [activeSection, setActiveSection] = useState('settings-match');
   const { canPerform } = useRBAC();
   const gameSettingsQuery = useGameSettingsQuery();
   const updateGameSettingsMutation = useUpdateGameSettingsMutation();
@@ -693,36 +695,17 @@ export default function GameSettingsPage() {
         )}
       />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="settings-summary grid grid-cols-2 gap-4 md:grid-cols-4">
         <SettingsSummaryCard label="Normal Questions" value={String(settings.questionsPerMatchNormal)} />
         <SettingsSummaryCard label="Vocabulary Questions" value={String(settings.questionsPerMatchVocabulary)} />
         <SettingsSummaryCard label="Alerts" value={settings.communityAlertsEnabled ? 'Enabled' : 'Disabled'} tone={settings.communityAlertsEnabled ? 'default' : 'warning'} />
         <SettingsSummaryCard label="Tournament Bots" value={policy.enabled ? 'Enabled' : 'Disabled'} tone={policy.enabled ? 'default' : 'warning'} />
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white/90 p-4 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-2">
-            {SETTINGS_SECTION_LINKS.map((link) => (
-              <a
-                key={link.id}
-                href={`#${link.id}`}
-                className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-sm font-medium text-slate-700 transition hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700"
-              >
-                {link.label}
-              </a>
-            ))}
-          </div>
-          {hasUnsavedChanges && (
-            <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-sm font-medium text-amber-800">
-              Unsaved changes
-            </span>
-          )}
-        </div>
-      </div>
-
-      <fieldset disabled={saving} aria-label="Game settings editor" aria-busy={saving} className="min-w-0 w-full max-w-5xl mx-auto bg-white rounded-xl shadow p-6 space-y-8">
-        <section id="settings-match">
+      <div className="settings-workspace">
+        <WorkspaceSectionNav items={SETTINGS_SECTION_LINKS} value={activeSection} onChange={setActiveSection} label="Settings section" />
+        <fieldset disabled={saving} aria-label="Game settings editor" aria-busy={saving} className="settings-editor">
+        <section id="settings-match" role="tabpanel" aria-labelledby="settings-match-tab" hidden={activeSection !== 'settings-match'}>
           <h2 className="text-lg font-semibold text-slate-900 mb-4">Match Settings</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -822,7 +805,7 @@ export default function GameSettingsPage() {
           </div>
         </section>
 
-        <section id="settings-flow">
+        <section id="settings-flow" role="tabpanel" aria-labelledby="settings-flow-tab" hidden={activeSection !== 'settings-flow'}>
           <h2 className="text-lg font-semibold text-slate-900 mb-4">Flow Speed Presets</h2>
           <p className="text-sm text-slate-600 mb-4">
             Control how quickly rounds and reveals advance for each game mode.
@@ -957,10 +940,12 @@ export default function GameSettingsPage() {
           )}
         </section>
 
+        <div role="tabpanel" aria-labelledby="settings-conduct-tab" hidden={activeSection !== 'settings-conduct'}>
         <RankedConductSettings value={settings.rankedConductPolicy} saving={saving}
           onChange={rankedConductPolicy => setSettings(previous => ({ ...previous, rankedConductPolicy }))} />
+        </div>
 
-        <section id="settings-alerts">
+        <section id="settings-alerts" role="tabpanel" aria-labelledby="settings-alerts-tab" hidden={activeSection !== 'settings-alerts'}>
           <h2 className="text-lg font-semibold text-slate-900 mb-4">Community Alerts</h2>
           <div className="space-y-4">
             <label className="flex items-center gap-2 text-sm text-slate-700">
@@ -1074,7 +1059,7 @@ export default function GameSettingsPage() {
           </div>
         </section>
 
-        <section id="settings-bots">
+        <section id="settings-bots" role="tabpanel" aria-labelledby="settings-bots-tab" hidden={activeSection !== 'settings-bots'}>
           <h2 className="text-lg font-semibold text-slate-900 mb-4">Tournament Bot Policy</h2>
           <div className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1135,7 +1120,7 @@ export default function GameSettingsPage() {
           </div>
         </section>
 
-        <section id="settings-bot-difficulty">
+        <section id="settings-bot-difficulty" role="tabpanel" aria-labelledby="settings-bot-difficulty-tab" hidden={activeSection !== 'settings-bot-difficulty'}>
           <h2 className="text-lg font-semibold text-slate-900 mb-4">Tournament Bot Difficulty</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -1243,7 +1228,7 @@ export default function GameSettingsPage() {
           </div>
         </section>
 
-        <section id="settings-danger" className="rounded-xl border border-red-200 bg-red-50 p-4 space-y-4">
+        <section id="settings-danger" role="tabpanel" aria-labelledby="settings-danger-tab" hidden={activeSection !== 'settings-danger'} className="rounded-xl border border-red-200 bg-red-50 p-4 space-y-4">
           <div>
             <h2 className="text-lg font-semibold text-red-900">Danger Zone: Full Ranked Reset</h2>
             <p className="text-sm text-red-700 mt-1">
@@ -1388,9 +1373,10 @@ export default function GameSettingsPage() {
           )}
         </section>
 
-      </fieldset>
+        </fieldset>
+      </div>
 
-      <div className="w-full max-w-5xl mx-auto bg-blue-50 rounded-xl p-4">
+      <div className="settings-policy-note" hidden={!activeSection.startsWith('settings-bot')}>
         <h3 className="text-sm font-medium text-blue-800">Note</h3>
         <p className="text-sm text-blue-700 mt-1">
           Bot policy applies globally by default and can be overridden per tournament.
@@ -1401,7 +1387,10 @@ export default function GameSettingsPage() {
           {message && (message.type === 'error' || !hasUnsavedChanges) ? <p role={message.type === 'error' ? 'alert' : 'status'} className={message.type === 'error' ? 'text-red-700' : 'text-emerald-700'}>{message.text}</p>
             : <p className="font-medium text-slate-800">{saving ? 'Saving changes…' : hasUnsavedChanges ? 'Unsaved changes' : 'All changes saved'}</p>}
           {(conductInvalid || revealDelayInvalid) && <button type="button" className="mt-1 text-left text-xs text-red-700 underline underline-offset-2"
-            onClick={() => document.querySelector<HTMLInputElement>('[aria-invalid="true"]')?.focus()}>
+            onClick={() => {
+              setActiveSection(conductInvalid ? 'settings-conduct' : 'settings-flow');
+              requestAnimationFrame(() => document.querySelector<HTMLInputElement>(`${conductInvalid ? '#settings-conduct' : '#settings-flow'} [aria-invalid="true"]`)?.focus());
+            }}>
             Fix the highlighted fields to save.
           </button>}
         </div>

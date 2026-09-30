@@ -12,8 +12,11 @@ export async function rpcWithSchema<TSchemaOutput>(
   rpcId: string,
   payload: object | undefined,
   schema: ZodType<TSchemaOutput>,
+  timeoutMs?: number,
 ): Promise<TSchemaOutput> {
-  const response = await adminNakama.rpc<unknown>(rpcId, payload);
+  const response = timeoutMs === undefined
+    ? await adminNakama.rpc<unknown>(rpcId, payload)
+    : await adminNakama.rpc<unknown>(rpcId, payload, timeoutMs);
 
   try {
     return schema.parse(response);

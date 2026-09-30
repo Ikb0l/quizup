@@ -350,7 +350,7 @@ export default function TournamentDetailPage() {
         </p>
       )}
       {/* Header */}
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4 admin-detail-header">
         <Link to="/tournaments" aria-label="Back to tournaments" className="shrink-0 text-slate-600 hover:text-slate-800">
           <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />

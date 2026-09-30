@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import rpcWithSchema from '../../lib/rpc';
+import { isTransientImportError, retryImportWrite } from './importRequests';
 
 export const draftSchema = z.object({
   id: z.string(),
@@ -36,12 +37,14 @@ export type ImportRow = z.infer<typeof rowSchema>;
 async function call<T>(
   rpc: string,
   payload: object,
-  schema: z.ZodType<T>
+  schema: z.ZodType<T>,
+  timeoutMs?: number,
 ): Promise<T> {
   const response = await rpcWithSchema(
     rpc,
     payload,
-    z.object({ data: schema })
+    z.object({ data: schema }),
+    timeoutMs,
   );
   return response.data;
 }
@@ -103,12 +106,12 @@ export const createImport = (input: {
   count: number;
   metadata: Record<string, unknown>;
 }) =>
-  call('admin_question_imports', { action: 'create', ...input }, importSchema);
+  retryImportWrite(() => call('admin_question_imports', { action: 'create', ...input }, importSchema));
 export const uploadImportRows = (
   id: string,
   rows: Array<{ row: number; content: unknown }>
 ) =>
-  call('admin_question_imports', { action: 'upload', id, rows }, importSchema);
+  retryImportWrite(() => call('admin_question_imports', { action: 'upload', id, rows }, importSchema));
 export const getImportRows = (id: string, offset = 0, errorsOnly = false) =>
   call(
     'admin_question_imports',
@@ -118,16 +121,23 @@ export const getImportRows = (id: string, offset = 0, errorsOnly = false) =>
 export const cancelImport = (id: string) =>
   call('admin_question_imports', { action: 'cancel', id }, importSchema);
 export const publishImport = (job: QuestionImport, allowPartial: boolean) =>
-  call(
-    'admin_question_imports',
-    {
-      action: 'publish',
-      id: job.id,
-      expectedRevision: job.revision,
-      allowPartial,
-    },
-    importSchema
-  );
+  retryImportWrite(async () => {
+    try {
+      return await call('admin_question_imports', {
+        action: 'publish', id: job.id, expectedRevision: job.revision, allowPartial,
+      }, importSchema, 120000);
+    } catch (error) {
+      if (isTransientImportError(error)) {
+        // A timeout does not prove the transaction failed. Read its saved
+        // result first so a lost success response does not look like failure.
+        try {
+          const saved = await getImport(job.id);
+          if (saved.status === 'published') return saved;
+        } catch { /* Retry the same publication if readback is unavailable. */ }
+      }
+      throw error;
+    }
+  });
 
 export function downloadJson(name: string, value: unknown) {
   const url = URL.createObjectURL(

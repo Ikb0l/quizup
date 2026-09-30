@@ -29,6 +29,44 @@ test('begin is idempotent, preserves wait and rejects mutation under same identi
  const again=f.start(0);assert.equal(again.startedAt,first.startedAt-20000);
  assert.throws(()=>f.start(0,['biology']),/cannot change/);
 });
+test('a reopened app recovers a disconnected search without its lost browser identity',()=>{
+ const f=fixture();f.start(0);const oldTicket=f.ticket(0);
+ f.editOwner(0,v=>v.search.startedAt-=31000);const startedAt=f.owner(0).value.search.startedAt;
+ f.nk.sessions.delete('session-0');
+ const result=f.start(0,['physics'],{suffix:'reopened',replacesSearchId:null});
+ assert.equal(result.startedAt,startedAt,'recovery preserves the earned search window');
+ assert.equal(f.owner(0).value.search.sessionId,null);
+ assert.equal(f.owner(0).value.search.ticketGeneration,0);
+ assert.throws(()=>beforeMatchmakerAdd(f.ctx(0),logger,f.nk,{matchmakerAdd:oldTicket}),/no longer active/);
+ assert.equal(f.ticket(0).numericProperties.range,200);
+});
+test('a connected owner including an invisible session cannot be replaced by another app',()=>{
+ const f=fixture();f.start(0);f.ticket(0);const before=f.owner(0);
+ assert.throws(()=>f.start(0,['physics'],{suffix:'other-device',replacesSearchId:null}),/another session/);
+ assert.deepEqual(f.owner(0),before);
+ f.nk.streamUserList=()=>{throw Error('Presence unavailable');};
+ assert.throws(()=>f.start(0,['physics'],{suffix:'other-device',replacesSearchId:null}),/Presence unavailable/);
+ assert.deepEqual(f.owner(0),before);
+});
+test('an abandoned begin without a native ticket gets a bounded handshake grace period',()=>{
+ const f=fixture();f.start(0);
+ assert.throws(()=>f.start(0,['physics'],{suffix:'reopened',replacesSearchId:null}),/another session/);
+ f.editOwner(0,v=>v.updatedAt-=10001);
+ assert.ok(f.start(0,['physics'],{suffix:'reopened',replacesSearchId:null}).searchId.endsWith('reopened'));
+});
+test('an allocation winning the disconnected recovery CAS returns its match',()=>{
+ const f=fixture();f.start(0);f.ticket(0);f.nk.sessions.delete('session-0');
+ const write=f.nk.storageWrite;let raced=false;
+ f.nk.storageWrite=requests=>{
+  if(!raced&&requests.some(r=>r.value.phase==='searching')){
+   raced=true;f.nk.matches.set('allocated-match',{matchId:'allocated-match'});
+   f.editOwner(0,v=>{v.phase='matched';v.matchId='allocated-match';});
+  }
+  return write(requests);
+ };
+ assert.equal(f.start(0,['physics'],{suffix:'reopened',replacesSearchId:null}).matchId,'allocated-match');
+ assert.equal(f.owner(0).value.matchId,'allocated-match');
+});
 test('invalid selection and mixed policy require an explicit available scope',()=>{
  const f=fixture();assert.throws(()=>f.start(0,['missing']),/outside/);
  f.nk.categories[2].rating_policy='learning';

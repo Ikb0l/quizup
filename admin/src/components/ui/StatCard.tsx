@@ -22,17 +22,17 @@ const toneClasses: Record<Tone, string> = {
 
 export function StatCard({ title, value, subtitle, icon, tone = 'primary', className }: StatCardProps) {
   return (
-    <Card className={cn('card-hover p-5', className)}>
+    <Card className={cn('admin-stat p-5', className)}>
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">{title}</p>
-          <p className="mt-2 text-2xl font-bold text-primary-ink">
-            {typeof value === 'number' ? value.toLocaleString() : value}
+          <p className="text-sm font-medium text-slate-500">{title}</p>
+          <p className="mt-3 text-[28px] font-semibold leading-none tracking-tight text-primary-ink tabular-nums">
+            <span key={value} className="admin-stat__value">{typeof value === 'number' ? value.toLocaleString() : value}</span>
           </p>
           {subtitle && <p className="mt-1 text-xs text-slate-500">{subtitle}</p>}
         </div>
         {icon && (
-          <div className={cn('rounded-xl p-3', toneClasses[tone])}>
+          <div className={cn('rounded-lg p-2', toneClasses[tone])}>
             {icon}
           </div>
         )}
@@ -42,4 +42,3 @@ export function StatCard({ title, value, subtitle, icon, tone = 'primary', class
 }
 
 export default StatCard;
-

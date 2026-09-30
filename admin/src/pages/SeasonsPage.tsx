@@ -53,8 +53,8 @@ export default function SeasonsPage() {
   }
 
   return (
-    <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
+    <div className="page-shell">
+      <div className="flex justify-between items-center mb-6 admin-page-header">
         <h1 className="text-2xl font-bold text-slate-900">Seasons</h1>
         <div className="flex items-center gap-3">
           <label className="flex items-center gap-2 text-sm text-slate-600">

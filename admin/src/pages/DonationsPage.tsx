@@ -57,8 +57,8 @@ export default function DonationsPage() {
   }
 
   return (
-    <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
+    <div className="page-shell">
+      <div className="flex justify-between items-center mb-6 admin-page-header">
         <h1 className="text-2xl font-bold text-slate-900">Donations</h1>
         <button
           onClick={() => void handleRefresh()}

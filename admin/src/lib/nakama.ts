@@ -11,9 +11,16 @@ const NAKAMA_HOST = USE_PROXY ? window.location.hostname : (import.meta.env.VITE
 const NAKAMA_PORT = USE_PROXY ? (window.location.port || (window.location.protocol === 'https:' ? '443' : '80')) : (import.meta.env.VITE_NAKAMA_PORT || '7350');
 const NAKAMA_KEY = import.meta.env.VITE_NAKAMA_KEY || '';
 const NAKAMA_SSL = USE_PROXY ? window.location.protocol === 'https:' : import.meta.env.VITE_NAKAMA_SSL === 'true';
+const DEFAULT_RPC_TIMEOUT_MS = 30000;
 
 if (!NAKAMA_KEY) {
   throw new Error('VITE_NAKAMA_KEY environment variable is required.');
+}
+
+function createClient(timeoutMs = DEFAULT_RPC_TIMEOUT_MS) {
+  // The SDK otherwise uses a separate 7-second deadline, which wins the RPC
+  // race even when a caller explicitly gives a large import more time.
+  return new Client(NAKAMA_KEY, NAKAMA_HOST, NAKAMA_PORT, NAKAMA_SSL, timeoutMs);
 }
 
 class AdminNakamaClient {
@@ -27,12 +34,7 @@ class AdminNakamaClient {
   private readonly mutationIdentity = new AdminMutationIdentity();
 
   private constructor() {
-    this.client = new Client(
-      NAKAMA_KEY,
-      NAKAMA_HOST,
-      NAKAMA_PORT,
-      NAKAMA_SSL
-    );
+    this.client = createClient();
   }
 
   static getInstance(): AdminNakamaClient {
@@ -179,7 +181,7 @@ class AdminNakamaClient {
   }
 
   // Generic RPC call with automatic session refresh and timeout
-  async rpc<T>(rpcId: string, payload?: object, timeoutMs: number = 30000): Promise<T> {
+  async rpc<T>(rpcId: string, payload?: object, timeoutMs: number = DEFAULT_RPC_TIMEOUT_MS): Promise<T> {
     if (!this.session) {
       throw new Error('Not authenticated');
     }
@@ -202,9 +204,10 @@ class AdminNakamaClient {
     });
 
     try {
+      const client = timeoutMs === DEFAULT_RPC_TIMEOUT_MS ? this.client : createClient(timeoutMs);
       // Race between RPC call and timeout
       const response = await Promise.race([
-        this.client.rpc(this.session, rpcId, operation.payload),
+        client.rpc(this.session, rpcId, operation.payload),
         timeoutPromise,
       ]);
 
@@ -254,7 +257,7 @@ class AdminNakamaClient {
           throw new Error('Session expired. Please login again.');
         }
       }
-      throw error;
+      throw typeof error === 'string' ? new Error(error) : error;
     } finally {
       if (timeoutId) {
         clearTimeout(timeoutId);

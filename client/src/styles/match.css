@@ -90,8 +90,9 @@ body:has(main.duel) { background: var(--arena-bg); }
 .duel-round-results small { margin-left: auto; }
 .duel-next-round { display: flex; justify-content: center; align-items: center; gap: var(--space-2); color: var(--arena-muted); font-size: .75rem; margin-block: var(--space-1); text-align: center; }
 .duel-explanation { border-top: 1px solid var(--arena-line); padding-top: var(--space-3); }
-.duel-explanation summary { cursor: pointer; min-height: 44px; font-size: .82rem; font-weight: 600; }
-.duel-explanation p { color: var(--arena-muted); white-space: pre-wrap; line-height: 1.75; font-size: .9rem; overflow-wrap: anywhere; }
+.duel-explanation summary { cursor: pointer; min-height: 44px; color: var(--arena-ink); font-size: 1rem; font-weight: 700; }
+.duel-explanation p { color: var(--arena-ink); margin-top: var(--space-2); white-space: pre-wrap; line-height: 1.75; font-size: clamp(1rem, .975rem + .4vw, 1.125rem); font-weight: 600; overflow-wrap: anywhere; }
+.duel-review .duel-explanation :is(summary, p) { color: #fff; }
 .duel-result-heading { position: relative; text-align: center; margin: var(--space-4) 0 var(--space-3); }
 .duel-result-heading h1 { margin: 0; font-size: clamp(3.3rem, 10vw, 6rem); line-height: 1.05; letter-spacing: -.055em; text-transform: uppercase; overflow-wrap: anywhere; max-width: 100%; }
 .duel-result-heading--long h1 { font-size: clamp(2.35rem, 8vw, 5.5rem); letter-spacing: -.045em; }

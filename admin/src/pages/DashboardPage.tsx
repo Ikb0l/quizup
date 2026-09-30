@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useDashboardSnapshot } from '../domains/dashboard/api';
 import type { DashboardSnapshot } from '../domains/dashboard/contracts';
-import { EmptyState, PageHeader, Section, Spinner, StatCard } from '../components/ui';
+import { Button, EmptyState, PageHeader, Section, Spinner, StatCard } from '../components/ui';
 
 export default function DashboardPage() {
   const { data, isLoading, error, refetch, isFetching } = useDashboardSnapshot();
@@ -22,9 +22,9 @@ export default function DashboardPage() {
           title="Dashboard snapshot unavailable"
           subtitle={error?.message || 'The admin API did not return a valid dashboard snapshot.'}
           action={(
-            <button type="button" className="btn btn-primary" onClick={() => void refetch()}>
+            <Button type="button" loading={isFetching} onClick={() => void refetch()}>
               Retry
-            </button>
+            </Button>
           )}
         />
       </div>
@@ -49,9 +49,9 @@ export default function DashboardPage() {
         title="Operations Center"
         subtitle="Live platform health, jobs, activity, and recent operator changes"
         actions={(
-          <button type="button" className="btn btn-secondary" onClick={() => void refetch()} disabled={isFetching}>
-            {isFetching ? 'Refreshing...' : 'Refresh snapshot'}
-          </button>
+          <Button type="button" variant="secondary" onClick={() => void refetch()} loading={isFetching}>
+            Refresh snapshot
+          </Button>
         )}
       />
 

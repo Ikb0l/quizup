@@ -163,9 +163,10 @@ export default function AnalyticsPage() {
         actions={(
           <Button
             variant="secondary"
+            loading={analyticsQuery.isFetching || tournamentAnalyticsQuery.isFetching}
             onClick={() => void Promise.all([analyticsQuery.refetch(), tournamentAnalyticsQuery.refetch()])}
           >
-            {analyticsQuery.isFetching || tournamentAnalyticsQuery.isFetching ? 'Refreshing...' : 'Refresh'}
+            Refresh
           </Button>
         )}
       />
@@ -190,10 +191,11 @@ export default function AnalyticsPage() {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2 border-b border-slate-200">
+      <div className="admin-tabs">
         {ANALYTICS_TABS.map((tab) => (
           <button
             key={tab}
+            aria-current={activeTab === tab ? 'page' : undefined}
             type="button"
             onClick={() => updateSearchParams({ tab })}
             className={`rounded-t-xl px-4 py-3 text-sm font-medium capitalize transition ${
@@ -397,7 +399,7 @@ function EngagementTab({
               </div>
             </div>
 
-            <div className="overflow-hidden rounded-2xl border border-slate-200">
+            <div className="overflow-hidden rounded-2xl border border-slate-200 admin-table-scroll">
               <table className="min-w-full divide-y divide-slate-200">
                 <thead className="bg-slate-50">
                   <tr>
@@ -511,7 +513,7 @@ function QuestionsTab({
         {questionStatsRows.length === 0 ? (
           <EmptyState title="No category coverage" subtitle="No question coverage rows match the current filters." />
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-slate-200">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 admin-table-scroll">
             <table className="min-w-full divide-y divide-slate-200">
               <thead className="bg-slate-50">
                 <tr>
@@ -542,7 +544,7 @@ function QuestionsTab({
         {questionAnalytics.length === 0 ? (
           <EmptyState title="No question analytics" subtitle="No questions matched the current query." />
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-slate-200">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 admin-table-scroll">
             <table className="min-w-full divide-y divide-slate-200">
               <thead className="bg-slate-50">
                 <tr>
@@ -654,7 +656,7 @@ function RetentionTab({
         {retentionCohorts.length === 0 ? (
           <EmptyState title="No retention data" subtitle="Retention cohorts have not been populated yet." />
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-slate-200">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 admin-table-scroll">
             <table className="min-w-full divide-y divide-slate-200">
               <thead className="bg-slate-50">
                 <tr>

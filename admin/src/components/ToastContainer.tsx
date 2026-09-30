@@ -42,7 +42,7 @@ function ToastItem({ toast }: { toast: Toast }) {
   return (
     <div
       className={[
-        'pointer-events-auto w-full max-w-sm rounded-xl border shadow-lg',
+        'admin-toast pointer-events-auto w-full max-w-sm rounded-xl border shadow-lg',
         'backdrop-blur bg-slate-950/80 text-slate-100',
         styles.border,
         styles.bg,
@@ -98,4 +98,3 @@ export function ToastContainer() {
 }
 
 export default ToastContainer;
-

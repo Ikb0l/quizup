@@ -275,8 +275,8 @@ export default function RankTiersPage() {
   }
 
   return (
-    <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
+    <div className="page-shell">
+      <div className="flex justify-between items-center mb-6 admin-page-header">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Rank Tiers</h1>
           <p className="text-slate-600 mt-1">Configure MMR-based rank tiers for display</p>
@@ -356,7 +356,7 @@ export default function RankTiersPage() {
         </div>
       </div>
 
-      <div className="bg-white rounded-lg shadow overflow-hidden">
+      <div className="bg-white rounded-lg shadow overflow-hidden admin-table-scroll">
         <table className="min-w-full divide-y divide-slate-200">
           <thead className="bg-slate-50">
             <tr>

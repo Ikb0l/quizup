@@ -40,7 +40,7 @@ declare namespace nkruntime {
     friendsAdd(userId: string, username: string, ids: string[], usernames: string[]): void;
     friendsDelete(userId: string, username: string, ids: string[], usernames: string[]): void;
     friendsBlock(userId: string, username: string, ids: string[], usernames: string[]): void;
-    streamUserList(mode: number, subject: string, subcontext: string, label: string, includeHidden?: boolean, includeNotHidden?: boolean): Presence[];
+    streamUserList(stream: { mode: number; subject?: string; subcontext?: string; label?: string }, includeHidden?: boolean, includeNotHidden?: boolean): Presence[];
     leaderboardCreate(id: string, authoritative: boolean, sortOrder?: string, operator?: string, resetSchedule?: string, metadata?: object): void;
     leaderboardRecordWrite(id: string, oderId: string, username?: string, score?: number, subscore?: number, metadata?: object): LeaderboardRecord;
     leaderboardRecordsList(id: string, oderIds?: string[], limit?: number, cursor?: string, expiry?: number): LeaderboardRecordList;

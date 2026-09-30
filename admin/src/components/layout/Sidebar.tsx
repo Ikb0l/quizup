@@ -1,18 +1,26 @@
 import { NavLink } from 'react-router-dom';
-import { useState } from 'react';
 import { getAdminRouteNavGroups } from '../../lib/adminRoutes';
 import { hasCapability } from '../../lib/permissions';
 import { useAdminAuthStore } from '../../stores/authStore';
+import Modal from '../Modal';
 
-export default function Sidebar() {
+export default function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
+  return <>
+    <aside className="admin-sidebar"><Navigation /></aside>
+    <Modal open={open} onClose={onClose} closeOnBackdrop ariaLabel="Admin navigation" className="admin-navigation-dialog">
+      <Navigation onNavigate={onClose} />
+    </Modal>
+  </>;
+}
+
+function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   const { admin } = useAdminAuthStore();
-  const [settingsOpen, setSettingsOpen] = useState(true);
   const { main, settings } = getAdminRouteNavGroups();
   const capabilities = admin?.capabilities || [];
 
   const iconByPath: Record<string, ({ className }: { className?: string }) => JSX.Element> = {
     '/dashboard': DashboardIcon,
-    '/progression': TournamentIcon,
+    '/progression': ProgressionIcon,
     '/jobs': JobsIcon,
     '/tournaments': TournamentIcon,
     '/seasons': SeasonIcon,
@@ -21,7 +29,7 @@ export default function Sidebar() {
     '/matches': MatchesIcon,
     '/analytics': AnalyticsIcon,
     '/bans': BansIcon,
-    '/reports': BansIcon,
+    '/reports': ReportsIcon,
     '/community': UsersIcon,
     '/categories': CategoriesIcon,
     '/rank-tiers': RankTierIcon,
@@ -32,102 +40,58 @@ export default function Sidebar() {
     '/audit-log': AuditLogIcon,
   };
 
-  const mainNavigation = main.filter((route) => (
+  const availableRoutes = [...main, ...settings].filter((route) => (
     !route.requiredCapabilities || route.requiredCapabilities.every((capability) => hasCapability(capabilities, capability))
   ));
-  const settingsNavigation = settings.filter((route) => (
-    !route.requiredCapabilities || route.requiredCapabilities.every((capability) => hasCapability(capabilities, capability))
-  ));
+  const groups = [
+    { label: 'Overview', paths: ['/dashboard', '/analytics'] },
+    { label: 'Content', paths: ['/questions', '/categories', '/ai-questions', '/home-control'] },
+    { label: 'Players', paths: ['/users', '/progression', '/referral-codes'] },
+    { label: 'Competition', paths: ['/tournaments', '/matches', '/seasons', '/rank-tiers'] },
+    { label: 'Moderation', paths: ['/reports', '/community', '/bans'] },
+    { label: 'Platform', paths: ['/game-settings', '/jobs', '/audit-log'] },
+  ];
 
   return (
-    <div className="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col">
-      <div className="m-3 flex flex-grow flex-col overflow-y-auto rounded-2xl border border-white/10 bg-sidebar-bg/95 pt-5 shadow-2xl shadow-slate-900/30">
-        {/* Logo */}
-        <div className="flex flex-shrink-0 items-center px-4">
-          <span className="rounded-xl bg-white/10 px-3 py-1 text-lg font-bold tracking-tight text-white">Quiz Admin</span>
+    <div className="admin-sidebar__inner">
+        <div className="admin-brand">
+          <span className="admin-brand__mark" aria-hidden="true">bk</span>
+          <div><strong>Beneficial Knowledge</strong><span>Administration</span></div>
+          {onNavigate && <button type="button" aria-label="Close navigation" className="admin-icon-button" onClick={onNavigate}>×</button>}
         </div>
 
         {/* Navigation */}
-        <nav className="mt-7 flex-1 space-y-1 px-2">
-          {mainNavigation.map((item) => {
+        <nav className="admin-sidebar__nav" aria-label="Main navigation">
+          {groups.map(group => {
+            const routes = group.paths.flatMap(path => availableRoutes.filter(route => route.path === path));
+            if (!routes.length) return null;
+            return <div className="admin-nav-group" key={group.label}>
+              <p className="admin-nav-group__label">{group.label}</p>
+              {routes.map((item) => {
             const Icon = iconByPath[item.path];
             return (
               <NavLink
                 key={item.path}
                 to={item.path}
+                onClick={onNavigate}
                 className={({ isActive }) =>
-                  `group flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl transition-all duration-200 ${
-                    isActive
-                      ? 'bg-gradient-to-r from-primary-500 to-primary-700 text-white shadow-md'
-                      : 'text-slate-300 hover:bg-white/10 hover:text-white'
-                  }`
+                  `admin-nav-link${isActive ? ' is-active' : ''}`
                 }
               >
-                {Icon ? <Icon className="h-5 w-5 flex-shrink-0" /> : null}
+                {Icon ? <Icon className="h-[18px] w-[18px] flex-shrink-0" /> : null}
                 {item.label}
               </NavLink>
             );
+              })}
+            </div>;
           })}
-
-          {/* Settings Group */}
-          <div className="pt-4">
-            <button
-              onClick={() => setSettingsOpen(!settingsOpen)}
-              className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-400 hover:bg-white/5 hover:text-white"
-            >
-              <span>Settings</span>
-              <svg
-                className={`h-4 w-4 transition-transform ${settingsOpen ? 'rotate-180' : ''}`}
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-              </svg>
-            </button>
-            {settingsOpen && (
-              <div className="mt-1 space-y-1">
-                {settingsNavigation.map((item) => {
-                  const Icon = iconByPath[item.path];
-                  return (
-                    <NavLink
-                      key={item.path}
-                      to={item.path}
-                      className={({ isActive }) =>
-                        `group flex items-center gap-3 pl-6 pr-3 py-2.5 text-sm font-medium rounded-xl transition-all duration-200 ${
-                          isActive
-                            ? 'bg-gradient-to-r from-primary-500 to-primary-700 text-white shadow-md'
-                            : 'text-slate-300 hover:bg-white/10 hover:text-white'
-                        }`
-                      }
-                    >
-                      {Icon ? <Icon className="h-5 w-5 flex-shrink-0" /> : null}
-                      {item.label}
-                    </NavLink>
-                  );
-                })}
-              </div>
-            )}
-          </div>
         </nav>
 
         {/* Admin info at bottom */}
-        <div className="flex-shrink-0 border-t border-white/10 p-4">
-          <div className="flex items-center rounded-xl border border-white/10 bg-white/5 p-2.5">
-            <div className="flex-shrink-0">
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-600 shadow-md shadow-primary-900/40">
-                <span className="text-white text-sm font-medium">
-                  {admin?.displayName?.[0]?.toUpperCase() || 'A'}
-                </span>
-              </div>
-            </div>
-            <div className="ml-3 min-w-0">
-              <p className="text-sm font-medium text-white">{admin?.displayName || 'Admin'}</p>
-              <p className="truncate text-xs text-slate-300 capitalize">{admin?.adminLevel || 'admin'}</p>
-            </div>
-          </div>
+        <div className="admin-sidebar__account">
+          <span className="admin-avatar">{admin?.displayName?.[0]?.toUpperCase() || 'A'}</span>
+          <div className="min-w-0"><strong className="truncate">{admin?.displayName || 'Admin'}</strong><span>{(admin?.adminLevel || 'admin').replace('_', ' ')}</span></div>
         </div>
-      </div>
     </div>
   );
 }
@@ -192,9 +156,21 @@ function BansIcon({ className }: { className?: string }) {
 function TournamentIcon({ className }: { className?: string }) {
   return (
     <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M8 3h8v7a4 4 0 01-8 0V3zm8 2h4v3a4 4 0 01-4 4M8 5H4v3a4 4 0 004 4m4 2v6m-4 1h8" />
     </svg>
   );
+}
+
+function ProgressionIcon({ className }: { className?: string }) {
+  return <svg aria-hidden="true" className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M4 19h16M5 14l5-5 4 3 6-8m-5 0h5v5" />
+  </svg>;
+}
+
+function ReportsIcon({ className }: { className?: string }) {
+  return <svg aria-hidden="true" className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M5 21V3m0 1h13l-3 4 3 4H5" />
+  </svg>;
 }
 
 function SeasonIcon({ className }: { className?: string }) {

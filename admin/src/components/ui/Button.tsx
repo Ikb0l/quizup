@@ -49,14 +49,15 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       className={cn('btn', variantClasses[variant], sizeClasses[size], block && 'w-full', className)}
       disabled={disabled || loading}
       {...props}
+      aria-busy={loading || props['aria-busy']}
+      data-loading={loading || undefined}
     >
-      {loading && <Spinner size="sm" className="border-white/40 border-t-white" />}
-      {!loading && leftIcon}
-      <span>{children}</span>
-      {!loading && rightIcon}
+      {loading && <Spinner size="sm" className="btn__spinner" />}
+      {leftIcon && <span className="btn__icon">{leftIcon}</span>}
+      <span className="btn__label">{children}</span>
+      {rightIcon && <span className="btn__icon">{rightIcon}</span>}
     </button>
   );
 });
 
 export default Button;
-
