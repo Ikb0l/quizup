@@ -101,6 +101,6 @@ jobs:
           node server/scripts/migrate.cjs --check
           npm --prefix server run build
       - name: Exercise real SQL and runtime behavior
-        run: node --test server/tests/reliability/migration-runner.test.js server/tests/reliability/ai-execution.test.js server/tests/reliability/atomic-writes-sql.test.js server/tests/reliability/account-provisioning.test.js server/tests/tournament/tournament-reliability-sql.test.js server/tests/reliability/live-runtime.test.js
+        run: node --test server/tests/reliability/migration-runner.test.js server/tests/reliability/ai-execution.test.js server/tests/reliability/atomic-writes-sql.test.js server/tests/reliability/account-provisioning.test.js server/tests/reliability/game-settings-sql.test.js server/tests/tournament/tournament-reliability-sql.test.js server/tests/reliability/live-runtime.test.js
       - name: Exercise topic community transactions and realtime delivery
         run: node server/scripts/community-integration.cjs
