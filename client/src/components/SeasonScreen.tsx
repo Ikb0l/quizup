@@ -8,7 +8,7 @@ import { useRankStore } from '../stores/rankStore';
 import { DiscoveryHeader, SectionTitle } from './discovery/DiscoveryUI';
 import { SocialEmpty, SocialDialog } from './social/SocialUI';
 import { RankEmblem, StandingRow } from './competition/CompetitionUI';
-import { TrophyIcon, ChevronRightIcon } from './ui/Icons';
+import { TrophyIcon } from './ui/Icons';
 
 export function SeasonScreen({
   onBack,
@@ -235,7 +235,6 @@ export function SeasonScreen({
             <strong>{t('competition.viewRankings')}</strong>
             <small>{t('competition.allStandingsHint')}</small>
           </span>
-          <ChevronRightIcon size={20} />
         </button>
         {showRanks && (
           <SocialDialog title={t('competition.rankGuide')} onClose={() => setShowRanks(false)}>

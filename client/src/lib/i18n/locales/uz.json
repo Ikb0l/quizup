@@ -2184,7 +2184,7 @@
       "discard": "O‘zgarishlarni bekor qilish"
     },
     "collectionTitle": "Kolleksiyangiz",
-    "collectionHint": "Medallarni qo‘lga kiriting. Sevimlilaringizni profilingizga qo‘ying.",
+    "collectionHint": "Har bir yutuq — hikoyangizning bir qismi. Sevimlilarini profilingizga qo‘ying.",
     "collectionTier": "{{tier}}-bosqich",
     "collectionComplete": "Kolleksiya to‘liq",
     "collectionFeatured": "Profilingizda",
@@ -2229,6 +2229,34 @@
       "featured": "Tanlangan",
       "collection": "To‘plam",
       "changeVisibility": "Ko‘rinishni o‘zgartirish"
+    },
+    "reveal": {
+      "newReward": "Yangi mukofot olindi",
+      "yourAward": "Sizning mukofotingiz",
+      "award": "Qo‘lga kiritilgan mukofot",
+      "titleInscription": "Bilim bilan erishilgan unvon",
+      "viewNamed": "{{name}} yutug‘ini ko‘rish",
+      "replay": "Lahzani qayta ko‘rish",
+      "continue": "Davom etish",
+      "equip": "Profilimga qo‘yish",
+      "chooseSlot": "Profilimdan joy tanlash",
+      "replaceHint": "Uchala joy band. Qaysi yutuq o‘rniga qo‘yishni tanlang.",
+      "ownershipUnavailable": "To‘plamingizni tekshirib bo‘lmadi. Mukofotdan foydalanish uchun qayta urinib ko‘ring.",
+      "moreRewards": "Yana {{count}} ta mukofot",
+      "stories": {
+        "first_completion": "Birinchi mashg‘ulotingiz yakunlandi. Kolleksiyangiz shu yerdan boshlanadi.",
+        "completed_sessions": "Siz {{count}} ta mashg‘ulotni yakunladingiz. Har biri bilimingizga nimadir qo‘shdi.",
+        "correct_answers": "Siz {{count}} ta yangi savolga to‘g‘ri javob berdingiz. Dunyo siz uchun yanada tushunarli bo‘lib bormoqda.",
+        "learning_days": "Siz {{count}} ta alohida kunda bilim olishga vaqt ajratdingiz. Mehnatingiz o‘z mevasini bermoqda.",
+        "topic_breadth": "Siz {{count}} ta mavzuda 5-darajaga yetdingiz. Bilim doirangiz kengayib bormoqda.",
+        "human_wins": "Siz boshqa o‘yinchilarga qarshi {{count}} ta munosib g‘alaba qozondingiz. Bu — sizning yutug‘ingiz.",
+        "perfect_match": "Siz {{count}} ta mashg‘ulotni xatosiz yakunladingiz. Har bir javob o‘z o‘rnini topdi.",
+        "corrected_items": "Siz avval xato qilgan {{count}} ta savolga qaytib, bu safar to‘g‘ri javob berdingiz.",
+        "tournament_debut": "Siz birinchi munosib turniringizni yakunladingiz. Bellashuv maydonida o‘z o‘rningiz bor.",
+        "tournament_champion": "Siz {{count}} ta munosib turnirda g‘olib bo‘ldingiz. Bu toj har bir g‘alabangizni ifodalaydi."
+      },
+      "featureHint": "Profilingizni ko‘ra oladiganlar bu yutuqni ham ko‘radi.",
+      "alsoEarned": "Yana qo‘lga kiritildi"
     }
   },
   "matchEnergy": {
@@ -2548,5 +2576,33 @@
     "overtimeAvailable": "Durang? Qo‘shimcha 3, keyin 5, keyin 7 ta savol.",
     "overtimeByTopic": "Qo‘shimcha raundlar mavzudagi savollar soniga bog‘liq.",
     "playBot": "Bot bilan o‘ynash · MMR o‘zgarmaydi"
+  },
+  "tournamentMotion": {
+    "registered": "Ro‘yxatdan o‘tdingiz.",
+    "advance": "Bosqichda g‘olib bo‘ldingiz. Barakalla!",
+    "champion": "Turnirda g‘olib bo‘ldingiz.",
+    "comeback": "Turnirni quyi to‘rda davom ettirasiz."
+  },
+  "profileExperience": {
+    "statistics": "Statistika",
+    "losses": "Mag‘lubiyatlar",
+    "draws": "Duranglar",
+    "noMatches": "Natijalaringiz birinchi o‘yindan keyin ko‘rinadi.",
+    "matchCount_one": "{{count}} ta o‘yin",
+    "matchCount_other": "{{count}} ta o‘yin",
+    "previousAward": "Oldingi yutuq",
+    "nextAward": "Keyingi yutuq",
+    "awardPosition": "{{count}} ta yutuqdan {{index}}-si",
+    "loadedAwardPosition": "Yuklangan {{count}} ta yutuqdan {{index}}-si",
+    "max": "Maks."
+  },
+  "profileCover": {
+    "preview": "Muqova ko‘rinishi",
+    "previewSize": "Ko‘rish uchun ekran o‘lchami",
+    "phone": "Telefon",
+    "desktop": "Kompyuter",
+    "phonePreview": "Profilingizning ushbu muqova bilan telefondagi ko‘rinishi",
+    "desktopPreview": "Profilingizning ushbu muqova bilan kompyuterdagi ko‘rinishi",
+    "framingHint": "Muqovani tanlashdan oldin ikkala ko‘rinishni tekshiring. Surat profilingiz orqasidagi joyni to‘ldiradi."
   }
 }

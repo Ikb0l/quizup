@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useProgressionStore } from '../../stores/progressionStore';
 import { useAuthStore } from '../../stores/authStore';
 import type { ProgressionSelections, RewardItem } from '../../shared/types/progression';
-import { achievementLabel, localized } from './presentation';
+import { achievementLabel, achievementTier, localized } from './presentation';
 import { AchievementMedal, IdentityPreview, RewardArtwork } from './ProgressionUI';
 import { CollectionStatus } from './ProgressionCollectionStatus';
 import { CheckIcon, XIcon } from '../ui/Icons';
@@ -60,7 +60,7 @@ export function RewardEditor() {
       </div></div>
     <section className="progression-showcase-editor"><h3>{t('progression.featured')}</h3><p>{t('progression.showcaseHint')}</p><ol>{[0, 1, 2].map(index => {
       const achievement = store.achievements.find(item => item.id === draft.showcaseIds[index]);
-      return <li key={index}><span className="progression-slot-number">{achievement ? <AchievementMedal family={achievement.family} size={48} earned /> : index + 1}</span><span>{achievement ? achievementLabel(achievement, i18n.language) : t('progression.emptySlot')}</span>{achievement && <div><button type="button" disabled={index === 0} onClick={() => move(index, -1)} aria-label={t('progression.moveEarlier')}><OrderIcon /></button><button type="button" disabled={index === draft.showcaseIds.length - 1} onClick={() => move(index, 1)} aria-label={t('progression.moveLater')}><OrderIcon later /></button><button type="button" aria-label={t('progression.removeFeatured', { name: achievementLabel(achievement, i18n.language) })} onClick={() => { setSaved(false); setDraft(value => ({ ...value, showcaseIds: value.showcaseIds.filter(id => id !== achievement.id) })); }}><XIcon size={17} /></button></div>}</li>;
+      return <li key={index}><span className="progression-slot-number">{achievement ? <AchievementMedal family={achievement.family} tier={achievementTier(achievement, store.catalogue?.achievements)} size={48} earned /> : index + 1}</span><span>{achievement ? achievementLabel(achievement, i18n.language) : t('progression.emptySlot')}</span>{achievement && <div><button type="button" disabled={index === 0} onClick={() => move(index, -1)} aria-label={t('progression.moveEarlier')}><OrderIcon /></button><button type="button" disabled={index === draft.showcaseIds.length - 1} onClick={() => move(index, 1)} aria-label={t('progression.moveLater')}><OrderIcon later /></button><button type="button" aria-label={t('progression.removeFeatured', { name: achievementLabel(achievement, i18n.language) })} onClick={() => { setSaved(false); setDraft(value => ({ ...value, showcaseIds: value.showcaseIds.filter(id => id !== achievement.id) })); }}><XIcon size={17} /></button></div>}</li>;
     })}</ol>
       <label>{t('progression.addAchievement')}<select value="" disabled={draft.showcaseIds.length >= 3} onChange={event => { const id = event.target.value; setSaved(false); if (id) setDraft(value => ({ ...value, showcaseIds: [...value.showcaseIds, id] })); }}><option value="">{t('progression.chooseAchievement')}</option>{store.achievements.filter(item => item.earned && !draft.showcaseIds.includes(item.id)).map(item => <option key={item.id} value={item.id}>{achievementLabel(item, i18n.language)}</option>)}</select></label><CollectionStatus kind="achievements" />
     </section>

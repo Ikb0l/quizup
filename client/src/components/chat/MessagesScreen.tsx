@@ -6,7 +6,7 @@ import { useChatStore, isChatMuted, type Conversation } from '../../stores/chatS
 import { useFriendsStore } from '../../stores/friendsStore';
 import { openMessages } from '../../lib/chat-navigation';
 import { PlayerPortrait } from '../social/SocialUI';
-import { ArrowLeftIcon, ChevronRightIcon, EditIcon, MessageIcon, RefreshIcon, SearchIcon, MuteIcon, PinIcon, XIcon } from '../ui/Icons';
+import { ArrowLeftIcon, EditIcon, MessageIcon, RefreshIcon, SearchIcon, MuteIcon, PinIcon, XIcon } from '../ui/Icons';
 import { ConversationScreen } from './ConversationScreen';
 import { NewConversationDialog } from './NewConversationDialog';
 import { ChatManagementDialog } from './ChatManagementDialog';
@@ -76,7 +76,7 @@ function MessagesView({ peerId, onBack, onOpenPlayer, onFindFriends }: MessagesS
             <h3>{t('chat.unsent')}</h3>
             {pendingPeers.map(peer => <button key={peer} onClick={() => openMessages(peer)}>
               <span>{state.conversations.find(conversation => conversation.peerId === peer)?.peer.displayName || friends.find(friend => friend.id === peer)?.displayName || t('chat.conversation')}</span>
-              <span>{t('chat.resume')} <ChevronRightIcon size={16} /></span>
+              <span>{t('chat.resume')} </span>
             </button>)}
           </section>}
           {state.inboxError && <div className="chat-banner" role="alert">{t('chat.inboxFailed')}

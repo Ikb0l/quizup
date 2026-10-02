@@ -3,7 +3,7 @@ import { CommunitySheet } from './CommunitySheet';
 import { useTranslation } from 'react-i18next';
 import { openCommunity } from '../../lib/community-navigation';
 import { useCommunityStore } from '../../stores/communityStore';
-import { CheckIcon, ChevronRightIcon, FeedIcon, MoreIcon, RefreshIcon, SettingsIcon } from '../ui/Icons';
+import { CheckIcon, FeedIcon, MoreIcon, RefreshIcon, SettingsIcon } from '../ui/Icons';
 
 export function CommunityMenu() {
   const { t } = useTranslation();
@@ -20,7 +20,7 @@ function CommunityMenuSheet({ onClose }: { onClose: () => void }) {
     { path: 'settings', label: 'settings', icon: <SettingsIcon size={23} /> },
   ];
   return <CommunitySheet title={t('community.yourCommunity')} onClose={onClose}>
-      <nav aria-label={t('community.yourCommunity')}>{destinations.map(item => <button type="button" key={item.path} onClick={() => { onClose(); openCommunity(item.path); }}><span className="community-sheet-icon">{item.icon}</span><span>{t('community.' + item.label)}</span><ChevronRightIcon size={18} /></button>)}</nav>
+      <nav aria-label={t('community.yourCommunity')}>{destinations.map(item => <button type="button" key={item.path} onClick={() => { onClose(); openCommunity(item.path); }}><span className="community-sheet-icon">{item.icon}</span><span>{t('community.' + item.label)}</span></button>)}</nav>
       <button type="button" className="community-sheet-refresh" onClick={() => { useCommunityStore.getState().invalidate(); onClose(); }}><RefreshIcon size={20} /><span>{t('community.refresh')}</span></button>
   </CommunitySheet>;
 }

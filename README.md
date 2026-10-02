@@ -83,8 +83,8 @@ not exercised during the latest deployment.
 The standalone player app is at [app.quizupuz.chat](https://app.quizupuz.chat),
 with administration at [admin.quizupuz.chat](https://admin.quizupuz.chat).
 
-[The September 23 deployment record](docs/VPS-DEPLOYMENT-2026-09-23.md) documents
-the active release, verification, migration handling and rollback. Treat the
+[The October 3 deployment record](docs/VPS-DEPLOYMENT-2026-10-03.md) documents
+the active release, verification and rollback. Treat the
 older deployment helpers as operator tools that require review for the target
 environment; the restored database must not have all historical migrations or
 seed scripts replayed indiscriminately. Migration 051 uses `CREATE INDEX

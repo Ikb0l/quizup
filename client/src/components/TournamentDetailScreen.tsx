@@ -7,12 +7,12 @@ import { useGameStore } from '../stores/gameStore';
 import { useCategoryStore } from '../stores/categoryStore';
 import { nakama } from '../shared/lib/nakama';
 import { useScreenScroll } from '../hooks/useScreenScroll';
+import { useTournamentMoment } from '../hooks/useTournamentMoment';
 import { DiscoveryHeader } from './discovery/DiscoveryUI';
 import { PlayerPortrait, SocialDialog } from './social/SocialUI';
 import {
   CalendarIcon,
   CheckIcon,
-  ChevronRightIcon,
   SearchIcon,
   TrophyIcon,
   UsersIcon,
@@ -31,6 +31,7 @@ import {
 import { getTournamentRewardEntries } from './tournament/rewards';
 import { getTournamentJoinErrorMessage } from './tournament/joinErrors';
 import { TournamentRounds } from './tournament/detail/TournamentRounds';
+import { TournamentCup, TournamentMomentEffect } from './tournament/TournamentMotion';
 import '../styles/tournament-detail.css';
 
 type DetailTab = 'overview' | 'brackets' | 'participants';
@@ -69,6 +70,7 @@ export function TournamentDetailScreen({
   const requestRef = useRef(0);
   const joiningRef = useRef(false);
   const scrollRef = useScreenScroll(`tournament:${tournamentId}`, Boolean(tournament));
+  const moment = useTournamentMoment(tournamentId);
 
   useEffect(() => {
     setActiveTab(readTab());
@@ -420,18 +422,19 @@ export function TournamentDetailScreen({
           )}
           {completed && champion ? (
             <section className="tdetail-champion">
+              {moment?.kind === 'champion' && <TournamentMomentEffect key={moment.key} moment={moment} />}
               <span className="tdetail-champion__medal">
-                <TrophyIcon size={26} />
+                <TournamentCup size={30} champion />
               </span>
               <div>
                 <span className="tdetail-eyebrow">
                   {t('tournaments.celebration.championTitle', 'Tournament champion')}
                 </span>
                 <h2>{champion.displayName}</h2>
+                {moment?.kind === 'champion' && <span className="tournament-moment-label" role="status">{t('tournamentMotion.champion')}</span>}
               </div>
               <button className="tdetail-text-button" onClick={() => selectTab('participants')}>
                 {t('tournament2026.standings', 'Standings')}
-                <ChevronRightIcon size={18} />
               </button>
             </section>
           ) : (
@@ -441,8 +444,9 @@ export function TournamentDetailScreen({
                 data-ready={canPlay || undefined}
                 aria-label={t('tournaments.detail.yourStanding', 'Your standing')}
               >
+                {moment && moment.kind !== 'champion' && <TournamentMomentEffect key={moment.key} moment={moment} />}
                 <span className="tdetail-action__icon">
-                  {isRegistered || waitlistPosition ? <CheckIcon size={24} /> : <TrophyIcon size={25} />}
+                  {isRegistered || waitlistPosition ? <CheckIcon size={24} /> : <TournamentCup size={25} />}
                 </span>
                 <div>
                   <h2>
@@ -497,6 +501,7 @@ export function TournamentDetailScreen({
                               ? <time dateTime={tournament.registrationEnd}>{date(tournament.registrationEnd)}</time>
                               : joinHint}
                   </p>
+                  {moment && moment.kind !== 'champion' && <span className="tournament-moment-label" role="status">{t('tournamentMotion.' + moment.kind)}</span>}
                 </div>
                 {canPlay && myMatch ? (
                   <button
@@ -505,7 +510,6 @@ export function TournamentDetailScreen({
                     onClick={() => void playMatch(myMatch)}
                   >
                     {playLabel}
-                    <ChevronRightIcon size={18} />
                   </button>
                 ) : canRegister || canWaitlist ? (
                   <button
@@ -520,7 +524,6 @@ export function TournamentDetailScreen({
                       : canWaitlist
                         ? t('tournaments.actions.joinWaitlist', 'Join waitlist')
                         : t('tournament2026.joinTournament', 'Join tournament')}
-                    <ChevronRightIcon size={18} />
                   </button>
                 ) : canWithdraw ? (
                   <button
@@ -641,7 +644,6 @@ export function TournamentDetailScreen({
                           })}
                         </small>
                       </span>
-                      <ChevronRightIcon size={20} />
                     </button>
                   )}
                 </section>
@@ -822,7 +824,6 @@ export function TournamentDetailScreen({
                                 </small>
                               )}
                             </span>
-                            {canOpen && <ChevronRightIcon size={18} />}
                           </Row>
                         </li>
                       );

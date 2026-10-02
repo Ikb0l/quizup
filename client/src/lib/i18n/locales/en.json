@@ -2184,7 +2184,7 @@
       "discard": "Discard changes"
     },
     "collectionTitle": "Your collection",
-    "collectionHint": "Earn your medals. Put your favorites on your profile.",
+    "collectionHint": "Every award holds a little of your story. Keep your favorites on your profile.",
     "collectionTier": "Tier {{tier}}",
     "collectionComplete": "Collection complete",
     "collectionFeatured": "On your profile",
@@ -2237,6 +2237,38 @@
       "featured": "Featured",
       "collection": "Collection",
       "changeVisibility": "Change visibility"
+    },
+    "reveal": {
+      "newReward": "New reward unlocked",
+      "yourAward": "Your award",
+      "award": "Earned award",
+      "titleInscription": "A name you have earned",
+      "viewNamed": "View {{name}}",
+      "replay": "Replay the moment",
+      "continue": "Continue",
+      "equip": "Use on my profile",
+      "chooseSlot": "Choose a place on my profile",
+      "replaceHint": "Your three places are filled. Choose which award to replace.",
+      "ownershipUnavailable": "Your collection could not be checked. Try again to use this reward.",
+      "moreRewards": "And {{count}} more rewards",
+      "moreRewards_one": "And one more reward",
+      "stories": {
+        "first_completion": "Your first learning session is complete. This is where your collection begins.",
+        "completed_sessions": "You have completed {{count}} learning sessions. Each one added something.",
+        "correct_answers": "You answered {{count}} fresh questions correctly. A little more of the world makes sense.",
+        "learning_days": "You made room for learning on {{count}} different days. Look at what has grown.",
+        "topic_breadth": "You reached level 5 in {{count}} topics. Your world of knowledge is getting wider.",
+        "human_wins": "You earned {{count}} qualifying victories against other players. This is your mark.",
+        "human_wins_one": "Your first qualifying victory against another player. A moment worth keeping.",
+        "perfect_match": "You completed {{count}} perfect sessions. Every answer found its place.",
+        "perfect_match_one": "A perfect session. Every answer found its place.",
+        "corrected_items": "You returned to {{count}} questions you once missed—and answered them correctly.",
+        "tournament_debut": "You completed your first qualifying tournament. You belong in the arena.",
+        "tournament_champion": "You won {{count}} qualifying tournaments. This crown carries every victory.",
+        "tournament_champion_one": "You won your first qualifying tournament. This crown is yours."
+      },
+      "featureHint": "People who can view your profile can see this award.",
+      "alsoEarned": "Also earned"
     }
   },
   "matchEnergy": {
@@ -2559,5 +2591,33 @@
     "overtimeAvailable": "Tied? Overtime: 3, then 5, then 7 extra questions.",
     "overtimeByTopic": "Overtime depends on the topic’s available question bank.",
     "playBot": "Play a bot · no MMR"
+  },
+  "tournamentMotion": {
+    "registered": "You’re registered.",
+    "advance": "Round won. Well played.",
+    "champion": "You won the tournament.",
+    "comeback": "Your tournament continues in the lower bracket."
+  },
+  "profileExperience": {
+    "statistics": "Statistics",
+    "losses": "Losses",
+    "draws": "Draws",
+    "noMatches": "Your results will appear after your first match.",
+    "matchCount_one": "{{count}} match",
+    "matchCount_other": "{{count}} matches",
+    "previousAward": "Previous award",
+    "nextAward": "Next award",
+    "awardPosition": "Award {{index}} of {{count}}",
+    "loadedAwardPosition": "Award {{index}} of {{count}} loaded",
+    "max": "Max"
+  },
+  "profileCover": {
+    "preview": "Cover preview",
+    "previewSize": "Preview screen size",
+    "phone": "Phone",
+    "desktop": "Desktop",
+    "phonePreview": "Your profile with this cover on a phone",
+    "desktopPreview": "Your profile with this cover on a desktop",
+    "framingHint": "Check both views before using this cover. The photo fills the space behind your profile."
   }
 }

@@ -29,13 +29,27 @@ test('image is visible during reading, choices remain gated and fit a 320px phon
  assert.ok(bounds.answers.every(a => a.height >= 44 && a.bottom <= bounds.height && a.y >= bounds.image.bottom));
  assert.equal(await page.evaluate(() => window.matchSequenceFixture.imageRequests), 1, 'release reuses the image');
 });
-test('image expansion supports Escape and restores focus; failures can retry', async t => {
+test('image expansion closes by image tap, close button or Escape and restores focus; failures can retry', async t => {
  const page = await setup(t);
  await page.evaluate(() => window.matchSequenceFixture.image('retry'));
  await expect(page.getByText('Image could not load')).toBeVisible();
  await page.getByRole('button', {name:'Try again',exact:true}).click();
  const open = page.getByRole('button', {name:'Enlarge question image'});
- await expect(open.locator('img')).toBeVisible(); await open.click();
+ await expect(open.locator('img')).toBeVisible();
+ await expect(open.locator('.question-image__expand')).toHaveCount(0);
+ await open.locator('img').click();
+ await expect(page.locator('dialog.question-image-dialog')).toBeVisible();
+ const expandedImage = page.locator('.question-image-dialog__image img');
+ await expect(expandedImage).toBeVisible();
+ assert.equal(await expandedImage.evaluate(img => getComputedStyle(img).objectFit), 'contain');
+ assert.ok((await expandedImage.boundingBox()).height > (await open.locator('img').boundingBox()).height, 'tap enlarges the image');
+ await expandedImage.click();
+ await expect(page.locator('dialog.question-image-dialog')).toHaveCount(0); await expect(open).toBeFocused();
+ await page.keyboard.press('Enter');
+ await expect(page.locator('dialog.question-image-dialog')).toBeVisible();
+ await page.locator('.question-image-dialog__close').click();
+ await expect(page.locator('dialog.question-image-dialog')).toHaveCount(0); await expect(open).toBeFocused();
+ await page.keyboard.press('Enter');
  await expect(page.locator('dialog.question-image-dialog')).toBeVisible();
  await page.keyboard.press('Escape'); await expect(page.locator('dialog.question-image-dialog')).toHaveCount(0); await expect(open).toBeFocused();
  assert.equal(await page.evaluate(() => window.matchSequenceFixture.imageRequests), 2);
@@ -226,4 +240,72 @@ test('fallback fonts keep long country labels fully visible on a narrow phone th
  assert.deepEqual(after.answers, before.answers, 'reveal preserves fallback tap targets');
  assert.deepEqual(after.image, before.image, 'reveal preserves the image');
  assert.ok(after.feedback.bottom <= 568);
+});
+
+test('full-sentence image choices grow without clipping and remain reachable through reveal', async t => {
+ const options = [
+  '«Kilometr belgisi» vazifasini bajaradi',
+  "Yo'l (marshrut) raqamini ko'rsatadi",
+  "Eng yaqin aholi yashaydigan joygacha bo'lgan masofani ko'rsatadi",
+  "DANning eng yaqin mahkamasigacha bo'lgan masofani ko'rsatadi",
+ ];
+ for (const [width, height, blockFonts] of [[320,568,false], [390,844,false], [528,827,false], [568,320,false], [320,568,true]]) {
+  const page = await setup(t, width, height, blockFonts);
+  await page.evaluate(() => window.matchSequenceFixture.image('ok', 1280, 760));
+  await expect(page.locator('.question-image img')).toBeVisible();
+  await page.clock.runFor(2100);
+  await page.evaluate(options => {
+   const fixture = window.matchSequenceFixture;
+   fixture.release();
+   fixture.game.setState(state => ({ currentQuestion: { ...state.currentQuestion, question: {
+    ...state.currentQuestion.question, text: "Bu yo'l belgisi nimani bildiradi?", options,
+   } } }));
+  }, options);
+  await expect(page.locator('.duel-answer')).toHaveCount(options.length);
+  await page.evaluate(() => document.fonts.ready);
+  const before = await geometry(page);
+  assert.equal(before.clippedLabels, 0, `${width}x${height}: all lines fit inside their answer cards`);
+  assert.equal(before.overflow, false);
+  assert.ok(before.answers.every(answer => answer.height >= 44));
+  const last = page.locator('.duel-answer').last();
+  await last.scrollIntoViewIfNeeded();
+  await expect(last.locator('.duel-answer__body')).toBeInViewport({ratio: 1});
+  const scrollBefore = await page.locator('.duel-answers').evaluate(el => el.scrollTop);
+  await last.click();
+  await page.evaluate(() => window.matchSequenceFixture.reveal());
+  const after = await geometry(page);
+  assert.equal(await page.locator('.duel-answers').evaluate(el => el.scrollTop), scrollBefore, 'reveal preserves the reading position');
+  assert.equal(after.clippedLabels, 0, 'reveal keeps every answer line readable');
+  await page.locator('.duel-answer').last().scrollIntoViewIfNeeded();
+  await expect(page.locator('.duel-answer').last().locator('.duel-answer__body')).toBeInViewport({ratio: 1});
+  assert.deepEqual(after.answers.map(a => a.height), before.answers.map(a => a.height), 'feedback keeps card heights stable');
+  await page.evaluate(() => { const fixture = window.matchSequenceFixture; fixture.read(false, 20); fixture.release(); });
+  await page.clock.runFor(2100);
+  await expect(page.locator('.duel-answers')).not.toHaveAttribute('data-layout', 'list');
+  assert.equal(await page.locator('.duel-answers').evaluate(el => el.scrollTop), 0, 'a new question starts at the first choice');
+  await page.close();
+ }
+});
+
+test('five and six choices keep all rows readable with and without an image in landscape', async t => {
+ const page = await setup(t, 568, 320);
+ await page.evaluate(() => window.matchSequenceFixture.image());
+ await page.clock.runFor(2100);
+ await page.evaluate(() => window.matchSequenceFixture.release());
+ for (const image of [true, false]) {
+  for (const count of [5, 6]) {
+   await page.evaluate(({image,count}) => window.matchSequenceFixture.game.setState(state => ({
+    currentQuestion: {...state.currentQuestion,question:{...state.currentQuestion.question,
+     image:image ? state.currentQuestion.question.image : null,
+     options:['Faqat birinchi yo‘nalishda','Ikkinchi yo‘nalishda','Ikkala yo‘nalishda',
+      'Yo‘l berish kerak','Belgilangan yo‘nalishda davom etish mumkin','Barcha yo‘nalishlarda'].slice(0,count),
+    }},
+   })),{image,count});
+   await expect(page.locator('.duel-answer')).toHaveCount(count);
+   assert.equal((await page.locator('.duel-answer__body').evaluateAll(nodes => nodes.filter(el => {
+    const label=el.getBoundingClientRect(),button=el.closest('button').getBoundingClientRect();
+    return label.top < button.top-1 || label.bottom > button.bottom+1 || el.scrollWidth>el.clientWidth+1;
+   }).length)),0, `${count} choices, image=${image}: every row sizes to its text`);
+  }
+ }
 });

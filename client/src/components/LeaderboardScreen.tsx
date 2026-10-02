@@ -13,7 +13,7 @@ import { useAuthStore } from '../stores/authStore';
 import { DiscoveryHeader, TopicArtwork, SectionTitle } from './discovery/DiscoveryUI';
 import { SocialDialog, SocialEmpty } from './social/SocialUI';
 import { Podium, StandingRow, type Standing } from './competition/CompetitionUI';
-import { CalendarIcon, ChevronRightIcon, SearchIcon, XIcon } from './ui/Icons';
+import { CalendarIcon, SearchIcon, XIcon } from './ui/Icons';
 import '../styles/people-rankings.css';
 
 function initialQuery(): LeaderboardQuery {
@@ -134,7 +134,6 @@ export function LeaderboardScreen({
               <small>{t('competition.scope.topic')}</small>
               <strong>{topic?.name || t('competition.chooseTopic')}</strong>
             </span>
-            <ChevronRightIcon size={20} />
           </button>
         )}
         {error && (
@@ -218,7 +217,6 @@ export function LeaderboardScreen({
           <span>
             <strong>{t('competition.season')}</strong>
           </span>
-          <ChevronRightIcon size={20} />
         </button>
         {topicPicker && (
           <SocialDialog title={t('competition.chooseTopic')} onClose={() => setTopicPicker(false)}>
@@ -260,7 +258,6 @@ export function LeaderboardScreen({
                     >
                       <TopicArtwork topic={c} />
                       <span>{c.name}</span>
-                      <ChevronRightIcon size={18} />
                     </button>
                   ))}
                 {!categories.some((c) => c.name.toLowerCase().includes(topicSearch.toLowerCase())) && (

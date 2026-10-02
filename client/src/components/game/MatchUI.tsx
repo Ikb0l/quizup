@@ -329,6 +329,10 @@ export function MatchProgress({
   );
 }
 
+// Question and reveal are separate screens. Keep the current question's reading
+// position across that handoff, and discard it when a new question arrives.
+let answerScrollPosition: { key: string; top: number } | undefined;
+
 export const MatchAnswers = memo(function MatchAnswers({
   options,
   selected,
@@ -354,6 +358,16 @@ export const MatchAnswers = memo(function MatchAnswers({
 }) {
   const { t, i18n } = useTranslation();
   const localizedOptions = localizeBooleanOptions(options, i18n.resolvedLanguage || i18n.language);
+  const sentenceChoices = localizedOptions.some(option => option.length > 46);
+  const answerGroup = useRef<HTMLDivElement>(null);
+  const scrollKey = useGameStore(state => showScores && state.currentQuestion
+    ? `${state.matchId}:${state.currentQuestion.questionNumber}:${state.currentQuestion.question.id}` : null);
+  useLayoutEffect(() => {
+    const element = answerGroup.current;
+    if (!element || !scrollKey) return;
+    element.scrollTop = answerScrollPosition?.key === scrollKey ? answerScrollPosition.top : 0;
+    return () => { answerScrollPosition = { key: scrollKey, top: element.scrollTop }; };
+  }, [scrollKey]);
   const { left, right, practice } = useMatchIdentity();
   const total = useGameStore(state => state.currentQuestion?.totalQuestions || 1);
   const beforeScores = useGameStore(state => state.currentQuestion?.scores);
@@ -384,7 +398,7 @@ export const MatchAnswers = memo(function MatchAnswers({
   return (
     <div className={showScores ? 'duel-answer-stage' : undefined}>
     {showScores && rail(left?.score || 0, left?.username || t('countdown.you'))}
-    <div className="duel-answers" role="group" aria-label={t('matchUi.answerChoices')} aria-busy={waiting} data-entering={entering || undefined} tabIndex={showScores ? 0 : undefined} style={{ '--answer-count': options.length } as CSSProperties}>
+    <div ref={answerGroup} className="duel-answers" role="group" aria-label={t('matchUi.answerChoices')} aria-busy={waiting} data-entering={entering || undefined} data-layout={sentenceChoices ? 'list' : undefined} tabIndex={showScores ? 0 : undefined} style={{ '--answer-count': options.length } as CSSProperties}>
       {options.map((option, index) => {
         const isCorrect = correct === index;
         const isSelected = selected === index;

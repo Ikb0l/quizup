@@ -1,6 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
 const { rpcGetProfileEditor, rpcGetProfileMedia, rpcUpdateProfile } = require('../../build/main/profile.js');
 const { parseProfileMediaRef, profilePublicFields, validateProfileJpeg, PROFILE_AVATAR_BYTES } = require('../../build/main/profile-policy.js');
 const { readProfileOverrides, resolveAvatarUrl } = require('../../build/main/utils.js');
@@ -298,4 +300,31 @@ test('image policy accepts the real avatar fixture and rejects malformed, oversi
     assert.throws(() => validateProfileJpeg(value, 'avatar'), /PROFILE_IMAGE_INVALID/);
   }
   assert.throws(() => validateProfileJpeg(avatarJpeg, 'cover'), /PROFILE_IMAGE_DIMENSIONS/);
+});
+
+test('portrait cover uploads and legacy banners survive atomic save, editor reload and media reads', () => {
+  for (const [width, height] of [[720, 1080], [600, 900], [480, 720], [960, 320]]) {
+    const dataUrl = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(__dirname, `fixtures/cover-${width}x${height}.jpg`)).toString('base64');
+    const f = fixture(), saved = f.edit(modern({ cover: { kind: 'upload', dataUrl } }));
+    assert.equal(f.calls.commits, 1);
+    assert.equal(f.editor().customCoverUrl, saved.customCoverUrl);
+    assert.deepEqual(f.media(saved.customCoverUrl), { ref: saved.customCoverUrl, dataUrl, width, height });
+    assert.equal(f.value('profile_media', 'avatar').dataUrl, avatarJpeg, 'saving a cover preserves the avatar');
+    assert.throws(() => f.media(oldCover), /PROFILE_MEDIA_UNAVAILABLE/);
+  }
+});
+
+test('portrait cover support still rejects unapproved dimensions, oversize data and metadata', () => {
+  const bytes = fs.readFileSync(path.join(__dirname, 'fixtures/cover-720x1080.jpg'));
+  const sof = bytes.indexOf(Buffer.from([255, 192]));
+  assert.ok(sof > 0);
+  for (const [width, height] of [[721, 1080], [720, 1081], [1080, 720], [1440, 2160]]) {
+    const invalid = Buffer.from(bytes); invalid.writeUInt16BE(height, sof + 5); invalid.writeUInt16BE(width, sof + 7);
+    assert.throws(() => validateProfileJpeg('data:image/jpeg;base64,' + invalid.toString('base64'), 'cover'), /PROFILE_IMAGE_DIMENSIONS/);
+  }
+  const oversized = Buffer.concat([bytes, Buffer.alloc(98305)]);
+  assert.throws(() => validateProfileJpeg('data:image/jpeg;base64,' + oversized.toString('base64'), 'cover'), /PROFILE_IMAGE_INVALID/);
+  const metadata = Buffer.concat([bytes.subarray(0, 2), Buffer.from([255, 225, 0, 4, 0, 0]), bytes.subarray(2)]);
+  assert.throws(() => validateProfileJpeg('data:image/jpeg;base64,' + metadata.toString('base64'), 'cover'), /PROFILE_IMAGE_METADATA/);
+  assert.throws(() => validateProfileJpeg('data:image/jpeg;base64,' + bytes.toString('base64'), 'avatar'), /PROFILE_IMAGE_DIMENSIONS/);
 });

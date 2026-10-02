@@ -770,11 +770,7 @@ button.tdetail-player:hover {
   margin-top: 4px;
   font-weight: 400;
 }
-.tdetail-player > svg {
-  flex-shrink: 0;
-  color: var(--tdetail-muted);
-  width: 14px;
-}
+
 .tdetail-empty {
   display: flex;
   align-items: center;
@@ -818,9 +814,7 @@ button.tdetail-player:hover {
   .tdetail-player__status {
     min-width: 100px;
   }
-  .tdetail-player > svg {
-    width: 18px;
-  }
+
 }
 @media (min-width: 900px) {
   .tdetail-overview {

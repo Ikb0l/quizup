@@ -81,12 +81,17 @@ export function canonicalizeCanvasJpeg(dataUrl: string): string {
 
 export function exportProfileCrop(image: CropImage, slot: ProfileImageSlot, zoom: number, panX: number, panY: number) {
   const canvas = document.createElement('canvas');
-  canvas.width = slot === 'avatar' ? 256 : 960; canvas.height = slot === 'avatar' ? 256 : 320;
-  drawProfileCrop(canvas, image, zoom, panX, panY);
   const maxBytes = slot === 'avatar' ? 32768 : 98304;
-  for (const quality of [.88, .8, .7, .6, .5, .4, .3]) {
-    const value = canonicalizeCanvasJpeg(canvas.toDataURL('image/jpeg', quality));
-    if (value.startsWith('data:image/jpeg;base64,') && (value.length - 23) * .75 <= maxBytes) return value;
+  // Keep the same portrait composition at every quality/size; noisy photos can
+  // shrink without becoming a different crop or exceeding the upload budget.
+  const sizes = slot === 'avatar' ? [[256, 256]] : [[720, 1080], [600, 900], [480, 720]];
+  for (const [width, height] of sizes) {
+    canvas.width = width; canvas.height = height;
+    drawProfileCrop(canvas, image, zoom, panX, panY);
+    for (const quality of [.88, .8, .7, .6, .5, .4, .3]) {
+      const value = canonicalizeCanvasJpeg(canvas.toDataURL('image/jpeg', quality));
+      if ((value.length - 23) * .75 <= maxBytes) return value;
+    }
   }
   throw new Error('imageSize');
 }

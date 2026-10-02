@@ -7,10 +7,11 @@ import type { AchievementItem, ProgressionPreferences, TopicProgress } from '../
 import { achievementLabel, localized, number, resolveTopicProgress } from './presentation';
 import { AchievementMedal, LevelBar, ProgressionIcon } from './ProgressionUI';
 import { SocialDialog } from '../social/SocialUI';
+import { AchievementDetail } from './ProgressionAchievements';
 import '../../styles/progression-surfaces.css';
 import '../../styles/profile-awards.css';
 
-export function OwnerProgressionIdentity() {
+export function OwnerProgressionIdentity({ showLevel = true }: { showLevel?: boolean }) {
   const { t, i18n } = useTranslation();
   const snapshot = useProgressionStore(state => state.snapshot);
   const catalogue = useProgressionStore(state => state.catalogue);
@@ -26,7 +27,7 @@ export function OwnerProgressionIdentity() {
   if (!snapshot?.enabled) return null;
   const owned = rewards.find(item => item.instanceId === snapshot.selections.titleId) || (ownIdentity?.title?.instanceId === snapshot.selections.titleId ? ownIdentity.title : undefined);
   const definition = owned || catalogue?.rewards.find(item => item.id === snapshot.selections.titleId);
-  return <div className="progression-identity"><span className="progression-level-chip">{t('progression.level', { level: snapshot.overall.level })}</span>{definition && <span className="progression-title"><bdi dir="auto">{localized(definition.name, i18n.language, owned?.topicName)}</bdi></span>}{snapshot.selections.titleId && !definition && <span className="progression-muted">{t('progression.titleLoading')}</span>}</div>;
+  return <div className="progression-identity">{showLevel && <span className="progression-level-chip">{t('progression.level', { level: snapshot.overall.level })}</span>}{definition && <span className="progression-title"><bdi dir="auto">{localized(definition.name, i18n.language, owned?.topicName)}</bdi></span>}{snapshot.selections.titleId && !definition && <span className="progression-muted">{t('progression.titleLoading')}</span>}</div>;
 }
 export function ProgressionTopics({ onOpenTopic, onExploreTopics, items: provided }: { onOpenTopic: (id: string) => void; onExploreTopics?: () => void; items?: TopicProgress[] }) {
   const { t, i18n } = useTranslation();
@@ -109,7 +110,7 @@ export function PublicProgressionPanel({ userId, onOpenTopic }: { userId: string
     {section && <SocialDialog title={t(section === 'topics' ? 'progression.topicProgress' : 'progression.achievements')} onClose={() => setSection(null)}>
       {store.publicErrors[userId + ':' + section] ? <p className="progression-notice" role="alert">{t('progression.publicUnavailable')} <button className="duel-text-button" onClick={() => void publicPlayer(userId, section)}>{t('common.retry')}</button></p> : !data ? <p role="status">{t('common.loading')}</p> : !data.visible || (section === 'topics' ? !identity.canViewTopics || !data.canViewTopics : !identity.canViewAchievements || !data.canViewAchievements) ? <p>{t('progression.privateProgression')}</p> : section === 'topics' ? <ProgressionTopics items={data.topics || []} onOpenTopic={id => { setSection(null); onOpenTopic(id); }} /> : <><p>{t('progression.publicAwardCount', { count: data.achievements?.filter(item => item.earned).length || 0 })}</p><div className="progression-public-collection">{data.achievements?.map(item => <button className="progression-achievement-card" key={item.id} onClick={() => setDetail(item)}><AchievementMedal family={item.family} tier={tier(item)} earned={item.earned} size={68} /><strong>{achievementLabel(item, i18n.language)}</strong><span>{t(item.earned ? 'progression.earned' : 'progression.locked')}</span></button>)}</div></>}
     </SocialDialog>}
-    {detail && <SocialDialog title={achievementLabel(detail, i18n.language)} onClose={() => setDetail(null)}><div className="progression-achievement-detail"><AchievementMedal family={detail.family} tier={tier(detail)} earned={detail.earned} size={110} /><p>{localized(detail.description, i18n.language)}</p><p className="progression-muted">{t('progression.criteria.' + detail.family)}</p><strong>{t(detail.earned ? 'progression.earned' : 'progression.locked')}</strong></div></SocialDialog>}
+    {detail && <AchievementDetail item={detail} onClose={() => setDetail(null)} />}
   </section>;
 }
 export function ProgressionPreferencesPanel() {

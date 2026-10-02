@@ -1,4 +1,4 @@
-/* A focused counterpart to the match introduction. Readiness has one motion owner: CSS. */
+/* Existing ready-check layout, with SVG confirmation rings and short entry motion. */
 .tournament-ready-backdrop {
   position: fixed;
   inset: 0;
@@ -224,6 +224,11 @@
 .tournament-ready__button:focus-visible {
   outline: 3px solid var(--arena-blue);
   outline-offset: 3px;
+}
+.tournament-ready[data-motion='paused'],
+.tournament-ready[data-motion='paused'] * {
+  animation: none !important;
+  transition: none !important;
 }
 @media (min-width: 600px) {
   .tournament-ready__body {

@@ -24,6 +24,7 @@ import type { AchievementItem, OwnerSnapshot, ProgressionCatalogue, ProgressionS
 import { ProfileScreen } from '../src/components/ProfileScreen';
 import { PlayerProfileScreen } from '../src/components/PlayerProfileScreen';
 import { usePlayerFollowStore } from '../src/stores/playerFollowStore';
+import { FollowListModal } from '../src/components/social/FollowListModal';
 import { TabBar } from '../src/components/ui/TabBar';
 import { ResultsScreen } from '../src/screens/game/GameScreens';
 import { useGameStore } from '../src/stores/gameStore';
@@ -53,11 +54,36 @@ const topics: TopicProgress[] = [{ topicId: '33333333-3333-4333-8333-33333333333
 const rewards: RewardItem[] = catalogue.rewards.map(item => ({ ...item, instanceId: item.topicLevel ? item.id + ':' + topics[0].topicId : item.id, owned: ['curious_mind', 'coral_outline', 'constellation', 'topic_explorer'].includes(item.id), equipped: item.id === profile.selections.titleId, topicId: item.topicLevel ? topics[0].topicId : null, topicName: item.topicLevel ? topics[0].name : null }));
 if (params.has('later-title')) profile.selections.titleId = 'topic_explorer:' + topics[0].topicId;
 const receipt: Receipt = { schemaVersion: 1, sourceId, matchId: 'fixture-match', status: params.has('review') ? 'review_required' : params.has('unconfirmed') ? 'unconfirmed' : params.has('pending') ? 'pending' : 'applied', reason: params.has('blocked') ? 'earlier_result_under_review' : null, rulesVersion: catalogue.rulesVersion, catalogueVersion: catalogue.version, revision: 2, completedAt: '2026-09-14T12:00:00Z', overall: { xpBefore: 0, xpAfter: 112, delta: 112, levelBefore: 1, levelAfter: 2, levelStartXp: 100, nextLevelXp: 225, xpRemaining: 113 }, components: [{ key: 'questions', requested: 68, granted: 68 }, { key: 'completion', requested: 14, granted: 14 }, { key: 'competitive_win', requested: 5, granted: 5 }, { key: 'learning_day', requested: 25, granted: 25 }], topics: [{ topicId: topics[0].topicId, name: topics[0].name, delta: 68, xpAfter: 68, levelAfter: 1 }], unlocks: [{ kind: 'title', id: 'curious_mind' }, { kind: 'achievement', id: 'first_completion_1' }], limitations: [] };
-const fixture = { calls: [] as { id: string; payload: Record<string, unknown> }[], failSave: false, failReads: false, failReceiptReads: params.has('receipt-error'), receiptDelayMs: 0, failAchievementReads: params.has('collection-error'), publicVisible: true, publicCollections: true, publicRelation: params.has('stranger') ? 'stranger' : 'friend', detailsOpened: 0, autoQueues: 0, saved: [] as ProgressionSelections[], profile, receipt,
+// Reward-reveal scenarios use the actual catalogue and never award anything outside this fixture.
+const revealAward = achievements.find(item => item.id === params.get('award'));
+if (revealAward) {
+  for (const item of achievements.filter(item => item.family === revealAward.family && item.threshold <= revealAward.threshold)) { item.earned = true; item.progress = item.threshold; item.earnedAt = receipt.completedAt; }
+  receipt.unlocks = [{ kind: 'achievement', id: revealAward.id }, ...revealAward.rewardIds.map(id => ({ kind: 'title' as const, id }))];
+  rewards.forEach(reward => { if (revealAward.rewardIds.includes(reward.id)) reward.owned = true; });
+}
+if (params.has('all-awards')) achievements.forEach(item => { item.earned = true; item.progress = item.threshold; item.earnedAt = receipt.completedAt; });
+if (params.has('full-showcase')) profile.selections.showcaseIds = ['first_completion_1', 'completed_sessions_10', 'completed_sessions_50'];
+if (params.has('no-celebrations')) profile.preferences.celebrationsEnabled = false;
+if (params.has('acknowledged')) receipt.acknowledged = true;
+if (params.has('corrected')) receipt.correctionSourceId = '66666666-6666-4666-8666-666666666666';
+if (params.has('cosmetic-receipt')) receipt.unlocks = [{ kind: 'frame', id: 'coral_outline' }, { kind: 'cover', id: 'constellation' }, { kind: 'title', id: 'topic_explorer:' + topics[0].topicId }];
+if (params.has('paged-rewards')) {
+  const templates = rewards.filter(item => item.topicId);
+  for (let index = 0; index < 20; index++) {
+    const topicId = (index + 1).toString(16).padStart(8, '0') + '-3333-4333-8333-333333333333';
+    rewards.push(...templates.map(item => ({ ...item, instanceId: item.id + ':' + topicId, topicId, topicName: 'Additional topic ' + index, owned: false, equipped: false })));
+  }
+}
+if (params.has('revoked-title')) rewards.forEach(item => { if (item.id === 'topic_explorer') item.owned = false; });
+if (params.has('revoked-award') && revealAward) revealAward.earned = false;
+const fixture = { calls: [] as { id: string; payload: Record<string, unknown> }[], failSave: false, failReads: false, failRewardPage: params.has('reward-page-error'), rewardPageDelayMs: 0, failReceiptReads: params.has('receipt-error'), receiptDelayMs: 0, failAchievementReads: params.has('collection-error'), publicVisible: true, publicCollections: true, publicRelation: params.has('stranger') ? 'stranger' : 'friend', detailsOpened: 0, autoQueues: 0, saved: [] as ProgressionSelections[], profile, receipt,
   setReceiptStatus: (status: Receipt['status']) => { receipt.status = status; window.dispatchEvent(new CustomEvent('progression:changed', { detail: { revision: 3, sourceId } })); },
   signOut: () => useProgressionStore.getState().setOwner(null),
   revokeVisibility: () => { fixture.publicVisible = false; useProgressionStore.getState().invalidatePublic(); },
   refreshPublic: () => useProgressionStore.getState().invalidatePublic(),
+  refreshProgression: () => useProgressionStore.getState().refresh(),
+  setReducedMotion: (reducedMotion: boolean) => useSettingsStore.setState(state => ({ settings: { ...state.settings, reducedMotion } })),
+  gamePhase: () => useGameStore.getState().phase,
 };
 Object.assign(window, { progressionFixture: fixture });
 const rpc = async (id: string, payload: Record<string, unknown>) => {
@@ -70,12 +96,23 @@ const rpc = async (id: string, payload: Record<string, unknown>) => {
   if (id === 'get_friend_requests') return { incoming: [], outgoing: [] };
   if (id === 'get_blocked_users') return { blockedUsers: [] };
   if (id === 'get_player_follows') return { userId: payload.userId, followerCount: 0, followingCount: 0, following: false, followsYou: false };
+  if (id === 'list_player_follows') return { userId: payload.userId, direction: payload.direction, players: [], total: 0, nextCursor: null };
+  if (id === 'get_profile_editor') return { userId: ownerId, revision: 1, displayName: 'A learner with a thoughtfully long display name', avatarUrl: '', avatarMode: 'none', telegramAvatarUrl: '', bio: '', countryCode: null, customCoverUrl: '', presets: ['owl', 'fox', 'mountain', 'planet'] };
   if (id === 'get_player_profile') return { userId: payload.userId, displayName: 'Ikboljon', username: 'learner', avatarUrl: '/art/avatars/owl.svg', customCoverUrl: params.has('custom') ? '/assets/progression/cover-open-library.webp' : '', bio: 'Always learning.', countryCode: 'UZ', mmr: 1060, canViewDetails: false };
   if (id === 'get_detailed_profile') return { userId: ownerId, username: 'learner', displayName: 'A learner with a thoughtfully long display name', avatarUrl: '', createdAt: 0, lastActiveAt: 0, globalStats: { mmr: 1200, rankTier: 'silver', peakMmr: 1200, gamesPlayed: 10, wins: 6, losses: 4, draws: 0, winRate: 60 }, performance: { totalQuestions: 70, correctAnswers: 40, accuracy: 57, averageResponseTime: 3500, longestStreak: 4, perfectGames: 0 }, categoryStats: [], matchHistory: [] };
   if (id === 'get_my_progression') return structuredClone(profile);
   if (id === 'get_progression_catalog') return catalogue;
   if (id === 'list_my_achievements') return { items: achievements, total: 30, earnedCount: achievements.filter(item => item.earned).length, nextCursor: null };
-  if (id === 'list_my_rewards') return { items: rewards.filter(item => !params.has('later-title') || !item.topicId).map(item => ({ ...item, equipped: Object.values(profile.selections).includes(item.instanceId) })), nextCursor: null };
+  if (id === 'list_my_rewards') {
+    const available = rewards.filter(item => !params.has('later-title') || !item.topicId).map(item => ({ ...item, equipped: Object.values(profile.selections).includes(item.instanceId) }));
+    if (!params.has('paged-rewards')) return { items: available, nextCursor: null };
+    if (payload.cursor && fixture.rewardPageDelayMs) await new Promise(resolve => setTimeout(resolve, fixture.rewardPageDelayMs));
+    if (payload.cursor && fixture.failRewardPage) throw new Error('Page unavailable');
+    const after = payload.cursor ? JSON.parse(String(payload.cursor)).after as string : '';
+    const remaining = available.sort((a, b) => a.instanceId < b.instanceId ? -1 : a.instanceId > b.instanceId ? 1 : 0).filter(item => item.instanceId > after);
+    const page = remaining.slice(0, Number(payload.limit) || 50);
+    return { items: page, nextCursor: remaining.length > page.length ? JSON.stringify({ owner: ownerId, scope: 'rewards::false', after: page[page.length - 1].instanceId }) : null };
+  }
   if (id === 'get_my_topic_progression') return { items: params.has('empty') ? [] : topics, nextCursor: null };
   if (id === 'get_progression_receipt') {
     if (fixture.receiptDelayMs) await new Promise(resolve => setTimeout(resolve, fixture.receiptDelayMs));
@@ -83,7 +120,7 @@ const rpc = async (id: string, payload: Record<string, unknown>) => {
   }
   if (id === 'get_progression_receipt') return receipt.status === 'pending' || receipt.status === 'unconfirmed' ? { schemaVersion: 1, sourceId, status: receipt.status, reason: receipt.reason, revision: 2, catalogueVersion: catalogue.version } : structuredClone(receipt);
   if (id === 'list_progression_receipts') return { items: [receipt], nextCursor: null };
-  if (id === 'ack_progression_celebrations') return { success: true };
+  if (id === 'ack_progression_celebrations') { receipt.acknowledged = true; profile.unseenCount = 0; return { success: true }; }
   if (id === 'update_progression_profile') {
     if (fixture.failSave) throw new Error('Offline');
     if (payload.expectedRevision !== profile.revision) throw new Error('STALE_REVISION');
@@ -107,11 +144,11 @@ const rpc = async (id: string, payload: Record<string, unknown>) => {
 nakama.rpc = async <T,>(id: string, payload: unknown = {}) => await rpc(id, payload as Record<string, unknown>) as T;
 useAuthStore.setState({ user: { userId: ownerId, displayName: 'A learner with a thoughtfully long display name', username: 'learner', photoUrl: '', telegramId: 1, profile: { mmr: 1200, gamesPlayed: 10, wins: 6, losses: 4, draws: 0, rankTier: 'silver', peakMmr: 1200 } } });
 useCategoryStore.setState({ categories: [{ id: 'long-topic', name: topics[0].name, icon: 'BOOK', parentId: null }] });
-if (params.has('player')) usePlayerFollowStore.getState().setOwner(ownerId);
+if (params.has('player') || params.has('profile') || params.has('navigation')) usePlayerFollowStore.getState().setOwner(ownerId);
 if (params.has('game')) {
   useAuthStore.setState({ refreshProfile: async () => {} });
   useSettingsStore.setState({ settings: { ...useSettingsStore.getState().settings, autoQueue: true, reducedMotion: true } });
-  useGameStore.setState({ phase: 'finished', matchId: 'fixture-match', connectionState: 'connected', matchMode: 'ranked', matchCategory: 'long-topic',
+  useGameStore.setState({ phase: 'ended', matchId: 'fixture-match', connectionState: 'connected', matchMode: 'ranked', matchCategory: 'long-topic',
     players: [{ userId: ownerId, username: 'Learner', mmr: 1200, rankTier: 'silver', score: 720, connected: true, hasAnswered: false }, { userId: 'opponent', username: 'Learning friend', mmr: 1180, rankTier: 'silver', score: 560, connected: true, hasAnswered: false }],
     playAgain: async () => { fixture.autoQueues++; }, matchResult: { winnerId: ownerId, isDraw: false, finalScores: { [ownerId]: 720, opponent: 560 }, mmrChanges: {}, playerStats: {}, rematchAvailable: true, rematchExpiresAt: Date.now() + 600000 },
     questionHistory: [{ questionNumber: 1, questionText: 'Choose a word.', options: ['First', 'Second', 'Third', 'Fourth'], correctIndex: 0, myAnswerIndex: 0, myCorrect: true, myTimeMs: 1200 }],
@@ -123,12 +160,13 @@ await i18n.changeLanguage(params.get('lang') || 'en');
 export function Fixture() {
   useViewportMetrics();
   const navigation = useAppNavigation();
-  if (params.has('game')) return <ResultsScreen />;
+  const phase = useGameStore(state => state.phase);
+  if (params.has('game') && !['idle', 'selecting'].includes(phase)) return <ResultsScreen onOpenRewards={() => navigation.openProgression('rewards')} />;
   if (params.has('player')) return <><PlayerProfileScreen userId="55555555-5555-4555-8555-555555555555" onBack={() => navigation.setActiveTab('people')} onOpenTopic={navigation.openTopic} onOpenSelf={() => navigation.setActiveTab('profile')} /><TabBar activeTab="people" onTabChange={navigation.setActiveTab} onPlayPress={() => navigation.setActiveTab('play')} /></>;
   if (params.has('public')) return <main className="discovery arena progression-page"><PublicProgressionPanel userId="55555555-5555-4555-8555-555555555555" onOpenTopic={() => {}} /></main>;
   if (params.has('result')) return <main className="discovery arena progression-page"><ProgressionReceiptCard matchId="fixture-match" onDetailsOpen={() => fixture.detailsOpened++} /></main>;
   if ((params.has('navigation') || params.has('profile')) && navigation.feature !== 'progression') return <>
-    {navigation.activeTab === 'profile' ? <ProfileScreen onBack={() => navigation.setActiveTab('play')} onOpenProgression={navigation.openProgression} onOpenTopics={() => navigation.setActiveTab('topics')} onOpenTopic={navigation.openTopic} onOpenPlayer={navigation.openPlayer} onOpenPlay={() => navigation.setActiveTab('play')} /> : <main data-testid="navigation-destination"><h1>{navigation.selectedTopicId || navigation.activeTab}</h1><button onClick={() => navigation.openProgression()}>Open journey</button><button onClick={() => navigation.openProgression('receipt', sourceId)}>Open receipt</button></main>}<TabBar activeTab={navigation.activeTab} onTabChange={navigation.setActiveTab} onPlayPress={() => navigation.setActiveTab('play')} />
+    {navigation.activeTab === 'profile' ? <ProfileScreen onBack={() => navigation.setActiveTab('play')} onOpenSettings={() => navigation.openFeature('settings')} onOpenProgression={navigation.openProgression} onOpenTopics={() => navigation.setActiveTab('topics')} onOpenTopic={navigation.openTopic} onOpenPlayer={navigation.openPlayer} onOpenPlay={() => navigation.setActiveTab('play')} /> : <main data-testid="navigation-destination"><h1>{navigation.selectedTopicId || navigation.activeTab}</h1><button onClick={() => navigation.openProgression()}>Open journey</button><button onClick={() => navigation.openProgression('receipt', sourceId)}>Open receipt</button></main>}<TabBar activeTab={navigation.activeTab} onTabChange={navigation.setActiveTab} onPlayPress={() => navigation.setActiveTab('play')} /><FollowListModal onOpenPlayer={navigation.openPlayer} />
   </>;
   return <><ProgressionScreen section={navigation.progressionSection} sourceId={navigation.progressionSourceId} onBack={navigation.back} onNavigate={navigation.openProgression} onOpenTopic={navigation.openTopic} onPlay={() => navigation.setActiveTab('play')} onOpenTopics={() => navigation.setActiveTab('topics')} />{(params.has('navigation') || params.has('profile')) && <TabBar activeTab={navigation.activeTab} onTabChange={navigation.setActiveTab} onPlayPress={() => navigation.setActiveTab('play')} />}</>;
 }

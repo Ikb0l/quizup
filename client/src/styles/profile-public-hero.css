@@ -14,7 +14,7 @@
   justify-content: center;
 }
 .discovery#player-profile-screen .profile-public-hero > .profile-public-hero__background { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-.profile-public-hero::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(180deg, #101a2c36 0%, #151d2b9c 45%, #101720f0 100%); }
+.profile-public-hero::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(180deg, #101a2c36 0, #151d2bbd 140px, #101720f0 100%); }
 .profile-public-hero__portrait { position: relative; width: 150px; height: 150px; flex-shrink: 0; margin: 0 25px 4px; }
 .profile-public-hero__portrait > .progression-portrait { width: 100%; height: 100%; }
 .discovery#player-profile-screen .profile-public-hero__portrait .social-portrait { width: 150px; height: 150px; border: 5px solid #fff; background: #efe4d0; color: #6c665c; box-shadow: 0 0 0 2px #1b23335c, 0 8px 24px #0004; }

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { TournamentMatch, TournamentParticipant } from '../../../stores/tournamentStore';
 import { PlayerPortrait } from '../../social/SocialUI';
 import { CheckIcon, ChevronRightIcon, TrophyIcon } from '../../ui/Icons';
+import { TournamentRoundLine } from '../TournamentMotion';
 
 type Props = {
   matches: TournamentMatch[];
@@ -157,7 +158,6 @@ export function TournamentRounds({
             }}
           >
             {t('tournaments.bracket.jumpToMyMatch', 'My match')}
-            <ChevronRightIcon size={18} />
           </button>
         )}
       </div>
@@ -172,6 +172,7 @@ export function TournamentRounds({
             aria-pressed={round.key === active.key}
             onClick={() => selectRound(round.key)}
           >
+            <TournamentRoundLine fraction={round.matches.filter(match => ['completed', 'bye', 'forfeit'].includes(match.status)).length / Math.max(1, round.matches.length)} />
             {hasLosers && <small>{bracketLabel(round.type)}</small>}
             <span>{roundLabel(round)}</span>
             <small>
@@ -318,7 +319,6 @@ export function TournamentRounds({
                         {live
                           ? t('tournamentDetail.resumeMatch', 'Resume match')
                           : t('tournaments.actions.playMatch', 'Play match')}
-                        <ChevronRightIcon size={18} />
                       </button>
                     ) : (
                       <button
@@ -327,7 +327,6 @@ export function TournamentRounds({
                         onClick={() => onWatch(match.nakamaMatchId!)}
                       >
                         {t('tournaments.actions.watch', 'Watch')}
-                        <ChevronRightIcon size={18} />
                       </button>
                     )}
                   </footer>

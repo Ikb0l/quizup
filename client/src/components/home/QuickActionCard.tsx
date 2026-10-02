@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/utils/cn';
 import { quickActionVariants } from '../../lib/animations/variants';
-import { ChevronRightIcon, LifebuoyIcon, SparklesIcon, TrophyIcon } from '../ui/Icons';
+import { LifebuoyIcon, SparklesIcon, TrophyIcon } from '../ui/Icons';
 
 type ActionVariant = 'tournaments' | 'season' | 'support';
 
@@ -110,10 +110,6 @@ export const QuickActionCard = memo(forwardRef<HTMLButtonElement, QuickActionCar
               {subtitle}
             </p>
           )}
-        </div>
-
-        <div className="flex-shrink-0 text-white/80">
-          <ChevronRightIcon size={20} />
         </div>
       </motion.button>
     );

@@ -5,8 +5,11 @@ import { useProgressionStore } from '../../stores/progressionStore';
 import type { AchievementDefinition, AchievementItem } from '../../shared/types/progression';
 import { SocialDialog } from '../social/SocialUI';
 import { CheckIcon, SearchIcon } from '../ui/Icons';
-import { achievementLabel, localized, number } from './presentation';
+import { achievementLabel, achievementTier, localized, number } from './presentation';
 import { AchievementMedal, RewardArtwork } from './ProgressionUI';
+import { AwardStage } from './AwardStage';
+import { AwardRevealDialog } from './AwardReveal';
+import { presentAchievement } from './awardPresentation';
 import '../../styles/progression-achievements.css';
 
 function achievementGoal(item: AchievementDefinition, language: string, t: TFunction) {
@@ -27,10 +30,11 @@ export function AchievementDetail({ item, owner = false, onClose, onSelect }: { 
   const { t, i18n } = useTranslation();
   const store = useProgressionStore();
   const definitions = store.catalogue?.achievements.filter(definition => definition.family === item.family);
+  const [replayingId, setReplayingId] = useState<string | null>(null);
   const tiers = (definitions?.length ? definitions : [item]).slice().sort((a, b) => a.threshold - b.threshold);
   const selected = store.snapshot?.selections.showcaseIds || [];
   const featured = selected.includes(item.id);
-  const tierIndex = Math.max(1, tiers.findIndex(tier => tier.id === item.id) + 1);
+  const tierIndex = achievementTier(item, tiers);
   const progress = Math.min(item.progress, item.threshold);
   const ratio = Math.min(100, Math.max(0, progress / Math.max(1, item.threshold) * 100));
   const label = achievementLabel(item, i18n.language);
@@ -42,7 +46,7 @@ export function AchievementDetail({ item, owner = false, onClose, onSelect }: { 
     <div className={'xp-award-detail' + (item.earned ? ' is-earned' : '')}>
       <div className="xp-award-detail__stage">
         <span className="xp-award-detail__family">{t('progression.families.' + item.family)}</span>
-        <AchievementMedal family={item.family} tier={tierIndex} earned={item.earned} size={146} />
+        <AwardStage><AchievementMedal family={item.family} tier={tierIndex} earned={item.earned} size={196} /></AwardStage>
         <span className="xp-award-detail__tier">{t('progression.collectionTier', { tier: tierIndex })}</span>
       </div>
       <p className="xp-award-detail__description">{achievementGoal(item, i18n.language, t)}</p>
@@ -51,6 +55,7 @@ export function AchievementDetail({ item, owner = false, onClose, onSelect }: { 
         <div className="xp-awards-meter" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={item.threshold} aria-valuenow={progress}><span style={{ width: ratio + '%' }} /></div>
       </div>}
       {owner && featured && <p className="xp-award-detail__featured">{t('progression.collectionFeatured')}</p>}
+      {item.earned && <button className="award-replay xp-award-detail__replay" type="button" onClick={() => setReplayingId(item.id)}>{t('progression.reveal.replay')}</button>}
     </div>
 
     <section className="xp-award-requirements"><h3>{t('progression.exactRequirements')}</h3><p>{t('progression.criteria.' + item.family)}</p></section>
@@ -67,6 +72,7 @@ export function AchievementDetail({ item, owner = false, onClose, onSelect }: { 
     })}</section>}
     {owner && <p className="xp-award-disclosure">{t('progression.showcaseDisclosure')}</p>}
     {store.saveError && owner && <p className="progression-notice" role="alert">{t('progression.saveErrors.' + store.saveError)}</p>}
+    {item.earned && replayingId === item.id && <AwardRevealDialog awards={[presentAchievement(item, store.catalogue)]} owner={owner} onClose={() => setReplayingId(null)} />}
   </SocialDialog>;
 }
 
@@ -109,9 +115,9 @@ export function Achievements() {
       const featured = group.allTiers.some(item => store.snapshot?.selections.showcaseIds.includes(item.id));
       const progress = Math.min(next.progress, next.threshold);
       return <button key={group.id} className={'progression-achievement-card xp-medal-card' + (next.earned ? ' is-earned' : '') + (earnedTiers > 0 ? ' has-earned' : '')} style={{ '--award-delay': Math.min(index, 7) * 35 + 'ms' } as CSSProperties} onClick={() => setDetailId(next.id)}>
-        <span className="xp-medal-card__stage"><span className="xp-medal-card__edition">{String(families.indexOf(group.id) + 1).padStart(2, '0')}</span>{featured && <span className="xp-medal-card__featured" aria-label={t('progression.collectionFeatured')}><CheckIcon size={13} /></span>}<AchievementMedal family={group.id} tier={tierIndex} earned={next.earned} size={108} /><span className="xp-medal-card__tier">{t('progression.collectionTier', { tier: tierIndex })}</span></span>
+        <span className="xp-medal-card__stage" data-family={group.id}><span className="xp-medal-card__edition">{String(families.indexOf(group.id) + 1).padStart(2, '0')}</span>{featured && <span className="xp-medal-card__featured" aria-label={t('progression.collectionFeatured')}><CheckIcon size={13} /></span>}<AchievementMedal family={group.id} tier={tierIndex} earned={next.earned} size={146} /><span className="xp-medal-card__tier">{t('progression.collectionTier', { tier: tierIndex })}</span></span>
         <span className="xp-medal-card__body"><strong>{t('progression.families.' + group.id)}</strong><span className="xp-medal-card__description">{achievementGoal(next, i18n.language, t)}</span></span>
-        <span className="xp-medal-card__footer"><span className="xp-medal-card__progress"><span>{t(next.earned ? 'progression.earned' : 'progression.progressCount', { progress: number(progress, i18n.language), total: number(next.threshold, i18n.language) })}</span>{next.earned ? <CheckIcon size={15} /> : <span className="xp-medal-card__arrow" aria-hidden="true">›</span>}</span><span className="xp-awards-meter" aria-hidden="true"><span style={{ width: Math.min(100, Math.max(0, progress / Math.max(1, next.threshold) * 100)) + '%' }} /></span><span className="xp-medal-card__tiers"><span aria-hidden="true">{group.allTiers.map(tier => <i key={tier.id} className={tier.earned ? 'is-earned' : ''} />)}</span><small>{t('progression.tierCount', { earned: earnedTiers, total: group.allTiers.length })}</small></span></span>
+        <span className="xp-medal-card__footer"><span className="xp-medal-card__progress"><span>{t(next.earned ? 'progression.earned' : 'progression.progressCount', { progress: number(progress, i18n.language), total: number(next.threshold, i18n.language) })}</span>{next.earned && <CheckIcon size={15} />}</span><span className="xp-awards-meter" aria-hidden="true"><span style={{ width: Math.min(100, Math.max(0, progress / Math.max(1, next.threshold) * 100)) + '%' }} /></span><span className="xp-medal-card__tiers"><span aria-hidden="true">{group.allTiers.map(tier => <i key={tier.id} className={tier.earned ? 'is-earned' : ''} />)}</span><small>{t('progression.tierCount', { earned: earnedTiers, total: group.allTiers.length })}</small></span></span>
       </button>;
     })}</div>
     {!groups.length && store.loaded.achievements && <div className="xp-awards-empty"><p>{t('progression.noMatchingAchievements')}</p>{(search || family || filter !== 'all') && <button className="duel-text-button" onClick={clearFilters}>{t('progression.collectionClear')}</button>}</div>}

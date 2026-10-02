@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useFriendsStore } from '../../stores/friendsStore';
 import { openMessages } from '../../lib/chat-navigation';
 import { PlayerPortrait, SocialDialog } from '../social/SocialUI';
-import { SearchIcon, ChevronRightIcon } from '../ui/Icons';
+import { SearchIcon } from '../ui/Icons';
 
 export function NewConversationDialog({ onClose, onFindFriends }: { onClose: () => void; onFindFriends: () => void }) {
   const { t } = useTranslation();
@@ -18,7 +18,7 @@ export function NewConversationDialog({ onClose, onFindFriends }: { onClose: () 
       {error && <p role="alert">{t('chat.friendsFailed')} <button className="duel-text-button" onClick={() => void fetchFriends()}>{t('common.retry')}</button></p>}
       {isLoading ? <p role="status">{t('common.loading')}</p> : <ul>{shown.map(friend => <li key={friend.id}>
         <button className="chat-new__friend" onClick={() => { onClose(); openMessages(friend.id); }}>
-          <PlayerPortrait name={friend.displayName} src={friend.avatarUrl} /><span><strong>{friend.displayName}</strong><small>@{friend.username}</small></span><ChevronRightIcon size={18} />
+          <PlayerPortrait name={friend.displayName} src={friend.avatarUrl} /><span><strong>{friend.displayName}</strong><small>@{friend.username}</small></span>
         </button>
       </li>)}</ul>}
       {!isLoading && !shown.length && <p className="chat-status">{t(query ? 'chat.noSearchResults' : 'chat.noFriends')}</p>}

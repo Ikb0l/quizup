@@ -1,0 +1,85 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tournament UI preview</title></head><body><div id="root"></div><script type="module">
+import React, { StrictMode, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import '../src/index.css';
+import '../src/styles/discovery.css';
+import '../src/styles/arena-theme.css';
+import '../src/styles/match.css';
+import '../src/styles/match-entry.css';
+import '../src/styles/match-play.css';
+import '../src/styles/match-motion.css';
+import '../src/styles/match-experience.css';
+import '../src/styles/social.css';
+import '../src/styles/competition.css';
+import '../src/styles/discovery-presentation.css';
+import '../src/styles/reference-fonts.css';
+import '../src/styles/product-system.css';
+import '../src/styles/product-motion.css';
+import '../src/styles/product-clarity.css';
+import i18n from '../src/lib/i18n/index.ts';
+import nakama from '../src/shared/lib/nakama.ts';
+import { useAuthStore } from '../src/stores/authStore.ts';
+import { useTournamentStore } from '../src/stores/tournamentStore.ts';
+import { useSettingsStore } from '../src/stores/settingsStore.ts';
+import { useProgressionStore } from '../src/stores/progressionStore.ts';
+import { useGameStore } from '../src/stores/gameStore.ts';
+import { TournamentsScreen } from '../src/components/TournamentsScreen.tsx';
+import { TournamentDetailScreen } from '../src/components/TournamentDetailScreen.tsx';
+import { ReadyCheckOverlay } from '../src/overlays/TournamentReadyOverlay.tsx';
+const params=new URLSearchParams(location.search), now=Date.now(), owner='preview-player';
+const event={id:'preview-cup',name:'Weekend Knowledge Cup',description:'Seven questions per match. Play your way through the rounds.',format:'single_elimination',bracketSize:8,category:null,minMmr:0,maxMmr:3000,questionCount:7,timePerQuestionMs:15000,registrationStart:new Date(now-3600000).toISOString(),registrationEnd:new Date(now+3600000).toISOString(),tournamentStart:new Date(now+7200000).toISOString(),status:'in_progress',currentRound:1,rewards:{},allowSpectators:true,participantCount:8,registeredCount:8,isRegistered:true,registrationAvailable:false,participantStatus:'active'};
+const participants=['You','Aziza','Timur','Madina','Sardor','Nodira','Bekzod','Dilnoza'].map((displayName,index)=>({id:'p'+(index+1),userId:index===0?owner:'user'+index,displayName,seedNumber:index+1,mmrAtRegistration:1200+index*20,status:'active',finalPlacement:null,matchesPlayed:0,matchesWon:0,totalScore:0}));
+const match=(id,roundNumber,matchNumber,player1Id,player2Id,status='pending')=>({id,roundNumber,matchNumber,bracketType:'winners',player1Id,player2Id,winnerId:null,player1Score:null,player2Score:null,status,scheduledTime:null,startedAt:null,completedAt:null,spectatorCount:0});
+const initialMatches=[match('q1',1,1,'p1','p2','ready'),match('q2',1,2,'p3','p4','in_progress'),match('q3',1,3,'p5','p6','ready'),match('q4',1,4,'p7','p8','ready'),match('s1',2,1,null,null),match('s2',2,2,null,null),match('final',3,1,null,null)];
+let detail={tournament:{...event},participants:structuredClone(participants),matches:structuredClone(initialMatches),isRegistered:true,userParticipant:{id:'p1',status:'active'}};
+let listEvents=[{...event},{...event,id:'language-open',name:'Language Open',status:'registration',registrationAvailable:true,isRegistered:false,registeredCount:11,participantCount:11,bracketSize:16,participantStatus:undefined},{...event,id:'science-cup',name:'Science Cup',status:'upcoming',isRegistered:false,participantStatus:undefined}];
+const calls=[];
+useAuthStore.setState({user:{userId:owner,displayName:'You',username:'learner',profile:{mmr:1200}},isAuthenticated:true});
+useSettingsStore.setState(state=>({settings:{...state.settings,reducedMotion:false,soundEffectsEnabled:false}}));
+nakama.getSession=()=>useAuthStore.getState().user?{user_id:useAuthStore.getState().user.userId}:null;
+nakama.rpc=async(id,payload={})=>{
+  calls.push({id,payload});
+  if(id==='get_tournament_details')return structuredClone(detail);
+  if(id==='get_tournaments')return{tournaments:listEvents.filter(item=>!payload.status||item.status===payload.status),hasMore:false};
+  if(id==='get_my_tournaments')return{tournaments:payload.filter==='results'?[]:listEvents.filter(item=>item.isRegistered),hasMore:false};
+  if(id==='get_current_tournament_action')return{action:null};
+  if(id==='get_spectator_matches')return{matches:[]};
+  if(id==='register_for_tournament'){detail.isRegistered=true;detail.tournament.isRegistered=true;listEvents=listEvents.map(item=>item.id===payload.tournamentId?{...item,isRegistered:true,participantStatus:'registered',registeredCount:item.registeredCount+1}:item);return{success:true};}
+  if(id==='withdraw_from_tournament'){detail.isRegistered=false;detail.tournament.isRegistered=false;return{success:true};}
+  throw Error('Unexpected preview RPC: '+id);
+};
+useTournamentStore.setState({refreshReadyCheck:async()=>true,confirmReady:async()=>{useTournamentStore.setState(state=>({readyCheck:state.readyCheck?{...state.readyCheck,userReady:true}:null}));return true;},cancelReadyCheck:async()=>{useTournamentStore.setState({readyCheck:null});return true;}});
+const publish=()=>useTournamentStore.setState({currentTournament:structuredClone(detail)});
+const fixture={calls,
+  refresh:()=>useTournamentStore.getState().fetchTournamentDetails(event.id,true),
+  reset:()=>{detail={tournament:{...event},participants:structuredClone(participants),matches:structuredClone(initialMatches),isRegistered:true,userParticipant:{id:'p1',status:'active'}};publish();},
+  advance:()=>{Object.assign(detail.matches[0],{status:'completed',winnerId:'p1',player1Score:720,player2Score:560,completedAt:new Date().toISOString()});Object.assign(detail.matches[4],{status:'ready',player1Id:'p1',player2Id:'p3'});Object.assign(detail.participants[0],{matchesPlayed:1,matchesWon:1});detail.tournament.currentRound=2;publish();},
+  champion:()=>{detail.tournament.status='completed';Object.assign(detail.participants[0],{status:'winner',finalPlacement:1,matchesWon:3});Object.assign(detail.matches[6],{status:'completed',player1Id:'p1',player2Id:'p5',winnerId:'p1',player1Score:810,player2Score:740,completedAt:new Date().toISOString()});publish();},
+  tie:()=>{Object.assign(detail.matches[0],{status:'tiebreak_pending',player1Score:600,player2Score:600});publish();},
+  gameWin:()=>{Object.assign(detail.matches[0],{status:'in_progress',bestOf:3,seriesWinsPlayer1:1,player1Score:720,player2Score:560});publish();},
+  bye:()=>{Object.assign(detail.matches[0],{status:'bye',winnerId:'p1'});publish();},
+  cancelled:()=>{detail.tournament.status='cancelled';publish();},
+  prepareRegistration:()=>{detail.tournament.status='registration';detail.tournament.registrationAvailable=true;detail.tournament.participantCount=7;detail.tournament.registeredCount=7;detail.tournament.isRegistered=false;detail.isRegistered=false;detail.participants=[];detail.matches=[];detail.userParticipant=null;publish();},
+  signOut:()=>useAuthStore.setState({user:null,isAuthenticated:false}),
+  reduce:value=>{useSettingsStore.setState(state=>({settings:{...state.settings,reducedMotion:value}}));document.documentElement.classList.toggle('reduced-motion',value);},
+  disableCelebrations:()=>useProgressionStore.setState({snapshot:{preferences:{celebrationsEnabled:false}}}),
+  ready:()=>useTournamentStore.setState({readyCheck:{sessionId:1,tournamentId:event.id,matchId:'q1',opponentName:'Aziza',userReady:false,opponentReady:false,startedAt:Date.now(),availability:'ready'}}),
+  opponentReady:()=>useTournamentStore.setState(state=>({readyCheck:{...state.readyCheck,opponentReady:true}})),
+  gamePhase:()=>useGameStore.getState().phase,
+};
+window.tournamentMotionFixture=fixture;
+if(params.has('history'))fixture.champion();
+if(params.has('no-celebrations'))fixture.disableCelebrations();
+await i18n.changeLanguage(params.get('lang')||'en');
+function Preview(){
+ const[selected,setSelected]=useState(params.has('list')?null:event.id);
+ fixture.openList=()=>setSelected(null);fixture.openDetail=()=>setSelected(event.id);
+ return React.createElement(React.Fragment,null,
+  selected?React.createElement(TournamentDetailScreen,{tournamentId:selected,onBack:()=>setSelected(null)}):React.createElement(TournamentsScreen,{onBack:()=>{},onViewTournament:setSelected}),
+  React.createElement(ReadyCheckOverlay),
+  params.has('controls')?React.createElement('details',{className:'preview-controls'},React.createElement('summary',null,'Preview effects'),React.createElement('p',null,'Sample results · current app UI'),...[
+   ['Tournament list',fixture.openList],['Tournament details',fixture.openDetail],['Round won',fixture.advance],['Champion',fixture.champion],['Ready check',fixture.ready],['Opponent ready',fixture.opponentReady],
+  ].map(([label,action])=>React.createElement('button',{key:label,onClick:action},label)),React.createElement('label',null,React.createElement('input',{type:'checkbox',onChange:e=>fixture.reduce(e.target.checked)}),' Reduce motion')):null);
+}
+createRoot(document.getElementById('root')).render(React.createElement(StrictMode,null,React.createElement(Preview)));
+</script><style>.preview-controls{position:fixed;z-index:100;right:12px;bottom:12px;width:220px;padding:10px 12px;background:#fff;color:#292d35;border:1px solid #d6d8db;border-radius:8px;box-shadow:0 3px 15px #0001;font:12px/1.5 system-ui}.preview-controls summary{cursor:pointer}.preview-controls p{font-size:10px;color:#686c74;margin:8px 0}.preview-controls button{display:block;padding:7px 0;background:none;border:0;color:#b82939;text-align:left;cursor:pointer}.preview-controls label{display:block;margin-top:8px}</style></body></html>

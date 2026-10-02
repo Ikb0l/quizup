@@ -6,7 +6,7 @@ import { useCommunityStore } from '../../stores/communityStore';
 import { useTopicFollowStore } from '../../stores/topicFollowStore';
 import { usePlayerFollowStore } from '../../stores/playerFollowStore';
 import { openCommunity } from '../../lib/community-navigation';
-import { CheckIcon, ChevronRightIcon, SearchIcon } from '../ui/Icons';
+import { CheckIcon, SearchIcon } from '../ui/Icons';
 import { CommunityIcon } from './CommunityMedia';
 import { CommunityLanguageFilter } from './CommunityLanguageFilter';
 import { CommunityTopicArt } from './CommunityTopicArt';
@@ -44,7 +44,7 @@ export function CommunityFeed({ scope = 'following', topicId, userId, search, on
         {scope !== 'profile' && config.data?.actor.canWrite && config.data.writeEnabled && (!topic || topic.canPost) && <button className="community-primary community-compose-button" aria-label={t('community.writePost')} onClick={() => openCommunity('new' + (topicId ? '?topic=' + encodeURIComponent(topicId) : ''))}><CommunityIcon name="plus" /><span>{t('community.create')}</span></button>}
       </div>
       {topic && !topic.communityEnabled && <p className="community-notice">{t('community.topicDisabled')}</p>}
-      {scope === 'following' && preferences.data && !preferences.data.onboardingComplete && <button className="community-interest-invite" onClick={() => openCommunity('interests')}><span>{t('community.chooseInterests')}</span><ChevronRightIcon size={18} /></button>}
+      {scope === 'following' && preferences.data && !preferences.data.onboardingComplete && <button className="community-interest-invite" onClick={() => openCommunity('interests')}><span>{t('community.chooseInterests')}</span></button>}
       <CommunityError code={feed.error} retry={() => void pull.refresh()} />
       {!feed.data && feed.loading && <p role="status">{t('common.loading')}</p>}
       {discovering && <CommunityDiscoveryPanel onOpenPlayer={onOpenPlayer} onOpenTopic={onOpenTopic} />}
@@ -67,7 +67,7 @@ export function CommunityDiscoveryPanel({ onOpenPlayer, onOpenTopic, people = fa
   return <section className="community-discovery" aria-label={t('community.topics')}>
     <CommunityError code={discovery.error} retry={() => void discovery.refresh()} />
     {discovery.loading && !discovery.data && <p role="status">{t('common.loading')}</p>}
-    {!!discovery.data?.topics.length && <><header><h2>{t('community.topics')}</h2><button onClick={() => openCommunity('interests')}>{t('community.personalize')}<ChevronRightIcon size={15} /></button></header>
+    {!!discovery.data?.topics.length && <><header><h2>{t('community.topics')}</h2><button onClick={() => openCommunity('interests')}>{t('community.personalize')}</button></header>
       <div className="community-topic-rail">{discovery.data.topics.slice(0, 6).map(topic => {
         const key = config.data?.topics.find(t => t.id === topic.id)?.key;
         const following = !!key && follows.topicIds.includes(key);

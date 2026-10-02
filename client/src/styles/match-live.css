@@ -2,15 +2,14 @@
 .question-image { position: relative; margin: 16px 0; min-width: 0; overflow: hidden; border-radius: 10px; background: #16191b; color: #e2e6eb; }
 .question-image__open { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
 .question-image img { display: block; width: 100%; height: 100%; max-height: 320px; object-fit: contain; }
-.question-image__expand { position: absolute; bottom: 8px; right: 8px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #111a; color: #fff; pointer-events: none; }
-.question-image__expand svg { width: 18px; height: 18px; }
 .question-image__placeholder { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; min-height: 120px; height: 100%; padding: 16px; text-align: center; font-size: .85rem; }
 .question-image__description { opacity: .75; }
 .question-image__placeholder button { min-height: 44px; padding: 8px 16px; border: 1px solid #ffffff60; border-radius: 6px; }
 .question-image-dialog { width: min(96vw, 1100px); max-width: none; max-height: 96dvh; padding: 52px 12px 16px; border: 1px solid #ffffff25; border-radius: 14px; background: #121416; color: white; }
 .question-image-dialog::backdrop { background: #000d; }
-.question-image-dialog > img { display: block; width: 100%; height: min(72dvh, 900px); object-fit: contain; }
-.question-image-dialog > button { position: absolute; right: 8px; top: 4px; width: 44px; height: 44px; font-size: 2rem; background: transparent; color: white; border: 0; }
+.question-image-dialog__image { display: block; width: 100%; padding: 0; border: 0; background: transparent; cursor: zoom-out; }
+.question-image-dialog__image img { display: block; width: 100%; height: min(72dvh, 900px); object-fit: contain; }
+.question-image-dialog__close { position: absolute; right: 8px; top: 4px; width: 44px; height: 44px; font-size: 2rem; background: transparent; color: white; border: 0; }
 .question-image-dialog > p { margin: 12px 4px 0; font-size: .8rem; text-align: center; color: #b8c2cc; }
 .duel-live {
   --match-portrait-size: clamp(48px, 14vw, 64px);
@@ -118,7 +117,7 @@
 .duel-live .duel-passage { margin: 14px 0 0; padding: 12px; border-color: #666; background: #222; color: #fff; }
 .duel-live .duel-passage > div { font-family: 'Nunito', sans-serif; font-size: 1rem; line-height: 1.6; }
 .duel-answer-stage { display: grid; grid-template-columns: 20px minmax(0, 1fr) 20px; gap: 10px; min-height: 0; width: 100%; }
-.duel-live .duel-answers { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(var(--answer-count, 4), minmax(min-content, 1fr)); gap: clamp(10px, 1.8dvh, 16px); min-height: 0; overflow-y: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.duel-live .duel-answers { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(var(--answer-count, 4), minmax(min-content, 1fr)); grid-auto-rows: minmax(min-content, 1fr); gap: clamp(10px, 1.8dvh, 16px); min-height: 0; overflow-y: auto; padding-bottom: 4px; scrollbar-width: thin; }
 .duel-live .duel-answer {
   display: grid; grid-template-columns: minmax(0, 1fr); min-height: 44px; height: 100%; padding: 6px 22px; gap: 0;
   border: 1px solid #fff; border-radius: 7px; background: #f6fbf7; color: var(--match-panel-ink);
@@ -224,10 +223,24 @@
 .duel-live .duel-question--image .duel-answers {
   grid-column: 2; grid-row: 3;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: none; grid-auto-rows: minmax(44px, 1fr); gap: 8px;
+  /* Full-sentence choices must contribute their wrapped height. The answer
+     group scrolls when needed, while the image and feedback stay in place. */
+  grid-template-rows: none; grid-auto-rows: minmax(min-content, 1fr); gap: 8px;
 }
 .duel-live .duel-question--image .duel-answer { padding: 6px 16px; }
 .duel-live .duel-question--image .duel-answer__body { font-size: clamp(.9rem, 3.5vw, 1.15rem); }
+.duel-live .duel-answers[data-layout='list'] {
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: none;
+  grid-auto-rows: minmax(min-content, max-content); align-content: start;
+  overscroll-behavior-y: contain; scrollbar-gutter: stable;
+  scrollbar-color: #a6b0b5 #ffffff0d;
+}
+.duel-live .duel-answers[data-layout='list'] .duel-answer {
+  height: auto; min-height: 52px; padding: 10px 30px 10px 14px;
+}
+.duel-live .duel-answers[data-layout='list'] .duel-answer__body {
+  font-size: clamp(.95rem, 3.6vw, 1.125rem); line-height: 1.35; text-align: start;
+}
 .duel-live .duel-question--image .match-reading-space { grid-column: 2; grid-row: 3; padding: 0; }
 .duel-live .duel-question--image .match-answer-feedback {
   position: static; grid-column: 2; grid-row: 4;
@@ -264,6 +277,17 @@
   .duel-live .duel-question--image .match-reading-space__hint { flex-direction: column; gap: 6px; padding: 8px; text-align: center; }
   .duel-live .duel-question--image .match-reading-space__clock { width: 44px; height: 44px; }
   .duel-live .duel-question--image .match-reading-space__copy > strong { font-size: .8rem; }
+}
+
+/* Sentence choices get more reading space once answers arrive. Reserve useful
+   image space and keep the timer, prompt and feedback outside the scroll area. */
+@media (orientation: portrait), (min-height: 541px) {
+  .duel-live .duel-question--image:has(.duel-answers[data-layout='list']) {
+    --question-image-height: min(calc((100cqi - 60px) / var(--question-image-ratio)), 22dvh, 180px);
+    grid-template-rows: minmax(40px, max-content)
+      minmax(min(80px, var(--question-image-height)), var(--question-image-height))
+      minmax(104px, min(40dvh, 320px)) 32px;
+  }
 }
 
 @keyframes arena-fire-sway {

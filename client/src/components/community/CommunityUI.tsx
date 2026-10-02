@@ -7,14 +7,13 @@ import { CommunityContentMenu } from './CommunityContentMenu';
 import { useProfileImage } from '../../hooks/useProfileImage';
 import { openCommunity, communityPostPath, openTopicCommunity } from '../../lib/community-navigation';
 import type { CommunityAuthor, CommunityConfig, CommunityPost, CommunityComment } from '../../shared/types/community';
-import { ChevronRightIcon } from '../ui/Icons';
 import { CommunityGallery, CommunityIcon } from './CommunityMedia';
 import '../../styles/community.css';
 
 export function CommunityEntry({ path = '', label = 'title' }: { path?: string; label?: string }) {
   const { t } = useTranslation();
   const config = useCommunityRead<CommunityConfig>({ view: 'config' });
-  return config.data?.enabled ? <button className="community-entry" onClick={() => openCommunity(path)}><span>{t('community.' + label)}</span><ChevronRightIcon size={19} /></button> : null;
+  return config.data?.enabled ? <button className="community-entry" onClick={() => openCommunity(path)}><span>{t('community.' + label)}</span></button> : null;
 }
 export function CommunityError({ code, retry }: { code?: string | null; retry?: () => void }) {
   const { t } = useTranslation();

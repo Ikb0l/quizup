@@ -213,7 +213,6 @@ export function FriendsScreen({
                   <PlayerActions key={featured.id} player={featured} onChanged={refresh} referenceLayout />
                   <button className="duel-text-button" onClick={() => onOpenPlayer(featured.id)}>
                     {t('social.viewProfile')}
-                    <ChevronRightIcon size={17} />
                   </button>
                 </section>
                 {results.length > 1 && (
@@ -238,7 +237,6 @@ export function FriendsScreen({
                             <strong>{person.displayName}</strong>
                             <small>{person.mmr} MMR</small>
                           </span>
-                          <ChevronRightIcon size={18} />
                         </button>
                       ))}
                     </div>
@@ -299,7 +297,6 @@ export function FriendsScreen({
                         <strong>{item.username}</strong>
                         <small>{item.description}</small>
                       </span>
-                      <ChevronRightIcon size={18} />
                     </button>
                   ))}
                 </div>

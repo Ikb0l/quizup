@@ -29,7 +29,9 @@ export function parseProfileMediaRef(value: unknown): { userId: string; slot: 'a
 export function validateProfileJpeg(value: unknown, slot: 'avatar' | 'cover') {
   var maxBytes = slot === 'avatar' ? PROFILE_AVATAR_BYTES : PROFILE_COVER_BYTES;
   return validateBoundedJpeg(value, maxBytes, function(width, height) {
-    return slot === 'avatar' ? width === 256 && height === 256 : width === 960 && height === 320;
+    return slot === 'avatar' ? width === 256 && height === 256
+      : (width === 960 && height === 320) // Existing banner uploads remain valid.
+        || ((width === 720 || width === 600 || width === 480) && height === width * 1.5);
   });
 }
 

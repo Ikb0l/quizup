@@ -1,10 +1,12 @@
-import { achievementLabel, localized, number, safeCoverId, safeFrameId } from './presentation';
+import { achievementLabel, achievementTier, localized, number, safeCoverId, safeFrameId } from './presentation';
 import { useId, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AchievementItem, LevelProgress, RewardDefinition, RewardItem } from '../../shared/types/progression';
 import { PlayerPortrait } from '../social/SocialUI';
 import { ProgressFill } from '../ui/ProgressFill';
 import { handleProgressionCoverError, progressionCoverSource } from './assets';
+import { AwardArtwork } from './AwardArtwork';
+import { useProgressionStore } from '../../stores/progressionStore';
 import '../../styles/progression-identity.css';
 
 const icons: Record<string, ReactNode> = {
@@ -25,14 +27,9 @@ export function ProgressionIcon({ family = 'level', tier = 1, size = 40 }: { fam
   </svg>;
 }
 export function AchievementMedal({ family = 'level', tier = 1, earned = true, size = 88, compact = false, className = '' }: { family?: string; tier?: number; earned?: boolean; size?: number; compact?: boolean; className?: string }) {
-  const safeTier = Math.min(4, Math.max(1, tier));
-  return <span className={'progression-medal progression-medal--tier-' + safeTier + (earned ? ' is-earned' : ' is-locked') + (compact ? ' progression-medal--compact' : '') + (className ? ' ' + className : '')} style={{ '--medal-size': size + 'px' } as CSSProperties} aria-hidden="true">
-    <span className="progression-medal__edge" />
-    <span className="progression-medal__face">
-      <svg className="progression-medal__engraving" viewBox="0 0 100 100" fill="none"><circle cx="50" cy="50" r="42" stroke="currentColor" strokeWidth=".75" /><path d="m50 9 1.7 4.3L56 15l-4.3 1.7L50 21l-1.7-4.3L44 15l4.3-1.7zM17 50h5m56 0h5" fill="currentColor" stroke="currentColor" strokeWidth=".6" /><path d="M27 77c-12-7-17-20-13-32M73 77c12-7 17-20 13-32" stroke="currentColor" strokeWidth=".7" /></svg>
-      <ProgressionIcon family={family} tier={safeTier} size={Math.round(size * .43)} />
-      {!compact && <span className="progression-medal__tier">{['I', 'II', 'III', 'IV'][safeTier - 1]}</span>}
-    </span>
+  const safeTier = Math.min(4, Math.max(1, Math.trunc(tier) || 1));
+  return <span className={'progression-medal progression-medal--object progression-medal--tier-' + safeTier + (earned ? ' is-earned' : ' is-locked') + (compact ? ' progression-medal--compact' : '') + (className ? ' ' + className : '')} style={{ '--medal-size': size + 'px' } as CSSProperties} aria-hidden="true">
+    <AwardArtwork family={family} tier={safeTier} compact={compact || size < 56} />
   </span>;
 }
 export function LevelBar({ progress, topic = false, compact = false }: { progress: LevelProgress; topic?: boolean; compact?: boolean }) {
@@ -59,6 +56,7 @@ export function ProgressionPortrait({ name, src, frameId }: { name: string; src?
 }
 export function IdentityPreview({ name, avatar, title, frameId, coverId, dark = false, level, achievements = [] }: { name: string; avatar?: string; title?: RewardItem | null; frameId?: string | null; coverId?: string | null; dark?: boolean; level?: number; achievements?: AchievementItem[] }) {
   const { t, i18n } = useTranslation();
+  const definitions = useProgressionStore(state => state.catalogue?.achievements);
   const cover = safeCoverId(coverId);
   return <div className={'progression-preview progression-identity-preview' + (dark ? ' progression-preview--dark' : '')}>
     <div className={'progression-identity-preview__banner' + (!cover ? ' is-empty' : '')}>
@@ -70,15 +68,16 @@ export function IdentityPreview({ name, avatar, title, frameId, coverId, dark = 
       {level != null && <span className="progression-identity-preview__level">{t('progression.level', { level })}</span>}
       <strong className="progression-identity-preview__name"><bdi dir="auto">{name}</bdi></strong>
       {title && <span key={title.instanceId} className="progression-identity-preview__title"><bdi dir="auto">{localized(title.name, i18n.language, title.topicName)}</bdi></span>}
-      {!!achievements.length && <div className="progression-identity-preview__showcase" aria-label={t('progression.featured')}>{achievements.slice(0, 3).map(item => <span key={item.id} title={achievementLabel(item, i18n.language)} aria-label={achievementLabel(item, i18n.language)}><AchievementMedal family={item.family} size={42} compact /></span>)}</div>}
+      {!!achievements.length && <div className="progression-identity-preview__showcase" aria-label={t('progression.featured')}>{achievements.slice(0, 3).map(item => <span key={item.id} title={achievementLabel(item, i18n.language)} aria-label={achievementLabel(item, i18n.language)}><AchievementMedal family={item.family} tier={achievementTier(item, definitions)} size={42} compact /></span>)}</div>}
     </div>
   </div>;
 }
 export function FeaturedAchievements({ items, onSelect }: { items: AchievementItem[]; onSelect?: (item: AchievementItem) => void }) {
   const { t, i18n } = useTranslation();
+  const definitions = useProgressionStore(state => state.catalogue?.achievements);
   if (!items.length) return null;
   return <div className="progression-featured" aria-label={t('progression.featured')}>
-    {items.map(item => onSelect ? <button key={item.id} className="progression-badge" onClick={() => onSelect(item)} title={achievementLabel(item, i18n.language)}><AchievementMedal family={item.family} size={34} compact /><span>{achievementLabel(item, i18n.language)}</span></button>
-      : <span key={item.id} className="progression-badge"><AchievementMedal family={item.family} size={34} compact /><span>{achievementLabel(item, i18n.language)}</span></span>)}
+    {items.map(item => onSelect ? <button key={item.id} className="progression-badge" onClick={() => onSelect(item)} title={achievementLabel(item, i18n.language)}><AchievementMedal family={item.family} tier={achievementTier(item, definitions)} size={34} compact /><span>{achievementLabel(item, i18n.language)}</span></button>
+      : <span key={item.id} className="progression-badge"><AchievementMedal family={item.family} tier={achievementTier(item, definitions)} size={34} compact /><span>{achievementLabel(item, i18n.language)}</span></span>)}
   </div>;
 }

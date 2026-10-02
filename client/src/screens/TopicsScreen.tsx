@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useCategoryStore } from '../stores/categoryStore';
 import { useTopicFollowStore } from '../stores/topicFollowStore';
 import { useHomeStore } from '../stores/homeStore';
-import { SearchIcon, XIcon, ChevronRightIcon } from '../components/ui/Icons';
+import { SearchIcon, XIcon } from '../components/ui/Icons';
 import {
   DiscoveryHeader,
   DiscoveryState,
@@ -113,7 +113,6 @@ export function TopicsScreen({ onOpenTopic }: { onOpenTopic: (id: string) => voi
               <strong>{t('reference.browseEveryTopic')}</strong>
               <span>
                 {t('discovery.topicCount', { count: categories.length })}
-                <ChevronRightIcon size={18} />
               </span>
             </span>
           </button>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PlayerPortrait } from '../social/SocialUI';
-import { ChevronRightIcon, CrownIcon } from '../ui/Icons';
+import { CrownIcon } from '../ui/Icons';
 import { RankArtwork } from './RankArtwork';
 import { AnimatedNumber } from '../ui/AnimatedNumber';
 import type { RankTierInfo } from '../../shared/types/game';
@@ -63,7 +63,6 @@ export function StandingRow({
         <strong>{entry.score.toLocaleString(i18n.language)}</strong>
         <small>MMR</small>
       </span>
-      <ChevronRightIcon size={16} />
     </button>
   );
 }

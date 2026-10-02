@@ -1,11 +1,6 @@
 /* Collectible identity materials. All artwork remains decorative; ownership is server controlled. */
+/* Size and hover behavior are shared by full and compact vector awards. */
 .progression-medal {
-  --medal-metal-light: #f9dbc0;
-  --medal-metal: #bd8764;
-  --medal-metal-dark: #80553c;
-  --medal-enamel: #a44738;
-  --medal-enamel-deep: #733328;
-  --medal-engraving: #f7debd;
   display: inline-grid;
   position: relative;
   width: var(--medal-size, 88px);
@@ -14,74 +9,8 @@
   place-items: center;
   vertical-align: middle;
   isolation: isolate;
-  filter: drop-shadow(0 3px 2px #5c3a211c) drop-shadow(0 9px 9px #5c3a2110);
-  transition: transform .25s ease, filter .25s ease;
+  transition: transform .25s ease;
 }
-.progression-medal--tier-2 {
-  --medal-metal-light: #eee2be;
-  --medal-metal: #b6a174;
-  --medal-metal-dark: #756241;
-  --medal-enamel: #4e7362;
-  --medal-enamel-deep: #2d493f;
-  --medal-engraving: #efe8ca;
-}
-.progression-medal--tier-3 {
-  --medal-metal-light: #e5e7f0;
-  --medal-metal: #b4b9ca;
-  --medal-metal-dark: #6c728a;
-  --medal-enamel: #46516c;
-  --medal-enamel-deep: #283345;
-  --medal-engraving: #e7dcba;
-}
-.progression-medal--tier-4 {
-  --medal-metal-light: #fff0bf;
-  --medal-metal: #d1af5b;
-  --medal-metal-dark: #8b692c;
-  --medal-enamel: #bd9241;
-  --medal-enamel-deep: #846127;
-  --medal-engraving: #fff1c8;
-}
-.progression-medal__edge {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(145deg, var(--medal-metal-light) 4%, var(--medal-metal) 34%, var(--medal-metal-dark) 58%, var(--medal-metal-light) 85%, var(--medal-metal) 100%);
-  clip-path: polygon(50% 0,59% 3%,68% 3%,75% 10%,84% 14%,88% 22%,95% 28%,96% 38%,100% 47%,97% 56%,97% 66%,90% 73%,86% 82%,78% 87%,71% 94%,61% 95%,52% 100%,43% 97%,33% 97%,26% 90%,17% 86%,13% 78%,6% 71%,5% 61%,0 52%,3% 43%,3% 33%,10% 26%,14% 17%,22% 13%,29% 6%,39% 5%);
-}
-.progression-medal__face {
-  position: absolute;
-  inset: 7%;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  border: 1px solid var(--medal-metal-dark);
-  background: radial-gradient(ellipse at 34% 16%, #ffffff1f, transparent 56%), linear-gradient(145deg, var(--medal-enamel), var(--medal-enamel-deep));
-  box-shadow: inset 0 1px 1px #fff7, inset 0 -2px 3px #0003, 0 0 0 2px var(--medal-metal-light);
-  overflow: hidden;
-}
-.progression-medal__face > .progression-icon {
-  position: relative;
-  color: var(--medal-engraving);
-  width: 50%;
-  height: 50%;
-  transform: translateY(-3%);
-  filter: drop-shadow(0 1px 0 #0005);
-  stroke-width: 1.55px;
-}
-.progression-medal__engraving { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--medal-engraving); opacity: .62; }
-.progression-medal__tier { position: absolute; bottom: 7%; color: var(--medal-engraving); font: 600 calc(var(--medal-size) * .09)/1 Georgia, serif; letter-spacing: .12em; }
-.progression-medal.is-locked {
-  --medal-metal-light: #f3f0e9;
-  --medal-metal: #d7d0c5;
-  --medal-metal-dark: #b5ac9d;
-  --medal-enamel: #e9e4db;
-  --medal-enamel-deep: #dcd5c9;
-  --medal-engraving: #9d9283;
-  filter: drop-shadow(0 2px 1px #5c3a210e);
-}
-.progression-medal.is-locked .progression-icon { filter: drop-shadow(0 1px 0 #fff); }
-.progression-medal--compact .progression-medal__face > .progression-icon { width: 57%; height: 57%; transform: none; }
-.progression-medal--compact .progression-medal__engraving { opacity: .32; }
-.progression-medal--compact .progression-medal__face { box-shadow: inset 0 1px 1px #fff5, inset 0 -1px 1px #0002, 0 0 0 1px var(--medal-metal-light); }
 
 .progression-frame-art {
   display: inline-grid;

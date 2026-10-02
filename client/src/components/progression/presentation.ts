@@ -13,6 +13,12 @@ export function achievementLabel(item: AchievementDefinition, language: string) 
   return item.family === 'first_completion' || item.family === 'tournament_debut' ? name : name + ' · ' + number(item.threshold, language);
 }
 
+/** The same catalogue ordering drives collection, profile, preview and reveal artwork. */
+export function achievementTier(item: Pick<AchievementDefinition, 'id' | 'family'>, definitions: AchievementDefinition[] = []) {
+  const tiers = definitions.filter(value => value.family === item.family).sort((a, b) => a.threshold - b.threshold);
+  return Math.max(1, tiers.findIndex(value => value.id === item.id) + 1);
+}
+
 /** A recreated route key must never inherit the archived topic's experience. */
 export function resolveTopicProgress(items: TopicProgress[], topicId: string, databaseId?: string) {
   if (databaseId) return items.find(item => item.topicId === databaseId);

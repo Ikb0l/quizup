@@ -23,14 +23,15 @@ export function QuestionImage({ image }: { image: ImageDescriptor }) {
   return <figure className="question-image" style={{ '--question-image-ratio': image.width / image.height } as React.CSSProperties}>
     {src ? <button type="button" ref={trigger} className="question-image__open" aria-label={t('questionImage.expand')} onClick={() => setExpanded(true)}>
       <img src={src} alt={image.alt} width={image.width} height={image.height} decoding="async" onError={() => { evictQuestionImage(image.id); setResult({ id: image.id, error: true }); }} />
-      <span className="question-image__expand" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5" /></svg></span>
     </button> : <div className="question-image__placeholder" role="status">
       <span>{error ? t('questionImage.unavailable') : t('questionImage.loading')}</span>
       {error && <><span className="question-image__description">{image.alt}</span><button type="button" onClick={() => { setResult({ id: '' }); setAttempt(value => value + 1); }}>{t('questionImage.retry')}</button></>}
     </div>}
     {expanded && src && createPortal(<dialog ref={dialog} className="question-image-dialog" onCancel={event => { event.preventDefault(); close(); }} onClick={event => { if (event.target === event.currentTarget) close(); }}>
-      <button type="button" autoFocus onClick={close} aria-label={t('questionImage.close')}>×</button>
-      <img src={src} alt={image.alt} width={image.width} height={image.height} />
+      <button type="button" className="question-image-dialog__close" autoFocus onClick={close} aria-label={t('questionImage.close')}>×</button>
+      <button type="button" className="question-image-dialog__image" onClick={close} aria-label={t('questionImage.close')}>
+        <img src={src} alt={image.alt} width={image.width} height={image.height} />
+      </button>
       <p>{t('questionImage.timerContinues')}</p>
     </dialog>, document.body)}
   </figure>;

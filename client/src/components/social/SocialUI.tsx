@@ -47,7 +47,7 @@ export function SocialDialog({
   children: ReactNode;
   footer?: ReactNode;
   busy?: boolean;
-  variant?: 'challenge';
+  variant?: 'challenge' | 'award';
 }) {
   const { t } = useTranslation();
   const titleId = useId();

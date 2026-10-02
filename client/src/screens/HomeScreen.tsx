@@ -15,7 +15,6 @@ import {
   PlayIcon,
   TrophyIcon,
   FlagIcon,
-  ChevronRightIcon,
   BookIcon,
 } from '../components/ui/Icons';
 import {
@@ -142,7 +141,6 @@ export function HomeScreen(props: HomeScreenProps) {
             <PlayIcon size={22} />
           </span>
           <strong>{t('homeLobby.play', { defaultValue: 'Play' })}</strong>
-          <ChevronRightIcon size={20} />
         </button>
       );
     if (key === 'featured_categories' && featured.length)
@@ -187,7 +185,6 @@ export function HomeScreen(props: HomeScreenProps) {
                     })}
                   </small>
                 </span>
-                <ChevronRightIcon size={20} />
               </button>
             ))}
           </div>
@@ -200,7 +197,6 @@ export function HomeScreen(props: HomeScreenProps) {
             <TrophyIcon size={22} />
           </span>
           <strong>{t('homeLobby.rankings', { defaultValue: 'Rankings' })}</strong>
-          <ChevronRightIcon size={20} />
         </button>
       );
     if (key === 'banners')
@@ -230,7 +226,6 @@ export function HomeScreen(props: HomeScreenProps) {
                   {onAction && (
                     <button className="discovery-text-button" onClick={onAction}>
                       {t('discovery.learnMore')}
-                      <ChevronRightIcon size={16} />
                     </button>
                   )}
                   {safeUrl && (
@@ -285,7 +280,6 @@ export function HomeScreen(props: HomeScreenProps) {
                 <h1>{user.displayName || user.username}</h1>
                 <small>@{user.username}</small>
               </span>
-              <ChevronRightIcon size={20} />
             </button>
             <div className="social-stats home-stats">
               <div>
@@ -324,7 +318,6 @@ export function HomeScreen(props: HomeScreenProps) {
               <strong>{t('homeLobby.tournaments', { defaultValue: 'Tournaments' })}</strong>
               <span className="home-lobby__tournament-action">
                 {t('homeLobby.exploreTournaments', { defaultValue: 'Explore tournaments' })}
-                <ChevronRightIcon size={17} />
               </span>
             </span>
             <img
@@ -366,7 +359,6 @@ export function HomeScreen(props: HomeScreenProps) {
               <p>{t('homeLobby.followHint', { defaultValue: 'Follow topics for quick access.' })}</p>
               <button className="discovery-text-button" onClick={props.onOpenTopics}>
                 {t('homeLobby.explore', { defaultValue: 'Explore' })}
-                <ChevronRightIcon size={17} />
               </button>
             </div>
           )}
@@ -387,13 +379,11 @@ export function HomeScreen(props: HomeScreenProps) {
             <button className="home-lobby__action-row" onClick={props.onOpenRankings}>
               <span className="home-lobby__action-icon" aria-hidden="true"><TrophyIcon size={28} /></span>
               <strong>{t('homeLobby.rankings', { defaultValue: 'Rankings' })}</strong>
-              <ChevronRightIcon size={17} />
             </button>
           )}
           <button className="home-lobby__action-row" onClick={props.onOpenSeason}>
             <span className="home-lobby__action-icon" aria-hidden="true"><SeasonIcon size={32} /></span>
             <strong>{t('discovery.season')}</strong>
-            <ChevronRightIcon size={17} />
           </button>
         </nav>
       </div>

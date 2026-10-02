@@ -28,10 +28,6 @@
   min-width: 0;
 }
 
-#home-screen .home-identity__profile > svg {
-  flex-shrink: 0;
-  color: var(--arena-muted);
-}
 
 #home-screen .home-identity__profile h1 {
   font-size: clamp(1.35rem, 5.5vw, 1.85rem);
@@ -226,10 +222,7 @@
   font-family: var(--font-display);
   font-size: 1.1rem;
 }
-#home-screen .home-lobby__action-row > svg {
-  flex-shrink: 0;
-  color: var(--reference-muted);
-}
+
 #home-screen .home-lobby__shortcuts {
   display: flex;
   flex-wrap: wrap;

@@ -55,7 +55,7 @@
 .report-case__meta { color: var(--reference-muted); font-size: .65rem; }
 .report-case__body > strong { font-size: .84rem; line-height: 1.6; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .report-case__reason { color: var(--reference-muted); font-size: .74rem; }
-.report-case > svg { align-self: center; color: var(--reference-muted); flex-shrink: 0; }
+
 .report-status { display: inline-flex; width: fit-content; align-items: center; gap: 6px; font-size: .65rem; padding: 5px 9px; border-radius: 20px; background: color-mix(in srgb, var(--reference-ink) 5%, var(--reference-paper)); }
 .report-status::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 .report-status--resolved { background: color-mix(in srgb, var(--reference-green) 7%, var(--reference-paper)); }

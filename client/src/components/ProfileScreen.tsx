@@ -11,6 +11,8 @@ import { useRankStore } from '../stores/rankStore';
 import { useCategoryStore } from '../stores/categoryStore';
 import { useTopicFollowStore } from '../stores/topicFollowStore';
 import { ProfileHero } from './profile/ProfileHero';
+import { ProfileHeroAwards } from './profile/ProfileHeroAwards';
+import { ProfileMatchStatistics } from './profile/ProfileMatchStatistics';
 const ProfileEditor = lazy(() => import('./profile/ProfileEditor').then(module => ({ default: module.ProfileEditor })));
 import { DiscoveryHeader, SectionTitle, TopicCard } from './discovery/DiscoveryUI';
 import {
@@ -109,7 +111,9 @@ export function ProfileScreen({
           frameId={progression?.enabled ? progression.selections.frameId : null}
           earnedCoverId={progression?.enabled ? progression.selections.coverId : null}
           customCoverUrl={profile?.customCoverUrl ?? user.customCoverUrl}
-          identity={progression?.enabled ? <OwnerProgressionIdentity /> : null}
+          identity={progression?.enabled ? <OwnerProgressionIdentity showLevel={false} /> : null}
+          progress={progression?.enabled ? progression.overall : undefined}
+          awards={<ProfileHeroAwards />}
           rank={rank}
           mmr={mmr}
           handle={handle}
@@ -124,8 +128,9 @@ export function ProfileScreen({
           </>}
         />}
         <div className="reference-paper profile-content">
-          <CommunityEntry path="mine" label="myPosts" />
+          {profile && <ProfileMatchStatistics key={profile.userId} stats={profile.globalStats} />}
           <ProfileProgression onOpen={onOpenProgression} onOpenPlay={onOpenPlay} />
+          <CommunityEntry path="mine" label="myPosts" />
           <div className="social-tabs" role="group" aria-label={t('social.profileSections')}>
             {(['topics', 'overview', 'history'] as const).map((value) => (
               <button key={value} aria-pressed={tab === value} onClick={() => setTab(value)}>

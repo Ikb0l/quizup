@@ -26,6 +26,8 @@ import {
   getTournamentCurrentActionLabel,
 } from './tournament/currentActionCopy';
 import '../styles/tournament-list.css';
+import { TournamentCup } from './tournament/TournamentMotion';
+import { VectorMotion } from './ui/VectorMotion';
 
 interface TournamentsScreenProps {
   onBack: () => void;
@@ -123,11 +125,11 @@ function TournamentRow({
     <article className={'tournament-row' + (winner ? ' tournament-row--winner' : '')}>
       <div className={'tournament-row__emblem tournament-row__emblem--' + status.tone} aria-hidden="true">
         {winner ? (
-          <TrophyIcon size={28} />
+          <TournamentCup size={28} champion />
         ) : tournament.status === 'in_progress' ? (
           <BoltIcon size={28} />
         ) : (
-          <TrophyIcon size={25} />
+          <TournamentCup size={25} />
         )}
       </div>
       <div className="tournament-row__body">
@@ -146,7 +148,6 @@ function TournamentRow({
         <h3>
           <button onClick={onView}>
             {tournament.name}
-            <ChevronRightIcon size={19} />
           </button>
         </h3>
         {tournament.description && <p className="tournament-row__description">{tournament.description}</p>}
@@ -181,7 +182,7 @@ function TournamentRow({
               'tournament-row__registration' + (winner ? ' tournament-row__registration--winner' : '')
             }
           >
-            {winner ? <TrophyIcon size={16} /> : <CheckIcon size={16} />}
+            {winner ? <TournamentCup size={16} champion /> : <VectorMotion kind="check" size={16} />}
             {winner
               ? t('tournaments.badges.champion', 'Champion')
               : tournament.participantStatus
@@ -214,7 +215,6 @@ function TournamentRow({
                 : canWaitlist
                   ? t('tournaments.actions.joinWaitlist', 'Join waitlist')
                   : t('tournament2026.joinTournament', 'Join tournament')}
-              <ChevronRightIcon size={17} />
             </button>
           ) : (
             <button
@@ -223,7 +223,6 @@ function TournamentRow({
               onClick={onAction || onView}
             >
               {actionLabel || t('tournaments.actions.viewDetails', 'View details')}
-              <ChevronRightIcon size={17} />
             </button>
           )}
           {(canJoin || canWaitlist) && (
@@ -559,7 +558,6 @@ export function TournamentsScreen({ onBack, onViewTournament }: TournamentsScree
               {joining
                 ? t('tournaments.actions.joining', 'Joining...')
                 : getTournamentCurrentActionButtonLabel(action, t)}
-              <ChevronRightIcon size={17} />
             </button>
           </section>
         )}
@@ -739,7 +737,6 @@ export function TournamentsScreen({ onBack, onViewTournament }: TournamentsScree
                         ? t('tournaments.empty.showActive', 'Show active tournaments')
                         : t('tournaments.actions.refresh', 'Refresh')
                       : t('tournament2026.exploreEvents', 'Explore tournaments')}
-                    <ChevronRightIcon size={17} />
                   </button>
                 </div>
               )
@@ -795,7 +792,6 @@ export function TournamentsScreen({ onBack, onViewTournament }: TournamentsScree
                     onClick={() => openEvent(match.tournamentId)}
                   >
                     {match.tournamentName}
-                    <ChevronRightIcon size={16} />
                   </button>
                   <p>
                     {t('tournaments.livePanel.round', {
@@ -827,7 +823,6 @@ export function TournamentsScreen({ onBack, onViewTournament }: TournamentsScree
                         {joining === match.nakamaMatchId
                           ? t('tournaments.actions.joining', 'Joining...')
                           : t('tournaments.actions.watch', 'Watch')}
-                        <ChevronRightIcon size={15} />
                       </button>
                     )}
                   </div>

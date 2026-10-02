@@ -514,7 +514,7 @@ function AppContent() {
             </Suspense>
           ) : phase === 'ended' ? (
             <Suspense key="results" fallback={<AppLoadingScreen label={t('loading.results')} />}>
-              <ResultsScreen onOpenTopic={openTopic} onOpenTournament={handleOpenTournamentDetail} />
+              <ResultsScreen onOpenTopic={openTopic} onOpenTournament={handleOpenTournamentDetail} onOpenRewards={() => openProgression('rewards')} />
             </Suspense>
           ) : phase === 'error' ? (
             <Suspense key="error" fallback={<AppLoadingScreen label={t('common.loading')} />}>

@@ -8,7 +8,6 @@ import { useAuthStore } from '../stores/authStore';
 import { SUPPORTED_LANGUAGES } from '../lib/i18n';
 import { DiscoveryHeader } from './discovery/DiscoveryUI';
 import { PlayerPortrait, SocialDialog } from './social/SocialUI';
-import { ChevronRightIcon } from './ui/Icons';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const id = useId();
@@ -117,7 +116,6 @@ export function SettingsScreen({ onBack, onOpenProfile, onOpenReports }: { onBac
             <strong>{name}</strong>
             <small>{t('preferences.profileHint')}</small>
           </span>
-          <ChevronRightIcon size={22} />
         </button>
         <CommunityEntry path="settings" label="settings" />
         <div className="settings-layout">
@@ -215,7 +213,6 @@ export function SettingsScreen({ onBack, onOpenProfile, onOpenReports }: { onBac
                   <strong>{t('settings.telegramConnect')}</strong>
                   <small>{t('settings.telegramConnectDescription')}</small>
                 </span>
-                <ChevronRightIcon size={20} />
               </a>
             )}
           </Section>
@@ -223,7 +220,6 @@ export function SettingsScreen({ onBack, onOpenProfile, onOpenReports }: { onBac
           <Section title={t('settings.account')}>
             <button className="settings-account-action" onClick={onOpenReports}>
               <span><strong>{t('reports.myReports')}</strong><small>{t('reports.settingsHint')}</small></span>
-              <ChevronRightIcon size={20} />
             </button>
             <button
               className="settings-account-action"
@@ -234,7 +230,6 @@ export function SettingsScreen({ onBack, onOpenProfile, onOpenReports }: { onBac
                 <strong>{t('settings.resetToDefault')}</strong>
                 <small>{t('settings.resetDescription')}</small>
               </span>
-              <ChevronRightIcon size={20} />
             </button>
             <button
               className="settings-account-action settings-account-action--logout"
@@ -244,7 +239,6 @@ export function SettingsScreen({ onBack, onOpenProfile, onOpenReports }: { onBac
                 <strong>{t('settings.logout')}</strong>
                 <small>{t('settings.logoutDescription')}</small>
               </span>
-              <ChevronRightIcon size={20} />
             </button>
           </Section>
         </div>

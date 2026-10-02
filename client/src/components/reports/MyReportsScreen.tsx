@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useReportStore, type PlayerReport, type ReportStatus } from '../../stores/reportStore';
 import { useScreenScroll } from '../../hooks/useScreenScroll';
 import { DiscoveryHeader } from '../discovery/DiscoveryUI';
-import { BookIcon, ChevronRightIcon, FlagIcon, MessageIcon, RefreshIcon, ShieldIcon } from '../ui/Icons';
+import { BookIcon, FlagIcon, MessageIcon, RefreshIcon, ShieldIcon } from '../ui/Icons';
 import { SocialDialog } from '../social/SocialUI';
 import { ReportReceipt } from './ReportReceipt';
 
@@ -40,7 +40,7 @@ function MyReportsView({ onBack }: { onBack: () => void }) {
             <span className="report-case__body"><span className="report-case__meta">{t(report.messageId ? 'chat.message' : 'reports.kinds.' + report.kind)} · {date(report.createdAt)}</span>
               <strong>{report.subject}</strong><span className="report-case__reason">{report.reasonLabels[locale]}</span>
               <span className={'report-status report-status--' + report.status}>{t('reports.statuses.' + report.status)}</span>
-            </span><ChevronRightIcon size={18} />
+            </span>
           </button>
         </li>)}</ul>
         {!state.reports.length && !state.listError && <div className="reports-empty"><ShieldIcon size={36} /><h2>{t(state.statusFilter ? 'reports.noMatching' : 'reports.emptyTitle')}</h2>

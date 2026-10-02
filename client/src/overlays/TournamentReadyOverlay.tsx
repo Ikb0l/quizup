@@ -4,6 +4,9 @@ import { MatchAvatar } from '../components/game/MatchUI';
 import { getTournamentJoinErrorMessage } from '../components/tournament/joinErrors';
 import { BoltIcon, CheckIcon } from '../components/ui/Icons';
 import { useDialog } from '../hooks/useDialog';
+import { useMotionEnabled } from '../hooks/useMotionEnabled';
+import { TournamentReadyRing } from '../components/tournament/TournamentMotion';
+import { VectorMotion } from '../components/ui/VectorMotion';
 import { useAuthStore } from '../stores/authStore';
 import { useGameStore } from '../stores/gameStore';
 import { useTournamentStore, type ReadyCheckState } from '../stores/tournamentStore';
@@ -16,6 +19,7 @@ export function ReadyCheckOverlay() {
 
 function TournamentReadyDialog({ readyCheck }: { readyCheck: ReadyCheckState }) {
   const { t } = useTranslation();
+  const motion = useMotionEnabled();
   const user = useAuthStore((state) => state.user);
   const phase = useGameStore((state) => state.phase);
   const gameJoinInProgress = useGameStore((state) => state.matchJoinInProgress);
@@ -201,6 +205,7 @@ function TournamentReadyDialog({ readyCheck }: { readyCheck: ReadyCheckState }) 
     <div className="arena tournament-ready-backdrop">
       <div
         className="tournament-ready"
+        data-motion={motion ? 'enabled' : 'paused'}
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
@@ -348,9 +353,10 @@ function ReadyPlayer({
     >
       <span className="tournament-ready__portrait">
         <MatchAvatar name={name} src={src} />
+        <TournamentReadyRing ready={ready} />
         {ready && (
           <span className="tournament-ready__check" aria-hidden="true">
-            <CheckIcon size={16} />
+            <VectorMotion kind="check" size={16} />
           </span>
         )}
       </span>

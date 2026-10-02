@@ -3,7 +3,7 @@ import { useCategoryArtwork } from '../../hooks/useCategoryArtwork';
 import type { ArtworkPriority } from '../../shared/lib/categoryArtworkCache';
 import { useTranslation } from 'react-i18next';
 import type { Category } from '../../shared/types/game';
-import { ArrowLeftIcon, BookIcon, ChevronRightIcon } from '../ui/Icons';
+import { ArrowLeftIcon, BookIcon } from '../ui/Icons';
 import { VectorMotion } from '../ui/VectorMotion';
 
 function TopicSymbol({ topic }: { topic: Category }) {
@@ -124,7 +124,6 @@ export function SectionTitle({
       {onAction && (
         <button className="discovery-text-button" onClick={onAction}>
           {action}
-          <ChevronRightIcon size={16} />
         </button>
       )}
     </div>

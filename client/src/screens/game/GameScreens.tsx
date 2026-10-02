@@ -220,9 +220,11 @@ function RoundLoadingScreen() {
 export function ResultsScreen({
   onOpenTopic,
   onOpenTournament,
+  onOpenRewards,
 }: {
   onOpenTopic?: (id: string) => void;
   onOpenTournament?: (id: string) => void;
+  onOpenRewards?: () => void;
 }) {
   const { t } = useTranslation();
   const ratingPolicy = useGameStore(state => state.matchRatingPolicy);
@@ -325,6 +327,12 @@ export function ResultsScreen({
     returnToHome();
     if (tournamentId && onOpenTournament) onOpenTournament(tournamentId);
     else if (topic && onOpenTopic) onOpenTopic(topic.id);
+  };
+  const exploreRewards = () => {
+    setAutoQueueCancelled(true);
+    returnToHome();
+    if (onOpenRewards) onOpenRewards();
+    else window.location.hash = '#/progression/rewards';
   };
   return (
     <MatchShell
@@ -488,7 +496,7 @@ export function ResultsScreen({
           </button>
         )}
       </div>
-      {!isSpectator && !cancelled && <ProgressionReceiptCard variant="match" matchId={matchId} onDetailsOpen={() => setAutoQueueCancelled(true)} deferCelebration={!!tournamentId || showReview || rematchRequested || opponentRematchRequested} />}
+      {!isSpectator && !cancelled && <ProgressionReceiptCard variant="match" matchId={matchId} onDetailsOpen={() => setAutoQueueCancelled(true)} onExploreRewards={exploreRewards} deferCelebration={!!tournamentId || showReview || rematchRequested || opponentRematchRequested} />}
       {stats && (
         <section className="duel-performance" aria-label={t('results.yourPerformance')}>
           <div>

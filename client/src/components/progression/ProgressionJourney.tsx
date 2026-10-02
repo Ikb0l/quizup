@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useProgressionStore } from '../../stores/progressionStore';
 import type { ProgressionSection } from '../../shared/types/progression';
-import { achievementLabel, localized, number } from './presentation';
+import { achievementLabel, achievementTier, localized, number } from './presentation';
 import { AchievementMedal, LevelBar, RewardArtwork } from './ProgressionUI';
 import { ProgressionTopics } from './ProgressionSurfaces';
 import '../../styles/progression-open-layout.css';
@@ -50,7 +50,7 @@ export function Journey({ onNavigate, onOpenTopic, onPlay, onHelp, onPreferences
       {nextRewards.some(reward => reward.kind !== 'title') && <div className="progression-next-art" aria-hidden="true">{nextRewards.filter(reward => reward.kind !== 'title').map(reward => <RewardArtwork key={reward.id} reward={reward} size={100} />)}</div>}
     </section>}
     {!!goals.length && <section className="progression-goal-section"><div className="progression-section-line"><h2>{t('progression.nextGoals')}</h2><button className="duel-text-button" onClick={() => onNavigate('achievements')}>{t('progression.design.seeCollection')}</button></div><div className="progression-goals">{goals.map(goal => <button className="progression-goal" key={goal.id} onClick={() => onNavigate('achievements')}>
-      <AchievementMedal family={goal.family} size={88} earned={false} /><span className="progression-goal-copy"><strong>{achievementLabel(goal, i18n.language)}</strong><small>{t('progression.progressCount', { progress: number(goal.progress, i18n.language), total: number(goal.threshold, i18n.language) })}</small><span className="progression-meter" aria-hidden="true"><span style={{ width: Math.min(100, goal.progress / Math.max(1, goal.threshold) * 100) + '%' }} /></span></span>
+      <AchievementMedal family={goal.family} tier={achievementTier(goal, catalogue.achievements)} size={88} earned={false} /><span className="progression-goal-copy"><strong>{achievementLabel(goal, i18n.language)}</strong><small>{t('progression.progressCount', { progress: number(goal.progress, i18n.language), total: number(goal.threshold, i18n.language) })}</small><span className="progression-meter" aria-hidden="true"><span style={{ width: Math.min(100, goal.progress / Math.max(1, goal.threshold) * 100) + '%' }} /></span></span>
     </button>)}</div></section>}
     <section className="progression-milestones"><div className="progression-section-line"><h2>{t('progression.milestones')}</h2><span className="progression-milestone-count">{scope === 'overall' ? t('progression.design.milestonesEarned', { count: unlocked }) : t('progression.topicLevel', { level: 50 })}</span></div>
       <div className="progression-pills" role="group" aria-label={t('progression.milestoneScope')}>{(['overall', 'topic'] as const).map(value => <button aria-pressed={scope === value} onClick={() => setScope(value)} key={value}>{t('progression.scopes.' + value)}</button>)}</div>

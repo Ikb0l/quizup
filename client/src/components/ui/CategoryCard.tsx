@@ -5,7 +5,6 @@ import { cn } from '../../lib/utils/cn';
 import { topicCardVariants, categoryGridVariants, categoryGridItemVariants } from '../../lib/animations/variants';
 import type { CategoryId } from '../../shared/types/game';
 import { PulsingDot } from './PulsingDot';
-import { ChevronRightIcon } from './Icons';
 
 interface CategoryCardProps extends Omit<HTMLMotionProps<'button'>, 'children'> {
   categoryId: CategoryId;
@@ -221,13 +220,6 @@ export const CategoryCard = forwardRef<HTMLButtonElement, CategoryCardProps>(
               {description}
             </p>
           )}
-        </div>
-
-        <div className={cn(
-          'relative z-10 flex-shrink-0 transition-colors',
-          selected ? 'text-[#20c5ff]' : 'text-text-muted'
-        )}>
-          <ChevronRightIcon size={20} />
         </div>
       </motion.button>
     );

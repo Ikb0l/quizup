@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useNotificationStore, type Notification } from '../stores/notificationStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { DiscoveryHeader, DiscoveryState } from './discovery/DiscoveryUI';
-import { BellIcon, CheckIcon, ChevronRightIcon, TrophyIcon, UsersIcon, BoltIcon, BookIcon, RefreshIcon, SettingsIcon } from './ui/Icons';
+import { BellIcon, CheckIcon, TrophyIcon, UsersIcon, BoltIcon, BookIcon, RefreshIcon, SettingsIcon } from './ui/Icons';
 import { notificationDestination, type NotificationDestination } from './activity/notificationDestination';
 
 interface NotificationsScreenProps {
@@ -98,7 +98,7 @@ export function NotificationsScreen({ onBack, onNavigate, onOpenSettings }: Noti
                           {target && <button className="activity-item__destination" onClick={() => {
                             if (!notification.isRead) void markAsRead(notification.id);
                             onNavigate(target);
-                          }}>{t('activity.open.' + target.kind)}<ChevronRightIcon size={14} /></button>}
+                          }}>{t('activity.open.' + target.kind)}</button>}
                         </div>
                       </div>
                       <button className="activity-item__read" disabled={notification.isRead || !!pendingRead}
@@ -116,7 +116,7 @@ export function NotificationsScreen({ onBack, onNavigate, onOpenSettings }: Noti
           <span className="activity-empty__icon" aria-hidden="true"><BellIcon size={30} /><CheckIcon size={18} /></span>
           <h2>{t(unreadOnly ? 'reference.caughtUp' : 'activity.emptyTitle')}</h2>
           <p>{t(unreadOnly ? 'activity.unreadEmpty' : 'activity.emptyHint')}</p>
-          {unreadOnly && <button className="discovery-text-button" onClick={() => void fetchNotifications(false)}>{t('activity.showAll')}<ChevronRightIcon size={16} /></button>}
+          {unreadOnly && <button className="discovery-text-button" onClick={() => void fetchNotifications(false)}>{t('activity.showAll')}</button>}
         </div>}
         {nextCursor && <div className="activity-more"><button className="discovery-button discovery-button--secondary"
           disabled={isLoading || isLoadingMore || !!pendingRead} onClick={() => void loadMore()}>

@@ -27,7 +27,7 @@ async function setup(t, language = 'en') {
   return page;
 }
 
-test('profile portrait overlaps the centered cover and real identity stays in a readable hierarchy', async t => {
+test('profile portrait and identity sit over the full cover with counters on the white strip below', async t => {
   const page = await setup(t);
   const portrait = page.locator('.profile-hero__portrait');
   await expect(portrait.locator('.social-portrait img')).toHaveAttribute('src', '/art/avatars/owl.svg');
@@ -37,13 +37,15 @@ test('profile portrait overlaps the centered cover and real identity stays in a 
   await expect(page.locator('.profile-hero')).toContainText(/1[\s,]?200/);
   const geometry = await page.evaluate(() => {
     const rect = selector => document.querySelector(selector).getBoundingClientRect();
-    const hero = rect('.profile-hero'), cover = rect('.profile-hero__cover'), portrait = rect('.profile-hero__portrait'), name = rect('.profile-hero__name');
-    return { centerDifference: Math.abs(hero.x + hero.width / 2 - portrait.x - portrait.width / 2), overlapsCover: portrait.top < cover.bottom && portrait.bottom > cover.bottom, nameAfterPortrait: name.top >= portrait.bottom - 2, coverHeight: cover.height };
+    const hero = rect('.profile-hero'), cover = rect('.profile-hero__cover'), portrait = rect('.profile-hero__portrait'), name = rect('.profile-hero__name'), ribbon = rect('.profile-ribbon'), stats = rect('.profile-hero__stats');
+    return { centerDifference: Math.abs(hero.x + hero.width / 2 - portrait.x - portrait.width / 2), portraitOverPhoto: portrait.top > cover.top && portrait.bottom < cover.bottom, nameAfterPortrait: name.top >= portrait.bottom - 2, ribbonOverPhoto: ribbon.bottom < cover.bottom, statsBelowPhoto: stats.top >= cover.bottom - 1, coverWidth: cover.width, heroWidth: hero.width };
   });
   assert.ok(geometry.centerDifference < 2, 'Portrait is centered within the profile');
-  assert.ok(geometry.overlapsCover, 'Portrait deliberately overlaps the cover edge');
+  assert.ok(geometry.portraitOverPhoto, 'Photo extends behind the complete portrait');
   assert.ok(geometry.nameAfterPortrait, 'Name is below the portrait');
-  assert.ok(geometry.coverHeight >= 170, 'Cover retains meaningful image space on mobile');
+  assert.ok(geometry.ribbonOverPhoto, 'Earned ribbon stays over the photo');
+  assert.ok(geometry.statsBelowPhoto, 'Counters sit on the white strip below the photo');
+  assert.equal(geometry.coverWidth, geometry.heroWidth, 'Cover spans the profile width');
 });
 
 test('earned frames remain visible and the achievement gallery starts below the profile actions', async t => {

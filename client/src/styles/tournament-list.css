@@ -274,11 +274,7 @@
   text-align: start;
   overflow-wrap: anywhere;
 }
-.tournament-row h3 > button > svg {
-  flex-shrink: 0;
-  margin-inline-start: auto;
-  color: var(--reference-muted);
-}
+
 .tournament-row__description {
   display: -webkit-box;
   -webkit-line-clamp: 2;

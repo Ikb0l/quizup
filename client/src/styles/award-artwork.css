@@ -1,0 +1,29 @@
+/* Artwork has a full silhouette at every size; only the fine engraving disappears. */
+.progression-medal.progression-medal--object {
+  filter: none;
+  background: none;
+  box-shadow: none;
+}
+.award-art { display: block; width: 100%; height: 100%; overflow: visible; }
+.award-art__object { filter: drop-shadow(0 3px 1px #4e3b2118); }
+.award-art--compact .award-art__detail { display: none; }
+.award-art--compact .award-art__object { filter: none; }
+.progression-medal--object.is-locked .award-art { opacity: .78; filter: saturate(.6); }
+.progression-medal--object.is-locked .award-art__ground { opacity: .05; }
+.award-art__door, .award-art__pages, .award-art__flame, .award-art__leaf,
+.award-art__needle, .award-art__facets, .award-art__banner, .award-art__jewel,
+.award-art__spark, .award-art__object { transform-box: fill-box; transform-origin: center; }
+.award-art__leaf { transform-origin: center bottom; }
+.award-art__door { transform-origin: left center; }
+.award-art__pages { transform-origin: center bottom; }
+.award-art__banner { transform-origin: left top; }
+
+@media (hover: hover) and (pointer: fine) {
+  button:hover .progression-medal--object { transform: translateY(-3px); filter: none; }
+  button:hover .progression-medal--object.is-locked { filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .award-art *, .progression-medal--object { animation: none !important; transition: none !important; }
+}
+:is(.reduced-motion, [data-reduced-motion=true]) .award-art *,
+:is(.reduced-motion, [data-reduced-motion=true]) .progression-medal--object { animation: none !important; transition: none !important; }

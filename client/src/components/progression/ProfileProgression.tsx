@@ -7,6 +7,9 @@ import { SocialDialog } from '../social/SocialUI';
 import { AchievementMedal, LevelBar } from './ProgressionUI';
 import { achievementLabel, localized } from './presentation';
 import { ProgressionPreferencesPanel } from './ProgressionSurfaces';
+import { AwardRevealDialog } from './AwardReveal';
+import { presentAchievement } from './awardPresentation';
+import { AwardStage } from './AwardStage';
 import '../../styles/profile-progression.css';
 import '../../styles/profile-awards.css';
 
@@ -30,6 +33,7 @@ export function ProfileProgression({ onOpen, onOpenPlay }: { onOpen?: (section: 
   const enabled = ownerMatches && snapshot?.enabled;
   const [detailState, setDetailState] = useState<{ id: string; generation: number } | null>(null);
   const [preferencesGeneration, setPreferencesGeneration] = useState<number | null>(null);
+  const [replayingId, setReplayingId] = useState<string | null>(null);
 
   useEffect(() => { if (enabled) void loadCollection('achievements'); }, [enabled, ownerId, loadCollection]);
 
@@ -91,9 +95,10 @@ export function ProfileProgression({ onOpen, onOpenPlay }: { onOpen?: (section: 
     {preferencesGeneration === store.generation && <SocialDialog title={t('progression.privacyAndPresentation')} onClose={() => setPreferencesGeneration(null)}><ProgressionPreferencesPanel /></SocialDialog>}
 
     {detail && <SocialDialog title={achievementLabel(detail, i18n.language)} onClose={() => setDetailState(null)}>
-      <div className="profile-award-detail"><AchievementMedal family={detail.family} tier={medalTier(detail, definitions)} earned={detail.earned} size={116} /><strong>{t(detail.earned ? 'progression.earned' : 'progression.locked')}</strong>{detail.earnedAt && <p>{t('progression.earnedOn', { date: new Date(detail.earnedAt).toLocaleDateString(i18n.language) })}</p>}</div>
+      <div className="profile-award-detail"><AwardStage><AchievementMedal family={detail.family} tier={medalTier(detail, definitions)} earned={detail.earned} size={196} /></AwardStage><strong>{t(detail.earned ? 'progression.earned' : 'progression.locked')}</strong>{detail.earnedAt && <p>{t('progression.earnedOn', { date: new Date(detail.earnedAt).toLocaleDateString(i18n.language) })}</p>}{detail.earned && <button className="award-replay" type="button" onClick={() => setReplayingId(detail.id)}>{t('progression.reveal.replay')}</button>}</div>
       <div className="profile-award-requirements"><h3>{t('progression.exactRequirements')}</h3><p>{t('progression.criteria.' + detail.family, { defaultValue: localized(detail.description, i18n.language) })}</p></div>
       {detail.earned ? <div className="profile-award-detail__actions"><ProfileProgressionLink section="rewards" onOpen={onOpen ? section => { setDetailState(null); onOpen(section); } : undefined}>{t('progression.profileManageShowcase')}</ProfileProgressionLink></div> : onOpenPlay && <div className="profile-award-detail__actions"><button type="button" className="profile-progress-link" onClick={() => { setDetailState(null); onOpenPlay(); }}>{t('progression.profileBegin')}</button></div>}
     </SocialDialog>}
+    {detail?.earned && replayingId === detail.id && <AwardRevealDialog awards={[presentAchievement(detail, store.catalogue)]} owner onClose={() => setReplayingId(null)} />}
   </section>;
 }
