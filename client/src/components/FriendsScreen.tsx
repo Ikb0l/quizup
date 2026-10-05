@@ -10,13 +10,16 @@ import { FollowCounts } from './social/FollowCounts';
 import { MessagesButton } from './chat/MessagesButton';
 import { ArrowLeftIcon, ChevronRightIcon, SearchIcon, XIcon } from './ui/Icons';
 import '../styles/people-rankings.css';
+import { SavedChallengeEntry } from './challenges/SavedChallengeEntry';
 
 export function FriendsScreen({
   onBack,
   onOpenPlayer,
+  onOpenChallenges,
 }: {
   onBack: () => void;
   onOpenPlayer: (id: string) => void;
+  onOpenChallenges?: () => void;
 }) {
   const { t } = useTranslation();
   const state = useFriendsStore();
@@ -118,6 +121,7 @@ export function FriendsScreen({
           </button>
         </DiscoveryHeader>
         <h1 className="sr-only">{t('social.people')}</h1>
+        <SavedChallengeEntry onOpen={onOpenChallenges} />
         <div className="social-tabs" role="group" aria-label={t('social.peopleSections')}>
           {(['friends', 'add', 'requests', 'blocked'] as const).map((tab) => (
             <button key={tab} aria-pressed={currentTab === tab} onClick={() => switchTab(tab)}>

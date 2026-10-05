@@ -1,3 +1,5 @@
+import { savedChallengeReportArchive } from './saved-challenge-report';
+
 export function reportRequest(ctx: nkruntime.Context, payload: string): any {
   if (!ctx.userId) throw new Error('Authentication required');
   if (payload.length > 6000) throw new Error('Invalid report request');
@@ -128,6 +130,10 @@ export function rpcSubmitReport(ctx: nkruntime.Context, logger: nkruntime.Logger
   if (matchId) {
     var archives: any = nk.sqlQuery(`SELECT summary::text, review::text FROM player_match_archive
       WHERE user_id=$1 AND match_id=$2 AND (review IS NOT NULL OR $3='player')`, [ctx.userId, matchId, request.kind]);
+    if (!archives.length) {
+      var savedArchive = savedChallengeReportArchive(nk, ctx.userId, matchId);
+      if (savedArchive) archives = [savedArchive];
+    }
     if (!archives.length) throw new Error('Report context unavailable');
     context.match = reportJson(archives[0].summary);
     if (request.kind === 'question') {

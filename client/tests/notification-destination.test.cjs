@@ -20,3 +20,10 @@ test('community events route only validated post IDs and optional comment anchor
  assert.deepEqual(resolve({type:'community_reply',data:{postId:id,commentId:'bad'}}),{kind:'community',id});
  assert.equal(resolve({type:'community',data:{postId:'javascript:alert(1)'}}),null);
 });
+test('saved challenge notifications resolve the exact challenge and reject untrusted URLs',()=>{
+ assert.deepEqual(resolve({type:'saved_challenge_invitation',data:{challengeId:id}}),{kind:'challenge',id});
+ assert.deepEqual(resolve({type:'saved_challenge_completed',data:{challengeId:id}}),{kind:'challenge',id});
+ assert.deepEqual(resolve({type:'system',actionUrl:'/challenges/'+id}),{kind:'challenge',id});
+ assert.equal(resolve({type:'saved_challenge_invitation',data:{challengeId:'bad'}}),null);
+ assert.equal(resolve({type:'system',actionUrl:'https://elsewhere.test/challenges/'+id}),null);
+});

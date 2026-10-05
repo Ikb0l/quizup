@@ -14,7 +14,7 @@ interface NotificationsScreenProps {
 }
 function ActivityIcon({ type }: { type: string }) {
   if (type.startsWith('tournament') || type.startsWith('season') || type.startsWith('rank')) return <TrophyIcon size={22} />;
-  if (type.startsWith('friend')) return <UsersIcon size={22} />;
+  if (type.startsWith('friend') || type.startsWith('saved_challenge')) return <UsersIcon size={22} />;
   if (type.startsWith('category')) return <BookIcon size={22} />;
   if (type.startsWith('match')) return <BoltIcon size={22} />;
   return <BellIcon size={22} />;
@@ -82,8 +82,11 @@ export function NotificationsScreen({ onBack, onNavigate, onOpenSettings }: Noti
                     const target = notificationDestination(notification);
                     const date = new Date(notification.createdAt);
                     const progressionEvent = notification.type === 'progression_reward';
-                    const displayTitle = progressionEvent ? t(notification.data?.titleKey === 'progression.correctionNotificationTitle' ? 'progression.correctionNotificationTitle' : 'progression.notificationTitle') : notification.title;
-                    const displayBody = progressionEvent ? t(notification.data?.bodyKey === 'progression.correctionNotificationBody' ? 'progression.correctionNotificationBody' : 'progression.notificationBody') : notification.body;
+                    const savedEvent = notification.type.startsWith('saved_challenge_');
+                    const savedVariant = notification.type === 'saved_challenge_invitation' ? 'invitation' : notification.type === 'saved_challenge_reminder' ? 'reminder' : 'completed';
+                    const savedCopy = { friendName: String(notification.data?.friendName || ''), topicName: String(notification.data?.topicName || '') };
+                    const displayTitle = savedEvent ? t('savedChallenge.' + savedVariant + 'Title', savedCopy) : progressionEvent ? t(notification.data?.titleKey === 'progression.correctionNotificationTitle' ? 'progression.correctionNotificationTitle' : 'progression.notificationTitle') : notification.title;
+                    const displayBody = savedEvent ? t('savedChallenge.' + savedVariant + 'Body', savedCopy) : progressionEvent ? t(notification.data?.bodyKey === 'progression.correctionNotificationBody' ? 'progression.correctionNotificationBody' : 'progression.notificationBody') : notification.body;
                     return <motion.li key={notification.id} className="activity-item" data-unread={!notification.isRead}
                       initial={{ opacity: 0, y: reduceMotion ? 0 : 6 }} animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, x: reduceMotion ? 0 : 8 }} transition={{ duration: reduceMotion ? 0 : .18 }}>

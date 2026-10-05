@@ -472,7 +472,11 @@
       "grandFinal": "Katta final"
     },
     "currentAction": {
-      "waiting_tiebreak": {"label": "Durang — tashkilotchi qarori kutilmoqda", "description": "Hech bir o‘yinchi keyingi bosqichga o‘tmadi. Tashkilotchi hal qiluvchi o‘yinni belgilashi kerak.", "cta": "Durang o‘yinni ko‘rish"},
+      "waiting_tiebreak": {
+        "label": "Durang — tashkilotchi qarori kutilmoqda",
+        "description": "Hech bir o‘yinchi keyingi bosqichga o‘tmadi. Tashkilotchi hal qiluvchi o‘yinni belgilashi kerak.",
+        "cta": "Durang o‘yinni ko‘rish"
+      },
       "none": {
         "label": "Amal yo'q",
         "description": "Hozircha turnir bo'yicha amal kerak emas.",
@@ -1355,19 +1359,19 @@
     "seconds": "soniya"
   },
   "rankedConduct": {
-      "title": "Reytingli o‘yin vaqtincha cheklangan",
-      "restricted": "Reytingli o‘yin {{time}} dan keyin ochiladi",
-      "practiceAvailable": "Mashq o‘yinlarini davom ettirishingiz mumkin.",
-      "checkRestriction": "Reytingli o‘yinga cheklov qo‘yilgan. Qolgan vaqtni O‘ynash sahifasida ko‘ring.",
-      "leaveWarning": "O‘yin boshlanganidan keyin chiqish mag‘lubiyat hisoblanadi va reytingli o‘yin {{minutes}} daqiqaga cheklanadi.",
-      "leaveFailed": "Chiqish tasdiqlanmadi. Aloqani tekshirib qayta urinib ko‘ring yoki o‘yinga qayting.",
-      "afkWarning": "Hali o‘ynayapsizmi? Faolsizlik sababli mag‘lub bo‘lmaslik uchun savolga javob bering.",
-      "reason": {
-          "surrender": "Siz reytingli o‘yindan chiqdingiz.",
-          "disconnect": "Belgilangan vaqtda o‘yinga qaytmadingiz.",
-          "no_show": "Sizga yuborilgan o‘yinga qo‘shilmadingiz.",
-          "afk": "Reytingli o‘yinda uzoq vaqt javob bermadingiz."
-      }
+    "title": "Reytingli o‘yin vaqtincha cheklangan",
+    "restricted": "Reytingli o‘yin {{time}} dan keyin ochiladi",
+    "practiceAvailable": "Mashq o‘yinlarini davom ettirishingiz mumkin.",
+    "checkRestriction": "Reytingli o‘yinga cheklov qo‘yilgan. Qolgan vaqtni O‘ynash sahifasida ko‘ring.",
+    "leaveWarning": "O‘yin boshlanganidan keyin chiqish mag‘lubiyat hisoblanadi va reytingli o‘yin {{minutes}} daqiqaga cheklanadi.",
+    "leaveFailed": "Chiqish tasdiqlanmadi. Aloqani tekshirib qayta urinib ko‘ring yoki o‘yinga qayting.",
+    "afkWarning": "Hali o‘ynayapsizmi? Faolsizlik sababli mag‘lub bo‘lmaslik uchun savolga javob bering.",
+    "reason": {
+      "surrender": "Siz reytingli o‘yindan chiqdingiz.",
+      "disconnect": "Belgilangan vaqtda o‘yinga qaytmadingiz.",
+      "no_show": "Sizga yuborilgan o‘yinga qo‘shilmadingiz.",
+      "afk": "Reytingli o‘yinda uzoq vaqt javob bermadingiz."
+    }
   },
   "playPicker": {
     "all": "Barchasi",
@@ -1431,7 +1435,8 @@
       "season": "Mavsumni koʻrish",
       "rankings": "Reytingni koʻrish",
       "profile": "Oʻyinlar tarixi",
-      "progression": "Mukofotlarni ko‘rish"
+      "progression": "Mukofotlarni ko‘rish",
+      "challenge": "Bellashuvni ochish"
     }
   },
   "auth": {
@@ -2604,5 +2609,178 @@
     "phonePreview": "Profilingizning ushbu muqova bilan telefondagi ko‘rinishi",
     "desktopPreview": "Profilingizning ushbu muqova bilan kompyuterdagi ko‘rinishi",
     "framingHint": "Muqovani tanlashdan oldin ikkala ko‘rinishni tekshiring. Surat profilingiz orqasidagi joyni to‘ldiradi."
+  },
+  "savedChallenges": {
+    "title": "Bellashuvlar",
+    "detailTitle": "Do‘st bilan bellashuv",
+    "hubHint": "Bir xil savollar, sizga qulay vaqt. Do‘stingiz bilan o‘ynang va natijalarni solishtiring.",
+    "filter": "Bellashuv holati",
+    "tabs": {
+      "your_turn": "Sizning navbatingiz",
+      "waiting": "Kutilmoqda",
+      "completed": "Yakunlangan"
+    },
+    "empty": {
+      "your_turn": "Hozircha navbatingiz yo‘q",
+      "waiting": "Kutilayotgan bellashuv yo‘q",
+      "completed": "Hali yakunlangan bellashuv yo‘q"
+    },
+    "emptyHint": {
+      "your_turn": "Do‘stingizni tanlang va avval siz o‘ynang. U keyinroq qatnashishi mumkin.",
+      "waiting": "Siz tugatgan bellashuvlar do‘stingiz o‘ynaguncha shu yerda turadi.",
+      "completed": "Tugagan, muddati o‘tgan va rad etilgan bellashuvlar shu yerda ko‘rinadi."
+    },
+    "status": {
+      "draft": "Avval siz o‘ynang",
+      "pending": "O‘ynashga tayyor",
+      "yourTurn": "Sizning navbatingiz",
+      "inProgress": "O‘yin davom etmoqda",
+      "waitingFriend": "Do‘stingiz kutilmoqda",
+      "friendPlaying": "Do‘stingiz o‘ynamoqda",
+      "completed": "Yakunlangan",
+      "expired": "Muddati o‘tgan",
+      "declined": "Rad etilgan",
+      "cancelled": "Bekor qilingan"
+    },
+    "opponentStatus": {
+      "not_started": "Hali o‘ynamagan",
+      "in_progress": "O‘ynamoqda",
+      "completed": "Tugatgan",
+      "abandoned": "O‘yini yakunlangan"
+    },
+    "terminalHint": {
+      "completed": "Ikkala o‘yin ham tugagan.",
+      "expired": "Boshlash yoki tugatish muddati o‘tdi. Javoblaringiz saqlangan.",
+      "declined": "Bellashuv rad etildi. Yangi bellashuv boshlashingiz mumkin.",
+      "cancelled": "Bellashuv bekor qilindi. Saqlangan javoblaringizni ko‘rishingiz mumkin."
+    },
+    "confirm": {
+      "leaveTitle": "O‘yindan chiqasizmi?",
+      "leaveHint": "Vaqt hisoblanishda davom etadi. Javoblaringiz saqlangan, bellashuvga qaytishingiz mumkin.",
+      "leaveAction": "O‘yindan chiqish",
+      "declineTitle": "Bellashuvni rad etasizmi?",
+      "declineHint": "Do‘stingiz rad etganingizni ko‘radi. Buni qaytarib bo‘lmaydi.",
+      "declineAction": "Rad etish",
+      "cancelTitle": "Bellashuvni bekor qilasizmi?",
+      "cancelHint": "Do‘stingiz bu bellashuvni boshlay olmaydi. Saqlangan javoblaringiz qoladi.",
+      "cancelAction": "Bellashuvni bekor qilish"
+    },
+    "rules": {
+      "same": "Siz va do‘stingiz bir xil {{count}} ta savolga javob berasiz.",
+      "once": "Har biringizga bitta urinish. Chiqsangiz yoki sahifani yangilasangiz ham vaqt to‘xtamaydi.",
+      "scores": "Ikkalangiz tugatmaguncha do‘stingizning bali ko‘rinmaydi.",
+      "online": "O‘ynayotganingizda internet kerak. Do‘stingiz oflayn bo‘lishi mumkin."
+    },
+    "errors": {
+      "network": "Aloqa uzildi. Natijangiz saqlangan. Qayta urinib ko‘ring.",
+      "offline": "Internet yo‘q. Davom etish uchun ulaning; vaqt hisoblanmoqda.",
+      "invalid_request": "So‘rov bajarilmadi. Bellashuvni yangilang.",
+      "not_found": "Bellashuv topilmadi yoki boshqa hisobga tegishli.",
+      "unavailable": "Bellashuvni yuklab bo‘lmadi. Qayta urinib ko‘ring.",
+      "friends_required": "Faqat do‘stlaringizni bellashuvga taklif qilishingiz mumkin.",
+      "busy": "Avval hozirgi o‘yin yoki bellashuvni tugating.",
+      "pair_open": "Bu do‘stingiz bilan ochiq bellashuv bor. Uni Bellashuvlar bo‘limidan oching.",
+      "outgoing_limit": "Yangi bellashuvdan oldin ochiq bellashuvlardan birini tugating yoki bekor qiling.",
+      "incoming_limit": "Do‘stingizda bir nechta ochiq bellashuv bor. Keyinroq urinib ko‘ring.",
+      "request_conflict": "Bellashuv so‘rovi o‘zgargan. Bellashuvlar bo‘limida holatini tekshiring.",
+      "not_started": "Javob berishdan oldin o‘yinni boshlang.",
+      "not_available": "Bu amal endi mavjud emas. Bellashuvni yangilang.",
+      "question_mismatch": "Savol o‘zgargan. Saqlangan joyingizdan davom etish uchun yangilang.",
+      "reading": "Javob berishdan oldin o‘qish vaqti tugashini kuting.",
+      "reveal_wait": "Keyingi savol birozdan so‘ng ochiladi.",
+      "media_wait": "Savol rasmi yuklanishini kuting.",
+      "categories": "Mavzularni yuklab bo‘lmadi. Qayta urinib ko‘ring."
+    },
+    "findFriend": "Do‘st topish",
+    "playAnytime": "Qulay vaqtda",
+    "playLive": "Birga hozir",
+    "chooseMode": "O‘yin usuli",
+    "anytimeModeHint": "Avval siz o‘ynaysiz. Do‘stingizda boshlash uchun 72 soat bor.",
+    "liveModeHint": "Ikkalangiz onlayn bo‘lib, birga o‘ynaysiz.",
+    "liveOffline": "Do‘stingiz onlayn bo‘lishi kerak.",
+    "livePending": "Jonli o‘yin taklifi kutilmoqda.",
+    "create": "O‘ynash va yuborish",
+    "createHint": "Mavzuni tanlang va o‘ynang. Tugatsangiz, taklif do‘stingizga avtomatik yuboriladi.",
+    "offlineFriendHint": "Do‘stingiz oflayn. Qulay vaqtda o‘ynashni tanlasangiz, u keyinroq qatnashadi.",
+    "openAttempt": "O‘ynash",
+    "view": "Ko‘rish",
+    "yourTurn": "O‘ynash navbati sizda",
+    "resume": "Davom etish",
+    "entryHint": "Do‘stingiz oflayn bo‘lsa ham o‘ynang.",
+    "cardHint": "{{name}} · {{topic}}",
+    "resumeTitle": "Bellashuvni davom ettiring",
+    "resumeHint": "O‘yiningiz davom etmoqda. Yangi o‘yindan oldin uni tugating. Vaqt hisoblanishda davom etadi.",
+    "you": "Siz",
+    "draw": "Durrang",
+    "youWon": "Siz yutdingiz!",
+    "friendWon": "{{name}} yutdi",
+    "attemptFinished": "O‘yiningiz tugadi",
+    "finalHint": "Ballarni va har bir savolning javoblarini quyida solishtiring.",
+    "sentHint": "Taklif yuborildi. Do‘stingiz tugatganda sizga xabar beramiz.",
+    "inviteHint": "{{name}} bilan bir xil savollarga javob bering va natijalarni solishtiring.",
+    "accuracy": "{{count}} tadan {{correct}} ta to‘g‘ri · {{percent}}%",
+    "notStarted": "Boshlanmagan",
+    "scoreHidden": "Bal yashirilgan",
+    "scoreHiddenHint": "Yakuniy natija ikkalangiz tugatgandan keyin ochiladi.",
+    "timeLeft": "{{time}} qoldi",
+    "startWithin": "{{time}} ichida boshlang",
+    "questions": "{{count}} ta savol",
+    "playFirst": "O‘yinni boshlash",
+    "start": "O‘yinni boshlash",
+    "finishLiveFirst": "Bu bellashuvni boshlashdan oldin hozirgi o‘yinni tugating.",
+    "decline": "Bellashuvni rad etish",
+    "cancel": "Bellashuvni bekor qilish",
+    "rematch": "Yana o‘ynash",
+    "keepPlaying": "O‘ynashda davom etish",
+    "attempt": "Qulay vaqtda bellashuv",
+    "playsLater": "O‘z vaqtida o‘ynaydi",
+    "questionOf": "{{count}} tadan {{number}}-savol",
+    "progress": "O‘yin jarayoni",
+    "readingSeconds": "O‘qish uchun {{count}} soniya qoldi",
+    "remainingSeconds": "Javob uchun {{count}} soniya qoldi",
+    "reading": "Avval o‘qing",
+    "answerTime": "Javob vaqti",
+    "answersSoon": "Javoblar o‘qish vaqti tugagach ochiladi.",
+    "savingAnswer": "Javob saqlanmoqda…",
+    "answerUncertain": "Javobingiz tekshirilmoqda. Tanlagan javobingiz saqlangan.",
+    "retryAnswer": "Saqlangan javobni qayta yuborish",
+    "correct": "To‘g‘ri!",
+    "incorrect": "Xato javob",
+    "timeUp": "Vaqt tugadi",
+    "nextQuestion": "Keyingi savol",
+    "finishSend": "Tugatish va yuborish",
+    "finish": "O‘yinni tugatish",
+    "syncing": "Saqlangan joyingiz tiklanmoqda…",
+    "timerPersists": "Vaqt va javoblaringiz saqlanadi. Chiqsangiz yoki sahifani yangilasangiz ham shu urinish davom etadi.",
+    "mediaHint": "Rasm tayyor bo‘lgach savol vaqti boshlanadi.",
+    "review": "Javoblarni ko‘rish",
+    "reviewBothHint": "Javoblaringizni solishtiring va izohlarni o‘qing.",
+    "reviewOwnHint": "O‘z javoblaringizni ko‘ring. Ikkalangiz tugatsangiz, do‘stingizning javoblari ham ochiladi.",
+    "noAnswer": "Javob yo‘q",
+    "answerPoints": "{{count}} ball",
+    "days": "{{count}} kun",
+    "hours": "{{count}} soat",
+    "minutes": "{{count}} daqiqa",
+    "terminalReason": {
+      "draft_expired": "Bellashuv vaqtida boshlanmadi. Tayyor bo‘lsangiz, yangisini yarating.",
+      "start_deadline": "Boshlash uchun berilgan 72 soat o‘tdi. Saqlangan javoblaringiz qoladi.",
+      "completion_deadline": "O‘yinni tugatish muddati o‘tdi. Javoblaringiz saqlangan.",
+      "media_timeout": "Savol rasmi vaqtida yuklanmadi va o‘yin yakunlandi. Yangi bellashuv boshlashingiz mumkin.",
+      "media_failed": "Savol rasmini yuklab bo‘lmadi va o‘yin yakunlandi. Yangi bellashuv boshlashingiz mumkin.",
+      "relationship_unavailable": "Bu bellashuv endi mavjud emas. Saqlangan javoblaringizni ko‘rishingiz mumkin.",
+      "recipient_declined": "Bellashuv rad etildi.",
+      "creator_cancelled": "Bellashuv uni yaratgan o‘yinchi tomonidan bekor qilindi.",
+      "blocked": "Bu bellashuv endi mavjud emas. Saqlangan javoblaringizni ko‘rishingiz mumkin.",
+      "friend_removed": "Bu bellashuv endi mavjud emas. Saqlangan javoblaringizni ko‘rishingiz mumkin.",
+      "account_deleted": "Bu bellashuv endi mavjud emas. Saqlangan javoblaringizni ko‘rishingiz mumkin."
+    }
+  },
+  "savedChallenge": {
+    "invitationTitle": "{{friendName}}dan bellashuv",
+    "invitationBody": "{{topicName}} mavzusida 72 soat ichida o‘ynang.",
+    "reminderTitle": "Bellashuv muddati tugamoqda",
+    "reminderBody": "Muddat tugashidan oldin {{friendName}}ning {{topicName}} bellashuvini boshlang.",
+    "completedTitle": "Bellashuv natijalari tayyor",
+    "completedBody": "{{topicName}} javoblaringizni {{friendName}} bilan solishtiring."
   }
 }

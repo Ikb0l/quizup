@@ -19,6 +19,7 @@ import { useTournamentStore } from '../stores/tournamentStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { cn } from '../lib/utils/cn';
 import nakama from '../shared/lib/nakama';
+import { openSavedChallenge } from '../lib/saved-challenges';
 
 export function ReconnectLeaveOverlay() {
   const { t } = useTranslation();
@@ -265,7 +266,13 @@ export function ToastContainer() {
   return (
     <div className="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-xs w-[calc(100%_-_2rem)] pointer-events-none">
       <AnimatePresence mode="popLayout">
-        {toasts.map((toast) => (
+        {toasts.map((toast) => {
+          const saved = toast.type.startsWith('saved_challenge_');
+          const paper = toast.type === 'direct_message' || saved;
+          const variant = toast.type === 'saved_challenge_invitation' ? 'invitation' : toast.type === 'saved_challenge_reminder' ? 'reminder' : 'completed';
+          const copy = { friendName: String(toast.data?.friendName || ''), topicName: String(toast.data?.topicName || '') };
+          const challengeId = typeof toast.data?.challengeId === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(toast.data.challengeId) ? toast.data.challengeId : null;
+          return (
           <motion.div
             key={toast.id}
             role="status" aria-live="polite" aria-atomic="true"
@@ -275,22 +282,23 @@ export function ToastContainer() {
             transition={reducedMotion ? { duration: 0 } : { type: 'spring', damping: 25, stiffness: 300 }}
             className={cn(
               'pointer-events-auto rounded-xl border backdrop-blur-lg p-4 shadow-lg',
-              toast.type === 'direct_message' ? 'reference-paper bg-white border-slate-200 text-slate-900' : typeColors[toast.type] || 'bg-white/10 border-white/20'
+              paper ? 'reference-paper bg-white border-slate-200 text-slate-900' : typeColors[toast.type] || 'bg-white/10 border-white/20'
             )}
           >
             <div className="flex items-start gap-3">
-              <span className="text-2xl shrink-0" aria-hidden="true">{toast.type === 'direct_message' ? <MessageIcon className="w-6 h-6" /> : ['tournament_victory', 'tournament_match_forfeit_win'].includes(toast.type) ? <VectorMotion kind="trophy" size={28} /> : ['tournament_match_ready', 'friend_challenge', 'tournament_ready_check'].includes(toast.type) ? <VectorMotion kind="connect" size={28} animateOnMount={false} /> : toast.icon}</span>
+              <span className="text-2xl shrink-0" aria-hidden="true">{toast.type === 'direct_message' ? <MessageIcon className="w-6 h-6" /> : ['tournament_victory', 'tournament_match_forfeit_win'].includes(toast.type) ? <VectorMotion kind="trophy" size={28} /> : saved || ['tournament_match_ready', 'friend_challenge', 'tournament_ready_check'].includes(toast.type) ? <VectorMotion kind="connect" size={28} animateOnMount={false} /> : toast.icon}</span>
               <div className="flex-1 min-w-0">
-                <h4 className={cn('font-semibold text-sm', toast.type === 'direct_message' ? 'text-slate-900' : 'text-white')}>{toast.title}</h4>
-                {toast.body && (
-                  <p className={cn('text-xs mt-0.5 line-clamp-2', toast.type === 'direct_message' ? 'text-slate-600' : 'text-text-secondary')}>{toast.body}</p>
+                <h4 className={cn('font-semibold text-sm', paper ? 'text-slate-900' : 'text-white')}>{saved ? t('savedChallenge.' + variant + 'Title', copy) : toast.title}</h4>
+                {(toast.body || saved) && (
+                  <p className={cn('text-xs mt-0.5 line-clamp-2', paper ? 'text-slate-600' : 'text-text-secondary')}>{saved ? t('savedChallenge.' + variant + 'Body', copy) : toast.body}</p>
                 )}
+                {saved && challengeId && <button className="text-sm text-red-600 mt-2 min-h-11 font-semibold" onClick={() => { removeToast(toast.id); openSavedChallenge(challengeId); }}>{t('activity.open.challenge')}</button>}
               </div>
               <button
                 onClick={() => removeToast(toast.id)}
                 aria-label={t('common.close')}
                 className={cn('flex min-h-11 min-w-11 -mr-2 -mt-2 items-center justify-center rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-current',
-                  toast.type === 'direct_message' ? 'text-slate-600 hover:text-slate-900' : 'text-white/50 hover:text-white')}
+                  paper ? 'text-slate-600 hover:text-slate-900' : 'text-white/50 hover:text-white')}
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -298,7 +306,7 @@ export function ToastContainer() {
               </button>
             </div>
           </motion.div>
-        ))}
+        ); })}
       </AnimatePresence>
     </div>
   );

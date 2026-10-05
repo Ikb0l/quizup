@@ -77,6 +77,9 @@ jobs:
       TOURNAMENT_TEST_DATABASE_URL: postgresql://postgres:integration-only@127.0.0.1:5432/runtime_ci
       LIVE_NAKAMA_BINARY: /tmp/nakama
       LIVE_RUNTIME_TESTS: '1'
+      SAVED_CHALLENGE_SQL_TEST_DATABASE_URL: postgresql://postgres:integration-only@127.0.0.1:5432/runtime_ci
+      SAVED_CHALLENGE_TEST_DATABASE_URL: postgresql://postgres:integration-only@127.0.0.1:5432/runtime_ci
+      LIVE_SAVED_CHALLENGE_TESTS: '1'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -104,3 +107,5 @@ jobs:
         run: node --test server/tests/reliability/migration-runner.test.js server/tests/reliability/ai-execution.test.js server/tests/reliability/atomic-writes-sql.test.js server/tests/reliability/account-provisioning.test.js server/tests/reliability/game-settings-sql.test.js server/tests/reliability/question-import-load-sql.test.js server/tests/tournament/tournament-reliability-sql.test.js server/tests/reliability/live-runtime.test.js
       - name: Exercise topic community transactions and realtime delivery
         run: node server/scripts/community-integration.cjs
+      - name: Exercise saved challenges, durable delivery and restart recovery
+        run: node --test server/tests/match/saved-challenges.test.js server/tests/reliability/saved-challenge-admission-sql.test.js server/tests/reliability/saved-challenge-media-sql.test.js server/tests/reliability/saved-challenge-delivery-sql.test.js server/tests/reliability/saved-challenge-live.test.js

@@ -57,6 +57,8 @@ import { rpcAdminGetAnalyticsDashboard, rpcAdminGetQuestionAnalytics, rpcAdminGe
 import { rpcGetDonationAvailability, rpcAdminGetDonationStats, rpcConfirmDonation, rpcGetDonorLeaderboard, rpcInitiateDonation } from './features/donations';
 import { rpcConfirmStarsPayment, rpcCreateStarsInvoice } from './features/telegram-stars';
 import { rpcAcceptChallenge, rpcDeclineChallenge } from './features/challenges';
+import { rpcSavedChallenges } from './features/saved-challenges';
+import { rpcRunSavedChallengeCron } from './features/saved-challenge-delivery';
 import { rpcBlockUser, rpcGetBlockedUsers, rpcUnblockUser } from './features/block';
 import { setTelegramBotToken } from './main/constants';
 
@@ -206,6 +208,7 @@ export const InitModule: nkruntime.InitModule = function(
   }
 
   exposeGlobals({
+    rpcSavedChallenges, rpcRunSavedChallengeCron,
     rpcCategoryImage, rpcQuestionImage, rpcCommunityRead, rpcCommunityWrite, rpcAdminCommunityRead, rpcAdminCommunityWrite, rpcCronCommunityDispatch, rpcCommunityMedia, rpcAdminCommunityMedia,
     rpcExportMyProgression: rpcExportMyProgression,
     rpcGetProgressionCatalog: rpcGetProgressionCatalog,
@@ -711,6 +714,7 @@ export const InitModule: nkruntime.InitModule = function(
   // Register RPCs - Challenge System
   initializer.registerRpc('accept_challenge', rpcAcceptChallenge);
   initializer.registerRpc('decline_challenge', rpcDeclineChallenge);
+  initializer.registerRpc('saved_challenges', rpcSavedChallenges);
 
   // Register RPCs - Web Authentication & Referral System
   initializer.registerRpc('telegram_web_login', rpcTelegramWebLogin);
@@ -754,6 +758,7 @@ export const InitModule: nkruntime.InitModule = function(
   initializer.registerRpc('_cron_tournament_status_sync', rpcCronTournamentStatusSync);
   initializer.registerRpc('_cron_tournament_qualification_dispatch', rpcCronTournamentQualificationDispatch);
   initializer.registerRpc('_cron_notification_cleanup', rpcCronNotificationCleanup);
+  initializer.registerRpc('_cron_saved_challenges', rpcRunSavedChallengeCron);
   initializer.registerRpc('_cron_community_online_detector', rpcCronCommunityOnlineDetector);
   initializer.registerRpc('_cron_notification_campaign_dispatch', rpcCronNotificationCampaignDispatch);
   initializer.registerRpc('_cron_ai_generation_jobs', rpcCronAiGenerationJobs);

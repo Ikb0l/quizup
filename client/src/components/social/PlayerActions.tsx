@@ -10,6 +10,8 @@ import { useReportStore } from '../../stores/reportStore';
 import { FollowButton } from './FollowButton';
 import { openMessages } from '../../lib/chat-navigation';
 import { MessageIcon } from '../ui/Icons';
+import { useSavedChallengeStore } from '../../stores/savedChallengeStore';
+import { openSavedChallenge } from '../../lib/saved-challenges';
 
 export interface SocialPlayer {
   id: string;
@@ -33,6 +35,7 @@ export function PlayerActions({
   const categories = useCategoryStore((s) => s.categories);
   const fetchCategories = useCategoryStore((s) => s.fetchCategories);
   const loadingCategories = useCategoryStore((s) => s.isLoading);
+  const categoriesError = useCategoryStore((s) => s.error);
   const [challenge, setChallenge] = useState(false);
   const [menu, setMenu] = useState<'menu' | 'remove' | 'block' | null>(null);
   const [busy, setBusy] = useState(false);
@@ -65,9 +68,10 @@ export function PlayerActions({
         <button
           className="duel-button duel-button--play"
           disabled={
-            !friend.online || busy || pending || cooldown > 0 || !['idle', 'selecting'].includes(phase)
+            busy || !['idle', 'selecting'].includes(phase)
           }
           onClick={() => {
+            if (useSavedChallengeStore.getState().blockLivePlay()) return;
             void fetchCategories({ force: true });
             setChallenge(true);
           }}
@@ -131,7 +135,7 @@ export function PlayerActions({
         </button>
       )}
       {friend && !friend.online && !compact && (
-        <p className="social-action-note">{t('social.offlineChallenge')}</p>
+        <p className="social-action-note">{t('savedChallenges.offlineFriendHint')}</p>
       )}
       {menu && (
         <SocialDialog
@@ -186,9 +190,19 @@ export function PlayerActions({
           target={player}
           categories={categories}
           isLoadingCategories={loadingCategories}
+          categoriesError={categoriesError}
+          onRetryCategories={() => void fetchCategories({ force: true })}
           preferredTopicId={null}
+          liveAvailable={!!friend?.online && !pending && cooldown <= 0}
+          liveDisabledReason={!friend?.online ? 'savedChallenges.liveOffline' : pending ? 'savedChallenges.livePending' : 'social.cooldown'}
           onClose={() => setChallenge(false)}
-          onSubmit={async (categoryId) => {
+          onSubmit={async (categoryId, mode) => {
+            if (mode === 'anytime') {
+              const store = useSavedChallengeStore.getState();
+              const created = await store.createChallenge(player.id, categoryId);
+              if (created) { setChallenge(false); openSavedChallenge(created.id); return { ok: true }; }
+              return { ok: false, message: t('savedChallenges.errors.' + (useSavedChallengeStore.getState().error || 'unavailable'), { defaultValue: t('savedChallenges.errors.unavailable') }) };
+            }
             const result = await friends.challengeFriend(player.id, categoryId);
             if (result.ok) setChallenge(false);
             return result;

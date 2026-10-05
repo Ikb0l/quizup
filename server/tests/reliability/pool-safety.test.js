@@ -9,6 +9,7 @@ function nkFixture(overrides={}) {
   const nk = {
     storageRead: requests => requests.some(r=>r.key==='provisioning')?[{key:'provisioning',value:{status:'complete',schemaVersion:1}}]:[],
     sqlQuery(sql,p=[]) {
+      if(sql.includes('FROM saved_challenge_attempts'))return [];
       if(sql.includes('INSERT INTO runtime_locks')) return [{owner:p[1]}];
       if(sql.includes('FROM blocked_users'))return [];
       if(sql.includes('FROM pending_challenges')) return [{...challenge}];

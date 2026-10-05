@@ -6,6 +6,7 @@ import { buildChallengeCategoryGroups } from '../lib/challengeCategories';
 import { SocialDialog, PlayerPortrait, SocialEmpty } from './social/SocialUI';
 import { TopicArtwork } from './discovery/DiscoveryUI';
 import { ArrowLeftIcon, CheckIcon, PlayIcon, SearchIcon } from './ui/Icons';
+import '../styles/saved-challenges.css';
 export interface ChallengeFriendTarget {
   id: string;
   displayName: string;
@@ -17,7 +18,11 @@ interface ChallengeFriendDialogProps {
   isLoadingCategories: boolean;
   preferredTopicId: string | null;
   onClose: () => void;
-  onSubmit: (categoryId: string) => Promise<ChallengeFriendResult>;
+  onSubmit: (categoryId: string, mode: 'anytime' | 'live') => Promise<ChallengeFriendResult>;
+  liveAvailable?: boolean;
+  liveDisabledReason?: string;
+  categoriesError?: string | null;
+  onRetryCategories?: () => void;
 }
 export function ChallengeFriendDialog({
   target,
@@ -26,6 +31,10 @@ export function ChallengeFriendDialog({
   preferredTopicId,
   onClose,
   onSubmit,
+  liveAvailable = true,
+  liveDisabledReason,
+  categoriesError,
+  onRetryCategories,
 }: ChallengeFriendDialogProps) {
   const { t } = useTranslation();
   const groups = useMemo(() => buildChallengeCategoryGroups(categories), [categories]);
@@ -34,6 +43,7 @@ export function ChallengeFriendDialog({
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<'anytime' | 'live'>('anytime');
   const group = groups.find((g) => g.id === groupId) || (groups.length === 1 ? groups[0] : null);
   const topics =
     group?.topics.filter((topic) => topic.name.toLowerCase().includes(query.toLowerCase())) || [];
@@ -43,7 +53,7 @@ export function ChallengeFriendDialog({
     setBusy(true);
     setError(null);
     try {
-      const result = await onSubmit(selected.id);
+      const result = await onSubmit(selected.id, mode);
       if (!result.ok) {
         setError(result.message);
         setBusy(false);
@@ -63,11 +73,11 @@ export function ChallengeFriendDialog({
         group ? (
           <button
             className="duel-button duel-button--wide"
-            disabled={!selected || busy || isLoadingCategories}
+            disabled={!selected || busy || isLoadingCategories || (mode === 'live' && !liveAvailable)}
             onClick={() => void submit()}
           >
             <PlayIcon size={19} />
-            {t(busy ? 'social.sending' : 'social.sendChallenge')}
+            {t(busy ? 'social.sending' : mode === 'live' ? 'social.sendChallenge' : 'savedChallenges.create')}
           </button>
         ) : undefined
       }
@@ -79,13 +89,21 @@ export function ChallengeFriendDialog({
           <strong>{target.displayName}</strong>
         </span>
       </div>
+      <div className="saved-mode-picker" role="group" aria-label={t('savedChallenges.chooseMode')}>
+        <button aria-pressed={mode === 'anytime'} disabled={busy} onClick={() => { setMode('anytime'); setError(null); }}><strong>{t('savedChallenges.playAnytime')}</strong><small>{t('savedChallenges.anytimeModeHint')}</small></button>
+        <button aria-pressed={mode === 'live'} disabled={busy || !liveAvailable} onClick={() => { setMode('live'); setError(null); }}><strong>{t('savedChallenges.playLive')}</strong><small>{t(liveAvailable ? 'savedChallenges.liveModeHint' : liveDisabledReason || 'savedChallenges.liveOffline')}</small></button>
+      </div>
+      <p className="saved-mode-hint">{t(mode === 'anytime' ? 'savedChallenges.createHint' : 'savedChallenges.liveModeHint')}</p>
       {isLoadingCategories && !categories.length ? (
         <SocialEmpty title={t('social.loading')} />
+      ) : categoriesError && !categories.length ? (
+        <SocialEmpty title={t('savedChallenges.errors.categories')} action={t('common.retry')} onAction={onRetryCategories} />
       ) : group ? (
         <>
           {groups.length > 1 && (
             <button
               className="duel-text-button"
+              disabled={busy}
               onClick={() => {
                 setGroupId(null);
                 setQuery('');
@@ -102,6 +120,7 @@ export function ChallengeFriendDialog({
             <span className="sr-only">{t('discovery.searchTopics')}</span>
             <input
               type="search"
+              disabled={busy}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('discovery.searchTopics')}
@@ -111,6 +130,7 @@ export function ChallengeFriendDialog({
             {topics.map((topic) => (
               <button
                 key={topic.id}
+                disabled={busy}
                 aria-pressed={topic.id === selected?.id}
                 onClick={() => {
                   setTopicId(topic.id);
@@ -130,6 +150,7 @@ export function ChallengeFriendDialog({
           {groups.map((item) => (
             <button
               key={item.id}
+              disabled={busy}
               onClick={() => {
                 setGroupId(item.id);
                 setTopicId(item.topics.length === 1 ? item.topics[0].id : null);

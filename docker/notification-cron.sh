@@ -41,6 +41,8 @@ run_job '_cron_tournament_qualification_dispatch' 1 &
 worker_pids="$worker_pids $!"
 run_job '_cron_tournament_reminders' 5 &
 worker_pids="$worker_pids $!"
+run_job '_cron_saved_challenges' 5 &
+worker_pids="$worker_pids $!"
 run_job '_cron_community_dispatch' 2 &
 worker_pids="$worker_pids $!"
 run_job '_cron_community_online_detector' 20 &

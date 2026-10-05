@@ -51,7 +51,7 @@ printf 'done %s\\n' "$job" >> "$CRON_CALLS"
   const during = fs.readFileSync(calls, 'utf8');
   assert.match(during, /start .*_cron_notification_campaign_dispatch/);
   assert.doesNotMatch(during, /done .*_cron_notification_campaign_dispatch/);
-  for (const job of ['tournament_reminders','community_dispatch','community_online_detector','notification_cleanup']) {
+  for (const job of ['tournament_reminders','saved_challenges','community_dispatch','community_online_detector','notification_cleanup']) {
     assert.match(during, new RegExp('done .*_cron_' + job));
   }
   await new Promise(resolve => setTimeout(resolve, 600));

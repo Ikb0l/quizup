@@ -4,6 +4,7 @@ import { getCategoriesFromDb, getPlayableCategoryKeys, getMmrFloor, getMmrCeilin
 import { rankedResetEpoch } from './ranked-reset';
 import { RatingMode, resolveCategoryRatingPolicy } from './rating-policy';
 import { GAME_CONFIG } from './constants';
+import { activeSavedChallengeId, assertNoSavedChallengeAttempt, savedChallengeOwnerId, savedChallengeOwnerIsActive } from './saved-challenge-ownership';
 
 export const SEARCH_LEASE_MS = 75000;
 export function assertMatchmakingAdmissions(nk: nkruntime.Nakama, logger: nkruntime.Logger): void {
@@ -92,15 +93,17 @@ export function buildSearchSelection(nk: nkruntime.Nakama, logger: nkruntime.Log
 export function rpcBeginMatchmaking(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   assertSearchUser(ctx, nk);
   assertMatchmakingAdmissions(nk, logger);
+  assertNoSavedChallengeAttempt(nk, ctx.userId);
   var input = JSON.parse(payload || '{}'), id = String(input.searchId || '');
   if (!/^[a-zA-Z0-9_-]{12,100}$/.test(id)) throw new Error('Invalid search identity');
   var selection = buildSearchSelection(nk, logger, input), now = Date.now();
   assertRankedConduct(nk, ctx.userId, selection.mode);
   for (var attempt = 0; attempt < 4; attempt++) {
     var control = readSearchControl(nk, ctx.userId), record = control.owner, old = record?.value;
+    if (savedChallengeOwnerIsActive(nk, ctx.userId, old)) throw new Error('Finish your saved challenge before starting another game');
     var cancellations = recentCancellations(control.cancellations);
     if (cancellations.some(function(item) { return item.id === id; })) throw new Error('This search was cancelled. Start a new search.');
-    if (old?.matchId && old.phase !== 'idle' && nk.matchGet(old.matchId)) {
+    if (old?.matchId && !savedChallengeOwnerId(old) && old.phase !== 'idle' && nk.matchGet(old.matchId)) {
       return JSON.stringify({ matchId: old.matchId, searchId: old.startupOperationId || null });
     }
     if (old?.phase === 'allocating' && old.search?.expiresAt > now) throw new Error('Match allocation is in progress; retry shortly');
@@ -178,7 +181,9 @@ export function rpcCancelMatchmaking(ctx: nkruntime.Context, _logger: nkruntime.
 export function rpcGetMatchmakingStatus(ctx: nkruntime.Context, _logger: nkruntime.Logger, nk: nkruntime.Nakama): string {
   if (!ctx.userId) throw new Error('Authentication required');
   var state = readSearchOwner(nk, ctx.userId)?.value;
-  if (state?.matchId && state.phase !== 'idle' && nk.matchGet(state.matchId)) return JSON.stringify({ phase: state.phase, matchId: state.matchId });
+  var saved = activeSavedChallengeId(nk, ctx.userId);
+  if (saved) return JSON.stringify({ phase: 'saved_challenge', challengeId: saved });
+  if (state?.matchId && !savedChallengeOwnerId(state) && state.phase !== 'idle' && nk.matchGet(state.matchId)) return JSON.stringify({ phase: state.phase, matchId: state.matchId });
   if (state?.search?.expiresAt > Date.now()) return JSON.stringify({ phase: state.phase, searchId: state.search.id,
     startedAt: state.search.startedAt, category: state.search.parent, topics: state.search.topics, ratingMode: state.search.mode });
   return JSON.stringify({ phase: 'idle' });

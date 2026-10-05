@@ -42,6 +42,10 @@ export var RPC_RATE_LIMITS: {[key: string]: { windowMs: number; maxRequests: num
   // Friends/Social
   'send_friend_request': { windowMs: 60000, maxRequests: 10 }, // 10 per minute
   'challenge_friend': { windowMs: 30000, maxRequests: 5 },     // 5 per 30 seconds
+  'saved_challenge_read': { windowMs: 60000, maxRequests: 120 },
+  'saved_challenge_play': { windowMs: 60000, maxRequests: 180 },
+  'saved_challenge_create': { windowMs: 60000, maxRequests: 10 },
+  'saved_challenge_manage': { windowMs: 60000, maxRequests: 30 },
   'block_user': { windowMs: 60000, maxRequests: 10 },          // 10 per minute
 
   // Donations

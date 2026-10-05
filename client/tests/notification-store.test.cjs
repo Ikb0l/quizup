@@ -11,7 +11,7 @@ function fixture(handler){
  const exports={},calls=[],timers=new Map();let timerId=0;
  const nakama={rpc:(...args)=>{calls.push(args);return handler(...args);},setSocialEventCallbacks(){},onConnectionStateChange(){return()=>{};}};
  vm.runInNewContext(compiled,{exports,console:{error(){},warn(){}},setTimeout:fn=>{timers.set(++timerId,fn);return timerId;},clearTimeout:id=>timers.delete(id),
-  require(id){if(id==='zustand')return zustand;if(id.includes('nakama'))return{default:nakama};if(id==='./tournamentStore')return{useTournamentStore:{getState:()=>({})}};if(id==='./gameStore')return{useGameStore:{getState:()=>({phase:'idle'})}};throw new Error(id);}
+  require(id){if(id==='zustand')return zustand;if(id.includes('nakama'))return{default:nakama};if(id==='./tournamentStore')return{useTournamentStore:{getState:()=>({})}};if(id==='./savedChallengeStore')return{useSavedChallengeStore:{getState:()=>({fetchList:async()=>{}})}};if(id==='./gameStore')return{useGameStore:{getState:()=>({phase:'idle'})}};throw new Error(id);}
  });
  return{store:exports.useNotificationStore,calls,runTimers:async()=>{const queued=[...timers.values()];timers.clear();queued.forEach(fn=>fn());await flush();}};
 }

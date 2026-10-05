@@ -472,7 +472,11 @@
       "grandFinal": "Grand Final"
     },
     "currentAction": {
-      "waiting_tiebreak": {"label": "Tied match — awaiting organizer", "description": "Neither player has advanced. The organizer must arrange a tiebreak.", "cta": "View tied match"},
+      "waiting_tiebreak": {
+        "label": "Tied match — awaiting organizer",
+        "description": "Neither player has advanced. The organizer must arrange a tiebreak.",
+        "cta": "View tied match"
+      },
       "none": {
         "label": "No action",
         "description": "No tournament action is needed right now.",
@@ -1355,19 +1359,19 @@
     "seconds": "seconds"
   },
   "rankedConduct": {
-      "title": "Ranked play is temporarily restricted",
-      "restricted": "Ranked unlocks in {{time}}",
-      "practiceAvailable": "You can still play practice matches.",
-      "checkRestriction": "A ranked restriction was issued. Check the Play screen for the remaining time.",
-      "leaveWarning": "Leaving counts as a forfeit once play starts and restricts ranked play for {{minutes}} minutes.",
-      "leaveFailed": "Leaving was not confirmed. Check your connection and try again, or reconnect to your match.",
-      "afkWarning": "Still playing? Answer a question to avoid an inactivity forfeit.",
-      "reason": {
-          "surrender": "You left a ranked match.",
-          "disconnect": "You did not return within the reconnect allowance.",
-          "no_show": "You did not join a match you received.",
-          "afk": "You were inactive during a ranked match."
-      }
+    "title": "Ranked play is temporarily restricted",
+    "restricted": "Ranked unlocks in {{time}}",
+    "practiceAvailable": "You can still play practice matches.",
+    "checkRestriction": "A ranked restriction was issued. Check the Play screen for the remaining time.",
+    "leaveWarning": "Leaving counts as a forfeit once play starts and restricts ranked play for {{minutes}} minutes.",
+    "leaveFailed": "Leaving was not confirmed. Check your connection and try again, or reconnect to your match.",
+    "afkWarning": "Still playing? Answer a question to avoid an inactivity forfeit.",
+    "reason": {
+      "surrender": "You left a ranked match.",
+      "disconnect": "You did not return within the reconnect allowance.",
+      "no_show": "You did not join a match you received.",
+      "afk": "You were inactive during a ranked match."
+    }
   },
   "playPicker": {
     "all": "All",
@@ -1431,7 +1435,8 @@
       "season": "View season",
       "rankings": "View rankings",
       "profile": "Match history",
-      "progression": "View rewards"
+      "progression": "View rewards",
+      "challenge": "Open challenge"
     }
   },
   "auth": {
@@ -2619,5 +2624,184 @@
     "phonePreview": "Your profile with this cover on a phone",
     "desktopPreview": "Your profile with this cover on a desktop",
     "framingHint": "Check both views before using this cover. The photo fills the space behind your profile."
+  },
+  "savedChallenges": {
+    "title": "Challenges",
+    "detailTitle": "Friend challenge",
+    "hubHint": "The same questions. Your own time. Play a friend and compare when you both finish.",
+    "filter": "Challenge status",
+    "tabs": {
+      "your_turn": "Your turn",
+      "waiting": "Waiting",
+      "completed": "Completed"
+    },
+    "empty": {
+      "your_turn": "You’re all caught up",
+      "waiting": "No challenges waiting",
+      "completed": "No finished challenges yet"
+    },
+    "emptyHint": {
+      "your_turn": "Choose a friend and play first. They can take their turn later.",
+      "waiting": "Your finished attempts wait here while your friend plays.",
+      "completed": "Finished, expired and declined challenges appear here."
+    },
+    "status": {
+      "draft": "Ready to play first",
+      "pending": "Ready to play",
+      "yourTurn": "Your turn",
+      "inProgress": "Attempt in progress",
+      "waitingFriend": "Waiting for your friend",
+      "friendPlaying": "Your friend is playing",
+      "completed": "Completed",
+      "expired": "Expired",
+      "declined": "Declined",
+      "cancelled": "Cancelled"
+    },
+    "opponentStatus": {
+      "not_started": "Hasn’t played yet",
+      "in_progress": "Playing",
+      "completed": "Finished",
+      "abandoned": "Attempt ended"
+    },
+    "terminalHint": {
+      "completed": "Both attempts are complete.",
+      "expired": "The time to start or finish this challenge has passed. Your answers are saved.",
+      "declined": "This challenge was declined. You can start a fresh challenge.",
+      "cancelled": "This challenge was cancelled. Your saved answers remain available."
+    },
+    "confirm": {
+      "leaveTitle": "Leave this attempt?",
+      "leaveHint": "The question timer keeps running. Your progress is saved, and you can return to this challenge.",
+      "leaveAction": "Leave attempt",
+      "declineTitle": "Decline this challenge?",
+      "declineHint": "Your friend will see that you declined. This cannot be undone.",
+      "declineAction": "Decline",
+      "cancelTitle": "Cancel this challenge?",
+      "cancelHint": "Your friend will no longer be able to start this challenge. Your saved answers remain available.",
+      "cancelAction": "Cancel challenge"
+    },
+    "rules": {
+      "same": "You and your friend answer the same {{count}} questions.",
+      "once": "One attempt each. Timers continue if you leave or reload.",
+      "scores": "Your friend’s score stays hidden until you both finish.",
+      "online": "Stay online during your attempt. Your friend can be offline."
+    },
+    "errors": {
+      "network": "Connection interrupted. Your progress is saved. Retry to reconnect.",
+      "offline": "You’re offline. Reconnect to continue; the timer keeps running.",
+      "invalid_request": "This request could not be processed. Refresh the challenge.",
+      "not_found": "This challenge is unavailable or belongs to another account.",
+      "unavailable": "The challenge could not be loaded. Please try again.",
+      "friends_required": "You can challenge people on your friends list.",
+      "busy": "Finish your current game or challenge attempt first.",
+      "pair_open": "You already have an open challenge with this friend. Open it from Challenges.",
+      "outgoing_limit": "Finish or cancel an open challenge before creating another.",
+      "incoming_limit": "Your friend has several open challenges. Try again later.",
+      "request_conflict": "This challenge request changed. Open Challenges to check its status.",
+      "not_started": "Start your attempt before answering.",
+      "not_available": "This action is no longer available. Refresh the challenge.",
+      "question_mismatch": "The question has changed. Refresh to continue from your saved progress.",
+      "reading": "Wait until the reading time ends before answering.",
+      "reveal_wait": "The next question will be available in a moment.",
+      "media_wait": "Wait for the question image to load.",
+      "categories": "Could not load topics. Please try again."
+    },
+    "findFriend": "Find a friend",
+    "playAnytime": "Play anytime",
+    "playLive": "Play live",
+    "chooseMode": "How to play",
+    "anytimeModeHint": "Play first. Your friend has 72 hours to start.",
+    "liveModeHint": "Play together while you’re both online.",
+    "liveOffline": "Your friend needs to be online.",
+    "livePending": "A live invitation is already waiting.",
+    "create": "Play & send",
+    "createHint": "Choose a topic, take your attempt, and your challenge is sent automatically when you finish.",
+    "offlineFriendHint": "Your friend is offline. Play anytime and they can take their turn later.",
+    "openAttempt": "Play",
+    "view": "View",
+    "yourTurn": "Your turn to play",
+    "resume": "Resume attempt",
+    "entryHint": "Play a friend, even when they’re offline.",
+    "cardHint": "{{name}} · {{topic}}",
+    "resumeTitle": "Continue your challenge",
+    "resumeHint": "You have an attempt in progress. Finish it before starting another game. Your timer keeps running.",
+    "you": "You",
+    "draw": "It’s a draw",
+    "youWon": "You won!",
+    "friendWon": "{{name}} won",
+    "attemptFinished": "Your attempt is complete",
+    "finalHint": "See the scores and compare every answer below.",
+    "sentHint": "Your challenge is sent. We’ll let you know when your friend finishes.",
+    "inviteHint": "Play the same questions as {{name}} and compare your results.",
+    "accuracy": "{{correct}} / {{count}} correct · {{percent}}%",
+    "notStarted": "Not started",
+    "scoreHidden": "Score hidden",
+    "scoreHiddenHint": "The final comparison unlocks after you both finish.",
+    "timeLeft": "{{time}} left",
+    "startWithin": "Start within {{time}}",
+    "questions": "{{count}} questions",
+    "playFirst": "Start my attempt",
+    "start": "Start my attempt",
+    "finishLiveFirst": "Finish your current game before starting this attempt.",
+    "decline": "Decline challenge",
+    "cancel": "Cancel challenge",
+    "rematch": "Play again",
+    "keepPlaying": "Keep playing",
+    "attempt": "Saved challenge attempt",
+    "playsLater": "Takes their own turn",
+    "questionOf": "Question {{number}} of {{count}}",
+    "progress": "Attempt progress",
+    "readingSeconds": "{{count}} seconds of reading time left",
+    "remainingSeconds": "{{count}} seconds to answer",
+    "reading": "Read first",
+    "answerTime": "Time to answer",
+    "answersSoon": "Answers unlock after reading time.",
+    "savingAnswer": "Saving your answer…",
+    "answerUncertain": "Checking your answer. Your original choice is saved.",
+    "retryAnswer": "Retry saved answer",
+    "correct": "Correct!",
+    "incorrect": "Not quite",
+    "timeUp": "Time’s up",
+    "nextQuestion": "Next question",
+    "finishSend": "Finish & send",
+    "finish": "Finish attempt",
+    "syncing": "Restoring your saved progress…",
+    "timerPersists": "Your timer and answers are saved. Leaving or refreshing keeps the same attempt.",
+    "mediaHint": "Your question timer starts after the image is ready.",
+    "review": "Answer review",
+    "reviewBothHint": "Compare your answers and read the explanations.",
+    "reviewOwnHint": "Review your own attempt. Your friend’s answers unlock after you both finish.",
+    "noAnswer": "No answer",
+    "answerPoints": "{{count}} points",
+    "days": "{{count}} days",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "hours": "{{count}} hours",
+    "hours_one": "{{count}} hour",
+    "hours_other": "{{count}} hours",
+    "minutes": "{{count}} minutes",
+    "minutes_one": "{{count}} minute",
+    "minutes_other": "{{count}} minutes",
+    "terminalReason": {
+      "draft_expired": "This challenge wasn’t started in time. Create a fresh one when you’re ready.",
+      "start_deadline": "The 72 hours to start have passed. Your saved answers remain available.",
+      "completion_deadline": "The time to finish this attempt has passed. Your answers are saved.",
+      "media_timeout": "The question image couldn’t load in time, so this attempt ended. You can start a fresh challenge.",
+      "media_failed": "The question image couldn’t be loaded, so this attempt ended. You can start a fresh challenge.",
+      "relationship_unavailable": "This friend challenge is no longer available. Your saved answers remain available.",
+      "recipient_declined": "This challenge was declined.",
+      "creator_cancelled": "This challenge was cancelled by its creator.",
+      "blocked": "This friend challenge is no longer available. Your saved answers remain available.",
+      "friend_removed": "This friend challenge is no longer available. Your saved answers remain available.",
+      "account_deleted": "This friend challenge is no longer available. Your saved answers remain available."
+    }
+  },
+  "savedChallenge": {
+    "invitationTitle": "Challenge from {{friendName}}",
+    "invitationBody": "Play {{topicName}} within 72 hours.",
+    "reminderTitle": "Your challenge expires soon",
+    "reminderBody": "Start {{friendName}}’s {{topicName}} challenge before it expires.",
+    "completedTitle": "Challenge results are ready",
+    "completedBody": "Compare your {{topicName}} answers with {{friendName}}."
   }
 }

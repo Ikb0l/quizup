@@ -28,6 +28,7 @@ import { AnimatedNumber } from '../components/ui/AnimatedNumber';
 import { getTournamentCurrentActionLabel } from '../components/tournament/currentActionCopy';
 import { getTournamentJoinErrorMessage } from '../components/tournament/joinErrors';
 import '../styles/home-lobby.css';
+import { SavedChallengeEntry } from '../components/challenges/SavedChallengeEntry';
 
 interface HomeScreenProps {
   onOpenSettings: () => void;
@@ -41,6 +42,7 @@ interface HomeScreenProps {
   onOpenSeason: () => void;
   onOpenFriends: () => void;
   onOpenProfile: () => void;
+  onOpenChallenges?: (id?: string) => void;
 }
 export function HomeScreen(props: HomeScreenProps) {
   const { t } = useTranslation();
@@ -308,6 +310,7 @@ export function HomeScreen(props: HomeScreenProps) {
               </button>
             </div>
           )}
+          <SavedChallengeEntry home onOpen={props.onOpenChallenges} />
           {actionError && (
             <p role="alert" className="discovery-notice">
               {actionError}

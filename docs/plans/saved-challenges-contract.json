@@ -1,0 +1,52 @@
+{
+  "rpc": "saved_challenges",
+  "version": 1,
+  "operations": {
+    "list": {"limit": "integer 1..50, default20", "cursor": "opaque nextCursor or omitted"},
+    "get": {"challengeId": "UUID"},
+    "create": {"friendId": "UUID", "categoryId": "active category key", "requestId": "client-generated UUID, retained for retries"},
+    "start": {"challengeId": "UUID"},
+    "answer": {"challengeId": "UUID", "questionNumber": "1-based integer", "answerIndex": "0-based integer"},
+    "next": {"challengeId": "UUID", "questionNumber": "current revealed question, prevents duplicate advancement"},
+    "media_ready": {"challengeId": "UUID", "questionNumber": "current media question", "mediaStatus": "ready|failed"},
+    "decline": {"challengeId": "UUID"},
+    "cancel": {"challengeId": "UUID"}
+  },
+  "responses": {
+    "detail": {"success": true, "challenge": "ChallengeDTO", "serverTimeMs": "database clock milliseconds"},
+    "list": {"success": true, "challenges": "ChallengeDTO[]", "openChallenges": "all visible own draft/pending ChallengeDTO[], pinned ahead of history", "counts": {"yourTurn": "integer", "waiting": "integer", "completed": "integer"}, "activeChallengeId": "UUID|null", "nextCursor": "string|null", "serverTimeMs": "database clock milliseconds"},
+    "error": {"success": false, "error": {"code": "stable error code", "message": "English description", "retryable": "boolean"}, "challenge": "optional canonical authorized ChallengeDTO", "serverTimeMs": "database clock milliseconds"}
+  },
+  "ChallengeDTO": {
+    "id": "UUID", "status": "draft|pending|completed|expired|declined|cancelled",
+    "categoryId": "category key", "topicName": "frozen display name", "questionCount": "integer",
+    "createdAt": "ISO timestamp", "publishedAt": "ISO|null", "expiresAt": "ISO|null (72h to start)", "completedAt": "ISO|null",
+    "creator": {"id": "UUID", "displayName": "string", "avatarUrl": "string"},
+    "recipient": {"id": "UUID", "displayName": "string", "avatarUrl": "string"},
+    "myRole": "creator|recipient", "myAttempt": "AttemptDTO", "opponentAttempt": "{status}; completed challenge also includes score,correct,total,answered,review",
+    "result": "null|{winnerId:UUID|null,draw:boolean,creatorScore:number,recipientScore:number}", "terminalReason": "string|null",
+    "scoringVersion": "quiz-speed-streak-v1", "pacing": "frozen {questionReadMs,timePerQuestionMs,revealDelayMs,mediaWaitMs}"
+  },
+  "AttemptDTO": {
+    "status": "not_started|in_progress|completed|abandoned", "phase": "idle|media_ready|reading|answering|reveal|ended",
+    "score": "integer", "correct": "integer", "total": "integer", "answered": "integer", "questionNumber": "integer",
+    "startedAt": "ISO|null", "completedAt": "ISO|null", "completionDeadlineAt": "ISO|null",
+    "question": "null|{questionNumber,id,text,options,difficulty,type,passage,image,timeLimitMs,questionShownAtMs,answersOpenAtMs,answerDeadlineMs,answersAvailable}",
+    "media": "null|{questionNumber,questionId,image,deadlineMs}",
+    "reveal": "null|{questionNumber,correctIndex,explanation,answerIndex,correct,scoreGained,timeMs,nextAvailableAtMs}",
+    "review": "only completion/terminal, limited to actually shown own questions (unstarted=empty): [{questionNumber,id,text,options,correctIndex,explanation,passage,image,answerIndex,correct,scoreGained,timeMs,timeout}]"
+  },
+  "invariants": [
+    "Create returns a private draft. Creator calls start and completes; only then recipient can list/start it.",
+    "Recipient must start within72h; an already started attempt receives bounded completion grace.",
+    "One attempt per participant. Start retries resume; no restarts. Both see identical frozen questions and options.",
+    "Reading exposes no choices. Options open at persisted time; server computes scoring from its clock. Reconnect does not reset any timer.",
+    "Essential image preflight exposes only image; media_ready ready begins question. Failure or10s timeout ends attempt.",
+    "After accepted answer or timeout, reveal is returned. Next only advances after nextAvailableAtMs. Last answer completes automatically.",
+    "Only own review unlocks on own completion/terminal. Opponent score/answers and comparison result remain hidden until both complete.",
+    "Pending challenges do not occupy gameplay admission. Only actual active attempts do.",
+    "List pages contain metadata/attempt summary only; get restores current question/reveal/review.",
+    "Expected rejection uses success:false with error; authentication and infrastructure failure can use RPC transport error."
+  ],
+  "errorCodes": ["invalid_request", "not_found", "unavailable", "friends_required", "busy", "pair_open", "outgoing_limit", "incoming_limit", "creation_limit", "request_conflict", "not_started", "not_available", "question_mismatch", "reading", "reveal_wait", "media_wait"]
+}

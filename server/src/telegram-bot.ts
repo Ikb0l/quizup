@@ -170,6 +170,13 @@ export function buildMiniAppDeepLink(baseUrl: string, payload: string): string {
   return base + separator + 'startapp=' + payloadEncoded;
 }
 
+export function savedChallengeDeepLinkPayload(challengeId: string): string {
+  if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(challengeId)) {
+    throw new Error('Invalid saved challenge ID');
+  }
+  return 'sc_' + challengeId;
+}
+
 // Get user's Telegram ID from storage
 export function getUserTelegramId(nk: nkruntime.Nakama, userId: string): number | null {
   try {

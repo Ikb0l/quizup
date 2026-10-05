@@ -236,6 +236,9 @@ function getNotificationPreferenceKey(type: string): string | null {
     case 'challenge_accepted':
     case 'challenge_declined':
     case 'challenge_expired':
+    case 'saved_challenge_invitation':
+    case 'saved_challenge_reminder':
+    case 'saved_challenge_completed':
       return 'challengeNotification';
     case 'rank_up':
     case 'rank_down':
@@ -464,4 +467,3 @@ export function rpcUpdateNotificationPreferences(
     throw error;
   }
 }
-

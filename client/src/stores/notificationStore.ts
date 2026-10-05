@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import nakama from '../shared/lib/nakama';
 import { useTournamentStore } from './tournamentStore';
 import { useGameStore } from './gameStore';
+import { useSavedChallengeStore } from './savedChallengeStore';
 
 export interface Notification {
   id: string;
@@ -23,10 +24,12 @@ export interface ToastNotification {
   body?: string;
   icon?: string;
   duration?: number;
+  data?: Record<string, unknown>;
 }
 
 // Types that should show toast notifications
 const TOAST_NOTIFICATION_TYPES = [
+  'saved_challenge_invitation', 'saved_challenge_completed', 'saved_challenge_reminder',
   'tournament_match_ready',
   'tournament_reminder_1h',
   'tournament_reminder_15m',
@@ -77,7 +80,7 @@ function shouldCountUnread(type: string, content: Record<string, unknown>): bool
   const inboxFlag = content?.inbox as boolean | undefined;
   if (inboxFlag === true) return true;
   if (inboxFlag === false) return false;
-  return INBOX_NOTIFICATION_TYPES.includes(type) || type.startsWith('tournament_') || type === 'community' || type.startsWith('community_');
+  return INBOX_NOTIFICATION_TYPES.includes(type) || type.startsWith('tournament_') || type.startsWith('saved_challenge_') || type === 'community' || type.startsWith('community_');
 }
 
 function isTournamentNotificationType(type: string): boolean {
@@ -313,10 +316,12 @@ export const useNotificationStore = create<NotificationState>((set, get) => {
         type,
         title,
         body,
+        ...(type.startsWith('saved_challenge_') ? { data: content } : {}),
       });
     }
 
     // Keep tournament screens in sync with real-time tournament events.
+    if (type.startsWith('saved_challenge_')) void useSavedChallengeStore.getState().fetchList({ background: true });
     if (isTournamentNotificationType(type)) {
       const tournamentStore = useTournamentStore.getState();
       void tournamentStore.fetchTournaments(tournamentStore.lastStatusFilter || undefined, { background: true });

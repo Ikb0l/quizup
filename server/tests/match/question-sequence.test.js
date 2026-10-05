@@ -186,7 +186,7 @@ test('only accepted sessions register reading support and leaving removes it', (
  const modern={userId:'u1',sessionId:'modern'}, outsider={userId:'outsider',sessionId:'outsider'};
  assert.equal(matchJoinAttempt({},logger,{},dispatcher,0,state,outsider,{questionSequenceVersion:'2'}).accept,false);
  assert.equal(state.questionSequenceClients.outsider,undefined);
- assert.equal(matchJoinAttempt({},logger,{storageRead:()=>[{key:'provisioning',value:{status:'complete',schemaVersion:1}}]},dispatcher,0,state,modern,{questionSequenceVersion:'2'}).accept,true);
+ assert.equal(matchJoinAttempt({},logger,{sqlQuery:()=>[],storageRead:()=>[{key:'provisioning',value:{status:'complete',schemaVersion:1}}]},dispatcher,0,state,modern,{questionSequenceVersion:'2'}).accept,true);
  assert.deepEqual(state.questionSequenceClients.modern,modern);
  matchLeave({},logger,{},dispatcher,1,state,[modern]);
  assert.equal(state.questionSequenceClients.modern,undefined);

@@ -38,8 +38,11 @@ import { ReportDialog } from './components/reports/ReportDialog';
 import { useProgressionSync } from './hooks/useProgressionSync';
 import { useChatSync } from './hooks/useChatSync';
 import { ScreenLoading as AppLoadingScreen } from './components/ui/ScreenLoading';
+import { useSavedChallengeStore } from './stores/savedChallengeStore';
+import { savedChallengeStartParam } from './lib/saved-challenges';
+import { SavedChallengeResumeDialog } from './components/challenges/SavedChallengeEntry';
 
-type FeatureScreen = 'profile-edit' | 'none' | 'settings' | 'season' | 'reports' | 'messages' | 'notifications' | 'donate' | 'progression' | 'community';
+type FeatureScreen = 'profile-edit' | 'none' | 'settings' | 'season' | 'reports' | 'messages' | 'notifications' | 'donate' | 'progression' | 'community' | 'challenges';
 
 const CommunityScreen = lazy(() => import('./components/community/CommunityScreen').then(module => ({ default: module.CommunityScreen })));
 const ProgressionScreen = lazy(() => import('./components/progression/ProgressionScreen').then(module => ({ default: module.ProgressionScreen })));
@@ -62,6 +65,7 @@ const MessagesScreen = lazy(() => import('./components/chat/MessagesScreen'));
 const TournamentDetailScreen = lazy(() => import('./components/TournamentDetailScreen'));
 const TournamentsScreen = lazy(() => import('./components/TournamentsScreen'));
 const SearchingScreen = lazy(() => import('./components/game/SearchingScreen'));
+const SavedChallengesScreen = lazy(() => import('./components/challenges/SavedChallengesScreen'));
 
 const ProfileEditor = lazy(() => import('./components/profile/ProfileEditor').then(module => ({ default: module.ProfileEditor })));
 const RoundIntroScreen = lazy(() => import('./screens/game/GameScreens').then(module => ({ default: module.RoundIntroScreen })));
@@ -87,6 +91,17 @@ function AppContent() {
   useChatSync(user?.userId || null);
   useCommunitySync();
   useProgressionSync(user?.userId || null);
+  const setChallengeOwner = useSavedChallengeStore(state => state.setOwner);
+  const fetchChallenges = useSavedChallengeStore(state => state.fetchList);
+  useEffect(() => {
+    setChallengeOwner(user?.userId || null);
+    if (!user?.userId) return;
+    void fetchChallenges();
+    const refresh = () => { if (!document.hidden) void fetchChallenges({ background: true }); };
+    const timer = window.setInterval(refresh, 30000);
+    window.addEventListener('online', refresh); document.addEventListener('visibilitychange', refresh);
+    return () => { clearInterval(timer); window.removeEventListener('online', refresh); document.removeEventListener('visibilitychange', refresh); setChallengeOwner(null); };
+  }, [user?.userId, setChallengeOwner, fetchChallenges]);
   const setReportOwner = useReportStore(state => state.setOwner);
   const setFollowOwner = usePlayerFollowStore(state => state.setOwner);
   useEffect(() => {
@@ -130,6 +145,7 @@ function AppContent() {
     cleanup: cleanupFriendsStore,
   } = useFriendsStore();
   const {
+    selectedChallengeId, openChallenge,
     progressionSection, progressionSourceId, openProgression,
     activeTab,
     selectedTopicId,
@@ -147,7 +163,7 @@ function AppContent() {
   const activeFeatureScreen = feature || localFeatureScreen;
   const setActiveFeatureScreen = useCallback(
     (screen: FeatureScreen) => {
-      if (screen === 'profile-edit' || screen === 'settings' || screen === 'season' || screen === 'reports' || screen === 'messages' || screen === 'notifications' || screen === 'progression' || screen === 'community') {
+      if (screen === 'profile-edit' || screen === 'settings' || screen === 'season' || screen === 'reports' || screen === 'messages' || screen === 'notifications' || screen === 'progression' || screen === 'community' || screen === 'challenges') {
         setLocalFeatureScreen('none');
         openFeature(screen);
       } else {
@@ -240,6 +256,9 @@ function AppContent() {
     const extractPayload = (value: string, prefix: string): string =>
       value.indexOf(prefix) === 0 ? value.substring(prefix.length).trim() : '';
 
+    const challengeId = savedChallengeStartParam(startParam);
+    if (challengeId) { setLocalFeatureScreen('none'); openChallenge(challengeId); telegram.clearStartParamFromUrl(); return; }
+
     const tournamentId = extractPayload(startParam, 't_') || extractPayload(startParam, 'tournament:');
     if (tournamentId) {
       setLocalFeatureScreen('none');
@@ -262,7 +281,7 @@ function AppContent() {
       setPlayModalOpen(true);
       telegram.clearStartParamFromUrl();
     }
-  }, [user, openTopic, openTournament, setActiveTab, setActiveFeatureScreen]);
+  }, [user, openTopic, openTournament, openChallenge, setActiveTab, setActiveFeatureScreen]);
 
   // Subscribe to real-time notifications
   const { subscribeToNotifications, fetchNotifications, reset: resetNotifications } = useNotificationStore();
@@ -309,6 +328,7 @@ function AppContent() {
   );
 
   const openPlayModal = useCallback(() => {
+    if (useSavedChallengeStore.getState().blockLivePlay()) return;
     setPlayModalOpen(true);
     void fetchCategories({ force: true });
   }, [fetchCategories]);
@@ -327,7 +347,7 @@ function AppContent() {
 
   useEffect(() => {
     const isMatchActive = ['matched', 'countdown', 'round_intro', 'question', 'reveal'].includes(phase);
-    if (isMatchActive && activeFeatureScreen !== 'none') {
+    if (isMatchActive && activeFeatureScreen !== 'none' && activeFeatureScreen !== 'challenges') {
       setActiveFeatureScreen('none');
     }
   }, [phase, activeFeatureScreen, setActiveFeatureScreen]);
@@ -344,6 +364,7 @@ function AppContent() {
   useEffect(() => {
     if (isInGamePhase) telegram.hideBackButton();
     else if (playModalOpen) telegram.showBackButton(() => setPlayModalOpen(false));
+    else if (activeFeatureScreen === 'challenges' && selectedChallengeId) telegram.showBackButton(() => window.dispatchEvent(new Event('saved-challenge-back')));
     else if (activeFeatureScreen !== 'none') telegram.showBackButton(() => setActiveFeatureScreen('none'));
     else if (activeTab !== 'play' || selectedTopicId) telegram.showBackButton(navigateBack);
     else telegram.hideBackButton();
@@ -354,12 +375,14 @@ function AppContent() {
     activeFeatureScreen,
     activeTab,
     selectedTopicId,
+    selectedChallengeId,
     navigateBack,
     setActiveFeatureScreen,
   ]);
 
   // Handle challenge acceptance - join the match
   const handleChallengeAccepted = async (matchId: string): Promise<void> => {
+    if (useSavedChallengeStore.getState().blockLivePlay()) return;
     const gameStore = useGameStore.getState();
 
     // Prevent double-join race condition
@@ -388,6 +411,7 @@ function AppContent() {
   const handleNotificationDestination = (destination: NotificationDestination) => {
     setLocalFeatureScreen('none');
     if (destination.kind === 'community') openCommunity(communityPostPath(destination.id, destination.commentId));
+    else if (destination.kind === 'challenge') openChallenge(destination.id);
     else if (destination.kind === 'progression') openProgression(destination.id ? 'receipt' : 'journey', destination.id);
     else if (destination.kind === 'tournament') openTournament(destination.id);
     else if (destination.kind === 'player') openPlayer(destination.id);
@@ -398,6 +422,8 @@ function AppContent() {
 
   const renderFeatureScreen = () => {
     switch (activeFeatureScreen) {
+      case 'challenges':
+        return <Suspense fallback={<AppLoadingScreen label={t('common.loading')} />}><SavedChallengesScreen key={selectedChallengeId || 'hub'} challengeId={selectedChallengeId} onBack={navigateBack} onOpen={openChallenge} onFindFriends={() => setActiveTab('friends')} /></Suspense>;
       case 'community':
         return <Suspense fallback={<AppLoadingScreen label={t('common.loading')} />}><CommunityScreen onBack={navigateBack} onOpenPlayer={openPlayer} onOpenTopic={openTopic} onOpenNotifications={() => openFeature('notifications')} /></Suspense>;
       case 'profile-edit':
@@ -550,7 +576,8 @@ function AppContent() {
             }}
             onOpenSeason={() => setActiveFeatureScreen('season')}
             onOpenFriends={() => setActiveTab('friends')}
-            onOpenProfile={() => setActiveTab('profile')}
+              onOpenProfile={() => setActiveTab('profile')}
+              onOpenChallenges={openChallenge}
           />
         );
       case 'topics':
@@ -646,7 +673,7 @@ function AppContent() {
                 onOpenSelf={() => setActiveTab('profile')}
               />
             ) : (
-              <FriendsScreen onBack={() => setActiveTab('play')} onOpenPlayer={openPlayer} />
+              <FriendsScreen onBack={() => setActiveTab('play')} onOpenPlayer={openPlayer} onOpenChallenges={() => openChallenge()} />
             )}
           </Suspense>
         );
@@ -738,6 +765,7 @@ function AppShell() {
   return (
     <MotionConfig reducedMotion={settings.reducedMotion ? 'always' : 'user'}>
       <AppContent />
+      <SavedChallengeResumeDialog />
     </MotionConfig>
   );
 }

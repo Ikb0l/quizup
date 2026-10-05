@@ -25,6 +25,7 @@ import { useSettingsStore } from './settingsStore';
 import { useProfileStore } from './profileStore';
 import { useLeaderboardStore } from './leaderboardStore';
 import { useCategoryStore } from './categoryStore';
+import { useSavedChallengeStore } from './savedChallengeStore';
 
 export const DISCONNECT_GRACE_MS = 60000;
 const MANUAL_RECONNECT_COOLDOWN_MS = 2000;
@@ -652,6 +653,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   startSearching: async () => {
+    if (await useSavedChallengeStore.getState().guardLivePlay?.()) return;
     const generation = ++searchGeneration;
     const owner = getSessionUserId();
     const isCurrent = () => generation === searchGeneration && owner === getSessionUserId();
@@ -840,6 +842,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   startPractice: async () => {
+    if (await useSavedChallengeStore.getState().guardLivePlay?.()) return;
     if (get().matchJoinInProgress) return;
     const generation = ++searchGeneration;
     const owner = getSessionUserId();
@@ -1026,6 +1029,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   joinDirectMatch: async (matchId: string, token?: string, options?: { spectator?: boolean; tournamentId?: string }) => {
+    if (!options?.spectator && await useSavedChallengeStore.getState().guardLivePlay?.()) return;
     const state = get();
     if (state.matchJoinInProgress) {
       return;

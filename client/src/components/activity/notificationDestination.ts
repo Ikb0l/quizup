@@ -1,7 +1,7 @@
 import type { Notification } from '../../stores/notificationStore';
 
 export type NotificationDestination =
-  | { kind: 'tournament' | 'player' | 'topic'; id: string }
+  | { kind: 'tournament' | 'player' | 'topic' | 'challenge'; id: string }
   | { kind: 'progression'; id?: string }
   | { kind: 'community'; id: string; commentId?: string }
   | { kind: 'people' | 'rankings' | 'season' | 'profile' };
@@ -10,6 +10,9 @@ const uuid = (value: unknown): value is string => typeof value === 'string'
 
 export function notificationDestination(notification: Notification): NotificationDestination | null {
   const data = notification.data || {};
+  if (notification.type.startsWith('saved_challenge')) return uuid(data.challengeId) ? { kind: 'challenge', id: data.challengeId } : null;
+  const challengeId = notification.actionUrl?.match(/^(?:#)?\/challenges?\/([a-f0-9-]+)\/?$/i)?.[1];
+  if (uuid(challengeId)) return { kind: 'challenge', id: challengeId };
   if ((notification.type === 'community' || notification.type.startsWith('community_'))) return uuid(data.postId) ? { kind: 'community', id: data.postId, ...(uuid(data.commentId) ? { commentId: data.commentId } : {}) } : null;
   if (notification.type === 'progression_reward') return uuid(data.sourceId) ? { kind: 'progression', id: data.sourceId } : { kind: 'progression' };
   if (uuid(data.tournamentId)) return { kind: 'tournament', id: data.tournamentId };
