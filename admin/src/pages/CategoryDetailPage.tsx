@@ -1,3 +1,4 @@
+import { SeasonDependencyImpact } from '../domains/seasons/DependencyImpact';
 import { CategoryImageEditor } from '../domains/categories/CategoryImageEditor';
 import { CategoryArtwork } from '../domains/categories/CategoryArtwork';
 import { useEffect, useState } from 'react';
@@ -67,6 +68,7 @@ function TopicEditor({
     categoryType: category?.categoryType || 'normal',
     ratingPolicy: category?.ratingPolicy || (params.get('parent') ? 'inherit' : 'learning'),
     isActive: category?.isActive ?? true,
+    tournamentOnly: category?.tournamentOnly ?? false,
     questionsPerMatch: category?.questionsPerMatch || 7,
     useGlobalQuestionCount: category?.useGlobalQuestionCount ?? true,
     minQuestionsRequired: category?.minQuestionsRequired || 10,
@@ -246,7 +248,7 @@ function TopicEditor({
         >
           <fieldset disabled={busy || !can('categories.manage')}>
             <section className="workspace-section">
-              <h2>Identity</h2>
+              <h2>Identity</h2>{category && <SeasonDependencyImpact kind="topic" id={category.id}/>}
               <div className="grid sm:grid-cols-2 gap-x-5">
                 <label className="workspace-field">
                   <span>Topic name</span>
@@ -413,6 +415,7 @@ function TopicEditor({
                 {category?.effectiveRatingPolicy && <small>Effective policy: {category.effectiveRatingPolicy} · source: {category.ratingPolicySource}</small>}
                 <small>Approve global play after reviewing the question bank, scoring and pacing. Changes apply to new games; existing games keep their rules.</small>
               </label>
+              <label className="flex items-start gap-3"><input type="checkbox" checked={form.tournamentOnly === true} onChange={e => set('tournamentOnly', e.target.checked)}/><span><strong>Tournament-only question bank</strong><small className="block text-slate-500">Hidden from public topics, practice, ranked games and challenges. Applies to all child topics. Use fresh questions; prior public exposure cannot be undone.</small></span></label>
               <label className="flex gap-2 items-center text-sm">
                 <input
                   type="checkbox"

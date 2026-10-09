@@ -1,3 +1,5 @@
+import { useSeasonStore } from './seasonStore';
+import { useChampionshipStore, useChampionshipHonorsStore } from './championshipStore';
 // Authentication store using Zustand
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -5,6 +7,8 @@ import { nakama, isAuthenticationRejected } from '../shared/lib/nakama';
 import { telegram } from '../shared/lib/telegram';
 import type { ReferralCodeInfo, TelegramLoginPayload } from '../shared/lib/nakama';
 import { useTournamentStore } from './tournamentStore';
+import { useProfileStore } from './profileStore';
+import { useLeaderboardStore } from './leaderboardStore';
 
 export type AuthProvider = 'telegram' | 'web' | null;
 let authEpoch = 0;
@@ -646,10 +650,14 @@ export const useAuthStore = create<AuthState>()(
 
 export default useAuthStore;
 
-// Account changes invalidate personal tournament data and every in-flight
-// tournament operation before the replacement account can render.
+// Retain loaded pages between visits, but never across authenticated accounts.
 useAuthStore.subscribe((state, previous) => {
-  if (state.user?.userId !== previous.user?.userId) {
+  if (state.user?.userId !== previous.user?.userId || (previous.isAuthenticated && !state.isAuthenticated)) {
+    useProfileStore.getState().clearProfile();
+    useLeaderboardStore.getState().reset();
     useTournamentStore.getState().reset();
+    useSeasonStore.getState().setOwner(state.user?.userId || null);
+    useChampionshipStore.getState().bind(state.user?.userId || null, null);
+    useChampionshipHonorsStore.getState().setOwner(state.user?.userId || null);
   }
 });

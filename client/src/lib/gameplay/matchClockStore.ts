@@ -1,4 +1,5 @@
 import { useGameStore } from '../../stores/gameStore';
+import type { MatchSessionStore } from '../../components/game/MatchSession';
 import { getServerNow } from './serverClock';
 import {
   nextQuestionTimingBoundaryMs,
@@ -27,7 +28,10 @@ function createBoundaryStore<T>(
   initial: T,
   compute: () => T,
   equal: (a: T, b: T) => boolean,
-  nextBoundary: (snapshot: T, nowMs: number) => number | null
+  nextBoundary: (snapshot: T, nowMs: number) => number | null,
+  source: MatchSessionStore = useGameStore,
+  now: () => number = getServerNow,
+  lazy = false
 ): BoundaryStore<T> {
   let snapshot = initial;
   let timeoutId: number | undefined;
@@ -45,14 +49,14 @@ function createBoundaryStore<T>(
       window.clearTimeout(timeoutId);
       timeoutId = undefined;
     }
-    const now = getServerNow();
-    const at = nextBoundary(snapshot, now);
+    const time = now();
+    const at = nextBoundary(snapshot, time);
     if (at == null) return;
     timeoutId = window.setTimeout(() => {
       timeoutId = undefined;
       publish();
       schedule();
-    }, Math.max(0, at - now));
+    }, Math.max(0, at - time));
   };
 
   const refresh = () => {
@@ -60,18 +64,29 @@ function createBoundaryStore<T>(
     schedule();
   };
 
+  let unsubscribe: (() => void) | undefined;
+  const start = () => {
+    unsubscribe = source.subscribe(refresh);
+    document.addEventListener('visibilitychange', refresh);
+    refresh();
+  };
   if (typeof window !== 'undefined') {
     snapshot = compute();
-    useGameStore.subscribe(refresh);
-    document.addEventListener('visibilitychange', refresh);
-    schedule();
+    if (!lazy) start();
   }
 
   return {
     subscribe(listener) {
       listeners.add(listener);
+      if (lazy && listeners.size === 1) start();
       return () => {
         listeners.delete(listener);
+        if (lazy && !listeners.size) {
+          unsubscribe?.(); unsubscribe = undefined;
+          document.removeEventListener('visibilitychange', refresh);
+          if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+          timeoutId = undefined;
+        }
       };
     },
     getSnapshot() {
@@ -135,3 +150,18 @@ export const countdownClockStore = createBoundaryStore<CountdownTiming>(
   countdownEqual,
   nextCountdownBoundary
 );
+
+/** Private clocks use the same timing resolver, with no live-store subscription. */
+export function createSessionClocks(source: MatchSessionStore) {
+  const now = () => Date.now() - (source.getState().serverTimeOffsetMs || 0);
+  const question = createBoundaryStore(EMPTY_QUESTION_TIMING, () => {
+    const state = source.getState();
+    return resolveQuestionTiming(state.currentQuestion, state.questionStartServerMs, state.timeLimitMs, now());
+  }, questionTimingsEqual, nextQuestionTimingBoundaryMs, source, now, true);
+  const countdown = createBoundaryStore<CountdownTiming>({ seconds: 0, elapsedAtEntry: 0, endMs: null }, () => {
+    const state = source.getState();
+    return { seconds: Math.max(0, Math.ceil(((state.countdownEndsAtMs ?? now()) - now()) / 1000)),
+      elapsedAtEntry: 0, endMs: state.countdownEndsAtMs };
+  }, countdownEqual, nextCountdownBoundary, source, now, true);
+  return { question, countdown, now };
+}

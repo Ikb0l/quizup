@@ -1,273 +1,69 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
+import { z } from 'zod';
+import { useDebounce } from '../hooks/useDebounce';
 import { useRBAC } from '../hooks/useRBAC';
-import { useCreateSeasonMutation, useEndSeasonMutation, useSeasonsQuery } from '../domains/seasons/api';
-import { getErrorMessage } from '../lib/errors';
-import { confirmAction } from '../lib/confirm';
-import { toastError, toastSuccess } from '../lib/toast';
-import Modal from '../components/Modal';
-
-const SEASONS_RENDER_NOW = Date.now();
-
-function buildDefaultSeasonFormData() {
-  const now = new Date();
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-  const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-
-  return {
-    name: `Season ${startOfMonth.toLocaleString('default', { month: 'long' })} ${startOfMonth.getFullYear()}`,
-    startDate: startOfMonth.toISOString().split('T')[0],
-    endDate: endOfMonth.toISOString().split('T')[0],
-  };
-}
-
+import { PageHeader } from '../components/ui';
+import rpcWithSchema from '../lib/rpc';
+import { useSeasonsQuery, useSeasonQuery } from '../domains/seasons/api';
+import type { SeasonAdminDetail, SeasonSummary } from '../domains/seasons/contracts';
+import { Button, Input, Section, ErrorNotice, Timestamp, Status, Empty } from '../domains/seasons/components';
+import { SeasonControlPanel } from '../domains/seasons/Control';
+import { DraftEditor, RulesSummary } from '../domains/seasons/RulesEditor';
+import { Monitoring, Operations, Jobs, Pagination } from '../domains/seasons/Operations';
+import { Participants, Cases, Audit } from '../domains/seasons/Evidence';
+import { ChampionshipWorkspace } from '../domains/seasons/Championship';
+import { SeasonSetup } from '../domains/seasons/Setup';
+import { SeasonProgress, SeasonSeriesList, SeasonServiceReadiness } from '../domains/seasons/WorkflowStatus';
+import { useSeasonWorkflow } from '../domains/seasons/workflowApi';
+import '../domains/seasons/seasons.css';
+const tabs = ['overview','setup','rules','championship','operations','participants','cases','jobs','audit'] as const;
 export default function SeasonsPage() {
-  const { can, canPerform } = useRBAC();
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [showInactive, setShowInactive] = useState(true);
-  const seasonsQuery = useSeasonsQuery({ includeInactive: showInactive });
-  const endSeasonMutation = useEndSeasonMutation();
-
-  const seasons = seasonsQuery.data?.seasons || [];
-  const error = seasonsQuery.error?.message || null;
-  const available = seasonsQuery.data?.available === true;
-  const canCreateSeason = available && can('seasons.create');
-
-  async function handleEndSeason(seasonId: string) {
-    const confirmed = await confirmAction({
-      title: 'End season?',
-      message: 'This will calculate final rankings and close the season.',
-      confirmLabel: 'End season',
-      tone: 'danger',
-    });
-
-    if (!confirmed) {
-      return;
-    }
-
-    try {
-      await endSeasonMutation.mutateAsync(seasonId);
-      toastSuccess('Season ended and final rankings were saved.');
-    } catch (mutationError) {
-      toastError('Failed to end season: ' + getErrorMessage(mutationError));
-    }
-  }
-
-  return (
-    <div className="page-shell">
-      <div className="flex justify-between items-center mb-6 admin-page-header">
-        <h1 className="text-2xl font-bold text-slate-900">Seasons</h1>
-        <div className="flex items-center gap-3">
-          <label className="flex items-center gap-2 text-sm text-slate-600">
-            <input
-              type="checkbox"
-              checked={showInactive}
-              onChange={(event) => setShowInactive(event.target.checked)}
-              className="rounded text-primary-600"
-            />
-            Show inactive
-          </label>
-          <button
-            onClick={() => void seasonsQuery.refetch()}
-            disabled={seasonsQuery.isFetching}
-            className="px-4 py-2 border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50"
-          >
-            {seasonsQuery.isFetching ? 'Refreshing...' : 'Refresh'}
-          </button>
-          {canCreateSeason && (
-            <button
-              onClick={() => setShowCreateModal(true)}
-              className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
-            >
-              Create Season
-            </button>
-          )}
-        </div>
-      </div>
-
-      {!available && <p className="mb-6 text-slate-600">Season competition is not available yet. Historical records are shown below.</p>}
-
-      {error && (
-        <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg mb-6">
-          <p className="text-sm text-yellow-700">
-            Showing the latest successful result. Refresh warning: {error}
-          </p>
-        </div>
-      )}
-
-      {seasonsQuery.isLoading ? (
-        <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
-        </div>
-      ) : seasons.length === 0 ? (
-        <div className="text-center py-12">
-          <p className="text-slate-500 mb-4">No seasons found</p>
-          {canCreateSeason && (
-            <button
-              onClick={() => setShowCreateModal(true)}
-              className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
-            >
-              Create First Season
-            </button>
-          )}
-        </div>
-      ) : (
-        <div className="grid gap-6">
-          {seasons.map((season) => (
-            <div key={season.id} className="bg-white rounded-lg shadow p-6">
-              <div className="flex justify-between items-start">
-                <div>
-                  <div className="flex items-center gap-3">
-                    <h2 className="text-xl font-bold text-slate-900">{season.name}</h2>
-                    {season.isActive && (
-                      <span className="px-2 py-1 text-xs bg-green-100 text-green-800 rounded-full">Active</span>
-                    )}
-                  </div>
-                  <p className="text-slate-600 mt-1">Season #{season.seasonNumber}</p>
-                </div>
-                {available && season.isActive && canPerform('end_season') && (
-                  <button
-                    onClick={() => void handleEndSeason(season.id)}
-                    disabled={endSeasonMutation.isPending}
-                    className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50"
-                  >
-                    {endSeasonMutation.isPending ? 'Ending...' : 'End Season'}
-                  </button>
-                )}
-              </div>
-
-              <div className="mt-4 grid grid-cols-2 gap-4">
-                <div className="bg-slate-50 rounded-lg p-4">
-                  <p className="text-sm text-slate-500">Start Date</p>
-                  <p className="text-lg font-medium">{new Date(season.startDate).toLocaleDateString()}</p>
-                </div>
-                <div className="bg-slate-50 rounded-lg p-4">
-                  <p className="text-sm text-slate-500">End Date</p>
-                  <p className="text-lg font-medium">{new Date(season.endDate).toLocaleDateString()}</p>
-                </div>
-              </div>
-
-              {season.isActive && season.endDate && (
-                <div className="mt-4">
-                  <p className="text-sm text-slate-500">
-                    {(() => {
-                      const endTime = new Date(season.endDate).getTime();
-                      if (Number.isNaN(endTime)) return 'End date unavailable';
-                      const days = Math.max(0, Math.ceil((endTime - Date.now()) / (1000 * 60 * 60 * 24)));
-                      return `${days} days remaining`;
-                    })()}
-                  </p>
-                  <div className="mt-2 w-full bg-slate-200 rounded-full h-2">
-                    <div
-                      className="bg-primary-600 rounded-full h-2"
-                      style={{
-                        width: `${Math.min(100, Math.max(0,
-                          ((SEASONS_RENDER_NOW - new Date(season.startDate).getTime()) /
-                          (new Date(season.endDate).getTime() - new Date(season.startDate).getTime())) * 100
-                        ))}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-              )}
-
-              {!season.isActive && (
-                <div className="mt-4 text-sm text-slate-500">
-                  Legacy distribution flag: {season.rewardsDistributed ? 'Yes' : 'No'}
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {showCreateModal && (
-        <CreateSeasonModal
-          onClose={() => setShowCreateModal(false)}
-          onCreated={() => {
-            setShowCreateModal(false);
-          }}
-        />
-      )}
-    </div>
-  );
+  const { can } = useRBAC(); const [params,setParams] = useSearchParams();
+  const id = params.get('season') || ''; const duplicate = id === 'new' ? params.get('duplicate') || undefined : undefined;
+  const [feedback,setFeedback] = useState('');
+  const [advanced,setAdvanced] = useState(false);
+  const workflow = useSeasonWorkflow(duplicate || (id === 'new' ? '' : id),can('seasons.view'));
+  const query = useSeasonQuery(duplicate || (id === 'new' ? '' : id),can('seasons.view'));
+  function select(seasonId: string, tab?: string, duplicateFrom?: string) { const next = new URLSearchParams(); if (seasonId) next.set('season',seasonId); if (tab) next.set('tab',tab); if (duplicateFrom) next.set('duplicate',duplicateFrom); setParams(next); setFeedback(''); }
+  function onSaved(detail: SeasonAdminDetail) { if (id !== detail.season.id) select(detail.season.id,detail.season.state === 'draft' ? 'setup' : 'overview'); else { if (detail.season.state !== 'draft' && ['rules','setup'].includes(params.get('tab') || '')) { const next = new URLSearchParams(params); next.set('tab','overview'); setParams(next); } setFeedback(detail.season.state === 'draft' ? 'Draft saved. Review the schedule and rewards below.' : detail.season.state === 'scheduled' ? 'Season scheduled. Automatic processing will follow the published dates.' : `Season ${detail.season.state.replaceAll('_',' ')}.`); void query.refetch(); } }
+  function setTab(tab: string) { if (['rules','operations','cases','jobs','audit'].includes(tab)) setAdvanced(true); const next = new URLSearchParams(params); next.set('tab',tab); setParams(next); }
+  const tab = tabs.find(t => t === params.get('tab') && (t !== 'setup' || !query.data || query.data.season.state === 'draft')) || (query.data?.season.state === 'draft' || id === 'new' ? 'setup' : 'overview');
+  if (!can('seasons.view')) return <div className="season-workspace"><PageHeader title="Seasons"/><Empty>Requires seasons.view to access season competitions.</Empty></div>;
+  return <div className="season-workspace"><PageHeader title={id === 'new' ? duplicate ? 'Duplicate season' : 'Create season' : query.data?.season.name.en || 'Seasons'} subtitle={id ? 'Manage the competition, recognize progress and run the final.' : 'One shared topic. A month of progress. A place in the championship.'} actions={<div className="season-toolbar">{id && <Button variant="secondary" onClick={() => select('')}>All seasons</Button>}{id && id !== 'new' && <Button variant="ghost" loading={query.isFetching} onClick={() => void query.refetch()}>Refresh season</Button>}{!id && can('seasons.edit_drafts') && <Button onClick={() => select('new','setup')}>Create season</Button>}{query.data && id !== 'new' && can('seasons.edit_drafts') && <Button variant="secondary" onClick={() => select('new','setup',query.data.season.id)}>Duplicate to new draft</Button>}</div>}/>
+    {!id ? <SeasonList onSelect={seasonId => select(seasonId)}/> : <><ErrorNotice error={query.error}/>{query.error && <p className="text-sm text-slate-600">{query.data ? 'Showing the last successfully loaded revision.' : 'Season data is unavailable. This is not an empty season.'}</p>}{query.isLoading && <p role="status">Loading season…</p>}{feedback && <div className="season-notice season-notice--success" role="status">{feedback}</div>}
+      {id === 'new' && duplicate && <ErrorNotice error={workflow.error}/>}
+      {id === 'new' && (!duplicate || query.data && workflow.data) && (tab === 'rules' ? <DraftEditor key={duplicate || 'new'} detail={duplicate ? query.data : undefined} duplicateFromId={duplicate} onSaved={onSaved}/> : <SeasonSetup key={duplicate || 'new'} duplicate={duplicate ? query.data : undefined} duplicateWorkflow={duplicate ? workflow.data : undefined} onSaved={onSaved} onAdvanced={() => setTab('rules')}/>)}
+      {id !== 'new' && query.data && <><div className="season-detail-meta"><div className="season-toolbar"><Status value={query.data.season.state}/>{query.data.season.admissionsPaused && <Status value="admissions_paused"/>}<span>Season #{query.data.season.seasonNumber}</span><span>{query.data.rules.topics.map(t => t.label.en).join(' · ') || 'Topic not selected'}</span></div><span>Revision {query.data.season.revision}{query.data.season.outcomeRevision > 0 ? ` · Result ${query.data.season.outcomeRevision}` : ''}</span></div><nav className="season-workspace-nav" aria-label="Season workspace">{tabs.filter(t => (t !== 'setup' || query.data.season.state === 'draft') && (advanced || t === tab || ['overview','setup','championship','participants'].includes(t))).map(t => <button key={t} aria-current={tab === t ? 'page' : undefined} onClick={() => setTab(t)}>{t === 'rules' ? query.data.season.state === 'draft' ? 'Advanced rules' : 'Published rules' : t === 'cases' ? 'Integrity cases' : t === 'setup' ? 'Setup' : t[0].toUpperCase() + t.slice(1)}</button>)}<button aria-expanded={advanced} onClick={() => setAdvanced(!advanced)}>{advanced ? 'Less detail' : 'Advanced ▾'}</button></nav>
+        {tab === 'overview' && <><SeasonProgress detail={query.data} onSection={setTab}/>{advanced && <Monitoring detail={query.data} onSection={setTab}/>}</>}
+        {tab === 'setup' && <><ErrorNotice error={workflow.error}/>{workflow.isLoading && <p role="status">Loading setup…</p>}{workflow.data && <SeasonSetup key={query.data.season.id} workflow={workflow.data} onSaved={onSaved} onAdvanced={() => setTab('rules')}/>}</>}
+        {tab === 'championship' && <ChampionshipWorkspace key={query.data.season.id} season={query.data}/>}
+        {tab === 'rules' && (query.data.season.state === 'draft' ? <DraftEditor key={query.data.season.id} detail={query.data} onSaved={onSaved}/> : <Section title="Published rules" subtitle={`Frozen rules revision ${query.data.season.rulesRevision} · Presentation revision ${query.data.season.presentationRevision}`}><p className="season-notice">Competitive rules and promised reward identities are read-only after publication. Use the permitted operations for a recorded text correction or a pre-admission reschedule.</p><RulesSummary rules={query.data.rules}/><p className="break-all text-xs text-slate-600">Rule hash: {query.data.season.rulesHash || 'Unavailable'}</p></Section>)}
+        {tab === 'operations' && <Operations detail={query.data} onUpdated={onSaved}/>}
+        {tab === 'participants' && <Participants detail={query.data} onUpdated={onSaved}/>}
+        {tab === 'cases' && <Cases detail={query.data} onUpdated={onSaved}/>}
+        {tab === 'jobs' && <Jobs seasonId={id}/>}
+        {tab === 'audit' && <Audit seasonId={id}/>}
+      </>}
+    </>}
+  </div>;
 }
-
-function CreateSeasonModal({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
-  const createSeasonMutation = useCreateSeasonMutation();
-  const [formData, setFormData] = useState(buildDefaultSeasonFormData);
-
-  async function handleSubmit(event: React.FormEvent) {
-    event.preventDefault();
-
-    const start = new Date(formData.startDate);
-    const end = new Date(formData.endDate);
-    if (start >= end) {
-      toastError('End date must be after start date');
-      return;
-    }
-
-    try {
-      await createSeasonMutation.mutateAsync(formData);
-      onCreated();
-      toastSuccess('Season created');
-    } catch (mutationError) {
-      toastError(getErrorMessage(mutationError));
-    }
-  }
-
-  return (
-    <Modal open onClose={onClose} ariaLabel="Create season">
-      <div className="bg-white rounded-lg p-6 w-full max-w-md mx-auto">
-        <h2 className="text-xl font-bold mb-4">Create Season</h2>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Name *</label>
-            <input
-              type="text"
-              value={formData.name}
-              onChange={(event) => setFormData({ ...formData, name: event.target.value })}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500"
-              required
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Start Date *</label>
-            <input
-              type="date"
-              value={formData.startDate}
-              onChange={(event) => setFormData({ ...formData, startDate: event.target.value })}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500"
-              required
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">End Date *</label>
-            <input
-              type="date"
-              value={formData.endDate}
-              onChange={(event) => setFormData({ ...formData, endDate: event.target.value })}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500"
-              required
-            />
-          </div>
-          <div className="flex justify-end gap-3 pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 border border-slate-300 rounded-lg hover:bg-slate-50"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={createSeasonMutation.isPending}
-              className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50"
-            >
-              {createSeasonMutation.isPending ? 'Creating...' : 'Create Season'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </Modal>
-  );
+function SeasonList({ onSelect }: { onSelect: (seasonId: string) => void }) {
+  const [upcomingCursor,setUpcomingCursor] = useState<string>(); const [historyCursor,setHistoryCursor] = useState<string>(); const [search,setSearch] = useState(''); const debouncedSearch = useDebounce(search.trim(),300);
+  const filter = { search:debouncedSearch || undefined };
+  const current = useSeasonsQuery({ ...filter,states:['active','settling'] });
+  const upcoming = useSeasonsQuery({ ...filter,states:['draft','scheduled'],cursor:upcomingCursor });
+  const history = useSeasonsQuery({ ...filter,states:['finalized','archived','cancelled'],cursor:historyCursor });
+  const refreshing = current.isFetching || upcoming.isFetching || history.isFetching;
+  return <><div className="season-toolbar"><label className="season-field flex-1"><span>Search all seasons</span><Input maxLength={100} placeholder="Name, number or state" value={search} onChange={e => { setSearch(e.target.value); setUpcomingCursor(undefined); setHistoryCursor(undefined); }}/></label><Button variant="secondary" loading={refreshing} onClick={() => void Promise.all([current.refetch(),upcoming.refetch(),history.refetch()])}>Refresh list</Button></div><SeasonCollection title="Current competitions" query={current} states={['active','settling']} onSelect={onSelect}/><SeasonCollection title="Upcoming and drafts" query={upcoming} states={['draft','scheduled']} onSelect={onSelect} cursor={upcomingCursor} setCursor={setUpcomingCursor}/><SeasonCollection title="Season history" query={history} states={['finalized','archived','cancelled']} onSelect={onSelect} cursor={historyCursor} setCursor={setHistoryCursor}/><SeasonServiceReadiness/><SeasonSeriesList/><details className="season-setup-details"><summary>Advanced service controls and history</summary><SeasonControlPanel/><LegacyHistory/></details></>;
 }
+function SeasonCollection({title,query,states,onSelect,cursor,setCursor}:{title:string;query:ReturnType<typeof useSeasonsQuery>;states:string[];onSelect:(seasonId:string)=>void;cursor?:string;setCursor?:(cursor?:string)=>void}) {
+  return <Section title={title}><ErrorNotice error={query.error}/>{query.error&&<p className="text-sm text-slate-600">{query.data?'Showing the last successfully loaded page.':'This season list is unavailable; no successful empty result was returned.'}</p>}{query.isLoading&&<p role="status">Loading {title.toLowerCase()}…</p>}{query.data&&<><SeasonRows rows={query.data.seasons.filter(s=>states.includes(s.state))} onSelect={onSelect}/>{setCursor&&<Pagination cursor={cursor} next={query.data.nextCursor} loading={query.isFetching} setCursor={setCursor}/>}<p className="text-xs text-slate-600 mt-3">Server snapshot <Timestamp value={query.data.serverNowMs}/></p></>}</Section>;
+}
+function SeasonRows({ rows,onSelect }: { rows: SeasonSummary[]; onSelect: (seasonId: string) => void }) {
+  if (!rows.length) return <Empty>No seasons in this section on the current page.</Empty>;
+  return <div className="season-table-wrap"><table className="season-table"><thead><tr><th>Season / state</th><th>Scope and schedule</th><th>Participation</th><th>Required attention</th><th>Workspace</th></tr></thead><tbody>{rows.map(s => <tr key={s.id}><td><strong>{s.name.en}</strong><small>#{s.seasonNumber} · Revision {s.revision}</small><Status value={s.state}/>{s.admissionsPaused && <small>Admissions paused</small>}</td><td>{s.scope === 'global' ? 'Global' : `Topic ${s.topicId}`}<small><Timestamp value={s.scheduledStartsAtMs}/></small><small>Ends <Timestamp value={s.endsAtMs}/></small><small>{s.timezone}</small></td><td>{s.participants.toLocaleString()} participants<small>{s.qualifiedPlayers.toLocaleString()} qualified</small></td><td>{s.pendingResults} pending results<small>{s.openCases} open cases</small><Status value={s.delivery}/></td><td><Button variant="secondary" onClick={() => onSelect(s.id)}>Open season</Button></td></tr>)}</tbody></table></div>;
+}
+const legacySchema = z.object({ seasons: z.array(z.object({ id: z.string(), name: z.string().nullable().optional(), seasonNumber: z.number().optional(), startDate: z.string().nullable().optional(), endDate: z.string().nullable().optional(), isActive: z.boolean().optional(), rewardsDistributed: z.boolean().optional() })).optional().default([]) });
+function LegacyHistory() { const [open,setOpen] = useState(false); const query = useQuery({ queryKey: ['admin','seasons','legacy'], queryFn: () => rpcWithSchema('admin_list_seasons',{ includeInactive:true },legacySchema), enabled:open }); return <Section title="Legacy records" subtitle="Historical flags do not prove version-two outcomes or cosmetic delivery."><Button variant="secondary" onClick={() => setOpen(!open)}>{open ? 'Hide legacy records' : 'Load legacy records'}</Button>{open && <><ErrorNotice error={query.error}/>{query.isLoading && <p role="status">Loading legacy records…</p>}{query.data && (query.data.seasons.length ? <div className="season-table-wrap"><table className="season-table"><thead><tr><th>Legacy season</th><th>Dates</th><th>Recorded flags</th></tr></thead><tbody>{query.data.seasons.map(s => <tr key={s.id}><td>{s.name || 'Unnamed legacy season'}<small>#{s.seasonNumber || 'Unknown'} · Legacy</small></td><td>{s.startDate || 'Unavailable'} → {s.endDate || 'Unavailable'}</td><td>Active: {s.isActive ? 'yes' : 'no'}<small>Legacy distribution flag: {s.rewardsDistributed ? 'yes' : 'no'}</small></td></tr>)}</tbody></table></div> : <Empty>No legacy records returned.</Empty>)}</>}</Section>; }

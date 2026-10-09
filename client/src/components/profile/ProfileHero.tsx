@@ -1,3 +1,5 @@
+import { seasonCosmeticById } from '../../../../server/src/shared/season-cosmetics';
+import { SeasonCosmeticArtwork } from '../seasons/SeasonCosmeticArtwork';
 import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useProfileImage } from '../../hooks/useProfileImage';
@@ -5,10 +7,10 @@ import type { RankTierInfo } from '../../shared/types/game';
 import type { DetailedProfile } from '../../stores/profileStore';
 import type { LevelProgress } from '../../shared/types/progression';
 import { ProgressionPortrait } from '../progression/ProgressionUI';
-import { progressionCoverSource, handleProgressionCoverError } from '../progression/assets';
-import { safeCoverId } from '../progression/presentation';
+import { progressionCoverSrcSet, progressionCoverSource, handleProgressionCoverError } from '../progression/assets';
+import { useRewardRenderer } from '../../hooks/useRewardRenderer';
 import { FollowCounts } from '../social/FollowCounts';
-import { ShieldIcon } from '../ui/Icons';
+import { RankEmblem } from '../competition/CompetitionUI';
 import { countryName } from './countries';
 import { ProfileLevelMeter } from './ProfileLevelMeter';
 import '../../styles/profile-hero.css';
@@ -36,16 +38,16 @@ interface ProfileHeroProps {
 export function ProfileHero({ userId, name, avatar, frameId, earnedCoverId, customCoverUrl, identity, progress, awards, rank, mmr, handle, countryCode, bio, actions, stats, preview = false }: ProfileHeroProps) {
   const { t, i18n } = useTranslation();
   const headingId = useId();
-  const earnedCover = safeCoverId(earnedCoverId);
+  const earnedCover = useRewardRenderer(earnedCoverId, 'cover');
   const { src: customCover } = useProfileImage(earnedCover ? undefined : customCoverUrl);
   return <section className="profile-hero" aria-labelledby={headingId}>
     <div className="profile-hero__scene">
       <div className="profile-hero__cover">
-        <img key={earnedCover || customCover || 'default'} src={earnedCover ? progressionCoverSource(earnedCover) : customCover || '/art/library-cover.webp'} alt="" onError={event => {
+        {seasonCosmeticById(earnedCover) ? <SeasonCosmeticArtwork key={earnedCover} id={earnedCover!} motion="reveal" /> : <img key={earnedCover || customCover || 'default'} srcSet={progressionCoverSrcSet(earnedCover)} sizes="(max-width: 700px) 100vw, 900px" decoding="async" src={earnedCover ? progressionCoverSource(earnedCover) : customCover || '/art/library-cover.webp'} alt="" onError={event => {
           if (earnedCover) handleProgressionCoverError(event, earnedCover);
           else if (event.currentTarget.src !== new URL('/art/library-cover.webp', location.origin).href) event.currentTarget.src = '/art/library-cover.webp';
           else event.currentTarget.hidden = true;
-        }} />
+        }} />}
       </div>
       <div className="profile-hero__body">
       <div className="profile-hero__portrait"><ProgressionPortrait name={name} src={avatar} frameId={frameId} /></div>
@@ -57,7 +59,7 @@ export function ProfileHero({ userId, name, avatar, frameId, earnedCoverId, cust
         {handle && <span className="profile-hero__handle"><bdi dir="auto">@{handle}</bdi></span>}
       </div>}
       {bio && <p className="profile-hero__bio"><bdi dir="auto">{bio}</bdi></p>}
-      {mmr != null && <div className="profile-hero__rank"><ShieldIcon size={16} />{rank && <span>{rank.name}<span aria-hidden="true"> · </span></span>}<span className="profile-hero__rating">{mmr.toLocaleString(i18n.language)} MMR</span></div>}
+      {mmr != null && <div className="profile-hero__rank"><RankEmblem tier={rank} motion="quiet" />{rank && <span>{rank.name}<span aria-hidden="true"> · </span></span>}<span className="profile-hero__rating">{mmr.toLocaleString(i18n.language)} MMR</span></div>}
       {awards}
       <div className="profile-hero__actions">{actions}</div>
       </div>

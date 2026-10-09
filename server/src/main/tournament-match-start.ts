@@ -39,7 +39,7 @@ function getParentCategoryKeyForChild(
   logger: nkruntime.Logger,
   childCategoryKey: string
 ): string | null {
-  var categories = getCategoriesFromDb(nk, logger);
+  var categories = getCategoriesFromDb(nk, logger, false, true);
   var child = categories[childCategoryKey];
   if (!child || !child.parentId) return null;
 
@@ -58,7 +58,7 @@ function getChildCategoryKeysForParent(
   logger: nkruntime.Logger,
   parentCategoryKey: string
 ): string[] {
-  var categories = getCategoriesFromDb(nk, logger);
+  var categories = getCategoriesFromDb(nk, logger, false, true);
   var parent = categories[parentCategoryKey];
   if (!parent || !parent.id) return [];
 
@@ -178,6 +178,8 @@ function getTournamentMatchForStart(
             bp1.display_name as player1_bot_name, bp2.display_name as player2_bot_name,
             t.category as tournament_category,
             t.question_count,t.overtime_enabled,tm.tiebreak_excluded_question_ids,
+            EXISTS(SELECT 1 FROM tournament_operations o WHERE o.tournament_id=t.id AND o.enabled) operations_enabled,
+            tournament_match_admission(tm.id)->>'state' operations_state,
             t.status as tournament_status, t.allow_spectators,
             COALESCE(t.frozen_bot_policy,t.bot_policy) AS bot_policy, t.content_frozen_at
      FROM tournament_matches tm
@@ -282,12 +284,17 @@ export function startTournamentRuntimeMatch(
       if (tournamentRuntimeMayExist(nk, logger, topLevelMatchId)) {
         return returnExistingMatch(tournamentMatchId, topLevelMatchId, tournamentMatch.started_at);
       }
+      if (parsePgBoolean(tournamentMatch.operations_enabled)) {
+        nk.sqlQuery('SELECT tournament_operations_runtime_lost($1::uuid,$2)', [tournamentMatchId,topLevelMatchId]);
+        throw new Error('Game interrupted. The organizer must review the attempt and schedule recovery.');
+      }
       nk.sqlExec(
-        `UPDATE tournament_matches tm
+        `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$1) FOR UPDATE)
+      UPDATE tournament_matches tm
          SET status = 'ready', nakama_match_id = NULL, started_at = NULL,
              ready_at = NOW(), ready_player1 = false, ready_player2 = false,
              spectator_count = 0, last_activity_at = NOW()
-         WHERE id = $1 AND status = 'in_progress' AND nakama_match_id = $2
+         WHERE tm.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $1 AND status = 'in_progress' AND nakama_match_id = $2
            AND EXISTS (SELECT 1 FROM tournaments t WHERE t.id = tm.tournament_id AND t.status = 'in_progress')`,
         [tournamentMatchId, topLevelMatchId]
       );
@@ -295,6 +302,9 @@ export function startTournamentRuntimeMatch(
     }
   }
 
+  if (parsePgBoolean(tournamentMatch.operations_enabled) && tournamentMatch.operations_state !== 'ready') {
+    throw new Error('Tournament match unavailable: ' + tournamentMatch.operations_state);
+  }
   if (tournamentMatch.status !== 'ready' && tournamentMatch.status !== 'in_progress') {
     throw new Error('Match is not ready to start');
   }
@@ -328,13 +338,20 @@ export function startTournamentRuntimeMatch(
 
   var frozenContent = !!tournamentMatch.content_frozen_at;
   if (frozenContent) {
-    var frozenRows = nk.sqlQuery('SELECT category FROM tournament_question_snapshots WHERE tournament_id=$1 GROUP BY category HAVING count(*) >= $2 ORDER BY category', [tournamentMatch.tournament_id, questionsNeeded]);
+    var frozenRows = parsePgBoolean(tournamentMatch.operations_enabled)
+      ? nk.sqlQuery(`SELECT q.category FROM tournament_question_snapshots q
+          WHERE q.tournament_id=$1 AND q.question_id IN(SELECT value::uuid FROM jsonb_array_elements_text(tournament_operations_unused_questions($3::uuid)))
+          GROUP BY q.category HAVING count(DISTINCT question_selection_key(q.content)) >= $2 ORDER BY q.category`, [tournamentMatch.tournament_id,questionsNeeded,tournamentMatchId])
+      : nk.sqlQuery('SELECT category FROM tournament_question_snapshots WHERE tournament_id=$1 GROUP BY category HAVING count(*) >= $2 ORDER BY category', [tournamentMatch.tournament_id, questionsNeeded]);
     var frozenCategories = (Array.isArray(frozenRows) ? frozenRows : []).map(function(row: any) { return String(row.category); });
-    if (!frozenCategories.length) throw new Error('Frozen tournament content is unavailable');
+    if (!frozenCategories.length) {
+      if (parsePgBoolean(tournamentMatch.operations_enabled)) nk.sqlQuery('SELECT tournament_operations_content_issue($1::uuid,$2,NULL)',
+        [tournamentMatchId,'Not enough unseen frozen questions remain for both players. Review content and this series before play can resume.']);
+      throw new Error('Fresh frozen tournament content is unavailable; the organizer must review this match.');
+    }
     resolvedCategory = frozenCategories.indexOf(matchCategory) >= 0 ? matchCategory : frozenCategories[Math.floor(Math.random() * frozenCategories.length)];
-    var persisted = nk.sqlQuery(`UPDATE tournament_matches SET category=CASE
-      WHEN category IN (SELECT category FROM tournament_question_snapshots WHERE tournament_id=$3 GROUP BY category HAVING count(*) >= $4)
-      THEN category ELSE $1 END WHERE id=$2 RETURNING category`, [resolvedCategory,tournamentMatchId,tournamentMatch.tournament_id,questionsNeeded]);
+    var persisted = nk.sqlQuery(`WITH event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=$3 FOR UPDATE)
+      UPDATE tournament_matches SET category=$1 WHERE id=$2 AND tournament_id IN(SELECT id FROM event_lock) RETURNING category`, [resolvedCategory,tournamentMatchId,tournamentMatch.tournament_id]);
     if (Array.isArray(persisted) && persisted.length) resolvedCategory=String(persisted[0].category);
   }
   var allowedChildCategories: string[] | null = null;
@@ -347,7 +364,7 @@ export function startTournamentRuntimeMatch(
       for (var cc = 0; cc < childCategories.length; cc++) {
         childSet[childCategories[cc]] = true;
       }
-      if (matchCategory && childSet[matchCategory] && isValidCategoryFromDb(nk, logger, matchCategory)) {
+      if (matchCategory && childSet[matchCategory] && isValidCategoryFromDb(nk, logger, matchCategory, true)) {
         resolvedCategory = matchCategory;
       } else {
         shouldPersistMatchCategory = true;
@@ -355,7 +372,7 @@ export function startTournamentRuntimeMatch(
     } else {
       resolvedCategory = tournamentCategory;
     }
-  } else if (!frozenContent && matchCategory && isValidCategoryFromDb(nk, logger, matchCategory)) {
+  } else if (!frozenContent && matchCategory && isValidCategoryFromDb(nk, logger, matchCategory, true)) {
     resolvedCategory = matchCategory;
   } else {
     shouldPersistMatchCategory = true;
@@ -372,7 +389,8 @@ export function startTournamentRuntimeMatch(
 
     if (shouldPersistMatchCategory) {
       try {
-        var updateSql = `UPDATE tournament_matches SET category = $1 WHERE id = $2`;
+        var updateSql = `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$2) FOR UPDATE)
+      UPDATE tournament_matches SET category = $1 WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $2`;
         var updateParams: any[] = [chosen, tournamentMatchId];
         if (matchCategory) {
           updateSql += ` AND (category IS NULL OR category = $3)`;
@@ -400,7 +418,7 @@ export function startTournamentRuntimeMatch(
     }
   }
 
-  if (!frozenContent && (!resolvedCategory || !isValidCategoryFromDb(nk, logger, resolvedCategory))) {
+  if (!frozenContent && (!resolvedCategory || !isValidCategoryFromDb(nk, logger, resolvedCategory, true))) {
     var fallbackCategory = getDefaultCategoryKey(nk, logger);
     if (!fallbackCategory) {
       throw new Error('No valid categories available for tournament match');
@@ -480,15 +498,20 @@ export function startTournamentRuntimeMatch(
       var startedAtMs = lockedMatch.started_at ? new Date(lockedMatch.started_at).getTime() : NaN;
       var isStale = Number.isFinite(startedAtMs) && Date.now() - startedAtMs > MATCH_START_INITIALIZATION_GRACE_MS;
       if (isStale) {
+        if (parsePgBoolean(tournamentMatch.operations_enabled)) {
+          nk.sqlQuery('SELECT tournament_operations_runtime_lost($1::uuid,$2)',[tournamentMatchId,existingNakamaMatchId]);
+          throw new Error('Interrupted game initialization needs organizer recovery.');
+        }
         nk.sqlExec(
-          `UPDATE tournament_matches
+          `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$1) FOR UPDATE)
+      UPDATE tournament_matches
            SET status = 'ready',
                nakama_match_id = NULL,
                started_at = NULL,
                ready_at = NOW(),
                spectator_count = 0,
                last_activity_at = NOW()
-           WHERE id = $1 AND nakama_match_id = $2`,
+           WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $1 AND nakama_match_id = $2`,
           [tournamentMatchId, existingNakamaMatchId]
         );
         var staleRefetch = nk.sqlQuery(
@@ -529,13 +552,14 @@ export function startTournamentRuntimeMatch(
       Math.floor(Math.random() * 1000000).toString(36);
 
     var claimResult = nk.sqlExec(
-      `UPDATE tournament_matches SET
+      `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$2) FOR UPDATE)
+      UPDATE tournament_matches SET
        status = 'in_progress',
        nakama_match_id = $1,
        started_at = NOW(),
        spectator_count = 0,
        last_activity_at = NOW()
-       WHERE id = $2
+       WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $2
          AND nakama_match_id IS NULL
          AND status IN ('ready', 'in_progress')
          AND player1_participant_id = $3::uuid
@@ -635,25 +659,31 @@ export function startTournamentRuntimeMatch(
         player2: tournamentMatch.player2_id || '',
       });
     } catch (createError) {
+      if (parsePgBoolean(tournamentMatch.operations_enabled)) {
+        nk.sqlQuery('SELECT tournament_operations_content_issue($1::uuid,$2,$3)', [tournamentMatchId,'Game initialization failed. Review content and runtime availability before recovering this attempt.',startToken]);
+        throw createError;
+      }
       nk.sqlExec(
-        `UPDATE tournament_matches
+        `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$1) FOR UPDATE)
+      UPDATE tournament_matches
          SET status = 'ready',
              nakama_match_id = NULL,
              started_at = NULL,
              ready_at = NOW(),
              spectator_count = 0,
              last_activity_at = NOW()
-         WHERE id = $1 AND nakama_match_id = $2`,
+         WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $1 AND nakama_match_id = $2`,
         [tournamentMatchId, startToken]
       );
       throw createError;
     }
 
     var finalizeResult = nk.sqlExec(
-      `UPDATE tournament_matches
+      `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$2) FOR UPDATE)
+      UPDATE tournament_matches
        SET nakama_match_id = $1,
            last_activity_at = NOW()
-       WHERE id = $2 AND status = 'in_progress' AND nakama_match_id IN ($3, $1)`,
+       WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $2 AND status = 'in_progress' AND nakama_match_id IN ($3, $1)`,
       [nakamaMatchId, tournamentMatchId, startToken]
     );
     var finalized = false;
@@ -669,14 +699,15 @@ export function startTournamentRuntimeMatch(
     }
     if (!finalized) {
       nk.sqlExec(
-        `UPDATE tournament_matches
+        `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$1) FOR UPDATE)
+      UPDATE tournament_matches
          SET status = 'ready',
              nakama_match_id = NULL,
              started_at = NULL,
              ready_at = NOW(),
              spectator_count = 0,
              last_activity_at = NOW()
-         WHERE id = $1 AND nakama_match_id = $2`,
+         WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $1 AND nakama_match_id = $2`,
         [tournamentMatchId, startToken]
       );
       try { nk.matchSignal(nakamaMatchId, 'discard_unjoined_tournament'); } catch (_discardError) {}

@@ -61,7 +61,7 @@ export function TopicDetailScreen({
   } | null>(null);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
-    void fetchCategories({ force: true });
+    void fetchCategories();
     void fetchFollows(true);
   }, [fetchCategories, fetchFollows]);
   useEffect(() => {

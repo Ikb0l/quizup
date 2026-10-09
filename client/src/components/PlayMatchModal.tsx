@@ -112,7 +112,7 @@ function PlayDialog({
     ),
   ];
   const restricted = mode === 'ranked' && effectiveRatingMode !== 'learning' && conduct.remainingMs > 0;
-  const blocked = submitting || !!isLoadingCategories || !!categoriesError || !isPresent || restricted || (mode === 'ranked' && !effectiveRatingMode);
+  const blocked = submitting || !categories.length || !isPresent || restricted || (mode === 'ranked' && !effectiveRatingMode);
   const transition = reduceMotion ? { duration: 0.1 } : motionTiming;
 
   // Motion 11 reads this preference on mount; keep an open sheet in sync with OS changes too.
@@ -208,7 +208,7 @@ function PlayDialog({
             }
           }}
         >
-          {categoriesError ? (
+          {categoriesError && !categories.length ? (
             <div className="play-picker__notice" role="alert">
               <p>{t('discovery.loadError')}</p>
               {onRetryLoad && (

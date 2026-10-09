@@ -20,20 +20,20 @@ interface ButtonProps extends Omit<HTMLMotionProps<'button'>, 'children'> {
 }
 
 const variantStyles: Record<ButtonVariant, string> = {
-  primary: 'bg-gradient-to-r from-[#20c5ff] to-[#3fd5ff] text-[#0b1020] font-bold shadow-[0_10px_24px_rgba(32,197,255,0.34)] border border-[#7fe0ff]',
-  secondary: 'bg-[#1b2f58] text-[#d7ecff] border border-[#8fb4e54d] hover:bg-[#213c71] hover:border-[#9fc5f8]',
-  ghost: 'text-[#d7e4fb] hover:text-white hover:bg-white/10',
-  success: 'bg-feedback-correct text-white shadow-[0_10px_22px_rgba(34,197,94,0.25)]',
-  danger: 'bg-feedback-wrong text-white shadow-[0_10px_22px_rgba(239,68,68,0.25)]',
-  gaming: 'bg-gradient-to-r from-[#23c0ff] via-[#14aef0] to-[#0f92d6] text-white font-black shadow-[0_12px_30px_rgba(32,197,255,0.45)] border border-[#8dd9ff]',
+  primary: 'bk-button--primary',
+  secondary: 'bk-button--secondary',
+  ghost: 'bk-button--ghost',
+  success: 'bk-button--success',
+  danger: 'bk-button--danger',
+  gaming: 'bk-button--primary',
 };
 
 const sizeStyles: Record<ButtonSize, string> = {
-  sm: 'h-8 px-3 text-sm rounded-lg gap-1.5',
-  md: 'h-10 px-4 text-base rounded-xl gap-2',
-  lg: 'h-12 px-6 text-lg rounded-xl gap-2',
-  xl: 'h-14 px-8 text-xl rounded-xl gap-3 font-bold',
-  icon: 'h-10 w-10 rounded-full',
+  sm: 'min-h-11 px-3 py-2 text-sm rounded-md gap-1.5',
+  md: 'min-h-11 px-4 py-2 text-base rounded-md gap-2',
+  lg: 'min-h-12 px-6 py-3 text-lg rounded-md gap-2',
+  xl: 'min-h-14 px-8 py-3 text-xl rounded-md gap-3 font-bold',
+  icon: 'h-11 w-11 rounded-full',
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
@@ -49,6 +49,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       children,
       className,
       disabled,
+      type = 'button',
       ...props
     },
     ref
@@ -62,6 +63,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     return (
       <motion.button
         ref={ref}
+        type={type}
         variants={motionVariants}
         initial={false}
         animate={motionEnabled && pulsing && !unavailable ? 'animate' : 'initial'}
@@ -70,7 +72,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         transition={motionEnabled ? { type: 'spring', stiffness: 500, damping: 32 } : { duration: 0 }}
         className={cn(
           'bk-button relative inline-flex items-center justify-center font-body font-medium',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-teal/50',
           'disabled:opacity-50 disabled:cursor-not-allowed',
           'no-select',
           variantStyles[variant],

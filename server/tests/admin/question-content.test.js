@@ -26,7 +26,7 @@ function fixture() {
     sqlQuery(sql) {
       if (sql.includes('FROM categories')) return [{ id: 'category1', category_key: 'reading', name: 'Reading', is_active: true }];
       if (sql.includes('COUNT(*) as count FROM questions')) return [{ count: 1 }];
-      if (sql.includes('FROM questions')) return [row];
+      if (sql.includes('FROM questions') || sql.includes('FROM public_question_catalogue')) return [row];
       return [];
     },
     sqlExec(sql, params) {

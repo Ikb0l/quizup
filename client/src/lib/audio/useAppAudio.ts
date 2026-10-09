@@ -18,6 +18,10 @@ export function useAppAudio() {
     ? state.matchMode === 'practice' ? 'practice' : state.matchMode === 'tournament' ? 'tournament' : 'ranked'
     : null);
   const phase = useGameStore(state => state.phase);
+  const effectsEnabled = useSettingsStore(state => state.settings.soundEffectsEnabled);
+  useEffect(() => {
+    if (effectsEnabled && !['idle', 'selecting', 'error'].includes(phase)) void soundManager.init(true).catch(() => {});
+  }, [phase, effectsEnabled]);
   useEffect(() => {
     musicManager.configure(context, enabled, volume);
   }, [enabled, volume, context]);

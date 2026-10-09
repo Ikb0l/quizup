@@ -77,13 +77,24 @@ export function rpcGetNotifications(
           parsedData = row.data;
         }
       }
+      // Season inbox rows use the legacy SQL "system" type. Normalize their
+      // known subtypes on read so existing deliveries get the same client contract.
+      var type = row.type;
+      if (type === 'system' && parsedData && ['season_start','season_result','season_results','season_reward','season_championship_invitation'].indexOf(parsedData.type) >= 0) {
+        type = parsedData.type;
+      }
+      var actionUrl = row.action_url;
+      if (type === 'season_championship_invitation' && parsedData && typeof parsedData.seasonId === 'string'
+          && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(parsedData.seasonId)) {
+        actionUrl = '/season/' + parsedData.seasonId + '?tab=championship';
+      }
       return {
         id: row.id,
-        type: row.type,
+        type: type,
         title: row.title,
         body: row.body,
         data: parsedData,
-        actionUrl: row.action_url,
+        actionUrl: actionUrl,
         isRead: row.is_read,
         createdAt: row.created_at,
       };

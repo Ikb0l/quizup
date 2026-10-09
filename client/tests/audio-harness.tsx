@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client';
+import { useEffect } from 'react';
 import '../src/lib/i18n';
 import { useSettingsStore } from '../src/stores/settingsStore';
 import { useGameStore } from '../src/stores/gameStore';
@@ -25,6 +26,10 @@ function startMusic(context: MusicContext) {
 export function Fixture() {
   useAppAudio();
   const values = useSettingsStore(state => state.settings);
+  // This preview exposes every cue immediately, so explicitly warm them all.
+  useEffect(() => {
+    if (values.soundEffectsEnabled && !new URLSearchParams(location.search).has('appLifecycle')) void soundManager.init();
+  }, [values.soundEffectsEnabled]);
   return <main>
     <h1>Your sound preview</h1><p>Local preview using the app’s audio system. Tap any cue to listen. <a href="./match-effects-preview.html">Open the match preview</a> to hear sounds with gameplay.</p>
     <section data-sound="off">

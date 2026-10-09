@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="laurel-ring" x1="27" y1="12" x2="83" y2="108" gradientUnits="userSpaceOnUse"><stop stop-color="#e7d6a3"/><stop offset=".35" stop-color="#ad9560"/><stop offset=".7" stop-color="#7c693f"/><stop offset="1" stop-color="#d8c792"/></linearGradient>
+    <linearGradient id="laurel-leaf" x1="4" y1="32" x2="44" y2="112" gradientUnits="userSpaceOnUse"><stop stop-color="#a4af83"/><stop offset=".5" stop-color="#617657"/><stop offset="1" stop-color="#a1aa78"/></linearGradient>
+    <g id="branch">
+      <path d="M57 113C20 112-5 69 17 29" stroke="#7e865b" stroke-width="1.2" stroke-linecap="round"/>
+      <g fill="url(#laurel-leaf)" stroke="#526645" stroke-width=".35">
+        <path d="M17 29c-1-8 3-15 10-18 0 8-3 14-10 18Z"/>
+        <path d="M11 42C4 36 3 29 5 24c7 4 10 10 6 18Z"/>
+        <path d="M9 57C2 52 0 45 1 39c8 3 12 9 8 18Z"/>
+        <path d="M11 73C3 70 0 63 1 57c8 1 13 7 10 16Z"/>
+        <path d="M18 89C9 88 3 83 2 77c9-1 15 3 16 12Z"/>
+        <path d="M29 102c-9 2-17-1-20-6 8-4 16-2 20 6Z"/>
+        <path d="M44 111c-8 5-16 4-21 0 7-6 15-6 21 0Z"/>
+      </g>
+      <path d="m11 42-3-10m1 25L5 46m6 27L5 65m13 24-8-7m19 20-11-3m26 12-11 1" stroke="#d8dbb3" stroke-opacity=".65" stroke-width=".45" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <circle cx="60" cy="60" r="49.5" stroke="url(#laurel-ring)" stroke-width="3"/>
+  <circle cx="60" cy="60" r="47.5" stroke="#ece1bf" stroke-width=".7"/>
+  <use href="#branch"/>
+  <use href="#branch" transform="translate(120 0) scale(-1 1)"/>
+  <path d="m53 109 7 3 7-3-3 8-4-2-4 2Z" fill="url(#laurel-ring)" stroke="#8d774a" stroke-width=".7"/>
+</svg>

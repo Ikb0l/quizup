@@ -40,12 +40,12 @@ test('tier two remains tier two in the editor and preview, and the next journey 
   assert.equal(await mutations(page), 0);
 });
 
-test('a confirmed award reveals inline and can be featured without changing other profile selections', async t => {
+test('a confirmed award reveals above the viewport and can be featured without changing other profile selections', async t => {
   const page = await fixture(t, 'result&pending&award=correct_answers_250');
-  await expect(page.locator('.reward-celebration')).toHaveCount(0);
+  await expect(page.locator('.social-dialog--award')).toHaveCount(0);
   await page.evaluate(() => window.progressionFixture.setReceiptStatus('applied'));
-  await expect(page.locator('.reward-celebration .award-art')).toHaveAttribute('data-tier', '2');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('.social-dialog--award .award-art')).toHaveAttribute('data-tier', '2');
+  await expect(page.getByRole('dialog')).toBeVisible();
   const before = await selections(page);
   await page.getByRole('button', { name: 'Feature on profile', exact: true }).click();
   await expect(page.locator('.award-equipped')).toContainText('On your profile');
@@ -81,7 +81,6 @@ test('frame, cover and topic title reveals equip through the same owned selectio
   const page = await fixture(t, 'result&cosmetic-receipt', '#/progression', 320);
   await page.getByRole('button', { name: 'Use on my profile', exact: true }).click();
   assert.equal((await selections(page)).frameId, 'coral_outline');
-  await page.locator('.reward-celebration__open').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Constellation', exact: true }).click();
   await expect(page.getByRole('dialog').getByRole('heading', { name: 'Constellation', exact: true })).toBeFocused();
   await page.getByRole('dialog').getByRole('button', { name: 'Use on my profile', exact: true }).click();
@@ -96,12 +95,11 @@ test('frame, cover and topic title reveals equip through the same owned selectio
 
 test('reveal motion is finite, can be replayed, and stops when reduced motion is enabled', async t => {
   const page = await fixture(t, 'result&award=topic_breadth_10');
-  await page.locator('.reward-celebration__open').click();
   const stage = page.getByRole('dialog').locator('.award-stage');
   assert.equal(await stage.evaluate(node => node.getAnimations({ subtree: true }).length), 0);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect.poll(() => stage.evaluate(node => node.getAnimations({ subtree: true }).filter(animation => animation.playState === 'running').length)).toBeGreaterThan(0);
-  assert.equal(await stage.evaluate(node => node.getAnimations({ subtree: true }).every(animation => animation.effect.getTiming().iterations === 1)), true);
+  assert.equal(await stage.evaluate(node => node.getAnimations({ subtree: true }).every(animation => Number.isFinite(animation.effect.getTiming().iterations))), true);
   await page.evaluate(() => window.progressionFixture.setReducedMotion(true));
   await expect(stage).toHaveAttribute('data-motion', 'reduced');
   assert.equal(await stage.evaluate(node => node.getAnimations({ subtree: true }).length), 0);
@@ -115,27 +113,26 @@ test('reveal motion is finite, can be replayed, and stops when reduced motion is
 
 test('dismissed, acknowledged, corrected and disabled celebrations do not replay automatically', async t => {
   const page = await fixture(t);
-  await page.getByRole('button', { name: 'Dismiss celebration', exact: true }).click();
-  await expect(page.locator('.reward-celebration')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.locator('.social-dialog--award')).toHaveCount(0);
   await page.evaluate(() => window.progressionFixture.setReceiptStatus('applied'));
-  await expect(page.locator('.reward-celebration')).toHaveCount(0);
+  await expect(page.locator('.social-dialog--award')).toHaveCount(0);
   for (const mode of ['acknowledged', 'corrected', 'no-celebrations', 'review']) {
     await page.goto(base + '/tests/progression-harness.html?result&award=correct_answers_250&' + mode);
     await page.waitForFunction(() => window.progressionFixture);
-    await expect(page.locator('.reward-celebration')).toHaveCount(0);
+    await expect(page.locator('.social-dialog--award')).toHaveCount(0);
   }
 });
 
 test('revoked ownership cannot be equipped and account exit removes an open reveal', async t => {
   const page = await fixture(t, 'result&award=correct_answers_250&revoked-award');
-  await expect(page.locator('.award-actions a')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Explore rewards', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Feature on profile', exact: true })).toHaveCount(0);
   assert.equal(await mutations(page), 0);
-  await page.locator('.reward-celebration__open').click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.evaluate(() => window.progressionFixture.signOut());
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.locator('.reward-celebration')).toHaveCount(0);
+  await expect(page.locator('.social-dialog--award')).toHaveCount(0);
 });
 
 test('collection and historic receipts replay earned moments without changing ownership', async t => {
@@ -166,16 +163,14 @@ test('public replay stays read-only and revoking access closes both dialogs', as
   await expect(page.locator('[role=dialog]')).toHaveCount(0);
 });
 
-test('automatic reward arrival keeps auto-queue, while opening a reveal cancels it', async t => {
+test('a confirmed reward pauses auto-queue and dismissal leaves the next match in player control', async t => {
   const page = await fixture(t, 'game&award=correct_answers_250', '#/progression', 390, true);
-  await expect(page.locator('.reward-celebration')).toBeVisible();
-  await page.clock.runFor(5500);
-  assert.equal(await page.evaluate(() => window.progressionFixture.autoQueues), 1);
-  await page.goto(base + '/tests/progression-harness.html?game&award=correct_answers_250');
-  await page.locator('.reward-celebration__open').click();
+  await expect(page.getByRole('dialog')).toBeVisible();
   await page.clock.runFor(6000);
   assert.equal(await page.evaluate(() => window.progressionFixture.autoQueues), 0);
   await page.keyboard.press('Escape');
+  await page.clock.runFor(6000);
+  assert.equal(await page.evaluate(() => window.progressionFixture.autoQueues), 0);
   await expect(page.locator('.duel-button--another')).toBeEnabled();
 });
 
@@ -196,16 +191,16 @@ test('each family finishes its reveal with the same artwork geometry it started 
   assert.deepEqual(await boxes(), before);
 });
 
-test('exploring rewards exits results from the inline card, reveal and receipt replay', async t => {
-  for (const entry of ['inline', 'reveal', 'receipt']) {
+test('exploring rewards exits results from the automatic reveal and receipt replay', async t => {
+  for (const entry of ['reveal', 'receipt']) {
     const page = await fixture(t, 'game&award=correct_answers_250&revoked-award', '#/play', 390, true);
     assert.equal(await page.evaluate(() => window.progressionFixture.gamePhase()), 'ended');
-    if (entry === 'reveal') await page.locator('.reward-celebration__open').click();
     if (entry === 'receipt') {
+      await page.getByRole('dialog').getByRole('button', { name: 'Continue', exact: true }).click();
       await page.getByRole('button', { name: 'View XP breakdown', exact: true }).click();
       await page.getByRole('dialog').getByRole('button', { name: 'Correct Thinking · 250', exact: true }).click();
     }
-    const scope = entry === 'inline' ? page.locator('.reward-celebration') : page.locator('.social-dialog--award');
+    const scope = page.locator('.social-dialog--award');
     await scope.getByRole('button', { name: 'Explore rewards', exact: true }).click();
     await expect(page.locator('#progression-screen')).toBeVisible();
     await expect(page.getByLabel('Owned only')).toBeVisible();
@@ -223,10 +218,9 @@ test('closing a new reveal acknowledges it once and returns focus to the receipt
   for (const close of ['continue', 'escape', 'close']) {
     const page = await fixture(t);
     const acknowledgements = () => page.evaluate(() => window.progressionFixture.calls.filter(call => call.id === 'ack_progression_celebrations').length);
-    await expect(page.locator('.reward-celebration')).toBeVisible();
+    await expect(page.locator('.social-dialog--award')).toBeVisible();
     assert.equal(await acknowledgements(), 0);
-    await page.locator('.reward-celebration__open').click();
-    if (close === 'continue') {
+      if (close === 'continue') {
       await page.getByRole('dialog').getByRole('button', { name: 'Feature on profile', exact: true }).click();
       await expect(page.getByRole('dialog').locator('.award-equipped')).toBeVisible();
     }
@@ -234,13 +228,13 @@ test('closing a new reveal acknowledges it once and returns focus to the receipt
     if (close === 'escape') await page.keyboard.press('Escape');
     else await page.getByRole('dialog').getByRole('button', { name: close === 'continue' ? 'Continue' : 'Close', exact: true }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(page.locator('.reward-celebration')).toHaveCount(0);
+    await expect(page.locator('.social-dialog--award')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'View XP breakdown', exact: true })).toBeFocused();
     assert.equal(await acknowledgements(), 1);
     assert.equal(await page.evaluate(() => window.progressionFixture.receipt.acknowledged), true);
     assert.equal(await page.evaluate(() => window.progressionFixture.profile.unseenCount), 0);
     await page.evaluate(() => window.progressionFixture.setReceiptStatus('applied'));
-    await expect(page.locator('.reward-celebration')).toHaveCount(0);
+    await expect(page.locator('.social-dialog--award')).toHaveCount(0);
     assert.equal(await acknowledgements(), 1);
   }
 });
@@ -248,7 +242,6 @@ test('closing a new reveal acknowledges it once and returns focus to the receipt
 test('a reward on a later page is resolved and equipped without replacing other selections', async t => {
   const page = await fixture(t, 'result&cosmetic-receipt&paged-rewards');
   const before = await selections(page);
-  await page.locator('.reward-celebration__open').click();
   await page.getByRole('dialog').getByRole('button', { name: /English grammar.*Explorer/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Use on my profile', exact: true }).click();
   await expect(page.getByRole('dialog').locator('.award-equipped')).toBeVisible();
@@ -258,7 +251,6 @@ test('a reward on a later page is resolved and equipped without replacing other 
 
 test('a failed later page stops automatic reads and an explicit retry recovers ownership', async t => {
   const page = await fixture(t, 'result&cosmetic-receipt&paged-rewards&reward-page-error');
-  await page.locator('.reward-celebration__open').click();
   await page.getByRole('dialog').getByRole('button', { name: /English grammar.*Explorer/ }).click();
   await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Your collection could not be checked');
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Use on my profile', exact: true })).toHaveCount(0);
@@ -274,7 +266,6 @@ test('a failed later page stops automatic reads and an explicit retry recovers o
 
 test('a revoked reward on a later page stays unequippable', async t => {
   const page = await fixture(t, 'result&cosmetic-receipt&paged-rewards&revoked-title');
-  await page.locator('.reward-celebration__open').click();
   await page.getByRole('dialog').getByRole('button', { name: /English grammar.*Explorer/ }).click();
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Explore rewards', exact: true })).toBeVisible();
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Use on my profile', exact: true })).toHaveCount(0);
@@ -284,14 +275,13 @@ test('a revoked reward on a later page stays unequippable', async t => {
 test('a late reward page cannot restore the reveal after account exit', async t => {
   const page = await fixture(t, 'result&cosmetic-receipt&paged-rewards', '#/progression', 390, true);
   await page.evaluate(() => { window.progressionFixture.rewardPageDelayMs = 1000; });
-  await page.locator('.reward-celebration__open').click();
   await page.getByRole('dialog').getByRole('button', { name: /English grammar.*Explorer/ }).click();
   const requests = () => page.evaluate(() => window.progressionFixture.calls.filter(call => call.id === 'list_my_rewards' && call.payload.cursor).length);
   await expect.poll(requests).toBe(1);
   await page.evaluate(() => window.progressionFixture.signOut());
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.clock.runFor(1500);
-  await expect(page.locator('.reward-celebration')).toHaveCount(0);
+  await expect(page.locator('.social-dialog--award')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Use on my profile', exact: true })).toHaveCount(0);
   assert.equal(await requests(), 1);
   assert.equal(await mutations(page), 0);

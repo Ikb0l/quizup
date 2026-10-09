@@ -27,8 +27,12 @@ export function buildParticipantReview(state: any, userId: string): any[] {
       myAnswerIndex: mine ? mine.answerIndex : null,
       myCorrect: mine ? mine.correct === true : false,
       myTimeMs: mine ? mine.timeMs : null,
+      ...(mine ? { myStreak: mine.streakAfter, myScoreGained: mine.scoreGained } : {}),
+      ...(mine && mine.scoreBreakdown ? { myScoreBreakdown: mine.scoreBreakdown } : {}),
+      ...(mine && mine.blockLength ? { blockLength: mine.blockLength, timeLimitMs: mine.timeLimitMs } : {}),
       opponentAnswerIndex: theirs ? theirs.answerIndex : null,
       opponentCorrect: theirs ? theirs.correct === true : false,
+      ...(theirs ? { opponentScoreGained: theirs.scoreGained } : {}),
     });
   }
   return questions;

@@ -3,6 +3,16 @@ import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import Button from './Button';
 
+it('secondary form actions do not submit while an explicit submit still does', async () => {
+  const user = userEvent.setup();
+  const submit = vi.fn((event: React.FormEvent) => event.preventDefault());
+  render(<form onSubmit={submit}><Button variant="secondary">Clear filter</Button><Button type="submit">Search</Button></form>);
+  await user.click(screen.getByRole('button', { name: 'Clear filter' }));
+  expect(submit).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Search' }));
+  expect(submit).toHaveBeenCalledOnce();
+});
+
 it('keeps the button name and content while busy, blocks repeats, and enables retry when finished', async () => {
   const user = userEvent.setup();
   const save = vi.fn();

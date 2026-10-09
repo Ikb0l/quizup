@@ -8,7 +8,10 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:seasons:browser": "node --test tests/seasons.browser.cjs tests/championship.browser.cjs",
+    "test:seasons:contracts:fixture": "node tests/validate-season-contracts.cjs",
+    "test:championship:contracts:fixture": "node tests/validate-championship-contracts.cjs"
   },
   "dependencies": {
     "@heroiclabs/nakama-js": "^2.7.0",

@@ -70,7 +70,21 @@ export function rpcExportMyProgression(ctx: nkruntime.Context, logger: nkruntime
   progressionRequest(ctx, nk, logger, payload, [], 'progression_profile');
   return JSON.stringify({ schemaVersion: 1, exportedAt: new Date().toISOString(),
     profile: getProgressionSnapshot(nk, ctx.userId), topics: getProgressionTopics(nk, ctx.userId),
-    achievements: getProgressionAchievements(nk, ctx.userId), rewards: getProgressionRewards(nk, ctx.userId) });
+    achievements: getProgressionAchievements(nk, ctx.userId), rewards: getProgressionRewards(nk, ctx.userId),
+    seasons: exportSeasonProgress(nk, ctx.userId) });
+}
+
+function exportSeasonProgress(nk: nkruntime.Nakama, userId: string): any {
+  var ready: any = nk.sqlQuery("SELECT to_regclass('season_entries') IS NOT NULL AS ready");
+  if (!Array.isArray(ready) || !ready.length || !ready[0].ready) return null;
+  // Export only the requesting player's facts; review evidence and peer IDs
+  // stay in the privileged review flow.
+  var rows: any = nk.sqlQuery(`SELECT jsonb_build_object(
+    'entries',COALESCE((SELECT jsonb_agg(to_jsonb(e)-'user_id'-'eligibility_reason') FROM season_entries e WHERE e.user_id=$1),'[]'::jsonb),
+    'outcomes',COALESCE((SELECT jsonb_agg(to_jsonb(o)-'user_id') FROM season_outcomes o WHERE o.user_id=$1),'[]'::jsonb),
+    'ledger',COALESCE((SELECT jsonb_agg(to_jsonb(l)-'user_id') FROM season_rating_ledger l WHERE l.user_id=$1),'[]'::jsonb)
+  )::text AS result`, [userId]);
+  return rows.length ? JSON.parse(rows[0].result) : null;
 }
 
 export function rpcGetMyTopicProgression(ctx: nkruntime.Context, logger: nkruntime.Logger,
@@ -200,21 +214,22 @@ export function publicProgression(nk: nkruntime.Nakama, viewer: string, userId: 
   var snapshot: any = getProgressionSnapshot(nk, userId);
   var owner = viewer === userId, friend = owner || isMutualFriend(nk, viewer, userId);
   var preferences = snapshot.preferences;
-  var result: any = { enabled: snapshot.enabled, visible: !!snapshot.enabled && (friend || preferences.showPublicProgression),
+  var collectionEnabled = !!snapshot.enabled || snapshot.collectionEnabled === true;
+  var result: any = { enabled: collectionEnabled, visible: collectionEnabled && (friend || preferences.showPublicProgression),
     userId: userId, revision: snapshot.revision, overall: null, title: null, frame: null, cover: null,
     featured: [], canViewTopics: false, canViewAchievements: false };
   if (!result.visible) return result;
-  result.overall = snapshot.overall;
+  result.overall = snapshot.enabled ? snapshot.overall : null;
   var rewards: any[] = getProgressionRewards(nk, userId);
   for (var kind of ['title', 'frame', 'cover']) {
     result[kind] = rewards.find(function(item) { return item.kind === kind && item.owned && item.equipped; }) || null;
   }
-  var achievements: any[] = getProgressionAchievements(nk, userId);
+  var achievements: any[] = snapshot.enabled ? getProgressionAchievements(nk, userId) : [];
   result.featured = achievements.filter(function(item) { return item.earned && item.featured; });
-  result.canViewTopics = owner || preferences.topicProgressVisibility === 'public'
-    || (friend && preferences.topicProgressVisibility === 'friends');
-  result.canViewAchievements = owner || preferences.achievementCollectionVisibility === 'public'
-    || (friend && preferences.achievementCollectionVisibility === 'friends');
+  result.canViewTopics = snapshot.enabled && (owner || preferences.topicProgressVisibility === 'public'
+    || (friend && preferences.topicProgressVisibility === 'friends'));
+  result.canViewAchievements = snapshot.enabled && (owner || preferences.achievementCollectionVisibility === 'public'
+    || (friend && preferences.achievementCollectionVisibility === 'friends'));
   if (section === 'topics' && result.canViewTopics) result.topics = getProgressionTopics(nk, userId);
   if (section === 'achievements' && result.canViewAchievements) result.achievements = achievements;
   return result;

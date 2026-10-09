@@ -1,11 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-const ts = require('typescript');
-const source = fs.readFileSync(require.resolve('../src/components/progression/presentation.ts'), 'utf8');
-const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-const exportsObject = {}; vm.runInNewContext(compiled, { exports: exportsObject });
+const {loadTs} = require('./load-ts.cjs');
+const exportsObject = loadTs(require.resolve('../src/components/progression/presentation.ts'));
+const cosmeticExports = loadTs(require.resolve('../src/components/progression/cosmeticAssets.ts'));
 const { resolveTopicProgress, localized, achievementLabel, safeFrameId, safeCoverId } = exportsObject;
 test('recreated category keys use their current UUID and cannot inherit archived topic experience', () => {
   const old = { topicId: 'old-uuid', categoryKey: 'grammar', archived: true, progress: { xp: 9999 } };
@@ -36,9 +33,7 @@ test('achievement artwork tiers use the full catalogue without mutating its orde
   assert.deepEqual(definitions, before);
 });
 
-const awardExports = {};
-const awardSource = fs.readFileSync(require.resolve('../src/components/progression/awardPresentation.ts'), 'utf8');
-vm.runInNewContext(ts.transpileModule(awardSource, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { exports: awardExports, require: name => { assert.equal(name, './presentation'); return exportsObject; } });
+const awardExports = loadTs(require.resolve('../src/components/progression/awardPresentation.ts'));
 test('unconfirmed results cannot reveal awards, and confirmed awards are distinct and ordered by tier', () => {
   const catalogue = { achievements: [10, 50].map(threshold => ({ id: 'sessions_' + threshold, family: 'sessions', threshold, name: { en: 'Learner', uz: 'O‘rganuvchi' } })), rewards: [{ id: 'explorer', kind: 'title', name: { en: '{Topic} Explorer', uz: '{Topic} bilimdoni' } }] };
   const receipt = { status: 'pending', completedAt: '2026-10-02T00:00:00Z', topics: [{ topicId: 'topic', name: 'Grammar' }], unlocks: [{ kind: 'title', id: 'explorer:topic' }, { kind: 'achievement', id: 'sessions_10' }, { kind: 'achievement', id: 'sessions_50' }, { kind: 'achievement', id: 'sessions_50' }, { kind: 'achievement', id: 'unknown' }] };
@@ -49,4 +44,9 @@ test('unconfirmed results cannot reveal awards, and confirmed awards are distinc
   assert.equal(awards[0].tier, 2);
   assert.equal(awardExports.presentedAwardLabel(awards[2], 'en'), 'Grammar Explorer');
   assert.equal(awardExports.presentReceiptAwards(receipt, null).length, 0);
+});
+
+test('all new local frame and cover IDs resolve and cross-kind paths are rejected', () => {
+  for (const id of cosmeticExports.EXTRA_FRAME_IDS) { assert.equal(safeFrameId(id), id); assert.equal(safeCoverId(id), null); }
+  for (const id of cosmeticExports.EXTRA_COVER_IDS) { assert.equal(safeCoverId(id), id); assert.equal(safeFrameId(id), null); }
 });

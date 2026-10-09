@@ -1,3 +1,5 @@
+import { SeasonTitleEmblem } from '../seasons/SeasonCosmeticArtwork';
+import { hasPermanentSelections } from '../../hooks/useRewardRenderer';
 import nakama from '../../shared/lib/nakama';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -22,12 +24,12 @@ export function OwnerProgressionIdentity({ showLevel = true }: { showLevel?: boo
   const ownIdentity = useProgressionStore(state => ownerId ? state.publicPlayers[ownerId + ':identity'] : null);
   const fetchIdentity = useProgressionStore(state => state.publicPlayer);
   const missingTitle = !!snapshot?.selections.titleId && !rewards.some(item => item.instanceId === snapshot.selections.titleId) && !catalogue?.rewards.some(item => item.id === snapshot.selections.titleId);
-  useEffect(() => { if (snapshot?.enabled && ownerId && missingTitle) void fetchIdentity(ownerId); }, [snapshot?.enabled, ownerId, missingTitle, publicRevision, fetchIdentity]);
-  useEffect(() => { if (snapshot?.enabled && snapshot.selections.titleId?.includes(':')) void load('rewards'); }, [snapshot?.enabled, snapshot?.selections.titleId, load]);
-  if (!snapshot?.enabled) return null;
+  useEffect(() => { if ((snapshot?.enabled || snapshot?.collectionEnabled) && ownerId && missingTitle) void fetchIdentity(ownerId); }, [snapshot?.enabled, snapshot?.collectionEnabled, ownerId, missingTitle, publicRevision, fetchIdentity]);
+  useEffect(() => { if ((snapshot?.enabled || snapshot?.collectionEnabled) && snapshot.selections.titleId?.includes(':')) void load('rewards'); }, [snapshot?.enabled, snapshot?.collectionEnabled, snapshot?.selections.titleId, load]);
+  if (!snapshot || !snapshot.enabled && !snapshot.collectionEnabled && !hasPermanentSelections(snapshot.selections)) return null;
   const owned = rewards.find(item => item.instanceId === snapshot.selections.titleId) || (ownIdentity?.title?.instanceId === snapshot.selections.titleId ? ownIdentity.title : undefined);
   const definition = owned || catalogue?.rewards.find(item => item.id === snapshot.selections.titleId);
-  return <div className="progression-identity">{showLevel && <span className="progression-level-chip">{t('progression.level', { level: snapshot.overall.level })}</span>}{definition && <span className="progression-title"><bdi dir="auto">{localized(definition.name, i18n.language, owned?.topicName)}</bdi></span>}{snapshot.selections.titleId && !definition && <span className="progression-muted">{t('progression.titleLoading')}</span>}</div>;
+  return <div className="progression-identity">{showLevel && snapshot.enabled && <span className="progression-level-chip">{t('progression.level', { level: snapshot.overall.level })}</span>}{definition && <span className="progression-title"><SeasonTitleEmblem id={definition.id} asset={definition.asset} /><bdi dir="auto">{localized(definition.name, i18n.language, owned?.topicName)}</bdi></span>}{snapshot.selections.titleId && !definition && <span className="progression-muted">{t('progression.titleLoading')}</span>}</div>;
 }
 export function ProgressionTopics({ onOpenTopic, onExploreTopics, items: provided }: { onOpenTopic: (id: string) => void; onExploreTopics?: () => void; items?: TopicProgress[] }) {
   const { t, i18n } = useTranslation();

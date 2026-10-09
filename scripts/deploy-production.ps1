@@ -120,6 +120,9 @@ if ($LASTEXITCODE -ne 0) { throw 'Runtime release verification failed.' }
 
 docker compose @composeArgs up -d --build --no-deps client admin tournament-cron notification-cron ai-generation-cron progression-cron prometheus
 if ($LASTEXITCODE -ne 0) { throw 'Web app or worker startup failed.' }
+Write-Host 'Starting and verifying season maintenance worker...'
+docker compose @composeArgs up -d --no-deps --wait --wait-timeout 60 season-cron
+if ($LASTEXITCODE -ne 0) { throw 'Season worker health check failed.' }
 if ($tunnelEnabled) {
   docker compose @composeArgs up -d --no-deps cloudflared
   if ($LASTEXITCODE -ne 0) { throw 'Cloudflare tunnel startup failed.' }

@@ -15,6 +15,7 @@ import {
   getQuestionCountCaps,
   getQuestionsPerMatchForCategory,
   getResolvedMatchPacingForMode,
+  getResolvedMatchFeedback,
   getTimePerQuestionMs,
   isValidCategoryFromDb,
 } from './config';
@@ -39,6 +40,7 @@ import {
 } from './match-helpers';
 import { getRankTierKeyForMmr } from './mmr';
 import { rankedResetEpoch } from './ranked-reset';
+import { prepareSeasonMatchAdmission } from './season-match-integration';
 import { persistCompletedMatchArchive } from './match-history';
 import { getLeaderboardIdentities } from './leaderboard-identities';
 import { decodeData, getStorageValueByKey, resolveDisplayName } from './utils';
@@ -195,11 +197,14 @@ export function matchInit(
     ? 'tournament'
     : (practiceMode ? 'practice' : 'ranked');
   var matchPacing = getResolvedMatchPacingForMode(nk, logger, pacingMode);
+  matchPacing.feedback = getResolvedMatchFeedback(nk, logger, isChallenge ? 'friend' : pacingMode);
   var countdownSeconds = clampInt(matchPacing.countdownSeconds, 0, 15);
   var revealDelayMs = clampInt(matchPacing.revealDelayMs, 0, 60000);
   var questionPoolQuestions: any[] | null = null;
   var overtimeEnabled = params.overtimeEnabled === 'true' && !practiceMode && !botMatch && !isChallenge;
   var tournamentUnrated = params.tournamentUnrated === 'true';
+  var tournamentOperationsEnabled = false;
+  var tournamentDisconnectGraceMs = GAME_CONFIG.DISCONNECT_GRACE_MS;
   var frozenRatingCategories: {[category: string]: any} | null = null;
 
   // If tournament match, prefer tournament-specific settings
@@ -207,12 +212,26 @@ export function matchInit(
     try {
       var tournamentSettings = nk.sqlQuery(
         `SELECT question_count, time_per_question_ms, question_pool_ids, content_frozen_at, overtime_enabled, match_rating_mode,
-          frozen_rating_categories::text AS frozen_rating_categories FROM tournaments WHERE id = $1`,
+          frozen_rating_categories::text AS frozen_rating_categories,
+          (SELECT policy::text FROM tournament_operations o WHERE o.tournament_id=tournaments.id AND o.enabled) operations_policy,
+          (SELECT pacing::text FROM tournament_operations o WHERE o.tournament_id=tournaments.id AND o.enabled) operations_pacing
+          FROM tournaments WHERE id = $1`,
         [tournamentId]
       );
       var settingRows = Array.isArray(tournamentSettings) ? tournamentSettings : [];
       if (settingRows.length > 0) {
         var row = settingRows[0];
+        if (row.operations_policy) {
+          var operationsPolicy = typeof row.operations_policy === 'string' ? JSON.parse(row.operations_policy) : row.operations_policy;
+          tournamentOperationsEnabled = true;
+          if (row.operations_pacing) {
+            var frozenPacing = typeof row.operations_pacing === 'string' ? JSON.parse(row.operations_pacing) : row.operations_pacing;
+            matchPacing = Object.assign({},matchPacing,frozenPacing);
+            countdownSeconds = clampInt(matchPacing.countdownSeconds,0,15);
+            revealDelayMs = clampInt(matchPacing.revealDelayMs,0,60000);
+          }
+          tournamentDisconnectGraceMs = Math.max(30000,Math.min(600000,Number(operationsPolicy.disconnectSeconds) * 1000 || 60000));
+        }
         overtimeEnabled = row.overtime_enabled === true && !botMatch;
         tournamentUnrated = row.match_rating_mode === 'unrated';
         if (row.content_frozen_at) {
@@ -308,7 +327,14 @@ export function matchInit(
                  AND id IN (${placeholders.join(',')})`,
               paramsList
             );
-            var qRows = Array.isArray(qRowsResult) ? qRowsResult : [];
+            var qRows: any[] = Array.isArray(qRowsResult) ? qRowsResult : [];
+            if (tournamentOperationsEnabled) {
+              var unusedRows = nk.sqlQuery('SELECT tournament_operations_unused_questions($1::uuid)::text ids', [tournamentMatchId]);
+              var unused = Array.isArray(unusedRows) && unusedRows.length ? JSON.parse(String(unusedRows[0].ids)) : [];
+              var unusedIds: {[key: string]: boolean} = {};
+              unused.forEach(function(id: string) { unusedIds[id] = true; });
+              qRows = qRows.filter(function(q: any) { return unusedIds[q.id] === true; });
+            }
 
             function parseOptions(optionsValue: any): any[] | null {
               var options = optionsValue;
@@ -425,6 +451,8 @@ export function matchInit(
     tournamentMatchId: tournamentMatchId,
     tournamentGameOrdinal: Number(params.tournamentGameOrdinal) || null,
     tournamentOwnsRuntime: !!params.tournamentStartToken,
+    tournamentOperationsEnabled: tournamentOperationsEnabled,
+    tournamentDisconnectGraceMs: tournamentDisconnectGraceMs,
     tournamentRound: tournamentRoundNumber,
     tournamentPlayer1UserId: tournamentPlayer1UserId,
     tournamentPlayer2UserId: tournamentPlayer2UserId,
@@ -483,8 +511,9 @@ export function matchInit(
   }
 
   if (isTournament && tournamentMatchId && params.tournamentStartToken) {
-    var association = nk.sqlExec(`UPDATE tournament_matches SET nakama_match_id=$1,last_activity_at=NOW()
-      WHERE id=$2 AND status='in_progress' AND nakama_match_id=$3
+    var association = nk.sqlExec(`WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$2) FOR UPDATE)
+      UPDATE tournament_matches SET nakama_match_id=$1,last_activity_at=NOW()
+      WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id=$2 AND status='in_progress' AND nakama_match_id=$3
       AND EXISTS(SELECT 1 FROM tournaments WHERE id=tournament_matches.tournament_id AND status='in_progress')`,
       [matchId, tournamentMatchId, params.tournamentStartToken]);
     if (!association.rowsAffected) throw new Error('Tournament start ownership expired');
@@ -1013,11 +1042,17 @@ export function matchJoin(
     // duplicated in the durable completion snapshot.
     state.questionPoolQuestions = null;
     freezeProgressionQuestions(state, nk, logger);
+    try { prepareSeasonMatchAdmission(state, nk); }
+    catch (error) {
+      logger.warn('Season admission unavailable before play: ' + error);
+      endMatch(state, tick, dispatcher, nk, logger, null, 'configuration_unavailable');
+      return { state: state };
+    }
     publishMatchActivity(state, dispatcher, logger, 'playing');
     var countdownSeconds = clampInt(state.countdownSeconds, 0, 15);
     if (countdownSeconds <= 0) {
       logger.debug('Match ready, starting immediately (no countdown)');
-      startRoundIntro(state, tick, dispatcher, logger);
+      startRoundIntro(state, tick, dispatcher, logger, nk);
     } else {
       state.phase = 'countdown';
       state.phaseStartTick = tick;
@@ -1034,6 +1069,7 @@ export function matchJoin(
           matchPacing: state.matchPacing || null,
           mode: resolveMatchMode(state),
           ratingPolicy: state.ratingPolicy || null,
+          season: state.seasonPublic || null,
           ...getMatchStageMetadata(state),
         })
       );
@@ -1192,8 +1228,9 @@ export function checkForDisconnectForfeit(
   }
 
   var ticksPerSecond = state.tickRate || 10;
-  var graceTicks = Math.ceil((GAME_CONFIG.DISCONNECT_GRACE_MS / 1000) * ticksPerSecond);
-  var totalGraceCapTicks = Math.ceil((180000 / 1000) * ticksPerSecond);
+  var disconnectGraceMs = state.isTournament ? Number(state.tournamentDisconnectGraceMs) || GAME_CONFIG.DISCONNECT_GRACE_MS : GAME_CONFIG.DISCONNECT_GRACE_MS;
+  var graceTicks = Math.ceil((disconnectGraceMs / 1000) * ticksPerSecond);
+  var totalGraceCapTicks = Math.ceil((Math.max(180000,disconnectGraceMs * 3) / 1000) * ticksPerSecond);
 
   // Check if any player has exceeded the TOTAL accumulated disconnect cap
   // (prevents disconnect/reconnect cycling abuse — 14 s disconnect, 1 s reconnect, repeat).
@@ -1367,7 +1404,7 @@ export function matchLoop(
   if (!Number.isFinite(questionTimeLimit) || questionTimeLimit <= 0) {
     questionTimeLimit = GAME_CONFIG.TIME_PER_QUESTION_MS / 1000;
   }
-  var revealDelayMs = Number(state.revealDelayMs);
+  var revealDelayMs = Number(state.phase === 'reveal' && state.activeRevealDelayMs != null ? state.activeRevealDelayMs : state.revealDelayMs);
   if (!Number.isFinite(revealDelayMs) || revealDelayMs < 0) {
     revealDelayMs = GAME_CONFIG.TIME_BETWEEN_QUESTIONS_MS;
   }
@@ -1416,7 +1453,7 @@ export function matchLoop(
         var mediaData = JSON.parse(decodeData(message.data) || '{}');
         var mediaStatus = acceptMediaReadiness(state, message.sender.userId, mediaData.status,
           mediaData.questionNumber, mediaData.questionId);
-        if (mediaStatus === 'ready') startQuestion(state, tick, dispatcher, logger);
+        if (mediaStatus === 'ready') startQuestion(state, tick, dispatcher, logger, nk);
         else if (mediaStatus === 'failed') endMatch(state, tick, dispatcher, nk, logger, null, 'media_unavailable');
       } catch (mediaError) { logger.warn('Invalid essential media acknowledgement: ' + mediaError); }
       continue;
@@ -1591,7 +1628,7 @@ export function matchLoop(
       }
       expectedPlayers = normalizedExpectedPlayers;
 
-      var waitingGraceTicks = Math.ceil((GAME_CONFIG.DISCONNECT_GRACE_MS / 1000) * ticksPerSecond);
+      var waitingGraceTicks = Math.ceil(((state.isTournament ? Number(state.tournamentDisconnectGraceMs) || GAME_CONFIG.DISCONNECT_GRACE_MS : GAME_CONFIG.DISCONNECT_GRACE_MS) / 1000) * ticksPerSecond);
 
       var connectedExpectedIds: string[] = [];
       var missingExpectedCount = 0;
@@ -1648,12 +1685,14 @@ export function matchLoop(
       countdownSeconds = 3;
     }
     if (ticksSincePhaseStart >= ticksPerSecond * countdownSeconds) {
-      startRoundIntro(state, tick, dispatcher, logger);
+      startRoundIntro(state, tick, dispatcher, logger, nk);
     }
   } else if (state.phase === 'round_intro') {
     if (ticksSincePhaseStart >= Math.ceil((state.roundIntroMs || 0) * ticksPerSecond / 1000)) {
-      startQuestionWithMedia(state, tick, dispatcher, logger);
+      startQuestionWithMedia(state, tick, dispatcher, logger, nk);
     }
+  } else if (state.phase === 'season_start') {
+    startQuestion(state, tick, dispatcher, logger, nk);
   } else if (state.phase === 'media_ready') {
     if (tick >= state.mediaDeadlineTick) endMatch(state, tick, dispatcher, nk, logger, null, 'media_unavailable');
   } else if (state.phase === 'question') {
@@ -1772,9 +1811,14 @@ export function matchTerminate(
     var humansJoined = Object.keys(state.players || {}).some(function(id) { return !state.players[id].isBot; });
     if (humansJoined || !state.botMatch || graceSeconds !== 0) {
       try {
-        nk.sqlExec(`UPDATE tournament_matches SET status='ready',nakama_match_id=NULL,
+        if (state.tournamentOperationsEnabled) {
+          nk.sqlQuery('SELECT tournament_operations_runtime_lost($1::uuid,$2)', [state.tournamentMatchId,state.matchId]);
+          return { state: state };
+        }
+        nk.sqlExec(`WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$1) FOR UPDATE)
+      UPDATE tournament_matches SET status='ready',nakama_match_id=NULL,
           started_at=NULL,spectator_count=0,ready_at=NOW()
-          WHERE id=$1 AND nakama_match_id=$2 AND status='in_progress'
+          WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id=$1 AND nakama_match_id=$2 AND status='in_progress'
           AND EXISTS(SELECT 1 FROM tournaments WHERE id=tournament_matches.tournament_id AND status IN ('in_progress','paused'))`,
           [state.tournamentMatchId, state.matchId]);
       } catch (error) { logger.warn('Tournament runtime release will retry: ' + error); }

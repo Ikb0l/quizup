@@ -388,3 +388,101 @@ it('does not save blank or fractional cooldowns and preserves drafts during a ba
   fireEvent.change(first, { target: { value: '5' } });
   expect(first.getAttribute('aria-invalid')).toBe('false');
 });
+
+it('starts with the existing sound mix and persists feedback presets and sparse mode overrides', async () => {
+  const page = await openPage('Match feedback');
+  expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Presentation preset' }).value).toBe('balanced');
+  fireEvent.click(screen.getByText('Fire, effects and sound', { exact: true }));
+  expect(screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Feedback sound volume' }).value).toBe('100');
+  fireEvent.change(screen.getByRole('combobox', { name: 'Presentation preset' }), { target: { value: 'energetic' } });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Configure' }), { target: { value: 'friend' } });
+  const inherit = screen.getByRole('checkbox', { name: 'Use global settings for friend challenges' });
+  expect(screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Celebration hold' }).disabled).toBe(true);
+  fireEvent.click(inherit);
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'Celebration hold' }), { target: { value: '2800' } });
+  await save();
+  expect(updates[0].matchFeedback).toMatchObject({ version: 1, global: { intensity: 'strong', soundGain: 100, personalBests: true }, overrides: { friend: { headlineHoldMs: 2800 } } });
+  expect(Object.keys((updates[0].matchFeedback as { overrides: object }).overrides)).toEqual(['friend']);
+  page.view.unmount(); await openPage('Match feedback');
+  fireEvent.change(screen.getByRole('combobox', { name: 'Configure' }), { target: { value: 'friend' } });
+  expect(screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Celebration hold' }).value).toBe('2800');
+});
+
+it('blocks invalid feedback thresholds and milestones without discarding the typed draft', async () => {
+  await openPage('Match feedback');
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'Lightning threshold' }), { target: { value: '40' } });
+  expect(screen.getAllByRole<HTMLButtonElement>('button', { name: 'Save Settings' }).every(button => button.disabled)).toBe(true);
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'Lightning threshold' }), { target: { value: '15' } });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Milestone calculation' }), { target: { value: 'custom' } });
+  const milestones = screen.getByRole<HTMLInputElement>('textbox', { name: 'Streak milestones' });
+  fireEvent.change(milestones, { target: { value: '3, 3,' } });
+  expect(milestones.value).toBe('3, 3,');
+  expect(screen.getAllByRole<HTMLButtonElement>('button', { name: 'Save Settings' }).every(button => button.disabled)).toBe(true);
+  expect(updates).toHaveLength(0);
+  fireEvent.change(milestones, { target: { value: '2, 4, 7' } });
+  await save();
+  expect(updates[0].matchFeedback).toMatchObject({ global: { milestones: [2, 4, 7] } });
+});
+
+it('resets feedback drafts and removes inherited mode overrides', async () => {
+  await openPage('Match feedback');
+  fireEvent.change(screen.getByRole('combobox', { name: 'Configure' }), { target: { value: 'practice' } });
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Use global settings for practice' }));
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'Celebration hold' }), { target: { value: '2500' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Use global' }));
+  expect(screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Celebration hold' }).value).toBe('2000');
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Use global settings for practice' }));
+  await save();
+  expect(updates[0].matchFeedback).toMatchObject({ overrides: {} });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Configure' }), { target: { value: 'global' } });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Presentation preset' }), { target: { value: 'subtle' } });
+  fireEvent.click(screen.getAllByRole('button', { name: 'Reset Changes' })[0]);
+  expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Presentation preset' }).value).toBe('balanced');
+});
+
+it('uses the same textured SVG fire and point packets in the draft preview and respects reduced motion', async () => {
+  const { input } = await openPage();
+  fireEvent.change(input, { target: { value: '5' } });
+  fireEvent.click(screen.getByRole('tab', { name: 'Match feedback' }));
+  expect(document.querySelector('.feedback-headline[data-kind="streak"]')).not.toBeNull();
+  expect(document.querySelector('.feedback-fire[data-motion="on"] svg image')).not.toBeNull();
+  expect(document.querySelectorAll('.feedback-fire__wisps')).toHaveLength(5);
+  expect(document.querySelectorAll('[data-packet-points]')).toHaveLength(3);
+  expect(document.querySelector('.feedback-headline__number')?.textContent).toBe('5×');
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Reduced motion' }));
+  expect(document.querySelector('.feedback-headline')).toBeNull();
+  expect(document.querySelector('.feedback-summary')).not.toBeNull();
+  expect(document.querySelector('.feedback-fire[data-motion="off"]')).not.toBeNull();
+  expect(updates).toHaveLength(0);
+});
+
+it('retains feedback drafts on stale revision conflicts', async () => {
+  await openPage('Match feedback');
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'Celebration hold' }), { target: { value: '2600' } });
+  saved.configRevision = 2;
+  fireEvent.click(screen.getAllByRole('button', { name: 'Save Settings' })[0]);
+  await screen.findByText(/another admin|changed.*saving|newer.*settings/i);
+  expect(screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Celebration hold' }).value).toBe('2600');
+  expect(screen.queryByText('Settings saved successfully!')).toBeNull();
+});
+
+it.each(['reduced motion', 'mute', 'unmount'])('cancels pending score sound previews after %s', async reason => {
+  const { view } = await openPage('Match feedback');
+  fireEvent.click(screen.getByText('Fire, effects and sound', { exact: true }));
+  let finishCue!: () => void;
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementationOnce(() => new Promise<void>(resolve => { finishCue = resolve; }))
+    .mockResolvedValue(undefined);
+  const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  vi.useFakeTimers();
+  try {
+    fireEvent.click(screen.getByRole('button', { name: 'Listen to cue' }));
+    expect(play).toHaveBeenCalledTimes(1);
+    if (reason === 'unmount') view.unmount();
+    else fireEvent.click(screen.getByRole('checkbox', { name: reason === 'mute' ? 'Answer, streak and score sounds' : 'Reduced motion' }));
+    await act(async () => { finishCue(); });
+    await act(async () => { vi.advanceTimersByTime(1500); });
+    expect(play).toHaveBeenCalledTimes(1);
+  } finally {
+    view.unmount(); vi.useRealTimers(); play.mockRestore(); pause.mockRestore();
+  }
+});

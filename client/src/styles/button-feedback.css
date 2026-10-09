@@ -1,5 +1,5 @@
 /* The label holds its space while a request is pending; the action never jumps. */
-.bk-button { touch-action: manipulation; transition: background-color 160ms ease, color 160ms ease, opacity 160ms ease; }
+.bk-button { max-width: 100%; height: auto; min-height: 44px; border: 1px solid transparent; font-family: var(--ui-font-body, inherit); border-radius: 6px; touch-action: manipulation; transition: background-color 160ms ease, color 160ms ease, opacity 160ms ease; }
 .bk-button:enabled:active { opacity: .88; }
 .bk-button__content { display: inline-flex; align-items: center; justify-content: center; gap: inherit; min-width: 0; }
 .bk-button__content > span:not(.flex-shrink-0) { overflow-wrap: anywhere; }
@@ -10,3 +10,14 @@
   :root:not(.reduced-motion) .bk-button[data-motion='running'] .bk-button__content { transition: opacity 100ms ease; }
   :root:not(.reduced-motion) .bk-button[data-motion='running'] .bk-button__spinner { animation: button-pending-spin 800ms linear infinite; }
 }
+
+/* Shared actions use the same semantic palette as page and dialog controls. */
+.bk-button--primary { background: var(--ui-brand, #d72f40); color: #fff; border-color: var(--ui-brand, #d72f40); }
+.bk-button--primary:hover:enabled { background: var(--ui-brand-strong, #b32232); border-color: var(--ui-brand-strong, #b32232); }
+.bk-button--secondary { background: var(--ui-inset, #e9edf2); color: var(--ui-ink, #202530); border-color: var(--ui-control-border, #778395); }
+.bk-button--secondary:hover:enabled { background: var(--ui-border, #d4d9e2); }
+.bk-button--ghost { color: inherit; background: transparent; }
+.bk-button--ghost:hover:enabled { background: #7b87951f; }
+.bk-button--success { color: #fff; background: var(--ui-follow, #00855f); border-color: var(--ui-follow, #00855f); }
+.bk-button--danger { color: #fff; background: #b82d42; border-color: #b82d42; }
+.bk-button[aria-busy='true'] { cursor: progress; }

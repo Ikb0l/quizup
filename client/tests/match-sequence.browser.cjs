@@ -2,6 +2,29 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { chromium, expect } = require(process.env.PLAYWRIGHT_MODULE || 'playwright/test');
 const base = process.env.CLIENT_TEST_URL || 'http://localhost:5201';
+
+test('results reveal only a committed global rank promotion, excluding pending, practice, topic and spectator results', async t => {
+  const page = await setup(t, '?results=win');
+  await page.evaluate(async () => {
+    const { useRankStore } = await import('/src/stores/rankStore.ts');
+    const { RANK_TIERS } = await import('/src/shared/constants/ranks.ts');
+    useRankStore.setState({ tiers: Object.values(RANK_TIERS), lastFetched: Date.now(), fetchRankTiers: async () => {} });
+    const f = window.matchSequenceFixture, userId = f.auth.getState().user.userId;
+    f.game.setState(state => ({ matchRatingPolicy: { version: 1, mode: 'global', global: true, topic: false },
+      matchResult: { ...state.matchResult, mmrChanges: { [userId]: { oldMmr: 1290, newMmr: 1310, change: 20, globalOldMmr: 1290, globalNewMmr: 1310, globalChange: 20, newRankTier: 'gold' } } } }));
+  });
+  await expect(page.locator('.rank-promotion')).toContainText('Gold');
+  for (const restriction of ['pending', 'topic', 'practice', 'spectator', 'cancelled']) {
+    await page.evaluate(restriction => {
+      const f = window.matchSequenceFixture;
+      f.game.setState(state => ({ matchMode: restriction === 'practice' ? 'practice' : 'ranked', queueMode: restriction === 'practice' ? 'practice' : 'ranked', isSpectator: restriction === 'spectator',
+        matchRatingPolicy: { ...state.matchRatingPolicy, mode: restriction === 'topic' ? 'topic' : 'global' },
+        matchResult: { ...state.matchResult, ratingPending: restriction === 'pending', outcome: restriction === 'cancelled' ? 'cancelled_void' : undefined } }));
+    }, restriction);
+    await expect(page.locator('.rank-promotion')).toHaveCount(0);
+  }
+});
+
 async function setup(t, query = '', motion = 'reduce') {
   const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
   t.after(() => browser.close());
@@ -33,6 +56,22 @@ test('versus panels show actual identities and hide private progression without 
   await expect(page.locator('.match-sequence-player__level')).toHaveCount(0);
   await expect(page.locator('.match-sequence-player__name').first()).toContainText('A learner');
 });
+for (const fail of [false, true]) test(`round transitions reuse identity ${fail ? 'failures' : 'results'} until visibility changes`, async t => {
+  const page = await setup(t, '?identityReads' + (fail ? '&identityError' : ''));
+  await expect.poll(() => page.evaluate(() => window.matchSequenceFixture.identityReads.length)).toBe(2);
+  for (let round = 1; round <= 15; round++) {
+    await page.evaluate(round => {
+      const now = Date.now();
+      window.matchSequenceFixture.game.getState().handleRoundIntro({ questionNumber: round, totalQuestions: 15, category: 'english', startsAtMs: now, endsAtMs: now + 1200, serverTimeMs: now, scores: {} });
+    }, round);
+    await expect(page.locator('.duel--round-intro')).toBeVisible();
+    await page.evaluate(round => window.matchSequenceFixture.start({ number: round, total: 15 }), round);
+    await expect(page.locator('.duel-live')).toBeVisible();
+  }
+  assert.equal(await page.evaluate(() => window.matchSequenceFixture.identityReads.length), 2);
+  await page.evaluate(() => window.matchSequenceFixture.progression.getState().invalidatePublic());
+  await expect.poll(() => page.evaluate(() => window.matchSequenceFixture.identityReads.length)).toBe(4);
+});
 test('uploaded avatar and custom cover references resolve through the profile media adapter', async t => {
   const page = await setup(t);
   await page.evaluate(() => window.matchSequenceFixture.media());
@@ -42,6 +81,29 @@ test('uploaded avatar and custom cover references resolve through the profile me
   await expect(cover).toHaveAttribute('src', /^blob:/);
   await expect.poll(() => avatar.evaluate(image => image.complete && image.naturalWidth === 8)).toBe(true);
   await expect.poll(() => cover.evaluate(image => image.complete && image.naturalWidth === 8)).toBe(true);
+});
+for (const mode of ['ranked', 'practice']) test(`${mode} portrait flights keep the round visible and preserve motion`, async t => {
+  const page = await setup(t, mode === 'practice' ? '?practice' : '', 'no-preference');
+  await page.clock.runFor(2000);
+  await page.evaluate(() => window.matchSequenceFixture.round(1));
+  await expect(page.locator('.duel--round-intro')).toBeVisible();
+  await expect(page.locator('.match-handoff__avatar')).toHaveCount(mode === 'practice' ? 1 : 2);
+  const layers = await page.locator('.match-handoff').evaluateAll(nodes => nodes.map(node => ({
+    background: getComputedStyle(node).backgroundColor,
+    image: getComputedStyle(node).backgroundImage,
+    interactive: getComputedStyle(node).pointerEvents,
+    moving: node.querySelector('.match-handoff__avatar').getAnimations().length > 0,
+  })));
+  for (const layer of layers) {
+    assert.equal(layer.background, 'rgba(0, 0, 0, 0)');
+    assert.equal(layer.image, 'none');
+    assert.equal(layer.interactive, 'none');
+    assert.equal(layer.moving, true);
+  }
+  await page.clock.runFor(500);
+  await expect(page.locator('.match-handoff')).toHaveCount(0);
+  await expect(page.locator('.duel-scoreboard__player .duel-avatar').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Round 1', exact: true })).toBeVisible();
 });
 test('round slate retains real scores and an incoming question immediately takes over', async t => {
   const page = await setup(t, '?round');
@@ -280,4 +342,21 @@ test('perfect accuracy adds a truthful result badge without pushing phone action
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
   await page.evaluate(()=>window.matchSequenceFixture.game.setState(state=>({matchResult:{...state.matchResult,ratingPending:true}})));
   await expect(page.locator('.match-result-highlight')).toHaveCount(0);
+});
+
+test('large collectible frames keep their aperture aligned in introductions and live matches', async t => {
+  const page = await setup(t);
+  await page.evaluate(() => window.matchSequenceFixture.cosmetics('solar_halo', 'sun_temple'));
+  await expect(page.locator('.match-sequence-player__frame[data-sculpted]')).toHaveCount(2);
+  await expect(page.locator('.match-sequence-player__cover').first()).toHaveAttribute('srcset', /cover-sun_temple-768.webp/);
+  const aligned = selector => page.locator(selector).evaluateAll(images => images.every(img => {
+    const frame = img.getBoundingClientRect(), face = img.parentElement.querySelector('.duel-avatar').getBoundingClientRect();
+    return Math.abs(frame.width / face.width - 1.8) < .01 && Math.abs(frame.x + frame.width / 2 - face.x - face.width / 2) < 1;
+  }));
+  assert.equal(await aligned('.match-sequence-player__frame'), true);
+  await page.evaluate(() => { const f = window.matchSequenceFixture; f.start(); f.release(); f.game.getState().consumePendingQuestion(); });
+  await page.clock.runFor(2050);
+  await expect(page.locator('.duel-portrait__frame[data-sculpted]')).toHaveCount(2);
+  assert.equal(await aligned('.duel-portrait__frame'), true);
+  await expect(page.locator('.duel-answer').first()).toBeEnabled();
 });

@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {randomUUID}=require('node:crypto');
 const {Client}=require('pg');
-const {buildSavedChallengeDTO}=require('../../build/features/saved-challenges.js');
+const {buildSavedChallengeDTO,rpcSavedChallenges,loadSavedChallengeCompletionFacts}=require('../../build/features/saved-challenges.js');
 const {calculateSpeedBonus,calculateStreakBonus,randomizeOptionsForQuestions}=require('../../build/main/match-helpers.js');
 const databaseUrl=process.env.SAVED_CHALLENGE_TEST_DATABASE_URL || process.env.SAVED_CHALLENGE_SQL_TEST_DATABASE_URL;
 const migration=fs.readFileSync(path.join(__dirname,'../../migrations/111_saved_challenges.sql'),'utf8');
@@ -30,7 +30,7 @@ test('participant projection never leaks future content, answer keys or hidden o
  assert.deepEqual(dto.opponentAttempt,{status:'in_progress'});
  assert.equal(dto.myAttempt.question.text,'Question 1');
  const serialized=JSON.stringify(dto);
- for(const secret of ['Question 2','correctIndex','Explanation','999','progressionFact','request_id']) assert.equal(serialized.includes(secret),false,secret);
+ for(const secret of ['Question 2','correctIndex','Explanation','"score":999','"scoreGained":999','progressionFact','request_id']) assert.equal(serialized.includes(secret),false,secret);
  assert.throws(()=>buildSavedChallengeDTO(input,randomUUID()),/not found/);
 });
 test('reveals expose only the accepted current answer; full own review unlocks at completion and terminal',()=>{
@@ -70,6 +70,35 @@ test('saved option preparation preserves fixed order and selected content withou
  assert.notEqual(frozen[0].options,questions[0].options);
 });
 
+test('saved SQL text transport preserves long Unicode documents without the byte decoder',()=>{
+ const input=document();
+ input.questions[0].passageText='O‘zbekcha — Кирилл — العربية — 日本語 🧠\n'.repeat(600);
+ const utils=require('../../build/main/utils.js'),decode=utils.decodeData;
+ const wire=(sql,value,column)=>({[column]:sql.includes('::text AS '+column)?JSON.stringify(value):Array.from(Buffer.from(JSON.stringify(value)))});
+ const nk={storageRead:requests=>requests.filter(r=>r.collection!=='rate_limits').map(r=>({...r,key:'provisioning',value:{status:'complete',schemaVersion:1}})),storageWrite:()=>[],
+  sqlQuery:(sql)=>{
+   if(sql.includes('mutate_saved_challenge'))return [wire(sql,{challengeId:input.challenge.id},'result')];
+   if(sql.includes('saved_challenge_document'))return [wire(sql,input,'document')];
+   if(sql.includes('SELECT id FROM users'))return [{id:creator}];
+   return [];
+  }};
+ // The driver returns jsonb as bytes and text as strings in Nakama. A slow
+ // fallback must never process these potentially large saved documents.
+ utils.decodeData=()=>{throw new Error('Saved document entered the byte decoder');};
+ try {
+  const reply=JSON.parse(rpcSavedChallenges({userId:creator},{debug(){},warn(){}},nk,JSON.stringify({operation:'get',challengeId:input.challenge.id})));
+  assert.equal(reply.success,true);
+  assert.equal(reply.challenge.myAttempt.question.passage,input.questions[0].passageText);
+  assert.deepEqual(reply.challenge.myAttempt.question.options,[],'reading still hides choices');
+  assert.equal(reply.challenge.opponentAttempt.score,undefined);
+  input.attempts[0].status='completed';
+  assert.deepEqual(loadSavedChallengeCompletionFacts(nk,input.challenge.id,creator),{...input,attempt:input.attempts[0]});
+  const list=JSON.parse(rpcSavedChallenges({userId:creator},{debug(){},warn(){}},nk,JSON.stringify({operation:'list'})));
+  assert.equal(list.success,true);
+  assert.equal(list.challenges[0].myAttempt.review,undefined,'list still omits question content');
+ }finally{utils.decodeData=decode;}
+});
+
 async function fixture(fn) {
  const schema='saved_test_'+randomUUID().replaceAll('-','');
  const a=new Client({connectionString:databaseUrl}),b=new Client({connectionString:databaseUrl});await a.connect();await b.connect();
@@ -81,7 +110,7 @@ async function fixture(fn) {
     CREATE TABLE categories(category_key text PRIMARY KEY,is_active boolean);
     CREATE TABLE storage(user_id uuid,collection text,key text,value jsonb,PRIMARY KEY(user_id,collection,key));
     INSERT INTO categories VALUES('science',true),('inactive',false);`);
-  await a.query(readMigration('054_'));await a.query(readMigration('055_'));await a.query(migration);await a.query(migration);
+  await a.query(readMigration('054_'));await a.query(readMigration('055_'));await a.query(migration);await a.query(migration);await a.query(readMigration('114_'));await a.query(readMigration('117_'));
   async function friends(owner,peer) {
    await a.query("INSERT INTO users(id,username) VALUES($1,'Creator'),($2,'Recipient') ON CONFLICT DO NOTHING",[owner,peer]);
    await a.query('INSERT INTO user_edge VALUES($1,$2,0),($2,$1,0) ON CONFLICT DO NOTHING',[owner,peer]);
@@ -95,16 +124,12 @@ async function fixture(fn) {
    return (await connection.query('SELECT mutate_saved_challenge($1,$2,$3,$4,$5,$6,$7) AS result',[user,id,operation,number,index,media,
     JSON.stringify({context:{frozen:true},questionFacts:[{itemId:'frozen-item'}],eligible:true})])).rows[0].result;
   }
-  async function claim(user,id,connection=a) {
-   await connection.query("INSERT INTO storage VALUES($1,'player_state','game_state',$2) ON CONFLICT(user_id,collection,key) DO UPDATE SET value=EXCLUDED.value",
-    [user,JSON.stringify({matchId:'saved_challenge:'+id,phase:'saved_challenge',reservationUntilMs:Date.now()+30000})]);
-  }
-  async function start(user,id,connection=a) {await claim(user,id,connection);return mutate(user,id,'start',null,null,null,connection);}
+  async function start(user,id,connection=a) {return mutate(user,id,'start',null,null,null,connection);}
   async function open(id,user,ms=1000) {
    await a.query("UPDATE saved_challenge_attempts SET question_shown_at=clock_timestamp()-interval '4 seconds',answers_open_at=clock_timestamp()-$3::integer*interval '1 millisecond',answer_deadline_at=clock_timestamp()+interval '15 seconds' WHERE challenge_id=$1 AND user_id=$2",[id,user,ms]);
   }
   async function get(user,id) {await mutate(user,id,'get');return (await a.query('SELECT saved_challenge_document($1,$2) AS document',[id,user])).rows[0].document;}
-  await fn({a,b,friends,create,mutate,claim,start,open,get});
+  await fn({a,b,friends,create,mutate,start,open,get});
  } finally {await a.query(`DROP SCHEMA ${schema} CASCADE`);await a.end();await b.end();}
 }
 
@@ -168,13 +193,31 @@ test('PostgreSQL saved challenge lifecycle, privacy, immutable attempts and conc
   await f.a.query("UPDATE saved_challenge_attempts SET media_deadline_at=clock_timestamp()-interval '1 millisecond' WHERE challenge_id=$1 AND user_id=$2",[id,creator]);
   current=await f.get(creator,id);assert.equal(current.challenge.status,'expired');assert.equal(current.challenge.terminal_reason,'media_timeout');
  }));
- await t.test('admission requires the actual unexpired CAS storage owner and prevents two active attempts',()=>fixture(async f=>{
+ await t.test('saved attempts start beside a live game and still reject a second saved attempt',()=>fixture(async f=>{
   const peer=randomUUID();await f.friends(creator,peer);const one=(await f.create()).challengeId,two=(await f.create(creator,peer)).challengeId;
-  assert.equal((await f.mutate(creator,one,'start')).errorCode,'busy');
-  await f.claim(creator,one);await f.a.query("UPDATE storage SET value=jsonb_set(value,'{reservationUntilMs}','0') WHERE user_id=$1",[creator]);
-  assert.equal((await f.mutate(creator,one,'start')).errorCode,'busy');
-  await f.start(creator,one);assert.equal((await f.start(creator,two)).errorCode,'busy');
-  assert.equal((await f.a.query("SELECT count(*)::int AS n FROM saved_challenge_attempts WHERE user_id=$1 AND status='in_progress'",[creator])).rows[0].n,1);
+  const live={phase:'matched',matchId:'real-live-match'};
+  await f.a.query("INSERT INTO storage VALUES($1,'player_state','game_state',$2)",[creator,JSON.stringify(live)]);
+  assert.equal((await f.start(creator,one)).errorCode,undefined);
+  assert.deepEqual((await f.a.query('SELECT value FROM storage WHERE user_id=$1',[creator])).rows[0].value,live);
+  assert.equal((await f.start(creator,two)).errorCode,'busy');
+  await f.a.query("UPDATE storage SET value=$2 WHERE user_id=$1",[creator,JSON.stringify({phase:"idle",matchId:null})]);
+  assert.equal((await f.get(creator,one)).attempts.find(a=>a.user_id===creator).status,'in_progress');
+  await f.a.query("UPDATE storage SET value=$2 WHERE user_id=$1",[creator,JSON.stringify(live)]);
+  for(const number of [1,2]) {
+   await f.open(one,creator);
+   await f.mutate(creator,one,'answer',number,0);
+   if(number===1)await f.mutate(creator,one,'next',number);
+  }
+  assert.equal((await f.get(creator,one)).attempts.find(a=>a.user_id===creator).status,'completed');
+  assert.deepEqual((await f.a.query('SELECT value FROM storage WHERE user_id=$1',[creator])).rows[0].value,live,'saved completion must preserve live ownership');
+  assert.equal((await f.a.query("SELECT count(*)::int AS n FROM saved_challenge_attempts WHERE user_id=$1 AND status='in_progress'",[creator])).rows[0].n,0);
+ }));
+ await t.test('concurrent devices can start only one saved attempt without a live storage owner',()=>fixture(async f=>{
+  const peer=randomUUID();await f.friends(creator,peer);const one=(await f.create()).challengeId,two=(await f.create(creator,peer)).challengeId;
+  const results=await Promise.all([f.start(creator,one,f.a),f.start(creator,two,f.b)]);
+  assert.equal(results.filter(r=>!r.errorCode).length,1);
+  assert.equal(results.filter(r=>r.errorCode==='busy').length,1);
+  assert.equal((await f.a.query('SELECT count(*)::int AS n FROM storage')).rows[0].n,0);
  }));
  await t.test('request receipts and unordered open-pair guard withstand concurrent devices and reverse challenges',()=>fixture(async f=>{
   const request=randomUUID(),qs=snapshots();const results=await Promise.all([f.create(creator,recipient,qs,request,f.a),f.create(creator,recipient,qs,request,f.b)]);
@@ -208,4 +251,15 @@ test('PostgreSQL saved challenge lifecycle, privacy, immutable attempts and conc
    if(i+1<times.length)await f.a.query('SELECT release_saved_challenge_question($1,$2,$3,clock_timestamp())',[id,creator,i+2]);
   }
  }));
+});
+
+test('participant projection supplies frozen live pacing and only the current participant streak',()=>{
+ const input=document();
+ input.challenge.pacing={...pacing,countdownSeconds:3,roundIntroMs:1200,revealDelayMs:4500};
+ input.attempts[0].streak=2; input.attempts[1].streak=99;
+ const dto=buildSavedChallengeDTO(input,creator);
+ assert.deepEqual(dto.pacing,input.challenge.pacing);
+ assert.equal(dto.myAttempt.streak,2); assert.equal(dto.opponentAttempt.streak,undefined);
+ delete input.attempts[0].streak;
+ assert.equal(buildSavedChallengeDTO(input,creator).myAttempt.streak,0);
 });

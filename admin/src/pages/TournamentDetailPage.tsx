@@ -1,3 +1,4 @@
+import TournamentOperations from '../components/tournaments/TournamentOperations';
 import TournamentQualification from '../components/tournaments/TournamentQualification';
 import adminNakama from '../lib/nakama';
 import { TournamentSetup } from './TournamentSetupPage';
@@ -79,7 +80,7 @@ export default function TournamentDetailPage() {
     try {
       if (!(await confirmAction({
         title: 'Start tournament now?',
-        message: 'This closes registration, generates the bracket and begins the first round immediately, ahead of the scheduled start if necessary.',
+        message: data?.tournament.qualificationRules?.source === 'season_final' ? 'Start the published season bracket. Its scheduled start must have arrived and the confirmed roster must meet the minimum.' : 'This closes registration, generates the bracket and begins the first round immediately, ahead of the scheduled start if necessary.',
         confirmLabel: 'Start now',
       }))) return;
       setActionLoading('start');
@@ -288,7 +289,8 @@ export default function TournamentDetailPage() {
   }
 
   const { tournament, participants, matches } = data;
-  const canEditTournament = ['upcoming', 'registration', 'paused'].includes(tournament.status);
+  const seasonFinal = tournament.qualificationRules?.source === 'season_final';
+  const canEditTournament = !seasonFinal && ['upcoming', 'registration', 'paused'].includes(tournament.status);
   const canShuffleSeeds =
     ['upcoming', 'registration'].includes(tournament.status) &&
     tournament.seedingMode === 'random_opening_round' &&
@@ -378,7 +380,7 @@ export default function TournamentDetailPage() {
           <button
             onClick={() => setShowEditModal(true)}
             disabled={!canEditTournament || actionLoading !== null}
-            title={!canEditTournament ? 'Cannot edit tournaments that are in progress or completed' : 'Edit tournament details'}
+            title={!canEditTournament ? (seasonFinal ? 'Rules are fixed by the published season final' : 'Cannot edit tournaments that are in progress or completed') : 'Edit tournament details'}
             className="px-4 py-2 bg-slate-600 text-white rounded-lg hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Edit
@@ -392,7 +394,7 @@ export default function TournamentDetailPage() {
               {actionLoading === 'shuffle' ? 'Shuffling...' : 'Shuffle Seeds'}
             </button>
           )}
-          {matches.length > 0 && canPerform('repair_tournament_best_of') && (
+          {!tournament.operationsEnabled && matches.length > 0 && canPerform('repair_tournament_best_of') && (
             <button
               onClick={handleRepairBestOf}
               disabled={actionLoading !== null}
@@ -410,7 +412,7 @@ export default function TournamentDetailPage() {
               {actionLoading === 'start' ? 'Starting...' : 'Start now'}
             </button>
           )}
-          {['upcoming', 'registration'].includes(tournament.status) && canPerform('cancel_tournament') && (
+          {!tournament.operationsEnabled && ['upcoming', 'registration'].includes(tournament.status) && canPerform('cancel_tournament') && (
             <button
               onClick={handleCancelTournament}
               disabled={actionLoading !== null}
@@ -419,7 +421,7 @@ export default function TournamentDetailPage() {
               {actionLoading === 'cancel' ? 'Cancelling...' : 'Cancel Tournament'}
             </button>
           )}
-          {tournament.status === 'in_progress' && canPerform('pause_tournament') && (
+          {!tournament.operationsEnabled && tournament.status === 'in_progress' && canPerform('pause_tournament') && (
             <button
               onClick={handlePauseTournament}
               disabled={actionLoading !== null}
@@ -428,7 +430,7 @@ export default function TournamentDetailPage() {
               {actionLoading === 'pause' ? 'Pausing...' : 'Pause Tournament'}
             </button>
           )}
-          {tournament.status === 'paused' && canPerform('resume_tournament') && (
+          {!tournament.operationsEnabled && tournament.status === 'paused' && canPerform('resume_tournament') && (
             <button
               onClick={handleResumeTournament}
               disabled={actionLoading !== null}
@@ -440,8 +442,10 @@ export default function TournamentDetailPage() {
         </div>
       </div>
 
+      {seasonFinal && <div className="border-y border-slate-200 py-4 text-sm"><strong>Season championship</strong><p className="mt-1 text-slate-600">The roster and rules come from the published season final. Start is available after its scheduled time. Use this page for match operations and disqualifications.</p><Link className="inline-block mt-2 text-primary-700 underline underline-offset-4" to={`/seasons?season=${encodeURIComponent(String(tournament.qualificationRules?.seasonId || ''))}&tab=championship`}>Open the season final →</Link></div>}
+
       {['upcoming', 'registration'].includes(tournament.status) && (
-        <p className="text-sm text-slate-600">This tournament starts automatically at the scheduled time. Start now closes registration and begins immediately. Status updates automatically.</p>
+        <p className="text-sm text-slate-600">This tournament starts automatically at the scheduled time. Start now closes registration and generates the bracket; published playing windows still apply.</p>
       )}
 
       {/* Tournament Info Cards */}
@@ -465,6 +469,7 @@ export default function TournamentDetailPage() {
       </div>
 
       {tournament.eligibilityMode==='top_n' && <TournamentQualification tournamentId={tournament.id} canManage={canPerform('start_tournament')}/>}
+      <TournamentOperations key={tournament.id} detail={data} />
       <TournamentDiagnostics
         key={tournament.id}
         tournamentId={tournament.id}
@@ -585,7 +590,7 @@ export default function TournamentDetailPage() {
                     <td className="px-4 py-3">
                       <div className="flex gap-2">
                         {/* Edit Seed - only before tournament starts */}
-                        {['upcoming', 'registration'].includes(tournament.status) && canPerform('update_participant_seed') && (
+                        {!seasonFinal && ['upcoming', 'registration'].includes(tournament.status) && canPerform('update_participant_seed') && (
                           <button
                             onClick={() => setSeedEditParticipant(p)}
                             disabled={actionLoading !== null}
@@ -594,8 +599,8 @@ export default function TournamentDetailPage() {
                             Edit Seed
                           </button>
                         )}
-                        {/* Disqualify - only during tournament */}
-                        {['in_progress', 'paused'].includes(tournament.status) &&
+                        {/* Linked finals also support resolving an ineligible entrant before start. */}
+                        {!tournament.operationsEnabled && (['in_progress', 'paused'].includes(tournament.status) || seasonFinal && ['upcoming', 'registration'].includes(tournament.status)) &&
                          !p.isBot &&
                          !['eliminated', 'disqualified', 'forfeited'].includes(p.status) &&
                          canPerform('disqualify_participant') && (
@@ -608,7 +613,7 @@ export default function TournamentDetailPage() {
                           </button>
                         )}
                         {/* Forfeit - only during tournament */}
-                        {['in_progress', 'paused'].includes(tournament.status) &&
+                        {!tournament.operationsEnabled && ['in_progress', 'paused'].includes(tournament.status) &&
                          !p.isBot &&
                          !['eliminated', 'disqualified', 'forfeited'].includes(p.status) &&
                          canPerform('forfeit_participant') && (
@@ -732,8 +737,8 @@ export default function TournamentDetailPage() {
                                   {match.spectatorCount} spectator{match.spectatorCount !== 1 ? 's' : ''}
                                 </p>
                               )}
-                              {match.status==='tiebreak_pending' && canPerform('start_tournament') && <button className="text-sm text-primary-600 mt-3" disabled={actionLoading!==null} onClick={async()=>{setActionLoading('replay');try{await adminNakama.rpc('admin_replay_tournament_tiebreak',{matchId:match.id});await tournamentQuery.refetch();toastSuccess('Tiebreak replay is ready for player check-in');}catch(e){toastError(getErrorMessage(e));}finally{setActionLoading(null);}}}>Prepare tiebreak replay</button>}
-                              {match.status !== 'completed' && match.player1Id && match.player2Id && (
+                              {!tournament.operationsEnabled && match.status==='tiebreak_pending' && canPerform('start_tournament') && <button className="text-sm text-primary-600 mt-3" disabled={actionLoading!==null} onClick={async()=>{setActionLoading('replay');try{await adminNakama.rpc('admin_replay_tournament_tiebreak',{matchId:match.id});await tournamentQuery.refetch();toastSuccess('Tiebreak replay is ready for player check-in');}catch(e){toastError(getErrorMessage(e));}finally{setActionLoading(null);}}}>Prepare tiebreak replay</button>}
+                              {!tournament.operationsEnabled && match.status !== 'completed' && match.player1Id && match.player2Id && (
                                 <div className="mt-3 flex justify-end">
                                   <button
                                     onClick={() => setReportMatch(match)}

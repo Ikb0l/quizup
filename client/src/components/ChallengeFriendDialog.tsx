@@ -5,7 +5,7 @@ import type { ChallengeFriendResult } from '../shared/types/challenge';
 import { buildChallengeCategoryGroups } from '../lib/challengeCategories';
 import { SocialDialog, PlayerPortrait, SocialEmpty } from './social/SocialUI';
 import { TopicArtwork } from './discovery/DiscoveryUI';
-import { ArrowLeftIcon, CheckIcon, PlayIcon, SearchIcon } from './ui/Icons';
+import { ArrowLeftIcon, CheckIcon, ClockIcon, PlayIcon, SearchIcon, UsersIcon } from './ui/Icons';
 import '../styles/saved-challenges.css';
 export interface ChallengeFriendTarget {
   id: string;
@@ -66,14 +66,14 @@ export function ChallengeFriendDialog({
   return (
     <SocialDialog
       variant="challenge"
-      title={t(group ? 'social.chooseTopic' : 'social.chooseCategory')}
+      title={t('savedChallenges.inviteTitle')}
       onClose={onClose}
       busy={busy}
       footer={
         group ? (
           <button
             className="duel-button duel-button--wide"
-            disabled={!selected || busy || isLoadingCategories || (mode === 'live' && !liveAvailable)}
+            disabled={!selected || busy || (mode === 'live' && !liveAvailable)}
             onClick={() => void submit()}
           >
             <PlayIcon size={19} />
@@ -85,15 +85,20 @@ export function ChallengeFriendDialog({
       <div className="social-challenge-target">
         <PlayerPortrait name={target.displayName} src={target.avatarUrl} />
         <span>
-          <small>{t('social.challengePlayer')}</small>
           <strong>{target.displayName}</strong>
         </span>
       </div>
       <div className="saved-mode-picker" role="group" aria-label={t('savedChallenges.chooseMode')}>
-        <button aria-pressed={mode === 'anytime'} disabled={busy} onClick={() => { setMode('anytime'); setError(null); }}><strong>{t('savedChallenges.playAnytime')}</strong><small>{t('savedChallenges.anytimeModeHint')}</small></button>
-        <button aria-pressed={mode === 'live'} disabled={busy || !liveAvailable} onClick={() => { setMode('live'); setError(null); }}><strong>{t('savedChallenges.playLive')}</strong><small>{t(liveAvailable ? 'savedChallenges.liveModeHint' : liveDisabledReason || 'savedChallenges.liveOffline')}</small></button>
+        <button aria-pressed={mode === 'anytime'} disabled={busy} onClick={() => { setMode('anytime'); setError(null); }}>
+          <span className="saved-mode-picker__top"><ClockIcon size={27} /><span className="saved-mode-picker__check" aria-hidden="true">{mode === 'anytime' && <CheckIcon size={13} />}</span></span>
+          <strong>{t('savedChallenges.playAnytime')}</strong><small>{t('savedChallenges.anytimeModeHint')}</small>
+        </button>
+        <button aria-pressed={mode === 'live'} disabled={busy || !liveAvailable} onClick={() => { setMode('live'); setError(null); }}>
+          <span className="saved-mode-picker__top"><UsersIcon size={27} /><span className="saved-mode-picker__check" aria-hidden="true">{mode === 'live' && <CheckIcon size={13} />}</span></span>
+          <strong>{t('savedChallenges.playLive')}</strong><small>{t(liveAvailable ? 'savedChallenges.liveModeHint' : liveDisabledReason || 'savedChallenges.liveOffline')}</small>
+        </button>
       </div>
-      <p className="saved-mode-hint">{t(mode === 'anytime' ? 'savedChallenges.createHint' : 'savedChallenges.liveModeHint')}</p>
+      <p className="saved-mode-hint"><ClockIcon size={16} />{t(mode === 'anytime' ? 'savedChallenges.createHint' : 'savedChallenges.liveModeHint')}</p>
       {isLoadingCategories && !categories.length ? (
         <SocialEmpty title={t('social.loading')} />
       ) : categoriesError && !categories.length ? (

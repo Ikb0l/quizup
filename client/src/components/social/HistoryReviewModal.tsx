@@ -15,8 +15,17 @@ export function HistoryReviewModal({ topicName, onOpenPlayer }: { topicName: str
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const match = state.selected;
-  useDialog({ open: !!match, onClose: state.closeReview, dialogRef, initialFocusRef: closeRef });
-  if (!match) return null;
+  useDialog({ open: !!match || !!state.openingMatchId, onClose: state.closeReview, dialogRef, initialFocusRef: closeRef });
+  if (!match) return state.openingMatchId ? createPortal(
+    <div className="duel arena reference-paper duel-dialog-backdrop history-review-backdrop" onClick={state.closeReview} role="presentation">
+      <div className="duel-dialog history-review" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} onClick={event => event.stopPropagation()}>
+        <header className="duel-dialog__header"><h2 id={titleId}>{t('social.matchSummary')}</h2>
+          <button ref={closeRef} className="duel-icon-button" onClick={state.closeReview} aria-label={t('common.close')}><XIcon size={22} /></button></header>
+        <div className="duel-dialog__body">{state.reviewError ? <div className="duel-notice" role="alert">{t('history.reviewError')}
+          <button className="duel-text-button" onClick={() => void state.fetchReview()}>{t('common.retry')}</button>
+        </div> : <p role="status">{t('social.loading')}</p>}</div>
+      </div>
+    </div>, document.body) : null;
   const date = match.timestamp > 0 ? new Date(match.timestamp).toLocaleString(i18n.language,
     { year: 'numeric', month: i18n.language.startsWith('uz') ? '2-digit' : 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
   const canOpenPlayer = match.mode !== 'practice' && !match.isBotMatch

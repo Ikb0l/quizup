@@ -18,6 +18,8 @@ export const categorySchema = z.object({
   artworkId: z.string().uuid().nullable().optional(),
   parentId: nullableStringSchema.optional(),
   categoryType: z.enum(['normal', 'vocabulary']).optional().default('normal'),
+  tournamentOnly: z.boolean().optional().default(false),
+  effectiveTournamentOnly: z.boolean().optional().default(false),
   isActive: z.boolean().optional().default(true),
   minQuestionsRequired: z.coerce.number().optional().default(10),
   questionsPerMatch: z.coerce.number().optional().default(7),

@@ -5,7 +5,7 @@ import { MatchAnswers } from '../game/MatchUI';
 import { CheckIcon, XIcon, FlagIcon } from './Icons';
 import { useReportStore } from '../../stores/reportStore';
 
-export function ReviewQuestion({ item, matchId }: { item: MatchReviewItem; matchId?: string | null }) {
+export function ReviewQuestion({ item, matchId, showOpponentAnswers = false }: { item: MatchReviewItem; matchId?: string | null; showOpponentAnswers?: boolean }) {
   const { t } = useTranslation();
   return <article className="duel-review-card">
     <div className="duel-review-card__header">
@@ -17,7 +17,7 @@ export function ReviewQuestion({ item, matchId }: { item: MatchReviewItem; match
     {item.passage && <details className="duel-passage"><summary>{t('matchUi.readingPassage')}</summary><div>{item.passage}</div></details>}
     <h3>{item.questionText}</h3>
     {item.image && <QuestionImage key={item.image.id} image={item.image} />}
-    <MatchAnswers options={item.options} selected={item.myAnswerIndex} correct={item.correctIndex} />
+    <MatchAnswers options={item.options} selected={item.myAnswerIndex} correct={item.correctIndex} opponentSelected={showOpponentAnswers ? item.opponentAnswerIndex : undefined} />
     {item.myTimeMs != null && <p className="duel-result-note">{t('matchUi.answeredIn', { seconds: (item.myTimeMs / 1000).toFixed(1) })}</p>}
     {item.explanation && <details className="duel-explanation"><summary>{t('matchUi.explanation')}</summary><p>{item.explanation}</p></details>}
     {matchId && item.questionId && <button className="duel-text-button review-report" onClick={() => void useReportStore.getState().open({

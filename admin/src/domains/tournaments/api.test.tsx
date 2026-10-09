@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  fetchTournaments,
   reportTournamentMatchResult,
   startTournament,
   useStartTournamentMutation,
@@ -251,4 +252,9 @@ it('keeps legacy coin and badge values visible in tournament detail', () => {
     participants: [], matches: [], isRegistered: false, userParticipant: null,
   });
   expect(parsed.tournament.rewards['1st']).toEqual({ mmr_bonus: 50, coins: 100, badge: 'champion' });
+});
+
+it('passes archive filters to the RPC as well as the query cache key', async () => {
+  await fetchTournaments({ archivedOnly: true, includeArchived: true });
+  expect(rpc).toHaveBeenCalledWith('get_tournaments', expect.objectContaining({ archivedOnly: true, includeArchived: true }));
 });

@@ -1,0 +1,98 @@
+/* Open rows and fine portrait orbits, shared by friends and saved challenges. */
+.social-list-portrait {
+  --list-portrait-size: 58px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--list-portrait-size);
+  height: var(--list-portrait-size);
+  flex: 0 0 var(--list-portrait-size);
+  color: var(--list-accent, #157b67);
+  isolation: isolate;
+}
+.social-list-portrait__orbit { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.social-list-portrait__orbit > circle { stroke: currentColor; stroke-width: 1; opacity: .2; }
+.social-list-portrait__orbit > .social-list-portrait__arc { opacity: 0; stroke-width: 1.5; stroke-linecap: round; transform-origin: center; transform: rotate(-75deg); }
+.social-list-portrait[data-active=true] .social-list-portrait__arc { opacity: .9; }
+/* Keep the profile's photograph or initials intact inside the decorative ring. */
+.discovery:is(#people-screen, #saved-challenges-screen) .social-list-portrait > .social-portrait {
+  width: calc(var(--list-portrait-size) - 10px);
+  height: calc(var(--list-portrait-size) - 10px);
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+}
+.discovery:is(#people-screen, #saved-challenges-screen) .social-list-portrait .social-portrait > span { color: #fff; font-size: 1.125rem; font-weight: 650; line-height: 1; text-shadow: none; }
+.discovery:is(#people-screen, #saved-challenges-screen) .social-list-portrait .social-portrait[data-fallback=true] { background: #355a59; color: #fff; }
+.discovery:is(#people-screen, #saved-challenges-screen) .social-list-portrait .social-portrait[data-fallback=true][data-tone='1'] { background: #855368; }
+.discovery:is(#people-screen, #saved-challenges-screen) .social-list-portrait .social-portrait[data-fallback=true][data-tone='2'] { background: #685b92; }
+.discovery:is(#people-screen, #saved-challenges-screen) .social-list-portrait .social-portrait[data-fallback=true][data-tone='3'] { background: #925943; }
+.discovery:is(#people-screen, #saved-challenges-screen) .social-list-portrait .social-portrait[data-fallback=true][data-tone='4'] { background: #466f57; }
+.social-list-portrait__presence { position: absolute; bottom: 3px; right: 3px; width: 11px; height: 11px; border: 2px solid var(--list-surface, #fff); border-radius: 50%; background: #168669; }
+
+/* List geometry follows the rankings rows: one column, shared inset, quiet dividers. */
+.discovery#people-screen[data-browse] .social-section.social-list-section {
+  --list-accent: #157b67;
+  --list-surface: #fff;
+  --arena-ink: #202530;
+  --arena-muted: #626876;
+  max-width: none;
+  margin: 0 calc(-1 * var(--discovery-gutter));
+  padding: 24px var(--discovery-gutter);
+  background: #fff;
+  color: #202530;
+}
+.discovery#people-screen .social-list-section + .social-list-section { border-top: 8px solid #f3f5f8; }
+.discovery#people-screen .social-list-section > * { width: 100%; max-width: 760px; margin-inline: auto; }
+.discovery#people-screen .social-list-section .discovery-section-title { align-items: center; margin-block: 0 8px; min-height: 44px; }
+.discovery#people-screen .social-list-section .discovery-section-title h2 { font-size: 1rem; font-weight: 750; letter-spacing: -.025em; }
+.discovery#people-screen .social-list-refresh { display: grid; place-items: center; flex: 0 0 44px; min-height: 44px; width: 44px; color: #626876; border-radius: 10px; }
+.discovery#people-screen .social-list-refresh:disabled { opacity: .4; }
+.discovery#people-screen :is(.people-list, .social-activity) > button {
+  position: relative; width: 100%; min-height: 80px; padding: 16px 8px; gap: 14px;
+  border: 0; border-bottom: 1px solid #e6e8eb; color: #242831; border-radius: 0; background: none; box-shadow: none;
+}
+.discovery#people-screen .people-list > button[aria-pressed=true] { background: #f3f7f5; box-shadow: inset 2px 0 #157b67; color: #242831; }
+.discovery#people-screen .social-list-portrait { --list-portrait-size: 44px; }
+.discovery#people-screen .social-list-portrait__orbit { display: none; }
+.discovery#people-screen .social-list-portrait > .social-portrait { width: 44px; height: 44px; }
+.discovery#people-screen :is(.people-list, .social-activity) > button > .social-list-portrait { flex: 0 0 var(--list-portrait-size); }
+.discovery#people-screen .social-list-copy { display: grid; gap: 4px; min-width: 0; flex: 1; }
+.discovery#people-screen :is(.people-list, .social-activity) strong { color: #242831; font-family: var(--ui-font-title); font-size: .875rem; font-weight: 700; line-height: 1.5; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.discovery#people-screen :is(.people-list, .social-activity) small { margin: 0; color: #626876; font-size: .8125rem; font-weight: 500; line-height: 1.6; overflow-wrap: anywhere; }
+.discovery#people-screen .social-list-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; }
+.discovery#people-screen .social-list-heading > strong { flex: 1; min-width: 0; }
+.discovery#people-screen .social-list-heading time { flex: 0 0 auto; color: #626876; font-size: .6875rem; line-height: 1.5; white-space: nowrap; }
+.discovery#people-screen .social-list-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 12px; }
+.social-list-meta b { font-weight: 650; font-variant-numeric: tabular-nums; }
+.discovery#people-screen .social-list-online { color: #146c55; font-weight: 650; }
+.social-list-selected { color: #157b67; flex: 0 0 18px; margin-inline: 0 4px; }
+.discovery#people-screen .social-activity-description { display: flex; align-items: baseline; gap: 6px; }
+.social-activity__mark { display: inline-flex; align-self: center; flex: 0 0 14px; color: #8d7340; }
+.discovery#people-screen .social-requests { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.discovery#people-screen .social-requests > article { padding: 16px 8px; gap: 12px; border-bottom: 1px solid #e6e8eb; }
+.discovery#people-screen .social-requests .social-person-link { gap: 14px; }
+.discovery#people-screen .social-requests .social-actions { margin-block: 0; }
+.discovery#people-screen .social-list-section > p { margin-block: 20px; color: #626876; font-size: .875rem; line-height: 1.6; }
+.discovery#people-screen .social-list-section .list-pager { padding-top: 16px; }
+@media (max-width: 380px) {
+  .discovery#people-screen :is(.people-list, .social-activity) > button { gap: 10px; padding-inline: 0; }
+  .discovery#people-screen .social-list-heading time { font-size: .6875rem; }
+}
+@media (hover: hover) {
+  #saved-challenges-screen .saved-row:hover { background: #ffffff05; }
+  .discovery#people-screen :is(.people-list, .social-activity) > button:hover,
+  .discovery#people-screen .social-list-refresh:hover { background-color: #f4f6f8; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(#people-screen, #saved-challenges-screen)[data-motion=running] :is(.saved-row, .people-list > button, .social-activity > button) { animation: social-list-arrive 380ms cubic-bezier(.2,.75,.25,1) both; transition: background-color 180ms ease, transform 180ms ease; }
+  :is(#people-screen, #saved-challenges-screen)[data-motion=running] :is(.saved-row, .people-list > button, .social-activity > button):nth-child(2) { animation-delay: 45ms; }
+  :is(#people-screen, #saved-challenges-screen)[data-motion=running] :is(.saved-row, .people-list > button, .social-activity > button):nth-child(3) { animation-delay: 90ms; }
+  :is(#people-screen, #saved-challenges-screen)[data-motion=running] :is(.saved-row, .people-list > button, .social-activity > button):nth-child(n+4) { animation-delay: 120ms; }
+  #saved-challenges-screen[data-motion=running] .social-list-portrait[data-active=true] .social-list-portrait__arc { animation: social-list-orbit 18s linear infinite; }
+  :is(#people-screen, #saved-challenges-screen)[data-motion=running] :is(.saved-row, .people-list > button, .social-activity > button):active { transform: scale(.99); }
+}
+:is(#people-screen, #saved-challenges-screen)[data-motion=reduced] :is(.saved-row, .people-list > button, .social-activity > button) { animation: none; transition: none; transform: none; }
+@keyframes social-list-arrive { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes social-list-orbit { to { transform: rotate(285deg); } }
+@keyframes social-list-presence { 0%, 70%, 100% { box-shadow: 0 0 0 0 #16866900; } 20% { box-shadow: 0 0 0 4px #16866920; } }

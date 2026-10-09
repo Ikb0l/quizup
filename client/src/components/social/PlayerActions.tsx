@@ -71,8 +71,7 @@ export function PlayerActions({
             busy || !['idle', 'selecting'].includes(phase)
           }
           onClick={() => {
-            if (useSavedChallengeStore.getState().blockLivePlay()) return;
-            void fetchCategories({ force: true });
+            void fetchCategories();
             setChallenge(true);
           }}
         >
@@ -139,6 +138,7 @@ export function PlayerActions({
       )}
       {menu && (
         <SocialDialog
+          variant={menu === 'menu' ? undefined : 'confirmation'}
           title={t(menu === 'menu' ? 'social.playerActions' : 'social.' + menu + 'Title', {
             name: player.displayName,
           })}

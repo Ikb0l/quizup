@@ -53,24 +53,29 @@ function FirstSteps({ material: m }: ObjectProps) {
 }
 
 function Books({ tier, material: m }: ObjectProps) {
-  const lift = (tier - 1) * 9;
   return <>
-    {tier >= 3 && <g className="award-art__orbit" stroke={m.gold} fill="none"><path d="M41 90a59 59 0 0 1 118 0" strokeWidth="2" /><path d="M35 90a65 65 0 0 1 130 0" strokeWidth=".8" strokeDasharray="1 6" /></g>}
-    {Array.from({ length: tier }, (_, i) => <g key={i} className="award-art__book" transform={`translate(${i % 2 ? 6 : -3} ${i * -12})`}>
-      <path d="M41 147h118v25H43c-12 0-13-25-2-25Z" fill={i % 2 ? m.gold : m.enamel} stroke={m.edge} strokeWidth="1.4" />
-      <path d="M50 151h107v16H50c-7 0-7-16 0-16Z" fill={m.paper} />
-      <path d="M52 156h101m-99 6h98" stroke="#baa584" strokeWidth="1" className="award-art__detail" />
-      <path d="M38 149v20" stroke="#fff4d8" strokeOpacity=".6" strokeWidth="2" />
-    </g>)}
-    <g transform={`translate(0 ${-lift})`}><g className="award-art__pages">
-      <path d="M29 80c27-7 51-3 71 11 20-14 44-18 71-11v67c-28-6-50-2-71 9-21-11-44-15-71-9Z" fill={m.enamel} stroke={m.edge} strokeWidth="2" />
-      <path d="M35 75c25-3 47 1 65 14v61c-18-12-39-16-65-12Zm130 0c-25-3-47 1-65 14v61c18-12 39-16 65-12Z" fill={m.paper} stroke="#b59d76" strokeWidth="1.2" />
-      <path d="M100 90v59" stroke={m.edge} strokeWidth="2" opacity=".6" />
-      <path d="M47 91c15 0 28 3 40 9m-40 5c15 0 28 3 40 9m-40 5c15 0 28 3 40 9m26-28c12-6 25-9 40-9m-40 23c12-6 25-9 40-9m-40 23c12-6 25-9 40-9" fill="none" stroke="#b29c7d" strokeWidth="1.6" className="award-art__detail" />
-      <path d="m119 83 10-3v49l-5-4-5 6Z" fill={tier >= 3 ? '#c98060' : m.enamel} />
-    </g></g>
-    {tier >= 2 && <Star x={100} y={tier === 2 ? 57 : 34} size={tier === 4 ? 13 : 9} fill={m.gold} className="award-art__spark" />}
-    {tier === 4 && <><Star x={67} y={45} size={5} fill={m.gold} /><Star x={133} y={45} size={5} fill={m.gold} /></>}
+    {tier >= 2 && <g className="award-art__orbit" stroke={m.gold} fill="none">
+      <ellipse cx="100" cy="111" rx="76" ry="27" strokeWidth="3" />
+      <ellipse cx="100" cy="111" rx="76" ry="27" stroke="#fff5d0" strokeOpacity=".4" strokeWidth=".8" />
+      {tier >= 3 && <ellipse cx="100" cy="98" rx="67" ry="77" transform="rotate(-27 100 98)" strokeWidth="3" />}
+      {tier >= 4 && <ellipse cx="100" cy="98" rx="67" ry="77" transform="rotate(42 100 98)" strokeWidth="2" />}
+    </g>}
+    <path d="M89 115h22l-4 44 19 12H74l19-12Z" fill={m.gold} stroke={m.edge} strokeWidth="1.3" />
+    <path d="M94 119h5v38l-10 11h-8l14-14Z" fill="#fff7d5" opacity=".55" />
+    <ellipse cx="100" cy="172" rx="35" ry="9" fill={m.enamel} stroke={m.gold} strokeWidth="3" />
+    <g className="award-art__pages">
+      <path d="m24 54 57-13 18 17 17-8 49 2 16 66-65 15-17-7-53-5Z" fill={m.enamel} stroke={m.edge} strokeWidth="2" />
+      <path d="m31 54 48-10 19 17 18-8 43 2 13 56-58 14-17-8-48-3Z" fill={m.gold} stroke={m.edge} strokeWidth="1" />
+      <path d="m36 50 41-9 20 17 19-8 39 2 13 55-54 13-18-8-44-3Z" fill={m.paper} stroke={m.gold} strokeWidth="1" />
+      <path d="m36 50 18 58 42 4-19-71Z" fill={m.gold} opacity=".25" />
+      <path d="m97 58 17 62 54-13-13-55-39-2Z" fill={m.paper} />
+      <path d="m97 58 17 62-9-3-17-64Z" fill={m.ink} opacity=".45" />
+      <path d="m45 62 27-5m-23 16 27-4m-23 15 27-3m-24 15 28-2m31-25 29-6m-26 17 29-6m-26 17 29-6m-26 17 29-6" stroke={m.edge} strokeOpacity=".55" strokeWidth="1.3" className="award-art__detail" />
+      <path d="m34 54 16 58 47 5m18 8 57-14" stroke="#fff7d4" strokeOpacity=".8" strokeWidth="1.6" />
+      {tier >= 3 && <path d="m137 52 8 1 15 68-5-3-4 6Z" fill={m.enamel} stroke={m.gold} strokeWidth="1" />}
+    </g>
+    {tier >= 3 && <Star x={100} y={18} size={9} fill={m.gold} className="award-art__spark" />}
+    {tier === 4 && <g className="award-art__jewel"><ellipse cx="102" cy="85" rx="24" ry="31" fill={m.light} opacity=".75" /><path d="m101 61 11 20-9 22-12-19Z" fill="#cb9aff" stroke="#efe0ff" strokeWidth="1" /><path d="m101 61 2 42-12-19Z" fill="#8950d2" /></g>}
   </>;
 }
 
@@ -237,22 +242,40 @@ const objects: Record<string, (props: ObjectProps) => JSX.Element> = {
 /** Native vector objects. IDs belong to each mounted instance, including repeated showcase art. */
 export function AwardArtwork({ family, tier = 1, compact = false }: { family: string; tier?: number; compact?: boolean }) {
   const uid = 'award-' + useId().replace(/[^a-zA-Z0-9_-]/g, '');
-  const colors = palettes[family] || palettes.completed_sessions;
   const safeTier = Math.max(1, Math.min(4, Math.trunc(tier) || 1));
+  const finish = family === 'tournament_champion' ? Math.min(4, safeTier + 2) : safeTier;
+  const metals = [
+    ['#ffe1b8', '#c28d64', '#77462f', '#e6b187', '#54362c'],
+    ['#f4fbff', '#aabecb', '#566779', '#d7e2e9', '#354655'],
+    ['#fff4c0', '#dabb67', '#8f682e', '#f4de95', '#695025'],
+    ['#fff0bf', '#c9ab64', '#745234', '#eee0ac', '#523a38'],
+  ][finish - 1];
+  const accent = palettes[family] || palettes.completed_sessions;
+  const colors = finish === 4 ? ['#b991e6', '#62417d', '#251b3d'] : [metals[1], metals[2], accent[2]];
   const paint = (name: string) => `url(#${uid}-${name})`;
-  const material: Materials = { gold: paint('gold'), leafGold: paint('leaf-gold'), edge: '#806044', enamel: paint('enamel'), leafEnamel: paint('leaf-enamel'), glass: paint('glass'), paper: paint('paper'), light: paint('light'), ink: colors[2] };
+  const material: Materials = { gold: paint('gold'), leafGold: paint('leaf-gold'), edge: metals[4], enamel: paint('enamel'), leafEnamel: paint('leaf-enamel'), glass: paint('glass'), paper: paint('paper'), light: paint('light'), ink: colors[2] };
   const ObjectArt = objects[family] || Books;
-  return <svg className={'award-art' + (compact ? ' award-art--compact' : '')} viewBox="0 0 200 200" fill="none" aria-hidden="true" focusable="false" data-family={family} data-tier={safeTier}>
+  return <svg className={'award-art' + (compact ? ' award-art--compact' : '')} viewBox="-15 -12 230 245" fill="none" aria-hidden="true" focusable="false" data-family={family} data-tier={safeTier}>
     <defs>
-      <linearGradient id={uid + '-gold'} x1="35" y1="25" x2="151" y2="178" gradientUnits="userSpaceOnUse"><stop stopColor="#fff0c3" /><stop offset=".25" stopColor="#dcc18a" /><stop offset=".49" stopColor="#ba9257" /><stop offset=".7" stopColor="#edcf94" /><stop offset="1" stopColor="#9b713b" /></linearGradient>
+      <linearGradient id={uid + '-gold'} x1="35" y1="25" x2="151" y2="178" gradientUnits="userSpaceOnUse"><stop stopColor={metals[0]} /><stop offset=".2" stopColor={metals[1]} /><stop offset=".42" stopColor={metals[2]} /><stop offset=".52" stopColor={metals[0]} /><stop offset=".68" stopColor={metals[3]} /><stop offset="1" stopColor={metals[2]} /></linearGradient>
       <linearGradient id={uid + '-enamel'} x1="50" y1="37" x2="151" y2="163" gradientUnits="userSpaceOnUse"><stop stopColor={colors[0]} /><stop offset=".48" stopColor={colors[1]} /><stop offset="1" stopColor={colors[2]} /></linearGradient>
-      <linearGradient id={uid + '-leaf-gold'} x2="1" y2="1"><stop stopColor="#f7e5b3" /><stop offset=".48" stopColor="#d0b170" /><stop offset="1" stopColor="#9c7945" /></linearGradient>
+      <linearGradient id={uid + '-leaf-gold'} x2="1" y2="1"><stop stopColor={metals[0]} /><stop offset=".48" stopColor={metals[1]} /><stop offset="1" stopColor={metals[2]} /></linearGradient>
       <linearGradient id={uid + '-leaf-enamel'} x2="1" y2="1"><stop stopColor={colors[0]} /><stop offset=".58" stopColor={colors[1]} /><stop offset="1" stopColor={colors[2]} /></linearGradient>
       <linearGradient id={uid + '-glass'} x1="53" y1="44" x2="140" y2="152" gradientUnits="userSpaceOnUse"><stop stopColor="#f7f0da" /><stop offset=".28" stopColor={colors[0]} /><stop offset=".62" stopColor={colors[1]} /><stop offset="1" stopColor="#dce8d5" /></linearGradient>
       <linearGradient id={uid + '-paper'} x1="60" y1="49" x2="128" y2="159" gradientUnits="userSpaceOnUse"><stop stopColor="#fff5dc" /><stop offset=".6" stopColor="#ecdfba" /><stop offset="1" stopColor="#ccb78c" /></linearGradient>
-      <radialGradient id={uid + '-light'}><stop stopColor="#fff7da" /><stop offset=".4" stopColor="#f1cf80" /><stop offset="1" stopColor="#d19549" stopOpacity=".05" /></radialGradient>
+      <radialGradient id={uid + '-light'}><stop stopColor={finish === 4 ? "#f2dcff" : metals[0]} /><stop offset=".4" stopColor={finish === 4 ? "#a958ef" : metals[1]} /><stop offset="1" stopColor={finish === 4 ? "#602dad" : metals[2]} stopOpacity="0" /></radialGradient>
     </defs>
-    <ellipse className="award-art__ground" cx="100" cy="184" rx={safeTier >= 3 ? 53 : 43} ry="5" fill="#504637" opacity=".1" />
+    <ellipse className="award-art__ground" cx="100" cy="220" rx="79" ry="7" fill="#080d18" opacity=".2" />
+    {finish === 4 && <ellipse cx="100" cy="116" rx="88" ry="102" fill={paint('light')} opacity=".35" />}
+    <g className="award-art__plinth" strokeLinejoin="round">
+      <path d="m47 177 106 0 18 22-142 0Z" fill={paint('gold')} stroke={metals[4]} strokeWidth="1.2" />
+      <path d="M29 199h142v16H29Z" fill={paint('enamel')} stroke={metals[4]} strokeWidth="1.2" />
+      <path d="m29 199 9 3v11l-9 2Zm142 0-9 3v11l9 2Z" fill={metals[2]} />
+      <path d="M25 215h150v5H25Z" fill={paint('gold')} stroke={metals[4]} strokeWidth="1" />
+      <path d="M47 177h106l7 8H40Z" fill={metals[3]} />
+      <path d="M39 200h122M27 216h145" stroke={metals[0]} strokeOpacity=".7" />
+      {Array.from({ length: safeTier }, (_, i) => <g key={i} transform={`translate(${100 + (i - (safeTier - 1) / 2) * 14} 207)`}><path d="m0-4 4 4-4 4-4-4Z" fill={finish === 4 ? '#d3a3ff' : metals[0]} stroke={metals[4]} strokeWidth=".8" /></g>)}
+    </g>
     <g className="award-art__object" strokeLinejoin="round" strokeLinecap="round"><ObjectArt tier={safeTier} material={material} /></g>
   </svg>;
 }

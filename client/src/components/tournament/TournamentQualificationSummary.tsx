@@ -2,9 +2,15 @@ import { useTranslation } from 'react-i18next';
 import type { Tournament } from '../../stores/tournamentStore';
 
 export function TournamentQualificationSummary({tournament}:{tournament:Tournament}) {
-  const {t}=useTranslation();
+  const {t,i18n}=useTranslation();
   if(!tournament.eligibilityMode) return null;
   const rules=tournament.qualificationRules;
+  if (rules?.source === 'season_final') return <div className="tournament-season-qualification">
+    <p>{t('championship.online.qualifiedFrom', { season: rules.seasonName?.[i18n.language.startsWith('uz') ? 'uz' : 'en'] || '' })}</p>
+    <p>{t('championship.online.fairness')}</p>
+    {tournament.qualification && <p>{t('championship.officialOrder', { number: tournament.qualification.rank })}</p>}
+    {['registration','upcoming','in_progress'].includes(tournament.status) && <p>{t('championship.online.stayReady')}</p>}
+  </div>;
   return <div className="rounded-xl border border-white/10 p-3 text-sm space-y-2">
     <p>{t('tournaments.qualification.ratingSource','Qualification rating')}: {tournament.ratingSource==='topic'?tournament.ratingTopic:t('tournaments.qualification.global','Global')}</p>
     <p>{tournament.matchRatingMode==='unrated'?t('tournaments.qualification.unrated','Event games do not affect rating.'):t('tournaments.qualification.topicPolicy','Game rating follows the gameplay topic policy.')}</p>

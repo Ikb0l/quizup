@@ -146,3 +146,8 @@
   .progression-achievement-card.xp-medal-card, .xp-medal-card .progression-medal, .xp-awards-meter > span, .xp-awards-filters button { animation: none; transition: none; }
   .progression-achievement-card.xp-medal-card:hover, .xp-medal-card:hover .progression-medal { transform: none; }
 }
+
+/* Trophies sit directly on the gallery surface. */
+.xp-awards .xp-medal-card .xp-medal-card__stage { border: 0; border-radius: 0; background: radial-gradient(ellipse at 50% 76%, #bfa77a1a, transparent 58%); }
+.xp-awards .xp-medal-card.is-earned .xp-medal-card__stage { background: radial-gradient(ellipse at 50% 76%, #cfb2732e, transparent 58%); }
+.xp-award-detail .xp-award-detail__stage { border-radius: 0; background: transparent; }

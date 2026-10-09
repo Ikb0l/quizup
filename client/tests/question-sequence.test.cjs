@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
 const zustand = require('zustand');
-const milestones={};vm.runInNewContext(ts.transpileModule(fs.readFileSync(require.resolve('../src/lib/gameplay/streakMilestones.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:milestones});
+const milestones={};vm.runInNewContext(ts.transpileModule(fs.readFileSync(require.resolve('../src/lib/gameplay/streakMilestones.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:milestones,require:()=>require('./helpers/match-feedback.cjs')});
 const source = fs.readFileSync(require.resolve('../src/stores/gameStore.ts'),'utf8');
 const compiled = ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 function fixture(options={}) {
@@ -13,6 +13,7 @@ function fixture(options={}) {
  vm.runInNewContext(compiled,{exports,console:{warn(){},error(){}},setTimeout,clearTimeout,setInterval,clearInterval,
   require(id) {
    if(id.endsWith('/streakMilestones')) return milestones;
+   if(id.endsWith('/matchFeedback')) return require('./helpers/match-feedback.cjs');
    if(id==='zustand') return zustand;
    if(id.includes('/nakama')) return {default:nakama};
    if(id.includes('/questionImageCache')) return {preloadQuestionImage:options.preload || (async()=> 'data:image/jpeg;base64,AA==')};

@@ -37,6 +37,36 @@ test('historic receipt totals never replace the newer owner balance', async () =
   await store.getState().receipt({ matchId: 'match' }); assert.equal(store.getState().snapshot.overall.xp, 180); assert.equal(calls.length, 1);
   assert.equal(store.getState().receipts['match:match'].overall.delta, 112);
 });
+for (const revision of [5, 6]) test(`a new catalogue receipt refreshes definitions after the owner snapshot has reached revision ${revision}`, async () => {
+  const reward = { id: 'engraved_bronze', kind: 'frame' };
+  const updated = { ...catalogue, version: 'identity-v2', rewards: [reward] };
+  const { store, calls } = fixture(id => id === 'get_progression_receipt'
+    ? { ...receipt(5), catalogueVersion: updated.version, unlocks: [{ kind: reward.kind, id: reward.id }] }
+    : id === 'get_progression_catalog' ? updated : snapshot(5, 160));
+  store.setState({ snapshot: snapshot(revision, 180), catalogue });
+  await store.getState().receipt({ matchId: 'match' });
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(calls.filter(call => call[0] === 'get_progression_catalog').length, 1);
+  assert.equal(store.getState().catalogue.version, updated.version);
+  assert.equal(store.getState().catalogue.rewards[0].id, reward.id);
+  assert.equal(store.getState().snapshot.revision, revision);
+  if (revision > 5) assert.equal(store.getState().snapshot.overall.xp, 180);
+});
+test('a catalogue change discovered during a snapshot refresh queues fresh definitions', async () => {
+  const pending = deferred(); let reads = 0;
+  const updated = { ...catalogue, version: 'identity-v2' };
+  const { store, calls } = fixture(id => id === 'get_progression_receipt'
+    ? { ...receipt(5), catalogueVersion: updated.version }
+    : id === 'get_progression_catalog' ? updated : ++reads === 1 ? pending.promise : snapshot(6, 180));
+  store.setState({ snapshot: snapshot(5, 160), catalogue });
+  const refresh = store.getState().refresh();
+  await store.getState().receipt({ matchId: 'match' });
+  pending.resolve(snapshot(6, 180)); await refresh;
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(calls.filter(call => call[0] === 'get_progression_catalog').length, 1);
+  assert.equal(store.getState().catalogue.version, updated.version);
+  assert.equal(store.getState().snapshot.overall.xp, 180);
+});
 test('late receipt response loses to the newer request and account switching clears private receipts', async () => {
   const a = deferred(), b = deferred(); let count = 0; const { store } = fixture(() => ++count === 1 ? a.promise : b.promise);
   store.setState({ snapshot: snapshot(10, 180), catalogue }); const one = store.getState().receipt({ sourceId: 'source' }), two = store.getState().receipt({ sourceId: 'source' });
@@ -63,6 +93,33 @@ test('relationship invalidation clears cached public data and rejects an in-flig
   store.setState({ publicPlayers: { 'player:identity': { userId: 'player', visible: true } } }); const task = store.getState().publicPlayer('player', 'achievements');
   store.getState().invalidatePublic(); pending.resolve({ userId: 'player', visible: true, achievements: [{ id: 'private' }] }); await task;
   assert.equal(Object.keys(store.getState().publicPlayers).length, 0);
+});
+test('concurrent public identity readers share one request while other sections remain independent', async () => {
+  const pending = deferred(); const { store, calls } = fixture(() => pending.promise);
+  const first = store.getState().publicPlayer('player'), second = store.getState().publicPlayer('player');
+  const achievements = store.getState().publicPlayer('player', 'achievements');
+  assert.equal(first, second); assert.equal(calls.length, 2);
+  pending.resolve({ userId: 'player', visible: true, revision: 1 }); await Promise.all([first, second, achievements]);
+  assert.equal(store.getState().publicPlayers['player:identity'].revision, 1);
+  assert.equal(store.getState().publicPlayers['player:achievements'].revision, 1);
+});
+test('permission invalidation and account changes cannot reuse a pending public request', async () => {
+  const old = deferred(), changed = deferred(), account = deferred(); let reads = 0;
+  const { store, calls } = fixture(() => [old, changed, account][reads++].promise);
+  const a = store.getState().publicPlayer('player'); store.getState().invalidatePublic();
+  const b = store.getState().publicPlayer('player'); store.getState().setOwner('other');
+  const c = store.getState().publicPlayer('player'); assert.equal(calls.length, 3);
+  account.resolve({ userId: 'player', visible: false, revision: 3 }); await c;
+  changed.resolve({ userId: 'player', visible: true, revision: 2 }); old.resolve({ userId: 'player', visible: true, revision: 1 }); await Promise.all([a,b]);
+  assert.equal(store.getState().publicPlayers['player:identity'].visible, false);
+  assert.equal(store.getState().publicPlayers['player:identity'].revision, 3);
+});
+test('a failed shared public request releases its slot for an explicit retry', async () => {
+  let fail = true; const { store, calls } = fixture(() => fail ? Promise.reject(new Error('offline')) : { userId: 'player', visible: true, revision: 1 });
+  await Promise.all([store.getState().publicPlayer('player'), store.getState().publicPlayer('player')]);
+  assert.equal(calls.length, 1); assert.equal(store.getState().publicErrors['player:identity'], true);
+  fail = false; await store.getState().publicPlayer('player');
+  assert.equal(calls.length, 2); assert.equal(store.getState().publicErrors['player:identity'], false);
 });
 test('public identity mismatch is unavailable and cached private data is removed', async () => {
   const { store } = fixture(() => ({ userId: 'wrong', visible: true })); store.setState({ publicPlayers: { 'player:identity': { userId: 'player', visible: true } } });

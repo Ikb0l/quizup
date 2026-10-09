@@ -48,7 +48,9 @@ Completion: boundary-time play, reconnect, simultaneous claims and reward retrie
 
 ## 4. Complete the season lifecycle and seasonal rewards
 
-Current season/standings views exist. Extend the lifecycle rather than replacing those screens:
+October 8 implementation follow-up: the [season implementation](plans/seasons/PLAN.md) now includes the v2 backend, player/admin UI, permanent rewards, migrations and worker. See [local verification and remaining release checks](plans/seasons/VERIFICATION.md). Production availability and public publication remain off.
+
+The implemented lifecycle extends the existing season/standings views:
 
 - Immutable final standings/history, player season outcomes and an explicit next-season transition.
 - Published eligibility/tie/rating-reset rules and season-specific rewards, including how moderation corrections affect final results.

@@ -1,3 +1,5 @@
+import { acceptSeasonMatchCompletion, buildSeasonResultFacts } from './seasons/matches';
+
 export function acceptMatchCompletion(state: any, tick: number, nk: nkruntime.Nakama,
   forcedWinnerId: string | null | undefined, endReason?: string): void {
   if (state.completionAccepted) return;
@@ -11,7 +13,8 @@ export function acceptMatchCompletion(state: any, tick: number, nk: nkruntime.Na
   if (state.progressionContext && !state.progressionCompletedAtMs) {
     state.progressionCompletedAtMs = state.completedAtMs;
   }
-  var snapshot = JSON.parse(JSON.stringify(state));
+  var snapshot = state.seasonAcceptanceInput
+    ? state.seasonAcceptanceInput.state : JSON.parse(JSON.stringify(state));
   // Recovery only needs questions admitted into an actual stage. Unused
   // overtime copies must never become review, analytics or progression input.
   snapshot.overtimeReserveQuestions = null;
@@ -23,9 +26,22 @@ export function acceptMatchCompletion(state: any, tick: number, nk: nkruntime.Na
   snapshot.completionAccepted = true;
   // Give live settlement time to finish before maintenance can claim its
   // durable intent. An explicit failed settlement advances retry_at to 5s.
-  nk.sqlExec(`INSERT INTO accepted_match_results(match_id,input,retry_at)
-    VALUES($1,$2::jsonb,NOW()+INTERVAL '30 seconds') ON CONFLICT(match_id) DO NOTHING`,
-    [state.matchId, JSON.stringify({ state: snapshot, request: state.completionRequest })]);
+  if (state.seasonContext) {
+    // An acknowledgement can be lost after the transaction commits. Keep the
+    // exact accepted input for retry instead of re-hashing changed retry timers.
+    if (!state.seasonAcceptanceInput) {
+      delete snapshot.seasonAcceptanceInput;
+      state.seasonAcceptanceInput = { state: snapshot, request: state.completionRequest };
+      state.seasonAcceptanceFacts = buildSeasonResultFacts(snapshot, forcedWinnerId, endReason);
+    }
+    acceptSeasonMatchCompletion(nk, state.matchId, state.seasonAcceptanceInput, state.seasonAcceptanceFacts);
+    delete state.seasonAcceptanceInput;
+    delete state.seasonAcceptanceFacts;
+  } else {
+    nk.sqlExec(`INSERT INTO accepted_match_results(match_id,input,retry_at)
+      VALUES($1,$2::jsonb,NOW()+INTERVAL '30 seconds') ON CONFLICT(match_id) DO NOTHING`,
+      [state.matchId, JSON.stringify({ state: snapshot, request: state.completionRequest })]);
+  }
   state.completionAccepted = true;
 }
 

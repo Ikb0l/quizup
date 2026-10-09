@@ -1,0 +1,8 @@
+.notification-toasts { position: fixed; z-index: 100; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); display: flex; flex-direction: column; gap: 8px; width: calc(100% - 32px); max-width: 340px; pointer-events: none; }
+.notification-toast { padding: 14px; border: 1px solid #e2e5e9; border-radius: 14px; background: #fff; color: #202530; box-shadow: 0 8px 24px #1825361c; pointer-events: auto; }
+.notification-toast__open { flex: 1; min-width: 0; text-align: start; }
+.notification-toast__open:disabled { cursor: default; opacity: 1; }
+.notification-toast__title { display: block; font-size: .8125rem; font-weight: 750; line-height: 1.5; overflow-wrap: anywhere; }
+.notification-toast__body { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 3px; color: #626876; font-size: .75rem; line-height: 1.5; overflow-wrap: anywhere; }
+.notification-toast__action { display: block; margin-top: 8px; color: #b72e43; font-size: .75rem; line-height: 1.5; font-weight: 700; }
+.notification-toast__close { display: grid; place-items: center; flex: 0 0 36px; width: 36px; min-height: 44px; margin: -6px -6px 0 0; color: #626876; border-radius: 8px; }

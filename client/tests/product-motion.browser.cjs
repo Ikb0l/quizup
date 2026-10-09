@@ -37,20 +37,27 @@ test('animated totals keep the real accessible value and recover after visibilit
   await page.getByRole('button', { name: 'Increase' }).click();
   await expect(number).toHaveText('2,000');
 });
-test('search signals stop on hidden tabs and honor live reduced-motion changes', async t => {
+test('search radar stops on hidden tabs and honors live reduced-motion changes', async t => {
   const browser = await launch(t);
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference' });
   await page.goto(base + 'search');
   const search = page.locator('.opponent-search');
-  const signals = page.locator('.opponent-search__player-signal');
-  await expect(signals).toHaveCount(5);
-  assert.equal(await signals.first().evaluate(el => getComputedStyle(el).animationName), 'search-player-pop');
+  const signals = page.locator('.opponent-search__radar');
+  const sweep = page.locator('.opponent-search__radar-sweep');
+  await expect(signals).toHaveCount(2);
+  await expect(signals.first()).toHaveCSS('animation-name', 'search-radar-wave');
+  await expect(sweep).toHaveCSS('animation-name', 'search-radar-sweep');
   await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
   await expect(search).toHaveAttribute('data-motion', 'paused');
   assert.equal(await signals.first().evaluate(el => getComputedStyle(el).animationPlayState), 'paused');
+  await expect(sweep).toHaveCSS('animation-play-state', 'paused');
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+  await expect(search).toHaveAttribute('data-motion', 'running');
+  await expect(signals.first()).toHaveCSS('animation-play-state', 'running');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(search).toHaveAttribute('data-motion', 'reduced');
   assert.equal(await signals.first().evaluate(el => getComputedStyle(el).animationName), 'none');
+  await expect(sweep).toHaveCSS('animation-name', 'none');
   await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toBeInViewport();
 });
 test('reference results retain the real review and rematch actions on a narrow phone', async t => {

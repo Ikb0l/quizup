@@ -1,14 +1,20 @@
+import { SeasonMatchResultCard } from '../../components/seasons/SeasonMatchStatus';
+import { RankPromotion } from '../../components/competition/RankPromotion';
+import { openSeasonRoute } from '../../lib/seasons/presentation';
+import { useMatchState } from '../../hooks/useMatchSession';
 import { useRankedConduct, formatConductTime } from '../../hooks/useRankedConduct';
 import { ProgressionReceiptCard } from '../../components/progression/ProgressionReceipt';
 import { MatchCelebration } from '../../components/game/MatchCelebration';
 import { MatchIntroduction } from '../../components/game/MatchIntroduction';
-import { MatchMedallion } from '../../components/game/MatchMedallion';
+import { MatchResultStage } from '../../components/game/MatchResultStage';
 import { MatchRatingLabel } from '../../components/game/MatchRatingLabel';
-import { MatchRoundMoment, MatchRoundStatus } from '../../components/game/MatchRoundFeedback';
+import { MatchFeedbackPanel } from '../../components/game/MatchFeedbackPanel';
+import { MatchRoundStatus } from '../../components/game/MatchRoundFeedback';
 import { ReadingDial } from '../../components/game/MatchTimerDial';
 import { ScoreAwards, type ScoreAward } from '../../components/game/MatchEffects';
 import { warmMatchArtwork } from '../../lib/gameplay/revealMotion';
-import { resultHighlight, roundMoment } from '../../lib/gameplay/matchMoments';
+import { normalizeFeedbackSnapshot, closeFinishMargin } from '../../lib/gameplay/matchFeedback';
+import { resultHighlight } from '../../lib/gameplay/matchMoments';
 import { matchErrorCopy } from '../../lib/gameplay/matchError';
 import { useAnswerWarning } from '../../hooks/useAnswerWarning';
 import { useMatchIdentity, useQuestionClock } from '../../hooks/useMatchPresentation';
@@ -28,7 +34,6 @@ import {
   MatchAnswers,
   MatchScoreboard,
   MatchShell,
-  PlayerIdentity,
   QuestionContent,
 } from '../../components/game/MatchUI';
 
@@ -46,15 +51,15 @@ function mmrChange(change?: MmrChange, scope?: 'learning' | 'topic' | 'global'):
 }
 
 export function CountdownScreen() {
-  const countdown = useGameStore((state) => state.countdown);
+  const countdown = useMatchState((state) => state.countdown);
   return <MatchIntroduction countdown={countdown} />;
 }
 
 export function RoundIntroScreen() {
   const { t } = useTranslation();
-  const round = useGameStore(state => state.roundIntro);
-  const mediaPreflight = useGameStore(state => state.mediaPreflight);
-  const leave = useGameStore(state => state.openLeavePrompt);
+  const round = useMatchState(state => state.roundIntro);
+  const mediaPreflight = useMatchState(state => state.mediaPreflight);
+  const leave = useMatchState(state => state.openLeavePrompt);
   const { topic } = useMatchIdentity();
   if (!round) return <RoundLoadingScreen />;
   const overtimeOpening = round.stage === 'overtime' && round.blockQuestionNumber === 1;
@@ -72,13 +77,14 @@ export function RoundIntroScreen() {
         : t('matchSequence.roundOf', { number: round.questionNumber, total: round.totalQuestions })}</span>
       {overtimeOpening && <p className="match-round-content__rule">{t('matchSequence.overtimeRule', { count: round.blockLength })}</p>}
       {mediaPreflight?.questionNumber === round.questionNumber && <p>{t('matchSequence.preparingImage')}</p>}
+      <div className="feedback-intro-summary"><MatchFeedbackPanel /></div>
     </div>
   </MatchShell>;
 }
 
 function RankedAfkWarning() {
   const { t } = useTranslation();
-  const show = useGameStore(state => !state.isSpectator && state.connectionState === 'connected'
+  const show = useMatchState(state => !state.isSpectator && state.connectionState === 'connected'
     && state.matchConduct?.matchId === state.matchId && state.matchConduct?.rated && state.matchConduct.afkWarning);
   return show ? <div className="ranked-afk-warning" role="alert">{t('rankedConduct.afkWarning')}</div> : null;
 }
@@ -95,7 +101,7 @@ export function QuestionScreen() {
     openLeavePrompt,
     error,
     timeLimitMs,
-  } = useGameStore(useShallow(state => ({
+  } = useMatchState(useShallow(state => ({
     currentQuestion: state.currentQuestion,
     selectedAnswer: state.selectedAnswer,
     answerSubmitted: state.answerSubmitted,
@@ -113,13 +119,15 @@ export function QuestionScreen() {
   useAnswerWarning(seconds, answersReady, settings.showTimer && !isSpectator && !answerSubmitted && !confirmed && connectionState === 'connected');
   const handleAnswer = useCallback((index: number) => { void submitAnswer(index); }, [submitAnswer]);
   const feedback = useMemo(() => (
+    <>
     <MatchRoundStatus
       submitted={answerSubmitted}
       confirmed={confirmed}
       expired={expired}
       connected={connectionState === 'connected'}
       failed={Boolean(error && !answerSubmitted)}
-    />
+    /><MatchFeedbackPanel />
+    </>
   ), [answerSubmitted, confirmed, expired, connectionState, error]);
   if (!currentQuestion) return <RoundLoadingScreen />;
   const locked = answerSubmitted || confirmed || !answersReady || expired || connectionState !== 'connected' || isSpectator;
@@ -161,6 +169,7 @@ export function QuestionScreen() {
             </span>
             <span className="match-reading-space__copy"><strong>{t(reading ? 'matchSequence.readQuestion' : 'matchSequence.preparingAnswers')}</strong>{reading && <span>{t('matchSequence.answersIn', { count: readSeconds })}</span>}</span>
           </div>
+          <div className="feedback-reading-summary"><MatchFeedbackPanel /></div>
         </div>}
       </QuestionContent>
     </MatchShell>
@@ -169,14 +178,17 @@ export function QuestionScreen() {
 
 export function RevealScreen() {
   const { t } = useTranslation();
-  const { currentQuestion, lastReveal, pendingQuestion, consumePendingQuestion, openLeavePrompt, questionHistory } =
-    useGameStore();
+  const { currentQuestion, lastReveal, pendingQuestion, consumePendingQuestion, openLeavePrompt } =
+    useMatchState();
   const { left, right, topic, practice, isSpectator } = useMatchIdentity();
   // A server question always wins over decorative reveal animations.
   useEffect(() => {
     if (pendingQuestion) consumePendingQuestion();
   }, [pendingQuestion, consumePendingQuestion]);
-  if (!currentQuestion || !lastReveal) return <RoundLoadingScreen />;
+  // Saved sessions retain the previous answer for feedback while a new question
+  // is open. Wait for its matching reveal before mounting effects: the provider
+  // publishes the next snapshot in a layout effect, after its children render.
+  if (!currentQuestion || !lastReveal || lastReveal.questionNumber !== currentQuestion.questionNumber) return <RoundLoadingScreen />;
   const mine = left ? lastReveal.playerResults[left.userId] : undefined;
   const theirs = right ? lastReveal.playerResults[right.userId] : undefined;
   const awards: ScoreAward[] = [];
@@ -199,20 +211,19 @@ export function RevealScreen() {
           selected={isSpectator ? null : (mine?.answerIndex ?? null)}
           correct={lastReveal.correctIndex}
           opponentSelected={!practice ? theirs?.answerIndex : undefined}
-          feedback={<MatchRoundMoment reveal />}
+          feedback={<MatchFeedbackPanel />}
         />
       </QuestionContent>
-      <ScoreAwards key={`${currentQuestion.questionNumber}:${currentQuestion.question.id}`} awards={awards}
-        moment={roundMoment(currentQuestion, lastReveal, left?.userId, practice ? undefined : right?.userId, questionHistory, isSpectator)}
-        streak={!isSpectator && !lastReveal.authoritativeSnapshot && mine?.correct ? mine.streak : 0} />
+      <ScoreAwards key={`${currentQuestion.questionNumber}:${currentQuestion.question.id}`} awards={awards} />
     </MatchShell>
   );
 }
 
 function RoundLoadingScreen() {
   const { t } = useTranslation();
-  const leave = useGameStore(state => state.openLeavePrompt);
+  const leave = useMatchState(state => state.openLeavePrompt);
   return <MatchShell title={t('matchUi.liveMatch')} onBack={leave} backLabel={t('game.leave')}>
+    <MatchScoreboard />
     <div className="duel-empty" role="status"><h1>{t('loading.question')}</h1></div>
   </MatchShell>;
 }
@@ -221,13 +232,16 @@ export function ResultsScreen({
   onOpenTopic,
   onOpenTournament,
   onOpenRewards,
+  onOpenSeason,
 }: {
   onOpenTopic?: (id: string) => void;
   onOpenTournament?: (id: string) => void;
   onOpenRewards?: () => void;
+  onOpenSeason?: (id: string) => void;
 }) {
   const { t } = useTranslation();
   const ratingPolicy = useGameStore(state => state.matchRatingPolicy);
+  const seasonAdmission = useGameStore(state => state.matchSeason);
   const {
     matchResult,
     matchId,
@@ -287,6 +301,7 @@ export function ResultsScreen({
     opponentRematchRequested,
     playAgain,
   ]);
+  const feedback = normalizeFeedbackSnapshot(useGameStore(state => state.matchPacing.feedback));
   if (!matchResult) return null;
   const winner = matchResult.winnerId === user?.userId;
   const resultText = cancelled
@@ -304,6 +319,7 @@ export function ResultsScreen({
     ? t(resultText, practice ? 'Practice could not be completed' : 'Match cancelled')
     : t(resultText);
   const stats = !isSpectator && user ? matchResult.playerStats[user.userId] : undefined;
+  const closeMargin = closeFinishMargin(Object.values(matchResult.finalScores), !matchResult.ratingPending && !cancelled && (!matchResult.reason || matchResult.reason === 'completed'), !practice && !isSpectator, feedback);
   const highlight = !isSpectator ? resultHighlight(matchResult, currentQuestion, lastReveal, user?.userId, practice ? undefined : right?.userId) : null;
   const leftChange = left && !practice && !matchResult.ratingPending ? mmrChange(matchResult.mmrChanges[left.userId], ratingPolicy?.mode) : null;
   const rightChange = right && !practice && !matchResult.ratingPending ? mmrChange(matchResult.mmrChanges[right.userId], ratingPolicy?.mode) : null;
@@ -355,13 +371,9 @@ export function ResultsScreen({
     >
       {!practice && !isSpectator && winner && !cancelled && <MatchCelebration />}
       <div className="duel-result-layout">
-      <div className="duel-result-stage">
-      <div className={'duel-result-heading' + (resultLabel.length > 9 ? ' duel-result-heading--long' : '')}>
-        <span className="match-result-medallion" aria-hidden="true"><MatchMedallion /></span>
-        <h1>{resultLabel}</h1>
-        <MatchRatingLabel />
-        {highlight && <span className="match-result-highlight"><BoltIcon size={16} />{t(`matchEnergy.${highlight}`)}</span>}
-      </div>
+      <MatchResultStage title={resultLabel}
+        headingExtra={<><MatchRatingLabel />{closeMargin != null && <p className="feedback-close-finish">{t('matchFeedback.closeFinish', { count: closeMargin })}</p>}{highlight && <span className="match-result-highlight"><BoltIcon size={16} />{t(`matchEnergy.${highlight}`)}</span>}</>}
+        notices={<>
       {matchResult.ratingPending && <p role="status" className="duel-result-reason">{t('progression.ratingPending')}</p>}
       {cancelled && <p className="duel-result-reason">{t('results.cancelledExplanation', 'This contest did not count toward your rating.')}</p>}
       {matchResult.reason === 'media_unavailable' && <p className="duel-result-reason">{t('results.mediaUnavailable')}</p>}
@@ -377,67 +389,23 @@ export function ResultsScreen({
           )}
         </p>
       )}
-      <div className={'duel-result-players' + (practice ? ' duel-result-players--solo' : '')}>
-        <PlayerIdentity
-          outcome={
-            practice
-              ? undefined
-              : matchResult.isDraw
-                ? 'draw'
-                : cancelled
-                  ? undefined
-                  : matchResult.winnerId === left?.userId
-                  ? 'win'
-                  : 'loss'
-          }
-          name={left?.username || (!isSpectator ? user?.displayName : undefined) || t('game.playerOne')}
-          src={left?.avatarUrl || (!isSpectator ? user?.photoUrl : undefined)}
-          score={left ? (matchResult.finalScores[left.userId] ?? 0) : 0}
-          detail={
-            leftChange != null
-              ? `${leftChange >= 0 ? '+' : ''}${leftChange} ${t('results.mmr')}`
-              : practice
-                ? t('results.practiceScore')
-                : undefined
-          }
-        />
-        {!practice && (
-          <>
-            <span className="duel-versus__divider" aria-hidden="true">
-              <BoltIcon size={30} />
-            </span>
-            <PlayerIdentity
-              outcome={cancelled ? undefined : matchResult.isDraw ? 'draw' : matchResult.winnerId === right?.userId ? 'win' : 'loss'}
-              name={right?.username || t('game.playerTwo')}
-              src={right?.avatarUrl}
-              score={right ? (matchResult.finalScores[right.userId] ?? 0) : 0}
-              tone="opponent"
-              detail={
-                rightChange != null
-                  ? `${rightChange >= 0 ? '+' : ''}${rightChange} ${t('results.mmr')}`
-                  : undefined
-              }
-            />
-          </>
-        )}
-      </div>
-      {!isSpectator && !cancelled && (
-        <p className="duel-result-summary">
-          {t(
-            tournamentId
-              ? 'tournament2026.matchResultHint'
-              : practice
-                ? 'matchUi.practiceResultHint'
-                : winner
-                  ? 'matchUi.victoryHint'
-                  : matchResult.isDraw
-                    ? 'matchUi.drawHint'
-                    : 'matchUi.defeatHint'
-          )}
-        </p>
-      )}
-      </div>
+        </>}
+        left={{ name: left?.username || (!isSpectator ? user?.displayName : undefined) || t('game.playerOne'),
+          src: left?.avatarUrl || (!isSpectator ? user?.photoUrl : undefined),
+          score: left ? (matchResult.finalScores[left.userId] ?? 0) : 0,
+          outcome: practice || cancelled ? undefined : matchResult.isDraw ? 'draw' : matchResult.winnerId === left?.userId ? 'win' : 'loss',
+          detail: leftChange != null ? `${leftChange >= 0 ? '+' : ''}${leftChange} ${t('results.mmr')}` : practice ? t('results.practiceScore') : undefined,
+        }}
+        right={practice ? undefined : { name: right?.username || t('game.playerTwo'), src: right?.avatarUrl,
+          score: right ? (matchResult.finalScores[right.userId] ?? 0) : 0,
+          outcome: cancelled ? undefined : matchResult.isDraw ? 'draw' : matchResult.winnerId === right?.userId ? 'win' : 'loss',
+          detail: rightChange != null ? `${rightChange >= 0 ? '+' : ''}${rightChange} ${t('results.mmr')}` : undefined,
+        }}
+        summary={!isSpectator && !cancelled ? t(tournamentId ? 'tournament2026.matchResultHint' : practice ? 'matchUi.practiceResultHint' : winner ? 'matchUi.victoryHint' : matchResult.isDraw ? 'matchUi.drawHint' : 'matchUi.defeatHint') : undefined}
+      />
       <div className="duel-result-followup">
+      {!practice && !isSpectator && !cancelled && !matchResult.ratingPending && ratingPolicy?.mode === 'global' && matchId && user?.userId &&
+        <RankPromotion change={matchResult.mmrChanges[user.userId]} matchId={matchId} ownerId={user.userId} />}
       <div className="duel-result-actions">
         {rematchOpen && (
           <button
@@ -496,6 +464,7 @@ export function ResultsScreen({
           </button>
         )}
       </div>
+      {!isSpectator && !practice && <SeasonMatchResultCard matchId={matchId} initial={matchResult.season} admission={seasonAdmission} onOpen={id => { setAutoQueueCancelled(true); returnToHome(); if (onOpenSeason) onOpenSeason(id); else openSeasonRoute(id); }} />}
       {!isSpectator && !cancelled && <ProgressionReceiptCard variant="match" matchId={matchId} onDetailsOpen={() => setAutoQueueCancelled(true)} onExploreRewards={exploreRewards} deferCelebration={!!tournamentId || showReview || rematchRequested || opponentRematchRequested} />}
       {stats && (
         <section className="duel-performance" aria-label={t('results.yourPerformance')}>

@@ -72,6 +72,7 @@ environment files stay outside version control.
 - Direct chat with replies, edits, personal organization, reactions and stickers.
 - Activity inbox and question, player and message reports with admin review.
 - Administration for questions, users, categories, tournaments and game settings.
+- Seasons, permanent cosmetic rewards and championship finals, with publication controlled in Admin.
 
 XP/progression and community features are included in the deployed application.
 AI question generation remains disabled in production; its maintenance worker
@@ -83,7 +84,7 @@ not exercised during the latest deployment.
 The standalone player app is at [app.quizupuz.chat](https://app.quizupuz.chat),
 with administration at [admin.quizupuz.chat](https://admin.quizupuz.chat).
 
-[The October 3 deployment record](docs/VPS-DEPLOYMENT-2026-10-03.md) documents
+[The October 10 deployment record](docs/VPS-DEPLOYMENT-2026-10-10.md) documents
 the active release, verification and rollback. Treat the
 older deployment helpers as operator tools that require review for the target
 environment; the restored database must not have all historical migrations or

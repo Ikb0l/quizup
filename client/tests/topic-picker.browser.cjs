@@ -44,6 +44,18 @@ async function layout(page) {
   });
 }
 
+test('cached topics remain usable during refresh or a transient catalogue failure', async t => {
+  const browser = await chromium.launch({ headless: true, ...browserOptions });
+  t.after(() => browser.close());
+  for (const state of ['refreshing', 'error']) {
+    const { page, errors } = await openPicker(browser, { width: 390, height: 844 }, `selected=4&cached&${state}`);
+    const start = page.getByRole('button', { name: 'Find opponent', exact: true });
+    await expect(start).toBeEnabled(); await start.click();
+    assert.equal(await page.evaluate(() => window.topicPickerFixture.calls.length), 1);
+    assert.deepEqual(errors, []); await page.close();
+  }
+});
+
 test('topic cards stay compact and the picker stays bounded as the catalogue grows', async t => {
   const browser = await chromium.launch({ headless: true, ...browserOptions });
   t.after(() => browser.close());
@@ -228,6 +240,9 @@ test('browse, search and return preserve play when activity is empty, unavailabl
     await expect(page.locator('.play-picker__topic-choice')).toHaveCount(4);
     await expect(page.locator('.play-picker__live-empty')).toHaveCount(0);
     await page.getByRole('button',{name:'All topics',exact:true}).click();
+    await expect(page.getByRole('heading', { name: 'All topics', exact: true })).toBeFocused();
+    await expect(page.getByRole('searchbox')).not.toBeFocused();
+    await page.getByRole('searchbox').click();
     await expect(page.getByRole('searchbox')).toBeFocused();
     await page.getByRole('searchbox').fill('kim');
     await expect(page.locator('.play-picker__topic-choice')).toHaveCount(1);

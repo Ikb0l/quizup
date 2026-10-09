@@ -101,3 +101,24 @@ test('search pagination reaches later users and preserves distinct results',asyn
  assert.equal(store.getState().searchNextCursor,null);
  assert.equal(calls[1].args.cursor,'10');
 });
+
+test('friend activity keeps distinct legacy events, coalesces requests and exposes retry state',async()=>{
+ const exports={},pending=[];
+ vm.runInNewContext(compiled,{exports,setTimeout,clearTimeout,setInterval,clearInterval,console:{error(){}},require(id){
+  if(id==='zustand')return zustand;
+  if(id.includes('/nakama'))return{default:{getSession:()=>({user_id:'owner'}),rpc:()=>new Promise((resolve,reject)=>pending.push({resolve,reject}))}};
+  if(id.includes('/notifications'))return{notifyIfAllowed(){}};
+  if(id.endsWith('Store')){const name=id.split('/').at(-1);return{['use'+name[0].toUpperCase()+name.slice(1)]:{getState:()=>({})}};}
+  throw new Error(id);
+ }});
+ const store=exports.useFriendsStore;
+ const first=store.getState().fetchActivityFeed();await store.getState().fetchActivityFeed();assert.equal(pending.length,1);
+ const event={userId:'friend',type:'match_win',timestamp:100,data:{category:'science'}};
+ pending.shift().resolve({activities:[event,event,{...event,timestamp:200},{...event,type:'perfect_game'}]});await first;
+ assert.equal(store.getState().activityFeed.length,3);assert.equal(store.getState().activityFeed[0].metadata.category,'science');
+ const failed=store.getState().fetchActivityFeed();pending.shift().reject(new Error('offline'));await failed;
+ assert.equal(store.getState().activityError,true);assert.equal(store.getState().activityFeed.length,3);
+ const retry=store.getState().fetchActivityFeed();pending.shift().resolve({activities:[]});await retry;assert.equal(store.getState().activityError,false);
+ const old=store.getState().fetchActivityFeed();store.getState().cleanup();pending.shift().resolve({activities:[event]});await old;
+ assert.equal(store.getState().activityFeed.length,0);assert.equal(store.getState().activityLoading,false);
+});

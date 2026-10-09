@@ -50,8 +50,7 @@ export function selectCatalogueQuestions(category: string, count: number, nk: nk
     var revision = Array.isArray(revisionRows) && revisionRows.length ? String(revisionRows[0].revision) : '0';
     var catalogue = QUESTION_CATALOGUE.topics[category];
     if (!catalogue || catalogue.revision !== revision || Date.now() - catalogue.at > 60000) {
-      var rows = nk.sqlQuery(`SELECT id,difficulty,selection_key,family_key,revision FROM questions
-        WHERE category=$1 AND is_active=true AND selection_valid=true ORDER BY id`, [category]);
+      var rows = nk.sqlQuery(`SELECT id,difficulty,selection_key,family_key,revision FROM public_question_catalogue(ARRAY[$1]::text[]) ORDER BY id`, [category]);
       catalogue = { revision: revision, at: Date.now(), items: (Array.isArray(rows) ? rows : []).map(function(row: any) {
         return { id: row.id, difficulty: row.difficulty, selectionKey: row.selection_key,
           familyKey: row.family_key || '', revision: Number(row.revision || 1) };
@@ -68,8 +67,7 @@ export function selectCatalogueQuestions(category: string, count: number, nk: nk
     if (missing.length) {
       var content = nk.sqlQuery(`SELECT id,category,difficulty,question_text,options,correct_index,explanation,
         source_reference,question_type,passage_text,image::text AS image,selection_key,family_key,
-        learning_objective,option_order,revision FROM questions
-        WHERE id=ANY($1::uuid[]) AND category=$2 AND is_active=true AND selection_valid=true`,
+        learning_objective,option_order,revision FROM public_question_catalogue(ARRAY[$2]::text[],$1::uuid[])`,
         [missing.map(function(q) { return q.id; }), category]);
       (Array.isArray(content) ? content : []).forEach(function(row: any) {
         try { loaded[row.id] = decodePlayableQuestion(row); }
@@ -95,7 +93,12 @@ export function selectCatalogueQuestions(category: string, count: number, nk: nk
     // Cache hits need the same publication fence as cache misses.
     var after = nk.sqlQuery('SELECT revision FROM question_bank_revisions WHERE category=$1', [category]);
     var finalRevision = Array.isArray(after) && after.length ? String(after[0].revision) : '0';
-    if (!changed && finalRevision === revision) return result;
+    if (!changed && finalRevision === revision) {
+      // Recheck cached selections against current privacy, including a reserved
+      // copy published in another topic since this catalogue was loaded.
+      var permitted = nk.sqlQuery('SELECT id FROM reserve_public_questions($1::uuid[])', [chosen.map(function(q) { return q.id; })]);
+      if (Array.isArray(permitted) && permitted.length === chosen.length) return result;
+    }
     invalidateQuestionCatalogue(category);
   }
   throw new Error('Question bank changed during selection; retry match creation');

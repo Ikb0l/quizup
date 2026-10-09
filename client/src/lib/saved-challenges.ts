@@ -17,10 +17,22 @@ export function savedChallengeStatusKey(challenge: SavedChallenge) {
   return challenge.myRole === 'creator' ? 'draft' : 'yourTurn';
 }
 export function savedChallengePath(id?: string) { return '#/challenges' + (id ? '/' + encodeURIComponent(id) : ''); }
-export function openSavedChallenge(id?: string) {
+export function openSavedChallenge(id?: string, parentTab = 'play') {
   const hash = savedChallengePath(id);
   if (window.location.hash === hash) return;
-  window.history.pushState({ discoveryNavigation: true, parentTab: 'friends' }, '', hash);
+  const fromDetail = /^#\/challenges\/[^/?]+/.test(window.location.hash);
+  const state = window.history.state;
+  if (!id && fromDetail) {
+    // Returning to a hub must not put the detail behind it again.
+    if (state?.challengeOrigin === '#/challenges' && state?.discoveryNavigation) {
+      window.history.back();
+      return;
+    }
+    window.history.replaceState(state, '', hash);
+  } else {
+    window.history.pushState({ discoveryNavigation: true, parentTab,
+      challengeOrigin: window.location.hash || '#/home' }, '', hash);
+  }
   window.dispatchEvent(new Event('hashchange'));
 }
 export function savedChallengeStartParam(value: string) {

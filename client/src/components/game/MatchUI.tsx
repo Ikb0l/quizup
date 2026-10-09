@@ -1,14 +1,16 @@
+import { EXTRA_FRAME_IDS } from '../progression/cosmeticAssets';
 import { QuestionImage } from './QuestionImage';
 import type { QuestionImage as ImageDescriptor } from '../../shared/types/game';
 import { memo, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMatchIdentity, useMatchPublicIdentity } from '../../hooks/useMatchPresentation';
 import { useMotionEnabled } from '../../hooks/useMotionEnabled';
-import { useGameStore } from '../../stores/gameStore';
+import { useMatchState } from '../../hooks/useMatchSession';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { ArrowLeftIcon, BoltIcon, BookIcon, CheckIcon, CrownIcon, XIcon } from '../ui/Icons';
 import type { ScoreAward } from './MatchEffects';
-import { LeaderFire } from './LeaderFire';
+import { VictoryFire, StreakBadge, type FeedbackText } from './MatchFeedbackView';
+import { normalizeFeedbackSnapshot, type FeedbackProfile } from '../../lib/gameplay/matchFeedback';
 import { TimerDial } from './MatchTimerDial';
 import { getPlayerInitials } from '../../lib/player-name';
 import { localizeBooleanOptions } from '../../lib/gameplay/booleanOptionLabels';
@@ -46,13 +48,14 @@ export const MatchAvatar = memo(function MatchAvatar({
 
 /** A fixed anchor keeps portraits, equipped frames and effects aligned in every layout. */
 const MatchPortrait = memo(function MatchPortrait({
-  userId, name, src, leading, wasLeading, answered, roundKey, result, momentum, formatLength,
+  userId, name, src, leading, wasLeading, answered, roundKey, result, momentum, formatLength, feedback,
 }: {
   userId?: string; name: string; src?: string; leading: boolean; wasLeading: boolean;
   answered: boolean; roundKey: string;
   result?: { correct: boolean; answerIndex: number | null; streak: number };
   momentum?: ReturnType<typeof streakProgress>;
   formatLength: number;
+  feedback: FeedbackProfile;
 }) {
   const { t } = useTranslation();
   const identity = useMatchPublicIdentity(userId);
@@ -65,7 +68,7 @@ const MatchPortrait = memo(function MatchPortrait({
   useLayoutEffect(() => {
     const received = previous.current.roundKey === roundKey && !previous.current.answered && answered;
     previous.current = { roundKey, answered };
-    if (!received || !motion || document.hidden || !receipt.current || typeof receipt.current.animate !== 'function') return;
+    if (!received || !motion || feedback.intensity === 'off' || document.hidden || !receipt.current || typeof receipt.current.animate !== 'function') return;
     const timeline = createRevealMotion(360);
     timeline.play(receipt.current, [
       { opacity: 0, transform: 'scale(.94)' },
@@ -75,29 +78,25 @@ const MatchPortrait = memo(function MatchPortrait({
     const cancel = () => timeline.cancel();
     document.addEventListener('visibilitychange', cancel);
     return () => { cancel(); document.removeEventListener('visibilitychange', cancel); };
-  }, [answered, roundKey, motion]);
+  }, [answered, roundKey, motion, feedback.intensity]);
   const outgoing = wasLeading && !leading;
+  const text: FeedbackText = (key, values) => t('matchFeedback.' + key, values);
   return <div ref={portrait} className="duel-portrait" data-result={result ? result.answerIndex == null ? 'timeout' : result.correct ? 'correct' : 'wrong' : undefined}
     data-lead-enter={leading && !wasLeading && !!result || undefined}>
     {(leading || outgoing) && <div className="duel-portrait__leader" data-outgoing={outgoing || undefined} aria-hidden={outgoing || undefined}>
-      <LeaderFire active={leading} />
       <i className="duel-scoreboard__leader-crown" role={leading ? 'img' : undefined} aria-label={leading ? t('matchMotion.leading') : undefined}><CrownIcon size={14} /></i>
     </div>}
+    {leading && <VictoryFire tier={4} profile={feedback} motion={motion} />}
     <div className="duel-portrait__body">
       <MatchAvatar name={name} src={src} />
-      {frameId && <img key={frameId} className="duel-portrait__frame" src={'/assets/progression/' + frameId + '.svg'} alt="" aria-hidden="true" onError={event => { event.currentTarget.hidden = true; }} />}
+      {frameId && <img key={frameId} className="duel-portrait__frame" data-sculpted={(EXTRA_FRAME_IDS as readonly string[]).includes(frameId) || undefined} src={'/assets/progression/' + frameId + '.svg'} alt="" aria-hidden="true" onError={event => { event.currentTarget.hidden = true; }} />}
     </div>
     <i className="duel-scoreboard__halo" aria-hidden="true" />
     <i ref={receipt} className="duel-portrait__receipt" aria-hidden="true" />
     <i className="duel-portrait__result" aria-hidden="true" />
     <i className="duel-portrait__flare" aria-hidden="true" />
-    {result?.correct && streakTier(result.streak, formatLength) > 0 && <i className="duel-portrait__streak" aria-hidden="true"><svg viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="35" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeDasharray="58 22 12 128" /></svg></i>}
-    {momentum && <span className="duel-portrait__momentum" data-tier={momentum.tier}
-      data-close={momentum.target != null && momentum.target - momentum.streak === 1 || undefined}
-      aria-label={t(momentum.target ? 'matchEnergy.nextStreak' : 'matchGameplay.streak', { count: momentum.streak, target: momentum.target })}>
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2c1 5-4 6-2 10 1-1 2-2 2-4 4 3 6 5 6 8a7 7 0 0 1-14 0c0-4 3-5 3-8 1 1 1 3 1 3 0-4 5-5 4-9Z" /></svg>
-      <b aria-hidden="true">{momentum.streak}</b>{momentum.target && <small aria-hidden="true">/ {momentum.target}</small>}
-    </span>}
+    {result?.correct && streakTier(result.streak, formatLength, feedback.milestones) > 0 && <i className="duel-portrait__streak" aria-hidden="true"><svg viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="35" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeDasharray="58 22 12 128" /></svg></i>}
+    {feedback.streakBadge && momentum && <StreakBadge streak={momentum.streak} tier={momentum.tier} text={text} />}
   </div>;
 });
 
@@ -118,8 +117,10 @@ export function MatchShell({
 }) {
   const { t } = useTranslation();
   const motionEnabled = useMotionEnabled();
+  const notice = useMatchState(state => state.notice);
+  const intensity = useMatchState(state => state.matchPacing.feedback?.intensity ?? 'standard');
   return (
-    <main className={'duel arena ' + className} data-motion={motionEnabled ? 'running' : 'reduced'} data-reading={reading || undefined}>
+    <main className={'duel arena ' + className} data-motion={motionEnabled ? 'running' : 'reduced'} data-reading={reading || undefined} data-feedback-intensity={intensity}>
       <div className="duel-wrap">
         <header className="duel-header">
           {onBack ? (
@@ -138,6 +139,7 @@ export function MatchShell({
             </svg>
           </span>
         </header>
+        {notice && <div className="match-session-notice">{notice}</div>}
         {children}
       </div>
     </main>
@@ -161,8 +163,11 @@ export const PlayerIdentity = memo(function PlayerIdentity({
   outcome?: 'win' | 'loss' | 'draw';
   mystery?: boolean;
 }) {
+  const motion = useMotionEnabled();
+  const feedback = normalizeFeedbackSnapshot(useMatchState(state => state.matchPacing.feedback));
   return (
     <div className={'duel-player duel-player--' + tone} data-outcome={outcome}>
+      {outcome === 'win' && <span className="duel-winner-fire"><VictoryFire tier={5} profile={feedback} motion={motion} /></span>}
       <MatchAvatar name={name} src={src} mystery={mystery} />
       <strong className="duel-player__name">{name}</strong>
       {score != null && (
@@ -195,11 +200,11 @@ export const MatchScoreboard = memo(function MatchScoreboard({
   showAnswered?: boolean;
 }) {
   const { t } = useTranslation();
-  const { left, right, user, practice, isSpectator } = useMatchIdentity();
+  const { left, right, user, practice, isSpectator, saved } = useMatchIdentity();
   const myName = left?.username || (!isSpectator ? user?.displayName : undefined) || t('game.playerOne');
   const leftScore = left ? (finalScores?.[left.userId] ?? left.score) : 0;
   const rightScore = right ? (finalScores?.[right.userId] ?? right.score) : 0;
-  const competitive = !practice && Boolean(left && right);
+  const competitive = !saved && !practice && Boolean(left && right);
   const showOpponentProgress = useSettingsStore(state => state.settings.showOpponentProgress);
   const warningAt = Math.min(5, Math.max(1, Math.floor(timeLimitMs / 3000)));
   const urgentAt = Math.min(3, Math.max(1, Math.floor(timeLimitMs / 5000)));
@@ -207,13 +212,17 @@ export const MatchScoreboard = memo(function MatchScoreboard({
   const warning = seconds != null && seconds <= warningAt && !waiting;
   const leftLeading = competitive && leftScore > rightScore;
   const rightLeading = competitive && rightScore > leftScore;
-  const reveal = useGameStore(state => state.phase === 'reveal' && !state.lastReveal?.authoritativeSnapshot && state.lastReveal?.questionNumber === state.currentQuestion?.questionNumber ? state.lastReveal : null);
-  const confirmedReveal = useGameStore(state => state.lastReveal);
-  const question = useGameStore(state => state.currentQuestion);
-  const phase = useGameStore(state => state.phase);
-  const momentum = !isSpectator && (phase === 'question' || phase === 'reveal') ? streakProgress(question, confirmedReveal, left?.userId) : null;
-  const before = useGameStore(state => state.currentQuestion?.scores);
-  const roundKey = useGameStore(state => `${state.matchId}:${state.currentQuestion?.questionNumber}:${state.currentQuestion?.question.id}`);
+  const reveal = useMatchState(state => state.phase === 'reveal' && !state.lastReveal?.authoritativeSnapshot && state.lastReveal?.questionNumber === state.currentQuestion?.questionNumber ? state.lastReveal : null);
+  const confirmedReveal = useMatchState(state => state.lastReveal);
+  const question = useMatchState(state => state.currentQuestion);
+  const phase = useMatchState(state => state.phase);
+  const round = useMatchState(state => state.roundIntro);
+  const feedback = normalizeFeedbackSnapshot(useMatchState(state => state.matchPacing.feedback));
+  const stage = phase === 'round_intro' && round ? round : question;
+  const momentum = !isSpectator ? streakProgress(stage, confirmedReveal, left?.userId, feedback.milestones) : null;
+  const peerMomentum = !saved && !practice ? streakProgress(stage, confirmedReveal, right?.userId, feedback.milestones) : null;
+  const before = useMatchState(state => state.currentQuestion?.scores);
+  const roundKey = useMatchState(state => `${state.matchId}:${state.currentQuestion?.questionNumber}:${state.currentQuestion?.question.id}`);
   const beforeLeft = left ? before?.[left.userId] : undefined;
   const beforeRight = right ? before?.[right.userId] : undefined;
   const priorScoresKnown = !!reveal && competitive && beforeLeft != null && beforeRight != null;
@@ -227,7 +236,7 @@ export const MatchScoreboard = memo(function MatchScoreboard({
     >
       <div className="duel-scoreboard__player" data-score-player={left?.userId} data-leading={leftLeading || undefined}>
         <MatchPortrait userId={left?.userId} name={myName} src={left?.avatarUrl || (!isSpectator ? user?.photoUrl : undefined)}
-          formatLength={streakLength(question)}
+          formatLength={streakLength(stage)} feedback={feedback}
           leading={leftLeading} wasLeading={leftWasLeading} answered={showAnswered && !!left?.hasAnswered}
           roundKey={roundKey} result={left ? reveal?.playerResults[left.userId] : undefined} momentum={momentum} />
         {awards
@@ -239,9 +248,9 @@ export const MatchScoreboard = memo(function MatchScoreboard({
           ))}
         <span title={myName}><bdi className="duel-scoreboard__name" dir="auto">{myName}</bdi><small data-answered={showAnswered && left?.hasAnswered || undefined}>{showAnswered && left?.hasAnswered ? t('matchGameplay.answered') : left?.rankTier}</small></span>
         <strong style={{ '--score-digits': String(leftScore).length } as CSSProperties}>
-          <span className="duel-score-value" key={leftScore}>
+          <span className="duel-score-value" data-score-total={leftScore} aria-hidden="true" aria-label={String(leftScore)} key={leftScore}>
             {leftScore}
-          </span>
+          </span><span className="sr-only">{leftScore}</span>
         </strong>
       </div>
       {seconds != null ? (
@@ -266,9 +275,9 @@ export const MatchScoreboard = memo(function MatchScoreboard({
           data-leading={rightLeading || undefined}
         >
           <MatchPortrait userId={right?.userId} name={right?.username || t('game.playerTwo')} src={right?.avatarUrl}
-            formatLength={streakLength(question)}
+            formatLength={streakLength(stage)} feedback={feedback}
             leading={rightLeading} wasLeading={rightWasLeading} answered={showAnswered && showOpponentProgress && !!right?.hasAnswered}
-            roundKey={roundKey} result={right ? reveal?.playerResults[right.userId] : undefined} />
+            roundKey={roundKey} result={right ? reveal?.playerResults[right.userId] : undefined} momentum={peerMomentum} />
           {awards
             .filter((award) => award.userId === right?.userId && award.points > 0)
             .map((award) => (
@@ -276,12 +285,12 @@ export const MatchScoreboard = memo(function MatchScoreboard({
                 +{award.points}
               </small>
             ))}
-          <span title={right?.username}><bdi className="duel-scoreboard__name" dir="auto">{right?.username || t('game.playerTwo')}</bdi><small data-answered={showAnswered && showOpponentProgress && right?.hasAnswered || undefined}>{showAnswered && showOpponentProgress && right?.hasAnswered ? t('matchGameplay.answered') : right?.rankTier}</small></span>
-          <strong style={{ '--score-digits': String(rightScore).length } as CSSProperties}>
-            <span className="duel-score-value" key={rightScore}>
+          <span title={right?.username}><bdi className="duel-scoreboard__name" dir="auto">{right?.username || t('game.playerTwo')}</bdi><small data-answered={showAnswered && showOpponentProgress && right?.hasAnswered || undefined}>{saved ? t(saved.opponentStatus === 'completed' ? 'savedChallenges.opponentStatus.completed' : 'savedChallenges.playsLater') : showAnswered && showOpponentProgress && right?.hasAnswered ? t('matchGameplay.answered') : right?.rankTier}</small></span>
+          {!saved && <strong style={{ '--score-digits': String(rightScore).length } as CSSProperties}>
+            <span className="duel-score-value" data-score-total={rightScore} aria-hidden="true" aria-label={String(rightScore)} key={rightScore}>
               {rightScore}
-            </span>
-          </strong>
+            </span><span className="sr-only">{rightScore}</span>
+          </strong>}
         </div>
       )}
     </div>
@@ -360,7 +369,7 @@ export const MatchAnswers = memo(function MatchAnswers({
   const localizedOptions = localizeBooleanOptions(options, i18n.resolvedLanguage || i18n.language);
   const sentenceChoices = localizedOptions.some(option => option.length > 46);
   const answerGroup = useRef<HTMLDivElement>(null);
-  const scrollKey = useGameStore(state => showScores && state.currentQuestion
+  const scrollKey = useMatchState(state => showScores && state.currentQuestion
     ? `${state.matchId}:${state.currentQuestion.questionNumber}:${state.currentQuestion.question.id}` : null);
   useLayoutEffect(() => {
     const element = answerGroup.current;
@@ -368,9 +377,9 @@ export const MatchAnswers = memo(function MatchAnswers({
     element.scrollTop = answerScrollPosition?.key === scrollKey ? answerScrollPosition.top : 0;
     return () => { answerScrollPosition = { key: scrollKey, top: element.scrollTop }; };
   }, [scrollKey]);
-  const { left, right, practice } = useMatchIdentity();
-  const total = useGameStore(state => state.currentQuestion?.totalQuestions || 1);
-  const beforeScores = useGameStore(state => state.currentQuestion?.scores);
+  const { left, right, practice, saved } = useMatchIdentity();
+  const total = useMatchState(state => state.currentQuestion?.totalQuestions || 1);
+  const beforeScores = useMatchState(state => state.currentQuestion?.scores);
   const showOpponent = useSettingsStore(state => state.settings.showOpponentProgress);
   // Score ceiling: 100 base + up to 50 speed + 60 streak points per question.
   const ceiling = Math.max(210 * total, left?.score || 0, right?.score || 0);
@@ -378,7 +387,7 @@ export const MatchAnswers = memo(function MatchAnswers({
     <div className={'duel-score-rail' + (opponent ? ' duel-score-rail--opponent' : '')}
       data-score-rail={opponent ? right?.userId : left?.userId}
       data-score-before={beforeScores?.[(opponent ? right?.userId : left?.userId) || '']}
-      data-leading={!practice && score > (opponent ? left?.score || 0 : right?.score || 0) || undefined}
+      data-leading={!saved && !practice && score > (opponent ? left?.score || 0 : right?.score || 0) || undefined}
       data-empty={score <= 0 || undefined}
       role="progressbar" aria-label={t('matchUi.playerScore', { name })} aria-valuenow={score} aria-valuemin={0} aria-valuemax={ceiling}>
       <span style={{ transform: `scaleY(${Math.max(0, Math.min(1, score / ceiling))})` }} aria-hidden="true" />
@@ -455,7 +464,7 @@ export const MatchAnswers = memo(function MatchAnswers({
         );
       })}
     </div>
-    {showScores && (!practice && showOpponent ? rail(right?.score || 0, right?.username || t('game.playerTwo'), true) : <span />)}
+    {showScores && (!saved && !practice && showOpponent ? rail(right?.score || 0, right?.username || t('game.playerTwo'), true) : <span />)}
     {feedback && <div className="match-answer-feedback">{feedback}</div>}
     </div>
   );
@@ -473,7 +482,7 @@ export function QuestionContent({
   children: ReactNode;
 }) {
   const { t } = useTranslation();
-  const stage = useGameStore(state => state.currentQuestion);
+  const stage = useMatchState(state => state.currentQuestion);
   const stageLabel = stage?.stage === 'overtime'
     ? t('matchSequence.overtimeQuestion', { block: stage.overtimeBlock, number: stage.blockQuestionNumber, total: stage.blockLength })
     : stage?.lastQuestionOfStage ? t('matchSequence.finalQuestion') : null;

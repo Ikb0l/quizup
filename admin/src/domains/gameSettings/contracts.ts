@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { feedbackPolicyErrors, type MatchFeedbackPolicy } from './matchFeedback';
 
 const tournamentBotDifficultyProfileSchema = z.object({
   baseAccuracy: z.coerce.number(),
@@ -51,6 +52,7 @@ const flowPacingResolvedSchema = z.object({
 });
 
 export const gameSettingsResponseSchema = z.object({
+  matchFeedback: z.custom<MatchFeedbackPolicy>(value => feedbackPolicyErrors(value).length === 0, 'Invalid match feedback policy').optional(),
   configRevision: z.coerce.number().int().nonnegative(),
   rankedConductPolicy: z.object({version:z.literal(2),reconnectSeconds:z.number(),totalDisconnectSeconds:z.number(),incidentWindowDays:z.number(),cooldownMinutes:z.array(z.number()).length(5),afkWarningQuestions:z.number(),afkForfeitQuestions:z.number(),afkAnswerSeconds:z.number()}).optional(),
   questionsPerMatch: z.coerce.number().optional(),

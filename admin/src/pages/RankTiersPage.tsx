@@ -1,3 +1,4 @@
+import { SeasonDependencyImpact } from '../domains/seasons/DependencyImpact';
 import { useState } from 'react';
 import { useRBAC } from '../hooks/useRBAC';
 import {
@@ -12,6 +13,8 @@ import { getErrorMessage } from '../lib/errors';
 import { confirmAction } from '../lib/confirm';
 import { toastError, toastSuccess } from '../lib/toast';
 import Modal from '../components/Modal';
+import { RankArtwork } from '../../../client/src/components/competition/RankArtwork';
+import '../domains/rankTiers/artwork.css';
 
 interface RankTierModalProps {
   tier: RankTierContract | null;
@@ -75,7 +78,8 @@ function RankTierModal({ tier, onClose, onSave, existingTiers }: RankTierModalPr
             {tier ? 'Edit Rank Tier' : 'Create Rank Tier'}
           </h2>
         </div>
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="p-6 space-y-4">{tier && <SeasonDependencyImpact kind="rank" id={tier.tierKey}/>}
+          <div className="admin-rank-preview"><RankArtwork key={formData.tierKey + ':' + formData.iconUrl} tier={formData.tierKey} asset={formData.iconUrl} /><div><strong>{formData.name || 'Rank emblem'}</strong><span>{formData.minMmr.toLocaleString()}–{formData.maxMmr.toLocaleString()} MMR</span></div></div>
           {error && (
             <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm">
               {error}
@@ -320,7 +324,13 @@ export default function RankTiersPage() {
         </div>
       )}
 
-      <div className="bg-white rounded-lg shadow mb-6 p-6">
+      <section className="admin-rank-gallery" aria-label="Rank emblems">
+        {filteredTiers.slice().sort((a, b) => a.displayOrder - b.displayOrder).map(tier => <figure key={tier.id}>
+          <RankArtwork tier={tier.tierKey} asset={tier.iconUrl} />
+          <figcaption><strong>{tier.name}</strong><span>{tier.minMmr.toLocaleString()}–{tier.maxMmr.toLocaleString()} MMR</span></figcaption>
+        </figure>)}
+      </section>
+      <div className="bg-white mb-6 py-6 border-y border-slate-200">
         <h2 className="text-lg font-semibold text-slate-900 mb-4">MMR Range Visualization</h2>
         <div className="relative h-12 bg-slate-100 rounded-lg overflow-hidden">
           {filteredTiers
@@ -378,12 +388,7 @@ export default function RankTiersPage() {
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500">{tier.displayOrder}</td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center gap-3">
-                      <div
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-xs"
-                        style={{ backgroundColor: tier.color || '#666' }}
-                      >
-                        {tier.name[0]}
-                      </div>
+                      <div className="admin-rank-table-art"><RankArtwork tier={tier.tierKey} asset={tier.iconUrl} motion="quiet" /></div>
                       <span className="font-medium text-slate-900">{tier.name}</span>
                     </div>
                   </td>

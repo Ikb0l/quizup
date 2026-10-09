@@ -23,24 +23,28 @@
 .reference-paper .social-menu .social-menu__danger { color: #a92135; border-color: #cc6878; background: #ffebed; }
 .reference-paper .social-dialog .duel-dialog__footer { border-top: 1px solid #d4d9e2; background: #f5f6f8; }
 
-/* Challenges share the dark match presentation and use the actual topic picker. */
-.reference-paper .social-dialog--challenge { --arena-ink: #fff; --arena-muted: #c2c9d5; --arena-line: #48505d; --arena-surface: #242831; background: #13161d; color: #fff; border-color: #48505d; }
-.reference-paper .social-dialog--challenge .duel-dialog__header { background: #20242d; color: #fff; border-color: #48505d; }
-.reference-paper .social-dialog--challenge .duel-dialog__header .duel-icon-button { background: #343b48; border-color: #606b7c; color: #fff; }
-.reference-paper .social-dialog--challenge .duel-dialog__body { background: radial-gradient(ellipse at 95% 0, #65446630, transparent 50%), #13161d; color: #fff; }
-.reference-paper .social-dialog--challenge .social-challenge-target { padding-block: 4px 20px; border-color: #48505d; }
-.reference-paper .social-dialog--challenge .social-challenge-target .social-portrait { width: 80px; height: 80px; border: 3px solid #fff; box-shadow: 0 0 0 5px #ffffff08; }
-.reference-paper .social-dialog--challenge .social-challenge-target small { color: #c2c9d5; font-size: .875rem; }
-.reference-paper .social-dialog--challenge .social-challenge-target strong { font: 750 1.25rem/1.35 var(--ui-font-title); }
-.reference-paper .social-dialog--challenge .social-search { border-color: #778395; background: #242831; color: #fff; }
-.reference-paper .social-dialog--challenge .social-search input { color: #fff; font-size: 1rem; }
-.reference-paper .social-dialog--challenge .social-search input::placeholder { color: #c2c9d5; }
-.reference-paper .social-dialog--challenge .duel-text-button { color: #ffadb8; font-weight: 650; }
-.reference-paper .social-dialog--challenge :is(.social-challenge-groups, .social-challenge-topics) button { background: #242831; border-color: #596374; color: #fff; font-size: .9375rem; font-weight: 650; }
-.reference-paper .social-dialog--challenge :is(.social-challenge-groups, .social-challenge-topics) small { color: #c2c9d5; }
-.reference-paper .social-dialog--challenge .social-challenge-topics button[aria-pressed='true'] { background: #733346; border-color: #ffadb8; box-shadow: inset 4px 0 0 #ffadb8; }
-.reference-paper .social-dialog--challenge .social-challenge-topics button > svg { color: #fff; }
-.reference-paper .social-dialog--challenge .duel-dialog__footer { background: #20242d; border-color: #48505d; }
+/* Challenge surfaces own both reference and arena tokens, so shared controls
+   never combine a light background with dark-dialog text. */
+.reference-paper .social-dialog--challenge { --reference-paper: #1c1f25; --reference-ink: #f5f7fa; --reference-muted: #bbc3cf; --reference-line: #373d47; --reference-red: #f4777c; --arena-bg: var(--reference-paper); --arena-ink: var(--reference-ink); --arena-muted: var(--reference-muted); --arena-line: var(--reference-line); --arena-surface: #282d35; background: var(--reference-paper); color: var(--reference-ink); border-color: var(--reference-line); border-radius: 24px 24px 0 0; overflow: hidden; }
+@media (min-width: 600px) { .reference-paper .social-dialog--challenge { border-radius: 24px; } }
+.reference-paper .social-dialog--challenge .duel-dialog__header { background: var(--reference-paper); color: var(--reference-ink); border-color: var(--reference-line); padding: 22px 24px 18px; }
+.reference-paper .social-dialog--challenge .duel-dialog__header .duel-icon-button { background: transparent; border: 0; color: var(--reference-muted); }
+.reference-paper .social-dialog--challenge .duel-dialog__body { background: var(--reference-paper); color: var(--reference-ink); }
+.reference-paper .social-dialog--challenge .social-challenge-target { padding-block: 0 8px; border: 0; gap: 14px; }
+.reference-paper .social-dialog--challenge .social-challenge-target .social-portrait { width: 54px; height: 54px; border: 1px solid #ffffff24; box-shadow: none; }
+.reference-paper .social-dialog--challenge .social-challenge-target .social-portrait > span { font-size: 1.4rem; }
+.reference-paper .social-dialog--challenge .social-challenge-target small { color: var(--reference-muted); font-size: .75rem; }
+.reference-paper .social-dialog--challenge .social-challenge-target strong { color: var(--reference-ink); font: 700 1.05rem/1.4 var(--ui-font-title); }
+.reference-paper .social-dialog--challenge .social-search { border-color: var(--reference-line); border-radius: 14px; background: #282d35; color: var(--reference-muted); min-height: 52px; margin-block: 18px; }
+.reference-paper .social-dialog--challenge .social-search input { color: var(--reference-ink); font-size: 1rem; }
+.reference-paper .social-dialog--challenge .social-search input::placeholder { color: var(--reference-muted); }
+.reference-paper .social-dialog--challenge .duel-text-button { color: var(--reference-muted); font-weight: 600; }
+.reference-paper .social-dialog--challenge :is(.social-challenge-groups, .social-challenge-topics) button { background: #242930; border-color: var(--reference-line); border-radius: 14px; color: var(--reference-ink); font-size: .9375rem; font-weight: 600; }
+.reference-paper .social-dialog--challenge :is(.social-challenge-groups, .social-challenge-topics) small { color: var(--reference-muted); }
+.reference-paper .social-dialog--challenge .social-challenge-topics button[aria-pressed='true'] { background: #303640; border-color: #64707f; box-shadow: none; }
+.reference-paper .social-dialog--challenge .social-challenge-topics button > svg { color: var(--reference-red); }
+.reference-paper .social-dialog--challenge .duel-dialog__footer { background: var(--reference-paper); border-color: var(--reference-line); }
+.reference-paper.duel-dialog-backdrop .social-dialog--challenge .duel-dialog__footer > .duel-button { background: #f06468; border: 0; border-radius: 12px; box-shadow: none; color: #191b20; min-height: 52px; font-weight: 750; }
 .reference-paper.duel-dialog-backdrop .social-dialog--challenge .duel-button--accept { background: #008660; border-color: #008660; box-shadow: 0 2px 0 #005f43; color: #fff; }
 .reference-paper .social-dialog--challenge .social-incoming { padding-block: 12px 24px; gap: 12px; }
 .reference-paper .social-dialog--challenge .social-incoming .social-portrait { width: 112px; height: 112px; border: 4px solid #fff; }
@@ -54,11 +58,6 @@
 .discovery .tournament-list-tabs > button, .tdetail-page .tdetail-tabs button { color: #424b5a; font-size: .8125rem; font-weight: 700; }
 .discovery .tournament-list-tabs > button[aria-selected='true'], .tdetail-page .tdetail-tabs button[aria-selected='true'] { color: #b32238; background: #fff0f0; border-bottom-color: #d72f40; font-weight: 800; }
 .discovery .tournament-list-tabs > button > span, .tdetail-page .tdetail-tabs button > span { color: #93304a; background: #f7dfe4; font-size: .75rem; font-weight: 750; }
-.tdetail-page .tdetail-round-picker button { border-color: #aab4c4; background: #f0f2f6; color: #303744; }
-.tdetail-page .tdetail-round-picker button > span { font-size: .8125rem; font-weight: 750; }
-.tdetail-page .tdetail-round-picker button small { color: #4f5b70; font-size: .75rem; font-weight: 550; }
-.tdetail-page .tdetail-round-picker button[aria-pressed='true'] { background: #6550ac; border-color: #6550ac; color: #fff; }
-.tdetail-page .tdetail-round-picker button[aria-pressed='true'] small { color: #fff; }
 .tdetail-page .tdetail-match { border: 1px solid #aab4c4; border-inline-start: 4px solid #8e9aaf; }
 .tdetail-page .tdetail-match[data-status='in_progress'] { border-color: #087d66; }
 .tdetail-page .tdetail-match[data-status='completed'] { border-inline-start-color: #008660; }

@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const ts=require('typescript');
 const zustand=require('zustand');
-const milestones={};vm.runInNewContext(ts.transpileModule(fs.readFileSync(require.resolve('../src/lib/gameplay/streakMilestones.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:milestones});
+const milestones={};vm.runInNewContext(ts.transpileModule(fs.readFileSync(require.resolve('../src/lib/gameplay/streakMilestones.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:milestones,require:()=>require('./helpers/match-feedback.cjs')});
 const source=fs.readFileSync(require.resolve('../src/stores/gameStore.ts'),'utf8');
 const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 function fixture(options = {}){
@@ -15,6 +15,7 @@ function fixture(options = {}){
  vm.runInNewContext(compiled,{exports,window:{localStorage},console:{warn(){},error(){}},Error,Date:options.Date || Date,setTimeout:options.setTimeout || setTimeout,clearTimeout:options.clearTimeout || clearTimeout,setInterval,clearInterval,
   require(id){
    if(id.endsWith('/streakMilestones')) return milestones;
+   if(id.endsWith('/matchFeedback')) return require('./helpers/match-feedback.cjs');
    if(id==='zustand')return zustand;
    if(id.includes('/nakama'))return{default:nk};
    if(id.includes('/questionImageCache'))return{preloadQuestionImage:async()=> 'data:image/jpeg;base64,AA=='};
@@ -262,6 +263,51 @@ function searchFixture(overrides = {}) {
   queueSubcategories: ['physics'], queueAllInCategory: false });
  return { store, nk, clock, calls, localStorage };
 }
+
+test('loaded topics start searching without awaiting a slow background catalogue refresh', async () => {
+ let refreshCalls = 0, started = 0;
+ const { store } = fixture({
+  categoryStore: { categories: [{ id: 'science', parentId: null }], fetchCategories: () => { refreshCalls++; return new Promise(() => {}); } },
+  nakama: { getSocket: () => ({}), setMatchEventCallbacks() {}, beginMatchmaking: async () => { started++; return {}; }, findMatch: async () => ({ ticket: 'fast' }) },
+  setTimeout: () => 1, clearTimeout() {},
+ });
+ store.setState({ phase: 'selecting', queueParentCategory: 'science' });
+ const request = store.getState().startSearching();
+ assert.equal(store.getState().phase, 'searching');
+ await flushSearch();
+ assert.equal(started, 1); assert.equal(refreshCalls, 1);
+ await request;
+ assert.equal(store.getState().matchmakerTicket, 'fast');
+});
+
+test('search is immediately visible and cancellable before the first catalogue finishes', async () => {
+ let finish, started = 0;
+ const categoryStore = { categories: [], fetchCategories: () => new Promise(resolve => { finish = resolve; }) };
+ const { store } = fixture({ categoryStore, nakama: { setMatchEventCallbacks() {}, beginMatchmaking: async () => { started++; return {}; } } });
+ store.setState({ phase: 'selecting', queueParentCategory: 'science' });
+ const request = store.getState().startSearching();
+ assert.equal(store.getState().phase, 'searching');
+ await store.getState().cancelSearching();
+ categoryStore.categories = [{ id: 'science', parentId: null }]; finish(); await request;
+ assert.equal(started, 0); assert.equal(store.getState().phase, 'idle');
+});
+
+test('cancellation during socket connection prevents later matchmaking admission', async () => {
+ let connected, started = 0;
+ const { store } = searchFixture({ getSocket: () => null, connect: () => new Promise(resolve => { connected = resolve; }), beginMatchmaking: async () => { started++; return {}; } });
+ const request = store.getState().startSearching();
+ assert.equal(store.getState().phase, 'searching');
+ await flushSearch(); await store.getState().cancelSearching(); connected(); await request;
+ assert.equal(started, 0); assert.equal(store.getState().phase, 'idle');
+});
+
+test('server eligibility rejection remains visible when using cached topics', async () => {
+ const { store } = searchFixture({ beginMatchmaking: async () => { throw new Error('Selected topic is no longer public'); } });
+ await store.getState().startSearching();
+ assert.equal(store.getState().phase, 'error');
+ assert.equal(store.getState().matchmakingRequested, false);
+ assert.equal(store.getState().error, 'Selected topic is no longer public');
+});
 
 test('search renews beyond thirty seconds without expanding an explicit topic or resetting its age', async () => {
  const { store, clock, calls } = searchFixture();

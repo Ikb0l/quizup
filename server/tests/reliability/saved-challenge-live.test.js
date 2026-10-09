@@ -93,13 +93,21 @@ test('saved challenges survive restart and bank edits, keep answers private, and
     assert.equal((await saved(stranger, 'get', { challengeId: id })).success, false);
     const original = [];
     async function play(session, compare) {
+      const startupOperationId = randomUUID();
+      const startLive = () => rpc(session.token, 'start_practice_match', { parentCategory: prefix, allInCategory: true, startupOperationId });
+      let live = compare ? await startLive() : null;
       let state = await saved(session, 'start', { challengeId: id });
       assert.equal(state.success, true, JSON.stringify(state));
       const deadline = state.challenge.myAttempt.completionDeadlineAt;
       assert.equal((await saved(session, 'start', { challengeId: id })).challenge.myAttempt.completionDeadlineAt, deadline);
-      if (!compare) {
-        await assert.rejects(rpc(session.token, 'start_practice_match', { parentCategory: prefix, allInCategory: true }), /saved challenge|another match/);
-      }
+      if (!live) live = await startLive();
+      assert.ok(live.matchId, 'practice can start while a saved attempt is active');
+      assert.equal((await rpc(session.token, 'get_matchmaking_status')).matchId, live.matchId);
+      assert.equal((await saved(session, 'get', { challengeId: id })).challenge.myAttempt.completionDeadlineAt, deadline);
+      assert.equal((await rpc(session.token, 'abandon_match_startup', { startupOperationId, matchId: live.matchId })).abandoned, true);
+      const afterLive = (await saved(session, 'get', { challengeId: id })).challenge.myAttempt;
+      assert.equal(afterLive.status, 'in_progress', 'ending a live game preserves the saved attempt');
+      assert.equal(afterLive.completionDeadlineAt, deadline, 'switching modes never resets the saved timer');
       const end = Date.now() + 45000;
       while (state.challenge.myAttempt.status === 'in_progress' && Date.now() < end) {
         const attempt = state.challenge.myAttempt;

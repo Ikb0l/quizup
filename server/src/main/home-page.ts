@@ -105,7 +105,7 @@ export function rpcGetHomeConfig(
       `SELECT fi.*, c.name as item_name, c.icon, c.category_key
        FROM featured_items fi
        JOIN categories c ON fi.item_id = c.id
-       WHERE fi.item_type = 'category' AND fi.is_active = true
+       WHERE fi.item_type = 'category' AND fi.is_active = true AND public_category_available(c.category_key)
        AND (fi.start_date IS NULL OR fi.start_date <= NOW())
        AND (fi.end_date IS NULL OR fi.end_date >= NOW())
        ORDER BY fi.display_order ASC`

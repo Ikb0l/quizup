@@ -1,3 +1,4 @@
+import type { MatchAdmission, OperationsPolicy } from '../../../lib/tournamentOperations';
 // Tournament Store
 import { create } from 'zustand';
 import nakama from '../shared/lib/nakama';
@@ -31,6 +32,9 @@ export interface TournamentBotPolicy {
 }
 
 export interface Tournament {
+  operationsEnabled?: boolean;
+  operationsPolicy?: OperationsPolicy | null;
+  archivedAt?: string | null;
   id: string;
   name: string;
   description?: string;
@@ -63,7 +67,7 @@ export interface Tournament {
   matchRatingMode?: 'topic_policy' | 'unrated';
   placementRewardPolicy?: 'legacy_mmr' | 'progression';
   overtimeEnabled?: boolean;
-  qualificationRules?: {seasonId?:string;topN?:number;reserveCount?:number;minGames?:number;minOpponents?:number;activityDays?:number;minParticipants?:number;cutoffAt?:string;checkInDeadline?:string};
+  qualificationRules?: {source?:string;seasonName?:{en:string;uz:string};seasonId?:string;topN?:number;reserveCount?:number;minGames?:number;minOpponents?:number;activityDays?:number;minParticipants?:number;cutoffAt?:string;checkInDeadline?:string};
   qualificationVersion?:number;
   qualification?: {rank:number;rating:number;status:string;checkedInAt?:string|null}|null;
   qualificationSnapshot?:{capturedAt:string;scheduledAt:string;candidateCount:number;finalizedAt:string|null;timingSkewMs:number}|null;
@@ -92,6 +96,7 @@ export interface TournamentParticipant {
 }
 
 export interface TournamentMatch {
+  admission?: MatchAdmission;
   id: string;
   roundNumber: number;
   matchNumber: number;
@@ -149,10 +154,11 @@ export interface ReadyCheckState {
   nakamaMatchId?: string | null;
   startedAt: number;
   sessionId: number;
-  availability: 'ready' | 'paused' | 'finished' | 'tiebreak_pending';
+  availability: 'ready' | 'paused' | 'finished' | 'tiebreak_pending' | 'blocked';
 }
 
 export interface CurrentTournamentAction {
+  admission?: MatchAdmission;
   kind:
     | 'none'
     | 'ready_up'
@@ -817,7 +823,7 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
               ? 'finished'
               : matchingAction?.tournamentStatus === 'paused'
                 ? 'paused'
-                : matchingAction?.kind === 'waiting_tiebreak' ? 'tiebreak_pending' : 'ready',
+                : matchingAction?.kind === 'waiting_tiebreak' ? 'tiebreak_pending' : matchingAction?.admission && !['ready','legacy'].includes(matchingAction.admission.state) ? 'blocked' : 'ready',
         },
       });
     },
@@ -965,7 +971,7 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
               nakamaMatchId:
                 !finished && action.kind === 'rejoin_match' ? action.nakamaMatchId || null : null,
               availability: finished ? 'finished' : action.tournamentStatus === 'paused' ? 'paused'
-                : action.kind === 'waiting_tiebreak' ? 'tiebreak_pending' : 'ready',
+                : action.kind === 'waiting_tiebreak' ? 'tiebreak_pending' : action.admission && !['ready','legacy'].includes(action.admission.state) ? 'blocked' : 'ready',
             },
           });
         } else {
@@ -1000,7 +1006,7 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
                 ? 'finished'
                 : detail.tournament.status === 'paused'
                   ? 'paused'
-                  : match?.status === 'tiebreak_pending' ? 'tiebreak_pending' : 'ready',
+                  : match?.status === 'tiebreak_pending' ? 'tiebreak_pending' : match?.admission && !['ready','legacy'].includes(match.admission.state) ? 'blocked' : 'ready',
             },
           });
         }

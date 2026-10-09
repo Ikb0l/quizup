@@ -16,7 +16,7 @@ export function PlayTopicList({ categories, selected, onSelect }: {
   const quick = quickPlayTopics(categories, activity.data);
   const [showAll, setShowAll] = useState(() => !!selected && !quick.some(row => row.category.id === selected));
   const [search, setSearch] = useState('');
-  const searchRef = useRef<HTMLInputElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const browseRef = useRef<HTMLButtonElement>(null);
   const previousView = useRef(showAll);
   const allId = useId();
@@ -26,7 +26,9 @@ export function PlayTopicList({ categories, selected, onSelect }: {
   useEffect(() => {
     if (previousView.current === showAll) return;
     previousView.current = showAll;
-    const target = showAll ? searchRef.current : browseRef.current;
+    // Announce the new view without opening a mobile keyboard. Search starts
+    // only when the player chooses the field; Tab still follows normal order.
+    const target = showAll ? headingRef.current : browseRef.current;
     const body = target?.closest('.play-picker__body');
     if (body) body.scrollTop = 0;
     target?.focus({ preventScroll: true });
@@ -60,10 +62,10 @@ export function PlayTopicList({ categories, selected, onSelect }: {
   </section>;
 
   return <section className="play-picker__catalogue" aria-labelledby={allId}>
-    <div className="play-picker__section-heading"><h2 id={allId}>{t('playPicker.allTopics')}</h2>
+    <div className="play-picker__section-heading"><h2 id={allId} ref={headingRef} tabIndex={-1}>{t('playPicker.allTopics')}</h2>
       <button type="button" className="play-picker__back" onClick={() => { setSearch(''); setShowAll(false); }}>{t('common.back')}</button>
     </div>
-    <input ref={searchRef} className="play-picker__search" type="search" value={search} onChange={event => setSearch(event.target.value)}
+    <input className="play-picker__search" type="search" value={search} onChange={event => setSearch(event.target.value)}
       placeholder={t('playPicker.searchTopics')} aria-label={t('playPicker.searchTopics')} />
     <div className="play-picker__topics">{visible.map(category => card(category))}</div>
     {!visible.length && <p className="play-picker__notice" role="status">{t('playPicker.noSearchResults')}</p>}

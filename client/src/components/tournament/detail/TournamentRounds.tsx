@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TournamentMatch, TournamentParticipant } from '../../../stores/tournamentStore';
 import { PlayerPortrait } from '../../social/SocialUI';
-import { CheckIcon, ChevronRightIcon, TrophyIcon } from '../../ui/Icons';
+import { CheckIcon, TrophyIcon } from '../../ui/Icons';
 import { TournamentRoundLine } from '../TournamentMotion';
 
 type Props = {
@@ -41,7 +41,6 @@ export function TournamentRounds({
   const [jumpRequest, setJumpRequest] = useState(0);
   const jumpTarget = useRef<string | null>(null);
   const matchRefs = useRef(new Map<string, HTMLElement>());
-  const pickerRef = useRef<HTMLElement>(null);
   const selectRound = (round: string) => {
     setSelected(round);
     const [path, query = ''] = window.location.hash.split('?');
@@ -90,17 +89,6 @@ export function TournamentRounds({
     rounds.find((round) => round.key === selected) ||
     rounds.find((round) => round.key === suggested) ||
     rounds[0];
-  const activeIndex = rounds.indexOf(active);
-  useEffect(() => {
-    const picker = pickerRef.current;
-    const selectedButton = picker?.querySelector<HTMLElement>('button[aria-pressed="true"]');
-    if (!picker || !selectedButton) return;
-    // Reveal only the selected round horizontally; preserve the page's reading position.
-    const bounds = picker.getBoundingClientRect();
-    const selectedBounds = selectedButton.getBoundingClientRect();
-    if (selectedBounds.left < bounds.left) picker.scrollLeft += selectedBounds.left - bounds.left;
-    else if (selectedBounds.right > bounds.right) picker.scrollLeft += selectedBounds.right - bounds.right;
-  }, [active?.key]);
   useEffect(() => {
     if (!jumpTarget.current) return;
     const card = matchRefs.current.get(jumpTarget.current);
@@ -144,71 +132,19 @@ export function TournamentRounds({
     );
   return (
     <section className="tdetail-rounds">
-      <div className="tdetail-section-heading">
-        <div>
-          <h2>{t('tournamentDetail.roundProgress', 'Round progress')}</h2>
+      <div className="tdetail-round-toolbar">
+        <div className="tdetail-round-select">
+          <select value={active.key} aria-label={t('tournament2026.chooseRound', 'Choose a round')} onChange={event => selectRound(event.target.value)}>
+            {rounds.map(round => <option key={round.key} value={round.key}>{hasLosers ? bracketLabel(round.type) + ' · ' : ''}{roundLabel(round)}</option>)}
+          </select>
+          <small>{t('tournament2026.matchesComplete', { count: active.matches.filter(match => ['completed', 'bye', 'forfeit'].includes(match.status)).length, total: active.matches.length, defaultValue: '{{count}} of {{total}} matches complete' })}</small>
         </div>
-        {ownTarget && (
-          <button
-            className="tdetail-text-button"
-            onClick={() => {
-              selectRound(`${ownTarget.bracketType || 'winners'}:${ownTarget.roundNumber}`);
-              jumpTarget.current = ownTarget.id;
-              setJumpRequest((request) => request + 1);
-            }}
-          >
-            {t('tournaments.bracket.jumpToMyMatch', 'My match')}
-          </button>
-        )}
-      </div>
-      <nav
-        ref={pickerRef}
-        className="tdetail-round-picker"
-        aria-label={t('tournament2026.chooseRound', 'Choose a round')}
-      >
-        {rounds.map((round) => (
-          <button
-            key={round.key}
-            aria-pressed={round.key === active.key}
-            onClick={() => selectRound(round.key)}
-          >
-            <TournamentRoundLine fraction={round.matches.filter(match => ['completed', 'bye', 'forfeit'].includes(match.status)).length / Math.max(1, round.matches.length)} />
-            {hasLosers && <small>{bracketLabel(round.type)}</small>}
-            <span>{roundLabel(round)}</span>
-            <small>
-              {round.matches.filter((match) => ['completed', 'bye', 'forfeit'].includes(match.status)).length}
-              /{round.matches.length}
-            </small>
-          </button>
-        ))}
-      </nav>
-      <div className="tdetail-round-heading">
-        <div>
-          <h3>{roundLabel(active)}</h3>
-          <p>
-            {hasLosers ? bracketLabel(active.type) + ' · ' : ''}
-            {t('tournament2026.matchCount', {
-              count: active.matches.length,
-              defaultValue: '{{count}} matches',
-            })}
-          </p>
-        </div>
-        <div className="tdetail-round-arrows">
-          <button
-            disabled={activeIndex <= 0}
-            onClick={() => selectRound(rounds[activeIndex - 1].key)}
-            aria-label={t('tournament2026.previousRound', 'Previous round')}
-          >
-            <ChevronRightIcon size={20} />
-          </button>
-          <button
-            disabled={activeIndex === rounds.length - 1}
-            onClick={() => selectRound(rounds[activeIndex + 1].key)}
-            aria-label={t('tournament2026.nextRound', 'Next round')}
-          >
-            <ChevronRightIcon size={20} />
-          </button>
-        </div>
+        {ownTarget && <button className="tdetail-text-button" onClick={() => {
+          selectRound(`${ownTarget.bracketType || 'winners'}:${ownTarget.roundNumber}`);
+          jumpTarget.current = ownTarget.id;
+          setJumpRequest(request => request + 1);
+        }}>{t('tournaments.bracket.jumpToMyMatch', 'My match')} <span aria-hidden="true">↗</span></button>}
+        <TournamentRoundLine fraction={active.matches.filter(match => ['completed', 'bye', 'forfeit'].includes(match.status)).length / Math.max(1, active.matches.length)} />
       </div>
       <div className="tdetail-match-grid" key={active.key}>
         {[...active.matches]
@@ -217,6 +153,7 @@ export function TournamentRounds({
             const own = ownsMatch(match);
             const live = match.status === 'in_progress';
             const canPlay =
+              (!match.admission || ['legacy','ready','in_progress'].includes(match.admission.state) || match.status === 'in_progress') &&
               own &&
               canParticipate &&
               !isCompleted &&

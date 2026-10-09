@@ -32,3 +32,17 @@
 @media (max-width: 359px) { .award-stage { min-height: 220px; } .award-stage__artifact > .progression-medal { width: 174px; height: 174px; } }
 @media (prefers-reduced-motion: reduce) { .award-stage *, .award-stage { animation: none !important; transition: none !important; } }
 :is(.reduced-motion, [data-reduced-motion=true]) .award-stage * { animation: none !important; transition: none !important; }
+
+/* Cinematic stages inherit the viewport backdrop; there is no containing panel. */
+.award-stage.award-stage--cinematic { min-height: 320px; overflow: hidden; border-radius: 0; background: transparent; }
+.award-stage--cinematic .award-stage__artifact { padding: 24px 10px; }
+.award-stage--cinematic .award-stage__artifact > .progression-medal { width: 268px; height: 268px; }
+.award-stage--cinematic .award-stage__artifact > .progression-frame-art { --reward-size: 220px !important; }
+.award-stage--cinematic .award-stage__artifact > .progression-cover-art { width: min(100%, 460px); height: auto; aspect-ratio: 2.5; border-radius: 0; box-shadow: 0 24px 40px #0005; }
+.award-stage--cinematic .award-stage__halo { width: 340px; height: 340px; background: radial-gradient(circle, #edd09d50, #b79a4420 40%, transparent 69%); }
+.award-stage--cinematic .award-stage__orbits { width: 360px; height: 300px; opacity: .17; }
+.award-stage__beam { position: absolute; inset: -20% 10% 5%; background: conic-gradient(from 156deg at 50% 0%, transparent, #dfc58520 12deg, #dfc58538 24deg, #dfc58520 36deg, transparent 48deg); opacity: .3; pointer-events: none; }
+.award-stage__wave { position: absolute; width: 265px; height: 265px; border: 1px solid #e9d49c; border-radius: 50%; opacity: 0; pointer-events: none; }
+.award-stage__glint { position: absolute; z-index: 2; width: 40px; height: 230px; background: linear-gradient(90deg, transparent, #fff4c22b, transparent); opacity: 0; pointer-events: none; }
+.award-art__plinth, .award-art__orbit { transform-box: fill-box; transform-origin: center; }
+@media (max-width: 359px) { .award-stage.award-stage--cinematic { min-height: 280px; } .award-stage--cinematic .award-stage__artifact > .progression-medal { width: 230px; height: 230px; } }

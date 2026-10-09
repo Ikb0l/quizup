@@ -1,3 +1,6 @@
+import { hasPermanentSelections } from '../hooks/useRewardRenderer';
+import { ChampionshipProfileHonors } from './seasons/ChampionshipProfileHonors';
+import { SeasonProfileEntry } from './seasons/SeasonEntry';
 import { CommunityEntry } from './community/CommunityUI';
 import { OwnerProgressionIdentity, ProgressionTopics } from './progression/ProgressionSurfaces';
 import { ProfileProgression } from './progression/ProfileProgression';
@@ -11,6 +14,8 @@ import { useRankStore } from '../stores/rankStore';
 import { useCategoryStore } from '../stores/categoryStore';
 import { useTopicFollowStore } from '../stores/topicFollowStore';
 import { ProfileHero } from './profile/ProfileHero';
+import { RankEmblem } from './competition/CompetitionUI';
+import { RankGuide } from './competition/RankGuide';
 import { ProfileHeroAwards } from './profile/ProfileHeroAwards';
 import { ProfileMatchStatistics } from './profile/ProfileMatchStatistics';
 const ProfileEditor = lazy(() => import('./profile/ProfileEditor').then(module => ({ default: module.ProfileEditor })));
@@ -20,8 +25,19 @@ import {
   TopicRecords,
 } from './social/SocialUI';
 import { SearchIcon, SettingsIcon, PlayIcon } from './ui/Icons';
+import { isMatchReviewId } from './activity/notificationDestination';
 import { MatchHistoryPanel } from './social/MatchHistoryPanel';
 import { getPlayerHandle } from '../lib/player-name';
+
+function historyTarget() {
+  const path = window.location.hash;
+  let matchId: string | undefined;
+  try {
+    const value = decodeURIComponent(/^#\/profile\/matches\/([^/?]+)(?:[?]|$)/.exec(path)?.[1] || '');
+    if (isMatchReviewId(value)) matchId = value;
+  } catch { /* Malformed links leave the normal profile available. */ }
+  return { history: !!matchId || path === '#/profile?tab=history', matchId };
+}
 
 interface ProfileScreenProps {
   onBack: () => void;
@@ -45,28 +61,34 @@ export function ProfileScreen({
 }: ProfileScreenProps) {
   const { t, i18n } = useTranslation();
   const state = useProfileStore();
-  const { fetchProfile, clearProfile } = state;
+  const { fetchProfile } = state;
   const user = useAuthStore((s) => s.user);
-  const { fetchRankTiers, getRankByMmr, getNextRank, getMmrToNextRank, getRankProgress } = useRankStore();
+  const { fetchRankTiers, getRankByMmr, getNextRank, getMmrToNextRank, getRankProgress, tiers } = useRankStore();
   const { categories, fetchCategories } = useCategoryStore();
   const follows = useTopicFollowStore();
   const fetchFollows = follows.fetch;
   const progressionSnapshot = useProgressionStore(state => state.snapshot);
   const progressionOwner = useProgressionStore(state => state.ownerId);
   const progression = progressionOwner === user?.userId ? progressionSnapshot : null;
+  const permanentIdentity = !!progression?.collectionEnabled || hasPermanentSelections(progression?.selections);
   const [topicView, setTopicView] = useState<'followed' | 'progress'>('followed');
-  const [tab, setTab] = useState<'overview' | 'topics' | 'history'>('topics');
+  const [historyLink, setHistoryLink] = useState(historyTarget);
+  const [tab, setTab] = useState<'overview' | 'topics' | 'history'>(() => historyTarget().history ? 'history' : 'topics');
+  useEffect(() => {
+    const update = () => { const target = historyTarget(); setHistoryLink(target); if (target.history) setTab('history'); };
+    window.addEventListener('hashchange', update);
+    return () => window.removeEventListener('hashchange', update);
+  }, []);
   const [editing, setEditing] = useState(false);
+  const showBack = historyLink.history || window.history.state?.notificationOrigin === '#/notifications';
   useEffect(() => {
     void fetchRankTiers();
     void fetchCategories();
     void fetchFollows(true);
   }, [fetchRankTiers, fetchCategories, fetchFollows]);
   useEffect(() => {
-    clearProfile();
     if (user?.userId) void fetchProfile(user.userId);
-    return () => clearProfile();
-  }, [user?.userId, clearProfile, fetchProfile]);
+  }, [user?.userId, fetchProfile]);
   const profile = state.profile?.userId === user?.userId ? state.profile : null;
   const name = profile?.displayName || user?.displayName || user?.username || t('profile.defaultPlayerName');
   const handle = getPlayerHandle(user?.username, name);
@@ -83,9 +105,9 @@ export function ProfileScreen({
       <div className="discovery-wrap social-wrap profile-layout-wrap">
         <DiscoveryHeader
           title={t('social.myProfile')}
-          onBack={onOpenSettings ? undefined : onBack}
+          onBack={showBack || !onOpenSettings ? onBack : undefined}
           leading={
-            onOpenSettings ? (
+            onOpenSettings && !showBack ? (
               <button
                 className="discovery-icon-button"
                 aria-label={t('settings.title')}
@@ -108,10 +130,10 @@ export function ProfileScreen({
           userId={user.userId}
           name={name}
           avatar={avatar}
-          frameId={progression?.enabled ? progression.selections.frameId : null}
-          earnedCoverId={progression?.enabled ? progression.selections.coverId : null}
+          frameId={progression?.enabled || permanentIdentity ? progression?.selections.frameId : null}
+          earnedCoverId={progression?.enabled || permanentIdentity ? progression?.selections.coverId : null}
           customCoverUrl={profile?.customCoverUrl ?? user.customCoverUrl}
-          identity={progression?.enabled ? <OwnerProgressionIdentity showLevel={false} /> : null}
+          identity={progression?.enabled || permanentIdentity ? <OwnerProgressionIdentity showLevel={false} /> : null}
           progress={progression?.enabled ? progression.overall : undefined}
           awards={<ProfileHeroAwards />}
           rank={rank}
@@ -130,6 +152,9 @@ export function ProfileScreen({
         <div className="reference-paper profile-content">
           {profile && <ProfileMatchStatistics key={profile.userId} stats={profile.globalStats} />}
           <ProfileProgression onOpen={onOpenProgression} onOpenPlay={onOpenPlay} />
+          <ChampionshipProfileHonors />
+          <SeasonProfileEntry />
+          {!progression?.enabled && progression?.collectionEnabled && (onOpenProgression ? <button type="button" className="season-profile-link" onClick={() => onOpenProgression('rewards')}><strong>{t('season.collection')}</strong><small>{t('season.permanent')}</small></button> : <a className="season-profile-link" href="#/progression/rewards"><strong>{t('season.collection')}</strong><small>{t('season.permanent')}</small></a>)}
           <CommunityEntry path="mine" label="myPosts" />
           <div className="social-tabs" role="group" aria-label={t('social.profileSections')}>
             {(['topics', 'overview', 'history'] as const).map((value) => (
@@ -155,9 +180,9 @@ export function ProfileScreen({
                   <section className="social-section">
                     <SectionTitle title={t('social.ratingProgress')} />
                     <div className="profile-rating">
-                      <div>
-                        <strong>{rank?.name}</strong>
-                        <span>{profile.globalStats.mmr} MMR</span>
+                      <div className="profile-rating__identity">
+                        <RankEmblem tier={rank} />
+                        <div><strong>{rank?.name}</strong><span>{profile.globalStats.mmr} MMR</span></div>
                       </div>
                       {next ? (
                         <>
@@ -180,6 +205,7 @@ export function ProfileScreen({
                         {t('social.peakRating')}: {profile.globalStats.peakMmr ?? profile.globalStats.mmr} MMR
                       </small>
                     </div>
+                    <RankGuide tiers={tiers} currentTier={rank?.tierKey} />
                   </section>
                   <section className="social-section">
                     <SectionTitle title={t('social.performance')} />
@@ -263,6 +289,7 @@ export function ProfileScreen({
               {tab === 'history' && (
                 <MatchHistoryPanel
                   userId={profile.userId}
+                  matchId={historyLink.matchId}
                   onOpenPlayer={onOpenPlayer}
                 />
               )}

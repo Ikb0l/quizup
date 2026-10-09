@@ -50,9 +50,12 @@ class PracticeMatchMockNakama {
       },
     ];
     this.questionCounts = options.questionCounts || { astronomy: 10 };
+    this.rawQuestionCounts = options.rawQuestionCounts || this.questionCounts;
+    this.catalogueReads = 0;
   }
 
   sqlQuery(sql, params = []) {
+    if (sql.includes('public_question_catalogue(')) this.catalogueReads++;
     if (sql.includes('SELECT * FROM categories WHERE is_active = true')) {
       return this.categories;
     }
@@ -60,6 +63,10 @@ class PracticeMatchMockNakama {
       return (params[0] || [])
         .filter((category) => this.questionCounts[category] > 0)
         .map((category) => ({ category, question_count: this.questionCounts[category] }));
+    }
+    if (sql.includes('COUNT(DISTINCT selection_key) AS unique_count')) {
+      return Object.keys(this.questionCounts).map(category => ({ category,
+        count: this.rawQuestionCounts[category], unique_count: this.questionCounts[category] }));
     }
     return [];
   }
@@ -267,4 +274,19 @@ test('public category timer matches the global admin timer and runtime upper bou
     assert.ok(response.categories.length > 0);
     assert.ok(response.categories.every(category => category.timePerQuestion === expected));
   }
+});
+
+test('public topics use one fresh catalogue snapshot while preserving distinct eligibility and overtime counts', () => {
+  resetCategoryCache();
+  const nk = new PracticeMatchMockNakama({ questionCounts: { astronomy: 10 }, rawQuestionCounts: { astronomy: 25 } });
+  const read = () => JSON.parse(rpcGetCategories({ userId: 'user_1' }, createLogger(), nk, '{}')).categories;
+  const categories = read();
+  assert.equal(nk.catalogueReads, 1);
+  assert.deepEqual(categories.map(category => category.id), ['science', 'astronomy']);
+  assert.equal(categories.find(category => category.id === 'astronomy').overtimeAvailable, true);
+  // The next request must honor newly private/reserved or underfilled content,
+  // even while category metadata remains cached.
+  nk.questionCounts.astronomy = 9;
+  assert.deepEqual(read(), []);
+  assert.equal(nk.catalogueReads, 2);
 });

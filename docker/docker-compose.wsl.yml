@@ -76,6 +76,12 @@ services:
       service: progression-cron
     container_name: beneficial-knowledge-wsl-progression-cron
 
+  season-cron:
+    extends:
+      file: docker-compose.dev.yml
+      service: season-cron
+    container_name: beneficial-knowledge-wsl-season-cron
+
 volumes:
   postgres_data:
   redis_data:

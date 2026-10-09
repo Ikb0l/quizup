@@ -29,6 +29,7 @@ class NoShowMockNakama {
   }
 
   sqlQuery(sql, params = []) {
+    if (sql.includes('SELECT tournament_operations_maintenance(')) return [{result:{}}];
     if (sql.includes('INSERT INTO runtime_locks')) {
       if (this.locks.has(params[0])) return [];
       this.locks.add(params[0]);

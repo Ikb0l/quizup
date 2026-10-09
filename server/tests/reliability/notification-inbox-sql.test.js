@@ -51,5 +51,19 @@ test('notification pagination and read state against local PostgreSQL', {skip:pr
    for(const cursor of ['invalid',JSON.stringify({id:ids[0],createdAt:'not a date'}),JSON.stringify({id:'bad-id',createdAt:'2026-09-08T09:00:00.000000Z'})])await assert.rejects(rpc(rpcGetNotifications,user,{cursor}),/Invalid notification cursor/);
    assert.throws(()=>rpcGetNotifications({},logger,{sqlQuery(){assert.fail('unauthorized database access');}},'{}'),/Authentication required/);
   });
+  await t.test('existing system season notifications return typed events and direct Finals links',async()=>{
+   const recipient=randomUUID(),seasonId=randomUUID();
+   for(const type of ['season_start','season_result','season_reward','season_championship_invitation','unrecognized_event']){
+    await pool.query("INSERT INTO notifications(id,user_id,type,title,body,data,action_url,created_at) VALUES($1,$2,'system','Old title','Old body',$3,$4,now())",
+     [randomUUID(),recipient,{type,seasonId,titleKey:'championship.promotionNotificationTitle'},'/season/'+seasonId]);
+   }
+   const result=await rpc(rpcGetNotifications,recipient);
+   assert.equal(result.unreadCount,5);
+   for(const item of result.notifications){
+    assert.equal(item.type,item.data.type==='unrecognized_event'?'system':item.data.type);
+    assert.equal(item.actionUrl,'/season/'+seasonId+(item.type==='season_championship_invitation'?'?tab=championship':''));
+    assert.equal(item.data.titleKey,'championship.promotionNotificationTitle');
+   }
+  });
  } finally {await pool.query('DROP SCHEMA IF EXISTS '+schema+' CASCADE');await pool.end();}
 });

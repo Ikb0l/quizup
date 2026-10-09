@@ -386,7 +386,8 @@ export function syncTournamentStatuses(nk: nkruntime.Nakama, logger: nkruntime.L
     var dueResult = nk.sqlQuery(
       `SELECT id, bracket_size, format
        FROM tournaments
-       WHERE status IN ('registration', 'upcoming') AND tournament_start <= NOW()`
+       WHERE status IN ('registration', 'upcoming') AND tournament_start <= NOW()
+         AND NOT EXISTS (SELECT 1 FROM season_championships c WHERE c.tournament_id=tournaments.id AND c.config#>>'{online,startMode}'='manual')`
     );
     var dueRows = Array.isArray(dueResult) ? dueResult : [];
 

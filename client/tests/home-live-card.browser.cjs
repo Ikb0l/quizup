@@ -73,3 +73,22 @@ test('long live tournament name wraps without hiding its action on a narrow phon
     await page.close();
   }
 });
+
+test('Challenges is a permanent row immediately after Play, using the Rankings row styling', async t => {
+  const browser = await launch(t);
+  for (const query of ['', '&quick=1']) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+    await page.goto(base + query);
+    const entry = page.locator('.home-lobby__challenges');
+    await expect(entry).toHaveCount(1);
+    await expect(entry).toHaveText('Challenges');
+    assert.equal(await entry.evaluate(node => node.previousElementSibling?.textContent.trim()), 'Play');
+    await expect(page.locator('.home-lobby__stage .home-lobby__challenges, .saved-entry')).toHaveCount(0);
+    const styles = await page.locator('.home-lobby__action-row').filter({ hasText: /^(Challenges|Rankings)$/ }).evaluateAll(nodes => nodes.map(node => {
+      const label = getComputedStyle(node.querySelector('strong'));
+      return { color: label.color, font: label.fontFamily, size: label.fontSize, border: getComputedStyle(node).borderTopColor };
+    }));
+    assert.equal(styles.length, 2); assert.deepEqual(styles[0], styles[1]);
+    await page.close();
+  }
+});

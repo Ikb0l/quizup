@@ -256,6 +256,7 @@ export function captureTournamentProgression(nk: nkruntime.Nakama, logger: nkrun
       FROM tournaments t JOIN progression_sources s ON s.facts->>'tournamentId'=t.id::text
         AND s.source_kind='match_completed'
       WHERE t.id=$1 AND t.status='completed'
+        AND NOT EXISTS(SELECT 1 FROM tournament_operations o WHERE o.tournament_id=t.id AND o.enabled AND(o.publication_version>1 OR(o.publication_version>0 AND o.publication_state<>'published')))
       GROUP BY t.id,s.user_id
       HAVING COUNT(*) FILTER(WHERE s.status IN ('pending','review_required'))=0`, [tournamentId]));
     var sources = events.map(function(event) {

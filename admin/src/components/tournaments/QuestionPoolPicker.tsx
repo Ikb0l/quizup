@@ -8,10 +8,12 @@ export default function QuestionPoolPicker({
   value,
   onChange,
   disabled = false,
+  fixedCategory,
 }: {
   value: string[];
   onChange: (ids: string[]) => void;
   disabled?: boolean;
+  fixedCategory?: string;
 }) {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
@@ -19,7 +21,7 @@ export default function QuestionPoolPicker({
   const { categories } = useCategories();
   const questions = useQuestionsQuery({
     search,
-    category: category || undefined,
+    category: fixedCategory || category || undefined,
     page,
     pageSize: 12,
     isActive: true,
@@ -44,7 +46,8 @@ export default function QuestionPoolPicker({
         />
         <Select
           aria-label="Question pool topic"
-          value={category}
+          value={fixedCategory || category}
+          disabled={!!fixedCategory}
           onChange={(e) => {
             setCategory(e.target.value);
             setPage(1);

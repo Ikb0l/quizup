@@ -13,7 +13,7 @@ export function EmptyState({ title, subtitle, icon, action, className }: EmptySt
   return (
     <div
       className={cn(
-        'rounded-lg border border-slate-200 bg-slate-50/50 px-5 py-8 text-center',
+        'admin-empty-state px-5 py-8 text-center',
         className,
       )}
     >

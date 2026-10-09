@@ -87,6 +87,7 @@ export function reconcileCompletedTournamentProgression(nk: nkruntime.Nakama, lo
   var candidates = rows(nk.sqlQuery(`SELECT DISTINCT t.id FROM tournaments t
     JOIN progression_sources s ON s.facts->>'tournamentId'=t.id::text AND s.source_kind='match_completed'
     WHERE t.status='completed' AND t.progression_eligible=true
+      AND NOT EXISTS(SELECT 1 FROM tournament_operations o WHERE o.tournament_id=t.id AND o.enabled AND(o.publication_version>1 OR(o.publication_version>0 AND o.publication_state<>'published')))
       AND NOT EXISTS(SELECT 1 FROM progression_sources completion WHERE completion.user_id=s.user_id
         AND completion.epoch_id=s.epoch_id AND completion.source_kind='tournament_completed'
         AND completion.logical_source_id='tournament:'||t.id::text)

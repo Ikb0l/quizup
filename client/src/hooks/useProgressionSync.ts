@@ -30,17 +30,24 @@ export function useProgressionSync(ownerId: string | null) {
         timer = null; refresh();
       }, 150);
     };
+    const seasonChanged = () => {
+      refresh();
+      // Seasonal ownership can change independently of the current XP projection.
+      const state = store.getState();
+      if (state.loaded.rewards || state.collectionLoading.rewards) void state.loadCollection('rewards');
+    };
     const unsubscribe = nakama.onConnectionStateChange(state => { if (state === 'connected') refresh(); });
     const unsubscribeFriends = useFriendsStore.subscribe((state, previous) => {
       if (state.friends !== previous.friends || state.blockedUsers !== previous.blockedUsers) store.getState().invalidatePublic();
     });
     window.addEventListener('progression:changed', changed);
+    window.addEventListener('season:changed', seasonChanged);
     window.addEventListener('focus', refresh);
     document.addEventListener('visibilitychange', refresh);
     refresh();
     return () => {
       active = false; if (timer) clearTimeout(timer); unsubscribe(); unsubscribeFriends();
-      window.removeEventListener('progression:changed', changed); window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('progression:changed', changed); window.removeEventListener('season:changed', seasonChanged); window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh);
       store.getState().setOwner(null);
     };
   }, [ownerId]);

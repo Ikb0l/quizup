@@ -41,6 +41,15 @@ export type AdminCapability =
   | 'seasons.view'
   | 'seasons.create'
   | 'seasons.end'
+  | 'seasons.edit_drafts'
+  | 'seasons.publish'
+  | 'seasons.operate'
+  | 'seasons.review'
+  | 'seasons.cancel'
+  | 'seasons.correct'
+  | 'seasons.retry'
+  | 'seasons.audit'
+  | 'seasons.configure'
   | 'analytics.view'
   | 'home_control.view'
   | 'game_settings.view'
@@ -213,6 +222,7 @@ export interface Category {
 }
 
 export interface CategoryInput {
+  tournamentOnly?: boolean;
   ratingPolicy?: TopicRatingPolicy;
   expectedRevision?: number;
   categoryKey: string;

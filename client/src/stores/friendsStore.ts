@@ -54,7 +54,7 @@ export interface ActivityItem {
   userId: string;
   username: string;
   avatarUrl?: string;
-  type: 'match_win' | 'rank_up' | 'streak';
+  type: 'match_win' | 'rank_up' | 'streak' | 'win_streak' | 'perfect_game';
   description: string;
   timestamp: number;
   metadata?: Record<string, unknown>;
@@ -70,6 +70,8 @@ interface FriendsState {
   incomingRequests: FriendRequest[];
   outgoingRequests: FriendRequest[];
   activityFeed: ActivityItem[];
+  activityLoading: boolean;
+  activityError: boolean;
   searchResults: Friend[];
   searchQuery: string;
   searchNextCursor: string | null;
@@ -136,6 +138,7 @@ interface FriendsState {
 let socialEpoch = 0;
 let relationshipRevision = 0;
 let friendFetchGeneration = 0;
+let activityFetchGeneration = 0;
 let earlyOutgoingEvents: Array<{ type: 'accepted' | 'declined' | 'expired'; challengeId: string; matchId?: string }> = [];
 
 export const useFriendsStore = create<FriendsState>((set, get) => ({
@@ -145,7 +148,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
   blockedUsers: [],
   incomingRequests: [],
   outgoingRequests: [],
-  activityFeed: [],
+  activityFeed: [], activityLoading: false, activityError: false,
   searchResults: [],
   searchQuery: '',
   searchNextCursor: null,
@@ -314,39 +317,27 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
   },
 
   fetchActivityFeed: async () => {
+    if (get().activityLoading) return;
     const epoch = socialEpoch;
     const owner = nakama.getSession()?.user_id;
-    const isCurrent = () => epoch === socialEpoch && owner === nakama.getSession()?.user_id;
+    const request = ++activityFetchGeneration;
+    const isCurrent = () => epoch === socialEpoch && owner === nakama.getSession()?.user_id && request === activityFetchGeneration;
+    set({ activityLoading: true, activityError: false });
     try {
-      const data = await nakama.rpc<{
-        activities: Array<{
-          id: string;
-          userId: string;
-          username: string;
-          avatarUrl?: string;
-          type: 'match_win' | 'rank_up' | 'streak';
-          description: string;
-          timestamp: number;
-          metadata?: Record<string, unknown>;
-        }>;
-      }>('get_friend_activity', {});
+      const data = await nakama.rpc<{ activities: (ActivityItem & { data?: Record<string, unknown> })[] }>('get_friend_activity', {});
       if (!isCurrent()) return;
-
-      const activityFeed: ActivityItem[] = (data.activities || []).map(a => ({
-        id: a.id,
-        userId: a.userId,
-        username: a.username,
-        avatarUrl: a.avatarUrl,
-        type: a.type,
-        description: a.description,
-        timestamp: a.timestamp,
-        metadata: a.metadata,
-      }));
-
-      set({ activityFeed });
+      const normalized = (data.activities || []).map(item => {
+        const metadata = item.metadata || item.data;
+        // Older activity records have no id. Include the event, not just its owner.
+        const id = item.id || item.type + ':' + item.timestamp + ':' + JSON.stringify(metadata || {});
+        return { ...item, id, metadata };
+      });
+      const activityFeed = [...new Map(normalized.map(item => [item.userId + ':' + item.id, item])).values()].slice(0, 20);
+      set({ activityFeed, activityLoading: false });
     } catch (error) {
       if (!isCurrent()) return;
       console.error('Error fetching activity feed:', error);
+      set({ activityLoading: false, activityError: true });
     }
   },
 
@@ -944,6 +935,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
           type: 'friend_challenge',
           title: 'New challenge',
           body: categoryLabel ? `Category: ${categoryLabel}` : 'Open the app to respond.',
+          data: { ...challenge },
           icon: String.fromCodePoint(0x1F3AF),
           duration: 5000,
         });
@@ -1113,7 +1105,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
     set({
       currentTab: 'friends',
       friends: [], blockedUsers: [], incomingRequests: [], outgoingRequests: [],
-      activityFeed: [], searchResults: [], searchQuery: '', searchNextCursor: null,
+      activityFeed: [], activityLoading: false, activityError: false, searchResults: [], searchQuery: '', searchNextCursor: null,
       isLoading: false, isSearching: false, isSendingFriendRequest: false,
       sendingFriendRequestTo: null, searchRequestId: state.searchRequestId + 1,
       error: null, isAcceptingChallenge: false, isPresenceSubscribed: false,

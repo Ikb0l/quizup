@@ -200,7 +200,8 @@ test('catalogue reaches questions beyond the old 1000 limit and fetches only sel
   const runtime = { ...nk, sqlQuery(sql, params) {
     if (sql.includes('question_bank_revisions')) return [{ revision: 1 }];
     if (sql.includes('SELECT id,difficulty')) return questions.map(q => ({ id: q.id, difficulty: q.difficulty, selection_key: q.selectionKey, revision: 1 }));
-    if (sql.includes('id=ANY')) { fetched += params[0].length; return questions.filter(q => params[0].includes(q.id)).map(q => ({ id: q.id, category: 'topic', difficulty: q.difficulty,
+    if (sql.includes('reserve_public_questions')) return params[0].map(id => ({ id }));
+    if (sql.includes('public_question_catalogue(ARRAY[$2]::text[],$1::uuid[])')) { fetched += params[0].length; return questions.filter(q => params[0].includes(q.id)).map(q => ({ id: q.id, category: 'topic', difficulty: q.difficulty,
       selection_key: q.selectionKey, revision: 1, question_text: q.questionText, options: q.options, correct_index: q.correctIndex })); }
     throw Error(sql);
   } };
@@ -220,6 +221,7 @@ test('publication changing during catalogue selection retries instead of mixing 
   const runtime = { ...nk, sqlQuery(sql) {
     if (sql.includes('question_bank_revisions')) return [{ revision }];
     if (sql.includes('SELECT id,difficulty')) return [{ id: 'q', difficulty: 'easy', selection_key: 'key', revision }];
+    if (sql.includes('reserve_public_questions')) return [{ id: 'q' }];
     bodies++; revision = 2;
     return [{ id: 'q', category: 'topic', question_text: 'Updated question', options: ['Yes','No'], correct_index: 0, selection_key: 'key', revision: 2 }];
   } };

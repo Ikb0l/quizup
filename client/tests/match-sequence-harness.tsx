@@ -1,3 +1,4 @@
+import type { ScoreBreakdown } from '../src/lib/gameplay/matchFeedback';
 import { createRoot } from 'react-dom/client';
 import '../src/lib/i18n';
 import i18n from '../src/lib/i18n';
@@ -41,12 +42,13 @@ useSettingsStore.setState({ settings: { ...useSettingsStore.getState().settings,
 useCategoryStore.setState({ categories: [{ id: 'english', databaseId: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', name: 'English vocabulary', icon: 'book', iconUrl: '/art/grammar-cover.webp' }] });
 useGameStore.setState({ matchId: 'sequence-fixture', phase: 'countdown', connectionState: 'connected', serverTimeOffsetMs: 0, estimatedRttMs: 0, matchCategory: 'english', matchMode: params.has('practice') ? 'practice' : 'ranked', queueMode: params.has('practice') ? 'practice' : 'ranked', isSpectator: params.has('spectator'), players: [{ userId, username: 'A learner with a long display name', avatarUrl: avatar, mmr: 1200, rankTier: 'silver', score: 230, hasAnswered: false, connected: true }, { userId: opponentId, username: 'Another learner', avatarUrl: avatar, mmr: 1180, rankTier: 'silver', score: 190, hasAnswered: false, connected: true }], countdown: 20, countdownStartedAtMs: Date.now(), countdownEndsAtMs: Date.now() + 20000 });
 const identity = (id: string, coverId: string): PublicProgression => ({ enabled: true, visible: true, userId: id, revision: 1, overall: { xp: 1200, level: 7, levelStartXp: 900, nextLevelXp: 1350, xpIntoLevel: 300, xpRemaining: 150, maxLevel: 100 }, title: { id: 'curious_mind', instanceId: 'curious_mind', kind: 'title', name: { en: 'Curious Mind', uz: 'Qiziquvchan ong' }, description: { en: '', uz: '' }, requirement: { en: '', uz: '' }, asset: null, owned: true, equipped: true, topicId: null, topicName: null }, frame: { id: 'coral_outline', instanceId: 'coral_outline', kind: 'frame', name: { en: '', uz: '' }, description: { en: '', uz: '' }, requirement: { en: '', uz: '' }, asset: null, owned: true, equipped: true, topicId: null, topicName: null }, cover: { id: coverId, instanceId: coverId, kind: 'cover', name: { en: '', uz: '' }, description: { en: '', uz: '' }, requirement: { en: '', uz: '' }, asset: null, owned: true, equipped: true, topicId: null, topicName: null }, featured: [], canViewTopics: false, canViewAchievements: false });
+const publicPlayer = useProgressionStore.getState().publicPlayer;
 useProgressionStore.setState({ ownerId: userId, publicPlayers: { [userId + ':identity']: identity(userId, 'open_library'), [opponentId + ':identity']: identity(opponentId, 'constellation') }, publicPlayer: async () => {} });
 let submitted = 0;
 const soundEvents: string[] = [];
 for (const name of ['onStreak', 'onTimeWarning', 'onAnswerCorrect', 'onAnswerWrong'] as const) {
   const original = gameSounds[name];
-  gameSounds[name] = (tier?: number) => { soundEvents.push(name); original(tier); };
+  gameSounds[name] = (tier?: number, gain?: number) => { soundEvents.push(name); original(tier, gain); };
 }
 nakama.submitAnswer = async () => { submitted++; };
 const scores = { [userId]: 230, [opponentId]: 190 };
@@ -55,6 +57,9 @@ let pending: QuestionData | null = null;
 let imageRequests = 0;
 const originalRpc = nakama.rpc.bind(nakama);
 const fixture = {
+  auth: useAuthStore,
+  identityReads: [] as string[],
+  progression: useProgressionStore,
   soundEvents,
   gameSounds,
   async audio(enabled = true) {
@@ -75,13 +80,13 @@ const fixture = {
     if (passage) pending.question.passage = 'Learning a language is a daily habit. '.repeat(90);
     useGameStore.getState().handleQuestion(pending);
   },
-  reveal({ correct = true, streak = 3, points = 165, opponentPoints = 0, timeout = false } = {}) {
+  reveal({ correct = true, streak = 3, points = 165, opponentPoints = 0, timeout = false, breakdown = undefined as ScoreBreakdown | undefined } = {}) {
     const state = useGameStore.getState(), current = state.currentQuestion!;
     const mineBefore = current.scores?.[userId] || 0, theirsBefore = current.scores?.[opponentId] || 0;
     state.handleReveal({ questionNumber: current.questionNumber, stage: current.stage, overtimeBlock: current.overtimeBlock,
       blockLength: current.blockLength, blockQuestionNumber: current.blockQuestionNumber,
       correctIndex: 0, explanation: 'The first choice fits the sentence.', playerResults: {
-      [userId]: { answerIndex: timeout ? null : correct ? 0 : 1, correct: !timeout && correct, scoreGained: !timeout && correct ? points : 0, totalScore: mineBefore + (!timeout && correct ? points : 0), streak: !timeout && correct ? streak : 0, timeMs: timeout ? null : 1200 },
+      [userId]: { answerIndex: timeout ? null : correct ? 0 : 1, correct: !timeout && correct, scoreGained: !timeout && correct ? points : 0, scoreBreakdown: !timeout && correct ? breakdown : undefined, totalScore: mineBefore + (!timeout && correct ? points : 0), streak: !timeout && correct ? streak : 0, timeMs: timeout ? null : 1200 },
       [opponentId]: { answerIndex: opponentPoints > 0 ? 0 : 1, correct: opponentPoints > 0, scoreGained: opponentPoints, totalScore: theirsBefore + opponentPoints, streak: opponentPoints > 0 ? 1 : 0, timeMs: 1800 },
     } });
   },
@@ -126,6 +131,7 @@ const fixture = {
   },
   reducedMotion(value = true) { useSettingsStore.setState(state => ({ settings: { ...state.settings, reducedMotion: value } })); },
   hideIdentity() { useProgressionStore.setState(state => ({ publicPlayers: Object.fromEntries(Object.entries(state.publicPlayers).map(([key, value]) => [key, { ...value, visible: false }])) })); },
+  cosmetics(frameId: string, coverId: string) { useProgressionStore.setState(state => ({ publicPlayers: Object.fromEntries(Object.entries(state.publicPlayers).map(([key, value]) => [key, { ...value, frame: { ...value.frame!, id: frameId, instanceId: frameId }, cover: { ...value.cover!, id: coverId, instanceId: coverId } }])) })); },
   media() {
     const canvas = document.createElement('canvas'); canvas.width = 8; canvas.height = 8;
     const context = canvas.getContext('2d')!; context.fillStyle = '#587b94'; context.fillRect(0, 0, 8, 8);
@@ -138,6 +144,17 @@ const fixture = {
   nakama,
 };
 Object.assign(window, { matchSequenceFixture: fixture });
+if (params.has('identityReads')) {
+  useProgressionStore.setState({ publicPlayer, publicPlayers: {}, publicErrors: {} });
+  nakama.rpc = async <T,>(id: string, payload?: object) => {
+    if (id !== 'get_player_progression') throw new Error('Unexpected identity fixture RPC: ' + id);
+    const target = (payload as { userId: string }).userId;
+    fixture.identityReads.push(target);
+    if (params.has('identityError')) throw new Error('Identity temporarily unavailable');
+    await Promise.resolve();
+    return identity(target, target === userId ? 'open_library' : 'constellation') as T;
+  };
+}
 if (params.has('round')) fixture.round();
 if (params.has('read')) fixture.read(params.has('auto'));
 if (params.has('results')) {

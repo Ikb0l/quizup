@@ -6,7 +6,7 @@ function fixture() {
   const objects = new Map();
   const active = new Set(['science', 'history']);
   const nk = {
-    sqlQuery: (_sql, [key]) => active.has(key) ? [{ category_key: key }] : [],
+    sqlQuery: (_sql, [key]) => (Array.isArray(key) ? key : [key]).filter(k => active.has(k)).map(category_key => ({ category_key })),
     storageWrite: writes => { for (const row of writes) objects.set(row.userId + ':' + row.key, row); return []; },
     storageDelete: rows => { for (const row of rows) objects.delete(row.userId + ':' + row.key); },
     storageList: (userId) => ({ objects: [...objects.values()].filter(row => row.userId === userId) }),
@@ -53,4 +53,10 @@ test('follow reads include later storage pages and tolerate an empty collection'
   assert.deepEqual(f.get('alice'), ['science', 'history']);
   f.nk.storageList = () => ({});
   assert.deepEqual(f.get('alice'), []);
+});
+
+test('previously followed private topics are omitted from public reads', () => {
+  const f = fixture(); f.set('alice', 'science', true); f.active.delete('science');
+  assert.deepEqual(f.get('alice'), []);
+  assert.throws(() => f.set('alice', 'science', true), /unavailable/);
 });

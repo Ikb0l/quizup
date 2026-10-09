@@ -14,6 +14,8 @@ import {
 } from './contracts';
 
 export interface TournamentListParams {
+  archivedOnly?: boolean;
+  includeArchived?: boolean;
   status?: string;
   category?: string;
   search?: string;
@@ -49,6 +51,8 @@ export function getTournamentsListQueryKey(params: TournamentListParams) {
     ...TOURNAMENTS_QUERY_KEY,
     'list',
     {
+      archivedOnly: params.archivedOnly ?? false,
+      includeArchived: params.includeArchived ?? false,
       status: params.status ?? '',
       category: params.category ?? '',
       search: params.search ?? '',
@@ -126,6 +130,8 @@ export async function fetchTournaments(params: TournamentListParams): Promise<To
       status: params.status || undefined,
       category: params.category || undefined,
       search: params.search || undefined,
+      archivedOnly: params.archivedOnly || undefined,
+      includeArchived: params.includeArchived || undefined,
       limit: params.limit ?? 50,
       offset: params.offset ?? 0,
     },

@@ -92,7 +92,7 @@ test('confirmed gains animate only crossed divisions; portrait reactions and lea
   await page.evaluate(() => window.matchSequenceFixture.reveal({ streak: 5 }));
   await page.clock.runFor(32);
   assert.deepEqual(await targets(page), before);
-  await expect(page.locator('.duel-score-value').first()).toHaveText('515');
+  await expect(page.locator('.duel-score-value').first()).toHaveAttribute('aria-label', '515');
   await expect(page.locator('.duel-portrait').first()).toHaveAttribute('data-result', 'correct');
   await expect(page.locator('.duel-portrait').last()).toHaveAttribute('data-result', 'wrong');
   await expect(page.getByRole('img', { name: 'In the lead', exact: true })).toHaveCount(1);

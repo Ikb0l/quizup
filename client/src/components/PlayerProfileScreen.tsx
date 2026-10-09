@@ -1,11 +1,13 @@
+import { seasonCosmeticById } from '../../../server/src/shared/season-cosmetics';
+import { SeasonCosmeticArtwork, SeasonTitleEmblem } from './seasons/SeasonCosmeticArtwork';
 import { CommunityEntry } from './community/CommunityUI';
 import { PublicProfileAwardsProvider, PublicProfileAwards } from './progression/PublicProfileAwards';
 import { useProfileImage } from '../hooks/useProfileImage';
 import { ProgressionPortrait } from './progression/ProgressionUI';
 import { safeCoverId } from './progression/presentation';
-import { progressionCoverSource, handleProgressionCoverError } from './progression/assets';
+import { progressionCoverSrcSet, progressionCoverSource, handleProgressionCoverError } from './progression/assets';
 import { countryName } from './profile/countries';
-import { ShieldIcon } from './ui/Icons';
+import { RankEmblem } from './competition/CompetitionUI';
 import { FollowCounts } from './social/FollowCounts';
 import '../styles/profile-public-hero.css';
 import { PublicProgressionPanel } from './progression/ProgressionSurfaces';
@@ -82,12 +84,12 @@ export function PlayerProfileScreen({
         ) : (
           <>
             <PublicProfileAwardsProvider userId={userId}><section className="profile-cover profile-public-hero">
-              <img className="profile-public-hero__background" key={earnedCover || customCover || 'library'} src={earnedCover ? progressionCoverSource(earnedCover) : customCover || '/art/library-cover.webp'} alt="" onError={event => { if (earnedCover) handleProgressionCoverError(event, earnedCover); else if (event.currentTarget.src !== new URL('/art/library-cover.webp', location.origin).href) event.currentTarget.src = '/art/library-cover.webp'; }} />
+              {seasonCosmeticById(earnedCover) ? <SeasonCosmeticArtwork key={earnedCover} id={earnedCover!} motion="reveal" className="profile-public-hero__background" /> : <img className="profile-public-hero__background" key={earnedCover || customCover || 'library'} srcSet={progressionCoverSrcSet(earnedCover)} sizes="(max-width: 700px) 100vw, 900px" decoding="async" src={earnedCover ? progressionCoverSource(earnedCover) : customCover || '/art/library-cover.webp'} alt="" onError={event => { if (earnedCover) handleProgressionCoverError(event, earnedCover); else if (event.currentTarget.src !== new URL('/art/library-cover.webp', location.origin).href) event.currentTarget.src = '/art/library-cover.webp'; }} />}
               <div className="profile-public-hero__portrait"><ProgressionPortrait name={player.displayName} src={player.avatarUrl} frameId={progression?.visible ? progression.frame?.id : null} /><PublicProfileAwards variant="portrait" /></div>
               <h1><bdi dir="auto">{player.displayName}</bdi></h1>
-              {progression?.visible && progression.overall && <div className="progression-identity">{progression.title && <span className="progression-title"><bdi dir="auto">{localized(progression.title.name, i18n.language, progression.title.topicName)}</bdi></span>}<span className="progression-level-chip">{t('progression.level', { level: progression.overall.level })}</span></div>}
+              {progression?.visible && (progression.overall || progression.title) && <div className="progression-identity">{progression.title && <span className="progression-title"><SeasonTitleEmblem id={progression.title.id} asset={progression.title.asset} /><bdi dir="auto">{localized(progression.title.name, i18n.language, progression.title.topicName)}</bdi></span>}{progression.overall && <span className="progression-level-chip">{t('progression.level', { level: progression.overall.level })}</span>}</div>}
               <PublicProfileAwards variant="ribbons" />
-              <span className="profile-rank"><ShieldIcon size={19} />{rank?.name} · {player.mmr.toLocaleString(i18n.language)} MMR</span>
+              <span className="profile-rank"><RankEmblem tier={rank} motion="quiet" />{rank?.name} · {player.mmr.toLocaleString(i18n.language)} MMR</span>
               {(handle || player.countryCode) && <div className="profile-public-hero__metadata">{handle && <span><bdi dir="auto">@{handle}</bdi></span>}{player.countryCode && <span>{countryName(player.countryCode, i18n.language)}</span>}</div>}
               {player.bio && <p className="profile-public-hero__bio"><bdi dir="auto">{player.bio}</bdi></p>}
               <FollowCounts userId={userId} name={player.displayName} />

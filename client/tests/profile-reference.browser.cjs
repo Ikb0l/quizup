@@ -16,7 +16,8 @@ async function fixture(t, query = '', motion = 'reduce') {
 }
 const animations = page => page.locator('.profile-ribbon,.profile-level,.profile-match-stats').evaluateAll(nodes => nodes.flatMap(node => node.getAnimations({ subtree: true })).length);
 const changeProfile = (page, values) => page.evaluate(async values => {
-  const { useProfileStore } = await import('/src/stores/profileStore.ts');
+  const resource = path => performance.getEntriesByType('resource').map(item => item.name).filter(url => new URL(url).pathname === path).at(-1) || path;
+  const { useProfileStore } = await import(resource('/src/stores/profileStore.ts'));
   useProfileStore.setState(state => ({ profile: { ...state.profile, ...values, globalStats: { ...state.profile.globalStats, ...(values.globalStats || {}) } } }));
 }, values);
 

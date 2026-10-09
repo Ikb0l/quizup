@@ -213,15 +213,15 @@ test('matchLoop uses revealDelayMs from state before advancing', () => {
   );
 });
 
-test('five ticks per second preserves the twenty-second end grace and five-minute recovery cap', () => {
+for (const tickRate of [5, 10]) test(`${tickRate} ticks per second preserves the twenty-second end grace and five-minute recovery cap`, () => {
   const logger = createLogger();
   const dispatcher = new MatchDispatcherMock();
-  const ended = createLoopState({ phase: 'ended', tickRate: 5, phaseStartTick: 0, archiveSaved: true });
-  assert.deepEqual(matchLoop({}, logger, {}, dispatcher, 99, ended, []), { state: ended });
-  assert.equal(matchLoop({}, logger, {}, dispatcher, 100, ended, []), null);
+  const ended = createLoopState({ phase: 'ended', tickRate, phaseStartTick: 0, archiveSaved: true });
+  assert.deepEqual(matchLoop({}, logger, {}, dispatcher, 20 * tickRate - 1, ended, []), { state: ended });
+  assert.equal(matchLoop({}, logger, {}, dispatcher, 20 * tickRate, ended, []), null);
 
-  const recovering = createLoopState({ phase: 'ended', tickRate: 5, phaseStartTick: 0,
+  const recovering = createLoopState({ phase: 'ended', tickRate, phaseStartTick: 0,
     archiveSaved: true, completionPending: true, completionRetryAt: Date.now() + 600000 });
-  assert.deepEqual(matchLoop({}, logger, {}, dispatcher, 1499, recovering, []), { state: recovering });
-  assert.equal(matchLoop({}, logger, {}, dispatcher, 1500, recovering, []), null);
+  assert.deepEqual(matchLoop({}, logger, {}, dispatcher, 300 * tickRate - 1, recovering, []), { state: recovering });
+  assert.equal(matchLoop({}, logger, {}, dispatcher, 300 * tickRate, recovering, []), null);
 });

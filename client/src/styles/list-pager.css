@@ -1,0 +1,6 @@
+.list-pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 16px 8px; color: var(--reference-muted); }
+.list-pager button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px; color: var(--reference-ink); font-size: .75rem; font-weight: 650; }
+.list-pager button:disabled { opacity: .4; cursor: default; }
+.list-pager span { font-size: .6875rem; text-align: center; font-variant-numeric: tabular-nums; }
+.list-pager svg { flex-shrink: 0; }
+.list-pager button:focus-visible { outline: 2px solid var(--reference-muted); outline-offset: 2px; border-radius: 4px; }

@@ -205,6 +205,9 @@ export function rpcReportTournamentMatchResult(
       throw new Error('tournamentMatchId is required');
     }
 
+    var managed = nk.sqlQuery(`SELECT 1 FROM tournament_operations o JOIN tournament_matches m ON m.tournament_id=o.tournament_id
+      WHERE m.id=$1 AND o.enabled`, [tournamentMatchId]);
+    if (Array.isArray(managed) && managed.length) throw new Error('Use the reviewed tournament operations ruling with a reason and current revision');
     autoReportTournamentResult(nk, logger, tournamentMatchId, winnerId, player1Score, player2Score, true, true,
       false, undefined, winnerSlot);
 

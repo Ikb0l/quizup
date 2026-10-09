@@ -39,6 +39,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     rightIcon,
     block = false,
     disabled,
+    type = 'button',
     ...props
   },
   ref,
@@ -46,6 +47,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   return (
     <button
       ref={ref}
+      type={type}
       className={cn('btn', variantClasses[variant], sizeClasses[size], block && 'w-full', className)}
       disabled={disabled || loading}
       {...props}

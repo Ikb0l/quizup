@@ -106,6 +106,9 @@ useAuthStore.setState({ user: { userId: 'learner-1', username: 'learner', displa
 useCategoryStore.setState({ categories, lastFetchedAt: Date.now(), fetchCategories: async () => {} });
 useTopicFollowStore.setState({ userId: 'learner-1', topicIds: ['grammar', 'science'], loaded: true, fetch: async () => {} });
 useHomeStore.setState({ config: { banners: [], featuredCategories: [{ categoryKey: 'grammar', name: topicName }], featuredTournaments: [{ id: tournament.id, name: tournament.name, status: tournament.status }], sections: [{ sectionKey: 'featured_categories', name: '', displayOrder: 1 }, { sectionKey: 'featured_tournaments', name: '', displayOrder: 2 }] }, fetchHomeConfig: async () => {} });
+if (params.has('quick')) useHomeStore.setState(state => ({ config: { ...state.config!, sections: [
+  { sectionKey: 'quick_match', name: '', displayOrder: 1 }, { sectionKey: 'leaderboard_preview', name: '', displayOrder: 2 },
+] } }));
 useTournamentStore.setState({ tournaments: [tournament], currentTournament: { tournament, participants: [], matches: [] }, currentTournamentAction, fetchCurrentTournamentAction: async () => null, fetchTournaments: async () => {}, fetchTournamentDetails: async () => {}, fetchMyTournaments: async () => {}, fetchMyResults: async () => {}, fetchSpectatorMatches: async () => {} });
 useFriendsStore.setState({ friends: [{ id: 'friend-1', username: 'learning_friend', displayName: long ? 'A friend with a surprisingly long name' : 'Learning friend', online: true, mmr: 1180, rankTier: 'silver' }], fetchFriends: async () => {}, fetchRequests: async () => {}, fetchBlockedUsers: async () => {}, fetchActivityFeed: async () => {} });
 useLeaderboardStore.setState({ currentQuery: { scope: 'global', timeframe: 'all', categoryId: null }, leaderboardsByKey: { 'global:all:': { leaderboardId: 'fixture', records: [
@@ -134,6 +137,7 @@ await i18n.changeLanguage(params.get('lang') || 'en');
 const noop = () => {};
 const topicActionCalls: Array<{ id: string; mode: 'ranked' | 'practice' } | 'friends'> = [];
 Object.assign(window, { topicActionCalls });
+Object.assign(window, { pageCacheFixture: { categories: useCategoryStore, rankings: useLeaderboardStore } });
 const screenNode = screen === 'topics' ? <TopicsScreen onOpenTopic={noop} />
   : screen === 'topic' ? <TopicDetailScreen topicId="grammar" onBack={noop} onPlay={(id, mode) => topicActionCalls.push({ id, mode })} onRankings={noop} onOpenTopic={noop} onFriends={() => topicActionCalls.push('friends')} onOpenPlayer={noop} />
   : screen === 'topic-progress-light' ? <main id="progression-screen" className="discovery arena progression-page"><div className="discovery-wrap"><TopicProgressionCard topicId="grammar" /></div></main>

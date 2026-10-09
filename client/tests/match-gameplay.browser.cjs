@@ -26,7 +26,7 @@ function sameTargets(before, after) {
   assert.ok(after.every((r, i) => Object.keys(r).every(key => Math.abs(r[key] - before[i][key]) <= 1)), JSON.stringify({ before, after }));
 }
 
-test('score impact starts at point arrival and a large milestone sits above answers without moving targets', async t => {
+test('score impact starts at point arrival and a central milestone keeps answer targets fixed', async t => {
   for (const [width, height] of [[390, 844], [320, 568], [667, 375]]) {
     const page = await setup(t, '&lang=uz', { width, height });
     await open(page, { number: 10, total: 15, mine: 190, theirs: 230 });
@@ -45,17 +45,17 @@ test('score impact starts at point arrival and a large milestone sits above answ
       const impactDelay = time(pulse).delay;
       const offset = Math.abs(parseFloat(impact.style.left) + layer.left - (target.x + target.width / 2));
       const offsetY = Math.abs(parseFloat(impact.style.top) + layer.top - (target.y + target.height / 2));
-      for (const a of document.getAnimations()) { a.pause(); a.currentTime = 550; }
-      const badge = document.querySelector('.match-streak-celebration');
+      for (const a of document.getAnimations()) { a.pause(); a.currentTime = 1600; }
+      const badge = document.querySelector('.feedback-headline-layer');
       const b = badge.getBoundingClientRect();
       const overlaps = selector => {
         const r = document.querySelector(selector).getBoundingClientRect();
         return Math.min(b.right, r.right) > Math.max(b.left, r.left) && Math.min(b.bottom, r.bottom) > Math.max(b.top, r.top);
       };
       return { arrival, impactDelay, offset, offsetY,
-        visible: Number(getComputedStyle(badge).opacity) > .95 && Number(getComputedStyle(badge.querySelector('.match-streak-celebration__core')).opacity) > .95,
+        visible: Number(getComputedStyle(badge).opacity) > .95 && Number(getComputedStyle(badge.querySelector('.feedback-headline')).opacity) > .95,
         fits: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight,
-        overlaps: overlaps('.duel-answers') || overlaps('.duel-scoreboard'),
+        overlaps: overlaps('.duel-scoreboard'),
         numberSize: parseFloat(getComputedStyle(badge.querySelector('strong')).fontSize),
         pointerEvents: getComputedStyle(badge).pointerEvents,
       };
@@ -66,12 +66,12 @@ test('score impact starts at point arrival and a large milestone sits above answ
     assert.equal(result.pointerEvents, 'none');
     assert.ok(result.numberSize >= 58, JSON.stringify(result));
     sameTargets(before, await boxes(page.locator('.duel-answer')));
-    await expect(page.locator('.match-streak-celebration')).toHaveAttribute('data-tier', '4');
-    await expect(page.locator('.duel-score-value').first()).toHaveText('355');
+    await expect(page.locator('.feedback-headline')).toHaveAttribute('data-tier', '4');
+    await expect(page.locator('.duel-score-value').first()).toHaveAttribute('aria-label', '355');
     // All one-shot effects disappear after their budget, including the central celebration.
-    await page.evaluate(() => { for (const a of document.getAnimations()) a.currentTime = 1200; });
-    await expect(page.locator('.match-streak-celebration')).toHaveCSS('opacity', '0');
-    await expect(page.locator('.match-round-moment')).toHaveCSS('opacity', '1');
+    await page.evaluate(() => { for (const a of document.getAnimations()) a.currentTime = 4000; });
+    await expect(page.locator('.feedback-headline-layer')).toHaveCSS('opacity', '0');
+    assert.equal(await page.locator('.feedback-summary').evaluate(n => getComputedStyle(n).clipPath), 'inset(50%)');
   }
 });
 
@@ -81,8 +81,8 @@ test('streaks escalate only at milestones and a 120ms reveal never queues a long
     await open(page, { number, total: 15 });
     await page.evaluate(streak => window.matchSequenceFixture.reveal({ streak }), streak);
     await page.clock.runFor(32);
-    if (tier) await expect(page.locator('.match-streak-celebration')).toHaveAttribute('data-tier', tier);
-    else await expect(page.locator('.match-streak-celebration')).toHaveCount(0);
+    if (tier) await expect(page.locator('.feedback-headline')).toHaveAttribute('data-tier', tier);
+    else await expect(page.locator('.feedback-headline[data-kind="streak"]')).toHaveCount(0);
   }
   await open(page, { number: 16, total: 30 });
   await page.evaluate(() => {
@@ -123,10 +123,10 @@ test('feedback failures cannot prevent sending an answer or committing confirmed
   await expect(page.getByRole('alert')).toHaveCount(0);
   await page.evaluate(() => window.matchSequenceFixture.reveal({ streak: 5 }));
   await expect(page.locator('.duel--reveal')).toBeVisible();
-  await expect(page.locator('.duel-score-value').first()).toHaveText('395');
+  await expect(page.locator('.duel-score-value').first()).toHaveAttribute('aria-label', '395');
   assert.equal(await page.evaluate(() => window.matchSequenceFixture.game.getState().questionHistory.length), 1);
   await page.evaluate(() => window.matchSequenceFixture.reveal({ streak: 5 }));
-  await expect(page.locator('.duel-score-value').first()).toHaveText('395');
+  await expect(page.locator('.duel-score-value').first()).toHaveAttribute('aria-label', '395');
 });
 
 test('the original reading card and arena remain, with steady answer targets through feedback', async t => {
@@ -204,10 +204,10 @@ test('server points, streak and lead change are coordinated once and the next qu
     window.matchSequenceFixture.reveal();
   });
   await page.clock.runFor(32);
-  await expect(page.locator('.duel-score-value').first()).toHaveText('355');
+  await expect(page.locator('.duel-score-value').first()).toHaveAttribute('aria-label', '355');
   await expect(page.locator('.duel-scoreboard__gain').first()).toContainText('+165');
-  await expect(page.locator('.match-round-moment')).toContainText('3 correct in a row');
-  await expect(page.locator('.match-round-moment')).toContainText('You take the lead');
+  await expect(page.locator('.feedback-summary')).toContainText('3 in a row');
+  await expect(page.locator('.feedback-headline')).toHaveCount(1);
   await expect(page.locator('.duel-scoreboard__player[data-leading]')).toHaveAttribute('data-score-player', '11111111-1111-4111-8111-111111111111');
   const calls = await page.evaluate(() => window.effectCalls.length);
   assert.ok(calls >= 5, 'The confirmed reveal animates points, mark and exact score');
@@ -218,7 +218,7 @@ test('server points, streak and lead change are coordinated once and the next qu
   await page.evaluate(() => window.matchSequenceFixture.read(false, 6));
   await expect(page.locator('.duel--question')).toBeVisible();
   await expect(page.locator('.duel-score-awards')).toHaveCount(0);
-  await expect(page.locator('.match-round-moment')).toHaveCount(0);
+  await expect(page.locator('.feedback-summary')).toContainText('Last answer');
 });
 
 test('wrong answers and timeouts reveal the correct choice without awarding points or a streak', async t => {
@@ -230,7 +230,7 @@ test('wrong answers and timeouts reveal the correct choice without awarding poin
   await expect(page.locator('.duel-answer').first()).toHaveClass(/duel-answer--correct/);
   await expect(page.locator('.duel-score-value').first()).toHaveText('230');
   await expect(page.locator('.match-streak')).toHaveCount(0);
-    await expect(page.locator('.match-streak-celebration')).toHaveCount(0);
+    await expect(page.locator('.feedback-headline-layer')).toHaveCount(0);
   await expect(page.locator('.duel-score-flight--points')).toHaveCount(0);
   await open(page, { number: 6 });
   await page.evaluate(() => window.matchSequenceFixture.reveal({ timeout: true }));
@@ -278,7 +278,7 @@ test('motion preferences, hidden tabs and reconnects preserve facts without repl
   await page.evaluate(() => window.matchSequenceFixture.reveal());
   await page.clock.runFor(32);
   assert.equal(await page.evaluate(() => window.effectCalls.length), 0);
-  await expect(page.locator('.duel-score-value').first()).toHaveText('395');
+  await expect(page.locator('.duel-score-value').first()).toHaveAttribute('aria-label', '395');
   await page.evaluate(() => window.matchSequenceFixture.reducedMotion(false));
   await page.clock.runFor(32);
   assert.equal(await page.evaluate(() => window.effectCalls.length), 0);
@@ -306,7 +306,7 @@ test('practice, spectator and hidden-clock modes use the appropriate feedback', 
   await practice.evaluate(() => window.matchSequenceFixture.settings({ showTimer: false }));
   await expect(practice.getByRole('timer')).toHaveCount(0);
   await practice.evaluate(() => window.matchSequenceFixture.reveal());
-  await expect(practice.locator('.match-round-moment')).toContainText('3 correct in a row');
+  await expect(practice.locator('.feedback-summary')).toContainText('3 in a row');
   await expect(practice.getByText('You take the lead', { exact: true })).toHaveCount(0);
   const spectator = await setup(t, '&spectator');
   await open(spectator);
@@ -314,7 +314,7 @@ test('practice, spectator and hidden-clock modes use the appropriate feedback', 
   await expect(spectator.locator('.duel-answer').first()).toBeDisabled();
   await spectator.evaluate(() => window.matchSequenceFixture.reveal());
   await expect(spectator.locator('.duel-answer--correct')).toBeVisible();
-  await expect(spectator.locator('.match-round-moment')).toBeEmpty();
+  await expect(spectator.locator('.feedback-summary')).toHaveCount(0);
   assert.deepEqual(await spectator.evaluate(() => window.matchSequenceFixture.soundEvents), []);
 });
 
@@ -336,8 +336,8 @@ test('long questions and passages, translated copy and large scores stay usable 
   await expect(page.locator('.duel-answer').last()).toBeInViewport();
   await page.evaluate(() => window.matchSequenceFixture.reveal());
   await expect(page.locator('.duel-scoreboard__gain').first()).toContainText('+165');
-  await expect(page.locator('.match-round-moment')).toContainText('Ketma-ket 3');
-  await expect(page.locator('.match-round-moment')).toContainText('Siz oldinga o‘tdingiz');
+  await expect(page.locator('.feedback-summary')).toContainText('3 ta ketma-ket');
+  await expect(page.locator('.feedback-headline')).toHaveCount(1);
   const feedback = await page.locator('.match-answer-feedback').boundingBox();
   assert.ok(feedback.y + feedback.height <= 568, 'Long translated feedback stays on the phone');
 });
@@ -371,7 +371,7 @@ test('correct and wrong colors stay readable; sweeps, streak sparks and score-ba
       frames: animation?.effect.getKeyframes().map(frame => frame.transform),
       sheen: document.querySelector('.duel-answer--correct .duel-answer__sheen').getAnimations().length,
       charge: rail.querySelector('.duel-score-rail__shine').getAnimations().length,
-      sparks: [...document.querySelectorAll('.match-streak__burst b')].filter(el => el.getAnimations().length > 0).length,
+      sparks: [...document.querySelectorAll('.feedback-headline__rays > b')].filter(el => el.getAnimations().length > 0).length,
     };
   });
   assert.equal(effects.score, '355');
@@ -379,7 +379,7 @@ test('correct and wrong colors stay readable; sweeps, streak sparks and score-ba
   const fill = text => Number(text.match(/scaleY\(([^)]+)\)/)[1]);
   assert.ok(Math.abs(fill(effects.frames[0]) - 190 / effects.max) < .00001);
   assert.ok(Math.abs(fill(effects.frames[1]) - 355 / effects.max) < .00001);
-  assert.equal(effects.sheen, 1); assert.equal(effects.charge, 1); assert.equal(effects.sparks, 4);
+  assert.equal(effects.sheen, 1); assert.equal(effects.charge, 1); assert.ok(effects.sparks >= 6 && effects.sparks <= 14, 'The milestone emits its bounded spark burst');
   const edge = await page.evaluate(() => {
     const rail = document.querySelector('.duel-score-rail');
     const fill = rail.querySelector(':scope > span');
@@ -429,19 +429,19 @@ test('short formats and overtime use their own milestones and preserve only conf
   await open(page, {number:5,total:7});
   await page.evaluate(()=>window.matchSequenceFixture.reveal({streak:5}));
   await page.clock.runFor(32);
-  await expect(page.locator('.match-streak-celebration')).toHaveAttribute('data-tier','3');
-  await expect(page.locator('.duel-portrait__momentum')).toHaveAccessibleName('5 correct in a row. Next milestone: 7.');
+  await expect(page.locator('.feedback-headline')).toHaveAttribute('data-tier','3');
+  await expect(page.locator('.feedback-streak-badge')).toHaveAttribute('aria-label', '5 in a row');
   await open(page, {number:6,total:7});
-  await expect(page.locator('.duel-portrait__momentum')).toHaveAccessibleName('5 correct in a row. Next milestone: 7.');
+  await expect(page.locator('.feedback-streak-badge')).toHaveAttribute('aria-label', '5 in a row');
   await page.evaluate(()=>window.matchSequenceFixture.reveal({correct:false}));
-  await expect(page.locator('.duel-portrait__momentum')).toHaveCount(0);
+  await expect(page.locator('.feedback-streak-badge')).toHaveCount(0);
   await open(page, {number:8,total:10});
   await page.evaluate(()=>{
     const f=window.matchSequenceFixture;
     f.game.setState(state=>({currentQuestion:{...state.currentQuestion,stage:'overtime',overtimeBlock:1,blockLength:3,blockQuestionNumber:1}}));
     f.reveal({streak:1});
   });
-  await expect(page.locator('.duel-portrait__momentum')).toHaveAccessibleName('1 correct in a row. Next milestone: 3.');
+  await expect(page.locator('.feedback-streak-badge')).toHaveAttribute('aria-label', '1 in a row');
   await open(page, {number:10,total:10});
   await page.evaluate(()=>{
     const f=window.matchSequenceFixture;
@@ -449,8 +449,8 @@ test('short formats and overtime use their own milestones and preserve only conf
     f.reveal({streak:3});
   });
   await page.clock.runFor(32);
-  await expect(page.locator('.match-streak-celebration')).toHaveAttribute('data-tier','5');
-  await expect(page.locator('.duel-portrait__momentum')).toHaveAccessibleName('3 correct in a row');
+  await expect(page.locator('.feedback-headline')).toHaveAttribute('data-tier','5');
+  await expect(page.locator('.feedback-streak-badge')).toHaveAttribute('aria-label', '3 in a row');
 });
 
 test('a milestone over an image fades only revealed content, protects answers and restores it on interruption', async t => {
@@ -458,14 +458,14 @@ test('a milestone over an image fades only revealed content, protects answers an
   await page.evaluate(()=>{const f=window.matchSequenceFixture;f.image();f.release();});await page.clock.runFor(2050);
   await page.evaluate(()=>window.matchSequenceFixture.reveal({streak:3}));await page.clock.runFor(32);
   const motion=await page.evaluate(()=>{
-    for(const animation of document.getAnimations()){animation.pause();animation.currentTime=400;}
-    const b=document.querySelector('.match-streak-celebration').getBoundingClientRect(),a=document.querySelector('.duel-answers').getBoundingClientRect();
+    for(const animation of document.getAnimations()){animation.pause();animation.currentTime=1600;}
+    const b=document.querySelector('.feedback-headline-layer').getBoundingClientRect(),a=document.querySelector('.duel-answers').getBoundingClientRect();
     const effects=[...document.querySelectorAll('.duel-score-awards, .duel-score-awards *')].flatMap(el=>el.getAnimations());
-    return {clear:b.bottom<=a.top,imageOpacity:Number(getComputedStyle(document.querySelector('.question-image')).opacity),count:effects.length,
+    return {clear:getComputedStyle(document.querySelector('.feedback-headline-layer')).pointerEvents==='none'&&a.bottom<=innerHeight,imageOpacity:Number(getComputedStyle(document.querySelector('.question-image')).opacity),count:effects.length,
       onlyCompositor:effects.every(animation=>animation.effect.getKeyframes().every(frame=>Object.keys(frame).every(key=>['offset','computedOffset','easing','composite','opacity','transform'].includes(key))))};
   });
-  assert.equal(motion.clear,true);assert.equal(motion.imageOpacity,0);assert.equal(motion.onlyCompositor,true);assert.ok(motion.count<60,JSON.stringify(motion));
+  assert.equal(motion.clear,true);assert.equal(motion.imageOpacity,0);assert.equal(motion.onlyCompositor,true);assert.ok(motion.count<85,JSON.stringify(motion));
   await page.evaluate(()=>window.matchSequenceFixture.read(false,6));
-  await expect(page.locator('.match-streak-celebration')).toHaveCount(0);
+  await expect(page.locator('.feedback-headline-layer')).toHaveCount(0);
   await expect(page.locator('.duel-question-copy')).toHaveCSS('opacity','1');
 });

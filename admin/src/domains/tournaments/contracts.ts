@@ -1,5 +1,12 @@
 import { z } from 'zod';
 
+const operationsPolicySchema = z.object({
+  mode: z.enum(['live','multi_day']), timezone: z.string(), dayStart: z.string(), dayEnd: z.string(),
+  roundsPerDay: z.number(), windowMinutes: z.number(), restMinutes: z.number(), checkinMinutes: z.number(),
+  noShowMinutes: z.number(), disconnectSeconds: z.number(), appealMinutes: z.number(),
+  publication: z.enum(['automatic','manual']), replayBudget: z.number(), outageSeconds: z.number(),
+});
+
 const rewardEntrySchema = z.object({
   coins: z.number().optional(),
   badge: z.string().optional(),
@@ -17,6 +24,9 @@ const bestOfResyncSchema = z.object({
 export const tournamentSummarySchema = z.object({
   id: z.string(),
   revision: z.coerce.number().default(1),
+  operationsEnabled: z.boolean().optional().default(false),
+  operationsPolicy: operationsPolicySchema.nullable().optional(),
+  archivedAt: z.string().nullable().optional(),
   contentFrozenAt: z.string().nullable().optional(),
   name: z.string(),
   description: z.string().nullable().optional().default(''),

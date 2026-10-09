@@ -1,4 +1,7 @@
+import { runInitialTournamentProgressionPass } from '../main/tournament-advance';
+import { recoverPendingTournamentProgression } from '../main/tournament-progression-work';
 import { tournamentRuntimeMayExist } from '../main/tournament-runtime';
+import { maintainTournamentOperations, operationsJson } from './tournament-operations';
 import { autoReportTournamentResult, runTournamentMaintenanceCycle, recoverTournamentFinalizations } from '../main/tournament-advance';
 import { replaceParticipantInPendingOrReadyMatchWithBot } from '../main/tournament-bots';
 import { startTournamentRuntimeMatch, MATCH_START_INITIALIZATION_GRACE_MS } from '../main/tournament-match-start';
@@ -53,11 +56,12 @@ function updateTournamentReadyTransition(
   var ownFlag = isPlayer1 ? 'ready_player1' : 'ready_player2';
   var opponentFlag = isPlayer1 ? 'ready_player2' : 'ready_player1';
   var result = nk.sqlQuery(
-    `UPDATE tournament_matches SET
+    `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$1) FOR UPDATE)
+      UPDATE tournament_matches SET
        ${ownFlag} = $2,
        ready_revision = ready_revision + 1,
        ready_at = CASE WHEN $2 OR ${opponentFlag} THEN COALESCE(ready_at, NOW()) ELSE NULL END
-     WHERE id = $1 AND status = 'ready' AND ${ownFlag} IS DISTINCT FROM $2
+     WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $1 AND status = 'ready' AND ${ownFlag} IS DISTINCT FROM $2
      RETURNING ready_revision, series_game_count, ready_player1, ready_player2`,
     [matchId, ready]
   );
@@ -189,18 +193,20 @@ export function rpcTournamentReadyCheck(
         // Cancel: clear human ready flag as normal.
         if (isPlayer1) {
           nk.sqlExec(
-            `UPDATE tournament_matches
+            `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$1) FOR UPDATE)
+      UPDATE tournament_matches
              SET ready_player1 = false, ready_revision = ready_revision + 1,
                  ready_at = CASE WHEN ready_player2 = true THEN COALESCE(ready_at, NOW()) ELSE NULL END
-             WHERE id = $1 AND status = 'ready' AND ready_player1 = true`,
+             WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $1 AND status = 'ready' AND ready_player1 = true`,
             [matchId]
           );
         } else {
           nk.sqlExec(
-            `UPDATE tournament_matches
+            `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$1) FOR UPDATE)
+      UPDATE tournament_matches
              SET ready_player2 = false, ready_revision = ready_revision + 1,
                  ready_at = CASE WHEN ready_player1 = true THEN COALESCE(ready_at, NOW()) ELSE NULL END
-             WHERE id = $1 AND status = 'ready' AND ready_player2 = true`,
+             WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $1 AND status = 'ready' AND ready_player2 = true`,
             [matchId]
           );
         }
@@ -209,11 +215,12 @@ export function rpcTournamentReadyCheck(
 
       // Mark both ready (bot is always ready) and start the runtime match.
       nk.sqlExec(
-        `UPDATE tournament_matches
+        `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$1) FOR UPDATE)
+      UPDATE tournament_matches
          SET ready_player1 = true,
              ready_player2 = true,
              ready_at = COALESCE(ready_at, NOW())
-         WHERE id = $1`,
+         WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $1`,
         [matchId]
       );
       var botStartResult = startTournamentRuntimeMatch(
@@ -496,6 +503,7 @@ export function resolvePlayableTournamentMatchesWithInactiveParticipants(
      LEFT JOIN tournament_participants p1 ON p1.id = tm.player1_participant_id
      LEFT JOIN tournament_participants p2 ON p2.id = tm.player2_participant_id
      WHERE t.status = 'in_progress'
+       AND NOT EXISTS(SELECT 1 FROM tournament_operations o WHERE o.tournament_id=t.id AND o.enabled)
        AND tm.status IN ('ready', 'in_progress')
        AND tm.player1_participant_id IS NOT NULL
        AND tm.player2_participant_id IS NOT NULL
@@ -550,12 +558,13 @@ export function resolvePlayableTournamentMatchesWithInactiveParticipants(
         true
       );
       nk.sqlExec(
-        `UPDATE tournament_matches
+        `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$2) FOR UPDATE)
+      UPDATE tournament_matches
          SET forfeit_reason = $1,
              nakama_match_id = NULL,
              spectator_count = 0,
              last_activity_at = NOW()
-         WHERE id = $2
+         WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $2
            AND status = 'completed'`,
         [reason, row.match_id]
       );
@@ -591,6 +600,7 @@ export function repairStuckTournamentMatchStarts(
               p1.user_id as p1_uid, p2.user_id as p2_uid,
               p1.status as p1_status, p2.status as p2_status,
               tm.started_at, tm.last_activity_at, tm.nakama_match_id,
+              EXISTS(SELECT 1 FROM tournament_operations o WHERE o.tournament_id=t.id AND o.enabled) operations_enabled,
               EXTRACT(EPOCH FROM (NOW() - tm.last_activity_at))::int as stale_seconds
        FROM tournament_matches tm
        JOIN tournaments t ON t.id = tm.tournament_id
@@ -621,14 +631,19 @@ export function repairStuckTournamentMatchStarts(
         continue;
       }
       if (tournamentRuntimeMayExist(nk, logger, String(deadMatch.nakama_match_id || ''))) continue;
+      if (parsePgBoolean(deadMatch.operations_enabled)) {
+        nk.sqlQuery('SELECT tournament_operations_runtime_lost($1::uuid,$2)', [deadMatch.id,deadMatch.nakama_match_id]);
+        continue;
+      }
       // Runtime loss grants a fresh ready window. Absence is decided by the
       // existing no-show policy, never by the age of a runtime SQL timestamp.
       nk.sqlExec(
-        `UPDATE tournament_matches tm
+        `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$1) FOR UPDATE)
+      UPDATE tournament_matches tm
          SET status = 'ready', nakama_match_id = NULL, started_at = NULL,
              ready_at = NOW(), ready_player1 = false, ready_player2 = false,
              spectator_count = 0, last_activity_at = NOW()
-         WHERE id = $1 AND status = 'in_progress' AND nakama_match_id = $2
+         WHERE tm.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $1 AND status = 'in_progress' AND nakama_match_id = $2
            AND last_activity_at = $3::timestamptz
            AND EXISTS (SELECT 1 FROM tournaments t WHERE t.id = tm.tournament_id AND t.status = 'in_progress')`,
         [deadMatch.id, deadMatch.nakama_match_id, deadMatch.last_activity_at]
@@ -652,7 +667,8 @@ export function repairStuckTournamentMatchStarts(
            tm.nakama_match_id LIKE '__starting__:%'
            OR tm.nakama_match_id IS NULL
          )
-         AND (tm.started_at IS NULL OR tm.started_at < $1)`,
+         AND (tm.started_at IS NULL OR tm.started_at < $1)
+         AND NOT EXISTS(SELECT 1 FROM tournament_operations o WHERE o.tournament_id=t.id AND o.enabled)`,
       [placeholderCutoffIso]
     );
 
@@ -708,6 +724,7 @@ export function rpcGetCurrentTournamentAction(
     var result = nk.sqlQuery(
       `SELECT t.id as tournament_id, t.name as tournament_name, t.status as tournament_status,
               t.tournament_start, t.total_rounds,
+              CASE WHEN tm.id IS NOT NULL THEN tournament_match_admission(tm.id,$1::uuid)::text ELSE NULL END operations_admission,
               tp.id as participant_id, tp.status as participant_status, tp.final_placement,
               tm.id as match_id, tm.status as match_status, tm.nakama_match_id, tm.last_activity_at,
               CASE
@@ -757,7 +774,7 @@ export function rpcGetCurrentTournamentAction(
              AND tm.nakama_match_id IS NOT NULL
              AND tm.nakama_match_id NOT LIKE '__starting__:%'
              AND (tm.last_activity_at IS NULL OR tm.last_activity_at <= NOW() - INTERVAL '180 seconds') THEN 9
-           WHEN tm.status = 'ready' AND t.status = 'in_progress' THEN 1
+           WHEN tm.status = 'ready' AND t.status = 'in_progress' AND tournament_match_admission(tm.id,$1::uuid)->>'state' IN('ready','legacy','checkin_required') THEN 1
            WHEN t.status = 'in_progress' AND tp.status = 'active' THEN 2
            WHEN t.status = 'paused' AND tp.status = 'active' THEN 3
            WHEN t.status = 'registration' THEN 4
@@ -845,6 +862,12 @@ export function rpcGetCurrentTournamentAction(
       label = 'Waiting for start';
     }
 
+    var admission = row.operations_admission ? operationsJson(row.operations_admission) : null;
+    if (admission && ['ready_up','play_match','waiting_for_opponent'].indexOf(kind) >= 0 && ['ready','legacy'].indexOf(admission.state) < 0) {
+      kind = 'view';
+      label = admission.state === 'checkin_required' ? 'Check in for today' : admission.state === 'scheduled' ? 'View match schedule' : 'View tournament update';
+    }
+
     return JSON.stringify({
       action: {
         kind: kind,
@@ -863,6 +886,7 @@ export function rpcGetCurrentTournamentAction(
         totalRounds: row.total_rounds ? parseInt(row.total_rounds) : null,
         userReady: userReady,
         opponentReady: opponentReady,
+        admission: admission,
       },
     });
   } catch (error) {
@@ -875,8 +899,12 @@ export function rpcGetCurrentTournamentAction(
 export function autoForfeitNoShowMatches(
   nk: nkruntime.Nakama,
   logger: nkruntime.Logger
-): void {
+): boolean {
   try {
+    maintainTournamentOperations(nk, logger);
+    recoverPendingTournamentProgression(nk, logger, function(eventId) {
+      runInitialTournamentProgressionPass(nk, logger, eventId, true);
+    });
     recoverTournamentFinalizations(nk, logger);
     repairStuckTournamentMatchStarts(nk, logger);
 
@@ -888,7 +916,8 @@ export function autoForfeitNoShowMatches(
        WHERE tm.tournament_id = t.id
          AND t.status = 'in_progress'
          AND tm.status = 'ready'
-         AND tm.ready_at IS NULL`,
+         AND tm.ready_at IS NULL
+         AND NOT EXISTS(SELECT 1 FROM tournament_operations o WHERE o.tournament_id=t.id AND o.enabled)`,
       []
     );
 
@@ -911,6 +940,7 @@ export function autoForfeitNoShowMatches(
        LEFT JOIN tournament_participants p2 ON p2.id = tm.player2_participant_id
        JOIN tournaments t ON t.id = tm.tournament_id
        WHERE tm.status = 'ready'
+         AND NOT EXISTS(SELECT 1 FROM tournament_operations o WHERE o.tournament_id=t.id AND o.enabled)
          AND tm.ready_at IS NOT NULL
          AND t.status = 'in_progress'
          AND NOT (tm.ready_player1 = true AND tm.ready_player2 = true)
@@ -1037,9 +1067,10 @@ export function autoForfeitNoShowMatches(
 
           if (replacedAny) {
             nk.sqlExec(
-              `UPDATE tournament_matches
+              `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$1) FOR UPDATE)
+      UPDATE tournament_matches
                SET forfeit_reason = 'double_no_show_replaced'
-               WHERE id = $1`,
+               WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $1`,
               [match.match_id]
             );
             runTournamentMaintenanceCycle(nk, logger, match.tournament_id);
@@ -1060,9 +1091,10 @@ export function autoForfeitNoShowMatches(
           }
           autoReportTournamentResult(nk, logger, match.match_id, dnsWinnerUserId, 1, 0, false, true);
           nk.sqlExec(
-            `UPDATE tournament_matches
+            `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$1) FOR UPDATE)
+      UPDATE tournament_matches
              SET forfeit_reason = 'double_no_show'
-             WHERE id = $1 AND status = 'completed'`,
+             WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $1 AND status = 'completed'`,
             [match.match_id]
           );
           logger.info('Fallback double no-show resolved by seed for match ' + match.match_id);
@@ -1106,9 +1138,10 @@ export function autoForfeitNoShowMatches(
 
         if (replacementResult.replaced) {
           nk.sqlExec(
-            `UPDATE tournament_matches
+            `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$1) FOR UPDATE)
+      UPDATE tournament_matches
              SET forfeit_reason = 'no_show_replaced'
-             WHERE id = $1`,
+             WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $1`,
             [match.match_id]
           );
           try {
@@ -1150,7 +1183,8 @@ export function autoForfeitNoShowMatches(
         var player2Score = winnerIsPlayer1 ? 0 : 1;
         autoReportTournamentResult(nk, logger, match.match_id, readyUserId, player1Score, player2Score, false, true);
         nk.sqlExec(
-          `UPDATE tournament_matches SET forfeit_reason = 'no_show' WHERE id = $1 AND status = 'completed'`,
+          `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$1) FOR UPDATE)
+      UPDATE tournament_matches SET forfeit_reason = 'no_show' WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $1 AND status = 'completed'`,
           [match.match_id]
         );
         logger.info('Fallback no-show auto-forfeit applied for match ' + match.match_id);
@@ -1209,11 +1243,12 @@ export function autoForfeitNoShowMatches(
         }
         if (shouldResolve) {
           nk.sqlExec(
-            `UPDATE tournament_matches tm
+            `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$1) FOR UPDATE)
+      UPDATE tournament_matches tm
              SET status = 'ready', nakama_match_id = NULL, started_at = NULL,
                  ready_at = NOW(), ready_player1 = false, ready_player2 = false,
                  spectator_count = 0, last_activity_at = NOW()
-             WHERE id = $1 AND status = 'in_progress' AND nakama_match_id = $2
+             WHERE tm.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $1 AND status = 'in_progress' AND nakama_match_id = $2
                AND EXISTS (SELECT 1 FROM tournaments t WHERE t.id = tm.tournament_id AND t.status = 'in_progress')`,
             [stalled.match_id, nakamaMatchId]
           );
@@ -1241,7 +1276,9 @@ export function autoForfeitNoShowMatches(
     }
   } catch (error) {
     logger.error('Error in auto-forfeit job: ' + error);
+    return false;
   }
+  return true;
 }
 
 // Tournament notification helper - creates a notification for a user

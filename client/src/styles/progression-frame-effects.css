@@ -1,0 +1,45 @@
+/* New frames have a large ornament canvas, with an aperture matching the avatar. */
+.progression-portrait.progression-portrait--sculpted > :is(.progression-portrait__frame, .progression-frame-fx) {
+  position: absolute; width: 180%; height: 180%; max-width: none; inset: -40%; pointer-events: none;
+}
+.progression-portrait--sculpted > .progression-portrait__frame { filter: drop-shadow(0 3px 2px #160e2459); }
+.progression-portrait > .progression-frame-fx { z-index: 2; overflow: visible; }
+.progression-frame-art:has(.progression-portrait--sculpted) .progression-portrait { width: 61%; height: 61%; }
+.progression-frame-fx { --fx-iterations: infinite; --fx-play: paused; }
+.progression-frame-fx[data-mode=reveal] { --fx-iterations: 2; }
+.progression-frame-fx[data-mode=reveal] :is(.frame-fx__orbit, .frame-fx__sheen, .frame-fx__lightning) { animation-duration: 3.6s; }
+.progression-frame-fx[data-motion=allowed]:is([data-mode=ambient], [data-mode=reveal]),
+button:is(:hover, :focus-visible) .progression-frame-fx[data-motion=allowed][data-mode=hover] { --fx-play: running; }
+.progression-frame-fx .frame-fx__aura { animation: frame-aura 5s ease-in-out var(--fx-iterations); opacity: .65; }
+.frame-fx__sheen { transform-origin: 120px 120px; animation: frame-orbit 12s linear var(--fx-iterations); }
+.frame-fx__orbit { transform-origin: 120px 120px; animation: frame-orbit 18s linear var(--fx-iterations); }
+.frame-fx__flame { transform-origin: 115px 75px; animation: frame-flame 2.4s ease-in-out var(--fx-iterations); opacity: .55; }
+.frame-fx__ribbon { stroke-dasharray: 24 160; stroke-dashoffset: 0; animation: frame-ribbon 3s ease-in-out var(--fx-iterations); opacity: .7; }
+.frame-fx__particle { transform-box: fill-box; transform-origin: center; animation: frame-ember 3.8s var(--particle-delay) ease-in-out var(--fx-iterations); opacity: .6; }
+.progression-frame-fx--feather .frame-fx__particle,
+.progression-frame-fx--petal .frame-fx__particle,
+.progression-frame-fx--leaf .frame-fx__particle { animation-name: frame-petal; animation-duration: 6s; }
+.progression-frame-fx--frost .frame-fx__particle { animation-name: frame-frost; animation-duration: 5s; }
+.progression-frame-fx--royal .frame-fx__particle,
+.progression-frame-fx--orbit .frame-fx__particle { animation-name: frame-star; animation-duration: 4s; }
+.frame-fx__lightning { opacity: 0; animation: frame-lightning 7s ease-in-out var(--fx-iterations); }
+.progression-frame-fx :is(.frame-fx__aura, .frame-fx__sheen, .frame-fx__orbit, .frame-fx__flame, .frame-fx__ribbon, .frame-fx__particle, .frame-fx__lightning) { animation-play-state: var(--fx-play); }
+.progression-frame-fx[data-motion=paused] * { animation: none !important; }
+.profile-hero .profile-hero__portrait:has(.progression-portrait--sculpted) { margin-block: 40px 60px; }
+.profile-public-hero .profile-public-hero__portrait:has(.progression-portrait--sculpted) { margin-block: 40px 65px; }
+.profile-public-hero__portrait:has(.progression-portrait--sculpted) .public-profile-awards__pin[data-slot="1"] { left: -34px; }
+.profile-public-hero__portrait:has(.progression-portrait--sculpted) .public-profile-awards__pin[data-slot="2"] { right: -34px; }
+.profile-public-hero__portrait:has(.progression-portrait--sculpted) .public-profile-awards__pin[data-slot="3"] { bottom: -40px; }
+.progression-identity-preview__portrait:has(.progression-portrait--sculpted) { margin-bottom: 38px; }
+.progression-frame-art .progression-portrait--sculpted .social-portrait > span { font-size: calc(var(--reward-size) * .22); }
+@keyframes frame-aura { 0%, 100% { opacity: .5; } 50% { opacity: .9; } }
+@keyframes frame-orbit { to { transform: rotate(360deg); } }
+@keyframes frame-flame { 0%, 100% { transform: skewX(-3deg) scaleY(.95); opacity: .35; } 50% { transform: skewX(4deg) scaleY(1.09); opacity: .85; } }
+@keyframes frame-ribbon { 0% { stroke-dashoffset: 35; opacity: 0; } 35% { opacity: .9; } 100% { stroke-dashoffset: -150; opacity: 0; } }
+@keyframes frame-ember { 0% { opacity: 0; transform: translate(0, 9px) scale(.5); } 30% { opacity: .9; } 100% { opacity: 0; transform: translate(var(--particle-drift), -25px) scale(.2); } }
+@keyframes frame-petal { 0% { opacity: 0; transform: translate(0, -10px) rotate(-25deg); } 30% { opacity: .65; } 100% { opacity: 0; transform: translate(var(--particle-drift), 20px) rotate(80deg); } }
+@keyframes frame-frost { 0%, 100% { opacity: .15; transform: translateY(4px) rotate(-8deg); } 50% { opacity: .95; transform: translateY(-6px) rotate(12deg); } }
+@keyframes frame-star { 0%, 100% { opacity: .2; transform: scale(.5) rotate(0); } 50% { opacity: 1; transform: scale(1.25) rotate(30deg); } }
+@keyframes frame-lightning { 0%, 72%, 87%, 100% { opacity: 0; } 77% { opacity: .85; } 82% { opacity: .15; } }
+@media (prefers-reduced-motion: reduce) { .progression-frame-fx * { animation: none !important; } }
+:is(.reduced-motion, [data-reduced-motion=true]) .progression-frame-fx * { animation: none !important; }

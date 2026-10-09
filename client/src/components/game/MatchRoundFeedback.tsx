@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useGameStore } from '../../stores/gameStore';
+import { useMatchState } from '../../hooks/useMatchSession';
 import { useMatchIdentity } from '../../hooks/useMatchPresentation';
 import { CrownIcon } from '../ui/Icons';
 import { closeScoreGap, roundMoment } from '../../lib/gameplay/matchMoments';
@@ -45,9 +45,9 @@ export const MatchRoundStatus = memo(function MatchRoundStatus({
 export function MatchRoundMoment({ reveal = false }: { reveal?: boolean }) {
   const { t } = useTranslation();
   const { left, right, practice, isSpectator } = useMatchIdentity();
-  const question = useGameStore(state => state.currentQuestion);
-  const lastReveal = useGameStore(state => state.lastReveal);
-  const history = useGameStore(state => state.questionHistory);
+  const question = useMatchState(state => state.currentQuestion);
+  const lastReveal = useMatchState(state => state.lastReveal);
+  const history = useMatchState(state => state.questionHistory);
   const mine = left ? lastReveal?.playerResults[left.userId] : undefined;
   const theirs = right ? lastReveal?.playerResults[right.userId] : undefined;
   const thisReveal = reveal && !lastReveal?.authoritativeSnapshot && lastReveal?.questionNumber === question?.questionNumber;

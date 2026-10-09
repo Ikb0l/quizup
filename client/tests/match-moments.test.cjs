@@ -11,7 +11,7 @@ function load(name, dependencies = {}) {
   vm.runInNewContext(code, { exports, require: id => { if (dependencies[id]) return dependencies[id]; throw new Error(id); } });
   return exports;
 }
-const rules = load('streakMilestones');
+const rules = load('streakMilestones', { './matchFeedback': require('./helpers/match-feedback.cjs') });
 const { streakProgress, roundMoment, closeScoreGap, resultHighlight } = load('matchMoments', { './streakMilestones': rules });
 const question = (total = 15, number = 5) => ({ totalQuestions: total, questionNumber: number, scores: { me: 100, other: 220 } });
 const reveal = (streak = 5, number = 5) => ({ questionNumber: number, playerResults: {
@@ -19,14 +19,14 @@ const reveal = (streak = 5, number = 5) => ({ questionNumber: number, playerResu
 } });
 
 test('milestones scale to the actual format, including short games and longer practice', () => {
-  for (const [length, expected] of [[1, []], [2, [2]], [3, [3]], [5, [3,5]], [7, [3,5,7]], [15, [3,5,7,10,15]], [30, [6,10,14,20,30]]]) {
+  for (const [length, expected] of [[1, []], [2, [2]], [3, [3]], [5, [3,5]], [7, [3,5,7]], [15, [3,5,7,9,10,11,13,15]], [30, [3,5,7,9,10,11,13,15,20,25,30]]]) {
     assert.deepEqual(Array.from(rules.streakMilestones(length)), expected);
   }
   for (const length of [NaN, Infinity, -1, 0, 3.5]) assert.equal(rules.streakMilestones(length).length, 0);
   for (let length = 2; length <= 100; length++) {
     const milestones = rules.streakMilestones(length);
     assert.equal(milestones.at(-1), length);
-    assert.ok(milestones.length <= 5 && milestones.every((n, i) => n >= 2 && n <= length && (!i || n > milestones[i-1])));
+    assert.ok(milestones.every((n, i) => n >= 2 && n <= length && (!i || n > milestones[i-1])));
     assert.equal(rules.streakTier(length, length), 5);
   }
 });

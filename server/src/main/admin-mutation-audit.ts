@@ -81,7 +81,7 @@ export function withAdminMutationAudit(
   };
   var isMutation = function(sql: string): boolean {
     return /\b(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+(questions|categories|rank_tiers|game_config|tournaments|tournament_participants|tournament_matches|tournament_waitlist|tournament_qualification_snapshots|tournament_qualifiers|tournament_qualification_outbox|user_bans)\b/i.test(sql)
-      || /^\s*SELECT\b[\s\S]*\b(cancel_tournament|initialize_tournament_bracket|resume_tournament|delete_unplayed_tournament|assign_tournament_seed|shuffle_tournament_seeds|publish_question_draft|commit_question_import|activate_question_import|set_question_publication|delete_topic_questions|apply_game_settings_revision|snapshot_tournament_qualification|finalize_tournament_qualification|replay_tournament_tiebreak|deliver_tournament_qualification_notifications)\s*\(/i.test(sql);
+      || /^\s*SELECT\b[\s\S]*\b(cancel_tournament|season_online_disqualify_before_start|initialize_tournament_bracket|resume_tournament|delete_unplayed_tournament|assign_tournament_seed|shuffle_tournament_seeds|publish_question_draft|commit_question_import|activate_question_import|set_question_publication|delete_topic_questions|apply_game_settings_revision|snapshot_tournament_qualification|finalize_tournament_qualification|replay_tournament_tiebreak|deliver_tournament_qualification_notifications)\s*\(/i.test(sql);
   };
   wrapped.sqlQuery = function(sql: string, parameters?: any[]): nkruntime.SqlQueryResult {
     return isMutation(sql) ? run(sql, parameters, true) : nk.sqlQuery(sql, parameters);

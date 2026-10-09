@@ -1,5 +1,8 @@
 import type { AchievementDefinition, AchievementItem, ProgressionCatalogue, Receipt, RewardDefinition } from '../../shared/types/progression';
 import { achievementLabel, achievementTier, localized } from './presentation';
+import type { SeasonReward } from '../../shared/types/seasons';
+import { seasonCosmeticId } from '../../lib/seasons/presentation';
+import { seasonCosmeticById } from '../../../../server/src/shared/season-cosmetics';
 
 export type PresentedAward = {
   id: string;
@@ -13,6 +16,18 @@ export type PresentedAward = {
 
 export function presentAchievement(item: AchievementItem, catalogue: ProgressionCatalogue | null): PresentedAward {
   return { id: item.id, kind: 'achievement', achievement: item, tier: achievementTier(item, catalogue?.achievements), earnedAt: item.earnedAt };
+}
+
+/** The confirmed grant keeps its immutable equip ID while resolving its renderer. */
+export function presentSeasonReward(item: Pick<SeasonReward, 'instanceId' | 'definition' | 'state' | 'grantedAtMs'>): PresentedAward | null {
+  if (item.state !== 'granted' || !item.instanceId.startsWith('season:') || !Number.isFinite(item.grantedAtMs) || !item.grantedAtMs) return null;
+  const id = seasonCosmeticId(item.definition.asset) || item.definition.id;
+  const installed = seasonCosmeticById(id);
+  if (installed && installed.kind !== item.definition.kind) return null;
+  return { id: item.instanceId, kind: item.definition.kind,
+    reward: { ...item.definition, id, requirement: item.definition.description },
+    tier: installed?.tier === 'luminary' ? 3 : installed?.tier === 'scholar' ? 2 : 1,
+    earnedAt: new Date(item.grantedAtMs).toISOString() };
 }
 
 /** A receipt describes historical grants. Equipping still checks current ownership separately. */

@@ -1,3 +1,4 @@
+import type { SeasonMatchPublic, SeasonMatchResult } from '../shared/types/seasons';
 import type { MatchConductData } from '../shared/lib/nakama';
 // Game and Matchmaking Store
 import { create } from 'zustand';
@@ -18,6 +19,7 @@ import nakama, {
   type QueueRatingMode,
 } from '../shared/lib/nakama';
 import { gameSounds } from '../lib/audio';
+import { normalizeFeedbackSnapshot, type FeedbackSnapshot } from '../lib/gameplay/matchFeedback';
 import { isStreakMilestone, streakLength, streakTier } from '../lib/gameplay/streakMilestones';
 import { preloadQuestionImage } from '../shared/lib/questionImageCache';
 import { notifyIfAllowed } from '../lib/notifications';
@@ -25,7 +27,6 @@ import { useSettingsStore } from './settingsStore';
 import { useProfileStore } from './profileStore';
 import { useLeaderboardStore } from './leaderboardStore';
 import { useCategoryStore } from './categoryStore';
-import { useSavedChallengeStore } from './savedChallengeStore';
 
 export const DISCONNECT_GRACE_MS = 60000;
 const MANUAL_RECONNECT_COOLDOWN_MS = 2000;
@@ -52,6 +53,7 @@ const TOURNAMENT_REJOIN_SUPPRESS_KEY = 'iqb:tournament_rejoin_suppress';
 const TOURNAMENT_REJOIN_SUPPRESS_MS = 10 * 60 * 1000;
 
 export interface GameMatchPacing {
+  feedback?: FeedbackSnapshot;
   preset: string;
   countdownSeconds: number;
   revealDelayMs: number;
@@ -96,6 +98,7 @@ const normalizeMatchPacing = (
 ): GameMatchPacing => {
   const source = incoming && typeof incoming === 'object' ? incoming : {};
   return {
+    feedback: source.feedback ? normalizeFeedbackSnapshot(source.feedback) : fallback.feedback,
     preset: typeof source.preset === 'string' && source.preset.trim().length > 0
       ? source.preset.trim().toLowerCase()
       : fallback.preset,
@@ -367,6 +370,7 @@ export interface MmrChange {
 }
 
 export interface MatchResult {
+  season?: SeasonMatchResult | null;
   outcome?: 'completed_win' | 'completed_loss' | 'completed_draw' | 'cancelled_void' | 'no_show' | 'result_pending';
   resultRevision?: number;
   ratingPending?: boolean;
@@ -429,6 +433,7 @@ interface GameState {
   leaveInProgress: boolean;
   handleMatchConduct: (data: MatchConductData) => void;
   matchRatingPolicy: MatchRatingPolicyData | null;
+  matchSeason: SeasonMatchPublic | null;
   players: Player[];
   opponentId: string | null;
   countdown: number;
@@ -511,7 +516,7 @@ interface GameState {
 
   // Internal handlers (called by nakama event listeners)
   handleMatchFound: (data: MatchmakerMatched) => Promise<void>;
-  handlePlayersJoined: (data: { mode?: MatchMode; ratingPolicy?: MatchRatingPolicyData | null; category?: string; parentCategory?: string | null; players: Array<{ userId?: string; oderId?: string; username: string; mmr: number; rankTier: string; connected?: boolean; avatarUrl?: string; customCoverUrl?: string; countryCode?: string | null; isBot?: boolean }> }) => void;
+  handlePlayersJoined: (data: { season?: SeasonMatchPublic | null; mode?: MatchMode; ratingPolicy?: MatchRatingPolicyData | null; category?: string; parentCategory?: string | null; players: Array<{ userId?: string; oderId?: string; username: string; mmr: number; rankTier: string; connected?: boolean; avatarUrl?: string; customCoverUrl?: string; countryCode?: string | null; isBot?: boolean }> }) => void;
   handleCountdown: (data: MatchCountdownData) => void;
   handleQuestion: (data: QuestionData) => void;
   handleRoundIntro: (data: RoundIntroData) => void;
@@ -548,7 +553,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   matchJoinInProgress: false,
 
   matchId: null,
-  matchCategory: null, matchRatingPolicy: null,
+  matchCategory: null, matchRatingPolicy: null, matchSeason: null,
   matchMode: null,
   matchConduct: null,
   leaveInProgress: false,
@@ -615,7 +620,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       matchmakingRequested: false,
       searchBroadenedToAllInCategory: false,
       phase: 'selecting',
-      matchCategory: null, matchRatingPolicy: null,
+      matchCategory: null, matchRatingPolicy: null, matchSeason: null,
       matchPacing: DEFAULT_MATCH_PACING,
       error: null,
     });
@@ -653,7 +658,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   startSearching: async () => {
-    if (await useSavedChallengeStore.getState().guardLivePlay?.()) return;
+    gameSounds.prepareMatch();
     const generation = ++searchGeneration;
     const owner = getSessionUserId();
     const isCurrent = () => generation === searchGeneration && owner === getSessionUserId();
@@ -667,10 +672,43 @@ export const useGameStore = create<GameState>((set, get) => ({
       return;
     }
 
+    clearMatchmakingTimers();
+    get().registerMatchCallbacks();
+    // Acknowledge the tap before catalogue or connection work; cancellation
+    // still invalidates this generation before it can submit a search.
+    set({
+      phase: 'searching',
+      queueParentCategory,
+      queueSubcategories,
+      queueAllInCategory,
+      queueMode: 'ranked',
+      players: [],
+      opponentId: null,
+      matchmakingRequested: true,
+      searchStartTime: Date.now(),
+      searchBroadenedToAllInCategory: false,
+      matchmakerTicket: null,
+      matchJoinInProgress: false,
+      error: null,
+      leftIntentionally: false,
+      lastDisconnectAt: null,
+      manualReconnectError: null,
+      leavePromptOpen: false,
+      isSpectator: false,
+      lastMatchMetadata: null,
+      matchCategory: null, matchRatingPolicy: null, matchSeason: null,
+      matchPacing: DEFAULT_MATCH_PACING,
+      matchMode: 'ranked',
+    });
+
     try {
-      // Revalidate queue selection against the latest active categories from server.
+      // Reuse loaded choices while refreshing in the background. The server
+      // authoritatively validates availability and rating scope on admission.
       try {
-        await useCategoryStore.getState().fetchCategories({ force: true });
+        const catalogue = useCategoryStore.getState();
+        const refresh = catalogue.fetchCategories();
+        if (catalogue.categories.length === 0) await refresh;
+        else void refresh.catch(() => {});
       } catch {
         // Continue with cached categories if refresh fails.
       }
@@ -715,43 +753,12 @@ export const useGameStore = create<GameState>((set, get) => ({
         queueSubcategories = validSubcategories;
       }
 
-      clearMatchmakingTimers();
-
       // Make sure socket is connected
       if (!nakama.getSocket() || nakama.getConnectionState() !== 'connected') {
         await nakama.connect();
       }
       if (!isCurrent()) return;
       set({ connectionState: nakama.getConnectionState() });
-
-      // Set up event callbacks
-      get().registerMatchCallbacks();
-
-      // Enter searching immediately to avoid dropping a fast match-found event.
-      set({
-        phase: 'searching',
-        queueParentCategory,
-        queueSubcategories,
-        queueAllInCategory,
-        queueMode: 'ranked',
-        players: [],
-        opponentId: null,
-        matchmakingRequested: true,
-        searchStartTime: Date.now(),
-        searchBroadenedToAllInCategory: false,
-        matchmakerTicket: null,
-        matchJoinInProgress: false,
-        error: null,
-        leftIntentionally: false,
-        lastDisconnectAt: null,
-        manualReconnectError: null,
-        leavePromptOpen: false,
-        isSpectator: false,
-        lastMatchMetadata: null,
-        matchCategory: null, matchRatingPolicy: null,
-        matchPacing: DEFAULT_MATCH_PACING,
-        matchMode: 'ranked',
-      });
 
       const started = await nakama.beginMatchmaking(queueParentCategory, queueSubcategories,
         queueAllInCategory, state.queueRatingMode);
@@ -826,7 +833,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         state.queueAllInCategory, startupOperationId);
       startupMatchId = matchId;
       if (!isCurrent()) { abandonStartup(owner, startupOperationId, matchId); return; }
-      set({ phase: 'matched', matchMode: 'bot', matchRatingPolicy: null, matchmakerTicket: null,
+      set({ phase: 'matched', matchMode: 'bot', matchRatingPolicy: null, matchSeason: null, matchmakerTicket: null,
         lastMatchId: matchId, lastMatchToken: null, lastMatchMetadata: null, lastMatchUserId: owner,
         leftIntentionally: false, manualReconnectError: null, lastDisconnectAt: null, leavePromptOpen: false, isSpectator: false });
       await nakama.joinMatch(matchId);
@@ -842,7 +849,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   startPractice: async () => {
-    if (await useSavedChallengeStore.getState().guardLivePlay?.()) return;
+    gameSounds.prepareMatch();
     if (get().matchJoinInProgress) return;
     const generation = ++searchGeneration;
     const owner = getSessionUserId();
@@ -866,7 +873,10 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     try {
       try {
-        await useCategoryStore.getState().fetchCategories({ force: true });
+        const catalogue = useCategoryStore.getState();
+        const refresh = catalogue.fetchCategories();
+        if (catalogue.categories.length === 0) await refresh;
+        else void refresh.catch(() => {});
       } catch {
         // Continue with cached categories if refresh fails.
       }
@@ -947,7 +957,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         leavePromptOpen: false,
         isSpectator: false,
         lastMatchMetadata: null,
-        matchCategory: null, matchRatingPolicy: null,
+        matchCategory: null, matchRatingPolicy: null, matchSeason: null,
         matchPacing: DEFAULT_MATCH_PACING,
         matchMode: 'practice',
       });
@@ -1001,7 +1011,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         searchStartTime: null,
         searchBroadenedToAllInCategory: false,
         matchmakerTicket: null,
-        matchCategory: null, matchRatingPolicy: null,
+        matchCategory: null, matchRatingPolicy: null, matchSeason: null,
         matchId: null,
         matchMode: null,
         matchConduct: null,
@@ -1029,7 +1039,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   joinDirectMatch: async (matchId: string, token?: string, options?: { spectator?: boolean; tournamentId?: string }) => {
-    if (!options?.spectator && await useSavedChallengeStore.getState().guardLivePlay?.()) return;
+    gameSounds.prepareMatch();
     const state = get();
     if (state.matchJoinInProgress) {
       return;
@@ -1165,7 +1175,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       phase: 'selecting',
       matchmakingRequested: false,
       matchId: null,
-      matchCategory: null, matchRatingPolicy: null,
+      matchCategory: null, matchRatingPolicy: null, matchSeason: null,
       matchMode: null,
       matchConduct: null,
       leaveInProgress: false,
@@ -1228,7 +1238,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     set({
       phase: 'idle',
       matchmakingRequested: false,
-      matchCategory: null, matchRatingPolicy: null,
+      matchCategory: null, matchRatingPolicy: null, matchSeason: null,
       searchStartTime: null,
       searchBroadenedToAllInCategory: false,
       matchmakerTicket: null,
@@ -1326,7 +1336,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       searchBroadenedToAllInCategory: false,
       matchmakerTicket: null,
       matchId: null,
-      matchCategory: null, matchRatingPolicy: null,
+      matchCategory: null, matchRatingPolicy: null, matchSeason: null,
       matchMode: null,
       matchConduct: null,
       leaveInProgress: false,
@@ -1805,7 +1815,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       leavePromptOpen: false,
       isSpectator: false,
       lastMatchMetadata: null,
-      matchCategory: null, matchRatingPolicy: null,
+      matchCategory: null, matchRatingPolicy: null, matchSeason: null,
       matchPacing: DEFAULT_MATCH_PACING,
       queueMode: 'ranked',
       matchMode: 'ranked',
@@ -1831,7 +1841,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
   },
 
-  handlePlayersJoined: (data: { mode?: MatchMode; ratingPolicy?: MatchRatingPolicyData | null; category?: string; parentCategory?: string | null; players: Array<{ userId?: string; oderId?: string; username: string; mmr: number; rankTier: string; connected?: boolean; avatarUrl?: string; customCoverUrl?: string; countryCode?: string | null; isBot?: boolean }> }) => {
+  handlePlayersJoined: (data: { season?: SeasonMatchPublic | null; mode?: MatchMode; ratingPolicy?: MatchRatingPolicyData | null; category?: string; parentCategory?: string | null; players: Array<{ userId?: string; oderId?: string; username: string; mmr: number; rankTier: string; connected?: boolean; avatarUrl?: string; customCoverUrl?: string; countryCode?: string | null; isBot?: boolean }> }) => {
     const session = nakama.getSession();
     const myUserId = session?.user_id;
     const existingPlayers = new Map(get().players.map(p => [p.userId, p]));
@@ -1871,6 +1881,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     set({
       players: mappedPlayers,
       ...(data.ratingPolicy ? { matchRatingPolicy: data.ratingPolicy } : {}),
+      ...(data.season !== undefined && !('status' in (data.season || {})) ? { matchSeason: data.season as SeasonMatchPublic | null } : {}),
       ...(data.mode ? { matchMode: data.mode, queueMode: data.mode === 'practice' ? 'practice' : 'ranked' } as const : {}),
       ...(data.category ? { matchCategory: data.category } : {}),
       ...(!matchState.queueParentCategory && data.category ? {
@@ -1893,6 +1904,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     set({
       phase: 'countdown',
       ...(data.ratingPolicy ? { matchRatingPolicy: data.ratingPolicy } : {}),
+      ...(data.season !== undefined && !('status' in (data.season || {})) ? { matchSeason: data.season as SeasonMatchPublic | null } : {}),
       ...(data.mode ? { matchMode: data.mode } : {}),
       countdownStartedAtMs: Number.isFinite(data.startsAtMs) ? data.startsAtMs! : null,
       countdownEndsAtMs: Number.isFinite(data.endsAtMs) ? data.endsAtMs! : null,
@@ -1918,6 +1930,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (state.phase === 'ended' || state.phase === 'error') return;
     set({ phase: 'round_intro', roundIntro: data,
       ...(data.ratingPolicy ? { matchRatingPolicy: data.ratingPolicy } : {}),
+      ...(data.season !== undefined && !('status' in (data.season || {})) ? { matchSeason: data.season as SeasonMatchPublic | null } : {}),
       ...(data.mode ? { matchMode: data.mode } : {}), mediaPreflight: null, pendingQuestion: null, selectedAnswer: null, answerSubmitted: false,
       matchCategory: data.category || state.matchCategory, matchPacing: normalizeMatchPacing(data.matchPacing, state.matchPacing),
       ...(Number.isFinite(data.serverTimeMs) ? { serverTimeOffsetMs: Date.now() - data.serverTimeMs - (state.estimatedRttMs || 0) / 2 } : {}),
@@ -2045,6 +2058,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       mediaPreflight: null,
       currentQuestion: data,
       ...(data.ratingPolicy ? { matchRatingPolicy: data.ratingPolicy } : {}),
+      ...(data.season !== undefined && !('status' in (data.season || {})) ? { matchSeason: data.season as SeasonMatchPublic | null } : {}),
       ...(data.mode ? { matchMode: data.mode } : {}),
       matchCategory: typeof data.category === 'string' && data.category.length > 0 ? data.category : state.matchCategory,
       matchPacing: resolvedPacing,
@@ -2180,6 +2194,8 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     // Build review item for question history
     const reviewItem: QuestionReviewItem = {
+      blockLength: currentQuestion?.blockLength ?? currentQuestion?.totalQuestions,
+      timeLimitMs: currentQuestion?.timeLimitMs,
       questionId: currentQuestion?.question.id,
       questionNumber: currentQuestion?.questionNumber || 0,
       questionText: currentQuestion?.question.text || '',
@@ -2191,6 +2207,10 @@ export const useGameStore = create<GameState>((set, get) => ({
       myAnswerIndex: myResult?.answerIndex ?? null,
       myCorrect: myResult?.correct || false,
       myTimeMs: myResult?.timeMs ?? null,
+      myScoreBreakdown: myResult?.scoreBreakdown,
+      myScoreGained: myResult?.scoreGained,
+      myStreak: myResult?.streak,
+      opponentScoreGained: opponentResult?.scoreGained,
       opponentAnswerIndex: opponentResult?.answerIndex ?? null,
       opponentCorrect: opponentResult?.correct || false,
     };
@@ -2211,13 +2231,15 @@ export const useGameStore = create<GameState>((set, get) => ({
     // Commit the authoritative result before optional feedback. Replayed
     // reveals neither repeat the cue nor award the same visual twice.
     if (!alreadyRevealed && !data.authoritativeSnapshot) {
+      const feedback = normalizeFeedbackSnapshot(resolvedPacing.feedback);
+      const gain = feedback.sound ? feedback.soundGain : 0;
       try {
         if (myResult?.correct) {
           const length = streakLength(currentQuestion);
-          if (isStreakMilestone(myResult.streak, length)) gameSounds.onStreak(streakTier(myResult.streak, length));
-          else gameSounds.onAnswerCorrect();
-        } else if (myResult && myResult.answerIndex == null) gameSounds.onTimeout();
-        else gameSounds.onAnswerWrong();
+          if (feedback.streakCelebrations && isStreakMilestone(myResult.streak, length, feedback.milestones)) gameSounds.onStreak(streakTier(myResult.streak, length, feedback.milestones), gain);
+          else gameSounds.onAnswerCorrect(gain);
+        } else if (myResult && myResult.answerIndex == null) gameSounds.onTimeout(gain);
+        else gameSounds.onAnswerWrong(gain);
       } catch { /* A failed sound or vibration cannot interrupt the match. */ }
     }
   },
@@ -2265,6 +2287,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         outcome,
         resultRevision: data.resultRevision,
         ratingPending: data.ratingPending,
+        season: data.season !== undefined ? data.season : previousResult?.season,
         tournamentId: typeof get().lastMatchMetadata?.tournamentId === 'string'
           ? get().lastMatchMetadata!.tournamentId as string
           : previousResult?.tournamentId,
@@ -2287,6 +2310,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       matchCategory: typeof data.category === 'string' && data.category.length > 0 ? data.category : get().matchCategory,
       matchMode: resolvedMode,
       ...(data.ratingPolicy ? { matchRatingPolicy: data.ratingPolicy } : {}),
+      ...(data.season !== undefined && !('status' in (data.season || {})) ? { matchSeason: data.season as SeasonMatchPublic | null } : {}),
       queueMode: resolvedMode === 'practice' ? 'practice' : 'ranked',
       leftIntentionally: true,
       lastDisconnectAt: null,

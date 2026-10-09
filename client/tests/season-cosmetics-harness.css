@@ -1,0 +1,40 @@
+html, body, #root { height: auto; min-height: 100%; overflow: visible; }
+body { margin: 0; background: #101723; color: #ede7d7; font-family: Inter, system-ui, sans-serif; }
+* { box-sizing: border-box; }
+.relic-gallery { max-width: 1450px; margin: auto; padding: 70px 52px 40px; }
+.relic-gallery header { text-align: center; margin-bottom: 42px; }
+.relic-eyebrow { font-size: 11px; letter-spacing: .23em; color: #c9ac77; font-weight: 650; }
+.relic-gallery h1 { font: 500 clamp(36px, 6vw, 76px)/1.05 Georgia, serif; letter-spacing: -.045em; margin: 20px 0; color: #f7efdf; }
+.relic-gallery header > p { line-height: 1.8; color: #aaaebe; font-size: 16px; }
+.relic-counts { display: flex; justify-content: center; gap: 40px; margin-top: 28px; color: #919cac; font-size: 12px; }
+.relic-counts b { color: #f3dec0; font-size: 20px; display: block; margin-bottom: 5px; }
+.relic-controls { display: flex; justify-content: space-between; align-items: end; gap: 20px; padding-block: 22px; border-block: 1px solid #283241; }
+.relic-gallery label { display: grid; gap: 9px; color: #bfc5cf; font-size: 12px; }
+.relic-gallery select, .relic-controls button { color: #e6e1d8; background: #1a2433; border: 1px solid #3d4755; padding: 12px 15px; min-height: 44px; border-radius: 5px; }
+.relic-gallery select { min-width: 210px; }
+.relic-controls button { cursor: pointer; }
+.relic-hint { font-size: 12px; color: #8c98a8; line-height: 1.6; margin-block: 16px 36px; }
+.relic-world { margin-block: 34px 50px; }
+.relic-world__heading { display: flex; gap: 16px; align-items: center; border-bottom: 1px solid #283241; padding-bottom: 18px; }
+.relic-world__heading > span { color: #998d75; font-size: 12px; }
+.relic-world h2 { font: 400 28px Georgia, serif; margin: 0; color: #eee2ca; }
+.relic-world__heading small { margin-left: auto; color: #808e9e; font-size: 11px; }
+.relic-world__items { display: grid; grid-template-columns: repeat(2, 1fr) repeat(2, 2fr); align-items: center; gap: 24px; padding-top: 24px; }
+.relic-item { appearance: none; border: 0; padding: 12px 0; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 20px; cursor: pointer; min-width: 0; color: inherit; border-radius: 3px; }
+.relic-item > .season-cosmetic-art--cover { min-height: 132px; }
+.relic-item > .season-cosmetic-art--cover img { object-fit: cover; }
+.relic-item > span:last-child { text-align: center; display: grid; gap: 7px; }
+.relic-item strong { color: #eee7d9; font-size: 12px; font-weight: 550; }
+.relic-item small { color: #939ca8; font-size: 9px; letter-spacing: .12em; }
+.relic-item:hover strong { color: #f5cf8d; }
+.relic-gallery :is(button,select):focus-visible { outline: 2px solid #cbb281; outline-offset: 6px; }
+.relic-profile { border-top: 1px solid #283241; padding-top: 48px; display: grid; grid-template-columns: 1fr 1fr; gap: 70px; align-items: center; margin-block: 30px; }
+.relic-profile h2 { font: 400 34px Georgia,serif; color: #ede2cb; }
+.relic-profile .progression-identity-preview { background: #f6f3ed; width: 100%; max-width: 540px; }
+.relic-profile .progression-identity-preview__name { color: #252e3c; }
+@media(max-width:1000px) { .relic-world__items { grid-template-columns: repeat(6,1fr); gap: 24px 12px; } .relic-item { grid-column: span 2; } .relic-item.is-cover { grid-column: span 3; } .relic-item > .season-cosmetic-art--cover { min-height: 0; } }
+@media(max-width:600px) { .relic-gallery { padding: 40px 18px 20px; } .relic-counts { gap: 24px; } .relic-controls { flex-wrap: wrap; } .relic-world h2 { font-size: 23px; } .relic-world__heading small { display: none; } .relic-item > .season-cosmetic-art--title, .relic-item .progression-frame-art { width: 96px!important; height: 96px!important; --reward-size: 96px!important; } .relic-item.is-cover { grid-column: span 6; } .relic-item strong { font-size: 11px; } .relic-profile { grid-template-columns: 1fr; gap: 30px; } }
+
+.relic-world__emblems { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 28px; padding: 26px 0; border-bottom: 1px solid #25303f; }
+.relic-profile label + label { margin-top: 18px; }
+@media(max-width:600px) { .relic-world__emblems { gap: 8px; } .relic-world__emblems .relic-item { grid-column: auto; } .relic-world__items .is-frame { grid-column: span 3; } }

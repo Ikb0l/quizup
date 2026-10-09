@@ -127,6 +127,8 @@ node scripts/verify-runtime-release.mjs release "$BUILD_REVISION"
 
 echo "Starting web apps and independent workers..."
 docker compose "${compose_base[@]}" up -d --build --no-deps client admin tournament-cron notification-cron ai-generation-cron progression-cron prometheus
+echo "Starting and verifying season maintenance worker..."
+docker compose "${compose_base[@]}" up -d --no-deps --wait --wait-timeout 60 season-cron
 if [[ "$tunnel_enabled" == "true" ]]; then
   docker compose "${compose_base[@]}" up -d --no-deps cloudflared
 fi

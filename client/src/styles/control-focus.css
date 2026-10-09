@@ -1,0 +1,32 @@
+/* One focus policy across eagerly and lazily loaded screens. The important
+   declarations keep legacy component rings from reintroducing red double boxes.
+   Keyboard navigation remains visible; text fields use their existing edge. */
+:root { --control-focus: #7b8795; }
+body :focus-visible {
+  outline: 2px solid var(--control-focus) !important;
+  outline-offset: 3px;
+}
+body .discovery-header :focus-visible { outline-color: currentColor !important; }
+body :focus:not(:focus-visible),
+body [tabindex='-1']:focus {
+  outline: none !important;
+}
+body :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), textarea, select, [contenteditable='true']):focus {
+  outline: none !important;
+  box-shadow: none !important;
+}
+body :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), textarea, select):focus:not([aria-invalid='true']) {
+  border-color: var(--control-focus) !important;
+}
+body :is(.discovery-search, .social-search, .chat-search, .community-interest-search):focus-within {
+  outline: none !important;
+  box-shadow: none !important;
+  border-color: var(--control-focus) !important;
+}
+body :is(.discovery-search, .social-search, .chat-search, .community-interest-search) :is(input, textarea) {
+  border: 0;
+  background: transparent;
+}
+body :is(.play-subtopics-browser__option, .community-interest-option):has(input:focus-visible) {
+  outline: 2px solid var(--control-focus) !important;
+}

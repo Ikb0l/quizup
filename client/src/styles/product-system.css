@@ -1,3 +1,5 @@
+@import './control-focus.css';
+
 /* The supplied QuizUp references: coral chrome, dark identities, white content and semantic action colors. No new cards. */
 :root {
   --ui-canvas: #f3f5f8;
@@ -22,9 +24,9 @@
   --ui-ranking: #7751bd;
   --ui-people: #585171;
   --ui-font-emoji: 'Apple Color Emoji', 'Segoe UI Emoji', 'BK Chat Emoji';
-  --ui-font-title: 'Montserrat', 'Plus Jakarta Sans', var(--ui-font-emoji), sans-serif;
-  --ui-font-body: 'Montserrat', 'Plus Jakarta Sans', var(--ui-font-emoji), sans-serif;
-  --ui-font-stat: 'Montserrat', 'Outfit', var(--ui-font-emoji), sans-serif;
+  --ui-font-title: 'Montserrat', 'Plus Jakarta Sans', system-ui, 'Segoe UI', var(--ui-font-emoji), sans-serif;
+  --ui-font-body: 'Montserrat', 'Plus Jakarta Sans', system-ui, 'Segoe UI', var(--ui-font-emoji), sans-serif;
+  --ui-font-stat: 'Montserrat', 'Outfit', system-ui, 'Segoe UI', var(--ui-font-emoji), sans-serif;
   --ui-ease: cubic-bezier(.2, .75, .25, 1);
   --ui-motion-quick: 160ms;
   --ui-motion-enter: 380ms;

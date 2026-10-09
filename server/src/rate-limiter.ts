@@ -12,6 +12,7 @@
 export var CLEANUP_INTERVAL_MS = 5 * 60 * 1000; // Cleanup interval for old rate limit entries
 export var RATE_LIMIT_IDLE_TTL_MS = 24 * 60 * 60 * 1000; // Delete entries idle for 24 hours
 export var CLEANUP_SAMPLE_RATE = 0.02; // 2% of requests trigger cleanup for this user
+export var RATE_LIMIT_MAX_ATTEMPTS = 16;
 
 // Default rate limit configuration
 export var DEFAULT_RATE_LIMIT = {
@@ -105,60 +106,69 @@ export function isRateLimited(
 ): { limited: boolean; retryAfterMs?: number } {
   var limits = getRateLimitConfig(rpcId);
   var storageKey = 'rate_limit_' + rpcId;
-  var now = Date.now();
-
   try {
     if (Math.random() < CLEANUP_SAMPLE_RATE) {
       cleanupRateLimitsForUser(nk, userId, logger);
     }
 
-    // Read current rate limit state from storage
-    var objects = nk.storageRead([{
-      collection: 'rate_limits',
-      key: storageKey,
-      userId: userId,
-    }]);
+    // A request consumes its allowance only when its versioned write commits.
+    // The create-only version also serializes the first requests in a bucket.
+    for (var attempt = 0; attempt < RATE_LIMIT_MAX_ATTEMPTS; attempt++) {
+      var now = Date.now();
+      var objects = nk.storageRead([{
+        collection: 'rate_limits',
+        key: storageKey,
+        userId: userId,
+      }]);
 
-    var state = { count: 0, windowStart: now };
+      var state = { count: 0, windowStart: now };
 
-    if (objects && objects.length > 0 && objects[0].value) {
-      var storedValue = objects[0].value as { count: number; windowStart: number };
-      if (typeof storedValue.count === 'number' && typeof storedValue.windowStart === 'number') {
-        state = storedValue;
+      if (objects && objects.length > 0 && objects[0].value) {
+        var storedValue = objects[0].value as { count: number; windowStart: number };
+        if (Number.isSafeInteger(storedValue.count) && storedValue.count >= 0 && Number.isFinite(storedValue.windowStart)) {
+          state = { count: storedValue.count, windowStart: storedValue.windowStart };
+        }
+      }
+
+      // Check if window has expired - reset if so
+      if (now - state.windowStart >= limits.windowMs) {
+        state = { count: 1, windowStart: now };
+      } else if (state.count >= limits.maxRequests) {
+        // Rate limit exceeded
+        var retryAfterMs = limits.windowMs - (now - state.windowStart);
+        logger.debug('Rate limited user ' + userId + ' for RPC ' + rpcId + ', retry after ' + retryAfterMs + 'ms');
+        return {
+          limited: true,
+          retryAfterMs: retryAfterMs,
+        };
+      } else {
+        // Increment counter
+        state.count++;
+      }
+
+      var version = objects.length ? objects[0].version : '*';
+      if (!version) throw new Error('Rate limit storage version missing');
+      try {
+        nk.storageWrite([{
+          collection: 'rate_limits',
+          key: storageKey,
+          userId: userId,
+          value: state,
+          version: version,
+          permissionRead: 0,  // Only server can read
+          permissionWrite: 0, // Only server can write
+        }]);
+        return { limited: false };
+      } catch (err) {
+        if (!/version check failed/i.test(String(err))) throw err;
+        // Another request consumed an allowance. Read its committed count before retrying.
       }
     }
-
-    // Check if window has expired - reset if so
-    if (now - state.windowStart >= limits.windowMs) {
-      state = { count: 1, windowStart: now };
-    } else if (state.count >= limits.maxRequests) {
-      // Rate limit exceeded
-      var retryAfterMs = limits.windowMs - (now - state.windowStart);
-      logger.debug('Rate limited user ' + userId + ' for RPC ' + rpcId + ', retry after ' + retryAfterMs + 'ms');
-      return {
-        limited: true,
-        retryAfterMs: retryAfterMs,
-      };
-    } else {
-      // Increment counter
-      state.count++;
-    }
-
-    // Write updated state back to storage
-    nk.storageWrite([{
-      collection: 'rate_limits',
-      key: storageKey,
-      userId: userId,
-      value: state,
-      permissionRead: 0,  // Only server can read
-      permissionWrite: 0, // Only server can write
-    }]);
-
-    return { limited: false };
+    logger.warn('Rate limiter contention exceeded retry budget for ' + rpcId);
+    return { limited: true, retryAfterMs: 1000 };
   } catch (err) {
-    // On error, allow the request but log the issue
-    logger.warn('Rate limiter storage error, allowing request: ' + err);
-    return { limited: false };
+    logger.warn('Rate limiter unavailable, rejecting request: ' + err);
+    return { limited: true, retryAfterMs: 1000 };
   }
 }
 
@@ -179,11 +189,12 @@ export function cleanupRateLimitsForUser(
       for (var i = 0; i < objects.length; i++) {
         var obj = objects[i];
         var windowStart = obj.value?.windowStart || 0;
-        if (now - windowStart > RATE_LIMIT_IDLE_TTL_MS) {
+        if (obj.version && now - windowStart > RATE_LIMIT_IDLE_TTL_MS) {
           deletes.push({
             collection: 'rate_limits',
             key: obj.key,
             userId: obj.userId,
+            version: obj.version,
           });
         }
       }

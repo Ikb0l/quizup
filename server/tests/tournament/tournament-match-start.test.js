@@ -155,6 +155,10 @@ class MatchStartMockNakama {
   }
 
   sqlExec(sql, params = []) {
+    // The in-memory engine models the mutation; transaction locks are covered
+    // against PostgreSQL by the operations/concurrency integration tests.
+    sql = sql.replace(/^WITH ops_event_lock AS MATERIALIZED \([\s\S]*?\)\s*(?=UPDATE tournament_matches)/, '')
+      .replace(/tournament_matches\.tournament_id IN\(SELECT id FROM ops_event_lock\) AND /g, '');
     if (maybeReleaseRuntimeLock(this, sql, params)) return { rowsAffected: 1 };
     if (/status\s*=\s*'in_progress'/i.test(sql) &&
         /nakama_match_id\s*=\s*\$1/i.test(sql) &&

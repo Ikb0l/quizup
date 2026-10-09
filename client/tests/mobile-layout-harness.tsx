@@ -34,7 +34,7 @@ import { useSettingsStore } from '../src/stores/settingsStore';
 import { TabBar } from '../src/components/ui/TabBar';
 import { useViewportMetrics } from '../src/hooks/useViewportMetrics';
 import { ReviewAnswersModal } from '../src/components/ui/ReviewAnswersModal';
-import { useSoundEffects } from '../src/lib/audio/useSoundEffects';
+import { useAppAudio } from '../src/lib/audio/useAppAudio';
 import nakama from '../src/shared/lib/nakama';
 import type { Category } from '../src/shared/types/game';
 
@@ -79,7 +79,7 @@ if (scenario === 'results') {
 }
 export function Fixture() {
   useViewportMetrics();
-  useSoundEffects();
+  useAppAudio();
   const phase = useGameStore(state => state.phase);
   const [open, setOpen] = useState(false), [sent, setSent] = useState('');
   const [counter, setCounter] = useState(1000);

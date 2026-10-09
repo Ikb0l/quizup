@@ -1,7 +1,7 @@
 import { runTournamentMaintenanceCycle } from '../main/tournament-advance';
 import { getTournamentBotDisplayName } from '../main/tournament-bots';
 import { MATCH_START_INITIALIZATION_GRACE_MS } from '../main/tournament-match-start';
-import { getAdminInfoForFeatures, requireAdminForFeatures, requireSuperAdminForFeatures } from './helpers';
+import { getAdminInfoForFeatures, parseJsonb, requireAdminForFeatures, requireSuperAdminForFeatures } from './helpers';
 import { parseRpcPayload } from './notifications';
 import {
   DISCONNECT_GRACE_MS,
@@ -74,7 +74,8 @@ function describeMatch(
   match: DiagnosticMatch,
   tournamentStatus: string,
   checkedAtMs: number,
-  runtimeSize: number | null
+  runtimeSize: number | null,
+  readinessTimeoutMs: number = READY_CHECK_TIMEOUT_MS
 ): void {
   function set(condition: string, severity: 'info' | 'warning', explanation: string): void {
     match.condition = condition;
@@ -219,7 +220,7 @@ function describeMatch(
         ? 'A player is ready, but no readiness start time is recorded. A readiness deadline cannot be determined from this snapshot.'
         : 'Waiting for player readiness. No readiness countdown is currently recorded; players can ready up again.'
     );
-  } else if (readyAgeMs >= READY_CHECK_TIMEOUT_MS) {
+  } else if (readyAgeMs >= readinessTimeoutMs) {
     set(
       'readiness_overdue',
       'warning',
@@ -281,6 +282,8 @@ function describeProgressionWait(
 function getTournament(nk: nkruntime.Nakama, tournamentId: string): any {
   var result = nk.sqlQuery(
     `SELECT id, name, status, format, current_round, total_rounds, bracket_size,
+            (SELECT policy::text FROM tournament_operations o WHERE o.tournament_id=tournaments.id AND o.enabled) operations_policy,
+            (SELECT publication_state FROM tournament_operations o WHERE o.tournament_id=tournaments.id AND o.enabled) publication_state,
             to_char(last_progression_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS last_progression_at
      FROM tournaments WHERE id = $1`,
     [tournamentId]
@@ -297,8 +300,10 @@ export function buildTournamentProgressSnapshot(
 ): any {
   var checkedAtMs = Date.now();
   var tournament = getTournament(nk, tournamentId);
+  var operationsPolicy = parseJsonb<any>(tournament.operations_policy,null);
+  var readinessTimeout = operationsPolicy ? Number(operationsPolicy.noShowMinutes) * 60000 : READY_CHECK_TIMEOUT_MS;
   var result = nk.sqlQuery(
-    `SELECT tm.id, tm.bracket_type, tm.round_number, tm.match_number, tm.status,
+    `SELECT tournament_match_admission(tm.id)::text AS operations_admission, tm.id, tm.bracket_type, tm.round_number, tm.match_number, tm.status,
             tm.best_of, tm.series_game_count, tm.series_wins_player1, tm.series_wins_player2,
             tm.player1_participant_id, tm.player2_participant_id, tm.ready_player1, tm.ready_player2,
             to_char(tm.ready_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS ready_at,
@@ -377,7 +382,13 @@ export function buildTournamentProgressSnapshot(
       match.runtimeState = runtime.state;
       runtimeSize = runtime.size;
     }
-    describeMatch(match, String(tournament.status), checkedAtMs, runtimeSize);
+    describeMatch(match, String(tournament.status), checkedAtMs, runtimeSize, readinessTimeout);
+    var admission = parseJsonb<any>(row.operations_admission,null);
+    if (admission && ['ready','legacy','in_progress'].indexOf(admission.state)<0 && ['ready','pending','tiebreak_pending'].indexOf(match.status)>=0) {
+      match.condition = 'operations_' + admission.state;
+      match.severity = ['held','disputed','deadline_passed','unscheduled','participant_unavailable'].indexOf(admission.state)>=0 ? 'warning' : 'info';
+      match.explanation = admission.reason || ('Tournament operations: ' + String(admission.state).replace(/_/g,' ') + (admission.opensAt ? '. Playing window: ' + admission.opensAt + ' – ' + admission.closesAt : '') + '. Use the operations controls above.');
+    }
     matches.push(match);
     summary[match.status] = (summary[match.status] || 0) + 1;
     var roundKey = match.bracketType + ':' + match.roundNumber;
@@ -403,6 +414,14 @@ export function buildTournamentProgressSnapshot(
   }
 
   describeProgressionWait(matches, rows, tournament, checkedAtMs);
+  if (['provisional','correcting'].indexOf(tournament.publication_state)>=0) {
+    matches.forEach(function(match) {
+      if (match.condition==='completion_pending') {
+        match.condition='publication_review'; match.severity='info';
+        match.explanation='Results await the published appeal period and organizer review. Use Results in tournament operations to publish them.';
+      }
+    });
+  }
 
   var lockResult = nk.sqlQuery(
     `SELECT rl.lock_key,
@@ -451,7 +470,7 @@ export function buildTournamentProgressSnapshot(
     rounds: rounds,
     checkedAt: new Date(checkedAtMs).toISOString(),
     lastProgressionAt: timestamp(tournament.last_progression_at),
-    readinessTimeoutMs: READY_CHECK_TIMEOUT_MS,
+    readinessTimeoutMs: readinessTimeout,
     matches: matches,
     locks: locks,
     recovery: {
@@ -487,6 +506,8 @@ export function rpcAdminRecoverTournamentProgress(
   requireSuperAdminForFeatures(ctx, nk, logger);
   var tournamentId = requestedTournamentId(payload);
   var tournament = getTournament(nk, tournamentId);
+  var operationsPolicy = parseJsonb<any>(tournament.operations_policy,null);
+  var readinessTimeout = operationsPolicy ? Number(operationsPolicy.noShowMinutes) * 60000 : READY_CHECK_TIMEOUT_MS;
   if (tournament.status !== 'in_progress')
     throw new Error(
       tournament.status === 'paused'

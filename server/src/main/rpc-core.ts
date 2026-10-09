@@ -471,7 +471,18 @@ export function rpcGetCategories(
         matchCategoryKeys.push(possibleMatchKey);
       }
     }
-    var playableCategoryKeys = getPlayableCategoryKeys(nk, logger, matchCategoryKeys);
+    // Public visibility and tournament reservations are evaluated once, with
+    // distinct content counts for eligibility and row counts for overtime.
+    var questionCounts: {[key: string]: number} = {};
+    var uniqueQuestionCounts: {[key: string]: number} = {};
+    var countRows = nk.sqlQuery(
+      'SELECT category, COUNT(*) AS count, COUNT(DISTINCT selection_key) AS unique_count FROM public_question_catalogue() GROUP BY category', []
+    ) as any;
+    countRows.forEach(function(row: any) {
+      questionCounts[row.category] = Number(row.count);
+      uniqueQuestionCounts[row.category] = Number(row.unique_count);
+    });
+    var playableCategoryKeys = getPlayableCategoryKeys(nk, logger, matchCategoryKeys, uniqueQuestionCounts);
     var playableCategorySet: {[key: string]: boolean} = {};
     var parentIdsWithPlayableChildren: {[key: string]: boolean} = {};
     for (var playableIndex = 0; playableIndex < playableCategoryKeys.length; playableIndex++) {
@@ -483,9 +494,6 @@ export function rpcGetCategories(
       }
     }
 
-    var questionCounts: {[key: string]: number} = {};
-    var countRows = nk.sqlQuery('SELECT category, COUNT(*) AS count FROM questions WHERE is_active = true GROUP BY category', []) as any;
-    countRows.forEach(function(row: any) { questionCounts[row.category] = Number(row.count); });
     var effectiveTimePerQuestionSeconds = Math.floor(Math.max(5000, Math.min(60000, getTimePerQuestionMs(nk, logger)))) / 1000;
     for (var catKey in dbCategories) {
       var cat = dbCategories[catKey];
@@ -900,8 +908,7 @@ export function rpcGetQuestionStats(
               SUM(CASE WHEN difficulty = 'easy' THEN 1 ELSE 0 END) as easy,
               SUM(CASE WHEN difficulty = 'medium' THEN 1 ELSE 0 END) as medium,
               SUM(CASE WHEN difficulty = 'hard' THEN 1 ELSE 0 END) as hard
-       FROM questions
-       WHERE is_active = true
+       FROM public_question_catalogue()
        GROUP BY category
        ORDER BY category`
     );

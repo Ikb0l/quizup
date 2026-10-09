@@ -1,3 +1,5 @@
+import { MatchFeedbackSettings } from '../domains/gameSettings/MatchFeedbackSettings';
+import { normalizeFeedbackPolicy, feedbackPolicyErrors, type MatchFeedbackPolicy } from '../domains/gameSettings/matchFeedback';
 import { RankedConductSettings } from '../domains/gameSettings/RankedConductSettings';
 import { DEFAULT_CONDUCT_POLICY, conductPolicyErrors, type RankedConductPolicy } from '../domains/gameSettings/conductPolicy';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -69,6 +71,7 @@ interface FlowPacingResolved {
 
 interface GameSettingsResponse {
   rankedConductPolicy?: RankedConductPolicy;
+  matchFeedback?: MatchFeedbackPolicy;
   configRevision?: number;
   questionsPerMatch?: number;
   questionsPerMatchNormal?: number;
@@ -109,6 +112,7 @@ interface GameSettingsResponse {
 
 interface GameSettings {
   rankedConductPolicy: RankedConductPolicy;
+  matchFeedback: MatchFeedbackPolicy;
   questionsPerMatchNormal: number;
   questionsPerMatchVocabulary: number;
   maxQuestionsPerMatchNormal: number;
@@ -186,6 +190,7 @@ const DEFAULT_FLOW_PACING_PROFILES: FlowPacingProfiles = {
 const SETTINGS_SECTION_LINKS = [
   { id: 'settings-match', label: 'Match rules', description: 'Questions and answer time' },
   { id: 'settings-flow', label: 'Match pacing', description: 'Countdowns and round flow' },
+  { id: 'settings-feedback', label: 'Match feedback', description: 'Streaks, speed and effects' },
   { id: 'settings-conduct', label: 'Ranked conduct', description: 'Reconnect and penalties' },
   { id: 'settings-alerts', label: 'Notifications', description: 'Community and Telegram' },
   { id: 'settings-bots', label: 'Tournament bots', description: 'Participation and rewards' },
@@ -305,6 +310,7 @@ function normalizeGameSettingsState(input?: GameSettingsResponse | null): GameSe
     rankedConductPolicy: data.rankedConductPolicy || { ...DEFAULT_CONDUCT_POLICY, cooldownMinutes: [...DEFAULT_CONDUCT_POLICY.cooldownMinutes] },
     flowPacingProfiles: normalizeFlowPacingProfiles(data.flowPacingProfiles),
     flowPacingResolved: data.flowPacingResolved ?? null,
+    matchFeedback: normalizeFeedbackPolicy(data.matchFeedback),
     communityAlertsEnabled: data.communityAlertsEnabled ?? true,
     communityOnlineThreshold: data.communityOnlineThreshold ?? 2,
     communityOnlineCooldownMinutes: data.communityOnlineCooldownMinutes ?? 60,
@@ -510,6 +516,11 @@ export default function GameSettingsPage() {
 
   async function handleSave() {
     if (saveInFlight.current) return;
+    if (feedbackPolicyErrors(settings.matchFeedback).length) {
+      setMessage({ type: 'error', text: 'Check match feedback settings before saving.' });
+      setActiveSection('settings-feedback');
+      return;
+    }
     if (Object.keys(conductPolicyErrors(settings.rankedConductPolicy)).length) {
       setMessage({ type: 'error', text: 'Check the highlighted ranked conduct settings before saving.' });
       return;
@@ -538,6 +549,7 @@ export default function GameSettingsPage() {
         maxQuestionsPerMatchVocabulary: settings.maxQuestionsPerMatchVocabulary,
         timePerQuestion: settings.timePerQuestion,
         rankedConductPolicy: settings.rankedConductPolicy,
+        matchFeedback: settings.matchFeedback,
         flowPacingProfiles: { ...settings.flowPacingProfiles, revealDelayMs },
         communityAlertsEnabled: settings.communityAlertsEnabled,
         communityOnlineThreshold: settings.communityOnlineThreshold,
@@ -602,6 +614,11 @@ export default function GameSettingsPage() {
 
   function handleResetChanges() {
     if (saveInFlight.current) return;
+    if (feedbackPolicyErrors(settings.matchFeedback).length) {
+      setMessage({ type: 'error', text: 'Check match feedback settings before saving.' });
+      setActiveSection('settings-feedback');
+      return;
+    }
     revealDelayEdited.current = false;
     settingsSaveAttempt.current = null;
     lastSnapshot.current = baselineSettings;
@@ -663,6 +680,7 @@ export default function GameSettingsPage() {
   const flowPacing = settings.flowPacingProfiles;
   const flowPacingResolved = settings.flowPacingResolved;
   const revealDelayInvalid = parseRevealDelaySeconds(revealDelayInput, revealDelayBadInput) === undefined;
+  const feedbackInvalid = feedbackPolicyErrors(settings.matchFeedback).length > 0;
   const conductInvalid = Object.keys(conductPolicyErrors(settings.rankedConductPolicy)).length > 0;
   const hasUnsavedChanges = JSON.stringify(settings) !== JSON.stringify(baselineSettings) || revealDelayBadInput || revealDelayInput !== revealDelaySeconds(baselineSettings.flowPacingProfiles.revealDelayMs);
   const isRankedResetBusy = startRankedResetMutation.isPending || continueRankedResetMutation.isPending;
@@ -688,7 +706,7 @@ export default function GameSettingsPage() {
             <Button variant="secondary" onClick={handleResetChanges} disabled={!hasUnsavedChanges || saving}>
               Reset Changes
             </Button>
-            <Button onClick={handleSave} loading={saving} disabled={revealDelayInvalid || conductInvalid || !gameSettingsQuery.data}>
+            <Button onClick={handleSave} loading={saving} disabled={revealDelayInvalid || conductInvalid || feedbackInvalid || !gameSettingsQuery.data}>
               Save Settings
             </Button>
           </div>
@@ -940,6 +958,11 @@ export default function GameSettingsPage() {
           )}
         </section>
 
+        <div role="tabpanel" aria-labelledby="settings-feedback-tab" hidden={activeSection !== 'settings-feedback'}>
+          <MatchFeedbackSettings value={settings.matchFeedback} saving={saving} onChange={matchFeedback => setSettings(previous => ({ ...previous, matchFeedback }))}
+            pacing={{ ...flowPacing, revealDelayMs: parseRevealDelaySeconds(revealDelayInput, revealDelayBadInput) ?? flowPacing.revealDelayMs }}
+            answerSeconds={settings.timePerQuestion} questions={settings.questionsPerMatchNormal} />
+        </div>
         <div role="tabpanel" aria-labelledby="settings-conduct-tab" hidden={activeSection !== 'settings-conduct'}>
         <RankedConductSettings value={settings.rankedConductPolicy} saving={saving}
           onChange={rankedConductPolicy => setSettings(previous => ({ ...previous, rankedConductPolicy }))} />
@@ -1386,17 +1409,17 @@ export default function GameSettingsPage() {
         <div className="min-w-0 flex-1 text-sm">
           {message && (message.type === 'error' || !hasUnsavedChanges) ? <p role={message.type === 'error' ? 'alert' : 'status'} className={message.type === 'error' ? 'text-red-700' : 'text-emerald-700'}>{message.text}</p>
             : <p className="font-medium text-slate-800">{saving ? 'Saving changes…' : hasUnsavedChanges ? 'Unsaved changes' : 'All changes saved'}</p>}
-          {(conductInvalid || revealDelayInvalid) && <button type="button" className="mt-1 text-left text-xs text-red-700 underline underline-offset-2"
+          {(conductInvalid || revealDelayInvalid || feedbackInvalid) && <button type="button" className="mt-1 text-left text-xs text-red-700 underline underline-offset-2"
             onClick={() => {
-              setActiveSection(conductInvalid ? 'settings-conduct' : 'settings-flow');
-              requestAnimationFrame(() => document.querySelector<HTMLInputElement>(`${conductInvalid ? '#settings-conduct' : '#settings-flow'} [aria-invalid="true"]`)?.focus());
+              setActiveSection(feedbackInvalid ? 'settings-feedback' : conductInvalid ? 'settings-conduct' : 'settings-flow');
+              requestAnimationFrame(() => document.querySelector<HTMLInputElement>(`${feedbackInvalid ? '#settings-feedback' : conductInvalid ? '#settings-conduct' : '#settings-flow'} [aria-invalid="true"]`)?.focus());
             }}>
             Fix the highlighted fields to save.
           </button>}
         </div>
         <div className="settings-savebar__actions">
           <Button variant="secondary" onClick={handleResetChanges} disabled={!hasUnsavedChanges || saving}>Reset Changes</Button>
-          <Button onClick={handleSave} loading={saving} disabled={revealDelayInvalid || conductInvalid || !gameSettingsQuery.data}>Save Settings</Button>
+          <Button onClick={handleSave} loading={saving} disabled={revealDelayInvalid || conductInvalid || feedbackInvalid || !gameSettingsQuery.data}>Save Settings</Button>
         </div>
       </div>
     </div>

@@ -1,6 +1,9 @@
 function sanitizeErrorMessage(message: string): string {
   if (!message) return 'Unknown error';
   const normalized = message.toLowerCase();
+  if (normalized.includes('championship end must cover every scheduled round')) {
+    return 'The final ends before all scheduled rounds finish. Extend its end time or leave it empty to follow the tournament schedule.';
+  }
   if (normalized.includes('rpc function not found')) {
     return 'This admin feature is unavailable on the current server build.';
   }

@@ -1,4 +1,5 @@
 import { useLayoutEffect, type RefObject } from 'react';
+import { useMatchSessionStore, useMatchState } from './useMatchSession';
 import { useGameStore } from '../stores/gameStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import '../styles/match-handoff.css';
@@ -85,7 +86,8 @@ function cancelOnEnvironmentChange(cancel: () => void) {
 }
 
 export function useIntroHandoff(root: RefObject<HTMLElement | null>, ready: boolean, enabled: boolean, label: string) {
-  const matchId = useGameStore(state => state.matchId);
+  const store = useMatchSessionStore();
+  const matchId = useMatchState(state => state.matchId);
   useLayoutEffect(() => {
     const scene = searchScene;
     if (!ready || !root.current || !scene || scene.matchId !== matchId) return;
@@ -122,22 +124,23 @@ export function useIntroHandoff(root: RefObject<HTMLElement | null>, ready: bool
 
   useLayoutEffect(() => () => {
     introScene = undefined;
-    const state = useGameStore.getState();
+    const state = store.getState();
     if (!root.current || !state.matchId || state.isSpectator || !motionAllowed()
-      || !['round_intro', 'question'].includes(state.phase)) return;
+      || (!state.savedChallenge && !['round_intro', 'question'].includes(state.phase))) return;
     const players = new Map<string, Box>();
     root.current.querySelectorAll<HTMLElement>('[data-intro-player]').forEach(player => {
       const position = box(player.querySelector('.duel-avatar'));
       if (player.dataset.introPlayer && position) players.set(player.dataset.introPlayer, position);
     });
     introScene = { matchId: state.matchId, at: performance.now(), players };
-  }, [root]);
+  }, [root, store]);
 }
 
 export function useGameplayHandoff(root: RefObject<HTMLElement | null>, userId: string | undefined, enabled: boolean) {
+  const store = useMatchSessionStore();
   useLayoutEffect(() => {
     const scene = introScene;
-    const state = useGameStore.getState();
+    const state = store.getState();
     if (!userId || !scene || scene.matchId !== state.matchId || performance.now() - scene.at > 1500) return;
     const from = scene.players.get(userId);
     scene.players.delete(userId);
@@ -149,5 +152,5 @@ export function useGameplayHandoff(root: RefObject<HTMLElement | null>, userId: 
     const removeListeners = cancelOnEnvironmentChange(cancel);
     const timer = window.setTimeout(cancel, 460);
     return () => { clearTimeout(timer); removeListeners(); cancel(); };
-  }, [root, userId, enabled]);
+  }, [root, userId, enabled, store]);
 }

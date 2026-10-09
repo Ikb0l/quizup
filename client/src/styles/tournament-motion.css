@@ -2,7 +2,6 @@
 .tournament-cup { flex-shrink: 0; overflow: visible; }
 .tournament-cup__star { transform-box: fill-box; transform-origin: center; }
 .tournament-cup__laurel { color: var(--tdetail-gold-ink, var(--tournament-gold-ink, #775521)); }
-.tdetail-round-picker button { position: relative; overflow: clip; }
 .tournament-round-line { position: absolute; inset: auto 0 0; width: 100%; height: 2px; pointer-events: none; fill: none; stroke: transparent; stroke-width: 2; }
 .tournament-round-line__value { stroke: var(--tdetail-green); stroke-dasharray: 1; }
 .tournament-ready-ring { position: absolute; inset: -6px; width: calc(100% + 12px); height: calc(100% + 12px); pointer-events: none; transform: rotate(-90deg); }

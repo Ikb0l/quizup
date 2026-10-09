@@ -100,3 +100,24 @@ test('incorrect filtering requests the whole archive and discards the previous a
   assert.deepEqual(Array.from(store.getState().questions, item => item.questionNumber), [32, 44]);
   store.getState().closeReview(); assert.equal(store.getState().incorrectOnly, false);
 });
+
+test('a notification opens the exact match from its canonical summary without fabricated scores',async()=>{
+ const pending=deferred();const {store,calls}=fixture(()=>pending.promise);store.getState().setOwner('owner');
+ const task=store.getState().openReviewById('target');
+ assert.equal(store.getState().selected,null);assert.equal(store.getState().openingMatchId,'target');
+ pending.resolve(review('target',[1]));await task;
+ assert.equal(calls[0][0],'get_match_review');assert.equal(calls[0][1].matchId,'target');
+ assert.equal(store.getState().selected.matchId,'target');assert.equal(store.getState().openingMatchId,null);
+});
+test('deep-link review failures retry and close or account changes discard late responses',async()=>{
+ for(const action of ['closeReview','setOwner']){
+  const pending=deferred();const {store}=fixture(()=>pending.promise);store.getState().setOwner('owner');
+  const task=store.getState().openReviewById('target');store.getState()[action](null);
+  pending.resolve(review('target',[1]));await task;
+  assert.equal(store.getState().selected,null);assert.equal(store.getState().openingMatchId,null);
+ }
+ let fail=true;const {store}=fixture(()=>fail?Promise.reject(new Error('offline')):Promise.resolve(review('target',[1])));
+ store.getState().setOwner('owner');await store.getState().openReviewById('target');
+ assert.equal(store.getState().reviewError,'initial');assert.equal(store.getState().selected,null);
+ fail=false;await store.getState().fetchReview();assert.equal(store.getState().selected.matchId,'target');
+});

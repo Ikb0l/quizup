@@ -228,7 +228,9 @@ export const useLeaderboardStore = create<LeaderboardState>((set, get) => ({
       isLoading: !!state.loadingByKey[nextKey],
       error: state.errorByKey[nextKey] ?? null,
     }));
-    void get().fetchCurrentLeaderboard();
+    // Navigation can select a board before its screen mounts. Share that read
+    // instead of issuing a second request and discarding the first response.
+    if (!get().loadingByKey[nextKey]) void get().fetchCurrentLeaderboard();
   },
 
   fetchLeaderboard: async (query: LeaderboardQuery, options?: FetchLeaderboardOptions) => {

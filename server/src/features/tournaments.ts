@@ -1,3 +1,4 @@
+import { requireLegacyTournamentOperations } from './tournament-operations';
 import { tournamentCompetitionFields, loadTournamentRatings, resolveTournamentEligibility, getTournamentQualification, validateTournamentCompetitionSettings, requireTournamentCompetitionAdmissions } from '../main/tournament-qualification';
 import { expectedContentRevision } from '../main/content-revision';
 import { withAdminMutationAudit } from '../main/admin-mutation-audit';
@@ -167,7 +168,7 @@ export function getQuestionCountCapForCategory(
   if (!normalizedCategory) {
     return maxAcrossTypes;
   }
-  var categories = getCategoriesFromDb(nk, logger);
+  var categories = getCategoriesFromDb(nk, logger, false, true);
   var selectedCategory = categories[normalizedCategory];
   if (!selectedCategory) {
     return maxAcrossTypes;
@@ -206,7 +207,7 @@ function getQuestionCountDefaultForCategory(
     return fallbackDefault;
   }
 
-  var categories = getCategoriesFromDb(nk, logger);
+  var categories = getCategoriesFromDb(nk, logger, false, true);
   var selectedCategory = categories[normalizedCategory];
   if (!selectedCategory) {
     return fallbackDefault;
@@ -288,9 +289,10 @@ function resyncTournamentMatchBestOf(
     }
 
     var updateResult = nk.sqlQuery(
-      `UPDATE tournament_matches
+      `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$2) FOR UPDATE)
+      UPDATE tournament_matches
        SET best_of = $1
-       WHERE id = $2
+       WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $2
          AND status IN ('pending', 'ready')
        RETURNING id`,
       [targetBestOf, row.id]
@@ -335,10 +337,13 @@ export function rpcGetTournaments(
                         t.seeding_mode, t.best_of_by_round, t.grand_final_reset,
                         COALESCE(t.frozen_bot_policy,t.bot_policy) AS bot_policy,
                         t.registered_count,
+                        (SELECT archived_at FROM tournament_operations o WHERE o.tournament_id=t.id) archived_at,
+                        EXISTS(SELECT 1 FROM tournament_operations o WHERE o.tournament_id=t.id AND o.enabled) operations_enabled,
                         (t.status = 'registration' AND NOW() BETWEEN t.registration_start AND t.registration_end
                           AND (t.eligibility_mode<>'top_n' OR NOW()<=(t.qualification_rules->>'checkInDeadline')::timestamptz)) AS registration_available,
                         (SELECT COUNT(*) FROM tournament_participants tp WHERE tp.tournament_id = t.id AND tp.status IN ('registered', 'checked_in', 'active', 'eliminated', 'winner')) as participant_count,
                         (t.status IN ('upcoming', 'registration', 'cancelled')
+                         AND NOT EXISTS (SELECT 1 FROM tournament_operations o WHERE o.tournament_id=t.id)
                          AND NOT EXISTS (SELECT 1 FROM match_history h WHERE h.tournament_id = t.id)
                          AND NOT EXISTS (SELECT 1 FROM tournament_reward_claims c WHERE c.tournament_id = t.id)
                          AND NOT EXISTS (SELECT 1 FROM tournament_matches m WHERE m.tournament_id = t.id
@@ -365,6 +370,12 @@ export function rpcGetTournaments(
     }
 
     query += ` WHERE 1=1`;
+    if (request.includeArchived === true || request.archivedOnly === true) {
+      requireAdminForFeatures(ctx, nk, logger);
+      if (request.archivedOnly === true) query += ` AND EXISTS(SELECT 1 FROM tournament_operations o WHERE o.tournament_id=t.id AND o.archived_at IS NOT NULL)`;
+    } else {
+      query += ` AND NOT EXISTS(SELECT 1 FROM tournament_operations o WHERE o.tournament_id=t.id AND o.archived_at IS NOT NULL)`;
+    }
 
     if (status) {
       params.push(status);
@@ -439,6 +450,8 @@ export function rpcGetTournaments(
         eligibilityMmrBasis: ctx.userId ? eligibility.basis : undefined,
         isEligible: ctx.userId ? isEligible : undefined,
         canDelete: row.can_delete === true,
+        archivedAt: row.archived_at || null,
+        operationsEnabled: row.operations_enabled === true,
       };
     });
 
@@ -480,7 +493,10 @@ export function rpcGetTournamentDetails(
 
     // Get tournament
     var tourResult = nk.sqlQuery(
-      `SELECT *, (status = 'registration' AND NOW() BETWEEN registration_start AND registration_end) AS registration_available
+      `SELECT *, (status = 'registration' AND NOW() BETWEEN registration_start AND registration_end) AS registration_available,
+         EXISTS(SELECT 1 FROM tournament_operations o WHERE o.tournament_id=tournaments.id AND o.enabled) operations_enabled,
+         (SELECT policy::text FROM tournament_operations o WHERE o.tournament_id=tournaments.id AND o.enabled) active_operations_policy,
+         (SELECT archived_at FROM tournament_operations o WHERE o.tournament_id=tournaments.id) archived_at
        FROM tournaments WHERE id = $1`,
       [request.tournamentId]
     );
@@ -545,14 +561,15 @@ export function rpcGetTournamentDetails(
               p1.is_bot as player1_is_bot, p2.is_bot as player2_is_bot, pw.is_bot as winner_is_bot,
               tm.player1_score, tm.player2_score, tm.status, tm.scheduled_time,
               tm.started_at, tm.completed_at, tm.spectator_count, tm.nakama_match_id,
-              tm.best_of, tm.series_wins_player1, tm.series_wins_player2, tm.series_game_count
+              tm.best_of, tm.series_wins_player1, tm.series_wins_player2, tm.series_game_count,
+              tournament_match_admission(tm.id,$2::uuid)::text AS operations_admission
        FROM tournament_matches tm
        LEFT JOIN tournament_participants p1 ON p1.id = tm.player1_participant_id
        LEFT JOIN tournament_participants p2 ON p2.id = tm.player2_participant_id
        LEFT JOIN tournament_participants pw ON pw.id = tm.winner_participant_id
        WHERE tm.tournament_id = $1
        ORDER BY tm.round_number, tm.match_number`,
-      [request.tournamentId]
+      [request.tournamentId, ctx.userId || null]
     );
     var matchRows = Array.isArray(matchResult) ? matchResult : [];
 
@@ -561,6 +578,7 @@ export function rpcGetTournamentDetails(
       var isStartingPlaceholder = !!rawNakamaMatchId && rawNakamaMatchId.indexOf('__starting__:') === 0;
       var isLiveMatch = row.status === 'in_progress' && !isStartingPlaceholder && !!rawNakamaMatchId;
       return {
+        admission: parseJsonb(row.operations_admission, null),
         id: row.id,
         roundNumber: parseInt(row.round_number),
         matchNumber: parseInt(row.match_number),
@@ -665,6 +683,9 @@ export function rpcGetTournamentDetails(
         botPolicy: getTournamentBotPolicy(nk, logger, tour.id, tour.frozen_bot_policy || tour.bot_policy),
         revision: Number(tour.revision || 1),
         contentFrozenAt: tour.content_frozen_at || null,
+        operationsEnabled: tour.operations_enabled === true,
+        operationsPolicy: parseJsonb(tour.active_operations_policy, null),
+        archivedAt: tour.archived_at || null,
         botPolicyOverride: sanitizeTournamentBotPolicyOverride(tour.bot_policy),
         registeredCount: tour.registered_count === null || tour.registered_count === undefined
           ? participants.length : Number(tour.registered_count),
@@ -1141,7 +1162,7 @@ export function rpcAdminCreateTournament(
     var resolvedCategory: string | null = null;
     if (request.category !== undefined && request.category !== null && String(request.category).trim().length > 0) {
       var normalizedCategory = normalizeCategory(String(request.category));
-      if (!normalizedCategory || !isValidCategoryFromDb(nk, logger, normalizedCategory)) {
+      if (!normalizedCategory || !isValidCategoryFromDb(nk, logger, normalizedCategory, true)) {
         throw new Error('Invalid category');
       }
       resolvedCategory = normalizedCategory;
@@ -1180,8 +1201,8 @@ export function rpcAdminCreateTournament(
                                 registration_start, registration_end, tournament_start,
                                 total_rounds, rewards, allow_spectators, question_pool_ids, created_by,
                                 seeding_mode, best_of_by_round, grand_final_reset, bot_policy, progression_eligible,
-                                rating_source,rating_topic,eligibility_mode,qualification_rules,match_rating_mode,overtime_enabled,placement_reward_policy)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16::uuid[], $17, $18, $19, $20, $21, $22,$23,$24,$25,$26::jsonb,$27,$28,'progression')
+                                rating_source,rating_topic,eligibility_mode,qualification_rules,match_rating_mode,overtime_enabled,placement_reward_policy,operations_policy)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16::uuid[], $17, $18, $19, $20, $21, $22,$23,$24,$25,$26::jsonb,$27,$28,'progression',$29::jsonb)
        RETURNING id, name, registration_start, registration_end, tournament_start`,
       [
         request.name,
@@ -1207,6 +1228,7 @@ export function rpcAdminCreateTournament(
         JSON.stringify(botPolicyOverride),
         request.progressionEligible === true,
         competition.ratingSource,competition.ratingTopic,competition.eligibilityMode,JSON.stringify(competition.qualificationRules),competition.matchRatingMode,competition.overtimeEnabled,
+        request.operationsPolicy ? JSON.stringify(request.operationsPolicy) : null,
       ]
     );
     var rows = Array.isArray(result) ? result : [];
@@ -1344,7 +1366,7 @@ export function rpcAdminUpdateTournament(
       newCategoryValue = null;
       if (request.category !== null && String(request.category).trim().length > 0) {
         var normalizedCategory = normalizeCategory(String(request.category));
-        if (!normalizedCategory || !isValidCategoryFromDb(nk, logger, normalizedCategory)) {
+        if (!normalizedCategory || !isValidCategoryFromDb(nk, logger, normalizedCategory, true)) {
           throw new Error('Invalid category');
         }
         newCategoryValue = normalizedCategory;
@@ -1427,6 +1449,10 @@ export function rpcAdminUpdateTournament(
       paramIndex++;
     }
 
+    if (request.operationsPolicy !== undefined) {
+      updates.push('operations_policy = $' + paramIndex++ + '::jsonb');
+      params.push(JSON.stringify(request.operationsPolicy));
+    }
     if (updates.length === 0) {
       throw new Error('No fields to update');
     }
@@ -1865,6 +1891,7 @@ export function rpcAdminCancelTournament(
     if (!request.tournamentId) {
       throw new Error('tournamentId is required');
     }
+    requireLegacyTournamentOperations(nk,request.tournamentId);
 
     var cancelled = nk.sqlQuery(`SELECT * FROM cancel_tournament($1::uuid)`, [request.tournamentId]);
     var cancelledRows = Array.isArray(cancelled) ? cancelled : [];
@@ -1949,6 +1976,7 @@ export function rpcAdminPauseTournament(
     if (!request.tournamentId) {
       throw new Error('tournamentId is required');
     }
+    requireLegacyTournamentOperations(nk,request.tournamentId);
 
     // Check current status
     var tourResult = nk.sqlQuery(
@@ -2013,6 +2041,7 @@ export function rpcAdminResumeTournament(
     if (!request.tournamentId) {
       throw new Error('tournamentId is required');
     }
+    requireLegacyTournamentOperations(nk,request.tournamentId);
 
     // Check current status
     var tourResult = nk.sqlQuery(
@@ -2075,6 +2104,7 @@ export function rpcAdminDisqualifyParticipant(
     if (!request.tournamentId) {
       throw new Error('tournamentId is required');
     }
+    requireLegacyTournamentOperations(nk,request.tournamentId);
     if (!request.participantId) {
       throw new Error('participantId is required');
     }
@@ -2092,7 +2122,7 @@ export function rpcAdminDisqualifyParticipant(
                 u.username,
                 'Player'
               ) as display_name,
-              t.status as tournament_status, t.format
+              t.status as tournament_status, t.format, t.qualification_rules
        FROM tournament_participants tp
        JOIN tournaments t ON t.id = tp.tournament_id
        LEFT JOIN tournament_bot_profiles bp ON bp.id = tp.bot_profile_id
@@ -2112,16 +2142,20 @@ export function rpcAdminDisqualifyParticipant(
       ? getTournamentBotDisplayName(participant.bot_key, participant.id, participant.display_name)
       : (participant.display_name || 'Player');
 
-    if (participant.status === 'disqualified' || participant.status === 'eliminated') {
+    var beforeStart = (participant.tournament_status === 'upcoming' || participant.tournament_status === 'registration')
+      && parseJsonb(participant.qualification_rules, { source: '' }).source === 'season_final';
+    if ((!beforeStart && participant.status === 'disqualified') || participant.status === 'eliminated') {
       throw new Error('Participant is already ' + participant.status);
     }
 
-    if (participant.tournament_status !== 'in_progress' && participant.tournament_status !== 'paused') {
+    if (!beforeStart && participant.tournament_status !== 'in_progress' && participant.tournament_status !== 'paused') {
       throw new Error('Tournament must be in progress or paused to disqualify participants');
     }
 
-    // Update participant status
-    nk.sqlExec(
+    if (beforeStart) {
+      var excluded = nk.sqlQuery('SELECT season_online_disqualify_before_start($1,$2,$3) AS excluded', [request.tournamentId, request.participantId, reason]);
+      if (!Array.isArray(excluded) || !excluded.length || !parsePgBoolean(excluded[0].excluded)) throw new Error('Tournament changed; refresh before disqualifying this entrant');
+    } else nk.sqlExec(
       `UPDATE tournament_participants SET
        status = 'disqualified',
        eliminated_at = NOW()
@@ -2129,7 +2163,7 @@ export function rpcAdminDisqualifyParticipant(
       [request.participantId]
     );
 
-    var replacementResult = replaceParticipantInPendingOrReadyMatchWithBot(
+    var replacementResult = beforeStart ? { wasInProgress: false, matchId: null, replaced: false } : replaceParticipantInPendingOrReadyMatchWithBot(
       nk,
       logger,
       request.tournamentId,
@@ -2200,6 +2234,7 @@ export function rpcAdminForfeitParticipant(
     if (!request.tournamentId) {
       throw new Error('tournamentId is required');
     }
+    requireLegacyTournamentOperations(nk,request.tournamentId);
     if (!request.participantId) {
       throw new Error('participantId is required');
     }
@@ -2636,6 +2671,8 @@ export function rpcAdminReplayTournamentTiebreak(ctx:nkruntime.Context,logger:nk
   requireSuperAdminForFeatures(ctx,nk,logger);
   var request=JSON.parse(payload || '{}');
   if(!request.matchId) throw new Error('matchId required');
+  var managed = nk.sqlQuery('SELECT 1 FROM tournament_operations o JOIN tournament_matches m ON m.tournament_id=o.tournament_id WHERE m.id=$1 AND o.enabled',[request.matchId]);
+  if (Array.isArray(managed) && managed.length) throw new Error('Use tournament operations to review and schedule this replay');
   nk=withAdminMutationAudit(nk,ctx.userId || '',getAdminInfoForFeatures(ctx,nk,logger).telegramId,'replay_tournament_tiebreak',request);
   nk.sqlQuery('SELECT replay_tournament_tiebreak($1)',[request.matchId]);
   return JSON.stringify({success:true});

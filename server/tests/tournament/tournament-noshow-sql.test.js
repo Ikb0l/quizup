@@ -33,6 +33,7 @@ function captureClaim(bothAbsent) {
   const nk = {
     sqlExec: () => ({ rowsAffected: 1 }),
     sqlQuery(sql, params = []) {
+      if (sql.includes('SELECT tournament_operations_maintenance(')) return [{result:{}}];
       if (sql.includes('INSERT INTO runtime_locks')) return [{ owner: params[1] }];
       if (sql.includes('UPDATE tournament_participants tp')) { claim = { sql, params }; return []; }
       if (sql.includes('SELECT tm.id as match_id') && sql.includes("INTERVAL '60 seconds'")) {

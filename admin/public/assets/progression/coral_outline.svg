@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="coral" x1="25" y1="8" x2="88" y2="112" gradientUnits="userSpaceOnUse"><stop stop-color="#f5c4a6"/><stop offset=".26" stop-color="#cb725a"/><stop offset=".6" stop-color="#9d4939"/><stop offset="1" stop-color="#e49e7c"/></linearGradient>
+  </defs>
+  <circle cx="60" cy="60" r="52.5" stroke="#c98669" stroke-width=".7"/>
+  <circle cx="60" cy="60" r="49.5" stroke="url(#coral)" stroke-width="3.8"/>
+  <circle cx="60" cy="60" r="47.15" stroke="#754634" stroke-opacity=".5" stroke-width=".55"/>
+  <path d="M18 43a45 45 0 0 1 40-28" stroke="#ffe4cf" stroke-opacity=".8" stroke-width=".9" stroke-linecap="round"/>
+  <path d="m60 107 4 4-4 4-4-4z" fill="#bb674d" stroke="#f4ceb0" stroke-width=".8"/>
+  <path d="M48 111h5m14 0h5" stroke="#c98669" stroke-width=".9" stroke-linecap="round"/>
+</svg>

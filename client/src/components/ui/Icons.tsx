@@ -15,6 +15,10 @@ export const FeedIcon = (props: IconProps) => (
 export const MoreIcon = (props: IconProps) => <BaseIcon {...props}><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></BaseIcon>;
 export const PlusIcon = (props: IconProps) => <BaseIcon {...props}><circle cx="12" cy="12" r="9" fill="currentColor" stroke="none" /><path d="M12 7v10M7 12h10" stroke="var(--plus-icon-cutout, white)" strokeWidth="2.5" /></BaseIcon>;
 export const EditIcon = (props: IconProps) => <BaseIcon {...props}><path d="m15 5 4 4M4 20l5-1L20 8a2.8 2.8 0 0 0-4-4L5 15l-1 5ZM12 20h8" /></BaseIcon>;
+export const CameraIcon = (props: IconProps) => <BaseIcon {...props}><path d="M8 5 9.5 3h5L16 5h4a2 2 0 0 1 2 2v12H2V7a2 2 0 0 1 2-2Z" /><circle cx="12" cy="12" r="4" /></BaseIcon>;
+export const PictureIcon = (props: IconProps) => <BaseIcon {...props}><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="8" cy="8" r="1.5" /><path d="m3 17 5-5 4 4 4-6 5 7" /></BaseIcon>;
+export const EyeIcon = (props: IconProps) => <BaseIcon {...props}><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></BaseIcon>;
+export const UploadIcon = (props: IconProps) => <BaseIcon {...props}><path d="M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6" /></BaseIcon>;
 export const TrashIcon = (props: IconProps) => <BaseIcon {...props}><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" /></BaseIcon>;
 export const ReplyIcon = (props: IconProps) => <BaseIcon {...props}><path d="m9 4-6 6 6 6M3 10h10a8 8 0 0 1 8 8v2" /></BaseIcon>;
 export const CopyIcon = (props: IconProps) => <BaseIcon {...props}><rect x="8" y="8" width="12" height="13" rx="2" /><path d="M16 8V3H3v13h5" /></BaseIcon>;
@@ -264,6 +268,9 @@ export const RefreshIcon = (props: IconProps) => (
 
 export const EmojiIcon = (props: IconProps) => <BaseIcon {...props}><circle cx="12" cy="12" r="9" /><path d="M8 14a4 4 0 0 0 8 0" /><path d="M8 9h.01M16 9h.01" /></BaseIcon>;
 export const ClockIcon = (props: IconProps) => <BaseIcon {...props}><circle cx="12" cy="12" r="9" /><path d="M12 6v6l4 2" /></BaseIcon>;
+export const ChallengeIcon = (props: IconProps) => <BaseIcon {...props}>
+  <path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6m-3 3 4 4m-1 1 2-2M14.5 6.5 18 3h3v3l-3.5 3.5M9.5 14.5 6.5 17.5M5 13l6 6m-3-3-4 4m-1-1 2 2" />
+</BaseIcon>;
 export const LeafIcon = (props: IconProps) => <BaseIcon {...props}><path d="M20 3c-1 7 2 13-5 16-5 2-10-1-10-6C5 7 12 8 20 3ZM3 21l12-10" /></BaseIcon>;
 export const AppleIcon = (props: IconProps) => <BaseIcon {...props}><path d="M12 7c-6-4-11 2-8 9 2 6 5 5 8 4 3 1 6 2 8-4 3-7-2-13-8-9ZM12 7c0-3 2-5 5-5M12 7 9 3" /></BaseIcon>;
 export const HeartIcon = (props: IconProps) => <BaseIcon {...props}><path d="M12 21 4 13C-3 6 6-2 12 5c6-7 15 1 8 8l-8 8Z" /></BaseIcon>;

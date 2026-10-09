@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
+  resolve: { dedupe: ['react', 'react-dom'] },
   define: {
     'import.meta.env.VITE_NAKAMA_KEY': JSON.stringify('test-key'),
     'import.meta.env.VITE_USE_PROXY': JSON.stringify('false'),

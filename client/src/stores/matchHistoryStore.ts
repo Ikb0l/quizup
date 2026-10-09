@@ -33,6 +33,7 @@ interface HistoryState {
   loadingMore: boolean;
   error: 'initial' | 'more' | null;
   selected: ArchivedMatch | null;
+  openingMatchId: string | null;
   questions: MatchReviewItem[];
   reviewTotal: number;
   reviewRevealedTotal: number;
@@ -45,13 +46,14 @@ interface HistoryState {
   setFilters: (filters: Partial<HistoryFilters>) => Promise<void>;
   fetchMatches: (append?: boolean) => Promise<void>;
   retry: () => Promise<void>;
+  openReviewById: (matchId: string) => Promise<void>;
   openReview: (match: ArchivedMatch) => Promise<void>;
   fetchReview: (append?: boolean) => Promise<void>;
   closeReview: () => void;
   setIncorrectOnly: (value: boolean) => Promise<void>;
 }
 
-const emptyReview = () => ({ selected: null, questions: [], reviewTotal: 0, reviewRevealedTotal: 0, incorrectOnly: false, nextOffset: null,
+const emptyReview = () => ({ selected: null, openingMatchId: null, questions: [], reviewTotal: 0, reviewRevealedTotal: 0, incorrectOnly: false, nextOffset: null,
   reviewLoading: false, reviewLoadingMore: false, reviewError: null });
 let listRequest = 0;
 let reviewRequest = 0;
@@ -100,13 +102,19 @@ export const useMatchHistoryStore = create<HistoryState>((set, get) => ({
     // Legacy summaries explicitly have no original question snapshot.
     if (selected.reviewAvailable) await get().fetchReview();
   },
+  openReviewById: async (openingMatchId) => {
+    ++reviewRequest;
+    if (!get().ownerId) return;
+    set({ ...emptyReview(), openingMatchId });
+    await get().fetchReview();
+  },
   closeReview: () => { ++reviewRequest; set(emptyReview()); },
   setIncorrectOnly: async (incorrectOnly) => { set({ incorrectOnly }); await get().fetchReview(); },
   fetchReview: async (append = false) => {
     const state = get();
-    if (!state.ownerId || !state.selected || (append && (state.nextOffset == null || state.reviewLoading || state.reviewLoadingMore))) return;
+    if (!state.ownerId || (!state.selected && !state.openingMatchId) || (append && (state.nextOffset == null || state.reviewLoading || state.reviewLoadingMore))) return;
     const request = ++reviewRequest;
-    const matchId = state.selected.matchId;
+    const matchId = state.selected?.matchId || state.openingMatchId!;
     set(append ? { reviewLoadingMore: true, reviewError: null }
       : { reviewLoading: true, reviewLoadingMore: false, reviewError: null, questions: [], nextOffset: null, reviewTotal: 0 });
     try {
@@ -119,7 +127,7 @@ export const useMatchHistoryStore = create<HistoryState>((set, get) => ({
         if (!known.has(question.questionNumber)) { questions.push(question); known.add(question.questionNumber); }
       }
       questions.sort((a, b) => a.questionNumber - b.questionNumber);
-      set({ selected: { ...response.summary, reviewAvailable: response.reviewAvailable }, questions,
+      set({ openingMatchId: null, selected: { ...response.summary, reviewAvailable: response.reviewAvailable }, questions,
         reviewTotal: response.total, reviewRevealedTotal: response.revealedTotal ?? response.total,
         nextOffset: response.nextOffset, reviewLoading: false, reviewLoadingMore: false });
     } catch {

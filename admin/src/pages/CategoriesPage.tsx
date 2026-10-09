@@ -30,6 +30,7 @@ export default function CategoriesPage() {
   const mode = ['groups', 'grouped'].includes(params.get('view') || '') ? 'groups' : 'all';
   const parent = index.byId.get(params.get('parent') || '');
   const scope = params.get('scope') || 'all';
+  const visibility = params.get('visibility') || 'all';
   const busy = update.isPending || reorder.isPending;
   function change(values: Record<string, string | undefined>, replace = false) {
     const next = new URLSearchParams(params); next.delete('page');
@@ -38,6 +39,8 @@ export default function CategoriesPage() {
   }
   const filtered = useMemo(() => topics.filter(topic => {
     if (status === 'active' && !topic.isActive || status === 'archived' && topic.isActive || status === 'unready' && (!topic.isActive || index.ready(topic))) return false;
+    const privateBank = topic.tournamentOnly || topic.effectiveTournamentOnly;
+    if (visibility === 'private' && !privateBank || visibility === 'public' && privateBank) return false;
     if (type !== 'all' && topic.categoryType !== type) return false;
     if (scope === 'leaf' && index.children.has(topic.id)) return false;
     if (scope === 'top_level' && topic.parentId || scope === 'children' && !topic.parentId) return false;
@@ -49,7 +52,7 @@ export default function CategoriesPage() {
     if (sort === 'questions') return b.questionCount - a.questionCount || sortByOrder(a, b);
     if (sort === 'recent') return String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')) || sortByOrder(a, b);
     return sortByOrder(a, b);
-  }), [topics, status, index, type, scope, search, mode, parent, sort]);
+  }), [topics, status, index, type, scope, visibility, search, mode, parent, sort]);
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const requestedPage = Number(params.get('page'));
   const page = Math.min(pages, Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1);
@@ -83,7 +86,7 @@ export default function CategoriesPage() {
     </div>
     <div className="topic-library__navigation">
       <div className="topic-library__views" role="group" aria-label="Browse topics"><button aria-pressed={mode === 'all'} onClick={() => change({ view: 'all', parent: undefined })}>All topics</button><button aria-pressed={mode === 'groups'} onClick={() => change({ view: 'groups' })}>Browse groups</button></div>
-      <div className="topic-library__secondary"><button className="topic-library__saved-toggle" aria-expanded={showSaved} onClick={() => setShowSaved(value => !value)}>Saved views</button><details className="topic-library__filters"><summary>Filters{type !== 'all' || scope !== 'all' ? ' · active' : ''}</summary><div><label>Topic type<Select aria-label="Topic type filter" value={type} onChange={event => change({ categoryType: event.target.value })}><option value="all">All types</option><option value="normal">Normal</option><option value="vocabulary">Vocabulary</option></Select></label><label>Structure<Select aria-label="Topic structure" value={scope} onChange={event => change({ scope: event.target.value })}><option value="all">Any structure</option><option value="top_level">Top level</option><option value="children">Subtopics</option><option value="leaf">Without subtopics</option></Select></label><button onClick={() => change({ categoryType: undefined, scope: undefined, status: undefined, search: undefined, showInactive: undefined })}>Clear filters</button></div></details></div>
+      <div className="topic-library__secondary"><button className="topic-library__saved-toggle" aria-expanded={showSaved} onClick={() => setShowSaved(value => !value)}>Saved views</button><details className="topic-library__filters"><summary>Filters{type !== 'all' || scope !== 'all' || visibility !== 'all' ? ' · active' : ''}</summary><div><label>Topic type<Select aria-label="Topic type filter" value={type} onChange={event => change({ categoryType: event.target.value })}><option value="all">All types</option><option value="normal">Normal</option><option value="vocabulary">Vocabulary</option></Select></label><label>Visibility<Select aria-label="Topic visibility" value={visibility} onChange={event => change({ visibility: event.target.value })}><option value="all">Public and tournament banks</option><option value="public">Public topics</option><option value="private">Tournament-only banks</option></Select></label><label>Structure<Select aria-label="Topic structure" value={scope} onChange={event => change({ scope: event.target.value })}><option value="all">Any structure</option><option value="top_level">Top level</option><option value="children">Subtopics</option><option value="leaf">Without subtopics</option></Select></label><button onClick={() => change({ categoryType: undefined, scope: undefined, visibility: undefined, status: undefined, search: undefined, showInactive: undefined })}>Clear filters</button></div></details></div>
     </div>
     {showSaved && <div className="topic-library__saved"><SavedViewsToolbar storageKey="categories" searchParams={params} onApply={next => setParams(next)} /></div>}
     {mode === 'groups' && !search.trim() && <nav className="topic-library__breadcrumbs" aria-label="Topic hierarchy"><button onClick={() => change({ parent: undefined })}>Top level</button>{parent && [...index.ancestors(parent), parent].map(item => <span key={item.id}><span aria-hidden="true">/</span><button aria-current={item.id === parent.id ? 'page' : undefined} onClick={() => change({ parent: item.id })}>{item.name}</button></span>)}</nav>}
@@ -101,10 +104,10 @@ export default function CategoriesPage() {
           <span><strong>{topic.name}</strong><small>{ancestors.length ? ancestors.map(item => item.name).join(' / ') : 'Top level'}<span className="topic-library__key"> · {topic.categoryKey}</span></small></span>
         </Link>
         <div className="topic-library__content"><span>{topic.questionCount.toLocaleString()} questions</span>{children.length ? <button onClick={() => change({ view: 'groups', parent: topic.id, search: undefined, scope: undefined, categoryType: undefined })}>{children.length} subtopics <span aria-hidden="true">→</span></button> : <small>{topic.categoryType === 'vocabulary' ? 'Vocabulary' : 'Normal topic'}</small>}</div>
-        <div className={'topic-library__state ' + (!topic.isActive ? 'is-archived' : isReady ? 'is-ready' : 'is-pending')}><span>{!topic.isActive ? 'Archived' : isReady ? 'Ready to play' : 'Needs attention'}</span></div>
+        <div className={'topic-library__state ' + (!topic.isActive ? 'is-archived' : isReady ? 'is-ready' : 'is-pending')}><span>{!topic.isActive ? 'Archived' : topic.tournamentOnly || topic.effectiveTournamentOnly ? 'Tournament-only' : isReady ? 'Ready to play' : 'Needs attention'}</span></div>
         <div className="topic-library__actions"><Link className="topic-library__edit" to={editorLink(topic.id)}>{canManage ? 'Edit' : 'View'}</Link><details className="topic-library__menu"><summary aria-label={'Actions for ' + topic.name}>•••</summary><div><Link to={'/questions?category=' + encodeURIComponent(topic.categoryKey)}>Manage questions</Link>{canManage && <><button disabled={busy || position === 0} onClick={() => void move(topic, -1)}>Move up</button><button disabled={busy || position === siblings.length - 1} onClick={() => void move(topic, 1)}>Move down</button><button disabled={busy} className={topic.isActive ? 'is-danger' : ''} onClick={() => void archive(topic)}>{topic.isActive ? 'Archive topic' : 'Restore topic'}</button></>}</div></details></div>
       </li>;
-    })}</ul> : <div className="category-library-empty"><h2>{topics.length ? 'No matching topics' : 'Start your topic library'}</h2><p>{search || status !== 'active' || scope !== 'all' || type !== 'all' ? 'Try another search or clear your filters.' : 'Create a topic, add an image and fill it with questions.'}</p>{topics.length > 0 && <Button variant="secondary" onClick={() => change({ search: undefined, status: 'all', scope: undefined, categoryType: undefined, parent: undefined, view: 'all' })}>Show all topics</Button>}</div>}
+    })}</ul> : <div className="category-library-empty"><h2>{topics.length ? 'No matching topics' : 'Start your topic library'}</h2><p>{search || status !== 'active' || scope !== 'all' || type !== 'all' ? 'Try another search or clear your filters.' : 'Create a topic, add an image and fill it with questions.'}</p>{topics.length > 0 && <Button variant="secondary" onClick={() => change({ search: undefined, status: 'all', scope: undefined, visibility: undefined, categoryType: undefined, parent: undefined, view: 'all' })}>Show all topics</Button>}</div>}
     <div className="topic-library__pagination"><span>{filtered.length ? `${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, filtered.length)} of ${filtered.length}` : '0 topics'}</span><div><Button variant="secondary" disabled={page <= 1} onClick={() => change({ page: String(page - 1) })}>Previous</Button><span>Page {page} of {pages}</span><Button variant="secondary" disabled={page >= pages} onClick={() => change({ page: String(page + 1) })}>Next</Button></div></div>
   </div>;
 }

@@ -7,6 +7,7 @@ test('a friend challenge stays above the mobile navigation and sends the chosen 
   const page = await browser.newPage({ viewport: { width: 320, height: 568 }, reducedMotion: 'no-preference', hasTouch: true });
   await page.goto((process.env.CLIENT_TEST_URL || 'http://localhost:5200') + '/tests/mobile-layout-harness.html');
   await page.getByRole('button', { name: 'Challenge', exact: true }).click();
+  await page.getByRole('button', { name: /Play live/ }).click();
   await page.getByRole('button', { name: 'Practice topic 1', exact: true }).click();
   const send = page.getByRole('button', { name: 'Send challenge', exact: true });
   await expect(send).toBeEnabled();

@@ -1,6 +1,7 @@
 import { INITIAL_PROGRESSION_CATALOGUE } from './catalogue';
 import { AchievementItem, Catalogue, DEFAULT_PREFERENCES, DEFAULT_SELECTIONS, OwnerSnapshot, Receipt, RewardItem, TopicProgress } from './contracts';
 import { progressionLevel } from './rules';
+import { getPermanentSeasonIdentity } from './season-identity';
 
 function rows(nk: nkruntime.Nakama,sql: string,args: any[] = []): any[] { var result = nk.sqlQuery(sql,args); return Array.isArray(result) ? result : []; }
 function json(value: any): any { return typeof value === 'string' ? JSON.parse(value) : value; }
@@ -50,15 +51,16 @@ function ownerState(nk: nkruntime.Nakama,userId: string,cfg: any): any {
 export function getProgressionSnapshot(nk: nkruntime.Nakama,userId: string): OwnerSnapshot {
   var cfg=getProgressionConfig(nk),cat=catalogue(nk,cfg);
   var state=cfg ? ownerState(nk,userId,cfg) : {};
+  var permanent=getPermanentSeasonIdentity(nk,userId);
   var enabled=!!(cfg && cfg.uiEnabled && state.cohort_eligible && (!cfg.startsAt || Date.now()>=Date.parse(cfg.startsAt)));
   var progress=progressionLevel(number(state.xp),cat.overallThresholds);
-  var selections=state.selections ? json(state.selections) : copy(DEFAULT_SELECTIONS);
-  var preferences=state.preferences ? json(state.preferences) : copy(DEFAULT_PREFERENCES);
+  var selections=Object.assign({},state.selections ? json(state.selections) : copy(DEFAULT_SELECTIONS),permanent.selections);
+  var preferences=permanent.preferences || (state.preferences ? json(state.preferences) : copy(DEFAULT_PREFERENCES));
   var counters: Record<string,number>={};var raw=json(state.counters)||{};
   Object.keys(raw).forEach(function(k){counters[k]=number(raw[k]);});
   var featured: AchievementItem[]=[];
   if (cfg && selections.showcaseIds.length) featured=achievements(nk,userId,cfg,cat,state).filter(function(a){return a.featured;}).sort(function(a,b){return selections.showcaseIds.indexOf(a.id)-selections.showcaseIds.indexOf(b.id);});
-  return { schemaVersion:1,enabled:enabled,status:!enabled ? 'disabled' : number(state.review_count)>0 ? 'review_required' : number(state.pending_count)>0 ? 'pending' : 'ready',epochId:cfg ? cfg.epochId : 'progression-v1',revision:number(state.revision),startedAt:iso(cfg && cfg.startsAt),overall:progress,selections:selections,preferences:preferences,counters:counters,pendingCount:number(state.pending_count),unseenCount:number(state.unseen_count),daily:{earned:number(state.daily_earned),cap:cat.rules.dailyCap,secondaryEarned:number(state.secondary_earned),secondaryCap:cat.rules.secondaryDailyCap,bonusGranted:state.bonus_processed===true,resetsAt:state.resets_at || new Date(Date.UTC(new Date().getUTCFullYear(),new Date().getUTCMonth(),new Date().getUTCDate()+1)).toISOString()},nextMilestone:cat.milestones.filter(function(m){return m.scope==='overall' && m.level>progress.level;})[0]||null,featured:featured };
+  return { schemaVersion:1,enabled:enabled,collectionEnabled:enabled || permanent.rewards.length>0,status:!enabled ? 'disabled' : number(state.review_count)>0 ? 'review_required' : number(state.pending_count)>0 ? 'pending' : 'ready',epochId:cfg ? cfg.epochId : 'progression-v1',revision:number(state.revision),startedAt:iso(cfg && cfg.startsAt),overall:progress,selections:selections,preferences:preferences,counters:counters,pendingCount:number(state.pending_count),unseenCount:number(state.unseen_count),daily:{earned:number(state.daily_earned),cap:cat.rules.dailyCap,secondaryEarned:number(state.secondary_earned),secondaryCap:cat.rules.secondaryDailyCap,bonusGranted:state.bonus_processed===true,resetsAt:state.resets_at || new Date(Date.UTC(new Date().getUTCFullYear(),new Date().getUTCMonth(),new Date().getUTCDate()+1)).toISOString()},nextMilestone:cat.milestones.filter(function(m){return m.scope==='overall' && m.level>progress.level;})[0]||null,featured:featured };
 }
 export function getProgressionTopics(nk: nkruntime.Nakama,userId: string): TopicProgress[] {
   var cfg=getProgressionConfig(nk);if (!cfg) return [];var cat=catalogue(nk,cfg);
@@ -72,14 +74,15 @@ function achievements(nk: nkruntime.Nakama,userId: string,cfg: any,cat: Catalogu
 }
 export function getProgressionAchievements(nk: nkruntime.Nakama,userId: string): AchievementItem[] {var cfg=getProgressionConfig(nk);if(!cfg)return [];return achievements(nk,userId,cfg,catalogue(nk,cfg));}
 export function getProgressionRewards(nk: nkruntime.Nakama,userId: string): RewardItem[] {
-  var cfg=getProgressionConfig(nk);if(!cfg)return [];var cat=catalogue(nk,cfg);var state=ownerState(nk,userId,cfg);var sel=json(state.selections)||DEFAULT_SELECTIONS;
+  var permanent=getPermanentSeasonIdentity(nk,userId);
+  var cfg=getProgressionConfig(nk);if(!cfg)return permanent.rewards;var cat=catalogue(nk,cfg);var state=ownerState(nk,userId,cfg);var sel=Object.assign({},json(state.selections)||DEFAULT_SELECTIONS,permanent.selections);
   var owned: {[key:string]:boolean}={};rows(nk,'SELECT DISTINCT instance_id FROM progression_entitlement_grants WHERE epoch_id=$1 AND user_id=$2 AND valid',[cfg.epochId,userId]).forEach(function(r){owned[r.instance_id]=true;});
   var topics=rows(nk,'SELECT t.topic_id,i.name FROM progression_topics t JOIN progression_topic_identity i ON i.id=t.topic_id WHERE t.epoch_id=$1 AND t.user_id=$2 ORDER BY t.topic_id',[cfg.epochId,userId]);
   var result: RewardItem[]=[];
   cat.rewards.forEach(function(def){
     var instances=def.topicLevel ? topics : [{topic_id:null,name:null}];
     instances.forEach(function(t){var id=def.id+(t.topic_id ? ':'+t.topic_id : '');result.push(Object.assign({},def,{instanceId:id,owned:!!owned[id],equipped:sel.titleId===id || sel.frameId===id || sel.coverId===id,topicId:t.topic_id,topicName:t.name}));});
-  });return result;
+  });return result.concat(permanent.rewards);
 }
 export function captureProgressionSources(nk: nkruntime.Nakama,archives: any[],sources: any[]): {sourceId:string;userId:string}[] {
   return scalar(nk,'SELECT capture_progression_sources($1::jsonb,$2::jsonb)::text AS result',[JSON.stringify(archives),JSON.stringify(sources)]) || [];

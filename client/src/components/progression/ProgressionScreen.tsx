@@ -31,18 +31,20 @@ export function ProgressionScreen({ section = 'journey', sourceId, onBack, onNav
   const scrollRef = useScreenScroll('progression-' + section + '-' + (sourceId || ''));
   useEffect(() => { void refresh(true); }, [refresh]);
   useEffect(() => {
+    if (section === 'rewards' && store.ownerId) void loadCollection('rewards');
     if (!store.snapshot?.enabled) return;
     if (section === 'journey' || section === 'achievements' || section === 'rewards') void loadCollection('achievements');
     if (section === 'rewards') void loadCollection('rewards');
     if (section === 'history') { void loadCollection('history'); void loadCollection('topics'); }
-  }, [section, store.snapshot?.enabled, loadCollection]);
+  }, [section, store.snapshot?.enabled, store.snapshot?.epochId, store.ownerId, loadCollection]);
+  const permanentCollection = store.rewards.some(item => item.permanent || item.instanceId.startsWith('season:'));
   return <main ref={scrollRef} className="discovery arena social-page progression-page content-scrollable" id="progression-screen"><div className="discovery-wrap social-wrap">
-    <DiscoveryHeader title={t('progression.title')} onBack={onBack}><button className="progression-help-button" onClick={() => setHelp(true)} aria-label={t('progression.howXpWorks')}>?</button></DiscoveryHeader>
+    <DiscoveryHeader title={t(store.snapshot && !store.snapshot.enabled && store.snapshot.collectionEnabled ? 'progression.rewards' : 'progression.title')} onBack={onBack}>{store.snapshot?.enabled && <button className="progression-help-button" onClick={() => setHelp(true)} aria-label={t('progression.howXpWorks')}>?</button>}</DiscoveryHeader>
     {store.error && <p className="progression-notice" role="alert">{t('progression.loadError')} <button className="duel-text-button" onClick={() => void refresh(true)}>{t('common.retry')}</button></p>}
-    {!store.snapshot || !store.catalogue ? !store.error && <p role="status">{t('common.loading')}</p> : !store.snapshot.enabled ? <section className="progression-card"><ProgressionIcon size={60} /><h1>{t('progression.title')}</h1><p>{t('progression.disabled')}</p><button className="duel-text-button" onClick={() => void refresh(true)}>{t('common.retry')}</button></section> : <>
-      <nav className="progression-tabs" aria-label={t('progression.sections')}>{(['journey', 'achievements', 'rewards', 'history'] as const).map(value => <button key={value} aria-current={section === value || (value === 'history' && section === 'receipt') ? 'page' : undefined} onClick={() => onNavigate(value)}>{t('progression.' + value)}</button>)}</nav>
-      {store.snapshot.status !== 'ready' && <p className="progression-notice" role="status">{t(store.snapshot.status === 'review_required' ? 'progression.receiptStates.review_required' : 'progression.pendingCount', { count: store.snapshot.pendingCount })}</p>}
-      {section !== 'journey' && <header className="progression-section-heading"><div><h1>{t(section === 'receipt' ? 'progression.receiptTitle' : 'progression.' + section)}</h1></div><span className="progression-level-chip">{t('progression.level', { level: store.snapshot.overall.level })}</span></header>}
+    {!store.snapshot || !store.catalogue ? !store.error && <p role="status">{t('common.loading')}</p> : !store.snapshot.enabled && !(section === 'rewards' && (store.snapshot.collectionEnabled || permanentCollection)) ? <section className="progression-card"><ProgressionIcon size={60} /><h1>{t('progression.title')}</h1><p>{t('progression.disabled')}</p><button className="duel-text-button" onClick={() => void refresh(true)}>{t('common.retry')}</button></section> : <>
+      <nav className="progression-tabs" aria-label={t('progression.sections')}>{(['journey', 'achievements', 'rewards', 'history'] as const).filter(value => store.snapshot!.enabled || value === 'rewards').map(value => <button key={value} aria-current={section === value || (value === 'history' && section === 'receipt') ? 'page' : undefined} onClick={() => onNavigate(value)}>{t('progression.' + value)}</button>)}</nav>
+      {store.snapshot.enabled && store.snapshot.status !== 'ready' && <p className="progression-notice" role="status">{t(store.snapshot.status === 'review_required' ? 'progression.receiptStates.review_required' : 'progression.pendingCount', { count: store.snapshot.pendingCount })}</p>}
+      {section !== 'journey' && <header className="progression-section-heading"><div><h1>{t(section === 'receipt' ? 'progression.receiptTitle' : 'progression.' + section)}</h1></div>{store.snapshot.enabled && <span className="progression-level-chip">{t('progression.level', { level: store.snapshot.overall.level })}</span>}</header>}
       {section === 'journey' && <Journey onPreferences={() => setPreferences(true)} onExploreTopics={onOpenTopics} onHelp={() => setHelp(true)} onNavigate={onNavigate} onOpenTopic={onOpenTopic} onPlay={onPlay} />}
       {section === 'achievements' && <Achievements />}
       {section === 'rewards' && <RewardEditor key={store.ownerId} />}

@@ -55,6 +55,9 @@ class AdminControlNakama {
   }
 
   sqlQuery(sql, params = []) {
+    if (sql.includes('SELECT 1 FROM tournament_operations WHERE')) return [];
+    if (sql.includes('SELECT publication_version,publication_state FROM tournament_operations')) return [];
+    if (sql.includes('SELECT tournament_operations_publish_snapshot(')) return [];
     if (sql.includes("to_regclass('progression_control')")) return [{ present: false }];
     if (sql.includes("grant_status = 'legacy_unknown'")) return [];
 

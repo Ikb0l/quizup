@@ -1,6 +1,5 @@
 import { assertPlayerProvisioningReady } from '../main/auth-telegram';
-import { getCategoriesFromDb, getQuestionsPerMatchForCategory, getResolvedMatchPacingForMode, getTimePerQuestionMs } from '../main/config';
-import { clearPlayerGameState, setPlayerGameState } from '../main/friends';
+import { getCategoriesFromDb, getQuestionsPerMatchForCategory, getResolvedMatchPacingForMode, getTimePerQuestionMs, getResolvedMatchFeedback } from '../main/config';
 import { randomizeOptionsForQuestions } from '../main/match-helpers';
 import { selectCatalogueQuestions } from '../main/question-catalogue';
 import { getSelectionPolicy, readSelectionHistory, SelectionContext } from '../main/question-selection';
@@ -8,7 +7,6 @@ import { decodeData } from '../main/utils';
 import { freezeSavedChallengeAttemptProgression, freezeSavedChallengeQuestions } from './saved-challenge-delivery';
 import { checkRateLimit } from '../rate-limiter';
 
-export var SAVED_CHALLENGE_SCORING_VERSION = 'quiz-speed-streak-v1';
 export interface SavedChallengeDocument { challenge: any; attempts: any[]; questions: any[]; serverTimeMs: number; attempt?: any; }
 
 function object(value: any): any {
@@ -44,6 +42,7 @@ function reviewQuestions(questions: any[], attempt: any, revealedOnly = false): 
       explanation: question.explanation || '', sourceReference: question.sourceReference || '',
       answerIndex: answer ? answer.answerIndex : null, correct: answer ? answer.correct === true : false,
       scoreGained: answer ? Number(answer.scoreGained) || 0 : 0, timeMs: answer ? Number(answer.timeMs) || 0 : null,
+      ...(answer?.scoreBreakdown ? { scoreBreakdown: answer.scoreBreakdown } : {}),
       timeout: answer ? answer.timeout === true : false, answered: !!answer };
   });
 }
@@ -62,7 +61,7 @@ export function buildSavedChallengeDTO(document: SavedChallengeDocument, userId:
   var phase = mine.phase;
   if (mine.status === 'in_progress' && phase === 'reading' && Number(millis(mine.answers_open_at)) <= document.serverTimeMs) phase = 'answering';
   var attempt: any = { status: mine.status, phase: phase, score: Number(mine.score) || 0,
-    correct: Number(mine.correct_count) || 0, total: Number(challenge.question_count), answered: answers.length,
+    correct: Number(mine.correct_count) || 0, total: Number(challenge.question_count), answered: answers.length, streak: Number(mine.streak) || 0,
     questionNumber: Number(mine.question_number) || 0, startedAt: iso(mine.started_at), completedAt: iso(mine.completed_at),
     completionDeadlineAt: iso(mine.completion_deadline_at), question: null, media: null, reveal: null };
   var current = questions[attempt.questionNumber - 1];
@@ -81,10 +80,12 @@ export function buildSavedChallengeDTO(document: SavedChallengeDocument, userId:
         if (answer) attempt.reveal = { questionNumber: attempt.questionNumber, correctIndex: current.correctIndex,
           explanation: current.explanation || '', answerIndex: answer.answerIndex, correct: answer.correct,
           scoreGained: answer.scoreGained, timeMs: answer.timeMs, nextAvailableAtMs: millis(mine.next_available_at) };
+        if (answer?.scoreBreakdown) attempt.reveal.scoreBreakdown = answer.scoreBreakdown;
       }
     }
   }
   if (detail && (mine.status === 'completed' || terminal)) attempt.review = reviewQuestions(questions, mine, true);
+  if (detail && mine.status === 'in_progress') attempt.history = reviewQuestions(questions, mine).filter(function(item) { return item.answered; });
   var opponentAttempt: any = { status: opponent.status };
   var result = null;
   if (challenge.status === 'completed' && mine.status === 'completed' && opponent.status === 'completed') {
@@ -108,12 +109,15 @@ export function buildSavedChallengeDTO(document: SavedChallengeDocument, userId:
 }
 
 function loadDocument(nk: nkruntime.Nakama, challengeId: string, userId: string, detail = true): SavedChallengeDocument | null {
-  var result = rows(nk.sqlQuery('SELECT saved_challenge_document($1::uuid,$2::uuid,$3::boolean) AS document', [challengeId, userId, detail]));
+  // Nakama exposes PostgreSQL jsonb as a byte array. Full saved documents can
+  // contain long passages and both attempts; decoding them byte by byte in
+  // Goja repeatedly copies growing strings. Let the driver decode UTF-8 once.
+  var result = rows(nk.sqlQuery('SELECT saved_challenge_document($1::uuid,$2::uuid,$3::boolean)::text AS document', [challengeId, userId, detail]));
   return result.length && result[0].document ? object(result[0].document) : null;
 }
 
 export function loadSavedChallengeCompletionFacts(nk: nkruntime.Nakama, challengeId: string, userId: string | null): SavedChallengeDocument | null {
-  var result = rows(nk.sqlQuery(`SELECT saved_challenge_document(id,COALESCE($2::uuid,creator_id),true) AS document
+  var result = rows(nk.sqlQuery(`SELECT saved_challenge_document(id,COALESCE($2::uuid,creator_id),true)::text AS document
     FROM saved_challenges WHERE id=$1::uuid`, [challengeId, userId]));
   var document: SavedChallengeDocument | null = result[0]?.document ? object(result[0].document) : null;
   if (!document) return null;
@@ -121,13 +125,6 @@ export function loadSavedChallengeCompletionFacts(nk: nkruntime.Nakama, challeng
   var attempt = document.attempts.find(function(a) { return a.user_id === userId; });
   if (!attempt || attempt.status !== 'completed') return null;
   return { ...document, attempt: attempt };
-}
-
-export function assertNoActiveSavedChallenge(nk: nkruntime.Nakama, userId: string, exceptChallengeId?: string): void {
-  var active = rows(nk.sqlQuery(`SELECT challenge_id FROM saved_challenge_attempts WHERE user_id=$1::uuid
-    AND status='in_progress' AND completion_deadline_at>clock_timestamp()
-    AND ($2::uuid IS NULL OR challenge_id<>$2::uuid) LIMIT 1`, [userId, exceptChallengeId || null]));
-  if (active.length) throw new Error('Finish your saved challenge attempt before starting another game');
 }
 
 export function maintainSavedChallenges(nk: nkruntime.Nakama, logger: nkruntime.Logger, limit = 100, deadlineMs = Infinity): number {
@@ -154,7 +151,7 @@ export function maintainSavedChallenges(nk: nkruntime.Nakama, logger: nkruntime.
 
 var ERROR_MESSAGES: {[code: string]: string} = {
   invalid_request: 'Invalid saved challenge request', not_found: 'Saved challenge not found', unavailable: 'This challenge is unavailable',
-  friends_required: 'You can challenge mutual friends', busy: 'Finish your current game before starting this challenge',
+  friends_required: 'You can challenge mutual friends', busy: 'Finish your current saved challenge before starting another challenge',
   pair_open: 'You already have an open challenge with this friend', outgoing_limit: 'Finish or cancel an outgoing challenge first',
   incoming_limit: 'This friend has too many open challenges', creation_limit: 'Daily challenge limit reached',
   request_conflict: 'This request ID belongs to another challenge', not_started: 'Start the challenge first',
@@ -170,13 +167,8 @@ function failure(code: string, document?: SavedChallengeDocument | null, userId?
 function success(document: SavedChallengeDocument, userId: string): string {
   return JSON.stringify({ success: true, challenge: buildSavedChallengeDTO(document, userId), serverTimeMs: document.serverTimeMs });
 }
-function releaseEndedOwner(nk: nkruntime.Nakama, document: SavedChallengeDocument, userId: string): void {
-  var attempt = document.attempts.find(function(a) { return a.user_id === userId; });
-  if (attempt && ['completed', 'abandoned'].indexOf(attempt.status) >= 0) clearPlayerGameState(nk, userId, 'saved_challenge:' + document.challenge.id);
-}
-
 function mutate(nk: nkruntime.Nakama, userId: string, challengeId: string, request: any, progression?: any): any {
-  var result = rows(nk.sqlQuery(`SELECT mutate_saved_challenge($1::uuid,$2::uuid,$3::text,$4::integer,$5::integer,$6::text,$7::jsonb) AS result`,
+  var result = rows(nk.sqlQuery(`SELECT mutate_saved_challenge($1::uuid,$2::uuid,$3::text,$4::integer,$5::integer,$6::text,$7::jsonb)::text AS result`,
     [userId, challengeId, request.operation, request.questionNumber ?? null, request.answerIndex ?? null,
       request.mediaStatus ?? null, progression ? JSON.stringify(progression) : null]));
   if (!result.length) throw new Error('Saved challenge service unavailable');
@@ -207,20 +199,19 @@ export function rpcSavedChallenges(ctx: nkruntime.Context, logger: nkruntime.Log
     var open = rows(nk.sqlQuery(`SELECT id FROM saved_challenges WHERE status IN('draft','pending')
       AND (creator_id=$1::uuid OR (recipient_id=$1::uuid AND published_at IS NOT NULL)) ORDER BY id LIMIT 30`, [userId]));
     open.forEach(function(item) { nk.sqlQuery('SELECT refresh_saved_challenge($1::uuid)', [item.id]); });
-    var openItems = rows(nk.sqlQuery(`SELECT id,saved_challenge_document(id,$1::uuid,false) AS document FROM saved_challenges
+    var openItems = rows(nk.sqlQuery(`SELECT id,saved_challenge_document(id,$1::uuid,false)::text AS document FROM saved_challenges
       WHERE status IN('draft','pending') AND (creator_id=$1::uuid OR (recipient_id=$1::uuid AND published_at IS NOT NULL))
       ORDER BY created_at DESC,id DESC`, [userId]));
     var openDocuments = openItems.map(function(item) { return object(item.document) as SavedChallengeDocument; });
     var openDTOs = openDocuments.map(function(document) { return buildSavedChallengeDTO(document, userId, false); });
     var completedCount = rows(nk.sqlQuery(`SELECT count(*)::integer AS count FROM saved_challenges WHERE status IN('completed','expired','declined','cancelled')
       AND (creator_id=$1::uuid OR (recipient_id=$1::uuid AND published_at IS NOT NULL))`, [userId]));
-    var items = rows(nk.sqlQuery(`SELECT id,created_at,saved_challenge_document(id,$1::uuid,false) AS document FROM saved_challenges
+    var items = rows(nk.sqlQuery(`SELECT id,created_at,saved_challenge_document(id,$1::uuid,false)::text AS document FROM saved_challenges
       WHERE (creator_id=$1::uuid OR (recipient_id=$1::uuid AND published_at IS NOT NULL))
         AND ($2::timestamptz IS NULL OR (created_at,id)<($2::timestamptz,$3::uuid))
       ORDER BY created_at DESC,id DESC LIMIT $4`, [userId, cursor?.at || null, cursor?.id || null, limit + 1]));
     var more = items.length > limit; if (more) items.pop();
     var last = items[items.length - 1], documents = items.map(function(item) { return object(item.document) as SavedChallengeDocument; });
-    documents.forEach(function(document) { releaseEndedOwner(nk, document, userId); });
     return JSON.stringify({ success: true, challenges: documents.map(function(document) { return buildSavedChallengeDTO(document, userId, false); }),
       openChallenges: openDTOs, counts: { yourTurn: openDTOs.filter(function(dto) { return ['not_started','in_progress'].indexOf(dto.myAttempt.status) >= 0; }).length,
         waiting: openDTOs.filter(function(dto) { return dto.myAttempt.status === 'completed'; }).length,
@@ -260,10 +251,11 @@ export function rpcSavedChallenges(ctx: nkruntime.Context, logger: nkruntime.Log
     if (questions.length !== count) return failure('unavailable');
     questions = freezeSavedChallengeQuestions(nk, logger, questions);
     var pacing = getResolvedMatchPacingForMode(nk, logger, 'ranked');
+    pacing.feedback = getResolvedMatchFeedback(nk, logger, 'friend');
     var configured = category.useGlobalAnswerTime === false ? Number(category.timePerQuestion) * 1000 : getTimePerQuestionMs(nk, logger);
-    var timing = { questionReadMs: pacing.questionReadMs || 0, timePerQuestionMs: Math.max(5000, Math.min(200000, Math.floor(configured))),
+    var timing = { ...pacing, questionReadMs: pacing.questionReadMs || 0, timePerQuestionMs: Math.max(5000, Math.min(200000, Math.floor(configured))),
       revealDelayMs: Math.max(0, Math.min(60000, Math.floor(pacing.revealDelayMs))), mediaWaitMs: 10000 };
-    var createdRows = rows(nk.sqlQuery('SELECT create_saved_challenge($1::uuid,$2::uuid,$3::uuid,$4::text,$5::text,$6::jsonb,$7::jsonb,$8::jsonb) AS result',
+    var createdRows = rows(nk.sqlQuery('SELECT create_saved_challenge($1::uuid,$2::uuid,$3::uuid,$4::text,$5::text,$6::jsonb,$7::jsonb,$8::jsonb)::text AS result',
       [userId, request.friendId, request.requestId, request.categoryId, category.name, JSON.stringify(questions), JSON.stringify(timing), JSON.stringify(selection)]));
     var created = createdRows.length ? object(createdRows[0].result) : null;
     if (!created) throw new Error('Saved challenge service unavailable');
@@ -289,34 +281,16 @@ export function rpcSavedChallenges(ctx: nkruntime.Context, logger: nkruntime.Log
   if (refresh.errorCode) return failure(refresh.errorCode);
   var current = loadDocument(nk, challengeId, userId);
   if (!current) return failure('not_found');
-  if (request.operation === 'get') { releaseEndedOwner(nk, current, userId); return success(current, userId); }
-  var mine = current.attempts.find(function(a) { return a.user_id === userId; }), claimed = false, progression: any;
+  if (request.operation === 'get') return success(current, userId);
+  var mine = current.attempts.find(function(a) { return a.user_id === userId; }), progression: any;
   if (request.operation === 'start' && mine?.status === 'not_started' && ['draft', 'pending'].indexOf(current.challenge.status) >= 0) {
-    try {
-      setPlayerGameState(nk, userId, 'saved_challenge', 'saved_challenge:' + challengeId); claimed = true;
-    } catch (_) { return failure('busy', current, userId); }
-    try { progression = freezeSavedChallengeAttemptProgression(nk, logger, userId, current.questions); }
-    catch (error) { clearPlayerGameState(nk, userId, 'saved_challenge:' + challengeId); throw error; }
+    progression = freezeSavedChallengeAttemptProgression(nk, logger, userId, current.questions);
   }
-  var receipt: any;
-  try { receipt = mutate(nk, userId, challengeId, request, progression); }
-  catch (error) {
-    // An acknowledgement can be lost after commit. Retain a provisional owner
-    // unless a durable read proves the attempt never became active.
-    if (claimed) {
-      try {
-        var proof = loadDocument(nk, challengeId, userId);
-        if (proof && proof.attempts.find(function(a) { return a.user_id === userId; })?.status !== 'in_progress') clearPlayerGameState(nk, userId, 'saved_challenge:' + challengeId);
-      } catch (_) { /* Preserve the claim until its lease/attempt deadline resolves. */ }
-    }
-    throw error;
-  }
+  // Saved attempts use their own SQL transaction and active-attempt constraint.
+  // They never reserve or clear the live game's storage owner.
+  var receipt = mutate(nk, userId, challengeId, request, progression);
   current = loadDocument(nk, challengeId, userId);
-  if (receipt.errorCode) {
-    if (claimed && current?.attempts.find(function(a) { return a.user_id === userId; })?.status !== 'in_progress') clearPlayerGameState(nk, userId, 'saved_challenge:' + challengeId);
-    return failure(receipt.errorCode, current, userId);
-  }
+  if (receipt.errorCode) return failure(receipt.errorCode, current, userId);
   if (!current) return failure('not_found');
-  releaseEndedOwner(nk, current, userId);
   return success(current, userId);
 }

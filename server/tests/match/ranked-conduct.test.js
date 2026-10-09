@@ -175,15 +175,16 @@ test('an admin without users.unban cannot remove ranked restrictions',()=>{
   assert.throws(()=>rpcAdminLiftRankedRestriction({userId:'viewer',env:{}},logger,nk,'{}'),/Missing required admin capability: users.unban/);
 });
 test('match control cannot operate on another account and completed retries are harmless',()=>{
-  const nk={storageRead:()=>[],sqlQuery:()=>[],matchSignal(){throw Error('unauthorized signal');}};
+  const nk={...database(),sqlQuery:()=>[],matchSignal(){throw Error('unauthorized signal');}};
   assert.throws(()=>c.rpcMatchControl({userId:'a'},logger,nk,JSON.stringify({matchId:'other',action:'leave'})),/not owned/);
   nk.sqlQuery=()=>[{completed:true}];
   assert.equal(JSON.parse(c.rpcMatchControl({userId:'a'},logger,nk,JSON.stringify({matchId:'finished',action:'leave'}))).phase,'ended');
 });
 
 test('pending leave is an RPC error without throwing from the match callback',()=>{
-  const nk={storageRead:()=>[{value:{matchId:'saving',phase:'playing'}}],matchGet:()=>({}),
+  const nk={...database(),matchGet:()=>({}),
     matchSignal:()=>JSON.stringify({phase:'ended',leavePending:true})};
+  nk.storageWrite([{collection:'player_state',key:'game_state',userId:'a',value:{matchId:'saving',phase:'playing'}}]);
   assert.throws(()=>c.rpcMatchControl({userId:'a'},logger,nk,JSON.stringify({matchId:'saving',action:'leave'})),/still saving/);
 });
 

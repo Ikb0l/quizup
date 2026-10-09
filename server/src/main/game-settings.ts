@@ -1,8 +1,10 @@
 import { getConductPolicy, validateConductPolicy } from './ranked-conduct';
+import { feedbackPolicyErrors } from '../shared/match-feedback';
 import { withAdminMutationAudit } from './admin-mutation-audit';
 import { requireAdmin, logAdminAction } from './admin';
 import {
   getDbConfig,
+  getMatchFeedbackPolicy,
   getFlowPacingProfiles,
   getFlowPacingResolved,
   getQuestionCountDefaults,
@@ -296,6 +298,7 @@ export function rpcGetGameSettings(
 
     return JSON.stringify({
       configRevision: configRevision,
+      matchFeedback: getMatchFeedbackPolicy(nk, logger),
       rankedConductPolicy: getConductPolicy(nk, logger),
       questionsPerMatch: questionsPerMatch,
       questionsPerMatchNormal: questionsPerMatchNormal,
@@ -348,6 +351,11 @@ export function rpcAdminUpdateGameSettings(
     nk = withAdminMutationAudit(nk, ctx.userId || '', admin.telegramId, 'update_game_settings', request);
     invalidateConfigCache();
     var changes: { [key: string]: any } = {};
+    if (request.matchFeedback !== undefined) {
+      var feedbackErrors = feedbackPolicyErrors(request.matchFeedback);
+      if (feedbackErrors.length) throw new Error(feedbackErrors.join(' '));
+      changes.match_feedback = request.matchFeedback;
+    }
     if (request.rankedConductPolicy !== undefined) changes.ranked_conduct_policy = validateConductPolicy(request.rankedConductPolicy);
 
     var questionsPerMatch = request.questionsPerMatch;
@@ -500,6 +508,7 @@ export function rpcAdminUpdateGameSettings(
     var oldMaxQuestionsPerMatchVocabulary = oldQuestionCountCaps.vocabularyMax;
     var oldTimePerQuestion = Math.round(getTimePerQuestionMs(nk, logger) / 1000);
     var oldFlowPacingProfiles = getFlowPacingProfiles(nk, logger);
+    var oldMatchFeedback = getMatchFeedbackPolicy(nk, logger);
     var oldTournamentBotPolicy = getGlobalTournamentBotPolicy(nk, logger);
     var oldCommunityAlertsEnabled = parseBoolean(
       getDbConfig(nk, logger, 'community_alerts_enabled', true as any),
@@ -685,6 +694,7 @@ export function rpcAdminUpdateGameSettings(
         maxQuestionsPerMatchVocabulary: oldMaxQuestionsPerMatchVocabulary,
         timePerQuestion: oldTimePerQuestion,
         flowPacingProfiles: oldFlowPacingProfiles,
+        matchFeedback: oldMatchFeedback,
         tournamentBotPolicy: oldTournamentBotPolicy,
         communityAlertsEnabled: oldCommunityAlertsEnabled,
         communityOnlineThreshold: oldCommunityOnlineThreshold,
@@ -701,6 +711,7 @@ export function rpcAdminUpdateGameSettings(
         maxQuestionsPerMatchVocabulary: updatedMaxQuestionsPerMatchVocabulary,
         timePerQuestion: timePerQuestion !== undefined ? timePerQuestion : oldTimePerQuestion,
         flowPacingProfiles: updatedFlowPacingProfiles,
+        matchFeedback: request.matchFeedback === undefined ? oldMatchFeedback : request.matchFeedback,
         tournamentBotPolicy: updatedTournamentBotPolicy,
         communityAlertsEnabled: updatedCommunityAlertsEnabled,
         communityOnlineThreshold: updatedCommunityOnlineThreshold,

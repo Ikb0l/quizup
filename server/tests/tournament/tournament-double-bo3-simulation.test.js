@@ -441,7 +441,8 @@ class FullDoubleEliminationMockNakama {
         m.tournament_id === params[0] &&
         m.bracket_type === 'grand_final' &&
         m.match_number >= 2 &&
-        (m.status === 'pending' || m.status === 'ready' || m.status === 'in_progress')
+        (m.status === 'pending' || m.status === 'ready' || m.status === 'in_progress') &&
+        (m.status !== 'pending' || m.player1_participant_id || m.player2_participant_id)
       ));
       return match ? [{ id: match.id }] : [];
     }
@@ -662,6 +663,10 @@ class FullDoubleEliminationMockNakama {
   }
 
   sqlExec(sql, params = []) {
+    // The in-memory engine models the mutation; transaction locks are covered
+    // against PostgreSQL by the operations/concurrency integration tests.
+    sql = sql.replace(/^WITH ops_event_lock AS MATERIALIZED \([\s\S]*?\)\s*(?=UPDATE tournament_matches)/, '')
+      .replace(/tournament_matches\.tournament_id IN\(SELECT id FROM ops_event_lock\) AND /g, '');
     if (maybeReleaseRuntimeLock(this, sql, params)) return;
     if (sql.includes('UPDATE tournament_participants SET seed_number = $1')) {
       const participant = this.participant(params[1]);
@@ -740,7 +745,7 @@ class FullDoubleEliminationMockNakama {
         match.started_at = null;
         match.spectator_count = 0;
       }
-      return;
+      return { rowsAffected: match ? 1 : 0 };
     }
     if (sql.includes('UPDATE tournament_matches SET') &&
         sql.includes("WHERE id = $5")) {
@@ -753,7 +758,7 @@ class FullDoubleEliminationMockNakama {
         match.completed_at = params[2] === 'bye' ? new Date().toISOString() : null;
         match.ready_at = params[2] === 'ready' ? new Date().toISOString() : null;
       }
-      return;
+      return { rowsAffected: match ? 1 : 0 };
     }
     if (sql.includes('UPDATE tournament_matches SET') &&
         sql.includes("WHERE id = $3")) {
@@ -769,7 +774,7 @@ class FullDoubleEliminationMockNakama {
         match.started_at = null;
         match.spectator_count = 0;
       }
-      return;
+      return { rowsAffected: match ? 1 : 0 };
     }
     if (sql.includes("VALUES ($1, $2, 2, 'grand_final'")) {
       this.addMatch({
@@ -1680,4 +1685,17 @@ test('paused grand finals defer reset creation and crowning until their respecti
   assert.equal(nk.participant(reset.player1_participant_id).final_placement, 1);
   assert.equal(nk.participant(reset.player2_participant_id).final_placement, 2);
   assert.equal(nk.matches.filter((m) => m.bracket_type === 'grand_final').length, 2);
+});
+
+test('an unassigned reset preserved after correction does not block a decisive first final', () => {
+  const { nk, logger, firstFinal } = createReadyGrandFinal('voided_reset_correction');
+  nk.addMatch({round_number:8,match_number:2,bracket_type:'grand_final',status:'pending',best_of:3});
+  const lockKey=`tournament_double_advance:${nk.tournament.id}`;nk.locks.add(lockKey);
+  reportOneGame(nk,logger,firstFinal,firstFinal.player1_participant_id);
+  reportOneGame(nk,logger,firstFinal,firstFinal.player1_participant_id);
+  assert.equal(nk.tournament.status,'in_progress');nk.locks.delete(lockKey);
+  runTournamentMaintenanceCycle(nk,logger,nk.tournament.id,2);
+  assert.equal(nk.tournament.status,'completed');
+  assert.equal(nk.tournament.winner_id,nk.participant(firstFinal.player1_participant_id).user_id);
+  assert.equal(nk.matches.filter(m=>m.bracket_type==='grand_final').length,2,'Keep the historical reset row');
 });

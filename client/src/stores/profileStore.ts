@@ -210,16 +210,19 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
 
   // Actions
   fetchProfile: async (userId?: string) => {
+    const owner = nakama.getSession()?.user_id;
+    const requestedUserId = typeof userId === 'string' && userId.length > 0 ? userId : undefined;
+    const targetUserId = requestedUserId || owner;
+    if (get().profile && get().profile?.userId !== targetUserId) get().clearProfile();
     const requestId = get().profileRequestId + 1;
     set({ isLoading: true, error: null, profileRequestId: requestId });
 
     try {
-      const requestedUserId = typeof userId === 'string' && userId.length > 0 ? userId : undefined;
       const data = await nakama.rpc<DetailedProfile>('get_detailed_profile', {
         userId: requestedUserId,
       });
 
-      if (get().profileRequestId !== requestId) {
+      if (get().profileRequestId !== requestId || owner !== nakama.getSession()?.user_id) {
         return;
       }
 
@@ -228,7 +231,7 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
       const resolvedUserId = (typeof data?.userId === 'string' && data.userId.length > 0)
         ? data.userId
         : (requestedUserId || sessionUserId);
-      if (!data || !resolvedUserId) {
+      if (!data || !resolvedUserId || resolvedUserId !== targetUserId) {
         throw new Error('Invalid profile data received from server');
       }
 
@@ -266,12 +269,12 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
           },
         matchHistoryTotal,
         matchHistoryOffset: matchHistory.length,
-        matchHistoryRequestId: isSameProfileUser ? state.matchHistoryRequestId : 0,
+        matchHistoryRequestId: state.matchHistoryRequestId,
         isLoadingMore: false,
         isLoading: false,
       });
     } catch (error) {
-      if (get().profileRequestId !== requestId) {
+      if (get().profileRequestId !== requestId || owner !== nakama.getSession()?.user_id) {
         return;
       }
       console.error('Error fetching profile:', error);
@@ -283,6 +286,7 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
   },
 
   fetchMatchHistory: async (userId?: string, offset = 0, limit = 20) => {
+    const owner = nakama.getSession()?.user_id;
     const targetUserId = (typeof userId === 'string' && userId.length > 0)
       ? userId
       : get().profile?.userId;
@@ -307,7 +311,7 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
       });
 
       // Check if this request is still the latest one (race condition prevention)
-      if (get().matchHistoryRequestId !== requestId) {
+      if (get().matchHistoryRequestId !== requestId || owner !== nakama.getSession()?.user_id) {
         // A newer request was made, ignore this response
         return;
       }
@@ -364,7 +368,7 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     } catch (error) {
       console.error('Error fetching match history:', error);
       // Only update loading state if this is still the active request
-      if (get().matchHistoryRequestId === requestId) {
+      if (get().matchHistoryRequestId === requestId && owner === nakama.getSession()?.user_id) {
         set({
           isLoadingMore: false,
           error: error instanceof Error ? error.message : 'Failed to fetch match history',

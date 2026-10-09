@@ -1,3 +1,4 @@
+import { openSeasonRoute } from './lib/seasons/presentation';
 import { useCommunitySync } from './hooks/useCommunity';
 import { openCommunity, communityPostPath } from './lib/community-navigation';
 import type { NotificationDestination } from './components/activity/notificationDestination';
@@ -28,6 +29,7 @@ import { useGameStore } from './stores/gameStore';
 import { useNotificationStore } from './stores/notificationStore';
 import { useSettingsStore } from './stores/settingsStore';
 import { useAppAudio } from './lib/audio/useAppAudio';
+import { gameSounds } from './lib/audio/useSoundEffects';
 import { useViewportMetrics } from './hooks/useViewportMetrics';
 import nakama from './shared/lib/nakama';
 import { telegram } from './shared/lib/telegram';
@@ -40,7 +42,6 @@ import { useChatSync } from './hooks/useChatSync';
 import { ScreenLoading as AppLoadingScreen } from './components/ui/ScreenLoading';
 import { useSavedChallengeStore } from './stores/savedChallengeStore';
 import { savedChallengeStartParam } from './lib/saved-challenges';
-import { SavedChallengeResumeDialog } from './components/challenges/SavedChallengeEntry';
 
 type FeatureScreen = 'profile-edit' | 'none' | 'settings' | 'season' | 'reports' | 'messages' | 'notifications' | 'donate' | 'progression' | 'community' | 'challenges';
 
@@ -58,6 +59,7 @@ const PlayerProfileScreen = lazy(() =>
 const ProfileScreen = lazy(() =>
   import('./components/ProfileScreen').then((module) => ({ default: module.ProfileScreen }))
 );
+const SeasonRewardCelebration = lazy(() => import('./components/seasons/SeasonRewardCelebration').then(module => ({ default: module.SeasonRewardCelebration })));
 const SeasonScreen = lazy(() => import('./components/SeasonScreen'));
 const SettingsScreen = lazy(() => import('./components/SettingsScreen'));
 const MyReportsScreen = lazy(() => import('./components/reports/MyReportsScreen'));
@@ -301,11 +303,11 @@ function AppContent() {
   }, [notificationUserId, syncNotificationPreferences, setNotificationOwner]);
 
   useEffect(() => {
-    if (phase === 'searching' || phase === 'matched' || phase === 'countdown') {
-      void import('./components/game/SearchingScreen');
-      void import('./screens/game/GameScreens');
+    if (playModalOpen || phase === 'searching' || phase === 'matched' || phase === 'countdown') {
+      void import('./components/game/SearchingScreen').catch(() => undefined);
+      void import('./screens/game/GameScreens').catch(() => undefined);
     }
-  }, [phase]);
+  }, [phase, playModalOpen]);
 
   const handlePlayConfirm = useCallback(
     (selection: {
@@ -328,9 +330,9 @@ function AppContent() {
   );
 
   const openPlayModal = useCallback(() => {
-    if (useSavedChallengeStore.getState().blockLivePlay()) return;
     setPlayModalOpen(true);
-    void fetchCategories({ force: true });
+    void fetchCategories();
+    gameSounds.prepareMatch();
   }, [fetchCategories]);
 
   const openTopicPlay = (topicId: string, mode: 'ranked' | 'practice') => {
@@ -382,7 +384,6 @@ function AppContent() {
 
   // Handle challenge acceptance - join the match
   const handleChallengeAccepted = async (matchId: string): Promise<void> => {
-    if (useSavedChallengeStore.getState().blockLivePlay()) return;
     const gameStore = useGameStore.getState();
 
     // Prevent double-join race condition
@@ -409,15 +410,36 @@ function AppContent() {
   };
 
   const handleNotificationDestination = (destination: NotificationDestination) => {
+    const fromInbox = window.location.hash === '#/notifications';
     setLocalFeatureScreen('none');
     if (destination.kind === 'community') openCommunity(communityPostPath(destination.id, destination.commentId));
     else if (destination.kind === 'challenge') openChallenge(destination.id);
     else if (destination.kind === 'progression') openProgression(destination.id ? 'receipt' : 'journey', destination.id);
-    else if (destination.kind === 'tournament') openTournament(destination.id);
+    else if (destination.kind === 'tournament') openTournament(destination.id, destination.tab);
     else if (destination.kind === 'player') openPlayer(destination.id);
     else if (destination.kind === 'topic') openTopic(destination.id);
-    else if (destination.kind === 'season') openFeature('season');
-    else setActiveTab(destination.kind === 'people' ? 'friends' : destination.kind === 'rankings' ? 'leaderboard' : 'profile');
+    else if (destination.kind === 'season') { if (destination.id || destination.tab) openSeasonRoute(destination.id, false, destination.tab); else openFeature('season'); }
+    else if (destination.kind === 'message') {
+      openFeature('messages');
+      window.history.replaceState(window.history.state, '', '#/messages/' + encodeURIComponent(destination.id));
+      window.dispatchEvent(new Event('hashchange'));
+    }
+    else if (destination.kind === 'liveChallenge') {
+      openPlayer(destination.challenge.fromUserId);
+      useFriendsStore.getState().handleIncomingChallenge(destination.challenge);
+    }
+    else if (destination.kind === 'people') {
+      useFriendsStore.getState().setTab(destination.tab || 'friends');
+      setActiveTab('friends');
+    }
+    else if (destination.kind === 'match') {
+      setActiveTab('profile');
+      window.history.replaceState(window.history.state, '', '#/profile' + (destination.id ? '/matches/' + encodeURIComponent(destination.id) : '?tab=history'));
+      window.dispatchEvent(new Event('hashchange'));
+    }
+    else if (destination.kind === 'play') { setActiveTab('play'); void openPlayModal(); }
+    else setActiveTab(destination.kind === 'rankings' ? 'leaderboard' : 'profile');
+    if (fromInbox) window.history.replaceState({ ...window.history.state, notificationOrigin: '#/notifications' }, '');
   };
 
   const renderFeatureScreen = () => {
@@ -448,13 +470,17 @@ function AppContent() {
         return (
           <Suspense fallback={<AppLoadingScreen label={t('loading.season')} />}>
             <SeasonScreen
+              onOpenTournament={handleOpenTournamentDetail}
               onBack={navigateBack}
               onOpenPlayer={openPlayer}
               onOpenRankings={() => setActiveTab('leaderboard')}
-              onOpenPlay={() => {
+              onOpenCollection={() => openProgression('rewards')}
+              onOpenJourney={() => openProgression('journey')}
+              onOpenPlay={(topicKey) => {
                 setQueueMode('ranked');
                 setActiveTab('play');
-                void openPlayModal();
+                if (topicKey) openTopicPlay(topicKey, 'ranked');
+                else void openPlayModal();
               }}
             />
           </Suspense>
@@ -504,7 +530,7 @@ function AppContent() {
         <ReadyCheckOverlay />
         <ActiveMatchPopup />
         <ResumeMatchPopup />
-        <ToastContainer />
+        <ToastContainer onNavigate={handleNotificationDestination} />
 
         {/* Challenge Modal - shows when friend sends a challenge */}
         {pendingChallenge && <ChallengeModal onAccept={handleChallengeAccepted} />}
@@ -540,7 +566,7 @@ function AppContent() {
             </Suspense>
           ) : phase === 'ended' ? (
             <Suspense key="results" fallback={<AppLoadingScreen label={t('loading.results')} />}>
-              <ResultsScreen onOpenTopic={openTopic} onOpenTournament={handleOpenTournamentDetail} onOpenRewards={() => openProgression('rewards')} />
+              <ResultsScreen onOpenTopic={openTopic} onOpenTournament={handleOpenTournamentDetail} onOpenRewards={() => openProgression('rewards')} onOpenSeason={id => openSeasonRoute(id)} />
             </Suspense>
           ) : phase === 'error' ? (
             <Suspense key="error" fallback={<AppLoadingScreen label={t('common.loading')} />}>
@@ -552,7 +578,7 @@ function AppContent() {
         <ReadyCheckOverlay />
         <ActiveMatchPopup />
         <ResumeMatchPopup />
-        <ToastContainer />
+        <ToastContainer onNavigate={handleNotificationDestination} />
       </>
     );
   }
@@ -632,7 +658,7 @@ function AppContent() {
               />
             ) : (
               <TournamentsScreen
-                onBack={() => setActiveTab('play')}
+                onBack={navigateBack}
                 onViewTournament={handleOpenTournamentDetail}
               />
             )}
@@ -646,7 +672,7 @@ function AppContent() {
               onOpenTopic={openTopic}
               onOpenTopics={() => setActiveTab('topics')}
               onOpenPlayer={openPlayer}
-              onBack={() => setActiveTab('play')}
+              onBack={navigateBack}
               onOpenSettings={() => setActiveFeatureScreen('settings')}
               onOpenPlay={() => {
                 setActiveTab('play');
@@ -673,7 +699,7 @@ function AppContent() {
                 onOpenSelf={() => setActiveTab('profile')}
               />
             ) : (
-              <FriendsScreen onBack={() => setActiveTab('play')} onOpenPlayer={openPlayer} onOpenChallenges={() => openChallenge()} />
+              <FriendsScreen onBack={navigateBack} onOpenPlayer={openPlayer} />
             )}
           </Suspense>
         );
@@ -721,7 +747,7 @@ function AppContent() {
       <ReadyCheckOverlay />
       <ActiveMatchPopup />
       <ResumeMatchPopup />
-      <ToastContainer />
+      <ToastContainer onNavigate={handleNotificationDestination} />
       <ReportDialog onOpenReports={() => setActiveFeatureScreen('reports')} />
       <FollowListModal onOpenPlayer={id => id === user?.userId ? setActiveTab('profile') : openPlayer(id)} />
 
@@ -765,7 +791,7 @@ function AppShell() {
   return (
     <MotionConfig reducedMotion={settings.reducedMotion ? 'always' : 'user'}>
       <AppContent />
-      <SavedChallengeResumeDialog />
+      <Suspense fallback={null}><SeasonRewardCelebration /></Suspense>
     </MotionConfig>
   );
 }

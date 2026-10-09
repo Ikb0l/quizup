@@ -1,131 +1,140 @@
 import { create } from 'zustand';
 import nakama from '../shared/lib/nakama';
-export interface Season {
-  id: string;
-  seasonNumber: number;
-  name: string;
-  startDate: string;
-  endDate: string;
-  rewardConfig: Record<string, unknown>;
+import type { SeasonHistoryPage, SeasonOutcome, SeasonOverview, SeasonRewardsResponse, SeasonRules, SeasonStandingsPage } from '../shared/types/seasons';
+
+export type SeasonBoardView = 'top' | 'nearby';
+export interface SeasonBoard {
+  page: SeasonStandingsPage | null; loading: boolean; error: boolean; refreshRequired: boolean;
 }
-export interface SeasonRanking {
-  rank?: number;
-  mmr: number;
-  peakMmr: number;
-  gamesPlayed: number;
-  wins: number;
-  losses: number;
+interface SeasonStore {
+  ownerId: string | null; generation: number; routeGeneration: number; selectedSeasonId: string | null;
+  overview: SeasonOverview | null; currentOverview: SeasonOverview | null; loading: boolean; error: boolean;
+  updatedAt: number | null; serverOffsetMs: number; boardView: SeasonBoardView;
+  boards: Record<SeasonBoardView, SeasonBoard>; rules: SeasonRules | null; rulesLoading: boolean; rulesError: boolean;
+  rewards: SeasonRewardsResponse | null; rewardsLoading: boolean; rewardsError: boolean;
+  outcome: SeasonOutcome | null; outcomeLoading: boolean; outcomeError: boolean;
+  history: SeasonOutcome[]; historyCursor: string | null; historyLoaded: boolean; historyLoading: boolean; historyError: boolean;
+  setOwner: (id: string | null) => void; openSeason: (id?: string | null) => void;
+  fetchOverview: () => Promise<void>; fetchCurrentSummary: () => Promise<void>;
+  setBoardView: (view: SeasonBoardView) => void; fetchBoard: (append?: boolean) => Promise<void>;
+  fetchRules: () => Promise<void>; fetchRewards: () => Promise<void>; fetchOutcome: () => Promise<void>;
+  fetchHistory: (append?: boolean) => Promise<void>; acknowledge: (receiptId: string) => Promise<void>; reset: () => void;
 }
-export interface LeaderboardEntry extends SeasonRanking {
-  rank: number;
-  userId: string;
-  displayName: string;
-  avatarUrl?: string;
-}
-interface SeasonState {
-  available: boolean;
-  currentSeason: Season | null;
-  userRanking: SeasonRanking | null;
-  leaderboard: LeaderboardEntry[];
-  topPlayers: LeaderboardEntry[];
-  isLoading: boolean;
-  loadingMore: boolean;
-  error: boolean;
-  leaderboardError: boolean;
-  total: number;
-  nextOffset: number;
-  requestId: number;
-  fetchCurrentSeason: () => Promise<void>;
-  fetchLeaderboard: (append?: boolean) => Promise<void>;
-  reset: () => void;
-}
-export const useSeasonStore = create<SeasonState>((set, get) => ({
-  available: false,
-  currentSeason: null,
-  userRanking: null,
-  leaderboard: [],
-  topPlayers: [],
-  isLoading: false,
-  loadingMore: false,
-  error: false,
-  leaderboardError: false,
-  total: 0,
-  nextOffset: 0,
-  requestId: 0,
-  fetchCurrentSeason: async () => {
-    const requestId = get().requestId + 1;
-    set({
-      requestId,
-      isLoading: true,
-      loadingMore: false,
-      error: false,
-      leaderboardError: false,
-      currentSeason: null,
-      userRanking: null,
-      leaderboard: [],
-      topPlayers: [],
-      total: 0,
-      nextOffset: 0,
-    });
-    try {
-      const data = await nakama.rpc<{
-        available?: boolean;
-        season: Season | null;
-        userRanking: SeasonRanking | null;
-        topPlayers: LeaderboardEntry[];
-      }>('get_current_season', {});
-      if (get().requestId !== requestId) return;
-      set({
-        available: data.available !== false,
-        currentSeason: data.season,
-        userRanking: data.userRanking,
-        topPlayers: data.topPlayers || [],
-        isLoading: false,
-      });
-      if (data.season) await get().fetchLeaderboard();
-    } catch {
-      if (get().requestId === requestId) set({ error: true, isLoading: false });
-    }
-  },
-  fetchLeaderboard: async (append = false) => {
-    const { currentSeason, loadingMore, nextOffset, requestId } = get();
-    if (!currentSeason || loadingMore) return;
-    set({ loadingMore: true, leaderboardError: false });
-    try {
-      const data = await nakama.rpc<{ leaderboard: LeaderboardEntry[]; total: number; offset: number }>(
-        'get_season_leaderboard',
-        { seasonId: currentSeason.id, limit: 30, offset: append ? nextOffset : 0 }
-      );
-      if (get().requestId !== requestId) return;
-      set((state) => ({
-        leaderboard: append
-          ? [
-              ...state.leaderboard,
-              ...data.leaderboard.filter(
-                (entry) => !state.leaderboard.some((old) => old.userId === entry.userId)
-              ),
-            ]
-          : data.leaderboard,
-        total: data.total,
-        nextOffset: data.offset + data.leaderboard.length,
-        loadingMore: false,
-      }));
-    } catch {
-      if (get().requestId === requestId) set({ leaderboardError: true, loadingMore: false });
-    }
-  },
-  reset: () =>
-    set((state) => ({
-      requestId: state.requestId + 1,
-      currentSeason: null,
-      userRanking: null,
-      leaderboard: [],
-      topPlayers: [],
-      isLoading: false,
-      loadingMore: false,
-      error: false,
-      leaderboardError: false,
-      total: 0,
-      nextOffset: 0,
-    })),
-}));
+const blankBoard = (): SeasonBoard => ({ page: null, loading: false, error: false, refreshRequired: false });
+const routeEmpty = () => ({ overview: null, loading: false, error: false, updatedAt: null, boards: { top: blankBoard(), nearby: blankBoard() }, rules: null, rulesLoading: false, rulesError: false, rewards: null, rewardsLoading: false, rewardsError: false, outcome: null, outcomeLoading: false, outcomeError: false });
+const empty = () => ({ ...routeEmpty(), currentOverview: null, history: [], historyCursor: null, historyLoaded: false, historyLoading: false, historyError: false, serverOffsetMs: 0 });
+export const useSeasonStore = create<SeasonStore>((set, get) => {
+  const sequences: Record<string, number> = {};
+  const next = (key: string) => (sequences[key] = (sequences[key] || 0) + 1);
+  const capture = () => ({ owner: get().ownerId, generation: get().generation, route: get().routeGeneration, season: get().selectedSeasonId });
+  const current = (request: ReturnType<typeof capture>, route = true) => !!request.owner && request.owner === get().ownerId && request.generation === get().generation && (!route || request.route === get().routeGeneration && request.season === get().selectedSeasonId);
+  const seasonId = () => get().overview?.season?.id;
+  return {
+    ...empty(), ownerId: null, generation: 0, routeGeneration: 0, selectedSeasonId: null, boardView: 'top',
+    setOwner: (ownerId) => { if (get().ownerId !== ownerId) set(state => ({ ...empty(), ownerId, selectedSeasonId: null, boardView: 'top', generation: state.generation + 1, routeGeneration: state.routeGeneration + 1 })); },
+    reset: () => set(state => ({ ...empty(), ownerId: null, selectedSeasonId: null, boardView: 'top', generation: state.generation + 1, routeGeneration: state.routeGeneration + 1 })),
+    openSeason: (id = null) => {
+      if (get().selectedSeasonId === id) return;
+      set(state => ({ ...routeEmpty(), selectedSeasonId: id, boardView: 'top', routeGeneration: state.routeGeneration + 1 }));
+    },
+    fetchOverview: async () => {
+      if (!get().ownerId) return;
+      const request = capture(), sequence = next('overview');
+      const summarySequence = request.season ? null : next('summary');
+      set({ loading: true, error: false });
+      try {
+        const response = await nakama.rpc<SeasonOverview>('get_season_overview_v2', request.season ? { seasonId: request.season } : {});
+        if (!current(request) || sequences.overview !== sequence) return;
+        if (response.schemaVersion !== 1 || !Number.isFinite(response.serverNowMs) || (request.season && response.season && response.season.id !== request.season)) throw new Error('SEASON_UNAVAILABLE');
+        const previous = get().overview;
+        const changed = previous?.season?.id !== response.season?.id || previous?.season?.outcomeRevision !== response.season?.outcomeRevision;
+        const rulesChanged = previous?.rulesRevision !== response.rulesRevision || previous?.presentationRevision !== response.presentationRevision;
+        // A rollover or correction invalidates both cached evidence and requests
+        // already reading it, including failures that arrive after the new overview.
+        if (changed) ['board:top', 'board:nearby', 'rewards', 'outcome', 'rules'].forEach(next);
+        else if (rulesChanged) next('rules');
+        set({ ...(changed ? routeEmpty() : {}), ...(rulesChanged ? { rulesLoading: false, rulesError: false } : {}), overview: response, rules: response.rules, loading: false, error: false, updatedAt: response.serverNowMs, serverOffsetMs: response.serverNowMs - Date.now(), ...(summarySequence !== null && sequences.summary === summarySequence ? { currentOverview: response } : {}) });
+      } catch { if (current(request) && sequences.overview === sequence) set({ loading: false, error: true }); }
+    },
+    fetchCurrentSummary: async () => {
+      if (!get().ownerId) return;
+      const request = capture(), sequence = next('summary');
+      try {
+        const response = await nakama.rpc<SeasonOverview>('get_season_overview_v2', {});
+        if (current(request, false) && sequences.summary === sequence && response.schemaVersion === 1) set({ currentOverview: response });
+      } catch { /* Keep a loaded Home summary while reconnecting; the season screen exposes read errors. */ }
+    },
+    setBoardView: (view) => set({ boardView: view }),
+    fetchBoard: async (append = false) => {
+      const id = seasonId(), view = get().boardView, board = get().boards[view];
+      if (!id || !get().ownerId || append && (board.loading || !board.page?.nextCursor || board.refreshRequired)) return;
+      const request = capture(), sequence = next('board:' + view), cursor = append ? board.page?.nextCursor : undefined;
+      const valid = () => current(request) && id === seasonId() && get().boardView === view && sequences['board:' + view] === sequence;
+      set(state => ({ boards: { ...state.boards, [view]: { ...state.boards[view], loading: true, error: false } } }));
+      try {
+        const response = await nakama.rpc<SeasonStandingsPage>('list_season_standings_v2', { seasonId: id, view, limit: 30, ...(cursor ? { cursor } : {}) });
+        if (!valid()) return;
+        if (response.schemaVersion !== 1 || response.seasonId !== id || !Array.isArray(response.rows)) throw new Error('SEASON_UNAVAILABLE');
+        // An expired or replaced snapshot must never be appended to the reader's current list.
+        if (response.refreshRequired || append && (board.page?.snapshotId !== response.snapshotId || board.page?.evidenceRevision !== response.evidenceRevision)) {
+          set(state => ({ boards: { ...state.boards, [view]: { ...state.boards[view], loading: false, refreshRequired: true } } })); return;
+        }
+        const rows = append && board.page ? [...board.page.rows, ...response.rows.filter(row => !board.page!.rows.some(old => old.userId === row.userId))] : response.rows;
+        set(state => ({ boards: { ...state.boards, [view]: { page: { ...response, rows }, loading: false, error: false, refreshRequired: false } } }));
+      } catch { if (valid()) set(state => ({ boards: { ...state.boards, [view]: { ...state.boards[view], loading: false, error: true } } })); }
+      finally {
+        // Tab changes invalidate the reply but still release that view's request indicator.
+        if (current(request) && sequences['board:' + view] === sequence && get().boards[view].loading) set(state => ({ boards: { ...state.boards, [view]: { ...state.boards[view], loading: false } } }));
+      }
+    },
+    fetchRules: async () => {
+      const id = seasonId(); if (!id || !get().ownerId) return;
+      const request = capture(), sequence = next('rules'); set({ rulesLoading: true, rulesError: false });
+      try {
+        const response = await nakama.rpc<{ schemaVersion: number; seasonId: string; rules: SeasonRules }>('get_season_rules_v2', { seasonId: id });
+        if (!current(request) || id !== seasonId() || sequences.rules !== sequence) return;
+        if (response.schemaVersion !== 1 || response.seasonId !== id || response.rules.schemaVersion !== 1) throw new Error('SEASON_UNAVAILABLE');
+        set({ rules: response.rules, rulesLoading: false });
+      } catch { if (current(request) && sequences.rules === sequence) set({ rulesLoading: false, rulesError: true }); }
+    },
+    fetchRewards: async () => {
+      const id = seasonId(); if (!id || !get().ownerId) return;
+      const request = capture(), sequence = next('rewards'); set({ rewardsLoading: true, rewardsError: false });
+      try {
+        const response = await nakama.rpc<SeasonRewardsResponse>('list_season_rewards_v2', { seasonId: id });
+        if (!current(request) || id !== seasonId() || sequences.rewards !== sequence) return;
+        if (response.schemaVersion !== 1 || response.seasonId !== id || !Array.isArray(response.rewards)) throw new Error('SEASON_UNAVAILABLE');
+        set({ rewards: response, rewardsLoading: false });
+      } catch { if (current(request) && sequences.rewards === sequence) set({ rewardsLoading: false, rewardsError: true }); }
+    },
+    fetchOutcome: async () => {
+      const id = seasonId(); if (!id || !get().ownerId) return;
+      const request = capture(), sequence = next('outcome'); set({ outcomeLoading: true, outcomeError: false });
+      try {
+        const response = await nakama.rpc<SeasonOutcome>('get_season_outcome_v2', { seasonId: id });
+        if (!current(request) || id !== seasonId() || sequences.outcome !== sequence) return;
+        if (response.seasonId !== id || !Number.isSafeInteger(response.revision)) throw new Error('SEASON_UNAVAILABLE');
+        set({ outcome: response, outcomeLoading: false });
+      } catch { if (current(request) && sequences.outcome === sequence) set({ outcomeLoading: false, outcomeError: true }); }
+    },
+    fetchHistory: async (append = false) => {
+      if (!get().ownerId || append && (get().historyLoading || !get().historyCursor)) return;
+      const request = capture(), sequence = next('history'), cursor = append ? get().historyCursor : null;
+      set({ historyLoading: true, historyError: false });
+      try {
+        const response = await nakama.rpc<SeasonHistoryPage>('list_my_season_results_v2', { limit: 20, ...(cursor ? { cursor } : {}) });
+        if (!current(request, false) || sequences.history !== sequence) return;
+        if (response.schemaVersion !== 1 || !Array.isArray(response.results)) throw new Error('SEASON_UNAVAILABLE');
+        const results = new Map((append ? get().history : []).map(row => [row.seasonId, row]));
+        for (const row of response.results) if ((results.get(row.seasonId)?.revision ?? -1) <= row.revision) results.set(row.seasonId, row);
+        set({ history: [...results.values()], historyCursor: response.nextCursor, historyLoading: false, historyLoaded: true });
+      } catch { if (current(request, false) && sequences.history === sequence) set({ historyLoading: false, historyError: true }); }
+    },
+    acknowledge: async (receiptId) => {
+      if (!get().ownerId || !receiptId) return;
+      const request = capture();
+      try { await nakama.rpc('ack_season_receipt_v2', { receiptId }); if (current(request)) void get().fetchRewards(); }
+      catch { /* Acknowledging a receipt never changes permanent ownership. */ }
+    },
+  };
+});

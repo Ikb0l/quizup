@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="centennial-gold" x1="21" y1="9" x2="93" y2="113" gradientUnits="userSpaceOnUse"><stop stop-color="#fff0c3"/><stop offset=".22" stop-color="#d7ba75"/><stop offset=".5" stop-color="#a7833f"/><stop offset=".74" stop-color="#e7cf91"/><stop offset="1" stop-color="#bd9951"/></linearGradient>
+    <linearGradient id="centennial-crown" x1="48" y1="1" x2="70" y2="20" gradientUnits="userSpaceOnUse"><stop stop-color="#fff2c6"/><stop offset=".52" stop-color="#d2b169"/><stop offset="1" stop-color="#91703a"/></linearGradient>
+  </defs>
+  <circle cx="60" cy="60" r="53.5" stroke="#b49759" stroke-width=".7"/>
+  <circle cx="60" cy="60" r="50" stroke="url(#centennial-gold)" stroke-width="5"/>
+  <circle cx="60" cy="60" r="47" stroke="#71562e" stroke-width=".65"/>
+  <circle cx="60" cy="60" r="52" stroke="#fff0bd" stroke-opacity=".7" stroke-width=".5"/>
+  <path d="M18 88c5 11 15 19 26 22M102 88c-5 11-15 19-26 22" stroke="url(#centennial-gold)" stroke-width="1.3" stroke-linecap="round"/>
+  <g fill="url(#centennial-gold)" stroke="#997a42" stroke-width=".3">
+    <path d="M22 97c-6-1-10-6-10-11 7 1 10 5 10 11Zm7 8c-7 1-12-2-14-6 7-2 11 0 14 6Zm11 7c-6 3-12 2-15-2 6-3 11-3 15 2Z"/>
+    <path d="M98 97c6-1 10-6 10-11-7 1-10 5-10 11Zm-7 8c7 1 12-2 14-6-7-2-11 0-14 6Zm-11 7c6 3 12 2 15-2-6-3-11-3-15 2Z"/>
+    <path d="m6 55 3 5-3 5-3-5Zm108 0 3 5-3 5-3-5Z"/>
+  </g>
+  <path d="m45 7 7 5L60 1l8 11 7-5-4 14H49Z" fill="url(#centennial-crown)" stroke="#93733b" stroke-width=".8" stroke-linejoin="round"/>
+  <path d="M50 18h20m-16-3 6-9 6 9" stroke="#fff0c3" stroke-width=".7" stroke-linejoin="round"/>
+  <path d="m60 12 2 3-2 3-2-3Z" fill="#816231"/>
+  <path d="m51 110 9-3 9 3-9 8Z" fill="url(#centennial-gold)" stroke="#8b6c36" stroke-width=".6"/>
+  <path d="M56 112h8m-6 2h4" stroke="#fff1c5" stroke-width=".65" stroke-linecap="round"/>
+</svg>

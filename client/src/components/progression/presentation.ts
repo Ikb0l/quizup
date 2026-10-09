@@ -1,11 +1,13 @@
+import { seasonCosmeticById } from '../../../../server/src/shared/season-cosmetics';
 import type { AchievementDefinition, LocalizedText, TopicProgress } from '../../shared/types/progression';
+import { EXTRA_COVER_IDS, EXTRA_FRAME_IDS } from './cosmeticAssets';
 export function localized(value: LocalizedText | undefined, language: string, topicName?: string | null) {
   const text = value?.[language.startsWith('uz') ? 'uz' : 'en'] || value?.en || '';
   return text.replace(/\{\{?\s*(?:topic|Topic|topicName)\s*\}?\}/g, topicName || '');
 }
 export function number(value: number, language: string) { return new Intl.NumberFormat(language.startsWith('uz') ? 'uz-UZ' : 'en-US').format(value); }
-export const safeFrameId = (id?: string | null) => ['coral_outline', 'laurel', 'scholar', 'centennial'].includes(id || '') ? id! : null;
-export const safeCoverId = (id?: string | null) => ['constellation', 'open_library', 'night_library'].includes(id || '') ? id! : null;
+export const safeFrameId = (id?: string | null) => seasonCosmeticById(id)?.kind === 'frame' ? id! : ['coral_outline', 'laurel', 'scholar', 'centennial', ...EXTRA_FRAME_IDS].includes(id || '') ? id! : null;
+export const safeCoverId = (id?: string | null) => seasonCosmeticById(id)?.kind === 'cover' ? id! : ['constellation', 'open_library', 'night_library', ...EXTRA_COVER_IDS].includes(id || '') ? id! : null;
 
 /** Catalogue names are shared by tiers; the exact threshold distinguishes saved awards. */
 export function achievementLabel(item: AchievementDefinition, language: string) {

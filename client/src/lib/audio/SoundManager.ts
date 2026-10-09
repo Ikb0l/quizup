@@ -10,6 +10,7 @@ const unit = (value: number) => Number.isFinite(value) ? Math.max(0, Math.min(1,
 
 class SoundManager {
   private sources = new Map<string, LoadedSound>();
+  private requested = new Set<SoundEffect>();
   private active = new Map<Group, { effect: SoundEffect; sound: Howl; id: number; gain: number }>();
   private lastPlayed = new Map<Group, { src: string; at: number }>();
   private presented = new Set<string>();
@@ -24,7 +25,9 @@ class SoundManager {
   private recover = () => {
     if (!isAudioPageActive() || !useSettingsStore.getState().settings.soundEffectsEnabled || performance.now() - this.recoveredAt < 5000) return;
     this.recoveredAt = performance.now();
-    void this.init(true).catch(() => {});
+    // Recover only cues requested by this visit; resuming Home must not fetch
+    // the entire gameplay catalogue.
+    void this.preload([...this.requested], true).catch(() => {});
   };
 
   private connect() {
@@ -44,6 +47,7 @@ class SoundManager {
   }
 
   private load(effect: SoundEffect, retryFailed = false): LoadedSound {
+    this.requested.add(effect);
     const { src } = SOUND_CATALOGUE[effect];
     const existing = this.sources.get(src);
     if (existing && (!existing.failed || (!retryFailed && performance.now() < existing.retryAt))) return existing;
@@ -76,9 +80,24 @@ class SoundManager {
 
   /** Warm once outside the answer handler; muted sessions do not download FX. */
   async init(retryFailed = false): Promise<void> {
+    await this.preload(Object.keys(SOUND_CATALOGUE) as SoundEffect[], retryFailed);
+  }
+
+  /** Home needs navigation, invitations and rewards; gameplay warms on intent. */
+  async initInterface(retryFailed = false): Promise<void> {
+    await this.preload((Object.keys(SOUND_CATALOGUE) as SoundEffect[]).filter(effect => {
+      const group = SOUND_CATALOGUE[effect].group;
+      return group === 'ui' || group === 'challenge' || group === 'reward'
+        || effect === 'matchFound' || effect === 'countdown' || effect === 'tournamentIntro';
+    }), retryFailed);
+  }
+
+  private async preload(effects: SoundEffect[], retryFailed = false): Promise<void> {
     this.connect();
+    // Remember intent even while suspended so pageshow can finish warmup.
+    effects.forEach(effect => this.requested.add(effect));
     if (!isAudioPageActive() || !useSettingsStore.getState().settings.soundEffectsEnabled) return;
-    const unique = new Map(Object.entries(SOUND_CATALOGUE).map(([effect, { src }]) => [src, effect as SoundEffect]));
+    const unique = new Map(effects.map(effect => [SOUND_CATALOGUE[effect].src, effect]));
     await Promise.all([...unique.values()].map(effect => this.load(effect, retryFailed).ready));
   }
 
@@ -145,7 +164,7 @@ class SoundManager {
     if (item) { try { item.sound.stop(item.id); } catch { /* Optional feedback. */ } }
   }
   stopRound(): void {
-    for (const group of ['flow', 'answer', 'receipt', 'warning'] as const) this.stopGroup(group);
+    for (const group of ['flow', 'answer', 'receipt', 'warning', 'score'] as const) this.stopGroup(group);
   }
   /** Clear the old scene while letting the button that changed it finish. */
   stopScene(): void {
@@ -185,6 +204,7 @@ class SoundManager {
       try { entry.sound.unload(); } catch { /* Release the remaining sources too. */ }
     }
     this.sources.clear();
+    this.requested.clear();
     this.lastPlayed.clear();
     this.presented.clear();
     this.unsubscribe?.(); this.unsubscribe = null;

@@ -10,19 +10,20 @@ import { SocialEmpty } from './SocialUI';
 const modes: MatchMode[] = ['ranked', 'practice', 'challenge', 'tournament', 'bot'];
 const outcomes: MatchOutcome[] = ['win', 'loss', 'draw', 'completed', 'cancelled'];
 
-export function MatchHistoryPanel({ userId, onOpenPlayer }: { userId: string; onOpenPlayer: (id: string) => void }) {
+export function MatchHistoryPanel({ userId, matchId, onOpenPlayer }: { userId: string; matchId?: string; onOpenPlayer: (id: string) => void }) {
   const { t, i18n } = useTranslation();
   const state = useMatchHistoryStore();
   const progressionEnabled = useProgressionStore(state => state.snapshot?.enabled);
   const loadProgression = useProgressionStore(state => state.loadCollection);
   useEffect(() => { if (progressionEnabled) void loadProgression('history'); }, [progressionEnabled, loadProgression]);
-  const { setOwner, fetchMatches } = state;
+  const { setOwner, fetchMatches, openReviewById } = state;
   const categories = useCategoryStore((s) => s.categories);
   useEffect(() => {
     setOwner(userId);
     void fetchMatches();
     return () => setOwner(null);
   }, [userId, setOwner, fetchMatches]);
+  useEffect(() => { if (matchId) void openReviewById(matchId); }, [userId, matchId, openReviewById]);
   if (state.ownerId !== userId) return null;
   const topicName = (key: string) => categories.find((category) => category.id === key)?.name || key.replace(/_/g, ' ');
   const date = (timestamp: number) => timestamp > 0
@@ -69,6 +70,6 @@ export function MatchHistoryPanel({ userId, onOpenPlayer }: { userId: string; on
     {state.nextCursor && !state.error && <button className="duel-text-button history-more" disabled={state.loadingMore} onClick={() => void state.fetchMatches(true)}>
       {t(state.loadingMore ? 'social.loading' : 'social.loadMore')}
     </button>}
-    {state.selected && <HistoryReviewModal topicName={topicName(state.selected.category)} onOpenPlayer={onOpenPlayer} />}
+    {(state.selected || state.openingMatchId) && <HistoryReviewModal topicName={state.selected ? topicName(state.selected.category) : ''} onOpenPlayer={onOpenPlayer} />}
   </section>;
 }

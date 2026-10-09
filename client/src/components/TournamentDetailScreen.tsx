@@ -1,3 +1,4 @@
+import { TournamentOperationsPanel } from './tournament/TournamentOperationsPanel';
 import { TournamentQualificationSummary } from './tournament/TournamentQualificationSummary';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -38,6 +39,7 @@ type DetailTab = 'overview' | 'brackets' | 'participants';
 const detailTabs: DetailTab[] = ['overview', 'brackets', 'participants'];
 function readTab(): DetailTab {
   const value = new URLSearchParams(window.location.hash.split('?')[1] || '').get('tab');
+  if (value === 'schedule') return 'overview'; // Keep existing schedule links working.
   return detailTabs.includes(value as DetailTab) ? (value as DetailTab) : 'overview';
 }
 
@@ -66,6 +68,7 @@ export function TournamentDetailScreen({
   const [matchError, setMatchError] = useState<string | null>(null);
   const [isStartingMatch, setIsStartingMatch] = useState(false);
   const [search, setSearch] = useState('');
+  const [operationsRefresh, setOperationsRefresh] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
   const requestRef = useRef(0);
   const joiningRef = useRef(false);
@@ -232,7 +235,7 @@ export function TournamentDetailScreen({
     <DiscoveryHeader title={t('tournaments.sectionLabel', 'Tournament')} onBack={onBack}>
       <button
         className="discovery-icon-button"
-        onClick={refresh}
+        onClick={() => { refresh(); setOperationsRefresh(value => value + 1); }}
         disabled={state.isLoading}
         aria-label={t('tournaments.actions.refresh', 'Refresh')}
       >
@@ -280,6 +283,7 @@ export function TournamentDetailScreen({
   const eliminated = Boolean(
     myParticipant && ['eliminated', 'forfeited', 'disqualified', 'winner'].includes(myParticipant.status)
   );
+  const visibleTabs = detailTabs;
   const canPlay = Boolean(
     myMatch &&
     myMatch.status !== 'tiebreak_pending' &&
@@ -288,7 +292,8 @@ export function TournamentDetailScreen({
     !cancelled &&
     !completed &&
     !eliminated &&
-    (myMatch.status === 'in_progress' || !paused)
+    (myMatch.status === 'in_progress' || !paused) &&
+    (myMatch.status === 'in_progress' || !myMatch.admission || ['ready','legacy'].includes(myMatch.admission.state))
   );
   const champion = participants.find(
     (participant) => participant.finalPlacement === 1 || participant.status === 'winner'
@@ -299,13 +304,13 @@ export function TournamentDetailScreen({
     ? t(formatKey, getTournamentFormatLabel(tournament.format))
     : getTournamentFormatLabel(tournament.format);
   const categoryName =
-    categories.find((category) => category.id === tournament.category)?.name || tournament.category;
+    categories.find((category) => category.id === tournament.category)?.name;
   const filled = tournament.registeredCount ?? tournament.participantCount;
   const completedMatches = matches.filter((match) =>
     ['completed', 'bye', 'forfeit'].includes(match.status)
   ).length;
   const tabLabels: Record<DetailTab, string> = {
-    overview: t('tournaments.detail.tabs.overview', 'Overview'),
+    overview: tournament.operationsEnabled && (live || paused) && myParticipant ? t('tournamentOps.title') : t('tournaments.detail.tabs.overview', 'Overview'),
     brackets: t('tournaments.detail.tabs.brackets', 'Brackets'),
     participants: t('tournament2026.players', 'Players'),
   };
@@ -363,6 +368,141 @@ export function TournamentDetailScreen({
       return { ...reward, label };
     });
 
+  const eventDetails = (
+    <div className="tdetail-overview">
+      <section className="tdetail-about">
+        <TournamentQualificationSummary tournament={tournament} />
+        <h2 className="sr-only">{t('tournaments.detail.overviewTitle', 'Overview')}</h2>
+        {tournament.description && <p>{tournament.description}</p>}
+        <dl className="tdetail-facts">
+          <div>
+            <dt>{t('tournaments.meta.format', 'Format')}</dt>
+            <dd>{format}</dd>
+          </div>
+          <div>
+            <dt>{t('tournaments.meta.questions', 'Questions')}</dt>
+            <dd>{tournament.questionCount}</dd>
+          </div>
+          <div>
+            <dt>{t('tournament2026.ratingRange', 'Rating range')}</dt>
+            <dd>
+              {tournament.minMmr}–{tournament.maxMmr} MMR
+            </dd>
+          </div>
+          <div>
+            <dt>{t('tournament2026.spectators', 'Spectators')}</dt>
+            <dd>
+              {t(
+                tournament.allowSpectators
+                  ? 'tournaments.detail.allowed'
+                  : 'tournaments.detail.notAllowed',
+                tournament.allowSpectators ? 'Allowed' : 'Not allowed'
+              )}
+            </dd>
+          </div>
+        </dl>
+        <div className="tdetail-capacity">
+          <div>
+            <span>{t('tournament2026.drawPlaces', 'Places in the draw')}</span>
+            <strong>
+              {filled}
+              <small> / {tournament.bracketSize}</small>
+            </strong>
+          </div>
+          <progress
+            max={Math.max(1, tournament.bracketSize)}
+            value={Math.min(filled, tournament.bracketSize)}
+            aria-label={t('tournament2026.drawPlaces', 'Places in the draw')}
+          />
+        </div>
+        {matches.length > 0 && (
+          <button className="tdetail-progress-link" onClick={() => selectTab('brackets')}>
+            <TrophyIcon size={22} />
+            <span>
+              <strong>{t('tournament2026.bracketProgress', 'Follow the bracket')}</strong>
+              <small>
+                {t('tournament2026.matchesComplete', {
+                  count: completedMatches,
+                  total: matches.length,
+                  defaultValue: '{{count}} of {{total}} matches complete',
+                })}
+              </small>
+            </span>
+          </button>
+        )}
+      </section>
+      <section className="tdetail-schedule">
+        <h2>{t('tournamentDetail.schedule', 'Schedule')}</h2>
+        <ol>
+          {[
+            [
+              t('tournament2026.registrationOpens', 'Registration opens'),
+              tournament.registrationStart,
+            ],
+            [
+              t('tournament2026.registrationCloses', 'Registration closes'),
+              tournament.registrationEnd,
+            ],
+            [t('tournament2026.tournamentBegins', 'Tournament begins'), tournament.tournamentStart],
+          ].map(([label, value], index) => (
+            <li key={label} data-passed={Date.parse(value) < Date.now() || undefined}>
+              <span className="tdetail-schedule__step" aria-hidden="true">
+                {index + 1}
+              </span>
+              <div>
+                <strong>{label}</strong>
+                <time dateTime={value}>{date(value)}</time>
+              </div>
+            </li>
+          ))}
+        </ol>
+        {myParticipant && (
+          <div className="tdetail-personal">
+            <span className="tdetail-eyebrow">
+              {t('tournaments.detail.yourStanding', 'Your standing')}
+            </span>
+            <strong>
+              {myParticipant.finalPlacement
+                ? `#${myParticipant.finalPlacement}`
+                : participantStatus(myParticipant.status)}
+            </strong>
+            <p>
+              {t('tournament2026.record', {
+                won: myParticipant.matchesWon,
+                played: myParticipant.matchesPlayed,
+                defaultValue: '{{won}} wins · {{played}} matches played',
+              })}
+            </p>
+          </div>
+        )}
+        {rewardEntries.length > 0 && (
+          <div className="tdetail-rewards">
+            <h3>{t('tournament2026.rewards', 'Rewards')}</h3>
+            {rewardEntries.map((reward) => (
+              <p key={reward.placement}>
+                <span>{reward.label}</span>
+                <strong>
+                  {[
+                    reward.competitionPoints ? t('tournaments.qualification.points',{count:reward.competitionPoints,defaultValue:'{{count}} competition points'}) : null,
+                    reward.mmrBonus > 0
+                      ? t('tournaments.rewards.mmrBonus', { amount: reward.mmrBonus, defaultValue: '+{{amount}} MMR' })
+                      : null,
+                    reward.coins > 0
+                      ? t('tournaments.rewards.coins', { count: reward.coins, defaultValue: '{{count}} coins' })
+                      : null,
+                    reward.badge
+                      ? t('tournaments.rewards.badge', { badge: reward.badge, defaultValue: 'Badge: {{badge}}' })
+                      : null,
+                  ].filter(Boolean).join(' · ')}
+                </strong>
+              </p>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+
   return (
     <main
       ref={scrollRef}
@@ -391,10 +531,10 @@ export function TournamentDetailScreen({
                 defaultValue: '{{count}} / {{total}} players',
               })}
             </span>
-            <span>
+            {!tournament.operationsEnabled && <span>
               <CalendarIcon size={17} />
               <time dateTime={tournament.tournamentStart}>{date(tournament.tournamentStart)}</time>
-            </span>
+            </span>}
           </div>
         </section>
         <div className="tdetail-content">
@@ -438,7 +578,7 @@ export function TournamentDetailScreen({
               </button>
             </section>
           ) : (
-            !cancelled && (
+            !cancelled && !(tournament.operationsEnabled && myParticipant && (live || paused) && !eliminated) && (
               <section
                 className="tdetail-action"
                 data-ready={canPlay || undefined}
@@ -539,13 +679,13 @@ export function TournamentDetailScreen({
               </section>
             )
           )}
-          <TournamentQualificationSummary tournament={tournament}/>
+
           <div
             className="tdetail-tabs"
             role="tablist"
             aria-label={t('tournament2026.eventSections', 'Tournament sections')}
           >
-            {detailTabs.map((tab, index) => (
+            {visibleTabs.map((tab, index) => (
               <button
                 key={tab}
                 id={`tournament-tab-${tab}`}
@@ -557,18 +697,18 @@ export function TournamentDetailScreen({
                 onKeyDown={(event) => {
                   const next =
                     event.key === 'ArrowRight'
-                      ? (index + 1) % detailTabs.length
+                      ? (index + 1) % visibleTabs.length
                       : event.key === 'ArrowLeft'
-                        ? (index + detailTabs.length - 1) % detailTabs.length
+                        ? (index + visibleTabs.length - 1) % visibleTabs.length
                         : event.key === 'Home'
                           ? 0
                           : event.key === 'End'
-                            ? detailTabs.length - 1
+                            ? visibleTabs.length - 1
                             : null;
                   if (next !== null) {
                     event.preventDefault();
-                    selectTab(detailTabs[next]);
-                    document.getElementById(`tournament-tab-${detailTabs[next]}`)?.focus();
+                    selectTab(visibleTabs[next]);
+                    document.getElementById(`tournament-tab-${visibleTabs[next]}`)?.focus();
                   }
                 }}
               >
@@ -585,139 +725,17 @@ export function TournamentDetailScreen({
             tabIndex={0}
             key={activeTab}
           >
-            {activeTab === 'overview' && (
-              <div className="tdetail-overview">
-                <section className="tdetail-about">
-                  <h2 className="sr-only">{t('tournaments.detail.overviewTitle', 'Overview')}</h2>
-                  {tournament.description && <p>{tournament.description}</p>}
-                  <dl className="tdetail-facts">
-                    <div>
-                      <dt>{t('tournaments.meta.format', 'Format')}</dt>
-                      <dd>{format}</dd>
-                    </div>
-                    <div>
-                      <dt>{t('tournaments.meta.questions', 'Questions')}</dt>
-                      <dd>{tournament.questionCount}</dd>
-                    </div>
-                    <div>
-                      <dt>{t('tournament2026.ratingRange', 'Rating range')}</dt>
-                      <dd>
-                        {tournament.minMmr}–{tournament.maxMmr} MMR
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>{t('tournament2026.spectators', 'Spectators')}</dt>
-                      <dd>
-                        {t(
-                          tournament.allowSpectators
-                            ? 'tournaments.detail.allowed'
-                            : 'tournaments.detail.notAllowed',
-                          tournament.allowSpectators ? 'Allowed' : 'Not allowed'
-                        )}
-                      </dd>
-                    </div>
-                  </dl>
-                  <div className="tdetail-capacity">
-                    <div>
-                      <span>{t('tournament2026.drawPlaces', 'Places in the draw')}</span>
-                      <strong>
-                        {filled}
-                        <small> / {tournament.bracketSize}</small>
-                      </strong>
-                    </div>
-                    <progress
-                      max={Math.max(1, tournament.bracketSize)}
-                      value={Math.min(filled, tournament.bracketSize)}
-                      aria-label={t('tournament2026.drawPlaces', 'Places in the draw')}
-                    />
-                  </div>
-                  {matches.length > 0 && (
-                    <button className="tdetail-progress-link" onClick={() => selectTab('brackets')}>
-                      <TrophyIcon size={22} />
-                      <span>
-                        <strong>{t('tournament2026.bracketProgress', 'Follow the bracket')}</strong>
-                        <small>
-                          {t('tournament2026.matchesComplete', {
-                            count: completedMatches,
-                            total: matches.length,
-                            defaultValue: '{{count}} of {{total}} matches complete',
-                          })}
-                        </small>
-                      </span>
-                    </button>
-                  )}
-                </section>
-                <section className="tdetail-schedule">
-                  <h2>{t('tournamentDetail.schedule', 'Schedule')}</h2>
-                  <ol>
-                    {[
-                      [
-                        t('tournament2026.registrationOpens', 'Registration opens'),
-                        tournament.registrationStart,
-                      ],
-                      [
-                        t('tournament2026.registrationCloses', 'Registration closes'),
-                        tournament.registrationEnd,
-                      ],
-                      [t('tournament2026.tournamentBegins', 'Tournament begins'), tournament.tournamentStart],
-                    ].map(([label, value], index) => (
-                      <li key={label} data-passed={Date.parse(value) < Date.now() || undefined}>
-                        <span className="tdetail-schedule__step" aria-hidden="true">
-                          {index + 1}
-                        </span>
-                        <div>
-                          <strong>{label}</strong>
-                          <time dateTime={value}>{date(value)}</time>
-                        </div>
-                      </li>
-                    ))}
-                  </ol>
-                  {myParticipant && (
-                    <div className="tdetail-personal">
-                      <span className="tdetail-eyebrow">
-                        {t('tournaments.detail.yourStanding', 'Your standing')}
-                      </span>
-                      <strong>
-                        {myParticipant.finalPlacement
-                          ? `#${myParticipant.finalPlacement}`
-                          : participantStatus(myParticipant.status)}
-                      </strong>
-                      <p>
-                        {t('tournament2026.record', {
-                          won: myParticipant.matchesWon,
-                          played: myParticipant.matchesPlayed,
-                          defaultValue: '{{won}} wins · {{played}} matches played',
-                        })}
-                      </p>
-                    </div>
-                  )}
-                  {rewardEntries.length > 0 && (
-                    <div className="tdetail-rewards">
-                      <h3>{t('tournament2026.rewards', 'Rewards')}</h3>
-                      {rewardEntries.map((reward) => (
-                        <p key={reward.placement}>
-                          <span>{reward.label}</span>
-                          <strong>
-                            {[
-                              reward.competitionPoints ? t('tournaments.qualification.points',{count:reward.competitionPoints,defaultValue:'{{count}} competition points'}) : null,
-                              reward.mmrBonus > 0
-                                ? t('tournaments.rewards.mmrBonus', { amount: reward.mmrBonus, defaultValue: '+{{amount}} MMR' })
-                                : null,
-                              reward.coins > 0
-                                ? t('tournaments.rewards.coins', { count: reward.coins, defaultValue: '{{count}} coins' })
-                                : null,
-                              reward.badge
-                                ? t('tournaments.rewards.badge', { badge: reward.badge, defaultValue: 'Badge: {{badge}}' })
-                                : null,
-                            ].filter(Boolean).join(' · ')}
-                          </strong>
-                        </p>
-                      ))}
-                    </div>
-                  )}
-                </section>
-              </div>
-            )}
+            {activeTab === 'overview' && (tournament.operationsEnabled ?
+              <TournamentOperationsPanel
+                key={tournamentId}
+                tournamentId={tournamentId}
+                participant={Boolean(myParticipant)}
+                active={(live || paused) && !eliminated}
+                onChanged={refresh}
+                refreshRequest={operationsRefresh}
+                rules={eventDetails}
+                playAction={canPlay && myMatch ? { matchId: myMatch.id, label: playLabel, busy: isStartingMatch, onPlay: () => void playMatch(myMatch) } : undefined}
+              /> : eventDetails)}
             {activeTab === 'brackets' && (
               <TournamentRounds
                 key={tournamentId}

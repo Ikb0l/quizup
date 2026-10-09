@@ -1,3 +1,4 @@
+import { drainTournamentProgression } from './tournament-progression-work';
 import { captureTournamentProgression } from './progression/sources';
 import { tournamentExperienceHelpers } from '../features/tournament-experience';
 import { applyMmrBonusDelta } from './mmr';
@@ -447,6 +448,7 @@ export function autoReportTournamentResult(
           nakama_match_id=NULL,ready_player1=false,ready_player2=false,spectator_count=0,last_activity_at=NOW()
           WHERE tm.id=$1 AND tm.status IN ('ready','in_progress') AND tm.series_game_count=$4
             AND ($5::text IS NULL OR tm.nakama_match_id=$5)
+            AND ($5::text IS NOT NULL OR tournament_match_admission(tm.id)->>'state' IN('legacy','ready'))
             AND EXISTS(SELECT 1 FROM event_state WHERE id=tm.tournament_id) RETURNING tm.id`,
           [tournamentMatchId,player1Score,player2Score,seriesGameCount,expectedRuntimeId || null]);
         if(isStrict && (!Array.isArray(tied) || !tied.length)) throw new Error('Tournament match was updated concurrently');
@@ -511,6 +513,7 @@ export function autoReportTournamentResult(
        ), winner_state AS MATERIALIZED (
          SELECT wp.id FROM tournament_participants wp
          WHERE wp.id = $1::uuid AND wp.status NOT IN ('disqualified', 'forfeited')
+           AND EXISTS(SELECT 1 FROM event_state)
          FOR UPDATE
        ), accepted AS (
          UPDATE tournament_matches tm SET
@@ -528,6 +531,7 @@ export function autoReportTournamentResult(
          WHERE tm.id = $7::uuid AND tm.status IN ('ready', 'in_progress', 'tiebreak_pending')
            AND tm.series_game_count = $8::integer
            AND ($15::text IS NULL OR tm.nakama_match_id = $15)
+           AND ($15::text IS NOT NULL OR tournament_match_admission(tm.id)->>'state' IN('legacy','ready'))
            AND EXISTS (SELECT 1 FROM winner_state)
            AND EXISTS (SELECT 1 FROM event_state t WHERE t.id = tm.tournament_id)
          RETURNING tm.id, tm.player1_participant_id, tm.player2_participant_id
@@ -567,7 +571,11 @@ export function autoReportTournamentResult(
       return;
     }
 
-    if (isDoubleElimination) {
+    if (drainTournamentProgression(nk, logger, match.tournament_id, function() {
+      runInitialTournamentProgressionPass(nk, logger, match.tournament_id, true);
+    })) {
+      // The result trigger saved the request, even if another owner is advancing.
+    } else if (isDoubleElimination) {
       advanceDoubleElimination(nk, logger, match, winnerParticipantId, loserParticipantId, shouldResetGrandFinal);
     } else {
       // Check if round is complete and advance
@@ -646,6 +654,7 @@ export function autoResolveReadyBotMatches(
            AND t.status = 'in_progress'
            AND p1.is_bot = true
            AND p2.is_bot = true
+           AND tournament_match_admission(tm.id)->>'state' IN('legacy','ready')
            AND p1.status NOT IN ('forfeited', 'eliminated', 'disqualified')
            AND p2.status NOT IN ('forfeited', 'eliminated', 'disqualified')` +
            excludeClause +
@@ -814,7 +823,8 @@ export function checkRoundCompletionAndAdvance(
   nk: nkruntime.Nakama,
   logger: nkruntime.Logger,
   match: any,
-  winnerParticipantId: string | null
+  winnerParticipantId: string | null,
+  strict = false
 ): void {
   var lockKey =
     'tournament_round_advance:' +
@@ -823,6 +833,7 @@ export function checkRoundCompletionAndAdvance(
     String(match.bracket_type || 'winners');
   var lock = tryAcquireTournamentLock(nk, logger, lockKey, 120000);
   if (!lock) {
+    if (strict) throw new Error('Tournament progression is busy; retry required');
     logger.info('Round advance lock busy, skipping duplicate check: ' + lockKey);
     return;
   }
@@ -903,14 +914,15 @@ export function checkRoundCompletionAndAdvance(
         }
 
         // Tournament complete
-        completeTournament(nk, logger, match.tournament_id, winnerParticipantId, rewards);
+        completeTournament(nk, logger, match.tournament_id, winnerParticipantId, rewards, strict);
       } else {
         // Advance to next round
-        advanceWinnersToNextRound(nk, logger, match);
+        advanceWinnersToNextRound(nk, logger, match, strict);
       }
     }
 
   } catch (error) {
+    if (strict) throw error;
     logger.error('Error checking round completion: ' + error);
   } finally {
     releaseRuntimeLock(nk, logger, lock);
@@ -920,7 +932,8 @@ export function checkRoundCompletionAndAdvance(
 export function advanceWinnersToNextRound(
   nk: nkruntime.Nakama,
   logger: nkruntime.Logger,
-  match: any
+  match: any,
+  strict = false
 ): void {
   var nextRound = match.round_number + 1;
   var lockKey =
@@ -930,6 +943,7 @@ export function advanceWinnersToNextRound(
     String(match.bracket_type || 'winners');
   var lock = tryAcquireTournamentLock(nk, logger, lockKey, 120000);
   if (!lock) {
+    if (strict) throw new Error('Tournament progression is busy; retry required');
     logger.info('Winners advance lock busy, skipping duplicate advance: ' + lockKey);
     return;
   }
@@ -981,7 +995,7 @@ export function advanceWinnersToNextRound(
 
       // Check if next round match exists
       var existingMatch = nk.sqlQuery(
-        `SELECT id, status, player1_participant_id, player2_participant_id, winner_participant_id
+        `SELECT id, status, player1_participant_id, player2_participant_id, winner_participant_id, operations_revision
          FROM tournament_matches
          WHERE tournament_id = $1 AND round_number = $2 AND match_number = $3 AND bracket_type = $4`,
         [match.tournament_id, nextRound, nextMatchNumber, match.bracket_type || 'winners']
@@ -991,7 +1005,7 @@ export function advanceWinnersToNextRound(
       if (Array.isArray(existingMatch) && existingMatch.length > 0) {
         var existing = existingMatch[0];
         var existingStatus = String(existing.status || '');
-        if (existingStatus === 'in_progress' || existingStatus === 'completed') {
+        if (['in_progress','completed','forfeit','tiebreak_pending'].indexOf(existingStatus) >= 0) {
           logger.debug(
             'Skipping winners advancement overwrite for active/completed match ' +
             existing.id +
@@ -1021,9 +1035,11 @@ export function advanceWinnersToNextRound(
           continue;
         }
 
-        // Update existing match only when progression data has changed.
-        nk.sqlExec(
-          `UPDATE tournament_matches SET
+        // Compare again in SQL: a game or reviewed correction can start after
+        // the snapshot above, while this pass is waiting on the event lock.
+        var advanced = nk.sqlExec(
+          `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=$5 FOR UPDATE)
+      UPDATE tournament_matches SET
            player1_participant_id = $1,
            player2_participant_id = $2,
            status = $3,
@@ -1036,9 +1052,11 @@ export function advanceWinnersToNextRound(
            started_at = CASE WHEN $3::VARCHAR IN ('ready', 'pending') THEN NULL ELSE started_at END,
            spectator_count = CASE WHEN $3::VARCHAR IN ('ready', 'pending') THEN 0 ELSE spectator_count END,
            last_activity_at = CASE WHEN $3::VARCHAR IN ('ready', 'pending') THEN NOW() ELSE last_activity_at END
-           WHERE tournament_id = $5 AND round_number = $6 AND match_number = $7 AND bracket_type = $8`,
-          [player1Winner, player2Winner, nextStatus, autoWinner, match.tournament_id, nextRound, nextMatchNumber, match.bracket_type || 'winners']
+           WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND tournament_id = $5 AND round_number = $6 AND match_number = $7 AND bracket_type = $8
+             AND status=$9 AND status NOT IN('in_progress','completed','forfeit','tiebreak_pending') AND operations_revision=$10`,
+          [player1Winner, player2Winner, nextStatus, autoWinner, match.tournament_id, nextRound, nextMatchNumber, match.bracket_type || 'winners', existingStatus, Number(existing.operations_revision) || 0]
         );
+        if (!advanced.rowsAffected) throw new Error('Match changed during winners advancement; retry required');
         matchChanged = true;
       } else {
         // Create new match (shouldn't happen if bracket was generated correctly)
@@ -1095,7 +1113,7 @@ export function advanceWinnersToNextRound(
     // been populated. Doing this inside the loop can advance from a partially
     // written round and strand later human participants behind pending
     // placeholders.
-    if (shouldCheckAutoAdvancedNextRound && autoAdvancedWinnerForNextRound) {
+    if (!strict && shouldCheckAutoAdvancedNextRound && autoAdvancedWinnerForNextRound) {
       var nextMatch = {
         tournament_id: match.tournament_id,
         round_number: nextRound,
@@ -1115,6 +1133,7 @@ export function advanceWinnersToNextRound(
     }
 
   } catch (error) {
+    if (strict) throw error;
     logger.error('Error advancing winners to next round: ' + error);
   } finally {
     releaseRuntimeLock(nk, logger, lock);
@@ -1294,7 +1313,7 @@ export function populateLosersRound(
     }
 
     var existingMatch = nk.sqlQuery(
-      `SELECT id, status, player1_participant_id, player2_participant_id, winner_participant_id
+      `SELECT id, status, player1_participant_id, player2_participant_id, winner_participant_id, operations_revision
        FROM tournament_matches
        WHERE tournament_id = $1 AND round_number = $2 AND match_number = $3 AND bracket_type = 'losers'`,
       [tournamentId, roundNumber, matchNum]
@@ -1307,28 +1326,20 @@ export function populateLosersRound(
       if (existingStatus === 'in_progress') {
         continue;
       }
-      // A completed match with the correct participants is final.
-      // But if the participants differ from what the bracket now
-      // expects, the match was prematurely populated (e.g. the
-      // lower round appeared empty when isRoundComplete checked)
-      // and completed with wrong players.  Reset it so the correct
-      // participants can play.
-      if (existingStatus === 'completed') {
-        if (existingRow.player1_participant_id === p1 &&
-            existingRow.player2_participant_id === p2 &&
-            existingRow.winner_participant_id) {
-          continue;
-        }
-        // Wrong participants or missing winner — reset to the
-        // correct state so the bracket repairs itself.
+      // Accepted series are immutable here. A different pairing requires an
+      // audited replay, never an automatic reset that discards its result.
+      if (existingStatus === 'completed' || existingStatus === 'forfeit' || existingStatus === 'tiebreak_pending') {
+        if (existingRow.player1_participant_id === p1 && existingRow.player2_participant_id === p2) continue;
+        throw new Error('Accepted losers match has different participants; reviewed replay required');
       }
       if (existingRow.player1_participant_id === p1 &&
           existingRow.player2_participant_id === p2 &&
           existingRow.status === nextStatus) {
         continue;
       }
-      nk.sqlExec(
-        `UPDATE tournament_matches SET
+      var advanced = nk.sqlExec(
+        `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$5) FOR UPDATE)
+      UPDATE tournament_matches SET
          player1_participant_id = $1,
          player2_participant_id = $2,
          status = $3,
@@ -1339,9 +1350,11 @@ export function populateLosersRound(
          started_at = CASE WHEN $3::VARCHAR IN ('ready', 'pending') THEN NULL ELSE started_at END,
          spectator_count = CASE WHEN $3::VARCHAR IN ('ready', 'pending') THEN 0 ELSE spectator_count END,
          last_activity_at = NOW()
-         WHERE id = $5`,
-        [p1, p2, nextStatus, autoWinner, existingRows[0].id]
+         WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $5
+           AND status=$6 AND status NOT IN('in_progress','completed','forfeit','tiebreak_pending') AND operations_revision=$7`,
+        [p1, p2, nextStatus, autoWinner, existingRows[0].id, existingStatus, Number(existingRow.operations_revision) || 0]
       );
+      if (!advanced.rowsAffected) throw new Error('Match changed during losers advancement; retry required');
     } else {
       var losersBestOf = getBestOfForTournamentMatch(nk, tournamentId, 'losers', roundNumber);
       nk.sqlExec(
@@ -1453,7 +1466,7 @@ export function tryCreateGrandFinal(
   if (!winnerParticipantId || !loserParticipantId) return;
 
   var grandFinalResult = nk.sqlQuery(
-    `SELECT id, status, player1_participant_id, player2_participant_id
+    `SELECT id, status, player1_participant_id, player2_participant_id, operations_revision
      FROM tournament_matches
      WHERE tournament_id = $1 AND bracket_type = 'grand_final'
      ORDER BY round_number ASC, match_number ASC LIMIT 1`,
@@ -1461,7 +1474,7 @@ export function tryCreateGrandFinal(
   );
   var grandRows = Array.isArray(grandFinalResult) ? grandFinalResult : [];
   if (grandRows.length > 0) {
-    if (grandRows[0].status === 'completed' || grandRows[0].status === 'in_progress') {
+    if (['completed','forfeit','tiebreak_pending','in_progress'].indexOf(grandRows[0].status) >= 0) {
       return;
     }
     if (grandRows[0].player1_participant_id === winnerParticipantId &&
@@ -1469,8 +1482,9 @@ export function tryCreateGrandFinal(
         grandRows[0].status === 'ready') {
       return;
     }
-    nk.sqlExec(
-      `UPDATE tournament_matches SET
+    var advanced = nk.sqlExec(
+      `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$3) FOR UPDATE)
+      UPDATE tournament_matches SET
        player1_participant_id = $1,
        player2_participant_id = $2,
        status = 'ready',
@@ -1481,9 +1495,11 @@ export function tryCreateGrandFinal(
        started_at = NULL,
        spectator_count = 0,
        last_activity_at = NOW()
-       WHERE id = $3`,
-      [winnerParticipantId, loserParticipantId, grandRows[0].id]
+       WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $3
+         AND status=$4 AND status NOT IN('in_progress','completed','forfeit','tiebreak_pending') AND operations_revision=$5`,
+      [winnerParticipantId, loserParticipantId, grandRows[0].id, grandRows[0].status, Number(grandRows[0].operations_revision) || 0]
     );
+    if (!advanced.rowsAffected) throw new Error('Match changed during final advancement; retry required');
   } else {
     var grandFinalBestOf = getBestOfForTournamentMatch(nk, tournamentId, 'grand_final', 1);
     nk.sqlExec(
@@ -1511,7 +1527,7 @@ export function createGrandFinalReset(
 
   var totalLosersRounds = Math.max(0, (totalRounds - 1) * 2);
   var existingReset = nk.sqlQuery(
-    `SELECT id, status, player1_participant_id, player2_participant_id
+    `SELECT id, status, player1_participant_id, player2_participant_id, operations_revision
      FROM tournament_matches
      WHERE tournament_id = $1 AND bracket_type = 'grand_final' AND match_number = 2
      LIMIT 1`,
@@ -1529,7 +1545,7 @@ export function createGrandFinalReset(
       [tournamentId, totalRounds + totalLosersRounds + 2, winnerParticipantId, loserParticipantId, resetBestOf]
     );
   } else {
-    if (resetRows[0].status === 'completed' || resetRows[0].status === 'in_progress') {
+    if (['completed','forfeit','tiebreak_pending','in_progress'].indexOf(resetRows[0].status) >= 0) {
       return;
     }
     if (resetRows[0].player1_participant_id === winnerParticipantId &&
@@ -1537,8 +1553,9 @@ export function createGrandFinalReset(
         resetRows[0].status === 'ready') {
       return;
     }
-    nk.sqlExec(
-      `UPDATE tournament_matches SET
+    var advanced = nk.sqlExec(
+      `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$3) FOR UPDATE)
+      UPDATE tournament_matches SET
        player1_participant_id = $1,
        player2_participant_id = $2,
        status = 'ready',
@@ -1549,9 +1566,11 @@ export function createGrandFinalReset(
        started_at = NULL,
        spectator_count = 0,
        last_activity_at = NOW()
-       WHERE id = $3`,
-      [winnerParticipantId, loserParticipantId, resetRows[0].id]
+       WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $3
+         AND status=$4 AND status NOT IN('in_progress','completed','forfeit','tiebreak_pending') AND operations_revision=$5`,
+      [winnerParticipantId, loserParticipantId, resetRows[0].id, resetRows[0].status, Number(resetRows[0].operations_revision) || 0]
     );
+    if (!advanced.rowsAffected) throw new Error('Match changed during final advancement; retry required');
   }
 
   notifyPlayersOfNextMatch(nk, logger, tournamentId, winnerParticipantId, loserParticipantId);
@@ -1564,11 +1583,13 @@ export function advanceDoubleElimination(
   match: any,
   winnerParticipantId: string | null,
   loserParticipantId: string | null,
-  shouldResetGrandFinal: boolean
+  shouldResetGrandFinal: boolean,
+  strict = false
 ): void {
   var lockKey = 'tournament_double_advance:' + match.tournament_id;
   var lock = tryAcquireTournamentLock(nk, logger, lockKey, 120000);
   if (!lock) {
+    if (strict) throw new Error('Tournament progression is busy; retry required');
     logger.info('Double elimination advance lock busy, skipping duplicate advance: ' + match.tournament_id);
     return;
   }
@@ -1619,13 +1640,13 @@ export function advanceDoubleElimination(
       );
       return;
     }
-    completeTournament(nk, logger, match.tournament_id, winnerParticipantId, match.rewards);
+    completeTournament(nk, logger, match.tournament_id, winnerParticipantId, match.rewards, strict);
     return;
   }
 
   if (match.bracket_type === 'winners') {
     if (match.round_number < totalRounds && isRoundComplete(nk, match.tournament_id, match.round_number, 'winners')) {
-      advanceWinnersToNextRound(nk, logger, match);
+      advanceWinnersToNextRound(nk, logger, match, strict);
     }
   }
 
@@ -1639,12 +1660,14 @@ export function advanceDoubleElimination(
 export function runInitialTournamentProgressionPass(
   nk: nkruntime.Nakama,
   logger: nkruntime.Logger,
-  tournamentId: string
+  tournamentId: string,
+  strict = false
 ): void {
   var lockKey = 'tournament_initial_progress:' + tournamentId;
   var lock = tryAcquireTournamentLock(nk, logger, lockKey, 120000);
   if (!lock) {
-    logger.info('Initial tournament progression lock busy, skipping duplicate pass: ' + tournamentId);
+    if (strict) throw new Error('Tournament progression is busy; retry required');
+    logger.debug('Initial tournament progression lock busy, skipping duplicate pass: ' + tournamentId);
     return;
   }
 
@@ -1657,12 +1680,14 @@ export function runInitialTournamentProgressionPass(
     );
     var metaRows = Array.isArray(metaResult) ? metaResult : [];
     if (metaRows.length === 0) {
+      if (strict) throw new Error('Tournament not found');
       logger.warn('Initial progression skipped: tournament not found ' + tournamentId);
       return;
     }
 
     var meta = metaRows[0];
     if (meta.status !== 'in_progress') {
+      if (strict && meta.status !== 'completed' && meta.status !== 'cancelled') throw new Error('Progression deferred until event resumes');
       logger.info(
         'Initial progression skipped because tournament is not in progress: ' +
         tournamentId +
@@ -1676,6 +1701,7 @@ export function runInitialTournamentProgressionPass(
     var totalRounds = parseInt(meta.total_rounds) || 0;
 
     if (!bracketSize) {
+      if (strict) throw new Error('Tournament bracket size is missing');
       logger.warn(
         'Initial progression skipped: bracket_size is missing for ' + tournamentId
       );
@@ -1743,7 +1769,8 @@ export function runInitialTournamentProgressionPass(
             format: meta.format,
             bracket_size: bracketSize,
             rewards: meta.rewards,
-          }
+          },
+          strict
         );
       }
       tryPopulateLosersRounds(nk, logger, tournamentId, bracketSize, totalRounds);
@@ -1758,6 +1785,7 @@ export function runInitialTournamentProgressionPass(
            AND bracket_type = 'grand_final'
            AND match_number >= 2
            AND status IN ('pending', 'ready', 'in_progress')
+           AND (status <> 'pending' OR player1_participant_id IS NOT NULL OR player2_participant_id IS NOT NULL)
          LIMIT 1`,
         [tournamentId]
       );
@@ -1798,10 +1826,11 @@ export function runInitialTournamentProgressionPass(
               },
               grandFinal.winner_participant_id,
               grandFinal.player1_participant_id,
-              true
+              true,
+              strict
             );
           } else {
-            completeTournament(nk, logger, tournamentId, grandFinal.winner_participant_id, meta.rewards);
+            completeTournament(nk, logger, tournamentId, grandFinal.winner_participant_id, meta.rewards, strict);
           }
         }
       }
@@ -1821,7 +1850,8 @@ export function runInitialTournamentProgressionPass(
             format: meta.format,
             rewards: meta.rewards,
           },
-          null
+          null,
+          strict
         );
       }
     }
@@ -1849,13 +1879,10 @@ export function runInitialTournamentProgressionPass(
     );
 
     if (JSON.stringify(beforeCounts) === JSON.stringify(afterCounts)) {
-      logger.warn(
-        'Initial progression made no observable bracket-status changes for tournament ' +
-        tournamentId +
-        '. This may indicate no byes or a bracket that is waiting on player matches.'
-      );
+      logger.debug('Progression is up to date; waiting on matches for tournament ' + tournamentId);
     }
   } catch (error) {
+    if (strict) throw error;
     logger.error('Failed initial tournament progression pass for ' + tournamentId + ': ' + error);
   } finally {
     releaseRuntimeLock(nk, logger, lock);
@@ -1945,11 +1972,13 @@ export function completeTournament(
   logger: nkruntime.Logger,
   tournamentId: string,
   winnerParticipantId: string | null,
-  rewards: any
+  rewards: any,
+  strict = false
 ): void {
   var lockKey = 'tournament_complete:' + tournamentId;
   var lock = tryAcquireTournamentLock(nk, logger, lockKey, 120000);
   if (!lock) {
+    if (strict) throw new Error('Tournament progression is busy; retry required');
     logger.info('Tournament completion lock busy, skipping duplicate completion: ' + tournamentId);
     return;
   }
@@ -1982,7 +2011,11 @@ export function completeTournament(
     var winnerId: string | null = finalRows[0].winner_id || null;
     var transitioned = currentStatus !== 'completed';
 
-    if (captureTournamentProgression(nk, logger, tournamentId) === false) {
+    var publication = nk.sqlQuery(`SELECT publication_version,publication_state FROM tournament_operations WHERE tournament_id=$1 AND enabled`, [tournamentId]);
+    var publicationRow = Array.isArray(publication) && publication.length ? publication[0] : null;
+    var correctingPublication = publicationRow && (Number(publicationRow.publication_version) > 1 ||
+      (Number(publicationRow.publication_version) > 0 && publicationRow.publication_state !== 'published'));
+    if (!correctingPublication && captureTournamentProgression(nk, logger, tournamentId) === false) {
       throw new Error('Tournament progression capture pending retry');
     }
 
@@ -1992,7 +2025,9 @@ export function completeTournament(
       throw new Error('Legacy tournament payout claims require evidence-based reconciliation');
     }
     // Distribute rewards safely (idempotent per user/reward type).
-    distributeTournamentRewards(nk, logger, tournamentId, rewards);
+    if (!correctingPublication) distributeTournamentRewards(nk, logger, tournamentId, rewards);
+
+    nk.sqlQuery('SELECT tournament_operations_publish_snapshot($1::uuid)', [tournamentId]);
 
     nk.sqlExec(`UPDATE tournaments SET finalization_completed_at = NOW()
       WHERE id = $1 AND status = 'completed'`, [tournamentId]);
@@ -2009,6 +2044,7 @@ export function completeTournament(
     );
 
   } catch (error) {
+    if (strict) throw error;
     logger.error('Error completing tournament: ' + error);
   } finally {
     releaseRuntimeLock(nk, logger, lock);
@@ -2228,6 +2264,8 @@ export function notifyPlayersOfNextMatch(
     if (!Array.isArray(result) || result.length === 0) return;
 
     var row = result[0];
+    var managedNotice = nk.sqlQuery('SELECT tournament_operations_schedule_notices($1::uuid) AS count', [row.match_id]);
+    if (Array.isArray(managedNotice) && managedNotice.length && Number(managedNotice[0].count) >= 0) return;
     var tournamentName = row.tournament_name || 'Tournament';
     var matchId = row.match_id;
     var roundNumber = parseInt(row.round_number) || null;

@@ -11,7 +11,6 @@ import { MessagesButton } from '../components/chat/MessagesButton';
 import {
   SearchIcon,
   SettingsIcon,
-  SeasonIcon,
   PlayIcon,
   TrophyIcon,
   FlagIcon,
@@ -28,6 +27,7 @@ import { AnimatedNumber } from '../components/ui/AnimatedNumber';
 import { getTournamentCurrentActionLabel } from '../components/tournament/currentActionCopy';
 import { getTournamentJoinErrorMessage } from '../components/tournament/joinErrors';
 import '../styles/home-lobby.css';
+import { SeasonHomeEntry } from '../components/seasons/SeasonEntry';
 import { SavedChallengeEntry } from '../components/challenges/SavedChallengeEntry';
 
 interface HomeScreenProps {
@@ -63,7 +63,7 @@ export function HomeScreen(props: HomeScreenProps) {
     const refresh = () => {
       if (!document.hidden) {
         void fetchHomeConfig(true);
-        void fetchCategories({ force: true });
+        void fetchCategories();
         void fetchCurrentTournamentAction({ background: true });
       }
     };
@@ -79,6 +79,7 @@ export function HomeScreen(props: HomeScreenProps) {
   const hasRankingsSection = home.config?.sections.some(
     (section) => section.sectionKey === 'leaderboard_preview'
   );
+  const hasPlaySection = home.config?.sections.some(section => section.sectionKey === 'quick_match');
   const action =
     currentTournamentAction && !['none', 'view_results'].includes(currentTournamentAction.kind)
       ? currentTournamentAction
@@ -138,12 +139,15 @@ export function HomeScreen(props: HomeScreenProps) {
   const renderSection = (key: string) => {
     if (key === 'quick_match')
       return (
+        <>
         <button className="home-lobby__action-row" onClick={props.onOpenPlay}>
           <span className="home-lobby__action-icon" aria-hidden="true">
             <PlayIcon size={22} />
           </span>
           <strong>{t('homeLobby.play', { defaultValue: 'Play' })}</strong>
         </button>
+        <SavedChallengeEntry onOpen={props.onOpenChallenges} />
+        </>
       );
     if (key === 'featured_categories' && featured.length)
       return (
@@ -310,7 +314,6 @@ export function HomeScreen(props: HomeScreenProps) {
               </button>
             </div>
           )}
-          <SavedChallengeEntry home onOpen={props.onOpenChallenges} />
           {actionError && (
             <p role="alert" className="discovery-notice">
               {actionError}
@@ -372,6 +375,7 @@ export function HomeScreen(props: HomeScreenProps) {
             </p>
           )}
         </section>
+        {!hasPlaySection && renderSection('quick_match')}
         {home.config?.sections.map((section) => (
           <div className="home-lobby__configured-section" key={section.sectionKey}>
             {renderSection(section.sectionKey)}
@@ -384,10 +388,7 @@ export function HomeScreen(props: HomeScreenProps) {
               <strong>{t('homeLobby.rankings', { defaultValue: 'Rankings' })}</strong>
             </button>
           )}
-          <button className="home-lobby__action-row" onClick={props.onOpenSeason}>
-            <span className="home-lobby__action-icon" aria-hidden="true"><SeasonIcon size={32} /></span>
-            <strong>{t('discovery.season')}</strong>
-          </button>
+          <SeasonHomeEntry onOpen={props.onOpenSeason} />
         </nav>
       </div>
     </main>

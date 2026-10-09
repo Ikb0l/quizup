@@ -244,6 +244,7 @@ export function SettingsScreen({ onBack, onOpenProfile, onOpenReports }: { onBac
         </div>
         {confirm && (
           <SocialDialog
+            variant="confirmation"
             title={t(confirm === 'reset' ? 'settings.resetConfirmTitle' : 'settings.logoutConfirmTitle')}
             busy={busy}
             onClose={() => setConfirm(null)}

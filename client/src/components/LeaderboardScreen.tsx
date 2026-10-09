@@ -44,7 +44,7 @@ export function LeaderboardScreen({
   const { t } = useTranslation();
   const userId = useAuthStore((s) => s.user?.userId);
   const state = useLeaderboardStore();
-  const { setQuery, fetchLeaderboard, fetchNextPage, reset } = state;
+  const { setQuery, fetchLeaderboard, fetchNextPage } = state;
   const {
     categories,
     fetchCategories,
@@ -59,10 +59,6 @@ export function LeaderboardScreen({
     void fetchCategories();
     void fetchRankTiers();
   }, [fetchCategories, fetchRankTiers]);
-  useEffect(() => {
-    reset();
-    return () => reset();
-  }, [userId, reset]);
   useEffect(() => {
     setQuery(query);
     const params = new URLSearchParams({ scope: query.scope, time: query.timeframe });
@@ -86,7 +82,7 @@ export function LeaderboardScreen({
   const entries = data?.records.map(map) || [];
   const mine = data?.userRank ? map(data.userRank) : null;
   const needsTopic = query.scope === 'topic' && !query.categoryId;
-  const scrollRef = useScreenScroll(key, !loading && (!!data || needsTopic || !!error));
+  const scrollRef = useScreenScroll(key, !!data || needsTopic || !!error);
   const refresh = () => void fetchLeaderboard(query);
   return (
     <main
@@ -168,7 +164,7 @@ export function LeaderboardScreen({
                 <span>{t('competition.period.' + query.timeframe)}</span>
               </div>
               {entries.length > 0 && <Podium entries={entries} userId={userId} onOpen={onOpenPlayer} />}
-              {!loading && !error && (
+              {!!data && (
                 <section className="competition-personal">
                   <h2>{t('competition.yourPosition')}</h2>
                   {mine ? (

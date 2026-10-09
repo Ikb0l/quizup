@@ -43,7 +43,7 @@ test('saved challenge delivery, recovery, reward ledger and private history agai
    INSERT INTO ranked_reset_control VALUES(true,0);
    CREATE FUNCTION lock_player_relationship(a uuid,b uuid) RETURNS void LANGUAGE sql AS $$ SELECT pg_advisory_xact_lock(hashtextextended(least(a,b)::text||greatest(a,b)::text,0)) $$;`);
   await q(file('052_match_review_archive.sql'));
-  for(const migration of ['060_progression_catalogue_identity.sql','061_progression_accounting.sql','062_progression_functions.sql','111_saved_challenges.sql','112_saved_challenge_delivery.sql','115_saved_challenge_recovery.sql'])await q(file(migration));
+  for(const migration of ['060_progression_catalogue_identity.sql','061_progression_accounting.sql','062_progression_functions.sql','111_saved_challenges.sql','112_saved_challenge_delivery.sql','115_saved_challenge_recovery.sql','117_saved_challenges_independent_play.sql'])await q(file(migration));
   await q('UPDATE progression_control SET capture_enabled=true,apply_enabled=true,ui_enabled=true,cohort_percent=100');
   await q('INSERT INTO users(id) VALUES($1),($2),($3)',[creator,recipient,outsider]);
   await q('INSERT INTO user_edge VALUES($1,$2,0),($2,$1,0)',[creator,recipient]);
@@ -158,15 +158,15 @@ test('saved challenge delivery, recovery, reward ledger and private history agai
    await q('DELETE FROM users WHERE id=$1',[creator]);
    assert.equal((await q('SELECT count(*)::int n FROM player_match_archive WHERE user_id=$1',[recipient]))[0].n,1);
   });
-  await t.test('native unfriend cancels an open challenge and releases only its matching owner',async()=>{
+  await t.test('native unfriend cancels an open challenge without affecting either live match',async()=>{
    await q('DELETE FROM blocked_users');await q('INSERT INTO users(id) VALUES($1)',[creator]);
    const open=randomUUID();await q(`INSERT INTO saved_challenges(id,creator_id,recipient_id,request_id,category_id,topic_name,creator_identity,recipient_identity,question_count,pacing,scoring_version) VALUES($1,$2,$3,$4,'frozen-topic','Frozen','{}','{}',7,'{}','quiz-speed-streak-v1')`,[open,creator,recipient,randomUUID()]);
    await q("INSERT INTO saved_challenge_attempts(challenge_id,user_id,status,phase) VALUES($1,$2,'in_progress','answering'),($1,$3,'not_started','idle')",[open,creator,recipient]);
-   await q(`INSERT INTO storage(user_id,collection,key,value) VALUES($1,'player_state','game_state',jsonb_build_object('matchId','saved_challenge:'||$3::text)),($2,'player_state','game_state','{"matchId":"unrelated-live"}')`,[creator,recipient,open]);
+   await q(`INSERT INTO storage(user_id,collection,key,value) VALUES($1,'player_state','game_state',jsonb_build_object('matchId','creator-live')),($2,'player_state','game_state','{"matchId":"unrelated-live"}')`,[creator,recipient]);
    await q('DELETE FROM user_edge WHERE source_id=$1 AND destination_id=$2',[creator,recipient]);
    assert.equal((await q('SELECT status FROM saved_challenges WHERE id=$1',[open]))[0].status,'cancelled');
    assert.equal((await q("SELECT count(*)::int n FROM saved_challenge_attempts WHERE challenge_id=$1 AND status='abandoned'",[open]))[0].n,2);
-   assert.equal((await q("SELECT count(*)::int n FROM storage WHERE user_id=$1 AND collection='player_state'",[creator]))[0].n,0);
+   assert.equal((await q("SELECT count(*)::int n FROM storage WHERE user_id=$1 AND collection='player_state'",[creator]))[0].n,1);
    assert.equal((await q("SELECT value->>'matchId' AS owner FROM storage WHERE user_id=$1 AND collection='player_state'",[recipient]))[0].owner,'unrelated-live');
   });
  }finally{await q('DROP SCHEMA IF EXISTS '+schema+' CASCADE');await pool.end()}

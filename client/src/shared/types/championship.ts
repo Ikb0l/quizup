@@ -1,0 +1,1 @@
+export type { ChampionshipOverview, ChampionshipResultsPage, ChampionshipCandidate, ChampionshipInvitation, ChampionshipHonor, ChampionshipHonorKind, ChampionshipHonorsPage } from '../../../../server/src/shared/championship';

@@ -1,0 +1,13 @@
+.season-cosmetic-art { display: inline-block; position: relative; flex: 0 0 auto; line-height: 0; }
+.season-cosmetic-art > img, .season-cosmetic-art__fallback { display: block; width: 100%; height: 100%; object-fit: contain; }
+.season-cosmetic-art--cover { display: block; width: 100%; aspect-ratio: 5 / 2; overflow: hidden; }
+.season-cosmetic-art--cover > img { object-fit: cover; }
+.season-title-emblem { vertical-align: middle; margin-inline-end: 5px; }
+.progression-portrait > .season-cosmetic-art.progression-portrait__frame { position: absolute; width: 140%; height: 140%; left: -20%; top: -20%; pointer-events: none; z-index: 1; }
+.progression-frame-art:has(.progression-portrait--season) .progression-portrait { width: 66%; height: 66%; }
+.progression-portrait--season > .social-portrait { width: 100%; height: 100%; }
+.progression-identity-preview__banner > .season-cosmetic-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.progression-title-art > .season-cosmetic-art { width: 100%; height: 100%; }
+.season-reward__title, .progression-identity-preview__title { display: inline-flex; align-items: center; justify-content: center; }
+.season-reward__preview > .season-cosmetic-art--cover { width: 100%; height: 100%; }
+.profile-hero__cover > .season-cosmetic-art, .profile-public-hero > .season-cosmetic-art.profile-public-hero__background { position: absolute; inset: 0; width: 100%; height: 100%; }

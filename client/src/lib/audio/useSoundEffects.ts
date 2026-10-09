@@ -9,7 +9,7 @@ export function useSoundEffects() {
   const enabled = useSettingsStore(state => state.settings.soundEffectsEnabled);
   // Initialize sound manager on mount
   useEffect(() => {
-    if (enabled) void soundManager.init(true).catch(() => {});
+    if (enabled) void soundManager.initInterface(true).catch(() => {});
   }, [enabled]);
   useEffect(() => {
     const unlock = () => soundManager.unlock();
@@ -62,6 +62,7 @@ const getMatchFoundState = () => {
 };
 
 export const gameSounds = {
+  prepareMatch: () => { void soundManager.init(true).catch(() => {}); },
   onMatchFound: () => {
     // Debounce to avoid double-trigger on fast duplicate events/HMR reloads.
     const state = getMatchFoundState();
@@ -92,18 +93,18 @@ export const gameSounds = {
     soundManager.play('answerSelect');
     triggerHapticIfEnabled('selection');
   },
-  onAnswerCorrect: () => {
+  onAnswerCorrect: (gain = 100) => {
     soundManager.stopRound();
-    soundManager.play('answerCorrect');
+    if (gain > 0) soundManager.playWithVolume('answerCorrect', gain);
     triggerHapticIfEnabled('success');
   },
-  onAnswerWrong: () => {
+  onAnswerWrong: (gain = 100) => {
     soundManager.stopRound();
-    soundManager.play('answerWrong');
+    if (gain > 0) soundManager.playWithVolume('answerWrong', gain);
     triggerHapticIfEnabled('error');
   },
   onAnswerReceived: () => soundManager.play('answerReceived'),
-  onTimeout: () => { soundManager.stopRound(); soundManager.play('timeout'); },
+  onTimeout: (gain = 100) => { soundManager.stopRound(); if (gain > 0) soundManager.playWithVolume('timeout', gain); },
   onVictory: (tournament = false) => {
     soundManager.stopRound();
     soundManager.play(tournament ? 'tournamentVictory' : 'victory');
@@ -118,11 +119,15 @@ export const gameSounds = {
   onDraw: () => { soundManager.stopRound(); soundManager.play('draw'); },
   onChallenge: (id: string) => soundManager.playOnce('challenge', 'challenge:' + id),
   onError: () => soundManager.play('error'),
-  onStreak: (tier = 1) => {
+  onStreak: (tier = 1, gain = 100) => {
     soundManager.stopRound();
-    soundManager.play('streak', 1 + .06 * (Math.max(1, Math.min(5, tier)) - 1));
+    if (gain > 0) soundManager.playWithVolume('streak', gain, 1 + .06 * (Math.max(1, Math.min(5, tier)) - 1));
     triggerHapticIfEnabled('success');
   },
+  onScoreDeposit: (packet = 0, gain = 100) => {
+    if (gain > 0) soundManager.playWithVolume('scoreDeposit', gain, 1 + Math.min(2, Math.max(0, packet)) * .12);
+  },
+  stopScoreDeposits: () => soundManager.stop('scoreDeposit'),
   onTimeWarning: () => soundManager.play('timeWarning'),
   onClick: () => {
     soundManager.play('click');

@@ -91,7 +91,7 @@ export function ProgressionReceiptCard({ matchId, sourceId, onDetailsOpen, onExp
   const detailsButtonRef = useRef<HTMLButtonElement>(null);
   const acknowledge = useProgressionStore(state => state.acknowledge);
   const celebrationKey = receipt?.sourceId || matchId || sourceId || '';
-  const showCelebration = !full && !deferCelebration && dismissed !== celebrationKey && snapshot?.preferences.celebrationsEnabled && receipt?.status === 'applied' && !receipt.acknowledged && !receipt.correctionSourceId && !!receipt.unlocks?.length;
+  const showCelebration = !full && !details && !deferCelebration && dismissed !== celebrationKey && snapshot?.preferences.celebrationsEnabled && receipt?.status === 'applied' && !receipt.acknowledged && !receipt.correctionSourceId && !!receipt.unlocks?.length;
   const dismissCelebration = () => {
     // The reveal's trigger disappears with the acknowledged celebration.
     if (document.activeElement?.closest('.reward-celebration, .social-dialog--award')) detailsButtonRef.current?.focus({ preventScroll: true });
@@ -105,7 +105,7 @@ export function ProgressionReceiptCard({ matchId, sourceId, onDetailsOpen, onExp
     // History/detail views are silent. Only newly confirmed match credit earns a cue.
     if (variant !== 'match' || full || !enabled || beforeStart || deferCelebration
       || !snapshot?.preferences.celebrationsEnabled || receipt?.status !== 'applied'
-      || receipt.acknowledged || receipt.correctionSourceId || !receipt.overall || (receipt.overall.delta <= 0 && !receipt.unlocks?.length)) return;
+      || receipt.acknowledged || receipt.correctionSourceId || !!receipt.unlocks?.length || !receipt.overall || receipt.overall.delta <= 0) return;
     const effect = receipt.overall.levelAfter > receipt.overall.levelBefore ? 'rankUp'
       : receipt.unlocks?.length ? 'achievement' : 'xpGain';
     soundManager.playOnce(effect, `receipt:${receipt.sourceId || matchId}`);

@@ -133,3 +133,25 @@ export function rpcAdminEndSeason(
   requireSuperAdminForFeatures(ctx, nk, logger);
   throw new Error('Season finalization and reward delivery are not available yet');
 }
+
+// Additive contracts; old clients continue receiving explicit unavailable above.
+export { rpcGetSeasonOverviewV2, rpcGetSeasonRulesV2, rpcListSeasonStandingsV2,
+  rpcListMySeasonResultsV2, rpcGetSeasonOutcomeV2, rpcListSeasonRewardsV2,
+  rpcAckSeasonReceiptV2, rpcListUnseenSeasonRewardsV1 } from '../main/seasons/queries';
+export { rpcAdminListSeasonsV2, rpcAdminGetSeasonV2, rpcAdminSaveSeasonV2,
+  rpcAdminValidateSeasonV2, rpcAdminPreviewSeasonV2, rpcAdminPublishSeasonV2,
+  rpcAdminSeasonOperationV2, rpcAdminPreviewSeasonCorrectionV2,
+  rpcAdminListSeasonCasesV2, rpcAdminGetSeasonCaseV2, rpcAdminReviewSeasonCaseV2,
+  rpcAdminCreateSeasonCaseV2, rpcAdminGetSeasonJobV2, rpcAdminListSeasonParticipantsV2,
+  rpcAdminGetSeasonParticipantV2, rpcAdminListSeasonAuditV2 } from '../main/seasons/admin';
+export { rpcSeasonMaintenanceV2 } from '../main/seasons/jobs';
+
+export { rpcAdminGetSeasonControlV2, rpcAdminUpdateSeasonControlV2 } from '../main/seasons/admin';
+export { rpcAdminListSeasonControlAuditV2 } from '../main/seasons/admin';
+export { rpcGetSeasonChampionshipV1, rpcRespondSeasonChampionshipV1, rpcListSeasonChampionshipResultsV1, rpcListOwnChampionshipHonorsV1,
+  rpcAdminGetSeasonChampionshipV1, rpcAdminSaveSeasonChampionshipV1, rpcAdminOperateSeasonChampionshipV1,
+  rpcAdminListSeasonChampionshipCandidatesV1, rpcAdminReviewSeasonChampionshipCandidateV1,
+  rpcAdminCheckInSeasonChampionshipV1, rpcAdminListSeasonChampionshipFulfillmentsV1,
+  rpcAdminRecordSeasonChampionshipFulfillmentV1, rpcAdminListSeasonChampionshipAuditV1 } from '../main/seasons/championship';
+
+export { rpcAdminSeasonSetupOptionsV1, rpcAdminGetSeasonWorkflowV1, rpcAdminReviewSeasonSetupV1, rpcAdminScheduleSeasonSetupV1, rpcAdminControlSeasonSeriesV1 } from '../main/seasons/workflow';

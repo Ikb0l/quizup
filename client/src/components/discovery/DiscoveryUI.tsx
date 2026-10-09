@@ -164,17 +164,19 @@ export function DiscoveryState({
   action,
   onAction,
   loading = false,
+  icon,
 }: {
   title: string;
   description?: string;
   action?: string;
   onAction?: () => void;
   loading?: boolean;
+  icon?: ReactNode;
 }) {
   return (
     <div className="discovery-state" role="status">
       <span className={'discovery-state__icon ' + (loading ? 'discovery-state__icon--loading' : '')}>
-        {loading ? <VectorMotion kind="loading" size={28} /> : <BookIcon size={28} />}
+        {loading ? <VectorMotion kind="loading" size={28} /> : icon || <BookIcon size={28} />}
       </span>
       <h2>{title}</h2>
       {description && <p>{description}</p>}

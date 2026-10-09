@@ -1,10 +1,16 @@
-# Continue here — September 24, 2026
+# Continue here — October 10, 2026
 
-## Current deployment and UI work
+## Current production release
 
-**Now deployed:** the September 24 player/admin UI below is live as
+**Live:** `bk-20261010-season-operations`, runtime `1.0.0+b709956c3a6c0f05`, with migrations through 165 (164 verified files). Read [the October 10 deployment and recovery record](VPS-DEPLOYMENT-2026-10-10.md) for the active Compose overlay, both environment files, backups and rollback boundaries. Season setup automation, online-final calendars, tournament operations and setup recovery are deployed. Both competition workers are healthy. Public browser/API checks and all 545 frontend artifact hashes passed; existing data and 34 unaffected containers were preserved.
+
+Season service controls remain disabled and publishing the first competition remains an explicit administrator action. Deployment did not transfer local drafts or activate AI. The GitHub follow-up records this release's source, tests and deployment notes on the private repository's `production` branch; source pushes do not deploy the VPS. Preserve unrelated VPS services and settings. Physical Telegram device acceptance and production-scale load remain untested. The dated checkpoints below are historical; use the October 10 record for current operations.
+
+## Previous deployment and UI work — September 24
+
+The September 24 player/admin UI below was deployed as
 `bk-20260924-01`. Read [the UI deployment record](VPS-DEPLOYMENT-2026-09-24.md)
-for the current Compose overlay and rollback. All 248 frontend files matched;
+for that release's Compose overlay and rollback. All 248 frontend files matched;
 22 staged and 22 public browser checks passed. The 39 other existing containers
 were unchanged. Nakama/runtime/worker mounts and `.env.runtime` still use
 `bk-20260923-01`; keep that directory. The GitHub `production` branch is synchronized
@@ -37,7 +43,7 @@ errors; no server timing/schema changes are part of this UI pass.
 The following records the backend deployment. The September 24 frontend overlay
 above supersedes its player/admin images and operations command.
 
-The current application is deployed to the **standalone** VPS as `/home/quizup/releases/bk-20260923-01`: [player](https://app.quizupuz.chat), [admin](https://admin.quizupuz.chat), [API](https://api.quizupuz.chat). Read [September 23 deployment and recovery notes](VPS-DEPLOYMENT-2026-09-23.md) before server work. Nakama is **3.21.1**, with application runtime **`1.0.0+da1ea5ce83c6c9cd`** and the regular five-tick match loop. All **100 migration files** are verified, including new migrations 093–101. At deployment, production retained **442 users, 27,520 questions, 62 topics and two tournaments**; these are dated counts.
+The September 23 application was deployed to the **standalone** VPS as `/home/quizup/releases/bk-20260923-01`: [player](https://app.quizupuz.chat), [admin](https://admin.quizupuz.chat), [API](https://api.quizupuz.chat). The [September 23 deployment and recovery notes](VPS-DEPLOYMENT-2026-09-23.md) describe that historical release. Nakama was **3.21.1**, with application runtime **`1.0.0+da1ea5ce83c6c9cd`** and the regular five-tick match loop. All **100 migration files** were verified, including new migrations 093–101. At deployment, production retained **442 users, 27,520 questions, 62 topics and two tournaments**; these are dated counts.
 
 The live runtime is mounted from the current release directory. Only standalone services changed; **34 unaffected containers** retained their IDs/start times, and shared proxy routes stayed unchanged. Tournament, progression, notification and AI maintenance workers are present; AI generation remains disabled with its kill switch active. Backend/worker authentication now uses a separate private service key in the release's `.env.runtime`; operations require both environment files shown in the deployment record. Backups, artifact hashes, browser checks and recovery instructions are recorded there. The repository checkpoint lives on the existing private [GitHub production branch](https://github.com/Ikb0l/beneficial-knowledge/tree/production); check its latest commit and CI run. A GitHub push does not deploy to the VPS.
 
@@ -155,7 +161,7 @@ The September 14 deployed-source suites passed **403 server tests** (30 optional
 
 Production checks covered a completed practice award, reading/answer timing, legacy clients, progression routes, image crop/save/reload and public profile media/showcase. A real phone pilot, 24–72-hour operational observation and a recruited human beta have not been completed. Earlier synthetic concurrency results are not production capacity or human-retention guarantees.
 
-- [Current deployment and recovery](VPS-DEPLOYMENT-2026-09-23.md)
+- [Current deployment and recovery](VPS-DEPLOYMENT-2026-10-10.md)
 - [Historical deployment and owner test fixture](VPS-DEPLOYMENT-2026-09-14.md)
 - [Next major work](NEXT-STEPS-2026-09-14.md)
 - [Profile and match sequence](PROFILE-AND-MATCH-SEQUENCE-2026-09-14.md), [progression UI](PROGRESSION-UI-REDESIGN-2026-09-14.md)
@@ -163,4 +169,4 @@ Production checks covered a completed practice award, reading/answer timing, leg
 - [Chat delivery](COMPLETE-CHAT-DELIVERY-2026-09-08.md), [screen/reference catalog](QUIZUP_2026_SCREEN_PLAN.md)
 - [Beta runbook](BETA-RUNBOOK-2026-09-13.md), [synthetic rehearsal](BETA-REHEARSAL-2026-09-13.md)
 
-Suggested next-session prompt: **“Read docs/CONTINUE-HERE.md and docs/VPS-DEPLOYMENT-2026-09-23.md. Resume from the deployed September 23 checkpoint and current GitHub production branch, preserve the approved profile/match designs, and leave question-bank replacement and other VPS apps outside scope.”**
+Suggested next-session prompt: **“Read docs/CONTINUE-HERE.md and docs/VPS-DEPLOYMENT-2026-10-10.md. Resume from the deployed October 10 release, preserve the season service settings and existing data, and leave question-bank replacement and other VPS apps outside scope.”**

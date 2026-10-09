@@ -1,10 +1,15 @@
+import { seasonCosmeticById } from '../../../../server/src/shared/season-cosmetics';
+import { SeasonCosmeticArtwork, SeasonTitleEmblem } from '../seasons/SeasonCosmeticArtwork';
+import { useRewardRenderer } from '../../hooks/useRewardRenderer';
 import { achievementLabel, achievementTier, localized, number, safeCoverId, safeFrameId } from './presentation';
 import { useId, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AchievementItem, LevelProgress, RewardDefinition, RewardItem } from '../../shared/types/progression';
 import { PlayerPortrait } from '../social/SocialUI';
 import { ProgressFill } from '../ui/ProgressFill';
-import { handleProgressionCoverError, progressionCoverSource } from './assets';
+import { handleProgressionCoverError, progressionCoverSource, progressionCoverSrcSet } from './assets';
+import { FrameEffects, type FrameMotion } from './FrameEffects';
+import { EXTRA_FRAME_IDS } from './cosmeticAssets';
 import { AwardArtwork } from './AwardArtwork';
 import { useProgressionStore } from '../../stores/progressionStore';
 import '../../styles/progression-identity.css';
@@ -44,30 +49,34 @@ export function LevelBar({ progress, topic = false, compact = false }: { progres
     <div className="progression-level__labels"><small>{t('progression.totalXp', { xp: number(progress.xp, i18n.language) })}</small><small>{t(max ? 'progression.keepLearning' : 'progression.remaining', { xp: number(progress.xpRemaining, i18n.language) })}</small></div>
   </div>;
 }
-export function RewardArtwork({ reward, size = 48, name = 'BK', avatar }: { reward?: Pick<RewardDefinition, 'id' | 'kind'> & Partial<Pick<RewardDefinition, 'name'>> | null; size?: number; name?: string; avatar?: string }) {
-  if (reward?.kind === 'frame' && safeFrameId(reward.id)) return <span className="progression-frame-art" style={{ '--reward-size': size + 'px' } as CSSProperties} aria-hidden="true"><ProgressionPortrait name={name} src={avatar} frameId={reward.id} /></span>;
-  if (reward?.kind === 'cover' && safeCoverId(reward.id)) return <img key={reward.id} className="progression-cover-art" src={progressionCoverSource(reward.id)} width={600} height={280} alt="" loading="lazy" onError={event => handleProgressionCoverError(event, reward.id)} />;
+export function RewardArtwork({ reward, size = 48, name = 'BK', avatar, frameMotion = 'hover' }: { reward?: Pick<RewardDefinition, 'id' | 'kind'> & Partial<Pick<RewardDefinition, 'name'>> | null; size?: number; name?: string; avatar?: string; frameMotion?: FrameMotion }) {
+  const seasonal = seasonCosmeticById(reward?.id);
+  if (seasonal && seasonal.kind === reward?.kind && seasonal.kind !== 'frame') return <SeasonCosmeticArtwork id={seasonal.id} motion={size < 40 ? 'off' : frameMotion} size={seasonal.kind === 'title' ? size : undefined} className={seasonal.kind === 'cover' ? 'progression-cover-art' : 'progression-title-art'} />;
+  if (reward?.kind === 'frame' && safeFrameId(reward.id)) return <span className="progression-frame-art" style={{ '--reward-size': size + 'px' } as CSSProperties} aria-hidden="true"><ProgressionPortrait name={name} src={avatar} frameId={reward.id} effect={size < 60 ? 'off' : frameMotion} /></span>;
+  if (reward?.kind === 'cover' && safeCoverId(reward.id)) return <img key={reward.id} className="progression-cover-art" src={progressionCoverSource(reward.id)} srcSet={progressionCoverSrcSet(reward.id)} sizes="(max-width: 700px) 90vw, 480px" decoding="async" width={600} height={280} alt="" loading="lazy" onError={event => handleProgressionCoverError(event, reward.id)} />;
   if (reward?.kind === 'title') return <span className={'progression-title-art' + (size < 40 ? ' progression-title-art--compact' : '')} style={{ '--reward-size': size + 'px' } as CSSProperties} aria-hidden="true"><span>Aa</span><svg viewBox="0 0 64 10" fill="none"><path d="M2 5h22m16 0h22" stroke="currentColor" strokeWidth=".6" /><path d="m32 1 2 4-2 4-2-4z" fill="currentColor" /></svg></span>;
   return <AchievementMedal size={size} compact />;
 }
-export function ProgressionPortrait({ name, src, frameId }: { name: string; src?: string; frameId?: string | null }) {
-  const frame = safeFrameId(frameId);
-  return <span className="progression-portrait"><PlayerPortrait name={name} src={src} />{frame && <img key={frame} className="progression-portrait__frame" src={'/assets/progression/' + frame + '.svg'} alt="" aria-hidden="true" onError={event => { event.currentTarget.hidden = true; }} />}</span>;
+export function ProgressionPortrait({ name, src, frameId, effect = 'ambient' }: { name: string; src?: string; frameId?: string | null; effect?: FrameMotion }) {
+  const frame = useRewardRenderer(frameId, 'frame');
+  const seasonal = seasonCosmeticById(frame);
+  const sculpted = frame && (EXTRA_FRAME_IDS as readonly string[]).includes(frame);
+  return <span className={'progression-portrait' + (sculpted ? ' progression-portrait--sculpted' : seasonal ? ' progression-portrait--season' : '')} data-frame={frame}><PlayerPortrait name={name} src={src} />{seasonal ? <SeasonCosmeticArtwork key={seasonal.id} id={seasonal.id} className="progression-portrait__frame" motion={effect} /> : frame && <img key={frame} className="progression-portrait__frame" src={'/assets/progression/' + frame + '.svg'} alt="" aria-hidden="true" onError={event => { event.currentTarget.hidden = true; }} />}{sculpted && <FrameEffects key={'fx-' + frame} frame={frame} mode={effect} />}</span>;
 }
 export function IdentityPreview({ name, avatar, title, frameId, coverId, dark = false, level, achievements = [] }: { name: string; avatar?: string; title?: RewardItem | null; frameId?: string | null; coverId?: string | null; dark?: boolean; level?: number; achievements?: AchievementItem[] }) {
   const { t, i18n } = useTranslation();
   const definitions = useProgressionStore(state => state.catalogue?.achievements);
-  const cover = safeCoverId(coverId);
+  const cover = useRewardRenderer(coverId, 'cover');
   return <div className={'progression-preview progression-identity-preview' + (dark ? ' progression-preview--dark' : '')}>
     <div className={'progression-identity-preview__banner' + (!cover ? ' is-empty' : '')}>
-      {cover && <img key={cover} className="progression-identity-preview__cover" src={progressionCoverSource(cover)} alt="" loading="lazy" onError={event => handleProgressionCoverError(event, cover)} />}
+      {seasonCosmeticById(cover) ? <SeasonCosmeticArtwork key={cover} id={cover!} className="progression-identity-preview__cover" motion="reveal" /> : cover && <img key={cover} className="progression-identity-preview__cover" src={progressionCoverSource(cover)} srcSet={progressionCoverSrcSet(cover)} sizes="(max-width: 700px) 90vw, 480px" decoding="async" alt="" loading="lazy" onError={event => handleProgressionCoverError(event, cover)} />}
       {!cover && <svg className="progression-identity-preview__lines" viewBox="0 0 480 200" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="368" cy="106" r="104"/><circle cx="368" cy="106" r="139"/><circle cx="368" cy="106" r="174"/><path d="M0 173h480M262 0v200"/></svg>}
     </div>
     <div className="progression-identity-preview__body">
       <div className="progression-identity-preview__portrait"><ProgressionPortrait name={name} src={avatar} frameId={frameId} /></div>
       {level != null && <span className="progression-identity-preview__level">{t('progression.level', { level })}</span>}
       <strong className="progression-identity-preview__name"><bdi dir="auto">{name}</bdi></strong>
-      {title && <span key={title.instanceId} className="progression-identity-preview__title"><bdi dir="auto">{localized(title.name, i18n.language, title.topicName)}</bdi></span>}
+      {title && <span key={title.instanceId} className="progression-identity-preview__title"><SeasonTitleEmblem id={title.id} asset={title.asset} /><bdi dir="auto">{localized(title.name, i18n.language, title.topicName)}</bdi></span>}
       {!!achievements.length && <div className="progression-identity-preview__showcase" aria-label={t('progression.featured')}>{achievements.slice(0, 3).map(item => <span key={item.id} title={achievementLabel(item, i18n.language)} aria-label={achievementLabel(item, i18n.language)}><AchievementMedal family={item.family} tier={achievementTier(item, definitions)} size={42} compact /></span>)}</div>}
     </div>
   </div>;

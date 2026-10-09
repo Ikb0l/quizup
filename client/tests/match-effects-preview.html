@@ -24,7 +24,7 @@
     <p>Local effects preview · Simulated results. Use these buttons to replay each effect.</p>
     <nav aria-label="Preview result">
       <label>Match length <select id="length"><option>7</option><option selected>15</option><option>20</option><option>30</option></select></label>
-      <button data-streak="1" disabled>+165 points</button>
+      <button data-streak="1" disabled>+150 points + speed</button>
       <span id="milestones" style="display:contents"></span>
       <button data-streak="0" disabled>Wrong answer</button>
       <button data-scenario="comeback" disabled>Comeback</button>
@@ -63,8 +63,10 @@
     };
     const show = (streak, opponentPoints = 0) => {
       begin(Math.max(1, streak));
-      fixture.reveal({ streak, correct: streak > 0, points: 165, opponentPoints });
-      if (streak > 0) mine += 165;
+      const bonus = streak >= 5 ? 60 : streak === 4 ? 40 : streak === 3 ? 25 : streak === 2 ? 10 : 0;
+      const points = 150 + bonus;
+      fixture.reveal({ streak, correct: streak > 0, points, opponentPoints, breakdown: { base: 100, speed: 50, streak: bonus, total: points } });
+      if (streak > 0) mine += points;
       theirs += opponentPoints;
     };
     arena.addEventListener('load', () => {
@@ -81,6 +83,8 @@
         if (state.phase === 'question' && state.selectedAnswer != null) fixture.acknowledge();
       });
       document.querySelectorAll('button').forEach(button => { button.disabled = false; });
+      const demo = Number(new URLSearchParams(location.search).get('streak'));
+      if (demo > 0 && demo <= Number(length.value)) setTimeout(() => show(demo), 800);
     });
     document.querySelector('nav').addEventListener('click', event => { const button = event.target.closest('[data-streak]'); if (button && !button.disabled) show(Number(button.dataset.streak)); });
     document.querySelectorAll('[data-scenario]').forEach(button => button.addEventListener('click', () => {

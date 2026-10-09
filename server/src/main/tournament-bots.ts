@@ -841,7 +841,8 @@ export function reconcileTournamentMatchBots(
   if (replacedCount > 0) {
     var nextStatus = player1ParticipantId && player2ParticipantId ? 'ready' : 'pending';
     var swapResult = nk.sqlExec(
-      `UPDATE tournament_matches
+      `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$4) FOR UPDATE)
+      UPDATE tournament_matches
        SET player1_participant_id = $1,
            player2_participant_id = $2,
            status = $3,
@@ -852,7 +853,7 @@ export function reconcileTournamentMatchBots(
            started_at = NULL,
            spectator_count = 0,
            last_activity_at = NOW()
-       WHERE id = $4 AND status IN ('pending', 'ready')
+       WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $4 AND status IN ('pending', 'ready')
          AND player1_participant_id IS NOT DISTINCT FROM $5::uuid
          AND player2_participant_id IS NOT DISTINCT FROM $6::uuid`,
       [player1ParticipantId, player2ParticipantId, nextStatus, tournamentMatchId,

@@ -80,6 +80,8 @@
   width: var(--result-avatar-size);
   height: var(--result-avatar-size);
   border-width: 3px;
+  font-size: calc(var(--result-avatar-size) * .4);
+  line-height: 1;
 }
 .duel--results .duel-result-players .duel-player--opponent .duel-avatar,
 .duel--results .duel-result-players:not(.duel-result-players--solo) .duel-player--opponent .duel-avatar { grid-column: 1; }
@@ -134,6 +136,8 @@
 }
 .duel--results .duel-result-actions .duel-button--back { min-height: 48px; font-size: .88rem; }
 .duel--results .duel-result-actions :is(.duel-button--another, .duel-button--review) { color: #101418; }
+.duel--results .duel-result-actions .duel-button--secondary { background: #222831; border-color: #434c59; color: #fff; }
+.duel--results .duel-result-actions .duel-button--secondary:is(:hover, :focus-visible, :active) { background: #343d49; border-color: #8190a2; color: #fff; }
 .duel--results .duel-result-actions .duel-result-note { line-height: 1.4; }
 .duel--results .match-xp { max-width: 440px; margin-top: 18px; }
 .duel--results .duel-performance { max-width: 440px; margin: 18px auto 0; }

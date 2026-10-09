@@ -5,6 +5,8 @@
 .duel-portrait__body { z-index: 1; }
 .duel-live .duel-scoreboard .duel-portrait .duel-avatar { width: 100%; height: 100%; grid-area: auto; }
 .duel-portrait__frame { position: absolute; inset: -7px; width: calc(100% + 14px); height: calc(100% + 14px); max-width: none; pointer-events: none; }
+/* Keep the full-size aperture; compact scoreboards only show the inner ornament. */
+.duel-portrait__frame[data-sculpted] { width: 180%; height: 180%; inset: -40%; clip-path: circle(36% at 50% 50%); }
 .duel-live .duel-scoreboard .duel-portrait :is(.duel-scoreboard__leader-glow, .duel-scoreboard__halo) { left: 0; right: auto; top: 0; }
 .duel-live .duel-scoreboard .duel-portrait .duel-scoreboard__leader-crown { left: calc(50% - 12px); right: auto; }
 .duel-portrait__leader { z-index: 2; pointer-events: none; }

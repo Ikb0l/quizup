@@ -39,6 +39,7 @@ export const useProgressionStore = create<ProgressionState>((set, get) => {
   let forceQueued = false;
   let pendingMutation: { key: string; requestId: string } | null = null;
   const sequences: Record<string, number> = {};
+  const publicRequests = new Map<string, Promise<void>>();
   const queuedCollections = new Set<Collection>();
   const current = (generation: number) => get().generation === generation && !!get().ownerId;
   const adopt = (snapshot: OwnerSnapshot) => {
@@ -47,7 +48,7 @@ export const useProgressionStore = create<ProgressionState>((set, get) => {
     if (prior && prior.epochId === snapshot.epochId && prior.revision > snapshot.revision) return;
     if (prior && prior.epochId !== snapshot.epochId) set({ ...empty(), catalogue: get().catalogue });
     set({ snapshot });
-    if (snapshot.enabled && prior && prior.epochId === snapshot.epochId && snapshot.revision > prior.revision) {
+    if ((snapshot.enabled || snapshot.collectionEnabled) && prior && prior.epochId === snapshot.epochId && snapshot.revision > prior.revision) {
       for (const kind of ['achievements', 'rewards', 'topics', 'history'] as const) if (get().loaded[kind] || get().collectionLoading[kind]) void get().loadCollection(kind);
     }
   };
@@ -136,30 +137,41 @@ export const useProgressionStore = create<ProgressionState>((set, get) => {
         const prior = get().receipts[key];
         if (prior && prior.revision > receipt.revision) return prior;
         set((state) => ({ receipts: { ...state.receipts, [key]: receipt, ...(receipt.sourceId ? { ['source:' + receipt.sourceId]: receipt } : {}) }, receiptErrors: { ...state.receiptErrors, [key]: false } }));
-        if (receipt.revision > (get().snapshot?.revision ?? -1)) void get().refresh(receipt.catalogueVersion !== get().catalogue?.version);
+        // A socket-triggered snapshot refresh may arrive before this receipt.
+        // Catalogue changes must still load definitions for newly released rewards.
+        const catalogueChanged = !!receipt.catalogueVersion && receipt.catalogueVersion !== get().catalogue?.version;
+        if (catalogueChanged || receipt.revision > (get().snapshot?.revision ?? -1)) void get().refresh(catalogueChanged);
         return receipt;
       } catch {
         if (current(generation) && sequences[key] === sequence) set((state) => ({ receiptErrors: { ...state.receiptErrors, [key]: true } }));
         return null;
       }
     },
-    publicPlayer: async (userId, section = 'identity') => {
-      if (!get().ownerId) return;
+    publicPlayer: (userId, section = 'identity') => {
+      if (!get().ownerId) return Promise.resolve();
       const generation = get().generation, visibilityRevision = get().publicRevision;
-      const key = userId + ':' + section, sequence = (sequences[key] || 0) + 1;
+      const key = userId + ':' + section, requestKey = generation + ':' + visibilityRevision + ':' + key;
+      const pending = publicRequests.get(requestKey);
+      if (pending) return pending;
+      const sequence = (sequences[key] || 0) + 1;
       sequences[key] = sequence;
-      try {
-        const player = await nakama.rpc<PublicProgression>('get_player_progression', { userId, section });
-        if (!current(generation) || get().publicRevision !== visibilityRevision || sequences[key] !== sequence) return;
-        if (player.userId !== userId) throw new Error('PROGRESSION_UNAVAILABLE');
-        if ((get().publicPlayers[key]?.revision ?? -1) > player.revision) return;
-        set((state) => ({ publicPlayers: { ...state.publicPlayers, [key]: player }, publicErrors: { ...state.publicErrors, [key]: false } }));
-      } catch {
-        if (current(generation) && get().publicRevision === visibilityRevision && sequences[key] === sequence) set((state) => {
-          const publicPlayers = { ...state.publicPlayers }; delete publicPlayers[key];
-          return { publicPlayers, publicErrors: { ...state.publicErrors, [key]: true } };
-        });
-      }
+      const task = (async () => {
+        try {
+          const player = await nakama.rpc<PublicProgression>('get_player_progression', { userId, section });
+          if (!current(generation) || get().publicRevision !== visibilityRevision || sequences[key] !== sequence) return;
+          if (player.userId !== userId) throw new Error('PROGRESSION_UNAVAILABLE');
+          if ((get().publicPlayers[key]?.revision ?? -1) > player.revision) return;
+          set((state) => ({ publicPlayers: { ...state.publicPlayers, [key]: player }, publicErrors: { ...state.publicErrors, [key]: false } }));
+        } catch {
+          if (current(generation) && get().publicRevision === visibilityRevision && sequences[key] === sequence) set((state) => {
+            const publicPlayers = { ...state.publicPlayers }; delete publicPlayers[key];
+            return { publicPlayers, publicErrors: { ...state.publicErrors, [key]: true } };
+          });
+        }
+      })();
+      publicRequests.set(requestKey, task);
+      void task.finally(() => publicRequests.delete(requestKey));
+      return task;
     },
     invalidatePublic: () => set((state) => ({ publicPlayers: {}, publicErrors: {}, publicRevision: state.publicRevision + 1 })),
     save: async (changes, expectedRevision) => {

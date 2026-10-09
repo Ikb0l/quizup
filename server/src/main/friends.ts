@@ -4,7 +4,7 @@ import { getDefaultCategoryKey, isValidCategoryFromDb } from './config';
 import { GAME_CONFIG } from './constants';
 import { buildActivityDescription } from './mmr';
 import { shouldSendRealtimeNotification, shouldStoreNotification } from '../features/notifications';
-import { activeSavedChallengeId, assertNoSavedChallengeAttempt, gameOwnerIsActive, savedChallengeOwnerId } from './saved-challenge-ownership';
+import { gameOwnerIsActive } from './saved-challenge-ownership';
 
 // FRIENDS SYSTEM RPCs
 // ============================================================================
@@ -27,14 +27,13 @@ export function isUserBlocked(nk: nkruntime.Nakama, userId: string, targetUserId
 // Helper function to get player's current game state (for challenge safety checks)
 export function getPlayerGameState(nk: nkruntime.Nakama, userId: string): string | null {
   try {
-    if (activeSavedChallengeId(nk, userId)) return 'saved_challenge';
     var result = nk.storageRead([
       { collection: 'player_state', key: 'game_state', userId: userId }
     ]);
     if (result.length > 0 && result[0].value) {
       if (result[0].value.search && Number(result[0].value.search.expiresAt) <= Date.now()) return null;
       if (result[0].value.matchId && typeof nk.matchGet === 'function') {
-        if (!gameOwnerIsActive(nk, userId, result[0].value)) return null;
+        if (!gameOwnerIsActive(nk, result[0].value)) return null;
         return result[0].value.phase || null;
       }
       // Legacy records without an owner expire after five minutes.
@@ -101,8 +100,6 @@ export function cleanupExpiredChallenges(nk: nkruntime.Nakama, logger: nkruntime
 
 // Helper function to set player's current game state
 export function setPlayerGameState(nk: nkruntime.Nakama, userId: string, phase: string, matchId?: string, startupOperationId?: string): void {
-  var savedId = savedChallengeOwnerId({ matchId: matchId });
-  if (phase !== 'idle') assertNoSavedChallengeAttempt(nk, userId, savedId);
   for (var attempt = 0; attempt < 3; attempt++) {
     var records = nk.storageRead([{ collection: 'player_state', key: 'game_state', userId: userId }]);
     var record = records[0], old = record?.value;
@@ -111,12 +108,11 @@ export function setPlayerGameState(nk: nkruntime.Nakama, userId: string, phase: 
       throw new Error('A matchmaking search is already active; cancel it before starting another game');
     }
     if (old?.matchId && matchId && old.matchId !== matchId && old.phase !== 'idle') {
-      if (gameOwnerIsActive(nk, userId, old)) throw new Error('Player already owns another match');
+      if (gameOwnerIsActive(nk, old)) throw new Error('Player already owns another match');
     }
     try {
       nk.storageWrite([{ collection: 'player_state', key: 'game_state', userId: userId,
         value: { phase: phase, matchId: matchId || null,
-          ...(savedId ? { reservationUntilMs: Date.now() + 30000 } : {}),
           startupOperationId: startupOperationId || (old?.matchId === matchId ? old?.startupOperationId : null) || null, updatedAt: Date.now() },
         version: record?.version || '*', permissionRead: 0, permissionWrite: 0 }]);
       return;
@@ -143,12 +139,10 @@ export function clearPlayerGameState(nk: nkruntime.Nakama, userId: string, match
 }
 
 export function playerOwnsAnotherLiveMatch(nk: nkruntime.Nakama, userId: string, matchId: string): boolean {
-  var saved = activeSavedChallengeId(nk, userId);
-  if (saved && savedChallengeOwnerId({ matchId: matchId }) !== saved) return true;
   var records = nk.storageRead([{ collection: 'player_state', key: 'game_state', userId: userId }]);
   var old = records[0]?.value;
   return !!(old?.matchId && old.matchId !== matchId && old.phase !== 'idle'
-    && gameOwnerIsActive(nk, userId, old));
+    && gameOwnerIsActive(nk, old));
 }
 
 export function getFriendsCursor(result: any): string {

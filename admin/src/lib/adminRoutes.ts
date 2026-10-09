@@ -65,7 +65,7 @@ export const ADMIN_ROUTES: AdminRouteDefinition[] = [
   {
     path: '/seasons',
     label: 'Seasons',
-    subtitle: 'Manage ranked seasons and resets',
+    subtitle: 'Configure and operate season competitions',
     section: 'main',
     keywords: ['ranked', 'season'],
     requiredCapabilities: ['seasons.view'],

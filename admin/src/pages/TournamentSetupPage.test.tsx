@@ -109,3 +109,14 @@ it('blocks a top-N schedule whose check-in closes before registration opens',asy
   expect((screen.getByRole('button',{name:'Save tournament'}) as HTMLButtonElement).disabled).toBe(true);
   expect(update).not.toHaveBeenCalled();
 });
+
+it('copied settings retain answer timing while requiring fresh registration dates', () => {
+  rpc.mockResolvedValue({});
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}><MemoryRouter initialEntries={[{pathname:'/tournaments/new',state:{tournamentTemplate:{name:'Copied cup',timePerQuestionMs:12000,registrationStart:'2026-01-01T10:00:00Z',registrationEnd:'2026-01-01T11:00:00Z',tournamentStart:'2026-01-01T12:00:00Z'}}}]}><TournamentSetup /></MemoryRouter></QueryClientProvider>);
+  expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Copied cup');
+  fireEvent.click(screen.getByRole('button',{name:'2. Schedule'}));
+  const dates=document.querySelectorAll<HTMLInputElement>('input[type="datetime-local"]');
+  expect(dates.length).toBe(3);expect([...dates].every(input=>input.value==='')).toBe(true);
+  fireEvent.click(screen.getByRole('button',{name:'4. Questions'}));
+  expect((screen.getByLabelText('Answer time (seconds)') as HTMLInputElement).value).toBe('12');
+});

@@ -1,3 +1,4 @@
+import { feedbackRevealWindow } from '../shared/match-feedback';
 import { readQuestionImage } from './question-images';
 import { applyStorageEffects } from './storage-effects';
 import { decodeData } from './utils';
@@ -12,6 +13,8 @@ import { clearPlayerGameState } from './friends';
 import { buildMatchQuestionsData, applyRankedResult, refreshPlayerRatingLeaderboards, getRankTierKeyForMmr, recordMatchHistorySql, saveMatchHistory, updatePlayerStats, updatePracticeStats } from './mmr';
 import { autoReportTournamentResult } from './tournament-advance';
 import { rankedResetEpoch } from './ranked-reset';
+import { markSeasonMatchStarted } from './seasons/matches';
+import { pendingSeasonMatchResult } from './season-match-integration';
 import { getMatchStageMetadata } from './match-overtime';
 import { resolveMatchMode, validateMatchRatingPolicy } from './rating-policy';
 import { prepareConductOutcome, settleConduct, publishConduct, beginAnswerOpportunity, isConductMatch } from './ranked-conduct';
@@ -20,6 +23,21 @@ import { selectCatalogueQuestions, invalidateQuestionCatalogue } from './questio
 
 // HELPER FUNCTIONS
 // ============================================================================
+
+/** Only completed earlier questions are public while a new question is open. */
+export function confirmedMatchStreaks(state: any): {[userId: string]: number} {
+  var result: {[userId: string]: number} = {};
+  var start = state.overtime?.blockStartIndex || 0;
+  for (var id in state.players) {
+    var answers = (state.players[id].answers || []).filter(function(answer: any) {
+      return answer.questionIndex >= start && answer.questionIndex < state.currentQuestionIndex;
+    }).sort(function(a: any, b: any) { return a.questionIndex - b.questionIndex; });
+    result[id] = answers.reduce(function(streak: number, answer: any) {
+      return answer.correct && !answer.flagged ? (Number.isSafeInteger(answer.streakAfter) ? answer.streakAfter : streak + 1) : 0;
+    }, 0);
+  }
+  return result;
+}
 
 export function buildQuestionPayload(state: any, tick: number): any {
   var question = state.questions[state.currentQuestionIndex];
@@ -46,6 +64,7 @@ export function buildQuestionPayload(state: any, tick: number): any {
     ...getMatchStageMetadata(state),
     mode: resolveMatchMode(state),
     ratingPolicy: state.ratingPolicy || null,
+    season: state.seasonPublic || null,
     questionNumber: state.currentQuestionIndex + 1,
     totalQuestions: state.questions.length,
     category: state.category || null,
@@ -69,6 +88,7 @@ export function buildQuestionPayload(state: any, tick: number): any {
     serverTimeMs: serverTimeMs,
     scores: scores,
     answeredBy: answeredBy,
+    confirmedStreaks: confirmedMatchStreaks(state),
   };
 }
 
@@ -97,9 +117,11 @@ export function buildRevealPayload(state: any): any {
       answerIndex: answer ? answer.answerIndex : null,
       correct: answer ? answer.correct : false,
       scoreGained: scoreGained,
+      ...(answer && answer.scoreBreakdown ? { scoreBreakdown: answer.scoreBreakdown } : {}),
       totalScore: player.score,
       streak: player.streak,
       timeMs: answer ? answer.timeMs : null,
+      ...(answer && answer.flagged ? { flagged: answer.flagged } : {}),
     };
   }
 
@@ -111,6 +133,7 @@ export function buildRevealPayload(state: any): any {
     category: state.category || null,
     matchPacing: state.matchPacing || null,
     correctIndex: question.correctIndex,
+    ...(Number.isFinite(state.revealEndsAtMs) ? { revealEndsAtMs: state.revealEndsAtMs } : {}),
     explanation: question.explanation,
     playerResults: playerResults,
   };
@@ -131,12 +154,15 @@ function markTimeoutAnswers(state: any, tick: number): void {
     player.answeredCurrent = true;
     player.streak = 0;
     player.answers.push({
+      blockLength: getMatchStageMetadata(state).blockLength,
+      timeLimitMs: timePerQuestionMs,
       questionIndex: state.currentQuestionIndex,
       answerIndex: null,
       timeMs: timePerQuestionMs,
       correct: false,
       flagged: 'timeout',
       scoreGained: 0,
+      scoreBreakdown: { base: 0, speed: 0, streak: 0, total: 0 },
       streakAfter: 0,
       timeout: true,
       serverTick: tick,
@@ -358,6 +384,7 @@ export function sendMatchStateSnapshot(
         matchPacing: state.matchPacing || null,
         mode: resolveMatchMode(state),
         ratingPolicy: state.ratingPolicy || null,
+        season: state.seasonPublic || null,
         ...getMatchStageMetadata(state),
         authoritativeSnapshot: true,
       }),
@@ -420,8 +447,7 @@ export function refreshQuestionCache(
     var revision = Array.isArray(revisionRows) && revisionRows.length ? String(revisionRows[0].revision) : '0';
     // Load all questions for category at once (much more efficient than per-match queries)
     var query = `SELECT id, category, difficulty, question_text, options, correct_index, explanation, source_reference, question_type, passage_text, image::text AS image,selection_key,family_key,learning_objective,option_order,revision
-                 FROM questions
-                 WHERE category = $1 AND is_active = true
+                 FROM public_question_catalogue(ARRAY[$1]::text[])
                  ORDER BY RANDOM()
                  LIMIT 1000`;
     var result = nk.sqlQuery(query, [category]);
@@ -739,7 +765,18 @@ export function selectQuestions(
     return [];
   }
 
-  return selectQuestionsFromList(category, cache.questions, nk, logger, excludeIds, questionsNeeded, allowSyntheticFallback);
+  // The legacy selector obeys the same live privacy fence as the v2 catalogue.
+  // This also catches an identical private copy added in a different topic.
+  var allowedRows = nk.sqlQuery('SELECT id FROM public_question_catalogue(NULL,$1::uuid[])', [cache.questions.map(function(q: any) { return q.id; })]);
+  var allowed: {[id: string]: boolean} = {};
+  (Array.isArray(allowedRows) ? allowedRows : []).forEach(function(row: any) { allowed[row.id] = true; });
+  var selected = selectQuestionsFromList(category, cache.questions.filter(function(q: any) { return allowed[q.id]; }), nk, logger, excludeIds, questionsNeeded, allowSyntheticFallback);
+  var realIds = selected.filter(function(q: any) { return String(q.id).indexOf('fallback_') !== 0; }).map(function(q: any) { return q.id; });
+  if (realIds.length) {
+    var reserved = nk.sqlQuery('SELECT id FROM reserve_public_questions($1::uuid[])', [realIds]);
+    if (!Array.isArray(reserved) || reserved.length !== realIds.length) return [];
+  }
+  return selected;
 }
 
 export function updateRecentQuestions(nk: nkruntime.Nakama, logger: nkruntime.Logger,
@@ -867,12 +904,15 @@ export function handleAnswer(
     player.answeredCurrent = true;
     player.streak = 0;
     player.answers.push({
+      blockLength: getMatchStageMetadata(state).blockLength,
+      timeLimitMs: timePerQuestionMs,
       questionIndex: state.currentQuestionIndex,
       answerIndex: answerIndex,
       timeMs: timeMs,
       correct: false,
       flagged: 'too_fast',
       scoreGained: 0,
+      scoreBreakdown: { base: 0, speed: 0, streak: 0, total: 0 },
       streakAfter: player.streak,
     });
     dispatcher.broadcastMessage(11, JSON.stringify({ userId: playerId, questionNumber: state.currentQuestionIndex + 1 }));
@@ -886,12 +926,15 @@ export function handleAnswer(
     player.answeredCurrent = true;
     player.streak = 0;
     player.answers.push({
+      blockLength: getMatchStageMetadata(state).blockLength,
+      timeLimitMs: timePerQuestionMs,
       questionIndex: state.currentQuestionIndex,
       answerIndex: answerIndex,
       timeMs: timeMs,
       correct: false,
       flagged: 'too_slow',
       scoreGained: 0,
+      scoreBreakdown: { base: 0, speed: 0, streak: 0, total: 0 },
       streakAfter: player.streak,
     });
     dispatcher.broadcastMessage(11, JSON.stringify({ userId: playerId, questionNumber: state.currentQuestionIndex + 1 }));
@@ -912,11 +955,14 @@ export function handleAnswer(
   player.score += totalScore;
   player.streak = newStreak;
   player.answers.push({
+      blockLength: getMatchStageMetadata(state).blockLength,
+      timeLimitMs: timePerQuestionMs,
     questionIndex: state.currentQuestionIndex,
     answerIndex: answerIndex,
     timeMs: timeMs,
     correct: correct,
     scoreGained: totalScore,
+    scoreBreakdown: { base: baseScore, speed: speedBonus, streak: streakBonus, total: totalScore },
     streakAfter: newStreak,
   });
 
@@ -953,14 +999,15 @@ export function buildRoundIntroPayload(state: any, tick: number): any {
   var scores: {[id: string]: number} = {};
   for (var id in state.players) scores[id] = state.players[id].score;
   return { ...getMatchStageMetadata(state), mode: resolveMatchMode(state), ratingPolicy: state.ratingPolicy || null,
+    season: state.seasonPublic || null,
     questionNumber: state.currentQuestionIndex + 1, totalQuestions: state.questions.length,
     category: state.category, matchPacing: state.matchPacing || null, serverTimeMs: now,
-    startsAtMs: startsAt, endsAtMs: startsAt + (state.roundIntroMs || 0), scores: scores };
+    startsAtMs: startsAt, endsAtMs: startsAt + (state.roundIntroMs || 0), scores: scores, confirmedStreaks: confirmedMatchStreaks(state) };
 }
 
-export function startRoundIntro(state: any, tick: number, dispatcher: nkruntime.MatchDispatcher, logger: nkruntime.Logger): void {
+export function startRoundIntro(state: any, tick: number, dispatcher: nkruntime.MatchDispatcher, logger: nkruntime.Logger, nk?: nkruntime.Nakama): void {
   // States created before this protocol keep their existing zero-intro pacing.
-  if (!state.roundIntroMs || state.roundIntroMs <= 0) { startQuestionWithMedia(state, tick, dispatcher, logger); return; }
+  if (!state.roundIntroMs || state.roundIntroMs <= 0) { startQuestionWithMedia(state, tick, dispatcher, logger, nk); return; }
   state.phase = 'round_intro';
   state.phaseStartTick = tick;
   dispatcher.broadcastMessage(23, JSON.stringify(buildRoundIntroPayload(state, tick)));
@@ -972,12 +1019,38 @@ export function buildMediaPreflightPayload(state: any): any {
     imageId: question.image.id, waitLimitMs: 10000 };
 }
 
-export function startQuestionWithMedia(state: any, tick: number, dispatcher: nkruntime.MatchDispatcher, logger: nkruntime.Logger): void {
+function recordTournamentQuestionExposure(state: any, tick: number, dispatcher: nkruntime.MatchDispatcher,
+  logger: nkruntime.Logger, nk?: nkruntime.Nakama): boolean {
+  if (!state.tournamentOperationsEnabled) return true;
+  if (!nk) throw new Error('Tournament question exposure requires authoritative persistence');
+  var currentQuestion = state.questions && state.questions[state.currentQuestionIndex];
+  var exposureKey = state.matchId + ':' + state.currentQuestionIndex + ':' + (currentQuestion && currentQuestion.id);
+  if (state.lastRecordedTournamentExposure === exposureKey) return true;
+  try {
+    var exposure = nk.sqlQuery('SELECT tournament_operations_question($1::uuid,$2,$3::uuid) accepted',
+      [state.tournamentMatchId,state.matchId,currentQuestion && currentQuestion.id]);
+    if (!Array.isArray(exposure) || !exposure.length || exposure[0].accepted !== true) {
+      endMatch(state,tick,dispatcher,nk,logger,null,'tournament_cancelled');
+      return false;
+    }
+    state.lastRecordedTournamentExposure = exposureKey;
+    return true;
+  } catch (error) {
+    logger.warn('Tournament question exposure unavailable: ' + error);
+    try { nk.sqlQuery('SELECT tournament_operations_content_issue($1::uuid,$2,$3)',
+      [state.tournamentMatchId,'Fresh tournament content could not be verified. Review the frozen question bank before recovering this game.',state.matchId]); } catch (_) { /* Recovery worker retries lost-runtime review. */ }
+    endMatch(state,tick,dispatcher,nk,logger,null,'configuration_unavailable');
+    return false;
+  }
+}
+
+export function startQuestionWithMedia(state: any, tick: number, dispatcher: nkruntime.MatchDispatcher, logger: nkruntime.Logger, nk?: nkruntime.Nakama): void {
   var question = state.questions && state.questions[state.currentQuestionIndex];
   if (!question || !question.image || question.image.essential !== true) {
-    startQuestion(state, tick, dispatcher, logger);
+    startQuestion(state, tick, dispatcher, logger, nk);
     return;
   }
+  if (!recordTournamentQuestionExposure(state,tick,dispatcher,logger,nk)) return;
   state.phase = 'media_ready';
   state.phaseStartTick = tick;
   state.mediaReady = {};
@@ -1026,8 +1099,28 @@ export function startQuestion(
   state: any,
   tick: number,
   dispatcher: nkruntime.MatchDispatcher,
-  logger: nkruntime.Logger
+  logger: nkruntime.Logger,
+  nk?: nkruntime.Nakama
 ): void {
+  if (!recordTournamentQuestionExposure(state,tick,dispatcher,logger,nk)) return;
+  if (state.seasonContext && !state.seasonStarted) {
+    if (!nk) throw new Error('Season start requires authoritative persistence');
+    if (Date.now() < (state.seasonStartRetryAt || 0)) return;
+    try {
+      markSeasonMatchStarted(nk, state.seasonContext);
+      state.seasonStarted = true;
+      delete state.seasonStartRetryAt;
+      delete state.seasonStartFailedAt;
+    } catch (error) {
+      state.seasonStartFailedAt = state.seasonStartFailedAt || Date.now();
+      state.seasonStartRetryAt = Date.now() + 1000;
+      state.phase = 'season_start';
+      if (Date.now() - state.seasonStartFailedAt >= 30000) {
+        endMatch(state, tick, dispatcher, nk, logger, null, 'configuration_unavailable');
+      } else logger.warn('Season start will retry before first question: ' + state.matchId + ': ' + error);
+      return;
+    }
+  }
   if (typeof state.matchStartTick !== 'number') {
     state.matchStartTick = tick;
   }
@@ -1081,8 +1174,13 @@ export function revealAnswer(
   state.phase = 'reveal';
   state.phaseStartTick = tick;
   logger.debug('Revealing answer for question ' + (state.currentQuestionIndex + 1));
-
   var revealPayload = buildRevealPayload(state);
+  state.activeRevealDelayMs = feedbackRevealWindow(
+    typeof state.revealDelayMs === 'number' ? state.revealDelayMs : GAME_CONFIG.TIME_BETWEEN_QUESTIONS_MS,
+    state.matchPacing?.feedback, Object.keys(revealPayload.playerResults).map(function(id) { return revealPayload.playerResults[id]; }),
+    getMatchStageMetadata(state).blockLength || state.questions.length);
+  state.revealEndsAtMs = Date.now() + state.activeRevealDelayMs;
+  revealPayload.revealEndsAtMs = state.revealEndsAtMs;
   state.lastReveal = revealPayload;
   state.revealedQuestionCount = Math.max(state.revealedQuestionCount || 0, state.currentQuestionIndex + 1);
   dispatcher.broadcastMessage(21, JSON.stringify(revealPayload));
@@ -1277,6 +1375,7 @@ export function endMatch(
     });
     completionEffect(state, logger, 'question-analytics', function() { updateQuestionAnalytics(nk, logger, state); });
     var matchEndPayload: any = Object.assign({}, outcome, { mmrChanges: mmrChanges,
+      season: pendingSeasonMatchResult(state),
       ratingPending: ratingPending, matchId: state.matchId, resultRevision: ratingPending || (state.practiceMode && state.completionPending) ? 0 : 1, rematchAvailable: !cancelled && canOfferRematch(state),
       rematchExpiresAt: !cancelled && canOfferRematch(state) ? state.completedAtMs + GAME_CONFIG.MATCH_END_GRACE_MS : undefined });
     if (practiceSummary) matchEndPayload.practiceSummary = practiceSummary;

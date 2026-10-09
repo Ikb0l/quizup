@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { useMotionEnabled } from '../../hooks/useMotionEnabled';
+import { useSessionClocks } from '../../hooks/useMatchSession';
 import { getServerNow } from '../../lib/gameplay/serverClock';
 import { TIMER_CIRCUMFERENCE } from '../../lib/gameplay/questionTiming';
 
@@ -30,15 +31,16 @@ export const TimerDial = memo(function TimerDial({
   const rootRef = useRef<HTMLSpanElement>(null);
   const valueRef = useRef<SVGCircleElement>(null);
   const motionEnabled = useMotionEnabled();
+  const now = useSessionClocks()?.now || getServerNow;
 
   const write = useCallback(() => {
     const remaining = deadlineMs == null
       ? timeLimitMs
-      : Math.max(0, Math.min(timeLimitMs, deadlineMs - getServerNow()));
+      : Math.max(0, Math.min(timeLimitMs, deadlineMs - now()));
     const progress = timeLimitMs > 0 ? remaining / timeLimitMs : 1;
     rootRef.current?.style.setProperty('--timer-turn', `${-360 * (1 - progress)}deg`);
     valueRef.current?.setAttribute('stroke-dashoffset', String(TIMER_CIRCUMFERENCE * (1 - progress)));
-  }, [deadlineMs, timeLimitMs]);
+  }, [deadlineMs, timeLimitMs, now]);
 
   // Keep the dial exact before first paint and on every second-level commit
   // (the latter also covers reduced motion, where no frame loop runs).
@@ -51,11 +53,11 @@ export const TimerDial = memo(function TimerDial({
     let frame = 0;
     const loop = () => {
       write();
-      if (deadlineMs - getServerNow() > 1) frame = requestAnimationFrame(loop);
+      if (deadlineMs - now() > 1) frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [deadlineMs, motionEnabled, write]);
+  }, [deadlineMs, motionEnabled, write, now]);
 
   return (
     <span
@@ -99,12 +101,13 @@ export const ReadingDial = memo(function ReadingDial({
 }) {
   const ringRef = useRef<SVGCircleElement>(null);
   const motionEnabled = useMotionEnabled();
+  const now = useSessionClocks()?.now || getServerNow;
 
   const write = useCallback(() => {
     const span = readStartMs != null && answerStartMs != null ? Math.max(1, answerStartMs - readStartMs) : null;
-    const progress = span == null || readStartMs == null ? 1 : clamp01((getServerNow() - readStartMs) / span);
+    const progress = span == null || readStartMs == null ? 1 : clamp01((now() - readStartMs) / span);
     ringRef.current?.setAttribute('stroke-dashoffset', String(1 - progress));
-  }, [answerStartMs, readStartMs]);
+  }, [answerStartMs, readStartMs, now]);
 
   useLayoutEffect(() => {
     write();
@@ -115,11 +118,11 @@ export const ReadingDial = memo(function ReadingDial({
     let frame = 0;
     const loop = () => {
       write();
-      if (getServerNow() < answerStartMs) frame = requestAnimationFrame(loop);
+      if (now() < answerStartMs) frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [answerStartMs, motionEnabled, readStartMs, write]);
+  }, [answerStartMs, motionEnabled, readStartMs, write, now]);
 
   return (
     <circle

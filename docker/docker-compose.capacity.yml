@@ -93,5 +93,19 @@ services:
     entrypoint: ["/bin/sh", "/scripts/progression-cron.sh"]
     mem_limit: 64m
     cpus: 0.1
+
+  season-cron:
+    image: curlimages/curl:8.6.0
+    container_name: beneficial-knowledge-capacity-season-cron
+    network_mode: service:network
+    environment:
+      NAKAMA_HOST: 127.0.0.1
+      NAKAMA_PORT: "18350"
+      NAKAMA_HTTP_KEY: loadtest-http
+    volumes:
+      - ./season-cron.sh:/scripts/season-cron.sh:ro
+    entrypoint: ["/bin/sh", "/scripts/season-cron.sh"]
+    mem_limit: 64m
+    cpus: 0.1
 volumes:
   capacity_postgres_data:

@@ -20,7 +20,11 @@ const isVisible = (element: HTMLElement) => {
 
 const getFocusableElements = (container: HTMLElement): FocusableElement[] => {
   const elements = Array.from(container.querySelectorAll<FocusableElement>(FOCUSABLE_SELECTOR));
-  return elements.filter((element) => isVisible(element) && element.getAttribute('aria-hidden') !== 'true');
+  // Read-only previews can contain real buttons inside an inert subtree. They
+  // must not become the first/last focus target of the surrounding dialog.
+  return elements.filter((element) => element.tabIndex >= 0 && !element.matches(':disabled')
+    && !element.closest('[inert], [aria-hidden="true"]') && isVisible(element)
+    && getComputedStyle(element).visibility !== 'hidden');
 };
 
 type UseDialogOptions = {

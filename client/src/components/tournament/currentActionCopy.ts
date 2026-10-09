@@ -25,6 +25,7 @@ export function getTournamentRoundLabel(action: CurrentTournamentAction, t: TFun
 }
 
 export function getTournamentCurrentActionLabel(action: CurrentTournamentAction, t: TFunction): string {
+  if (action.kind === 'view' && action.admission && !['ready','legacy'].includes(action.admission.state)) return t(`tournamentOps.states.${action.admission.state}`, t('tournamentOps.awaiting'));
   const context = getTournamentRoundLabel(action, t);
   const opponent = action.opponentName || t('tournaments.opponent', 'Opponent');
 
@@ -63,6 +64,7 @@ export function getTournamentCurrentActionLabel(action: CurrentTournamentAction,
 }
 
 export function getTournamentCurrentActionDescription(action: CurrentTournamentAction, t: TFunction): string {
+  if (action.kind === 'view' && action.admission && !['ready','legacy'].includes(action.admission.state)) return t(`tournamentOps.states.${action.admission.state}`, t('tournamentOps.awaiting'));
   const context = getTournamentRoundLabel(action, t);
   const opponent = action.opponentName || t('tournaments.opponent', 'Opponent');
 
@@ -87,5 +89,6 @@ export function getTournamentCurrentActionDescription(action: CurrentTournamentA
 }
 
 export function getTournamentCurrentActionButtonLabel(action: CurrentTournamentAction, t: TFunction): string {
+  if (action.kind === 'view' && action.admission) return t('tournamentOps.viewSchedule');
   return t(`tournaments.currentAction.${action.kind}.cta`, action.label || t('tournaments.actions.viewDetails', 'View Details'));
 }

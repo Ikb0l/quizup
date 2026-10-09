@@ -1,12 +1,17 @@
-import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { gameSounds } from '../../lib/audio/useSoundEffects';
+import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useGameStore } from '../../stores/gameStore';
+import { useMatchState, useMatchSessionStore } from '../../hooks/useMatchSession';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { createRevealMotion } from '../../lib/gameplay/revealMotion';
 import { animateAnswerBurst, animatePortraits, animateRailGain } from '../../lib/gameplay/matchBarMotion';
-import type { RoundMoment } from '../../lib/gameplay/matchMoments';
-import { animateMoment, measureMoment } from '../../lib/gameplay/matchMomentMotion';
-import { CrownIcon, CheckIcon } from '../ui/Icons';
+import { selectFeedbackEvent } from '../../lib/gameplay/feedbackEvents';
+import { useMatchIdentity } from '../../hooks/useMatchPresentation';
+import { normalizeFeedbackSnapshot, feedbackTiming } from '../../lib/gameplay/matchFeedback';
+import { animateFeedbackAccents, animateFeedbackHeadline, fadeBehindFeedback } from '../../lib/gameplay/feedbackAnimation';
+import { FeedbackHeadline, ScoreFlight, type FeedbackText } from './MatchFeedbackView';
+import { animateScoreDeposit, animateScoreFlight } from '../../lib/gameplay/scoreDepositMotion';
+import { measureMoment } from '../../lib/gameplay/matchMomentMotion';
 
 const readSystemMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const subscribeSystemMotion = (listener: () => void) => {
@@ -26,10 +31,10 @@ export function RoundCue({ current, total }: { current: number; total: number })
   const { t } = useTranslation();
   const motion = useMatchMotion();
   const cue = useRef<HTMLDivElement>(null);
-  const pacing = useGameStore((state) => state.matchPacing);
-  const started = useGameStore((state) => state.questionStartServerMs);
-  const offset = useGameStore((state) => state.serverTimeOffsetMs);
-  const limit = useGameStore((state) => state.timeLimitMs);
+  const pacing = useMatchState((state) => state.matchPacing);
+  const started = useMatchState((state) => state.questionStartServerMs);
+  const offset = useMatchState((state) => state.serverTimeOffsetMs);
+  const limit = useMatchState((state) => state.timeLimitMs);
 
   useLayoutEffect(() => {
     if (!motion || !pacing.roundPulseEnabled || !cue.current || document.hidden) return;
@@ -74,36 +79,71 @@ function rememberReveal(key: string) {
   if (presentedReveals.size > 100) presentedReveals.delete(presentedReveals.values().next().value!);
 }
 
-/** One cancellable timeline; exact server totals stay visible throughout. */
-export function ScoreAwards({ awards, streak = 0, moment }: { awards: ScoreAward[]; streak?: number; moment?: RoundMoment | null }) {
+/** A flying award deposits into the visual counter; server totals remain authoritative. */
+export function ScoreAwards({ awards }: { awards: ScoreAward[] }) {
   const { t } = useTranslation();
   const motion = useMatchMotion();
   const layer = useRef<HTMLDivElement>(null);
-  const pacing = useGameStore((state) => state.matchPacing);
-  const roundKey = useGameStore(state => `${state.matchId}:${state.currentQuestion?.questionNumber}:${state.currentQuestion?.question.id}`);
+  const pacing = useMatchState((state) => state.matchPacing);
+  const roundKey = useMatchState(state => `${state.matchId}:${state.currentQuestion?.questionNumber}:${state.currentQuestion?.question.id}`);
+  const { left, right, practice, saved, isSpectator } = useMatchIdentity();
+  const question = useMatchState(state => state.currentQuestion);
+  const reveal = useMatchState(state => state.lastReveal);
+  const history = useMatchState(state => state.questionHistory);
+  const feedbackSignature = JSON.stringify(pacing.feedback);
+  const profile = useMemo(() => normalizeFeedbackSnapshot(feedbackSignature ? JSON.parse(feedbackSignature) : undefined), [feedbackSignature]);
+  const receivedAt = useRef(0);
+  const getMatch = useMatchSessionStore().getState;
+  const moment = useMemo(() => !isSpectator ? selectFeedbackEvent(question, reveal, left?.userId,
+    practice || saved ? undefined : right?.userId, history, profile) : null,
+  [isSpectator, question, reveal, left?.userId, right?.userId, practice, saved, history, profile]);
+  const text: FeedbackText = (key, values) => t('matchFeedback.' + key, values);
+  const enabled = motion && profile.intensity !== 'off';
+
   const signature = awards.map((award) => `${award.userId}:${award.points}`).join('|');
   const milestone = moment?.kind === 'streak';
   const tier = moment?.tier ?? 0;
   const kind = moment?.kind;
 
   useLayoutEffect(() => {
+    // Sample the session clock when this reveal starts. Saved-state polls can
+    // refine its offset while effects run; that must not tear down an already
+    // presented reveal (which correctly cannot be replayed).
+    const clockOffset = getMatch().serverTimeOffsetMs;
+    if (!receivedAt.current) receivedAt.current = Date.now();
     const root = layer.current?.closest('.duel');
     const answer = root?.querySelector('.duel-answer--correct');
-    if (!motion || document.hidden) { rememberReveal(roundKey); return; }
+    if (!enabled || document.hidden || reveal?.authoritativeSnapshot) { rememberReveal(roundKey); return; }
     if (!root || !answer || !layer.current || presentedReveals.has(roundKey)) return;
-    const budget = Math.max(0, Math.min(1100, pacing.revealEffectsMs, pacing.revealDelayMs));
+    const remainingAtStart = Math.max(0, reveal?.revealEndsAtMs != null ? reveal.revealEndsAtMs - (Date.now() - (clockOffset || 0)) : pacing.revealDelayMs - (Date.now() - receivedAt.current));
+    const budget = Math.max(0, Math.min(1300, remainingAtStart));
     if (!budget || typeof answer.animate !== 'function') { rememberReveal(roundKey); return; }
     const timeline = createRevealMotion(budget);
+    const headlineAnimations: Animation[] = [];
     const { play, burst } = timeline;
-    const compact = budget < 320;
+    const compact = budget < 420;
     // Award the points first; the large headline then gets its own clear space.
-    const landing = compact ? 0 : budget * (kind ? .28 : .48);
-    const punch = Math.min(350, budget - landing);
+    const landing = compact ? 0 : Math.min(960, budget * .76);
+    const punch = Math.min(340, budget - landing);
+    const counters: (() => void)[] = [];
+    const soundTimers: ReturnType<typeof setTimeout>[] = [];
+    const counterNodes = new Map<string, { node: HTMLElement; before: number; total: number }>();
+    // Seed before first paint, then start the count when the flying award lands.
+    if (!compact && profile.pointTrails) root.querySelectorAll<HTMLElement>('[data-score-player]').forEach(player => {
+      const award = [...layer.current!.querySelectorAll<HTMLElement>('[data-award-player]')].find(item => item.dataset.awardPlayer === player.dataset.scorePlayer);
+      const points = Number(award?.dataset.awardPoints);
+      const node = player.querySelector<HTMLElement>('[data-score-total]');
+      if (!award || !node || !(points > 0)) return;
+      const total = Number(node.dataset.scoreTotal), before = Math.max(0, total - points);
+      node.textContent = String(before);
+      counterNodes.set(award.dataset.awardPlayer!, { node, before, total });
+    });
+    const restoreCounters = () => { soundTimers.forEach(clearTimeout); try { gameSounds.stopScoreDeposits(); } catch { /* Optional audio. */ } counters.forEach(cancel => cancel()); counterNodes.forEach(({ node, total }) => { node.textContent = String(total); }); };
     // Let the confirmed answers paint before measuring them. Starting in the
     // next frame avoids forcing that first layout and all FX setup into one task.
     // StrictMode's first setup can still be cancelled before claiming the reveal.
     const present = () => {
-      if (presentedReveals.has(roundKey) || !layer.current || document.hidden) return;
+      if (presentedReveals.has(roundKey) || !layer.current || document.hidden) { restoreCounters(); return; }
       rememberReveal(roundKey);
 
       // Finish ALL geometry reads before starting animations or writing positions.
@@ -116,12 +156,21 @@ export function ScoreAwards({ awards, streak = 0, moment }: { awards: ScoreAward
         const score = player?.querySelector('.duel-score-value');
         return { group, player, score, target: score?.getBoundingClientRect(), rail: rails.find(item => item.dataset.scoreRail === group.dataset.awardPlayer) };
       });
-      const celebration = layer.current.querySelector<HTMLElement>('.match-streak-celebration');
-      const placement = celebration ? measureMoment(root, bounds) : null;
+      const celebration = layer.current.querySelector<HTMLElement>('.feedback-headline-layer');
+      const anchor = celebration ? measureMoment(root, bounds) : null;
+      const arenaBounds = root.querySelector('.duel-question-layout')?.getBoundingClientRect();
+      const placement = anchor && celebration ? {
+        ...anchor,
+        x: anchor.side && arenaBounds ? arenaBounds.left + arenaBounds.width / 2 : bounds.left + bounds.width / 2,
+        y: Math.max(bounds.top + 180, (Math.max(bounds.top, 0) + Math.min(bounds.bottom, window.innerHeight)) / 2),
+        width: Math.min(480, (anchor.side && arenaBounds ? arenaBounds.width : bounds.width) - 24),
+        height: Math.min(320, Math.max(140, Math.min(bounds.height, window.innerHeight) * .4)),
+        side: false,
+      } : null;
       const startY = Math.max(bounds.top + 48, Math.min(Math.min(bounds.bottom, window.innerHeight) - 48, origin.y + origin.height / 2));
       const moment = root.querySelector('.match-round-moment[data-moment]');
       const ownCorrect = players[0]?.querySelector<HTMLElement>('.duel-portrait')?.dataset.result === 'correct';
-      animateAnswerBurst(layer.current.querySelector('.duel-answer-burst'), origin, bounds, timeline, ownCorrect);
+      if (profile.bursts) animateAnswerBurst(layer.current.querySelector('.duel-answer-burst'), origin, bounds, timeline, ownCorrect);
       animatePortraits(players, timeline, landing, punch);
       play(moment, [{ opacity: .5, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }], 180);
       play(answer.querySelector('.duel-answer__sheen'), [
@@ -135,7 +184,7 @@ export function ScoreAwards({ awards, streak = 0, moment }: { awards: ScoreAward
       play(answer.querySelector('.duel-answer__mark'), [
         { transform: 'scale(.4) rotate(-25deg)' }, { transform: 'scale(1.3) rotate(8deg)', offset: .45 }, { transform: 'scale(1)' },
       ], 300);
-      answer.querySelectorAll('.duel-answer__sparkles i').forEach((spark, index) => {
+      if (profile.bursts) answer.querySelectorAll('.duel-answer__sparkles i').forEach((spark, index) => {
         const dx = index % 2 ? 32 : -32;
         const dy = index < 2 ? -24 : 24;
         play(spark, [
@@ -168,26 +217,28 @@ export function ScoreAwards({ awards, streak = 0, moment }: { awards: ScoreAward
         ], punch, landing);
       }
       destinations.forEach(({ group, player, score, target, rail }) => {
-        if (!target || target.bottom < 0 || target.top > window.innerHeight) return;
+        const counter = counterNodes.get(group.dataset.awardPlayer || '');
+        if (!target || target.bottom < 0 || target.top > window.innerHeight || target.right < 0 || target.left > window.innerWidth) {
+          if (counter) counter.node.textContent = String(counter.total);
+          return;
+        }
         const own = group.dataset.tone === 'you';
-        const startX = Math.max(bounds.left + 58, Math.min(bounds.right - 58, origin.x + origin.width / 2 + (own ? -24 : 24)));
+        const startX = Math.max(bounds.left + 58, Math.min(bounds.right - 58, origin.x + origin.width * (destinations.length > 1 ? own ? .32 : .76 : .5)));
         const x = target.x + target.width / 2;
         const y = target.y + target.height / 2;
         const dx = x - startX, dy = y - startY;
         const impact = group.querySelector<HTMLElement>('.duel-score-impact');
         if (impact) { impact.style.left = `${x - bounds.left}px`; impact.style.top = `${y - bounds.top}px`; }
-        if (!compact) group.querySelectorAll<HTMLElement>('.duel-score-flight').forEach((particle, index) => {
-          particle.style.left = `${startX - bounds.left}px`;
-          particle.style.top = `${startY - bounds.top}px`;
-          const delay = index * Math.min(24, landing * .08);
-          const arc = own ? -30 : 30;
-          play(particle, [
-            { opacity: 0, transform: 'translate(-50%, -50%) scale(.35) rotate(-8deg)' },
-            { opacity: 1, transform: 'translate(-50%, -70%) scale(1.18) rotate(3deg)', offset: .18 },
-            { opacity: 1, transform: `translate(calc(-50% + ${dx * .38 + arc}px), calc(-50% + ${dy * .32}px)) scale(1)`, offset: .5, easing: 'cubic-bezier(.55,0,.85,.5)' },
-            { opacity: 0, transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.35)`, offset: 1 },
-          ], landing - delay, delay);
-        });
+        if (!compact) {
+          const deposits = animateScoreFlight(group, { x: startX - bounds.left, y: startY - bounds.top }, { x: dx, y: dy }, landing, own, play);
+          if (own && profile.sound && profile.soundGain > 0) deposits.forEach((deposit, index) => {
+            soundTimers.push(setTimeout(() => { if (!document.hidden) { try { gameSounds.onScoreDeposit(index, profile.soundGain); } catch { /* Optional audio cannot affect scores. */ } } }, deposit.landingMs));
+          });
+          if (counter) counters.push(animateScoreDeposit(counter.node, counter.before, counter.total, deposits, Math.min(160, punch)));
+          deposits.slice(0, -1).forEach(deposit => play(score, [
+            { transform: 'scale(1)' }, { transform: 'scale(1.2)', offset: .3 }, { transform: 'scale(1)' },
+          ], Math.min(150, punch), deposit.landingMs));
+        }
         play(score, [
           { transform: 'scale(1)' },
           { transform: `scale(${own ? milestone ? 1.42 : 1.3 : 1.13}) translateY(-2px)`, offset: .22 },
@@ -233,35 +284,60 @@ export function ScoreAwards({ awards, streak = 0, moment }: { awards: ScoreAward
           ], punch, landing);
         }
       });
-      if (celebration && placement) animateMoment(celebration, placement, bounds, root, timeline, budget, tier, landing);
+      const remainingMs = Math.max(0, reveal?.revealEndsAtMs != null
+        ? reveal.revealEndsAtMs - (Date.now() - (clockOffset || 0)) : pacing.revealDelayMs - (Date.now() - receivedAt.current));
+      if (celebration && placement && placement.height >= 78 && feedbackTiming(remainingMs, profile).full) {
+        celebration.style.left = `${placement.x - bounds.left}px`;
+        celebration.style.top = `${placement.y - bounds.top}px`;
+        celebration.style.width = `${placement.width}px`;
+        celebration.style.height = `${placement.height}px`;
+        const animation = animateFeedbackHeadline(celebration, remainingMs, profile);
+        if (animation) headlineAnimations.push(animation);
+        headlineAnimations.push(...animateFeedbackAccents(celebration, remainingMs, profile));
+        const backdrop = layer.current.querySelector('.feedback-celebration-backdrop');
+        if (backdrop) {
+          const timing = feedbackTiming(remainingMs, profile);
+          headlineAnimations.push(backdrop.animate([{ opacity: 0 }, { opacity: 1, offset: timing.entranceMs / timing.durationMs },
+            { opacity: 1, offset: (timing.entranceMs + timing.holdMs) / timing.durationMs }, { opacity: 0 }],
+            { duration: timing.durationMs, delay: timing.leadInMs }));
+        }
+        if (!placement.side) root.querySelectorAll('.duel-question-copy, .question-image').forEach(node => {
+          const fade = fadeBehindFeedback(node, remainingMs, profile);
+          if (fade) headlineAnimations.push(fade);
+        });
+      }
     };
-    let frame = requestAnimationFrame(() => { frame = requestAnimationFrame(present); });
-    const cancel = () => { cancelAnimationFrame(frame); rememberReveal(roundKey); timeline.cancel(); };
+    let frame = 0;
+    const cancel = () => { cancelAnimationFrame(frame); rememberReveal(roundKey); timeline.cancel(); restoreCounters(); headlineAnimations.forEach(animation => animation.cancel()); };
+    frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => {
+      try { present(); } catch { cancel(); } // Optional motion must never leave a stale score.
+    }); });
     root.addEventListener('scroll', cancel, { passive: true, capture: true });
     window.addEventListener('resize', cancel);
     document.addEventListener('visibilitychange', cancel);
     return () => {
       cancelAnimationFrame(frame);
       timeline.cancel();
+      restoreCounters();
+      headlineAnimations.forEach(animation => animation.cancel());
       root.removeEventListener('scroll', cancel, true);
       window.removeEventListener('resize', cancel);
       document.removeEventListener('visibilitychange', cancel);
     };
-  }, [motion, pacing.revealEffectsMs, pacing.revealDelayMs, signature, roundKey, milestone, tier, kind]);
+  }, [enabled, pacing.revealEffectsMs, pacing.revealDelayMs, signature, roundKey, milestone, tier, kind, profile, reveal?.authoritativeSnapshot, reveal?.revealEndsAtMs, getMatch]);
 
-  if (!motion) return null;
+  if (!enabled) return null;
   return (
     <div className="duel-score-awards" ref={layer} aria-hidden="true" data-tier={tier}>
-      {kind && tier >= 3 && <i className="match-milestone-edge" />}
-      <div className="duel-answer-burst" data-streak={milestone || undefined}>
+      {profile.bursts && kind && tier >= 3 && <i className="match-milestone-edge" />}
+      {profile.bursts && <div className="duel-answer-burst" data-streak={milestone || undefined}>
         <i className="duel-answer-burst__outline" />
         <i className="duel-answer-burst__edge" /><i className="duel-answer-burst__edge" />
         {[0, 1, 2, 3].map(corner => <b key={corner} className="duel-answer-burst__spark" data-corner={corner} />)}
-      </div>
-      {awards.filter(award => award.points > 0).map(award => (
+      </div>}
+      {profile.pointTrails && awards.filter(award => award.points > 0).map(award => (
         <div key={award.userId} data-award-player={award.userId} data-award-points={award.points} data-tone={award.tone}>
-          <span className="duel-score-flight duel-score-flight--points">+{award.points}</span>
-          {Array.from({ length: 3 }, (_, index) => <i key={index} className="duel-score-flight duel-score-flight--spark" />)}
+          <ScoreFlight points={award.points} breakdown={profile.scoreBreakdown ? reveal?.playerResults[award.userId]?.scoreBreakdown : undefined} />
           <div className="duel-score-impact">
             <i className="duel-score-impact__glow" />
             <i className="duel-score-impact__ring" /><i className="duel-score-impact__ring" />
@@ -269,27 +345,9 @@ export function ScoreAwards({ awards, streak = 0, moment }: { awards: ScoreAward
           </div>
         </div>
       ))}
-      {kind && <div className="match-streak-celebration" data-tier={tier} data-streak={milestone ? streak : undefined} data-kind={kind}>
-        <i className="match-streak-celebration__aura" />
-        {tier >= 2 && <img className="match-streak-celebration__fire" src="/art/effects/leader-fire.webp" alt="" width="384" height="384" />}
-        <svg className="match-streak-celebration__crest" viewBox="0 0 400 190" fill="none" aria-hidden="true">
-          <path d="m12 62 102 25-28 14 48 34-72-24 17-14Zm376 0L286 87l28 14-48 34 72-24-17-14Z" fill="currentColor" opacity=".75" />
-          <path d="m32 48 80 20M10 118l98 35m260-105-80 20m102 50-98 35M156 152l44 27 44-27" stroke="currentColor" strokeWidth="2" />
-          <path d="m154 39 46-23 46 23M200 0v8m0 176v6" stroke="currentColor" strokeWidth="3" />
-        </svg>
-        <i className="match-streak-celebration__ring" /><i className="match-streak-celebration__ring" />
-        <div className="match-streak-celebration__rays">
-          {Array.from({ length: tier >= 3 ? 12 : tier === 2 ? 10 : 8 }, (_, index) => <b key={index} data-ray />)}
-        </div>
-        <div className="match-streak-celebration__core">
-          {kind === 'streak' ? <>
-            <img className="match-streak-celebration__flame" src="/art/effects/streak-flame.svg" alt="" width="96" height="128" />
-            <strong>{streak}</strong>
-          </> : kind === 'perfect' ? <CheckIcon size={72} /> : <CrownIcon size={72} />}
-          <span className="match-streak-celebration__title">{t(kind === 'streak' ? `matchEnergy.tier${tier}` : `matchEnergy.${kind}`)}</span>
-          {kind === 'streak' && tier > 1 && <small>{t('matchGameplay.streak', { count: streak })}</small>}
-        </div>
-      </div>}
+      {moment && (reveal?.revealEndsAtMs != null || feedbackTiming(pacing.revealDelayMs, profile).full) && <><i className="feedback-celebration-backdrop" /><div className="feedback-headline-layer">
+        <FeedbackHeadline event={moment} profile={profile} text={text} />
+      </div></>}
     </div>
   );
 }

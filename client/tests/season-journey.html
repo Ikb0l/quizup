@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>The season journey · Interactive walkthrough</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #24282f; background: #fff; --accent: #bf2947; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    button, select, a { font: inherit; }
+    button, select { cursor: pointer; }
+    button { border: 0; background: transparent; color: inherit; }
+    a { color: var(--accent); text-underline-offset: 4px; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    .masthead { background: radial-gradient(ellipse at 90% 0, #624554, transparent 65%), #25282e; color: #fff; padding: 26px max(24px, calc((100vw - 1320px) / 2)); border-bottom: 3px solid #e4b46d; }
+    .eyebrow { font-size: 11px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    .masthead .eyebrow { color: #f2ca91; }
+    h1 { font-size: clamp(25px, 4vw, 36px); letter-spacing: -.04em; margin: 9px 0; }
+    .masthead p { color: #d6d5dc; font-size: 14px; line-height: 1.7; margin: 0; max-width: 76ch; }
+    .layout { max-width: 1368px; margin: auto; padding: 28px 24px 40px; display: grid; grid-template-columns: 194px minmax(250px, 1fr) minmax(300px, 390px); gap: 32px; align-items: start; }
+    .steps { margin: 0; padding: 0; list-style: none; }
+    .steps button { display: flex; align-items: center; text-align: left; gap: 12px; width: 100%; min-height: 49px; padding: 10px 0; font-size: 13px; line-height: 1.45; color: #68717d; }
+    .steps span { font-size: 11px; font-variant-numeric: tabular-nums; flex: 0 0 22px; }
+    .steps [aria-current=step] { color: var(--accent); font-weight: 750; }
+    .steps [aria-current=step] span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; }
+    .story { min-width: 0; }
+    .story > .eyebrow { color: var(--accent); }
+    h2 { font-size: clamp(25px, 3vw, 34px); line-height: 1.17; letter-spacing: -.04em; margin: 12px 0 18px; }
+    .lead { font-size: 16px; line-height: 1.75; margin: 0 0 25px; }
+    .roles { margin: 0; }
+    .roles > div { padding: 17px 0; border-top: 1px solid #e1e4e9; }
+    dt { font-size: 11px; font-weight: 750; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 7px; }
+    dd { margin: 0; font-size: 14px; line-height: 1.75; color: #535e6c; }
+    .organizer dt { color: #795d36; }
+    .player dt { color: #75568f; }
+    .system dt { color: #347569; }
+    .detail { font-size: 13px; line-height: 1.75; padding-top: 18px; border-top: 1px solid #e1e4e9; color: #626d7a; margin-top: 0; }
+    .variants { display: flex; gap: 12px; flex-wrap: wrap; margin: 24px 0 10px; }
+    .variants button { border-bottom: 2px solid transparent; min-height: 44px; padding: 8px 0; font-size: 13px; }
+    .variants [aria-pressed=true] { color: var(--accent); border-color: var(--accent); font-weight: 700; }
+    .controls { display: flex; align-items: center; gap: 16px; border-top: 1px solid #e1e4e9; padding-top: 20px; margin-top: 20px; }
+    .controls button { min-height: 44px; padding: 10px 0; font-size: 14px; font-weight: 650; }
+    .controls #next { margin-left: auto; color: var(--accent); }
+    button:disabled { cursor: default; color: #9097a1; }
+    #count { color: #697380; font-size: 12px; white-space: nowrap; }
+    .preview { min-width: 0; }
+    .preview-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-bottom: 14px; min-height: 44px; }
+    .preview-header label { font-size: 12px; color: #626d7a; }
+    select { min-height: 34px; border: 0; border-bottom: 1px solid #a7afb9; background: #fff; padding: 4px; color: #343e4b; }
+    .preview-header a { font-size: 12px; }
+    iframe { width: 100%; height: 780px; border: 0; display: block; background: #fff; }
+    .preview-note { color: #697380; font-size: 12px; line-height: 1.7; margin: 14px 0 0; }
+    @media (min-width: 1050px) { .preview { padding-left: 23px; border-left: 1px solid #e1e4e9; } }
+    @media (max-width: 1049px) { .layout { grid-template-columns: minmax(250px, 1fr) minmax(300px, 390px); gap: 24px; } nav { grid-column: 1 / -1; overflow: auto; } .steps { display: flex; width: max-content; gap: 22px; } .steps button { width: auto; } }
+    @media (max-width: 699px) { .masthead { padding: 22px 16px; } .layout { display: block; padding: 12px 16px 32px; } nav { margin-bottom: 25px; } .steps { gap: 18px; } .story { margin-bottom: 30px; } .preview { max-width: 430px; margin: auto; border-top: 1px solid #e1e4e9; padding-top: 16px; } iframe { height: 760px; } .lead { font-size: 15px; } }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <span class="eyebrow">Interactive walkthrough · Sample data</span>
+    <h1>From the first game to the final medal.</h1>
+    <p>Follow a season from setup to permanent rewards. Each step shows the player’s screen and the organizer’s part in the process.</p>
+  </header>
+  <main class="layout">
+    <nav aria-label="Season journey"><ol class="steps" id="steps"></ol></nav>
+    <section class="story" aria-labelledby="stage-title">
+      <div id="stage-copy" aria-live="polite" aria-atomic="true">
+        <span class="eyebrow" id="phase"></span>
+        <h2 id="stage-title"></h2>
+        <p class="lead" id="lead"></p>
+        <dl class="roles">
+          <div class="organizer"><dt>Organizer</dt><dd id="organizer"></dd></div>
+          <div class="player"><dt>Player</dt><dd id="player"></dd></div>
+          <div class="system"><dt>System</dt><dd id="system"></dd></div>
+        </dl>
+        <p class="detail" id="detail"></p>
+      </div>
+      <div class="variants" id="variants" role="group" aria-label="Preview states"></div>
+      <div class="controls">
+        <button id="previous" type="button">← Previous</button>
+        <span id="count"></span>
+        <button id="next" type="button">Next →</button>
+      </div>
+    </section>
+    <section class="preview" aria-label="Interactive player screen">
+      <div class="preview-header">
+        <label>Player language <select id="language"><option value="en">English</option><option value="uz">O‘zbekcha</option></select></label>
+        <a id="open-screen" target="_blank" rel="noopener">Open full screen ↗</a>
+      </div>
+      <iframe id="screen" title="Player preview"></iframe>
+      <p class="preview-note">Real app components with independent sample states. Invitation and equipment actions stay inside this preview. “Play ranked” does not start a live match here.</p>
+    </section>
+  </main>
+  <script type="module">
+    const preview = (label, query, hash = '#/season', focus = '') => ({ label, query, hash, focus });
+    const stages = [
+      {
+        id: 'publish', label: 'Set up & publish', phase: 'Before the season', title: 'Give the month a purpose.',
+        lead: 'Choose what players compete in, what they can earn, and when the season runs.',
+        organizer: 'In Admin → Seasons, create a draft. Set topics, dates, scoring, qualification and cosmetics. Validate, preview and publish. If there is a live final, publish its capacity, venue, RSVP deadline, rules and prizes too.',
+        player: 'Sees the scheduled season, published rules and reward previews. The Finals tab shows event details once the event is published.',
+        system: 'Fixes the published competition rules. With season service controls enabled and the worker running, the season opens at its scheduled start when readiness checks pass.',
+        detail: 'Dates and thresholds are configurable. The screens here are examples, not a newly published competition. New admin drafts start with a 30-day schedule.',
+        views: [preview('Scheduled season', '?state=scheduled'), preview('Event details', '?state=scheduled', '#/season?tab=championship')],
+      },
+      {
+        id: 'start', label: 'Enter the season', phase: 'Season opens', title: 'The first eligible game starts the journey.',
+        lead: 'There is no separate online entry form. Players join by playing an eligible ranked match.',
+        organizer: 'Monitors the season and makes sure its topics and questions remain available.',
+        player: 'Opens Season and taps Play ranked. A new account begins with no participation, no official place and no earned reward.',
+        system: 'Checks the mode, topic, accounts, deadline and repeat-opponent limit before admitting the match to the season.',
+        detail: 'Only automatic ranked games between two humans on the published topics count. Practice, bots, friend challenges and tournaments are excluded. MMR, season rating and XP remain separate.',
+        views: [preview('New player', '?new&empty-board'), preview('Empty standings', '?new&empty-board', '#/season?tab=standings')],
+      },
+      {
+        id: 'qualify', label: 'Play & qualify', phase: 'During the season', title: 'Build a record, then earn a place.',
+        lead: 'Games and distinct opponents move the player toward leaderboard eligibility. Season rating decides their position.',
+        organizer: 'Monitors participation and resolves genuine review cases. Published competitive rules stay fixed.',
+        player: 'In this example, progresses from 15 of 20 qualifying games and 4 of 5 opponents to 24 games and 7 opponents. The official place appears after both requirements are met.',
+        system: 'Applies accepted results once. This example uses +30 for a win, −30 for a loss and 0 for a draw. Naturally completed losses can still count toward qualification.',
+        detail: 'The sample requires at least 3 played questions and both players answering at least 80% of them; answers need not be correct. The repeat limit is 3 season-rated starts per pair per UTC day. “Near me” means nearby leaderboard positions.',
+        views: [preview('Still qualifying', ''), preview('Qualified standings', '?qualified', '#/season?tab=standings')],
+      },
+      {
+        id: 'milestones', label: 'Reward milestones', phase: 'During the season', title: 'There is something to earn along the way.',
+        lead: 'Participation, earned rank and final placement can each have their own cosmetic rewards.',
+        organizer: 'Chooses the reward rules before publishing. The monthly starter also offers a participation-only pack, so earning cosmetics does not require a top finish.',
+        player: 'Sees the real title, frame or cover next to its requirements. Meeting a target shows “pending final results” until the season is finalized.',
+        system: 'Tracks participation and the best earned rank. A high starting rating alone does not earn a rank reward. Within one reward family, only the best eligible item is awarded.',
+        detail: 'This sample uses a title at 10 games / 3 opponents, a frame for qualified Gold-or-higher players, and a cover for a final top-10 shared place when the minimum field is met. The organizer can choose different supported rules.',
+        views: [preview('Reward previews', '?qualified', '#/season?tab=rewards')],
+      },
+      {
+        id: 'settle', label: 'Close & settle', phase: 'Online season ends', title: 'Stop the clock. Check the results.',
+        lead: 'The season moves into settlement before any provisional position becomes a final outcome.',
+        organizer: 'Resolves outstanding integrity cases and accounting issues that block finalization.',
+        player: 'Sees “Results being checked.” Progress stays visible while final placement and rewards are being confirmed.',
+        system: 'Stops new season admissions. Matches admitted before the cutoff may finish within the published completion window. Finalization waits for accepted results and required reviews.',
+        detail: 'Ordinary ranked play remains available. The server, rather than the countdown on a phone, determines whether a match belongs to the season.',
+        views: [preview('Settlement', '?state=settling&qualified')],
+      },
+      {
+        id: 'awards', label: 'Final online rewards', phase: 'Online results confirmed', title: 'Turn the season record into lasting rewards.',
+        lead: 'Final standings are published and earned cosmetics are delivered automatically.',
+        organizer: 'Inspects the final outcome and any delivery issues. Corrections, if needed, create a visible result revision.',
+        player: 'Can see final placement, owned rewards and past results. Opens Collection to equip a title, frame or cover.',
+        system: 'Creates the final outcome and grants permanent cosmetics. Retried deliveries do not create duplicate rewards.',
+        detail: 'There is no claim deadline. Equipping is a player choice. Players can keep earned participation rewards even without qualifying for the live final.',
+        views: [preview('Awards pending', '?state=finalized&award-pending', '#/season?tab=rewards'), preview('Owned rewards', '?state=finalized', '#/season?tab=rewards'), preview('Collection', '?state=finalized', '#/progression/rewards')],
+      },
+      {
+        id: 'review', label: 'Select finalists', phase: 'Optional live championship', title: 'Confirm who qualifies for the venue.',
+        lead: 'The organizer freezes a qualification list from finalized online results, then verifies candidates.',
+        organizer: 'In Finals → Qualification, freezes the list and reviews identities and eligibility. The configured capacity limits the live event only.',
+        player: 'Sees “Qualification being verified” or their position on the waitlist. A pending review is not an invitation to accept yet.',
+        system: 'Orders candidates by rating, qualifying games, distinct opponents, rated games, then account ID. Pending reviews reserve places within capacity.',
+        detail: 'The sample event has 100 places. This exact qualification order allocates limited seats; the season leaderboard keeps its shared places. A review is an organizer action, not an automatic identity check.',
+        views: [preview('Review pending', '?state=finalized&invitation=review_pending', '#/season?tab=championship'), preview('Waitlisted', '?state=finalized&invitation=waitlisted', '#/season?tab=championship')],
+      },
+      {
+        id: 'invitation', label: 'Invitation & RSVP', phase: 'Before the RSVP deadline', title: 'An invitation becomes a confirmed seat.',
+        lead: 'A verified candidate within the capacity receives an invitation and earns the Qualifier medal.',
+        organizer: 'Monitors responses and verifies reserve candidates when places become available.',
+        player: 'Accepts before the deadline to reserve a seat, or declines to release it. Try “Accept invitation” in the preview.',
+        system: 'Sends an in-app invitation. A decline or disqualification can promote the next candidate in order before the deadline; verification is still required.',
+        detail: 'A Qualifier medal records the verified invitation. It does not mean the player attended or won. After the deadline, unaccepted invitations cannot reserve a seat; opening check-in closes outstanding reservations.',
+        views: [preview('Try accepting', '?state=finalized&invitation=invited', '#/season?tab=championship'), preview('Accepted', '?state=finalized&invitation=accepted', '#/season?tab=championship'), preview('Deadline missed', '?state=finalized&invitation=expired', '#/season?tab=championship')],
+      },
+      {
+        id: 'attend', label: 'Attend the live final', phase: 'Event day', title: 'Check in, then compete in person.',
+        lead: 'The online qualification journey now leads to the supervised live event.',
+        organizer: 'Opens check-in after the RSVP deadline. Staff checks in verified players who accepted, runs the competition and records finish places.',
+        player: 'Follows the venue and arrival instructions, checks in with staff and competes. The app shows attendance confirmed.',
+        system: 'Records check-in. It does not infer attendance from a phone’s location or automatically judge the offline competition.',
+        detail: 'Checking in alone does not award Finalist. That medal follows a published event finish for a checked-in player.',
+        views: [preview('Attendance confirmed', '?state=finalized&invitation=checked_in&check-in', '#/season?tab=championship')],
+      },
+      {
+        id: 'winners', label: 'Winners & prizes', phase: 'Live results published', title: 'Give the achievement its official record.',
+        lead: 'The organizer reviews the live finish order and publishes it. The winner earns Champion.',
+        organizer: 'Publishes final results for verified, checked-in participants. Then records each physical prize as fulfilled or unclaimed in Prize delivery.',
+        player: 'Sees their official finish and earned medals. The example player finishes first and therefore holds all three medals.',
+        system: 'Awards Finalist to every published finisher and Champion to first place. Creates prize records according to the published prize cutoffs.',
+        detail: 'Published live results are fixed. Prize handover remains an organizer action. An online season’s first place does not automatically make that player the live Champion.',
+        views: [preview('Earned medals', '?state=archived&invitation=checked_in&completed', '#/season?tab=championship', '.championship-honors'), preview('Live results', '?state=archived&invitation=checked_in&completed', '#/season?tab=championship', '#championship-results-title')],
+      },
+      {
+        id: 'forever', label: 'Keep it. Start again.', phase: 'After the event', title: 'A new month. A permanent achievement.',
+        lead: 'The season ends, but its cosmetics, medals and historical record remain.',
+        organizer: 'Archives the completed season and creates or duplicates the next draft with new dates and topics. Publishing the next month remains an explicit action.',
+        player: 'Keeps earned cosmetics in Collection and medals on their profile. Tapping a medal opens the archived season’s Finals.',
+        system: 'Keeps historical results tied to the original season. A new season starts its own participation record under its published seed rules.',
+        detail: 'Championship medals are permanent achievement records. Season titles, frames and covers are equippable cosmetics. Both survive rollover, and ordinary MMR is not reset by this flow.',
+        views: [preview('Permanent medals', '?screen=honors&state=archived&invitation=checked_in&completed', '#/profile'), preview('Permanent cosmetics', '?state=archived', '#/progression/rewards'), preview('Next season', '?state=scheduled&new&no-event')],
+      },
+    ];
+    const byId = id => document.getElementById(id);
+    let current = 0, selectedView = 0, pendingFocus;
+    const stepButtons = stages.map((stage, index) => {
+      const li = document.createElement('li');
+      const button = document.createElement('button'); button.type = 'button';
+      const number = document.createElement('span'); number.textContent = String(index + 1).padStart(2, '0');
+      button.append(number, document.createTextNode(stage.label));
+      button.addEventListener('click', () => { location.hash = stage.id; });
+      li.append(button); byId('steps').append(li); return button;
+    });
+    function loadPreview() {
+      clearTimeout(pendingFocus);
+      const stage = stages[current], view = stage.views[selectedView];
+      const query = new URLSearchParams(view.query); query.set('lang', byId('language').value);
+      const url = './seasons-harness.html?' + query + view.hash;
+      byId('screen').title = stage.label + ' — ' + view.label;
+      byId('screen').src = url; byId('open-screen').href = url;
+      byId('variants').replaceChildren();
+      if (stage.views.length > 1) stage.views.forEach((item, index) => {
+        const button = document.createElement('button'); button.type = 'button'; button.textContent = item.label;
+        button.setAttribute('aria-pressed', String(selectedView === index));
+        button.addEventListener('click', () => { selectedView = index; loadPreview(); byId('variants').children[index].focus({ preventScroll: true }); });
+        byId('variants').append(button);
+      });
+    }
+    byId('screen').addEventListener('load', () => {
+      const selector = stages[current].views[selectedView].focus;
+      if (!selector) return;
+      let attempts = 0;
+      const focusSection = () => {
+        const target = byId('screen').contentDocument?.querySelector(selector);
+        if (target) {
+          let parent = target.parentElement;
+          while (parent) {
+            const style = getComputedStyle(parent);
+            if (/(auto|scroll)/.test(style.overflowY) && parent.scrollHeight > parent.clientHeight) {
+              parent.scrollTop += target.getBoundingClientRect().top - parent.getBoundingClientRect().top - 24;
+              return;
+            }
+            parent = parent.parentElement;
+          }
+          byId('screen').contentWindow.scrollTo(0, target.getBoundingClientRect().top + byId('screen').contentWindow.scrollY - 24);
+        } else if (++attempts < 40) pendingFocus = setTimeout(focusSection, 100);
+      };
+      focusSection();
+    });
+    function render() {
+      current = Math.max(0, stages.findIndex(stage => stage.id === location.hash.slice(1)));
+      selectedView = 0;
+      const stage = stages[current];
+      for (const key of ['phase', 'lead', 'organizer', 'player', 'system', 'detail']) byId(key).textContent = stage[key];
+      byId('stage-title').textContent = stage.title;
+      byId('count').textContent = (current + 1) + ' / ' + stages.length;
+      byId('previous').disabled = current === 0;
+      byId('next').textContent = current === stages.length - 1 ? 'Start again ↺' : 'Next →';
+      stepButtons.forEach((button, index) => index === current ? button.setAttribute('aria-current', 'step') : button.removeAttribute('aria-current'));
+      loadPreview();
+    }
+    byId('previous').addEventListener('click', () => { if (current > 0) location.hash = stages[current - 1].id; });
+    byId('next').addEventListener('click', () => { location.hash = stages[(current + 1) % stages.length].id; });
+    byId('language').addEventListener('change', loadPreview);
+    window.addEventListener('hashchange', render);
+    render();
+  </script>
+</body>
+</html>

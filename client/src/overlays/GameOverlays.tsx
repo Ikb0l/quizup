@@ -1,3 +1,5 @@
+import { tournamentOperationsNotice } from '../components/activity/tournamentOperationsNotice';
+import '../styles/notification-toasts.css';
 import { formatConductTime } from '../hooks/useRankedConduct';
 import { useDialog } from '../hooks/useDialog';
 import { MessageIcon } from '../components/ui/Icons';
@@ -17,9 +19,8 @@ import {
 import { useNotificationStore } from '../stores/notificationStore';
 import { useTournamentStore } from '../stores/tournamentStore';
 import { useSettingsStore } from '../stores/settingsStore';
-import { cn } from '../lib/utils/cn';
 import nakama from '../shared/lib/nakama';
-import { openSavedChallenge } from '../lib/saved-challenges';
+import { notificationDestination, type NotificationDestination } from '../components/activity/notificationDestination';
 
 export function ReconnectLeaveOverlay() {
   const { t } = useTranslation();
@@ -243,35 +244,26 @@ function MatchResumeDialog({ title, message, detail, error, action, loading, onR
 }
 
 // Toast notification container - shows real-time notifications
-export function ToastContainer() {
+export function ToastContainer({ onNavigate }: { onNavigate: (destination: NotificationDestination) => void }) {
   const { toasts, removeToast } = useNotificationStore();
   const { t } = useTranslation();
   const systemReducedMotion = useReducedMotion();
   const configuredReducedMotion = useSettingsStore(state => state.settings.reducedMotion);
   const reducedMotion = systemReducedMotion || configuredReducedMotion;
 
-  // Toast type colors
-  const typeColors: Record<string, string> = {
-    tournament_match_ready: 'bg-yellow-500/20 border-yellow-500/50',
-    tournament_reminder_1h: 'bg-blue-500/20 border-blue-500/50',
-    tournament_reminder_15m: 'bg-orange-500/20 border-orange-500/50',
-    tournament_eliminated: 'bg-red-500/20 border-red-500/50',
-    tournament_victory: 'bg-yellow-500/20 border-yellow-500/50',
-    tournament_match_forfeit_win: 'bg-green-500/20 border-green-500/50',
-    tournament_match_forfeit_loss: 'bg-red-500/20 border-red-500/50',
-    tournament_ready_check: 'bg-teal-500/20 border-teal-500/50',
-    friend_challenge: 'bg-orange-500/20 border-orange-500/50',
-  };
-
   return (
-    <div className="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-xs w-[calc(100%_-_2rem)] pointer-events-none">
+    <div className="notification-toasts">
       <AnimatePresence mode="popLayout">
         {toasts.map((toast) => {
           const saved = toast.type.startsWith('saved_challenge_');
-          const paper = toast.type === 'direct_message' || saved;
           const variant = toast.type === 'saved_challenge_invitation' ? 'invitation' : toast.type === 'saved_challenge_reminder' ? 'reminder' : 'completed';
           const copy = { friendName: String(toast.data?.friendName || ''), topicName: String(toast.data?.topicName || '') };
-          const challengeId = typeof toast.data?.challengeId === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(toast.data.challengeId) ? toast.data.challengeId : null;
+          const championshipReminder = toast.type === 'season_championship_reminder';
+          const championship = championshipReminder || toast.type === 'season_championship_invitation';
+          const operationsCopy = tournamentOperationsNotice(t, toast.data, toast.body || '');
+                    const displayTitle = operationsCopy ? operationsCopy.title : championship ? t(championshipReminder ? 'championship.reminderNotificationTitle' : toast.data?.titleKey === 'championship.promotionNotificationTitle' ? 'championship.promotionNotificationTitle' : 'championship.invitationNotificationTitle') : saved ? t('savedChallenge.' + variant + 'Title', copy) : toast.title;
+          const displayBody = operationsCopy ? operationsCopy.body : championship ? t(championshipReminder ? 'championship.reminderNotificationBody' : toast.data?.bodyKey === 'championship.promotionNotificationBody' ? 'championship.promotionNotificationBody' : 'championship.invitationNotificationBody') : saved ? t('savedChallenge.' + variant + 'Body', copy) : toast.body;
+          const target = notificationDestination({ type: toast.type, data: toast.data || null, actionUrl: null });
           return (
           <motion.div
             key={toast.id}
@@ -280,25 +272,23 @@ export function ToastContainer() {
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: reducedMotion ? 0 : 100, scale: reducedMotion ? 1 : 0.9 }}
             transition={reducedMotion ? { duration: 0 } : { type: 'spring', damping: 25, stiffness: 300 }}
-            className={cn(
-              'pointer-events-auto rounded-xl border backdrop-blur-lg p-4 shadow-lg',
-              paper ? 'reference-paper bg-white border-slate-200 text-slate-900' : typeColors[toast.type] || 'bg-white/10 border-white/20'
-            )}
+            className="notification-toast reference-paper"
           >
             <div className="flex items-start gap-3">
               <span className="text-2xl shrink-0" aria-hidden="true">{toast.type === 'direct_message' ? <MessageIcon className="w-6 h-6" /> : ['tournament_victory', 'tournament_match_forfeit_win'].includes(toast.type) ? <VectorMotion kind="trophy" size={28} /> : saved || ['tournament_match_ready', 'friend_challenge', 'tournament_ready_check'].includes(toast.type) ? <VectorMotion kind="connect" size={28} animateOnMount={false} /> : toast.icon}</span>
-              <div className="flex-1 min-w-0">
-                <h4 className={cn('font-semibold text-sm', paper ? 'text-slate-900' : 'text-white')}>{saved ? t('savedChallenge.' + variant + 'Title', copy) : toast.title}</h4>
-                {(toast.body || saved) && (
-                  <p className={cn('text-xs mt-0.5 line-clamp-2', paper ? 'text-slate-600' : 'text-text-secondary')}>{saved ? t('savedChallenge.' + variant + 'Body', copy) : toast.body}</p>
+              <button className="notification-toast__open" disabled={!target}
+                aria-label={target ? t('activity.open.' + target.kind) + ': ' + displayTitle : undefined}
+                onClick={() => { if (target) { removeToast(toast.id); onNavigate(target); } }}>
+                <span className="notification-toast__title">{displayTitle}</span>
+                {displayBody && (
+                  <span className="notification-toast__body">{displayBody}</span>
                 )}
-                {saved && challengeId && <button className="text-sm text-red-600 mt-2 min-h-11 font-semibold" onClick={() => { removeToast(toast.id); openSavedChallenge(challengeId); }}>{t('activity.open.challenge')}</button>}
-              </div>
+                {target && <span className="notification-toast__action">{t('activity.open.' + target.kind)}</span>}
+              </button>
               <button
                 onClick={() => removeToast(toast.id)}
                 aria-label={t('common.close')}
-                className={cn('flex min-h-11 min-w-11 -mr-2 -mt-2 items-center justify-center rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-current',
-                  paper ? 'text-slate-600 hover:text-slate-900' : 'text-white/50 hover:text-white')}
+                className="notification-toast__close"
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

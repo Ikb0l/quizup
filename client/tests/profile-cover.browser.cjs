@@ -16,8 +16,9 @@ async function fixture(t, width = 390, legacy = false, lang = 'en') {
   await page.goto(base + '/tests/progression-harness.html?profile&full-showcase&lang=' + lang + '#/profile');
   await expect(page.locator('.profile-ribbon')).toBeVisible();
   await page.evaluate(async legacyImage => {
-    const { default: nakama } = await import('/src/shared/lib/nakama.ts');
-    const { useProfileStore } = await import('/src/stores/profileStore.ts');
+    const resource = path => performance.getEntriesByType('resource').map(item => item.name).filter(url => new URL(url).pathname === path).at(-1) || path;
+    const { default: nakama } = await import(resource('/src/shared/lib/nakama.ts')); 
+    const { useProfileStore } = await import(resource('/src/stores/profileStore.ts'));
     const original = nakama.rpc.bind(nakama);
     const owner = window.progressionFixture.profile;
     const originalEditor = await original('get_profile_editor', {});
@@ -59,7 +60,7 @@ async function openEditor(page) {
   await expect(page.locator('#profile-game-name')).toBeEnabled();
 }
 async function crop(page) {
-  await page.locator('.profile-editor-cover input[type=file]').setInputFiles(jpeg('720x1080'));
+  await page.locator('.profile-editor-cover input[type=file]').nth(1).setInputFiles(jpeg('720x1080'));
   const dialog = page.getByRole('dialog');
   await expect(dialog.locator('.profile-cover-preview__surface')).toBeVisible();
   await expect.poll(() => dialog.locator('.profile-cover-preview__frame').evaluate(e => e.clientHeight)).toBeGreaterThan(50);

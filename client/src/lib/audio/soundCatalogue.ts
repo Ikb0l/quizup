@@ -1,5 +1,5 @@
 /** Short, decoded effects. Long music is streamed separately by MusicManager. */
-const cue = (file: string, group: 'ui' | 'search' | 'flow' | 'answer' | 'receipt' | 'warning' | 'result' | 'reward' | 'challenge', gain = 1) =>
+const cue = (file: string, group: 'ui' | 'search' | 'flow' | 'answer' | 'receipt' | 'warning' | 'result' | 'reward' | 'challenge' | 'score', gain = 1) =>
   ({ src: '/sounds/quizup/' + file + '.mp3', group, gain });
 
 export const SOUND_CATALOGUE = {
@@ -23,6 +23,7 @@ export const SOUND_CATALOGUE = {
   rankUp: cue('rank-up', 'reward', .85),
   streak: cue('streak', 'answer', .85),
   xpGain: cue('xp-gain', 'reward', .5),
+  scoreDeposit: cue('xp-gain', 'score', .24),
   achievement: cue('achievement', 'reward', .7),
   timeWarning: cue('time-warning', 'warning', .45),
   error: cue('error', 'ui', .55),

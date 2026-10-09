@@ -33,7 +33,7 @@ export function useChatSync(ownerId: string | null) {
           const state = useChatStore.getState(), member = state.memberStates[event.peerId];
           if (!active || state.ownerId !== ownerId || !result.allowed || (state.peerId === event.peerId && !document.hidden)
             || ((member?.stateVersion ?? 0) > version && isChatMuted(member, Date.now() + state.clockOffset))) return;
-          useNotificationStore.getState().addToast({ type: 'direct_message', title: translate.current('chat.newMessage'), icon: '✉', duration: 5000 });
+          useNotificationStore.getState().addToast({ type: 'direct_message', title: translate.current('chat.newMessage'), icon: '✉', duration: 5000, data: { peerId: event.peerId } });
         }).catch(() => { /* History and badges still recover through the independent sync path. */ });
       }
       if (event.messageId) seen.add(event.messageId);

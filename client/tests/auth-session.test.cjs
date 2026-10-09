@@ -12,6 +12,7 @@ function fixture(overrides = {}, provider = 'web') {
   const exports = {}, localStorage = storage();
   localStorage.setItem('auth_provider', provider);
   const clears = [];
+  const pageClears = [];
   const api = {
     hasStoredWebSession: () => provider === 'web', hasStoredTelegramSession: () => provider === 'telegram',
     restoreWebSession: async () => true, restoreTelegramWebSession: async () => true, getStoredTelegramId: () => 123,
@@ -23,15 +24,30 @@ function fixture(overrides = {}, provider = 'web') {
     if (id === 'zustand') return zustand;
     if (id === 'zustand/middleware') return { persist: config => config };
     if (id.includes('nakama')) return { nakama: api, isAuthenticationRejected: error => [401, 403].includes(error?.status) };
+    if (id.includes('seasonStore')) return { useSeasonStore: { getState: () => ({ setOwner() {} }) } };
+    if (id.includes('championshipStore')) return { useChampionshipStore: { getState: () => ({ bind() {} }) }, useChampionshipHonorsStore: { getState: () => ({ setOwner() {} }) } };
     if (id.includes('tournamentStore')) return { useTournamentStore: { getState: () => ({ reset() {} }) } };
+    if (id.includes('profileStore')) return { useProfileStore: { getState: () => ({ clearProfile() { pageClears.push('profile'); } }) } };
+    if (id.includes('leaderboardStore')) return { useLeaderboardStore: { getState: () => ({ reset() { pageClears.push('leaderboard'); } }) } };
     if (id.includes('telegram')) return { telegram: {} };
     throw new Error(id);
   } });
   const store = exports.useAuthStore;
   store.setState({ user: { userId: 'cached-user' } });
-  return { store, api, clears, localStorage };
+  pageClears.length = 0;
+  return { store, api, clears, pageClears, localStorage };
 }
 const deferred = () => { let resolve; const promise = new Promise(done => { resolve = done; }); return { promise, resolve }; };
+test('cached profile and rankings survive routine auth updates but clear on logout and account replacement', () => {
+  const { store, pageClears } = fixture();
+  store.setState({ isAuthenticated: true, isConnected: true });
+  assert.deepEqual(pageClears, []);
+  store.setState({ isAuthenticated: false });
+  assert.deepEqual(pageClears, ['profile', 'leaderboard']);
+  pageClears.length = 0;
+  store.setState({ user: { userId: 'replacement' }, isAuthenticated: true });
+  assert.deepEqual(pageClears, ['profile', 'leaderboard']);
+});
 test('a delayed login cannot restore the account after logout', async () => {
   const old = deferred();
   const {store} = fixture({loginWeb: () => old.promise, logoutWeb: async () => {}, disconnect() {} });

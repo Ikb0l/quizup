@@ -1,28 +1,38 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useFriendsStore, type BlockedUser } from '../stores/friendsStore';
+import { useCategoryStore } from '../stores/categoryStore';
+import { useFriendsStore, type BlockedUser, type ActivityItem } from '../stores/friendsStore';
 import { useAuthStore } from '../stores/authStore';
 import { useReportStore } from '../stores/reportStore';
 import { DiscoveryHeader, SectionTitle } from './discovery/DiscoveryUI';
 import { PlayerPortrait, SocialDialog, SocialEmpty } from './social/SocialUI';
+import { ListPortrait } from './social/ListPortrait';
+import { useMotionEnabled } from '../hooks/useMotionEnabled';
 import { PlayerActions } from './social/PlayerActions';
 import { FollowCounts } from './social/FollowCounts';
+import { PagedList } from './ui/ListPager';
 import { MessagesButton } from './chat/MessagesButton';
-import { ArrowLeftIcon, ChevronRightIcon, SearchIcon, XIcon } from './ui/Icons';
+import { ArrowLeftIcon, CheckIcon, ChevronRightIcon, SearchIcon, RefreshIcon, SparklesIcon, TrophyIcon, XIcon } from './ui/Icons';
 import '../styles/people-rankings.css';
-import { SavedChallengeEntry } from './challenges/SavedChallengeEntry';
 
 export function FriendsScreen({
   onBack,
   onOpenPlayer,
-  onOpenChallenges,
 }: {
   onBack: () => void;
   onOpenPlayer: (id: string) => void;
-  onOpenChallenges?: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const motion = useMotionEnabled();
   const state = useFriendsStore();
+  const categories = useCategoryStore(store => store.categories);
+  const activityDescription = (item: ActivityItem) => {
+    const kind = item.type === 'streak' ? 'win_streak' : item.type;
+    const key = 'social.activityEvents.' + kind;
+    const topic = categories.find(category => category.id === item.metadata?.category)?.name;
+    const label = t(key, { defaultValue: item.description, count: Number(item.metadata?.streak) || 0 });
+    return label + (topic && ['match_win', 'perfect_game'].includes(kind) ? ' · ' + topic : '');
+  };
   const {
     fetchFriends,
     fetchRequests,
@@ -108,7 +118,7 @@ export function FriendsScreen({
     void fetchBlockedUsers();
   };
   return (
-    <main className="discovery arena social-page reference-paper content-scrollable" id="people-screen" data-browse={currentTab === 'friends' || currentTab === 'add'}>
+    <main className="discovery arena social-page reference-paper content-scrollable" id="people-screen" data-motion={motion ? 'running' : 'reduced'} data-browse={currentTab === 'friends' || currentTab === 'add'}>
       <div className="discovery-wrap social-wrap">
         <DiscoveryHeader title={t('social.people')} onBack={onBack}>
           <MessagesButton />
@@ -121,7 +131,6 @@ export function FriendsScreen({
           </button>
         </DiscoveryHeader>
         <h1 className="sr-only">{t('social.people')}</h1>
-        <SavedChallengeEntry onOpen={onOpenChallenges} />
         <div className="social-tabs" role="group" aria-label={t('social.peopleSections')}>
           {(['friends', 'add', 'requests', 'blocked'] as const).map((tab) => (
             <button key={tab} aria-pressed={currentTab === tab} onClick={() => switchTab(tab)}>
@@ -220,12 +229,12 @@ export function FriendsScreen({
                   </button>
                 </section>
                 {results.length > 1 && (
-                  <section className="social-section">
+                  <section className="social-section social-list-section">
                     <SectionTitle
                       title={t(currentTab === 'friends' ? 'social.yourFriends' : 'social.searchResults')}
                     />
-                    <div className="people-list">
-                      {results.map((person) => (
+                    <PagedList key={currentTab + ':' + query} items={results} label={t(currentTab === 'friends' ? 'social.yourFriends' : 'social.searchResults')}>{pageItems => <div className="people-list">
+                      {pageItems.map((person) => (
                         <button
                           key={person.id}
                           aria-pressed={person.id === featured.id}
@@ -236,14 +245,15 @@ export function FriendsScreen({
                               ?.scrollIntoView({ behavior: 'instant', block: 'start' });
                           }}
                         >
-                          <PlayerPortrait name={person.displayName} src={person.avatarUrl} />
-                          <span>
+                          <ListPortrait name={person.displayName} src={person.avatarUrl} active={person.id === featured.id} online={currentTab === 'friends' && person.online} />
+                          <span className="social-list-copy">
                             <strong>{person.displayName}</strong>
-                            <small>{person.mmr} MMR</small>
+                            <small className="social-list-meta"><span><b>{person.mmr}</b> MMR</span>{currentTab === 'friends' && person.online && <span className="social-list-online">{t('social.online')}</span>}</small>
                           </span>
+                          {person.id === featured.id && <CheckIcon className="social-list-selected" size={18} />}
                         </button>
                       ))}
-                    </div>
+                    </div>}</PagedList>
                   </section>
                 )}
               </>
@@ -290,26 +300,36 @@ export function FriendsScreen({
                 </div>
               </details>
             )}
-            {currentTab === 'friends' && state.activityFeed.length > 0 && (
-              <section className="social-section">
-                <SectionTitle title={t('social.friendActivity')} />
-                <div className="social-activity">
-                  {state.activityFeed.map((item) => (
-                    <button key={item.id} onClick={() => onOpenPlayer(item.userId)}>
-                      <PlayerPortrait name={item.username} src={item.avatarUrl} />
-                      <span>
-                        <strong>{item.username}</strong>
-                        <small>{item.description}</small>
+            {currentTab === 'friends' && (
+              <section className="social-section social-list-section social-list-section--activity">
+                <div className="discovery-section-title"><h2>{t('social.friendActivity')}</h2>
+                  <button className="social-list-refresh" disabled={state.activityLoading} aria-label={t('social.refreshActivity')} onClick={() => void fetchActivityFeed()}><RefreshIcon size={18} /></button>
+                </div>
+                {state.activityLoading && !state.activityFeed.length && <p role="status">{t('social.loading')}</p>}
+                {state.activityError && <div className="duel-notice" role="alert">{t('social.activityError')}
+                  <button className="duel-text-button" onClick={() => void fetchActivityFeed()}>{t('common.retry')}</button></div>}
+                {!state.activityLoading && !state.activityError && !state.activityFeed.length && <p>{t('social.activityEmpty')}</p>}
+                <PagedList items={state.activityFeed} size={5} label={t('social.friendActivity')}>{pageItems => <div className="social-activity">
+                  {pageItems.map((item) => (
+                    <button key={item.userId + ':' + item.id} onClick={() => onOpenPlayer(item.userId)} aria-label={t('activity.open.player') + ': ' + item.username}>
+                      <ListPortrait name={item.username} src={item.avatarUrl} />
+                      <span className="social-list-copy">
+                        <span className="social-list-heading"><strong>{item.username}</strong>
+                          {Number.isFinite(item.timestamp) && item.timestamp > 0 && <time dateTime={new Date(item.timestamp).toISOString()} title={new Date(item.timestamp).toLocaleString(i18n.language)}>
+                            {new Date(item.timestamp).toLocaleDateString(i18n.language, { month: 'short', day: 'numeric' })}
+                          </time>}
+                        </span>
+                        <small className="social-activity-description"><span className="social-activity__mark" data-kind={item.type} aria-hidden="true">{item.type === 'match_win' ? <TrophyIcon size={14} /> : <SparklesIcon size={14} />}</span>{activityDescription(item)}</small>
                       </span>
                     </button>
                   ))}
-                </div>
+                </div>}</PagedList>
               </section>
             )}
           </>
         )}
         {currentTab === 'requests' && (
-          <section className="social-section">
+          <section className="social-section social-list-section">
             <div className="social-segment" role="group" aria-label={t('social.requestDirection')}>
               {(['received', 'sent'] as const).map((view) => (
                 <button key={view} aria-pressed={view === requestView} onClick={() => setRequestView(view)}>
@@ -319,11 +339,11 @@ export function FriendsScreen({
               ))}
             </div>
             {requests.length ? (
-              <div className="social-requests">
-                {requests.map((request) => (
+              <PagedList key={requestView} items={requests} label={t('social.tab.requests')}>{pageItems => <div className="social-requests">
+                {pageItems.map((request) => (
                   <article key={request.id}>
                     <button className="social-person-link" onClick={() => onOpenPlayer(request.userId)}>
-                      <PlayerPortrait name={request.displayName} src={request.avatarUrl} />
+                      <ListPortrait name={request.displayName} src={request.avatarUrl} />
                       <span>
                         <strong>{request.displayName}</strong>
                         <small>@{request.username}</small>
@@ -340,20 +360,20 @@ export function FriendsScreen({
                     />
                   </article>
                 ))}
-              </div>
+              </div>}</PagedList>
             ) : (
               <SocialEmpty title={t('social.noRequests')} description={t('social.noRequestsHint')} />
             )}
           </section>
         )}
         {currentTab === 'blocked' && (
-          <section className="social-section">
+          <section className="social-section social-list-section">
             {state.blockedUsers.length ? (
-              <div className="social-requests">
-                {state.blockedUsers.map((person) => (
+              <PagedList items={state.blockedUsers} label={t('social.tab.blocked')}>{pageItems => <div className="social-requests">
+                {pageItems.map((person) => (
                   <article key={person.id}>
                     <div className="social-person-link">
-                      <PlayerPortrait name={person.displayName} src={person.avatarUrl} />
+                      <ListPortrait name={person.displayName} src={person.avatarUrl} />
                       <strong>{person.displayName}</strong>
                     </div>
                     <button className="duel-text-button" onClick={() => void useReportStore.getState().open({ kind: 'player', targetUserId: person.id, subject: person.displayName })}>{t('reports.reportPlayer')}</button>
@@ -368,7 +388,7 @@ export function FriendsScreen({
                     </button>
                   </article>
                 ))}
-              </div>
+              </div>}</PagedList>
             ) : (
               <SocialEmpty title={t('social.noBlocked')} description={t('social.noBlockedHint')} />
             )}
@@ -376,6 +396,7 @@ export function FriendsScreen({
         )}
         {unblock && (
           <SocialDialog
+            variant="confirmation"
             title={t('social.unblockTitle', { name: unblock.displayName })}
             onClose={() => setUnblock(null)}
             busy={busy}

@@ -2,8 +2,8 @@ const test=require('node:test');const assert=require('node:assert/strict');const
 const enabled=process.env.TOURNAMENT_SQL_TESTS==='1'&&!!process.env.TOURNAMENT_TEST_DATABASE_URL;
 async function fixture(c,{topN=100,reserves=5,count=105,scope='global'}={}){
   const event=randomUUID(),key='q_'+randomUUID().replaceAll('-','');
-  const cat=(await c.query('INSERT INTO categories(category_key,name,category_type) VALUES($1,$1,\'normal\') RETURNING id',[key])).rows[0].id;
-  await c.query(`INSERT INTO questions(category,difficulty,question_text,options,correct_index) SELECT $1,'easy','Fixture question '||n,'["A","B","C","D"]',0 FROM generate_series(1,30) n`,[key]);
+  const cat=(await c.query('INSERT INTO categories(category_key,name,category_type,tournament_only) VALUES($1,$1,\'normal\',true) RETURNING id',[key])).rows[0].id;
+  await c.query(`INSERT INTO questions(category,difficulty,question_text,options,correct_index) SELECT $1::text,'easy','Private fixture '||$1||' question '||n,'["A","B","C","D"]',0 FROM generate_series(1,30) n`,[key]);
   const rules={seasonId:'legacy-v1',topN,reserveCount:reserves,minGames:20,minOpponents:5,activityDays:14,minParticipants:2,cutoffAt:new Date(Date.now()-60000).toISOString(),checkInDeadline:new Date(Date.now()+3600000).toISOString()};
   const users=[];
   for(let i=0;i<count;i++){

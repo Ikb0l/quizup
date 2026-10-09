@@ -82,22 +82,27 @@ test('bot answer schedule begins after options release', () => {
  assert.ok(state.players.u2.botAnswerTick > state.questionStartTick);
  assert.equal(state.questionStartTick,120);
 });
-test('five-tick matches keep the two-second reading gate and ten-second media deadline', () => {
- const {state,dispatcher}=fixture({tickRate:5,botMatch:true,botId:'u2'});
+for (const tickRate of [5, 10]) test(`${tickRate}-tick matches keep the two-second reading gate and ten-second media deadline`, () => {
+ const {state,dispatcher}=fixture({tickRate,botMatch:true,botId:'u2'});
  state.players.u2.isBot=true;
  state.questions[0].image={id:'11111111-1111-4111-8111-111111111111',essential:true};
  startRoundIntro(state,100,dispatcher,logger);
- matchLoop({},logger,{},dispatcher,106,state,[]);
+ const introEnd = 100 + Math.ceil(1.2 * tickRate);
+ matchLoop({},logger,{},dispatcher,introEnd - 1,state,[]);
+ assert.equal(state.phase,'round_intro');
+ matchLoop({},logger,{},dispatcher,introEnd,state,[]);
  assert.equal(state.phase,'media_ready');
- assert.equal(state.mediaDeadlineTick,156);
+ assert.equal(state.mediaDeadlineTick,introEnd + 10 * tickRate);
  assert.equal(acceptMediaReadiness(state,'u1','ready',1,'q1'),'ready');
- startQuestion(state,107,dispatcher,logger);
- assert.equal(state.questionStartTick,117);
+ const readyTick = introEnd + 1;
+ const optionsTick = readyTick + 2 * tickRate;
+ startQuestion(state,readyTick,dispatcher,logger);
+ assert.equal(state.questionStartTick,optionsTick);
  assert.equal(state.answersOpenAtMs-state.questionShownAtMs,2000);
- assert.ok(state.players.u2.botAnswerTick>117);
- matchLoop({},logger,{},dispatcher,116,state,[]);
+ assert.ok(state.players.u2.botAnswerTick>optionsTick);
+ matchLoop({},logger,{},dispatcher,optionsTick - 1,state,[]);
  assert.equal(state.optionsBroadcast,false);
- matchLoop({},logger,{},dispatcher,117,state,[]);
+ matchLoop({},logger,{},dispatcher,optionsTick,state,[]);
  assert.equal(state.optionsBroadcast,true);
 });
 test('configuration resolves fixed two-second reading and retains other valid partial overrides', () => {

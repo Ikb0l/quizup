@@ -68,12 +68,13 @@ test('ties, best-of game wins and byes do not trigger victory effects', async t 
 test('round completion draws in the existing selector without moving selection or focus', async t => {
   const page = await fixture(t, '', 'no-preference');
   await page.getByRole('tab').filter({ hasText: /Bracket/ }).click();
-  const round = page.locator('.tdetail-round-picker button').first();
-  await round.click();
+  const round = page.getByRole('combobox', { name: 'Choose a round', exact: true });
+  await round.selectOption('winners:1');
+  await round.focus();
   await page.evaluate(() => window.tournamentMotionFixture.advance());
-  await expect(round).toHaveAttribute('aria-pressed', 'true');
+  await expect(round).toHaveValue('winners:1');
   await expect(round).toBeFocused();
-  const line = round.locator('.tournament-round-line__value');
+  const line = page.locator('.tdetail-round-toolbar .tournament-round-line__value');
   await expect.poll(() => line.evaluate(node => node.getAnimations().length)).toBeGreaterThan(0);
   await expect.poll(() => line.evaluate(node => node.getAnimations().length)).toBe(0);
   assert.equal(await line.evaluate(node => parseFloat(getComputedStyle(node).strokeDashoffset)), .75);

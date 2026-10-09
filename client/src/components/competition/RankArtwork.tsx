@@ -1,7 +1,9 @@
-import { useId } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { rankArtworkDefinition, rankArtworkSource } from '../../lib/ranks/artwork';
+import '../../styles/rank-artwork.css';
 
 // Decorative rank artwork. Names, thresholds and eligibility remain server-defined.
-export function RankArtwork({ tier = 'neutral' }: { tier?: string }) {
+function RankVector({ tier = 'neutral' }: { tier?: string }) {
   const id = useId().replace(/:/g, '');
   const colors: Record<string, [string, string, string]> = {
     bronze: ['#ffd19d', '#b86a3b', '#663623'],
@@ -17,7 +19,7 @@ export function RankArtwork({ tier = 'neutral' }: { tier?: string }) {
   const winged = ['platinum', 'diamond', 'master', 'grandmaster'].includes(tier);
   const diamond = ['diamond', 'master', 'grandmaster'].includes(tier);
   return (
-    <svg className="rank-artwork" viewBox="0 0 160 176" fill="none" aria-hidden="true">
+    <svg className="rank-artwork__fallback" viewBox="0 0 160 176" fill="none" aria-hidden="true">
       <defs>
         <linearGradient id={id + 'metal'} x1="30" y1="28" x2="130" y2="146" gradientUnits="userSpaceOnUse">
           <stop stopColor={light} />
@@ -83,4 +85,43 @@ export function RankArtwork({ tier = 'neutral' }: { tier?: string }) {
       />
     </svg>
   );
+}
+
+
+export type RankArtworkMotion = 'quiet' | 'showcase' | 'reveal';
+/** Decorative only: the server supplies the tier, name and earned rating. */
+export function RankArtwork({ tier = 'neutral', asset, motion = 'showcase', className = '' }: {
+  tier?: string; asset?: string | null; motion?: RankArtworkMotion; className?: string;
+}) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [failed, setFailed] = useState<string[]>([]);
+  const [loaded, setLoaded] = useState('');
+  const definition = rankArtworkDefinition(tier);
+  const preferred = rankArtworkSource(tier, asset, motion === 'quiet');
+  const fallback = rankArtworkSource(tier, undefined, motion === 'quiet');
+  const source = preferred && !failed.includes(preferred) ? preferred : fallback && !failed.includes(fallback) ? fallback : null;
+  const ready = !source || loaded === source;
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || motion === 'quiet') return;
+    if (typeof IntersectionObserver === 'undefined') { element.dataset.visible = String(!document.hidden); return; }
+    let visible = false;
+    const update = () => { element.dataset.visible = String(visible && !document.hidden); };
+    const observer = new IntersectionObserver(entries => { visible = entries[0]?.isIntersecting ?? false; update(); });
+    observer.observe(element);
+    document.addEventListener('visibilitychange', update);
+    return () => { observer.disconnect(); document.removeEventListener('visibilitychange', update); };
+  }, [motion]);
+  return <span ref={ref} className={'rank-artwork' + (ready ? ' is-ready' : '') + (source ? ' has-image' : '') + ' ' + className}
+    data-tier={tier} data-motion={motion} data-prestige={definition.prestige} aria-hidden="true"
+    style={{ '--rank-accent': definition.accent, '--rank-glow': definition.glow, '--rank-mask': source ? `url(${JSON.stringify(source)})` : 'none' } as CSSProperties}>
+    <span className="rank-artwork__aura" />
+    <span className="rank-artwork__body">
+      {(!source || !ready) && <RankVector tier={tier} />}
+      {source && <img key={source} className="rank-artwork__image" src={source} width="512" height="512" alt="" decoding="async" draggable={false}
+        onLoad={() => setLoaded(source)} onError={() => setFailed(previous => previous.includes(source) ? previous : [...previous, source])} />}
+      {source && <span className="rank-artwork__shine" />}
+    </span>
+    {definition.prestige >= 5 && motion !== 'quiet' && <span className="rank-artwork__stars"><i /><i /><i /></span>}
+  </span>;
 }

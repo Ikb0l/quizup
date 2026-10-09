@@ -1,8 +1,7 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PlayerPortrait } from '../social/SocialUI';
 import { CrownIcon } from '../ui/Icons';
-import { RankArtwork } from './RankArtwork';
+import { RankArtwork, type RankArtworkMotion } from './RankArtwork';
 import { AnimatedNumber } from '../ui/AnimatedNumber';
 import type { RankTierInfo } from '../../shared/types/game';
 
@@ -16,15 +15,10 @@ export interface Standing {
   tierKey?: string;
 }
 
-export function RankEmblem({ tier }: { tier?: RankTierInfo | null }) {
-  const [failed, setFailed] = useState<string>();
+export function RankEmblem({ tier, motion = 'showcase' }: { tier?: RankTierInfo | null; motion?: RankArtworkMotion }) {
   return (
     <span className="rank-emblem" data-tier={tier?.tierKey} aria-hidden="true">
-      {tier?.iconUrl && failed !== tier.iconUrl ? (
-        <img src={tier.iconUrl} alt="" onError={() => setFailed(tier.iconUrl)} />
-      ) : (
-        <RankArtwork tier={tier?.tierKey} />
-      )}
+      <RankArtwork tier={tier?.tierKey} asset={tier?.iconUrl} motion={motion} />
     </span>
   );
 }
@@ -54,7 +48,7 @@ export function StandingRow({
         </strong>
         {entry.detail && (
           <small className="standing-row__tier">
-            {entry.tierKey && <RankArtwork tier={entry.tierKey} />}
+            {entry.tierKey && <RankArtwork tier={entry.tierKey} motion="quiet" />}
             {entry.detail}
           </small>
         )}

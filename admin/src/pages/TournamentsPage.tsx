@@ -29,6 +29,7 @@ export default function TournamentsPage() {
   const page = Math.max(1, Number.parseInt(searchParams.get('page') || '1', 10) || 1);
   const [deleteConfirm, setDeleteConfirm] = useState<{ tournament: Tournament; confirmName: string } | null>(null);
   const tournamentsQuery = useTournamentsQuery({
+    archivedOnly: searchParams.get('archive') === 'archived',
     status: statusFilter || undefined,
     category: categoryFilter || undefined,
     search: search || undefined,
@@ -130,6 +131,7 @@ export default function TournamentsPage() {
       </div>
 
       <div className="admin-filter-row">
+        <Select aria-label="Tournament archive" value={searchParams.get('archive') || 'current'} onChange={e => updateParams({archive:e.target.value==='archived'?'archived':undefined})}><option value="current">Current list</option><option value="archived">Archived events</option></Select>
         <Input
           aria-label="Search tournaments" value={search}
           onChange={(event) => updateParams({ search: event.target.value || undefined })}
@@ -249,7 +251,7 @@ export default function TournamentsPage() {
                           {startTournamentMutation.isPending && startTournamentMutation.variables === tournament.id ? 'Starting…' : 'Start now'}
                         </button>
                       )}
-                      {(tournament.status === 'upcoming' || tournament.status === 'registration') && canPerform('cancel_tournament') && (
+                      {(tournament.status === 'upcoming' || tournament.status === 'registration') && !tournament.operationsEnabled && canPerform('cancel_tournament') && (
                         <button
                           onClick={() => handleCancelTournament(tournament.id)}
                           disabled={startTournamentMutation.isPending && startTournamentMutation.variables === tournament.id}

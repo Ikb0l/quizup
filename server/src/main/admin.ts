@@ -205,6 +205,7 @@ var BASE_ADMIN_CAPABILITIES = [
   'tournaments.update',
   'seasons.view',
   'seasons.create',
+  'seasons.edit_drafts',
   'analytics.view',
   'home_control.view',
   'game_settings.view',
@@ -236,6 +237,14 @@ var SUPER_ADMIN_ONLY_CAPABILITIES = [
   'tournaments.shuffle_seeds',
   'tournaments.repair',
   'seasons.end',
+  'seasons.publish',
+  'seasons.configure',
+  'seasons.operate',
+  'seasons.review',
+  'seasons.cancel',
+  'seasons.correct',
+  'seasons.retry',
+  'seasons.audit',
   'ranked.reset',
   'progression.configure',
   'progression.correct',
@@ -3504,7 +3513,7 @@ export function rpcAdminListCategories(
     // Get all categories from database
     var whereClause = includeInactive ? '' : 'WHERE is_active = true';
     var catResult = nk.sqlQuery(
-      `SELECT * FROM categories ${whereClause} ORDER BY display_order ASC`
+      `SELECT *, tournament_category_private(category_key) AS tournament_private FROM categories ${whereClause} ORDER BY display_order ASC`
     );
     var catRows = Array.isArray(catResult) ? catResult : [];
     var questionCountDefaults = getQuestionCountDefaults(nk, logger);
@@ -3567,6 +3576,8 @@ export function rpcAdminListCategories(
         effectiveRatingPolicy:effectiveRating.mode,
         ratingPolicySource:effectiveRating.source,
         isActive: cat.is_active,
+        tournamentOnly: cat.tournament_only === true,
+        effectiveTournamentOnly: cat.tournament_private === true,
         minQuestionsRequired: cat.min_questions_required || 10,
         questionsPerMatch: effectiveQuestionCount,
         questionsPerMatchOverride: questionOverride,
@@ -3592,6 +3603,7 @@ export function rpcAdminListCategories(
 
 function validateCategoryFields(category: any): void {
   if (!category || typeof category !== 'object' || Array.isArray(category)) throw new Error('Topic settings required');
+  if (category.tournamentOnly !== undefined && typeof category.tournamentOnly !== 'boolean') throw new Error('Tournament-only visibility must be true or false');
   if (category.ratingPolicy !== undefined && ['inherit', 'learning', 'topic', 'global'].indexOf(category.ratingPolicy) === -1) throw new Error('Choose a valid topic rating policy');
   if (category.useGlobalAnswerTime !== undefined && typeof category.useGlobalAnswerTime !== 'boolean') throw new Error('Answer-time inheritance must be true or false');
   if (category.name !== undefined && (typeof category.name !== 'string' || !category.name.trim() || category.name.length>100)) throw new Error('Topic name must contain 1–100 characters');
@@ -3692,10 +3704,10 @@ export function rpcAdminCreateCategory(
     var reactivated = false;
 
     result = nk.sqlQuery(
-      `INSERT INTO categories (category_key,name,description,icon,icon_url,parent_id,category_type,is_active,min_questions_required,questions_per_match,time_per_question,display_order,use_global_answer_time,artwork_id,rating_policy)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING id,category_key,name,is_active,created_at`,
+      `INSERT INTO categories (category_key,name,description,icon,icon_url,parent_id,category_type,is_active,min_questions_required,questions_per_match,time_per_question,display_order,use_global_answer_time,artwork_id,rating_policy,tournament_only)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING id,category_key,name,is_active,created_at`,
       [categoryKey,categoryName,category.description || '',category.icon || '',category.iconUrl || '',category.parentId || null,categoryType,
-       category.isActive !== false,minQuestionsRequired,questionsPerMatchOverride,timePerQuestion,displayOrder,category.useGlobalAnswerTime !== false,category.artworkId || null,category.ratingPolicy || (category.parentId ? 'inherit' : 'learning')]
+       category.isActive !== false,minQuestionsRequired,questionsPerMatchOverride,timePerQuestion,displayOrder,category.useGlobalAnswerTime !== false,category.artworkId || null,category.ratingPolicy || (category.parentId ? 'inherit' : 'learning'),category.tournamentOnly === true]
     );
 
     var rows = Array.isArray(result) ? result : [];
@@ -3741,7 +3753,8 @@ export function rpcAdminCreateCategory(
     invalidateCategoriesCache();
 
     // Queue player-facing alerts when a category becomes available.
-    enqueueCategoryNotificationCampaign(nk, logger, {
+    var publicTopic = nk.sqlQuery('SELECT public_category_available($1) AS available', [categoryKey]);
+    if (Array.isArray(publicTopic) && publicTopic[0]?.available) enqueueCategoryNotificationCampaign(nk, logger, {
       id: String(rows[0].id),
       categoryKey: String(rows[0].category_key || categoryKey),
       name: String(rows[0].name || categoryName),
@@ -3892,6 +3905,10 @@ export function rpcAdminUpdateCategory(
     var params: any[] = [];
     var paramIndex = 1;
 
+    if (updates.tournamentOnly !== undefined) {
+      setClauses.push('tournament_only = $' + paramIndex++);
+      params.push(updates.tournamentOnly);
+    }
     if (updates.ratingPolicy !== undefined) {
       setClauses.push('rating_policy = $' + paramIndex++);
       params.push(updates.ratingPolicy);

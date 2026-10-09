@@ -1,0 +1,146 @@
+.championship-workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; }
+.championship-heading { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+.championship-heading h2 { margin-top: 4px; font-size: 21px; line-height: 1.35; font-weight: 700; color: var(--ink-900); }
+.championship-heading p { margin-top: 6px; color: var(--ink-600); font-size: 13px; }
+.championship-status { border: 1px solid var(--glass-border); border-radius: 12px; background: #fff; padding: 18px 20px; }
+.championship-status__line { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 13px; }
+.championship-status__line > span:last-child { margin-left: auto; color: var(--ink-600); }
+.championship-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 20px; padding-top: 18px; border-top: 1px solid #eef0f4; gap: 12px; }
+.championship-steps li { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 500; color: #8792a3; }
+.championship-steps li > span { display: grid; place-items: center; flex: 0 0 24px; width: 24px; height: 24px; border-radius: 50%; border: 1px solid #e2e6ec; font-size: 11px; background: #f8f9fb; }
+.championship-steps .is-reached { color: #3459b6; }
+.championship-steps .is-reached > span { color: #fff; border-color: #3a65d0; background: #3a65d0; }
+.championship-steps [aria-current=step] { font-weight: 700; }
+.championship-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.championship-tabs button { border: 1px solid transparent; border-radius: 7px; padding: 8px 12px; min-height: 38px; font-size: 13px; font-weight: 500; color: #526074; }
+.championship-tabs button:hover { background: #edf2ff; color: #3459b6; }
+.championship-tabs button[aria-current=page] { color: #2f51af; border-color: #d5e0f8; background: #edf2ff; font-weight: 650; }
+.championship-introduction { display: flex; align-items: center; gap: 20px; padding: 20px 22px; border: 1px solid #dce5f5; border-radius: 12px; background: #f2f6ff; }
+.championship-introduction img { flex: 0 0 80px; width: 80px; height: 80px; object-fit: contain; }
+.championship-introduction h3 { color: #243247; font-size: 16px; font-weight: 650; }
+.championship-introduction p { margin-top: 5px; font-size: 13px; color: #526074; max-width: 75ch; }
+.championship-setup { display: grid; gap: 18px; min-width: 0; }
+.championship-setup > .admin-section { min-width: 0; }
+.championship-rule { background: #f8f9fb; border: 1px solid #e8ebf0; border-radius: 8px; padding: 14px 16px; font-size: 13px; }
+.championship-rule strong { display: block; color: #334155; font-size: 13px; }
+.championship-rule p { margin-top: 5px; color: #526074; line-height: 1.7; }
+.championship-prize-editor { padding-top: 20px; border-top: 1px solid #eef0f4; display: grid; gap: 14px; }
+.championship-prize-editor > .season-toolbar { justify-content: space-between; }
+.championship-prize-editor h3 { font-size: 14px; font-weight: 650; }
+.championship-honors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.championship-honors > div { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 14px 8px; border-radius: 10px; background: #fafbfc; text-align: center; }
+.championship-honors img { width: 72px; height: 72px; object-fit: contain; }
+.championship-honors strong { font-size: 13px; color: #334155; }
+.championship-honors small { max-width: 23ch; color: #778397; font-size: 11px; line-height: 1.5; }
+.championship-validation { font-size: 13px; color: #9a6700; }
+.championship-validation summary { padding: 8px 0; font-weight: 600; cursor: pointer; }
+.championship-validation ul { display: grid; gap: 6px; padding: 10px 0 6px 20px; list-style: disc; }
+.championship-overview-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; align-items: start; }
+.championship-facts { display: grid; gap: 14px; font-size: 13px; }
+.championship-facts > div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 16px; }
+.championship-facts dt { color: #778397; }
+.championship-facts dd { color: #334155; font-weight: 500; }
+.championship-facts small { display: block; margin-top: 3px; color: #778397; font-weight: 400; }
+.championship-counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.championship-counts dt { font-size: 12px; color: #778397; }
+.championship-counts dd { margin-top: 3px; font-size: 26px; font-weight: 700; line-height: 1.2; color: #243247; font-variant-numeric: tabular-nums; }
+.championship-next-action { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+.championship-next-action + .championship-next-action { padding-top: 16px; border-top: 1px solid #eef0f4; }
+.championship-next-action h3 { font-size: 14px; font-weight: 650; }
+.championship-next-action p { margin-top: 4px; color: #778397; font-size: 13px; max-width: 70ch; }
+.championship-prose { white-space: pre-wrap; font-size: 13px; line-height: 1.8; color: #526074; }
+.championship-danger { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 12px; padding: 6px 2px; }
+.championship-danger p { color: #778397; font-size: 12px; }
+.championship-danger button { color: #b42338; }
+.championship-roster-tools { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+.championship-roster-tools .season-field { min-width: 180px; margin-right: auto; }
+.championship-roster { min-width: 780px; }
+.championship-roster input[type=checkbox] { width: 17px; height: 17px; cursor: pointer; }
+.championship-roster th:first-child, .championship-roster td:first-child { width: 32px; }
+.championship-roster td { vertical-align: middle; }
+.championship-order { display: inline-flex; justify-content: center; align-items: center; min-width: 26px; height: 25px; padding: 0 5px; margin-right: 8px; border-radius: 5px; background: #f0f3f8; color: #526074; font-size: 11px; font-variant-numeric: tabular-nums; }
+.championship-row-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.championship-row-actions .btn { min-height: 34px; padding: 5px 9px; font-size: 11px; }
+.championship-account { margin-top: 5px; font-size: 11px; color: #778397; }
+.championship-account summary { cursor: pointer; }
+.championship-account code, .championship-account-id { display: block; max-width: 28ch; overflow-wrap: anywhere; margin-top: 4px; font-size: 11px; color: #526074; }
+.championship-results-editor { min-width: 520px; }
+.championship-results-editor th:nth-child(2) { width: 100px; }
+.championship-results-editor td { vertical-align: middle; }
+.championship-result-list > div { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid #eef0f4; }
+.championship-result-list > div:last-child { border-bottom: 0; }
+.championship-result-list img { flex: 0 0 52px; object-fit: contain; }
+.championship-result-list > div > div { flex: 1; min-width: 0; font-size: 13px; }
+.championship-result-list p { margin-top: 4px; color: #778397; font-size: 12px; }
+.championship-result-place { min-width: 30px; color: #526074; font-size: 18px; }
+.championship-activity { display: grid; }
+.championship-activity > li { padding: 16px 0; border-bottom: 1px solid #eef0f4; }
+.championship-activity > li:first-child { padding-top: 0; }
+.championship-activity > li:last-child { border-bottom: 0; }
+.championship-activity > li > div:first-child { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 13px; }
+.championship-activity time, .championship-activity small { color: #778397; font-size: 11px; }
+.championship-activity p { margin: 5px 0; color: #526074; font-size: 13px; }
+.championship-dialog { max-width: 640px; }
+.championship-dialog__summary { display: grid; gap: 14px; padding: 0 0 20px; color: #526074; font-size: 13px; line-height: 1.75; }
+.championship-review-names { max-height: 200px; overflow-y: auto; border: 1px solid #e2e6ec; border-radius: 8px; padding: 6px 12px; background: #fafbfc; }
+.championship-review-names li { padding: 6px 0; border-bottom: 1px solid #eef0f4; }
+.championship-review-names li:last-child { border-bottom: 0; }
+.championship-loading { padding: 30px 20px; border-radius: 12px; border: 1px solid #e2e6ec; background: #fff; color: #778397; font-size: 13px; }
+@media (max-width: 800px) {
+  .championship-overview-grid { grid-template-columns: 1fr; }
+  .championship-steps { gap: 8px; }
+  .championship-steps li { flex-direction: column; align-items: flex-start; gap: 7px; font-size: 11px; }
+}
+@media (max-width: 480px) {
+  .championship-heading h2 { font-size: 18px; }
+  .championship-status { padding: 14px; }
+  .championship-status__line > span:last-child { margin-left: 0; }
+  .championship-steps { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+  .championship-steps li { font-size: 10px; line-height: 1.4; }
+  .championship-introduction { align-items: flex-start; padding: 16px; gap: 12px; }
+  .championship-introduction img { width: 54px; height: 54px; flex-basis: 54px; }
+  .championship-introduction h3 { font-size: 14px; }
+  .championship-introduction p { font-size: 12px; }
+  .championship-honors { gap: 7px; }
+  .championship-honors > div { padding: 10px 4px; }
+  .championship-honors img { width: 56px; height: 56px; }
+  .championship-facts > div { grid-template-columns: 1fr; gap: 3px; }
+  .championship-tabs { gap: 3px; }
+  .championship-tabs button { padding: 7px 9px; font-size: 12px; }
+  .championship-dialog .season-toolbar .btn { flex: 1 1 auto; }
+  .championship-result-list > div { gap: 8px; flex-wrap: wrap; }
+  .championship-roster-tools .season-field { width: 100%; }
+}
+
+.championship-workspace { grid-template-columns: minmax(0, 1fr); }
+.championship-workspace > .admin-section, .championship-overview-grid > .admin-section { min-width: 0; }
+@media (max-width: 640px) {
+  .season-table.championship-roster { min-width: 0; }
+  .season-table.championship-roster thead { display: none; }
+  .season-table.championship-roster tbody { display: block; }
+  .season-table.championship-roster tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 16px; border-bottom: 1px solid #e8ebf0; }
+  .season-table.championship-roster tr:last-child { border-bottom: 0; }
+  .season-table.championship-roster td { display: block; width: auto; min-width: 0; padding: 0; border: 0; }
+  .season-table.championship-roster td:first-child { width: auto; grid-column: 2; grid-row: 1; justify-self: end; }
+  .season-table.championship-roster td:nth-child(2) { grid-column: 1 / -1; grid-row: 1; padding-right: 25px; }
+  .season-table.championship-roster td:nth-child(3), .season-table.championship-roster td:last-child { grid-column: 1 / -1; }
+  .season-table.championship-roster td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 5px; color: #778397; font-size: 11px; }
+  .championship-row-actions .btn { min-height: 38px; padding: 7px 12px; }
+}
+
+.online-final-status { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:18px 0; border-block:1px solid var(--season-border, #e2e8f0); margin-bottom:20px; }
+.online-final-status p { color:#64748b; margin:6px 0 0; }
+.championship-link { display:inline-flex; align-items:center; color:#4f46e5; font-weight:600; padding:8px 0; text-decoration:underline; text-underline-offset:4px; }
+.championship-link:hover { color:#312e81; }
+.championship-link:focus-visible { outline:2px solid #6366f1; outline-offset:4px; }
+.online-final-checks { display:flex; flex-wrap:wrap; gap:16px; padding:14px 0; }
+.online-final-checks label { display:flex; gap:8px; align-items:center; cursor:pointer; }
+@media (max-width:640px) { .online-final-status { align-items:flex-start; flex-direction:column; gap:8px; } }
+
+.online-final-summary .championship-facts { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 20px 28px; }
+.online-final-summary .championship-facts > div { display: block; min-width: 0; }
+.online-final-summary .championship-facts dt { color: #64748b; font-size: 12px; margin-bottom: 5px; }
+.online-final-summary .championship-facts dd { font-size: 14px; line-height: 1.6; }
+.online-final-summary .championship-facts small { font-size: 12px; color: #64748b; }
+@media (max-width: 1000px) { .online-final-summary .championship-facts { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 500px) { .online-final-summary .championship-facts { grid-template-columns: 1fr; gap: 16px; } }

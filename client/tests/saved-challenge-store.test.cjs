@@ -63,7 +63,7 @@ test('refresh uses the persisted deadline and list summaries cannot erase the pr
   await store.getState().fetchList(); await store.getState().fetchDetail('challenge');
   assert.equal(store.getState().details.challenge.myAttempt.question.answerDeadlineMs, deadline);
   assert.equal(store.getState().details.challenge.myAttempt.question.text, 'Private current question');
-  assert.equal(store.getState().activeChallengeId, 'challenge');
+  assert.equal(store.getState().details.challenge.myAttempt.status, 'in_progress');
 });
 test('open invitations are pinned even if the completed history fills the entire page', async () => {
   const old = row('old-incoming', { myRole: 'recipient' }); old.myAttempt.status = 'not_started';
@@ -90,8 +90,41 @@ test('a stale head refresh cannot overwrite a newer accepted answer', async () =
   slow.resolve(page([full])); await refreshing;
   assert.equal(store.getState().details.challenge.myAttempt.score, 140); assert.equal(store.getState().challenges[0].myAttempt.score, 140);
 });
-test('live admission discovers an active attempt from the server and offers the exact resume destination', async () => {
-  const { store } = fixture((name) => Promise.resolve(name === 'get_matchmaking_status' ? { phase: 'saved_challenge', challengeId: 'challenge' } : detail(row())));
-  store.getState().setOwner('owner'); assert.equal(await store.getState().guardLivePlay(), true);
-  assert.equal(store.getState().liveBlockedId, 'challenge'); store.getState().dismissLiveBlock(); assert.equal(store.getState().activeChallengeId, 'challenge');
+test('saved attempts use their own RPC without consulting live matchmaking', async () => {
+  const { store, calls } = fixture((name) => { assert.equal(name, 'saved_challenges'); return Promise.resolve(detail(row())); });
+  store.getState().setOwner('owner');
+  await store.getState().act('start', 'challenge');
+  assert.equal(store.getState().details.challenge.myAttempt.status, 'in_progress');
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].payload.operation, 'start');
+});
+test('an expired attempt clears an uncertain answer without exposing private data to another account', async () => {
+  const { store, storage } = fixture((_, payload) => payload.operation === 'answer'
+    ? Promise.reject(new Error('response lost')) : Promise.resolve(detail(row('challenge', {
+      status: 'expired', myAttempt: { status: 'abandoned', phase: 'ended', questionNumber: 1, review: [] },
+    }))));
+  store.getState().setOwner('owner');
+  await store.getState().answer('challenge', 1, 0);
+  assert.equal(store.getState().pendingAnswer.answerIndex, 0);
+  await store.getState().fetchDetail('challenge');
+  assert.equal(store.getState().details.challenge.status, 'expired');
+  assert.equal(store.getState().pendingAnswer, null);
+  assert.equal(storage.size, 0);
+  store.getState().setOwner('another');
+  assert.equal(Object.keys(store.getState().details).length, 0);
+});
+
+test('duplicate next calls adopt an already advanced canonical question without blocking play', async () => {
+  const advanced = row(); advanced.myAttempt.questionNumber = 2;
+  const { store } = fixture(() => Promise.resolve({ ...detail(advanced), success: false, error: { code: 'question_mismatch', retryable: false } }));
+  store.getState().setOwner('owner');
+  const result = await store.getState().act('next', 'challenge', { questionNumber: 1 });
+  assert.equal(result.myAttempt.questionNumber, 2); assert.equal(store.getState().error, null);
+  assert.equal(store.getState().details.challenge.myAttempt.questionNumber, 2);
+});
+test('question mismatches that have not advanced remain errors', async () => {
+  const { store } = fixture(() => Promise.resolve({ ...detail(row()), success: false, error: { code: 'question_mismatch', retryable: false } }));
+  store.getState().setOwner('owner');
+  assert.equal(await store.getState().act('next', 'challenge', { questionNumber: 1 }), null);
+  assert.equal(store.getState().error, 'question_mismatch');
 });

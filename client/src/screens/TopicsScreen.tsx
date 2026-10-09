@@ -156,7 +156,13 @@ export function TopicsScreen({ onOpenTopic }: { onOpenTopic: (id: string) => voi
             ))}
           </div>
         </div>
-        {error ? (
+        {error && categories.length > 0 && (
+          <p className="discovery-notice" role="alert">
+            {t('discovery.loadError')}{' '}
+            <button onClick={() => void fetchCategories({ force: true })}>{t('common.retry')}</button>
+          </p>
+        )}
+        {error && categories.length === 0 ? (
           <DiscoveryState
             title={t('discovery.loadError')}
             action={t('common.retry')}

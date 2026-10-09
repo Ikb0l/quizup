@@ -1,4 +1,5 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
+import '../../styles/social-dialog.css';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useDialog } from '../../hooks/useDialog';
@@ -47,10 +48,11 @@ export function SocialDialog({
   children: ReactNode;
   footer?: ReactNode;
   busy?: boolean;
-  variant?: 'challenge' | 'award';
+  variant?: 'challenge' | 'award' | 'confirmation' | 'profile';
 }) {
   const { t } = useTranslation();
   const titleId = useId();
+  const bodyId = useId();
   const ref = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   useDialog({
@@ -63,7 +65,7 @@ export function SocialDialog({
   });
   return createPortal(
     <div
-      className="duel arena reference-paper duel-dialog-backdrop"
+      className={'duel arena reference-paper duel-dialog-backdrop' + (variant === 'confirmation' ? ' social-confirm-backdrop' : variant === 'award' ? ' social-award-backdrop' : '')}
       onClick={() => {
         if (!busy) onClose();
       }}
@@ -74,6 +76,7 @@ export function SocialDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        aria-describedby={variant === 'confirmation' ? bodyId : undefined}
         ref={ref}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
@@ -90,7 +93,7 @@ export function SocialDialog({
             <XIcon size={22} />
           </button>
         </header>
-        <div className="duel-dialog__body">{children}</div>
+        <div className="duel-dialog__body" id={bodyId}>{children}</div>
         {footer && <footer className="duel-dialog__footer">{footer}</footer>}
       </div>
     </div>,

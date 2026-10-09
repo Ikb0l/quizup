@@ -19,7 +19,8 @@ export function rpcGetTopicFollows(
     }
     cursor = page.cursor;
   } while (cursor);
-  return JSON.stringify({ topicIds: topicIds });
+  var visible = nk.sqlQuery('SELECT category_key FROM categories WHERE category_key=ANY($1::text[]) AND public_category_available(category_key)', [topicIds]);
+  return JSON.stringify({ topicIds: (Array.isArray(visible) ? visible : []).map(function(row: any) { return row.category_key; }) });
 }
 
 export function rpcSetTopicFollow(
@@ -37,7 +38,7 @@ export function rpcSetTopicFollow(
   var topicId = request.topicId;
   if (request.following) {
     var rows = nk.sqlQuery(
-      'SELECT category_key FROM categories WHERE category_key = $1 AND is_active = true',
+      'SELECT category_key FROM categories WHERE category_key = $1 AND is_active = true AND public_category_available(category_key)',
       [topicId]
     );
     if (!Array.isArray(rows) || rows.length === 0) throw new Error('Topic is unavailable');

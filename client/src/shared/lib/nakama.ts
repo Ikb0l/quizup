@@ -1,3 +1,4 @@
+import type { SeasonMatchPublic, SeasonMatchResult } from '../types/seasons';
 import type { QuestionImage } from '../types/game';
 // Nakama client singleton for Beneficial Knowledge
 import { Client, Session, type Socket } from '@heroiclabs/nakama-js';
@@ -100,6 +101,7 @@ export interface MatchRatingPolicyData {
 }
 
 export interface MatchStageData {
+  season?: SeasonMatchPublic | null;
   ratingPolicy?: MatchRatingPolicyData | null;
   regulationQuestions?: number;
   overtimeEnabled?: boolean;
@@ -125,6 +127,7 @@ export interface MatchCountdownData extends MatchStageData {
 }
 
 export interface RoundIntroData extends MatchStageData {
+  confirmedStreaks?: Record<string, number>;
   questionNumber: number;
   totalQuestions: number;
   category: string;
@@ -143,6 +146,7 @@ export interface MediaPreflightData {
 }
 
 export interface QuestionData extends MatchStageData {
+  confirmedStreaks?: Record<string, number>;
   questionNumber: number;
   totalQuestions: number;
   category?: string;
@@ -176,6 +180,7 @@ export interface TimeSyncData {
 }
 
 export interface AnswerRevealData extends MatchStageData {
+  revealEndsAtMs?: number;
   matchId?: string;
   questionNumber?: number;
   category?: string;
@@ -186,6 +191,8 @@ export interface AnswerRevealData extends MatchStageData {
     answerIndex: number | null;
     correct: boolean;
     scoreGained: number;
+    scoreBreakdown?: import('../../lib/gameplay/matchFeedback').ScoreBreakdown;
+    flagged?: string;
     totalScore: number;
     streak: number;
     timeMs: number | null;
@@ -193,6 +200,8 @@ export interface AnswerRevealData extends MatchStageData {
 }
 
 export interface MatchReviewItem {
+  blockLength?: number;
+  timeLimitMs?: number;
   questionId?: string;
   passage?: string;
   image?: QuestionImage | null;
@@ -204,6 +213,10 @@ export interface MatchReviewItem {
   myAnswerIndex: number | null;
   myCorrect: boolean;
   myTimeMs: number | null;
+  myScoreBreakdown?: import('../../lib/gameplay/matchFeedback').ScoreBreakdown;
+  myScoreGained?: number;
+  myStreak?: number;
+  opponentScoreGained?: number;
   opponentAnswerIndex: number | null;
   opponentCorrect: boolean;
 }
@@ -215,6 +228,7 @@ export interface MatchReviewData {
 }
 
 export interface MatchPacingData {
+  feedback?: import('../../lib/gameplay/matchFeedback').FeedbackSnapshot;
   preset?: string;
   countdownSeconds?: number;
   revealDelayMs?: number;
@@ -229,7 +243,8 @@ export interface MatchPacingData {
   roundPulseCompleteDelayMs?: number;
 }
 
-export interface MatchEndData extends MatchStageData {
+export interface MatchEndData extends Omit<MatchStageData, 'season'> {
+  season?: SeasonMatchResult | null;
   matchId?: string;
   resultRevision?: number;
   ratingPending?: boolean;
@@ -394,7 +409,7 @@ export interface MatchConductData {
 }
 type MatchEventCallback = {
   onMatchConduct?: (data: MatchConductData) => void;
-  onPlayerJoined?: (data: { mode?: MatchMode; category?: string; parentCategory?: string | null; players: Array<{ userId?: string; oderId?: string; username: string; mmr: number; rankTier: string; connected?: boolean; avatarUrl?: string; customCoverUrl?: string; countryCode?: string | null; isBot?: boolean }> }) => void;
+  onPlayerJoined?: (data: { season?: SeasonMatchPublic | null; mode?: MatchMode; category?: string; parentCategory?: string | null; players: Array<{ userId?: string; oderId?: string; username: string; mmr: number; rankTier: string; connected?: boolean; avatarUrl?: string; customCoverUrl?: string; countryCode?: string | null; isBot?: boolean }> }) => void;
   onMatchStarting?: (data: MatchCountdownData) => void;
   onPlayerLeft?: (data: { userId: string }) => void;
   onQuestion?: (data: QuestionData) => void;
@@ -442,7 +457,7 @@ type SocialEventCallback = {
   onChallengeAccepted?: (data: { challengeId: string; matchId: string }) => void;
   onChallengeDeclined?: (data: { challengeId: string }) => void;
   onChallengeExpired?: (data: { challengeId: string }) => void;
-  onNotification?: (notification: { id: string; type: string; content: Record<string, unknown> }) => void;
+  onNotification?: (notification: { id: string; type: string; content: Record<string, unknown>; createdAt?: string }) => void;
 };
 
 export type MatchMode = 'ranked' | 'practice' | 'tournament' | 'challenge' | 'bot';
@@ -792,6 +807,7 @@ class NakamaClient {
 
     // Handle notifications (friend challenges, etc.)
     this.socket.onnotification = (notification) => {
+      if (this.socket !== socket || this.session !== session) return;
 
       // Parse notification content
       let content: Record<string, unknown> = {};
@@ -847,11 +863,13 @@ class NakamaClient {
       }
 
       const notificationType = (content.type as string) || notification.subject || 'unknown';
+      if (notificationType.startsWith('season_') && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('season:changed', { detail: content }));
       // General notification callback
       this.socialCallbacks.onNotification?.({
         id: notification.id || '',
         type: notificationType,
         content,
+        createdAt: notification.create_time,
       });
     };
 

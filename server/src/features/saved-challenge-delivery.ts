@@ -1,7 +1,6 @@
 import { buildCompletedMatchArchive } from '../main/match-review';
 import { acceptedProgressionAnswer, freezeProgressionContext, freezeProgressionQuestions } from '../main/progression/sources';
-import { isProgressionEligible } from '../main/progression/service';
-import { applyProgressionSource } from '../main/progression/service';
+import { applyProgressionSource, isProgressionEligible } from '../main/progression/service';
 import { saveMatchHistory, updatePlayerStats } from '../main/mmr';
 import { persistQuestionExposure } from '../main/question-selection';
 import { applyStorageEffects } from '../main/storage-effects';

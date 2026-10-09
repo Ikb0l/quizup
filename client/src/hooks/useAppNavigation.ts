@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ProgressionSection } from '../shared/types/progression';
 import type { TabId } from '../components/ui/TabBar';
-import { savedChallengePath } from '../lib/saved-challenges';
+import { openSavedChallenge } from '../lib/saved-challenges';
 
 type Feature = 'profile-edit' | 'settings' | 'season' | 'reports' | 'messages' | 'notifications' | 'progression' | 'community' | 'challenges';
 type Location = {
@@ -43,7 +43,7 @@ function readLocation(): Location {
       tab: feature === 'community' ? 'activity' : feature
         ? (Object.keys(paths) as string[]).includes(parentTab)
           ? parentTab
-          : feature === 'notifications' ? 'activity' : feature === 'messages' || feature === 'challenges' ? 'friends' : feature === 'profile-edit' || feature === 'settings' || feature === 'reports' || feature === 'progression'
+          : feature === 'challenges' ? 'play' : feature === 'notifications' ? 'activity' : feature === 'messages' ? 'friends' : feature === 'profile-edit' || feature === 'settings' || feature === 'reports' || feature === 'progression'
             ? 'profile'
             : 'leaderboard'
         : tab,
@@ -91,7 +91,7 @@ export function useAppNavigation() {
   );
   const back = useCallback(() => {
     if (location.feature === 'challenges' && !window.history.state?.discoveryNavigation) {
-      window.history.replaceState(null, '', location.challengeId ? '#/challenges' : '#/people');
+      window.history.replaceState(null, '', location.challengeId ? '#/challenges' : '#/home');
       setLocation(readLocation());
     }
     else if (location.feature === 'progression') {
@@ -121,7 +121,7 @@ export function useAppNavigation() {
     }
     else {
       const fallback =
-        location.feature === 'messages' || location.feature === 'challenges' ? 'friends' : location.feature === 'settings' || location.feature === 'profile-edit'
+        location.feature === 'messages' ? 'friends' : location.feature === 'settings' || location.feature === 'profile-edit'
           ? 'profile'
           : location.feature === 'season'
             ? 'leaderboard'
@@ -170,10 +170,15 @@ export function useAppNavigation() {
   const setActiveTab = useCallback((tab: TabId) => navigate(tab), [navigate]);
   const openTopic = useCallback((id: string) => navigate('topics', id), [navigate]);
   const openPlayer = useCallback((id: string) => navigate('friends', null, id), [navigate]);
-  const openTournament = useCallback((id: string) => navigate('tournaments', null, null, id), [navigate]);
+  const openTournament = useCallback((id: string, tab?: 'schedule') => {
+    navigate('tournaments', null, null, id);
+    if (tab) {
+      window.history.replaceState(window.history.state, '', '#/tournaments/' + encodeURIComponent(id) + '?tab=' + tab);
+      window.dispatchEvent(new Event('hashchange'));
+    }
+  }, [navigate]);
   const openChallenge = useCallback((id?: string) => {
-    const hash = savedChallengePath(id);
-    if (window.location.hash !== hash) window.history.pushState({ discoveryNavigation: true, parentTab: location.tab }, '', hash);
+    openSavedChallenge(id, location.tab);
     setLocation(readLocation());
   }, [location.tab]);
   const progressionParts = window.location.hash.replace(/^#\/?/, '').split('?')[0].split('/');

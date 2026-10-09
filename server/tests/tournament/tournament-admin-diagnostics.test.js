@@ -76,6 +76,8 @@ class DiagnosticsNakama {
   notificationSend(...args) { this.recordMutation('notificationSend', args); }
 
   sqlQuery(sql, params = []) {
+    if (sql.includes('SELECT publication_version,publication_state FROM tournament_operations')) return [];
+    if (sql.includes('SELECT tournament_operations_publish_snapshot(')) return [];
     if (sql.includes("to_regclass('progression_control')")) return [{ present: false }];
     if (sql.includes("grant_status = 'legacy_unknown'")) return [];
 
@@ -105,7 +107,7 @@ class DiagnosticsNakama {
       if (this.failRefreshedSnapshot && this.eventSnapshotReads > 1) throw new Error('Snapshot unavailable');
       return this.events.filter((row) => row.id === params[0]).map((row) => ({ ...row }));
     }
-    if (query.startsWith('SELECT tm.id, tm.bracket_type')) {
+    if (query.includes('tm.id, tm.bracket_type')) {
       assert.equal(params.length, 1);
       assert.match(query, /WHERE tm\.tournament_id = \$1 ORDER BY/);
       return this.matches.filter((row) => row.tournament_id === params[0]).map((row) => ({ ...row }));
@@ -181,6 +183,10 @@ class DiagnosticsNakama {
   }
 
   sqlExec(sql, params = []) {
+    // The in-memory engine models the mutation; transaction locks are covered
+    // against PostgreSQL by the operations/concurrency integration tests.
+    sql = sql.replace(/^WITH ops_event_lock AS MATERIALIZED \([\s\S]*?\)\s*(?=UPDATE tournament_matches)/, '')
+      .replace(/tournament_matches\.tournament_id IN\(SELECT id FROM ops_event_lock\) AND /g, '');
     if (sql.includes("finalization_completed_at")) return { rowsAffected: 1 };
     const query = sql.replace(/\s+/g, ' ').trim();
     this.recordMutation(query, params);
@@ -536,7 +542,7 @@ test('snapshot SQL normalizes every Nakama timestamp to a UTC ISO string before 
   const nk = new DiagnosticsNakama();
   read(nk);
   const eventSql = nk.queries.find(({ query }) => query.startsWith('SELECT id, name, status, format')).query;
-  const matchSql = nk.queries.find(({ query }) => query.startsWith('SELECT tm.id, tm.bracket_type')).query;
+  const matchSql = nk.queries.find(({ query }) => query.includes('tm.id, tm.bracket_type')).query;
   const lockSql = nk.queries.find(({ query }) => query.startsWith('SELECT rl.lock_key')).query;
   const projection = (column, alias) => new RegExp(
     `to_char\\(${column.replace('.', '\\.')} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'\\) AS ${alias}`, 'i'

@@ -80,8 +80,10 @@ test('pending results never invent XP, recover by notification, and details sign
   await expect(page.locator('.progression-xp')).toHaveCount(0);
   await page.evaluate(() => window.progressionFixture.setReceiptStatus('applied'));
   await expect(page.locator('.progression-xp')).toHaveText('+112 XP');
+  await page.getByRole('dialog').getByRole('button', { name: 'Continue', exact: true }).click();
+  const before = await page.evaluate(() => window.progressionFixture.detailsOpened);
   await page.getByRole('button', { name: 'View XP breakdown', exact: true }).click();
-  assert.equal(await page.evaluate(() => window.progressionFixture.detailsOpened), 1);
+  assert.equal(await page.evaluate(() => window.progressionFixture.detailsOpened), before + 1);
   await expect(page.getByRole('dialog')).toContainText('Fresh questions');
   await expect(page.getByRole('dialog')).toContainText('+68 XP');
   assert.equal(await page.locator('.progression-celebration').count() === 0 || await page.locator('.progression-celebration').evaluate(element => getComputedStyle(element).animationName === 'none'), true);
@@ -105,7 +107,7 @@ test('Uzbek, maximum level, narrow screens and profile assets remain readable wi
   await page.getByRole('navigation').getByRole('button', { name: 'Mukofotlar', exact: true }).click();
   await page.getByRole('button', { name: 'Ramkalar', exact: true }).click();
   for (const size of [320, 360, 390, 768, 1280]) { await page.setViewportSize({ width: size, height: size === 768 ? 360 : 844 }); assert.equal(await overflow(page), false, 'No overflow at ' + size); }
-  assert.equal(await page.locator('.progression-reward-card .progression-portrait__frame').evaluateAll(images => images.length === 4 && images.every(image => image.complete && image.naturalWidth > 0)), true);
+  await expect.poll(() => page.locator('.progression-reward-card .progression-portrait__frame').evaluateAll(images => images.length === 16 && images.every(image => image.complete && image.naturalWidth > 0))).toBe(true);
 });
 test('owner export downloads valid JSON and disabled rollout does not expose collections', async t => {
   const page = await fixture(t);
@@ -131,6 +133,7 @@ test('equipped topic title missing from the first reward page is recovered throu
 test('the integrated result screen keeps play actions usable and reward details cancel optional automatic queueing', async t => {
   const page = await fixture(t, '?game');
   await expect(page.locator('.match-xp__earned')).toHaveText('+112 XP');
+  await page.getByRole('dialog').getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByRole('button', { name: 'View XP breakdown', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.waitForTimeout(5200);

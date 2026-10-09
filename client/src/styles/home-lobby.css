@@ -105,6 +105,7 @@
   color: var(--arena-ink);
 }
 
+
 #home-screen .home-lobby__tournament-copy {
   display: grid;
   justify-items: start;
@@ -221,6 +222,17 @@
   min-width: 0;
   font-family: var(--font-display);
   font-size: 1.1rem;
+}
+
+#home-screen .home-lobby__challenge-count {
+  min-width: 24px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--ui-brand-soft);
+  color: var(--ui-brand-strong);
+  font-size: .75rem;
+  font-weight: 750;
+  text-align: center;
 }
 
 #home-screen .home-lobby__shortcuts {

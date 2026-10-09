@@ -19,7 +19,7 @@ export interface CoverPreviewIdentity {
 
 /** Render the real identity at its intended width, then scale the entire scene.
  * This keeps wrapping, cover cropping and the overlay identical to the profile. */
-export function ProfileCoverPreview({ src, identity }: { src: string; identity: CoverPreviewIdentity }) {
+export function ProfileCoverPreview({ src = '', identity, earnedCoverId, fitHeight = false }: { src?: string; identity: CoverPreviewIdentity; earnedCoverId?: string | null; fitHeight?: boolean }) {
   const { t } = useTranslation();
   const user = useAuthStore(state => state.user);
   const profile = useProfileStore(state => state.profile?.userId === user?.userId ? state.profile : null);
@@ -42,7 +42,9 @@ export function ProfileCoverPreview({ src, identity }: { src: string; identity: 
     if (!frame.current || !surface.current) return;
     const update = () => {
       if (!frame.current || !surface.current) return;
-      const scale = frame.current.clientWidth / surface.current.offsetWidth;
+      const widthScale = frame.current.clientWidth / surface.current.offsetWidth;
+      // Fit the complete profile while keeping the crop controls in view.
+      const scale = fitHeight ? Math.min(widthScale, Math.max(120, Math.min(420, window.innerHeight * .38)) / surface.current.offsetHeight) : widthScale;
       const height = surface.current.offsetHeight * scale;
       setLayout(previous => previous.scale === scale && previous.height === height ? previous : { scale, height });
       setPhoneWidth(Math.min(430, Math.max(320, window.innerWidth)));
@@ -52,15 +54,15 @@ export function ProfileCoverPreview({ src, identity }: { src: string; identity: 
     observer.observe(surface.current);
     window.addEventListener('resize', update);
     return () => { observer.disconnect(); window.removeEventListener('resize', update); };
-  }, []);
+  }, [fitHeight]);
 
-  return <section className="profile-cover-preview" aria-label={t('profileCover.preview')}>
+  return <section className="profile-cover-preview" data-fit-height={fitHeight || undefined} aria-label={t('profileCover.preview')}>
     <div className="profile-cover-preview__devices" role="group" aria-label={t('profileCover.previewSize')}>
       {(['phone', 'desktop'] as const).map(value => <button key={value} type="button" aria-pressed={device === value} onClick={() => setDevice(value)}>{t('profileCover.' + value)}</button>)}
     </div>
     <div className="profile-cover-preview__frame" ref={frame} style={{ height: layout.height }} role="img" aria-label={t('profileCover.' + device + 'Preview')}>
-      <div className="profile-cover-preview__surface discovery arena profile-layout-screen" ref={node => { surface.current = node; node?.setAttribute('inert', ''); }} aria-hidden="true" style={{ width: device === 'phone' ? phoneWidth : 900, transform: `scale(${layout.scale})` }}>
-        <ProfileHero preview userId={user?.userId || ''} name={identity.name || t('profile.defaultPlayerName')} avatar={identity.avatar} customCoverUrl={src}
+      <div className="profile-cover-preview__surface discovery arena profile-layout-screen" ref={node => { surface.current = node; node?.setAttribute('inert', ''); }} aria-hidden="true" style={{ width: device === 'phone' ? phoneWidth : 900, left: '50%', transform: `translateX(-50%) scale(${layout.scale})`, transformOrigin: 'top center' }}>
+        <ProfileHero preview userId={user?.userId || ''} name={identity.name || t('profile.defaultPlayerName')} avatar={identity.avatar} customCoverUrl={src} earnedCoverId={earnedCoverId}
           frameId={snapshot?.enabled ? snapshot.selections.frameId : null}
           identity={snapshot?.enabled ? <OwnerProgressionIdentity showLevel={false} /> : null}
           progress={snapshot?.enabled ? snapshot.overall : undefined} awards={<ProfileHeroAwards animate={false} />}

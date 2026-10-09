@@ -30,13 +30,30 @@ function fixture(overrides = {}) {
   return { state, dispatcher, messages };
 }
 
-test('a server-received answer queued past the processing deadline keeps its original speed and score', () => atFixedTime(() => {
-  const { state, dispatcher } = fixture();
-  handleAnswer(state, 'u1', 1, 270, dispatcher, logger, 1, 'q1', NOW - 15000);
+for (const tickRate of [5, 10]) test(`at ${tickRate} Hz a server-received answer queued past the processing deadline keeps its original speed and score`, () => atFixedTime(() => {
+  const { state, dispatcher } = fixture({ tickRate, phaseStartTick: 10 * tickRate,
+    questionStartTick: 10 * tickRate, questionShownTick: 8 * tickRate });
+  handleAnswer(state, 'u1', 1, 27 * tickRate, dispatcher, logger, 1, 'q1', NOW - 15000);
   assert.equal(state.players.u1.answers[0].timeMs, 1000);
   assert.equal(state.players.u1.answers[0].correct, true);
   assert.equal(state.players.u1.answers[0].flagged, undefined);
   assert.equal(state.players.u1.score, 150);
+}));
+
+test('five and ten Hz award identical points at every received-time speed boundary', () => atFixedTime(() => {
+  for (const [timeMs, speed] of [[3000, 50], [3001, 35], [5000, 35], [5001, 20],
+    [8000, 20], [8001, 10], [10000, 10], [10001, 0]]) {
+    const answers = [5, 10].map(tickRate => {
+      const { state, dispatcher } = fixture({ tickRate, questionStartTick: 10 * tickRate,
+        questionShownTick: 8 * tickRate });
+      handleAnswer(state, 'u1', 1, 27 * tickRate, dispatcher, logger, 1, 'q1', state.answersOpenAtMs + timeMs);
+      const answer = state.players.u1.answers[0];
+      assert.equal(answer.timeMs, timeMs);
+      assert.equal(answer.scoreGained, 100 + speed);
+      return answer;
+    });
+    assert.deepEqual(answers[0], answers[1]);
+  }
 }));
 
 test('matchLoop forwards Nakama receiveTimeMs before the overdue question reveals', () => atFixedTime(() => {

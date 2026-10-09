@@ -3,17 +3,21 @@ import { isStreakMilestone, nextStreakMilestone, streakLength, streakTier } from
 import type { MatchResult } from '../../stores/gameStore';
 
 /** A display of confirmed progress only, including the reset between overtime blocks. */
-export function streakProgress(question: QuestionData | null, reveal: AnswerRevealData | null, userId?: string) {
+export function streakProgress(question: Pick<QuestionData, 'questionNumber' | 'totalQuestions' | 'overtimeBlock' | 'blockLength' | 'blockQuestionNumber' | 'regulationQuestions' | 'confirmedStreaks'> | null, reveal: AnswerRevealData | null, userId?: string, custom?: number[] | null) {
   const result = userId ? reveal?.playerResults[userId] : undefined;
-  if (!question || !reveal || !result?.correct || !Number.isSafeInteger(result.streak) || result.streak < 1
-    || !reveal.questionNumber || reveal.questionNumber > question.questionNumber || question.questionNumber - reveal.questionNumber > 1
-    || (question.overtimeBlock ?? 0) !== (reveal.overtimeBlock ?? 0)) return null;
+  if (!question || !userId) return null;
+  const recent = !!reveal?.questionNumber && reveal.questionNumber <= question.questionNumber && question.questionNumber - reveal.questionNumber <= 1
+    && (question.overtimeBlock ?? 0) === (reveal.overtimeBlock ?? 0);
+  const thisAnswer = recent && reveal?.questionNumber === question.questionNumber;
+  const confirmed = question.confirmedStreaks?.[userId];
+  const streak = thisAnswer ? result?.correct ? result.streak : 0 : confirmed ?? (recent && result?.correct ? result.streak : 0);
+  if (!Number.isSafeInteger(streak) || streak < 1) return null;
   const remaining = question.blockLength != null && question.blockQuestionNumber != null
-    ? question.blockLength - question.blockQuestionNumber + (question.questionNumber > reveal.questionNumber ? 1 : 0)
-    : question.totalQuestions - reveal.questionNumber;
+    ? question.blockLength - question.blockQuestionNumber + (thisAnswer ? 0 : 1)
+    : question.totalQuestions - question.questionNumber + (thisAnswer ? 0 : 1);
   const length = streakLength(question);
-  if (result.streak > length) return null;
-  return { streak: result.streak, target: nextStreakMilestone(result.streak, remaining, length), tier: streakTier(result.streak, length) };
+  if (streak > length) return null;
+  return { streak, target: nextStreakMilestone(streak, remaining, length, custom), tier: streakTier(streak, length, custom) };
 }
 
 export type RoundMoment = {

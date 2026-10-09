@@ -25,6 +25,7 @@ export interface ToastNotification {
   icon?: string;
   duration?: number;
   data?: Record<string, unknown>;
+  dedupeKey?: string;
 }
 
 // Types that should show toast notifications
@@ -102,13 +103,11 @@ const TOAST_ICONS: Record<string, string> = {
   online_threshold: '\u{1F465}',
 };
 
-type FetchOptions = { append?: boolean; background?: boolean };
-type FailedAction = { kind: 'fetch' | 'more' } | { kind: 'read'; id: string };
+export const NOTIFICATION_PAGE_SIZE = 20;
+const MAX_TOASTS = 3;
+type FetchOptions = { page?: number; latest?: boolean; background?: boolean };
+type FailedAction = { kind: 'fetch'; page: number } | { kind: 'read'; id: string };
 interface NotificationPage { notifications: Notification[]; unreadCount: number; nextCursor?: string | null }
-
-function atOrPastNotification(a: Notification, b: Notification): boolean {
-  return a.createdAt < b.createdAt || (a.createdAt === b.createdAt && a.id <= b.id);
-}
 
 interface NotificationState {
   notifications: Notification[];
@@ -117,6 +116,9 @@ interface NotificationState {
   isLoadingMore: boolean;
   unreadOnly: boolean;
   nextCursor: string | null;
+  pageIndex: number;
+  pageCursors: (string | null)[];
+  latestAvailable: boolean;
   pendingRead: string | null;
   failedAction: FailedAction | null;
   error: string | null;
@@ -126,13 +128,14 @@ interface NotificationState {
 
   // Actions
   fetchNotifications: (unreadOnly?: boolean, options?: FetchOptions) => Promise<void>;
-  loadMore: () => Promise<void>;
+  nextPage: () => Promise<void>;
+  previousPage: () => Promise<void>;
   retry: () => Promise<void>;
   markAsRead: (notificationId: string | 'all') => Promise<boolean>;
   registerPushToken: (token: string, platform: string) => Promise<void>;
   addToast: (toast: Omit<ToastNotification, 'id'>) => void;
   removeToast: (id: string) => void;
-  handleIncomingNotification: (notification: { id: string; type: string; content: Record<string, unknown> }) => void;
+  handleIncomingNotification: (notification: { id: string; type: string; content: Record<string, unknown>; createdAt?: string }) => void;
   subscribeToNotifications: () => () => void;
   reset: () => void;
 }
@@ -141,15 +144,31 @@ export const useNotificationStore = create<NotificationState>((set, get) => {
   let epoch = 0;
   let requestVersion = 0;
   let refreshQueued = false;
+  let tournamentRefreshQueued = false;
+  let challengesRefreshQueued = false;
   let refreshTimer: ReturnType<typeof setTimeout> | null = null;
   const seenEvents = new Set<string>();
+  const toastTimers = new Map<string, ReturnType<typeof setTimeout>>();
   const scheduleRefresh = () => {
     if (refreshTimer !== null) return;
     const currentEpoch = epoch;
     refreshTimer = setTimeout(() => {
       refreshTimer = null;
-      if (currentEpoch === epoch) void get().fetchNotifications(get().unreadOnly, { background: true });
-    }, 100);
+      if (currentEpoch !== epoch) return;
+      void get().fetchNotifications(get().unreadOnly, { background: true });
+      if (challengesRefreshQueued) {
+        challengesRefreshQueued = false;
+        void useSavedChallengeStore.getState().fetchList({ background: true });
+      }
+      if (tournamentRefreshQueued) {
+        tournamentRefreshQueued = false;
+        const tournamentStore = useTournamentStore.getState();
+        void tournamentStore.fetchTournaments(tournamentStore.lastStatusFilter || undefined, { background: true });
+        void tournamentStore.fetchMyTournaments({ background: true });
+        void tournamentStore.fetchCurrentTournamentAction({ background: true });
+        void tournamentStore.fetchSpectatorMatches({ background: true });
+      }
+    }, 1000);
   };
   return {
   notifications: [],
@@ -157,7 +176,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => {
   isLoading: false,
   isLoadingMore: false,
   unreadOnly: false,
-  nextCursor: null,
+  nextCursor: null, pageIndex: 0, pageCursors: [null], latestAvailable: false,
   pendingRead: null,
   failedAction: null,
   error: null,
@@ -166,60 +185,45 @@ export const useNotificationStore = create<NotificationState>((set, get) => {
   fetchNotifications: async (unreadOnly = get().unreadOnly, options = {}) => {
     const previous = get();
     const changedFilter = previous.unreadOnly !== unreadOnly;
-    const append = options.append === true;
+    const page = changedFilter || options.latest ? 0 : options.page ?? previous.pageIndex;
+    if (!Number.isInteger(page) || page < 0 || (page > 0 && !previous.pageCursors[page])) return;
     const background = options.background === true && !changedFilter;
-    if (append && (previous.isLoading || previous.isLoadingMore || !previous.nextCursor || changedFilter)) return;
+    if (options.page !== undefined && (previous.isLoading || previous.isLoadingMore || previous.pendingRead)) return;
     if (previous.pendingRead || (background && (previous.isLoading || previous.isLoadingMore))) {
       refreshQueued = true;
-      if (changedFilter) set({ unreadOnly, notifications: [], nextCursor: null });
+      if (changedFilter) set({ unreadOnly, notifications: [], nextCursor: null, pageIndex: 0, pageCursors: [null], latestAvailable: false });
       return;
     }
     const currentEpoch = epoch;
     const version = ++requestVersion;
-    const cursor = append ? previous.nextCursor : null;
+    const cursor = page === 0 ? null : previous.pageCursors[page];
     set({
-      unreadOnly, isLoading: !append, isLoadingMore: append,
-      ...(changedFilter ? { notifications: [], nextCursor: null } : {}),
+      unreadOnly, isLoading: true, isLoadingMore: page !== previous.pageIndex,
+      ...(changedFilter ? { notifications: [], nextCursor: null, pageIndex: 0, pageCursors: [null], latestAvailable: false } : {}),
       ...(previous.failedAction?.kind === 'read' ? {} : { error: null, failedAction: null }),
     });
     try {
       const data = await nakama.rpc<NotificationPage>('get_notifications', {
-        unreadOnly, limit: 30, ...(cursor ? { cursor } : {}),
+        unreadOnly, limit: NOTIFICATION_PAGE_SIZE, ...(cursor ? { cursor } : {}),
       });
       if (epoch !== currentEpoch || version !== requestVersion) return;
-      const loaded = get().notifications;
-      let incoming = data.notifications || [];
-      let nextCursor = data.nextCursor || null;
-      if (background && !unreadOnly && loaded.length) {
-        // A head refresh must reach the old tail before it may retain the old
-        // history cursor. Otherwise a burst larger than one page creates a
-        // permanent gap between the refreshed head and loaded history.
-        const oldTail = loaded[loaded.length - 1];
-        let pages = 1;
-        while (nextCursor && incoming.length && !atOrPastNotification(incoming[incoming.length - 1], oldTail) && pages < 50) {
-          const page = await nakama.rpc<NotificationPage>('get_notifications', { unreadOnly, limit: 30, cursor: nextCursor });
-          if (epoch !== currentEpoch || version !== requestVersion) return;
-          incoming = [...incoming, ...(page.notifications || [])];
-          nextCursor = page.nextCursor || null;
-          pages++;
-        }
-      }
-      let notifications: Notification[];
-      if (append) {
-        const incomingById = new Map(incoming.map(item => [item.id, item]));
-        const existingIds = new Set(loaded.map(item => item.id));
-        notifications = [...loaded.map(item => incomingById.get(item.id) || item), ...incoming.filter(item => !existingIds.has(item.id))];
-      } else notifications = incoming;
+      // One request is one visible page. Realtime refreshes never crawl history
+      // or append a backlog while someone is reading older notifications.
+      const notifications = [...new Map((data.notifications || []).map(item => [item.id, item])).values()]
+        .filter(item => !unreadOnly || !item.isRead).slice(0, NOTIFICATION_PAGE_SIZE);
+      const pageCursors = page === 0 ? [null] : previous.pageCursors.slice(0, page + 1);
+      const nextCursor = data.nextCursor && !pageCursors.includes(data.nextCursor) ? data.nextCursor : null;
+      if (nextCursor) pageCursors.push(nextCursor);
       set({
-        notifications: unreadOnly ? notifications.filter(item => !item.isRead) : notifications,
-        unreadCount: data.unreadCount,
-        nextCursor,
+        notifications, unreadCount: Math.max(0, Number(data.unreadCount) || 0),
+        nextCursor, pageIndex: page, pageCursors,
+        ...(page === 0 ? { latestAvailable: false } : {}),
         isLoading: false, isLoadingMore: false,
       });
     } catch (error) {
       if (epoch !== currentEpoch || version !== requestVersion) return;
       console.error('Error fetching notifications:', error);
-      set({ error: 'Failed to load notifications', failedAction: { kind: append ? 'more' : 'fetch' }, isLoading: false, isLoadingMore: false });
+      set({ error: 'Failed to load notifications', failedAction: { kind: 'fetch', page }, isLoading: false, isLoadingMore: false });
     } finally {
       if (epoch === currentEpoch && version === requestVersion && refreshQueued) {
         refreshQueued = false;
@@ -228,13 +232,13 @@ export const useNotificationStore = create<NotificationState>((set, get) => {
     }
   },
 
-  loadMore: async () => { await get().fetchNotifications(get().unreadOnly, { append: true }); },
+  nextPage: async () => { if (get().nextCursor) await get().fetchNotifications(get().unreadOnly, { page: get().pageIndex + 1 }); },
+  previousPage: async () => { if (get().pageIndex > 0) await get().fetchNotifications(get().unreadOnly, { page: get().pageIndex - 1 }); },
 
   retry: async () => {
     const action = get().failedAction;
     if (action?.kind === 'read') await get().markAsRead(action.id);
-    else if (action?.kind === 'more') await get().loadMore();
-    else await get().fetchNotifications();
+    else await get().fetchNotifications(get().unreadOnly, { page: action?.page ?? get().pageIndex });
   },
 
   markAsRead: async (notificationId) => {
@@ -278,60 +282,54 @@ export const useNotificationStore = create<NotificationState>((set, get) => {
   },
 
   addToast: (toast) => {
-    const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    const newToast: ToastNotification = {
-      ...toast,
-      id,
-      icon: toast.icon || TOAST_ICONS[toast.type] || String.fromCodePoint(0x1F4EC),
-      duration: toast.duration || 5000,
-    };
-
-    set({ toasts: [...get().toasts, newToast] });
-
-    // Auto-remove after duration
-    setTimeout(() => {
-      get().removeToast(id);
-    }, newToast.duration);
+    const identity = toast.data?.challengeId || toast.data?.matchId || toast.data?.tournamentId || toast.data?.peerId || toast.data?.categoryKey;
+    const dedupeKey = toast.dedupeKey || (identity ? toast.type + ':' + String(identity) : toast.type + ':' + toast.title);
+    const existing = get().toasts.find(item => item.dedupeKey === dedupeKey);
+    const id = existing?.id || `toast-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    if (existing) clearTimeout(toastTimers.get(id));
+    const duration = Math.max(1000, Math.min(10000, toast.duration || 5000));
+    const toasts = [...get().toasts.filter(item => item.id !== id), {
+      ...toast, id, dedupeKey, icon: toast.icon || TOAST_ICONS[toast.type] || String.fromCodePoint(0x1F4EC), duration,
+    }].slice(-MAX_TOASTS);
+    for (const item of get().toasts) if (!toasts.some(next => next.id === item.id)) {
+      clearTimeout(toastTimers.get(item.id)); toastTimers.delete(item.id);
+    }
+    set({ toasts });
+    toastTimers.set(id, setTimeout(() => get().removeToast(id), duration));
   },
 
   removeToast: (id: string) => {
+    clearTimeout(toastTimers.get(id)); toastTimers.delete(id);
     set({ toasts: get().toasts.filter(t => t.id !== id) });
   },
 
   handleIncomingNotification: (notification) => {
     const { type, content } = notification;
-    // The realtime transport id is different from notifications.id in PostgreSQL.
-    // Refresh the authoritative inbox instead of inventing rows or unread counts.
-    if (shouldCountUnread(type, content)) scheduleRefresh();
-    const duplicate = seenEvents.has(notification.id);
-    seenEvents.add(notification.id);
-    if (seenEvents.size > 200) seenEvents.delete(seenEvents.values().next().value!);
-
-    // Show toast for important notification types
-    if (!duplicate && TOAST_NOTIFICATION_TYPES.includes(type)) {
+    const receipt = content.deliveryId || content.campaignId || content.eventKey;
+    const eventKey = receipt ? type + ':' + String(receipt) : notification.id;
+    if (eventKey && seenEvents.has(eventKey)) return;
+    if (eventKey) seenEvents.add(eventKey);
+    if (seenEvents.size > 500) seenEvents.delete(seenEvents.values().next().value!);
+    // Durable transport events may be replayed on reconnect. They still refresh
+    // the inbox, but old events must not produce another parade of toast alerts.
+    const createdAt = notification.createdAt || content.createdAt;
+    const createdMs = typeof createdAt === 'number' ? createdAt : typeof createdAt === 'string' ? Date.parse(createdAt) : NaN;
+    const fresh = !Number.isFinite(createdMs) || Math.abs(Date.now() - createdMs) < 120000;
+    if (shouldCountUnread(type, content)) {
+      if (get().pageIndex > 0 && fresh) set({ latestAvailable: true });
+      scheduleRefresh();
+    }
+    if (fresh && TOAST_NOTIFICATION_TYPES.includes(type)) {
       const title = (content.title as string) || type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-      const body = (content.body as string) || (content.message as string);
-
-      get().addToast({
-        type,
-        title,
-        body,
-        ...(type.startsWith('saved_challenge_') ? { data: content } : {}),
-      });
+      get().addToast({ type, title, body: (content.body as string) || (content.message as string), data: content });
     }
 
-    // Keep tournament screens in sync with real-time tournament events.
-    if (type.startsWith('saved_challenge_')) void useSavedChallengeStore.getState().fetchList({ background: true });
-    if (isTournamentNotificationType(type)) {
-      const tournamentStore = useTournamentStore.getState();
-      void tournamentStore.fetchTournaments(tournamentStore.lastStatusFilter || undefined, { background: true });
-      void tournamentStore.fetchMyTournaments({ background: true });
-      void tournamentStore.fetchCurrentTournamentAction({ background: true });
-      void tournamentStore.fetchSpectatorMatches({ background: true });
-    }
+    // A reconnect can deliver many events together; refresh each domain once.
+    if (type.startsWith('saved_challenge_')) { challengesRefreshQueued = true; scheduleRefresh(); }
+    if (isTournamentNotificationType(type)) { tournamentRefreshQueued = true; scheduleRefresh(); }
 
     // Handle specific notification types that need special action
-    if (type === 'tournament_ready_check') {
+    if (fresh && type === 'tournament_ready_check') {
       const tournamentId = content.tournamentId as string | undefined;
       const matchId = content.matchId as string | undefined;
       const opponentName = (content.opponentName as string) || 'Opponent';
@@ -378,10 +376,13 @@ export const useNotificationStore = create<NotificationState>((set, get) => {
     epoch++;
     requestVersion++;
     refreshQueued = false;
+    tournamentRefreshQueued = false;
+    challengesRefreshQueued = false;
     if (refreshTimer !== null) clearTimeout(refreshTimer);
     refreshTimer = null;
     seenEvents.clear();
-    set({ notifications: [], unreadCount: 0, unreadOnly: false, nextCursor: null,
+    toastTimers.forEach(timer => clearTimeout(timer)); toastTimers.clear();
+    set({ notifications: [], unreadCount: 0, unreadOnly: false, nextCursor: null, pageIndex: 0, pageCursors: [null], latestAvailable: false,
       isLoading: false, isLoadingMore: false, pendingRead: null,
       error: null, failedAction: null, toasts: [] });
   },

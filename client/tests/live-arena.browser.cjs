@@ -83,26 +83,32 @@ test('the original leader colors, crown and score rails follow scores and clear 
   await expect(page.locator('.duel-scoreboard__leader-crown')).toHaveCount(0);
 });
 
-test('original leader flames stop for hidden tabs and reduced motion while scores remain readable', async t => {
+test('leader flames stop for hidden tabs and reduced motion while scores remain readable', async t => {
   const page = await arena(t);
   await page.evaluate(() => window.arenaGame.setState({ players: window.arenaGame.getState().players.map((p, i) => ({ ...p, score: i ? 0 : 250 })) }));
   const main = page.locator('.duel-live');
-  const glow = page.locator('.duel-scoreboard__leader-glow');
+  const glow = page.locator('.duel-scoreboard .feedback-fire');
+  const texture = glow.locator('.feedback-fire__texture');
+  const wisps = glow.locator('.feedback-fire__wisps');
   await expect(main).toHaveAttribute('data-motion', 'running');
-  await expect(glow).toHaveCSS('animation-name', 'arena-leader-breathe');
-  await expect(glow.locator('img')).toHaveAttribute('src', '/art/effects/leader-fire.webp');
-  await expect(glow.locator('img')).toHaveCSS('animation-name', 'arena-fire-sway');
+  await expect(glow).toHaveAttribute('data-motion', 'on');
+  await expect(texture).toHaveAttribute('href', /\/art\/effects\/leader-fire\.webp/);
+  await expect(texture).toHaveCSS('animation-name', 'feedback-fire-sway');
+  await expect(wisps).toHaveCount(5);
+  await expect(wisps.first()).toHaveCSS('animation-name', 'feedback-fire-rise');
   await expect(glow.locator('filter')).toHaveCount(0);
   await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
   await expect(main).toHaveAttribute('data-motion', 'reduced');
-  await expect(glow).toHaveCSS('animation-name', 'none');
-  await expect(glow.locator('img')).toHaveCSS('animation-name', 'none');
+  await expect(glow).toHaveAttribute('data-motion', 'off');
+  await expect(texture).toHaveCSS('animation-name', 'none');
+  await expect(wisps.first()).toHaveCSS('animation-name', 'none');
   await expect(page.locator('[data-leading="true"] .duel-score-value')).toHaveText('250');
   await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
   await expect(main).toHaveAttribute('data-motion', 'running');
+  await expect(texture).toHaveCSS('animation-name', 'feedback-fire-sway');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(glow).toHaveCSS('animation-name', 'none');
-  await expect(glow.locator('img')).toHaveCSS('animation-name', 'none');
+  await expect(texture).toHaveCSS('animation-name', 'none');
+  await expect(wisps.first()).toHaveCSS('animation-name', 'none');
   assert.equal(await glow.evaluate(el => getComputedStyle(el).pointerEvents), 'none');
   await expect(page.locator('.duel-answer').first()).toBeEnabled();
 });
@@ -136,7 +142,7 @@ test('score trails start over the correct answer even when the arena is centered
     animation.currentTime = 0;
     const actual = el.getBoundingClientRect();
     const answer = document.querySelector('.duel-answer--correct').getBoundingClientRect();
-    return { x: actual.x + actual.width / 2, expected: answer.x + answer.width / 2 - 24 };
+    return { x: actual.x + actual.width / 2, expected: answer.x + answer.width / 2 };
   });
   assert.ok(Math.abs(position.x - position.expected) < 1, JSON.stringify(position));
   const arrival = await flight.evaluate(el => {

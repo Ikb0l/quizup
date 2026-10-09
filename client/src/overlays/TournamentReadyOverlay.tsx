@@ -163,6 +163,8 @@ function TournamentReadyDialog({ readyCheck }: { readyCheck: ReadyCheckState }) 
 
   const status = finished
     ? t('tournament2026.readyFinished', 'This round has moved on. Open the bracket for the latest result.')
+    : readyCheck.availability === 'blocked'
+      ? t('tournamentOps.readyBlocked')
     : readyCheck.availability === 'tiebreak_pending'
       ? t('tournamentDetail.waitingTiebreak', 'Your match is tied. The organizer must arrange a tiebreak before either player can advance.')
     : !available

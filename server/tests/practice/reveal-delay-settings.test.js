@@ -198,9 +198,10 @@ for (const mode of Object.keys(modeParams)) {
   });
 }
 
-function createMatchJourney(mode, revealDelayMs) {
+function createMatchJourney(mode, revealDelayMs, effects = false, tickRate) {
   const settings = createSettings({ ...classicPresets, revealDelayMs });
   const state = matchInit({ matchId: 'timing-match' }, logger, settings.nk, modeParams[mode]).state;
+  if (tickRate) state.tickRate = tickRate;
   state.questions = ['q1', 'q2'].map(id => ({
     id, questionText: id, options: ['A', 'B'], correctIndex: 1,
     explanation: 'Explanation', difficulty: 'medium', questionType: 'mcq',
@@ -212,47 +213,49 @@ function createMatchJourney(mode, revealDelayMs) {
   state.players = { u1: player('u1'), u2: player('u2') };
   state.questionSequenceClients = { s1: { userId: 'u1', sessionId: 's1' }, s2: { userId: 'u2', sessionId: 's2' } };
   state.playerSessions = { u1: { s1: true }, u2: { s2: true } };
+  if (!effects) state.matchPacing.feedback = { ...state.matchPacing.feedback, intensity: 'off' };
   state.phase = 'countdown';
   const messages = [];
   const dispatcher = { broadcastMessage: (code, data) => messages.push({ code, data: JSON.parse(data) }) };
   return {
     state, messages, settings,
     tick: (tick, answers = []) => matchLoop({}, logger, settings.nk, dispatcher, tick, state, answers),
+    atMs: (ms, answers = []) => matchLoop({}, logger, settings.nk, dispatcher,
+      Math.ceil(ms * state.tickRate / 1000), state, answers),
     answer: userId => ({
       opCode: 10, sender: { userId }, data: JSON.stringify({ answerIndex: 1, questionNumber: 1, questionId: 'q1' }),
     }),
   };
 }
 
-for (const mode of ['ranked', 'tournament']) {
-  test(`${mode} keeps reveal delay separate from countdown, round slate and reading`, () => {
-    const journey = createMatchJourney(mode, 1000);
-    assert.equal(journey.state.tickRate, 5);
-    journey.tick(14); assert.equal(journey.state.phase, 'countdown');
-    journey.tick(15); assert.equal(journey.state.phase, 'round_intro');
-    journey.tick(21); assert.equal(journey.state.phase, 'question');
-    journey.tick(31);
-    journey.tick(34, [journey.answer('u1')]);
+for (const tickRate of [5, 10]) for (const mode of ['ranked', 'tournament']) {
+  test(`${mode} at ${tickRate} Hz keeps configured reveal delay separate from preparation when effects are disabled`, () => {
+    const journey = createMatchJourney(mode, 1000, false, tickRate);
+    journey.tick(3 * tickRate - 1); assert.equal(journey.state.phase, 'countdown');
+    journey.atMs(3000); assert.equal(journey.state.phase, 'round_intro');
+    journey.atMs(4200); assert.equal(journey.state.phase, 'question');
+    journey.atMs(6200);
+    journey.atMs(6800, [journey.answer('u1')]);
     assert.equal(journey.state.phase, 'question', 'One answer must not advance a two-player round');
-    journey.tick(35, [journey.answer('u2')]); assert.equal(journey.state.phase, 'reveal');
-    journey.tick(39); assert.equal(journey.state.phase, 'reveal');
-    journey.tick(40); assert.equal(journey.state.phase, 'round_intro');
+    journey.atMs(7000, [journey.answer('u2')]); assert.equal(journey.state.phase, 'reveal');
+    journey.tick(8 * tickRate - 1); assert.equal(journey.state.phase, 'reveal');
+    journey.atMs(8000); assert.equal(journey.state.phase, 'round_intro');
     assert.equal(journey.state.currentQuestionIndex, 1);
-    journey.tick(46); assert.equal(journey.state.phase, 'question');
-    assert.equal(journey.state.questionShownTick, 46);
-    assert.equal(journey.state.questionStartTick, 56);
+    journey.atMs(9200); assert.equal(journey.state.phase, 'question');
+    assert.equal(journey.state.questionShownTick * 1000 / tickRate, 9200);
+    assert.equal(journey.state.questionStartTick * 1000 / tickRate, 11200);
     assert.equal(journey.messages.filter(message => message.code === 21).length, 1);
     assert.equal(journey.messages.filter(message => message.code === 23).length, 2);
     assert.equal(journey.messages.filter(message => message.code === 20).length, 3);
   });
 }
 
-test('zero reveal override proceeds into the next round without falling back to five seconds', () => {
-  const journey = createMatchJourney('ranked', 0);
-  journey.tick(15); journey.tick(21); journey.tick(31);
-  journey.tick(34, [journey.answer('u1'), journey.answer('u2')]);
+for (const tickRate of [5, 10]) test(`at ${tickRate} Hz a zero reveal override with effects disabled proceeds without falling back to five seconds`, () => {
+  const journey = createMatchJourney('ranked', 0, false, tickRate);
+  journey.atMs(3000); journey.atMs(4200); journey.atMs(6200);
+  journey.atMs(6800, [journey.answer('u1'), journey.answer('u2')]);
   assert.equal(journey.state.phase, 'reveal');
-  journey.tick(35);
+  journey.tick(Math.ceil(6.8 * tickRate) + 1);
   assert.equal(journey.state.phase, 'round_intro');
   assert.equal(journey.state.currentQuestionIndex, 1);
   assert.equal(journey.state.revealDelayMs, 0);
@@ -272,3 +275,49 @@ for (const field of ['questionReadMs', 'roundIntroMs']) {
     assert.equal(settings.get().flowPacingResolved.ranked[field], field === 'questionReadMs' ? 2000 : 1200);
   });
 }
+
+test('feedback settings validate, audit, round-trip and reject stale revisions atomically', () => {
+  const settings = createSettings(classicPresets);
+  const policy = settings.get().matchFeedback;
+  policy.global.headlineHoldMs = 2400;
+  policy.overrides.friend = { intensity: 'strong', soundGain: 80 };
+  const result = settings.update({ matchFeedback: policy });
+  assert.equal(result.success, true);
+  assert.deepEqual(settings.get().matchFeedback, policy);
+  assert.deepEqual(settings.audits.at(-1).next.matchFeedback, policy);
+  const before = JSON.stringify(settings.get());
+  assert.throws(() => settings.update({ timePerQuestion: 20, matchFeedback: { ...policy, overrides: { practice: { headlineHoldMs: 100 } } } }), /headlineHoldMs/);
+  assert.equal(JSON.stringify(settings.get()), before);
+  assert.equal(settings.update({ expectedConfigRevision: 0, matchFeedback: policy }).conflict, true);
+  assert.equal(JSON.stringify(settings.get()), before);
+});
+
+for (const [mode, params] of Object.entries({ ...modeParams, friend: { category: 'grammar', isChallenge: 'true' } })) {
+  test(`${mode} freezes the resolved feedback configuration at match creation`, () => {
+    const settings = createSettings(classicPresets);
+    const policy = settings.get().matchFeedback;
+    policy.overrides[mode] = { headlineHoldMs: 2400, intensity: 'strong' };
+    settings.update({ matchFeedback: policy });
+    const existing = matchInit({ matchId: 'existing-feedback' }, logger, settings.nk, params).state;
+    assert.equal(existing.matchPacing.feedback.headlineHoldMs, 2400);
+    policy.overrides[mode] = { headlineHoldMs: 1200, intensity: 'off' };
+    settings.update({ matchFeedback: policy });
+    const next = matchInit({ matchId: 'next-feedback' }, logger, settings.nk, params).state;
+    assert.equal(existing.matchPacing.feedback.intensity, 'strong');
+    assert.equal(next.matchPacing.feedback.intensity, 'off');
+    assert.equal(next.matchPacing.feedback.headlineHoldMs, 1200);
+  });
+}
+
+
+for (const tickRate of [5, 10]) test(`at ${tickRate} Hz the match loop preserves an earned point-flight beat before opening the next question`, () => {
+  const journey = createMatchJourney('ranked', 120, true, tickRate);
+  journey.atMs(3000); journey.atMs(4200); journey.atMs(6200);
+  journey.atMs(6800, [journey.answer('u1'), journey.answer('u2')]);
+  assert.equal(journey.state.activeRevealDelayMs, 1300);
+  const revealEndTick = Math.ceil(6.8 * tickRate) + Math.ceil(1.3 * tickRate);
+  journey.tick(revealEndTick - 1); assert.equal(journey.state.phase, 'reveal');
+  journey.tick(revealEndTick); assert.equal(journey.state.phase, 'round_intro');
+  assert.equal(journey.state.revealDelayMs, 120);
+  assert.equal(journey.state.questionReadMs, 2000);
+});

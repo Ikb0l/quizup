@@ -17,7 +17,15 @@ export function rpcCronTournamentNoshowCheck(
   // autoForfeitNoShowMatches internally handles bot-vs-bot resolution
   // and progression passes (with LIMIT 50), so a separate pre-loop is
   // redundant and doubles advisory-lock contention.
-  tournamentExperienceHelpers.autoForfeitNoShowMatches(nk, logger);
+  try {
+    if (tournamentExperienceHelpers.autoForfeitNoShowMatches(nk, logger) === false) {
+      throw new Error('Tournament maintenance failed; inspect server logs');
+    }
+    nk.sqlExec('UPDATE tournament_operations_heartbeat SET last_success_at=now(),last_error=NULL WHERE id', []);
+  } catch (error) {
+    nk.sqlExec('UPDATE tournament_operations_heartbeat SET last_error_at=now(),last_error=$1 WHERE id', [String(error).slice(0, 1000)]);
+    throw error;
+  }
 
   // Dead-tournament auto-cancel: cancel in_progress tournaments that
   // have total_rounds = NULL (stuck from creation without bracket init)

@@ -1,5 +1,7 @@
 import { decodeData } from './utils';
 import { GAME_CONFIG, RANK_TIERS, TELEGRAM_BOT_TOKEN } from './constants';
+import { normalizeFeedbackPolicy, resolveFeedback, FeedbackMode, FeedbackSnapshot } from '../shared/match-feedback';
+import { presetRevealDelayMs } from '../shared/match-pacing';
 
 // ============================================================================
 // QUESTION CACHE - Reduces database load for high concurrency
@@ -32,6 +34,7 @@ var STRONGLY_CONSISTENT_CONFIG_KEYS: {[key: string]: true} = {
   question_counts: true,
   time_per_question_ms: true,
   flow_pacing_profiles: true,
+  match_feedback: true,
   competition_admissions_enabled: true,
   bot_tournament_default_policy: true,
   bot_tournament_difficulty_profile: true,
@@ -79,6 +82,7 @@ export function isValidFlowRevealDelayMs(value: any): value is number {
 }
 
 export interface MatchPacingProfile {
+  feedback?: FeedbackSnapshot;
   preset: string;
   countdownSeconds: number;
   revealDelayMs: number;
@@ -107,6 +111,14 @@ export var DEFAULT_FLOW_PACING_PROFILES: FlowPacingProfiles = {
 
 export function getConfigCache(): {[key: string]: {value: any, expiresAt: number}} {
   return CONFIG_CACHE_STORE.cache;
+}
+
+export function getMatchFeedbackPolicy(nk: nkruntime.Nakama, logger: nkruntime.Logger) {
+  return normalizeFeedbackPolicy(getDbConfig(nk, logger, 'match_feedback', null));
+}
+
+export function getResolvedMatchFeedback(nk: nkruntime.Nakama, logger: nkruntime.Logger, mode: FeedbackMode): FeedbackSnapshot {
+  return resolveFeedback(getMatchFeedbackPolicy(nk, logger), mode);
 }
 
 function shouldBypassConfigCache(key: string): boolean {
@@ -280,7 +292,7 @@ function buildClassicMatchPacing(): MatchPacingProfile {
   return {
     preset: 'classic',
     countdownSeconds: 3,
-    revealDelayMs: GAME_CONFIG.TIME_BETWEEN_QUESTIONS_MS,
+    revealDelayMs: presetRevealDelayMs('ranked', 'classic'),
     revealSuspenseMs: 500,
     revealRevealMs: 1300,
     revealEffectsMs: 2000,
@@ -295,7 +307,7 @@ function buildBalancedRankedMatchPacing(): MatchPacingProfile {
   return {
     preset: 'balanced',
     countdownSeconds: 2,
-    revealDelayMs: 700,
+    revealDelayMs: presetRevealDelayMs('ranked', 'balanced'),
     revealSuspenseMs: 120,
     revealRevealMs: 280,
     revealEffectsMs: 450,
@@ -310,7 +322,7 @@ function buildTurboRankedMatchPacing(): MatchPacingProfile {
   return {
     preset: 'turbo',
     countdownSeconds: 1,
-    revealDelayMs: 250,
+    revealDelayMs: presetRevealDelayMs('ranked', 'turbo'),
     revealSuspenseMs: 70,
     revealRevealMs: 140,
     revealEffectsMs: 220,
@@ -325,7 +337,7 @@ function buildFastPracticeMatchPacing(): MatchPacingProfile {
   return {
     preset: 'fast',
     countdownSeconds: 1,
-    revealDelayMs: 320,
+    revealDelayMs: presetRevealDelayMs('practice', 'fast'),
     revealSuspenseMs: 90,
     revealRevealMs: 170,
     revealEffectsMs: 240,
@@ -340,7 +352,7 @@ function buildTurboPracticeMatchPacing(): MatchPacingProfile {
   return {
     preset: 'turbo',
     countdownSeconds: 0,
-    revealDelayMs: 120,
+    revealDelayMs: presetRevealDelayMs('practice', 'turbo'),
     revealSuspenseMs: 40,
     revealRevealMs: 90,
     revealEffectsMs: 130,
@@ -1256,11 +1268,11 @@ export function getCategoriesCache(): {value: {[key: string]: any} | null, expir
   return CATEGORIES_CACHE_STORE.cache;
 }
 
-export function getCategoriesFromDb(nk: nkruntime.Nakama, logger: nkruntime.Logger, fresh = false): {[key: string]: any} {
+export function getCategoriesFromDb(nk: nkruntime.Nakama, logger: nkruntime.Logger, fresh = false, includeTournamentOnly = false): {[key: string]: any} {
   var cache = getCategoriesCache();
   var now = Date.now();
   if (!fresh && cache.value && cache.expiresAt > now) {
-    return cache.value;
+    return visibleCategories(cache.value, includeTournamentOnly);
   }
 
   try {
@@ -1295,6 +1307,7 @@ export function getCategoriesFromDb(nk: nkruntime.Nakama, logger: nkruntime.Logg
       categories[row.category_key] = {
         id: row.id,
         categoryKey: row.category_key,
+        tournamentOnly: row.tournament_private === true || row.tournament_only === true,
         name: row.name,
         description: row.description || '',
         icon: row.icon || '',
@@ -1315,13 +1328,32 @@ export function getCategoriesFromDb(nk: nkruntime.Nakama, logger: nkruntime.Logg
       };
     }
 
+    // Inherit privacy across the active hierarchy before caching either view.
+    var byId: {[id: string]: any} = {};
+    Object.keys(categories).forEach(function(key) { byId[categories[key].id] = categories[key]; });
+    Object.keys(categories).forEach(function(key) {
+      var item = categories[key], ancestor = item, visited: {[id: string]: boolean} = {};
+      while (ancestor) {
+        if (ancestor.tournamentOnly) { item.tournamentOnly = true; break; }
+        if (visited[ancestor.id]) { item.tournamentOnly = true; break; }
+        visited[ancestor.id] = true;
+        ancestor = ancestor.parentId ? byId[ancestor.parentId] : null;
+      }
+    });
     cache.value = categories;
     cache.expiresAt = now + CATEGORIES_CACHE_TTL_MS;
-    return categories;
+    return visibleCategories(categories, includeTournamentOnly);
   } catch (err) {
     logger.warn('Failed to load categories from database: ' + err);
     throw err;
   }
+}
+
+function visibleCategories(categories: {[key: string]: any}, includeTournamentOnly: boolean): {[key: string]: any} {
+  if (includeTournamentOnly) return categories;
+  var visible: {[key: string]: any} = {};
+  Object.keys(categories).forEach(function(key) { if (!categories[key].tournamentOnly) visible[key] = categories[key]; });
+  return visible;
 }
 
 export function invalidateCategoriesCache(): void {
@@ -1329,17 +1361,18 @@ export function invalidateCategoriesCache(): void {
   CATEGORIES_CACHE_STORE.cache.expiresAt = 0;
 }
 
-export function isValidCategoryFromDb(nk: nkruntime.Nakama, logger: nkruntime.Logger, category: string): boolean {
-  var categories = getCategoriesFromDb(nk, logger);
+export function isValidCategoryFromDb(nk: nkruntime.Nakama, logger: nkruntime.Logger, category: string, includeTournamentOnly = false): boolean {
+  var categories = getCategoriesFromDb(nk, logger, false, includeTournamentOnly);
   // A different JS runtime may still cache the catalogue from before an admin
   // created this category. Confirm a miss against the database immediately.
-  return !!categories[category] || !!getCategoriesFromDb(nk, logger, true)[category];
+  return !!categories[category] || !!getCategoriesFromDb(nk, logger, true, includeTournamentOnly)[category];
 }
 
 export function getPlayableCategoryKeys(
   nk: nkruntime.Nakama,
   logger: nkruntime.Logger,
-  categoryKeys: string[]
+  categoryKeys: string[],
+  freshQuestionCounts?: {[key: string]: number}
 ): string[] {
   var categories = getCategoriesFromDb(nk, logger);
   var seen: {[key: string]: boolean} = {};
@@ -1353,12 +1386,13 @@ export function getPlayableCategoryKeys(
   }
   if (normalizedKeys.length === 0) return [];
 
-  var questionCounts: {[key: string]: number} = {};
+  // The catalogue RPC already reads both counts in one database snapshot.
+  // Admissions omit this argument and always check current public availability.
+  var questionCounts: {[key: string]: number} = freshQuestionCounts || {};
   try {
-    var result = nk.sqlQuery(
+    var result: any = freshQuestionCounts ? [] : nk.sqlQuery(
       `SELECT category, COUNT(*)::int AS question_count FROM (
-         SELECT DISTINCT category,selection_key FROM questions WHERE is_active=true AND selection_valid=true
-           AND category=ANY($1::text[])
+         SELECT DISTINCT category,selection_key FROM public_question_catalogue($1::text[])
        ) eligible GROUP BY category`,
       [normalizedKeys]
     );
@@ -1409,7 +1443,7 @@ export function getCategoryTypeByKey(
   if (!normalizedKey) {
     return 'normal';
   }
-  var categories = getCategoriesFromDb(nk, logger);
+  var categories = getCategoriesFromDb(nk, logger, false, true);
   var category = categories[normalizedKey];
   return category ? normalizeCategoryType(category.categoryType) : 'normal';
 }

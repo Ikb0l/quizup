@@ -1,6 +1,9 @@
+import OperationsPolicyFields from '../components/tournaments/OperationsPolicyFields';
+import { operationsPreset, roundLabel } from '../../../lib/tournamentOperations';
+import type { CalendarPreview } from '../../../lib/tournamentOperations';
 import { useAdminAuthStore } from '../stores/authStore';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCategories } from '../hooks/useCategories';
 import { useRBAC } from '../hooks/useRBAC';
@@ -33,6 +36,7 @@ function localDate(value?: string) {
 }
 function tournamentForm(tournament?: TournamentDetail['tournament']) {
   return {
+    operationsPolicy: tournament ? tournament.operationsPolicy || null : operationsPreset('live', Intl.DateTimeFormat().resolvedOptions().timeZone),
     name: tournament?.name || '',
     description: tournament?.description || '',
     format: tournament?.format || 'single_elimination',
@@ -88,6 +92,7 @@ export function TournamentSetup({
   const embedded = Boolean(onClose);
   const prizeField = tournament && tournament.placementRewardPolicy !== 'progression' ? 'mmr_bonus' : 'competition_points';
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const { can } = useRBAC();
   const admin = useAdminAuthStore((state) => state.admin);
@@ -95,8 +100,23 @@ export function TournamentSetup({
   const [currentStatus, setCurrentStatus] = useState(tournament?.status);
   const paused = currentStatus === 'paused';
   const initial = tournamentForm(tournament);
+  const template = !tournament ? location.state?.tournamentTemplate as (Partial<typeof initial> & { timePerQuestionMs?: number }) | undefined : undefined;
+  if (template) {
+    for (const key of Object.keys(initial) as Array<keyof typeof initial>) {
+      if (key in template) Object.assign(initial, { [key]: template[key] });
+    }
+    if (template.timePerQuestionMs) initial.timePerQuestionSeconds = template.timePerQuestionMs / 1000;
+    initial.rewards = Object.fromEntries(Object.entries(initial.rewards).map(([key, reward]) => {
+      const { mmr_bonus, ...copied } = reward;
+      return [key, { ...copied, ...(mmr_bonus ? { competition_points: (copied.competition_points || 0) + mmr_bonus } : {}) }];
+    }));
+    initial.registrationStart = ''; initial.registrationEnd = ''; initial.tournamentStart = '';
+    initial.qualificationRules = tournamentForm().qualificationRules;
+    if (initial.eligibilityMode === 'top_n') initial.eligibilityMode = 'open';
+  }
   const backupKey = `admin-tournament-draft:${admin?.telegramId}:${tournament?.id || 'new'}`;
   const [recovered] = useState(() => {
+    if (template) return null;
     try {
       return JSON.parse(sessionStorage.getItem(backupKey) || 'null') as {
         revision: number;
@@ -106,7 +126,7 @@ export function TournamentSetup({
       return null;
     }
   });
-  const [form, setForm] = useState(recovered?.form || initial);
+  const [form, setForm] = useState(recovered ? {...initial, ...recovered.form} : initial);
   const [baseline, setBaseline] = useState(initial);
   const [publishedQualificationRules, setPublishedQualificationRules] = useState(tournament?.qualificationRules || {});
   const [baseRevision, setBaseRevision] = useState(
@@ -230,6 +250,17 @@ export function TournamentSetup({
     !!form.tournamentStart &&
     new Date(form.registrationStart) < new Date(form.registrationEnd) &&
     new Date(form.registrationEnd) <= new Date(form.tournamentStart);
+  const calendarSettings = {
+    format: form.format, bracketSize: form.bracketSize, bestOfByRound: bestOf,
+    questionCount: form.questionCount, timePerQuestionMs: form.timePerQuestionSeconds * 1000,
+    overtimeEnabled: form.overtimeEnabled, grandFinalReset: form.grandFinalReset,
+    tournamentStart: form.tournamentStart && Number.isFinite(Date.parse(form.tournamentStart)) ? new Date(form.tournamentStart).toISOString() : null,
+  };
+  const calendarPreview = useQuery({
+    queryKey: ['admin', 'tournamentCalendarDraft', calendarSettings, form.operationsPolicy],
+    queryFn: () => adminNakama.rpc<CalendarPreview>('admin_preview_tournament_operations', { kind: 'calendar', settings: calendarSettings, policy: form.operationsPolicy }),
+    enabled: !paused && !!form.operationsPolicy && scheduleValid && (step === 1 || last), retry: false,
+  });
   const qualificationScheduleValid = form.eligibilityMode !== 'top_n' || (
     Number.isFinite(Date.parse(form.qualificationRules.cutoffAt)) &&
     Number.isFinite(Date.parse(form.qualificationRules.checkInDeadline)) &&
@@ -267,6 +298,7 @@ export function TournamentSetup({
     setBusy(true);
     setError('');
     try {
+      if (!paused && form.operationsPolicy) await adminNakama.rpc('admin_preview_tournament_operations', { kind: 'calendar', settings: calendarSettings, policy: form.operationsPolicy });
       if (!paused) {
         const checked = await adminNakama.rpc<Preflight>(
           'admin_tournament_preflight',
@@ -283,6 +315,8 @@ export function TournamentSetup({
         : {
             ...form,
             ...content,
+            operationsPolicy: form.operationsPolicy || undefined,
+            botPolicy: form.operationsPolicy?.mode === 'multi_day' ? { ...form.botPolicy, enabled: false, fillOnStart: false, replaceMissingBeforeMatch: false } : form.botPolicy,
             // Hidden defaults are for the top-N editor, not a change to published rules.
             qualificationRules: form.eligibilityMode === 'top_n'
               ? form.qualificationRules : publishedQualificationRules,
@@ -386,6 +420,7 @@ export function TournamentSetup({
       </ol>
       </div>
       <div ref={scrollRef} className="tournament-setup__scroll">
+      {template && <p className="text-sm text-slate-600">Copied settings into a new draft. Set new dates and review eligibility. Legacy rating prizes become competition points.</p>}
       {error && (
         <p role="alert" className="workspace-alert">
           {error}
@@ -534,6 +569,10 @@ export function TournamentSetup({
                     />
                   </label>
                 ))}
+              </div>
+              <div className="border-t border-slate-200 pt-5 mt-5">
+                <h3 className="font-medium mb-4">Playing windows and attendance</h3>
+                {form.operationsPolicy ? <OperationsPolicyFields value={form.operationsPolicy} onChange={value => set('operationsPolicy', value)} /> : <Button variant="secondary" type="button" onClick={() => set('operationsPolicy', operationsPreset('live', Intl.DateTimeFormat().resolvedOptions().timeZone))}>Enable operations rules</Button>}
               </div>
               {check(
                 'Award progression XP for eligible human matches',
@@ -693,7 +732,7 @@ export function TournamentSetup({
           )}
           {!paused && step === 3 && (
             <section className="workspace-section">
-              <h2>Question bank</h2>
+              <h2>Question bank</h2><p className="text-sm text-slate-500 mb-4">Tournament-only topics are hidden from public and ranked play. Set this visibility in Topics. Previously public questions and public copies are excluded.</p>
               <div className="grid sm:grid-cols-3 gap-5">
                 <label className="workspace-field">
                   <span>Topic</span>
@@ -702,8 +741,8 @@ export function TournamentSetup({
                     value={form.category}
                     onChange={(e) => set('category', e.target.value)}
                   >
-                    <option value="">Mixed topics</option>
-                    {categories.map((c) => (
+                    <option value="">Mixed tournament-only topics</option>
+                    {categories.filter(c => c.tournamentOnly || c.effectiveTournamentOnly).map((c) => (
                       <option key={c.id} value={c.categoryKey}>
                         {c.name}
                       </option>
@@ -896,6 +935,14 @@ export function TournamentSetup({
               )}
             </section>
           )}
+          {!paused && form.operationsPolicy && (step === 1 || last) && <section className="workspace-section" aria-live="polite">
+            <h2>Calendar preview</h2>
+            {calendarPreview.isFetching ? <p>Checking playing hours and series duration…</p> : calendarPreview.error ? <p role="alert" className="text-red-700">{calendarPreview.error.message}</p> : calendarPreview.data ? <>
+              <p className="text-sm text-slate-500">{calendarPreview.data.policy.timezone} · {calendarPreview.data.waves} playing waves · minimum window {calendarPreview.data.minimumWindowMinutes} minutes</p>
+              {form.operationsPolicy.mode === 'live' && <p className="text-sm text-slate-500">Live rounds open as soon as earlier results and minimum rest allow. These windows reserve the full time allowance.</p>}
+              <ol className="divide-y divide-slate-200">{calendarPreview.data.windows.map((w, i) => <li className="py-2 text-sm" key={i}>{roundLabel(w)} · {new Date(w.opensAt).toLocaleString(undefined, { timeZone: calendarPreview.data!.policy.timezone })} – {new Date(w.closesAt).toLocaleTimeString(undefined, { timeZone: calendarPreview.data!.policy.timezone })}</li>)}</ol>
+            </> : <p>Enter the event dates to preview its calendar.</p>}
+          </section>}
           {!paused && (step === 3 || last) && (
             <section className="workspace-section" aria-live="polite">
               <h2>Content preflight</h2>

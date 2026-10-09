@@ -1,97 +1,76 @@
-/* A short arrival, followed by a quiet object the player can keep on their profile. */
-.reward-celebration {
-  --award-ink: #f7f0dc;
-  --award-muted: #c4cfca;
-  position: relative;
-  margin-top: 20px;
-  padding: 0 20px 20px;
-  border: 1px solid #bca57555;
-  border-radius: 16px;
-  background: #223b42;
-  color: var(--award-ink);
-  text-align: center;
-  overflow: hidden;
+/* The reward is the focal point: an open stage above the current screen. */
+.reference-paper.duel-dialog-backdrop.social-award-backdrop {
+  align-items: center;
+  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: radial-gradient(ellipse at 50% 36%, #213437e8 0%, #0b141cef 48%, #05090ef5 100%);
+  backdrop-filter: blur(8px);
 }
-.reward-celebration__heading { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding-left: 4px; }
-.reward-celebration__heading > span { color: #e7cda0; font-size: 10px; font-weight: 650; letter-spacing: .14em; text-transform: uppercase; }
-.reward-celebration__close { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -12px; color: #d0d7cd; flex: none; }
-.reward-celebration__open { display: block; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; text-align: center; border-radius: 8px; }
-.reward-celebration__open .award-stage { min-height: 190px; margin-top: -17px; background: transparent; overflow: visible; }
-.reward-celebration__open .award-stage__artifact { padding: 8px 16px; }
-.reward-celebration__open .award-stage__artifact > .progression-medal { width: 174px; height: 174px; }
-.reward-celebration__open .award-stage__orbits { width: 250px; height: 205px; }
-.reward-celebration__name { position: relative; display: flex; align-items: center; justify-content: center; gap: 7px; margin: 4px 0 8px; color: #fff2d9; font: 500 25px/1.25 Georgia, 'Times New Roman', serif; letter-spacing: -.03em; overflow-wrap: anywhere; }
-
-.award-story { max-width: 32em; margin: 10px auto 0; color: #625e58; font-size: 13px; line-height: 1.7; text-align: center; overflow-wrap: anywhere; }
-.progression-receipt .reward-celebration p.award-story { margin: 8px 0 0; color: var(--award-muted); font-size: 12px; line-height: 1.7; }
-.reward-celebration__more { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; margin: 5px auto -4px; font-size: 11px; font-weight: 550; color: #e8cda0; }
-.award-actions { margin-top: 18px; }
-.award-action-primary, .award-action-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; max-width: 100%; padding: 11px 18px; border-radius: 8px; font: inherit; font-size: 12px; font-weight: 650; line-height: 1.5; text-align: center; text-decoration: none; cursor: pointer; }
-.award-action-primary { width: 100%; color: #273b3c; background: #eed8ab; border: 1px solid #f5e4c3; box-shadow: inset 0 1px #fff6; }
-.award-action-secondary { color: #3f5d5a; border: 1px solid #cfc9bb; background: transparent; }
-.award-action-primary:disabled, .award-action-secondary:disabled { cursor: default; opacity: .55; }
-.award-actions__hint, .progression-receipt .award-actions p.award-actions__hint { margin: 10px 0 0; font-size: 10px; line-height: 1.65; color: #746f63; }
-.reward-celebration .award-actions__hint, .progression-receipt .reward-celebration .award-actions p.award-actions__hint { color: #b5c5c2; }
-.reward-celebration .award-action-secondary { color: #eed8ab; border-color: #bca57560; }
-.award-actions__error, .award-actions p[role=alert] { margin: 12px 0 0; font-size: 12px; line-height: 1.65; color: #964535; }
-.reward-celebration .award-actions__error, .reward-celebration .award-actions p[role=alert] { color: #f4c8ae; }
-.award-equipped { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px; border: 1px solid #bccfc0; border-radius: 8px; color: #45664e; background: #eaf0e7; font-size: 12px; font-weight: 600; }
-.reward-celebration .award-equipped { color: #deebd0; border-color: #bdcbaa50; background: #53675844; }
-.award-equipped.is-new { animation: award-equipped-arrive .55s ease both; }
-.award-slot-picker { padding: 8px 0 0; }
-.award-slot-picker > p { margin: 6px 0 10px; color: inherit; font-size: 12px; line-height: 1.65; }
-.award-slot-picker > button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 55px; padding: 5px 10px; margin-top: 5px; border: 1px solid #ae997c55; border-radius: 7px; background: #947e5420; text-align: start; color: inherit; }
-.award-slot-picker > button > span:nth-child(2) { flex: 1; min-width: 0; font-size: 12px; overflow-wrap: anywhere; }
-.award-slot-picker > button > svg { flex: none; }
-.award-slot-picker > button:disabled { opacity: .5; }
-
-.social-dialog.social-dialog--award { max-width: 490px; background: #f9f6ef; background-image: none; color: #263c3e; border-color: #e2d6bd; }
-.reference-paper .social-dialog.social-dialog--award .duel-dialog__header { padding: 14px 20px 10px; background: #f9f6ef; }
-.reference-paper .social-dialog.social-dialog--award .duel-dialog__header h2 { margin: 0; color: #52665f; font: 650 11px/1.5 var(--ui-font-body, sans-serif); letter-spacing: .12em; text-transform: uppercase; }
-.reference-paper .social-dialog.social-dialog--award .duel-dialog__header .duel-icon-button { color: #465e58; background: transparent; border-color: #dcd3c1; }
-.social-dialog--award .duel-dialog__body { padding: 0 20px 20px; }
-.reference-paper .social-dialog.social-dialog--award .duel-dialog__footer { padding: 12px 20px max(14px, env(safe-area-inset-bottom)); border-color: #dfd7c8; background: #f9f6ef; }
-.award-continue { width: 100%; }
+.social-award-backdrop .social-dialog.social-dialog--award {
+  width: min(100%, 640px); max-width: 640px; max-height: 100%;
+  border: 0; border-radius: 0; background: transparent; background-image: none;
+  box-shadow: none; color: #f5eedb; animation: none;
+}
+.reference-paper.social-award-backdrop .social-dialog--award .duel-dialog__header {
+  flex: none; padding: 4px 0 6px; border: 0; background: transparent;
+}
+.reference-paper.social-award-backdrop .social-dialog--award .duel-dialog__header h2 {
+  color: #dbbf83; font: 650 10px/1.5 var(--ui-font-body, sans-serif); letter-spacing: .2em; text-transform: uppercase;
+}
+.reference-paper.social-award-backdrop .social-dialog--award .duel-dialog__header .duel-icon-button {
+  width: 44px; height: 44px; color: #e5e3d9; border: 0; background: transparent;
+}
+.social-award-backdrop .social-dialog--award .duel-dialog__body { padding: 0 16px 8px; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #bba17160 transparent; }
+.reference-paper.social-award-backdrop .social-dialog--award .duel-dialog__footer {
+  display: flex; gap: 10px; justify-content: center; flex: none; padding: 8px 16px; border: 0; background: transparent;
+}
 .award-reveal { text-align: center; }
+.award-reveal__position { color: #b8c3c5; font-size: 11px; letter-spacing: .14em; margin: 0; }
 .award-reveal__stage-wrap { position: relative; }
-.award-reveal__stage-wrap .award-stage { min-height: 280px; }
-.award-reveal__edition { position: absolute; bottom: 14px; left: 0; width: 100%; text-align: center; color: #d2c29f; font-size: 10px; line-height: 1.4; letter-spacing: .1em; text-transform: uppercase; }
-.award-reveal h3.award-reveal__name { margin: 25px 0 0; color: #2f4745; font: 500 clamp(26px, 5vw, 33px)/1.2 Georgia, 'Times New Roman', serif; letter-spacing: -.035em; overflow-wrap: anywhere; }
-.award-reveal__date { margin: 12px 0 0; color: #817463; font-size: 10px; line-height: 1.6; }
-.award-replay { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin: 7px auto 0; padding: 7px 12px; border: 0; border-radius: 5px; background: transparent; color: #716a5b; font-size: 11px; font-weight: 550; }
-.award-reveal__companions { display: flex; flex-direction: column; gap: 6px; padding: 16px 0 0; border-top: 1px solid #e2d9c9; margin-top: 14px; }
-.award-companion { display: flex; align-items: center; gap: 12px; min-width: 0; width: 100%; min-height: 58px; padding: 6px 12px; border: 1px solid #e2d9c9; border-radius: 9px; color: #5b594e; background: transparent; text-align: start; }
-.award-companion[aria-pressed=true] { background: #e9eee6; border-color: #96af9b; color: #315748; }
-.award-companion > span:nth-child(2) { flex: 1; min-width: 0; font-size: 12px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
-
-.award-companions-label { margin: 0 0 3px; font-size: 10px; color: #8c7b5c; text-align: start; }
-.award-companion__visual { display: grid; place-items: center; width: 44px; min-width: 44px; height: 44px; }
-.award-companion__visual .progression-cover-art { width: 44px; height: 32px; border-radius: 3px; object-fit: cover; }
-.award-companion__type { color: #8e744c; font: italic 25px/1 Georgia, serif; }
-.award-title-object { display: flex; flex-direction: column; align-items: center; justify-content: center; width: min(100%, 300px); min-height: 180px; color: #e9d3a6; }
-.award-title-object > svg { width: 88%; max-width: 240px; height: 38px; margin-bottom: 13px; }
-.award-title-object > small { font-size: 8px; line-height: 1.5; font-weight: 550; letter-spacing: .18em; text-transform: uppercase; color: #c9c8b2; }
-.award-title-object > strong { display: block; max-width: 100%; margin-top: 8px; color: #fff0d3; font: italic 500 clamp(23px, 5vw, 32px)/1.2 Georgia, 'Times New Roman', serif; overflow-wrap: anywhere; }
-.award-title-object > span { font-size: 10px; margin-top: 19px; }
-.reward-celebration :focus-visible, .social-dialog--award :focus-visible { outline: 2px solid #d2ad65; outline-offset: 4px; }
-.xp-award-detail__replay { margin: 6px auto 0; }
+.award-reveal__edition { display: block; position: relative; margin: -12px 0 15px; color: #d5be8d; font-size: 10px; letter-spacing: .17em; text-transform: uppercase; }
+.award-reveal h3.award-reveal__name { margin: 0; color: #fff1d4; font: 500 clamp(28px, 5vw, 40px)/1.18 Georgia, 'Times New Roman', serif; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.award-reveal[data-kind=title]:not([data-emblem=true]) .award-reveal__name { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.award-story { max-width: 32em; margin: 12px auto 0; color: #bbc7c7; font-size: 13px; line-height: 1.7; text-align: center; overflow-wrap: anywhere; }
+.award-reveal__date { margin: 8px 0 0; color: #96a9ac; font-size: 10px; line-height: 1.6; }
+.award-replay { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; margin: 4px auto 0; padding: 8px 12px; border: 0; background: transparent; color: #c9c0a7; font: 500 11px/1.5 var(--ui-font-body, sans-serif); }
+.award-actions { max-width: 360px; margin: 18px auto 0; }
+.award-action-primary, .award-action-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; max-width: 100%; padding: 11px 22px; border-radius: 4px; font: 650 12px/1.5 var(--ui-font-body, sans-serif); text-align: center; text-decoration: none; cursor: pointer; }
+.award-action-primary { width: 100%; color: #1e2b30; background: linear-gradient(115deg, #d9b978, #f2dfb3 50%, #d8b678); border: 1px solid #f5e4c3; box-shadow: inset 0 1px #fff6; }
+.award-action-secondary { color: #dfd7c5; border: 1px solid #bdab7f55; background: transparent; }
+.award-action-primary:disabled, .award-action-secondary:disabled { cursor: default; opacity: .55; }
+.award-continue { min-width: 140px; }
+.award-next { width: auto; min-width: 140px; }
+.award-actions__hint { margin: 10px 0 0; font-size: 10px; line-height: 1.65; color: #a9b9b7; }
+.award-actions__error, .award-actions p[role=alert] { margin: 12px 0 0; font-size: 12px; line-height: 1.65; color: #ffb89b; }
+.award-equipped { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; color: #a8e4c8; font-size: 12px; font-weight: 600; }
+.award-equipped.is-new { animation: award-equipped-arrive .4s ease both; }
+.award-slot-picker { padding: 8px 0 0; }
+.award-slot-picker > p { margin: 6px 0 10px; color: #c7cabb; font-size: 12px; line-height: 1.65; }
+.award-slot-picker > button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 55px; padding: 5px 0; border: 0; border-bottom: 1px solid #ae997c40; background: transparent; text-align: start; color: inherit; }
+.award-slot-picker > button > span:nth-child(2) { flex: 1; min-width: 0; font-size: 12px; overflow-wrap: anywhere; }
+.award-slot-picker > button:disabled { opacity: .5; }
+.award-reveal__companions { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin-top: 8px; }
+.award-companions-label { width: 100%; margin: 0; font-size: 10px; color: #a5b4b1; }
+.award-companion { display: flex; align-items: center; gap: 8px; max-width: 100%; min-height: 52px; padding: 4px 0; border: 0; border-bottom: 1px solid #c8b18133; background: transparent; text-align: start; color: #e0d5bd; }
+.award-companion > span:nth-child(2) { flex: 1; min-width: 0; font-size: 11px; font-weight: 550; line-height: 1.5; overflow-wrap: anywhere; }
+.award-companion__visual { display: grid; place-items: center; width: 40px; min-width: 40px; height: 40px; }
+.award-companion__visual .progression-cover-art { width: 40px; height: 27px; object-fit: cover; }
+.award-companion__type { color: #e0c691; font: italic 25px/1 Georgia, serif; }
+.award-title-object { display: flex; flex-direction: column; align-items: center; justify-content: center; width: min(100%, 420px); min-height: 220px; color: #e9d3a6; }
+.award-title-object > svg { width: 88%; max-width: 290px; height: 46px; margin-bottom: 24px; }
+.award-title-object > small { font: 550 9px/1.5 var(--ui-font-body, sans-serif); letter-spacing: .22em; text-transform: uppercase; color: #c4c9b9; }
+.award-title-object > strong { display: block; max-width: 100%; margin-top: 14px; color: #fff0d3; font: italic 500 clamp(32px, 7vw, 52px)/1.2 Georgia, serif; overflow-wrap: anywhere; text-shadow: 0 0 38px #e4bf6c35; }
+.award-title-object > span { font-size: 12px; margin-top: 28px; }
+.social-dialog--award :focus-visible { outline: 2px solid #e4c581; outline-offset: 4px; }
+.xp-award-detail__replay { margin: 6px auto 0; color: #766247; }
 .progression-receipt-award { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 5px 0; color: inherit; text-align: start; }
 .progression-receipt-award > span:last-of-type { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.progression-receipt-award > svg { flex: none; }
-.progression-receipt-award .progression-cover-art { width: 50px; height: 34px; border-radius: 3px; object-fit: cover; }
+.progression-receipt-award .progression-cover-art { width: 50px; height: 34px; object-fit: cover; }
 .profile-award-detail .award-stage { width: 100%; }
-@keyframes award-equipped-arrive { from { opacity: .3; transform: translateY(-8px) scale(.97); } to { opacity: 1; transform: none; } }
-@media (hover: hover) and (pointer: fine) {
-  .award-action-primary:not(:disabled):hover { background: #f7e4bd; }
-  .award-action-secondary:not(:disabled):hover, .award-replay:hover { background: #d8cbb82b; }
-  .award-companion:hover { border-color: #af9e7d; }
-}
-@media (max-width: 359px) {
-  .reward-celebration { padding-inline: 14px; }
-  .reward-celebration__name { font-size: 23px; }
-  .social-dialog--award .duel-dialog__body, .reference-paper .social-dialog.social-dialog--award .duel-dialog__header { padding-inline: 14px; }
-  .award-reveal__stage-wrap .award-stage { min-height: 245px; }
-}
-@media (max-width: 600px) { .award-reveal__stage-wrap .award-stage { min-height: 248px; } }
-@media (prefers-reduced-motion: reduce) { .award-equipped.is-new { animation: none; } }
-:is(.reduced-motion, [data-reduced-motion=true]) .award-equipped.is-new { animation: none; }
+@keyframes award-equipped-arrive { from { opacity: .3; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (hover: hover) and (pointer: fine) { .award-action-primary:not(:disabled):hover { filter: brightness(1.08); } .award-action-secondary:hover, .award-replay:hover { background: #d8cbb814; } .award-companion:hover { border-color: #dfc38d; } }
+@media (max-width: 359px) { .social-award-backdrop .social-dialog--award .duel-dialog__body { padding-inline: 0; } .reference-paper.social-award-backdrop .social-dialog--award .duel-dialog__footer { padding-inline: 0; } .award-next, .award-continue { min-width: 0; flex: 1; } }
+@media (max-height: 650px) { .award-reveal__stage-wrap .award-stage--cinematic { min-height: 220px; } .award-stage--cinematic .award-stage__artifact > .progression-medal { width: 190px; height: 190px; } }
+@media (prefers-reduced-motion: reduce) { .social-dialog--award *, .social-dialog--award { animation: none !important; transition: none !important; } }
+:is(.reduced-motion, [data-reduced-motion=true]) .social-dialog--award * { animation: none !important; transition: none !important; }
+
+.award-reveal[data-motion=reduced] * { animation: none !important; transition: none !important; }

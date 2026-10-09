@@ -72,8 +72,8 @@ export function Fixture() {
         <button className="discovery-button" onClick={() => setOpen(true)}>Open play</button>
       </div>
     </main>
-    <PlayMatchModal open={open} categories={params.has('loading') ? [] : categories}
-      isLoadingCategories={params.has('loading')} categoriesError={params.has('error') ? 'fixture-error' : null}
+    <PlayMatchModal open={open} categories={params.has('loading') || (params.has('error') && !params.has('cached')) ? [] : categories}
+      isLoadingCategories={params.has('loading') || params.has('refreshing')} categoriesError={params.has('error') ? 'fixture-error' : null}
       selectedParentCategoryId={selection?.parentCategory} selectedSubcategoryIds={selection?.subcategories}
       selectedAllInCategory={selection?.allInCategory} selectedMode={selection?.mode}
       onRetryLoad={() => calls.push('retry')} onClose={() => setOpen(false)}

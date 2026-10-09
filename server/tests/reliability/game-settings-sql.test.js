@@ -9,7 +9,7 @@ const { invalidateConfigCache } = require('../../build/main/config.js');
 const url = process.env.MIGRATION_TEST_DATABASE_URL;
 const logger = { info() {}, warn() {}, error() {}, debug() {} };
 
-test('real PostgreSQL accepts the full admin settings form, including ranked conduct', { skip: !url }, async t => {
+test('real PostgreSQL accepts the full admin settings form, including ranked conduct and match feedback', { skip: !url }, async t => {
   const target = new URL(url);
   assert.equal(target.hostname, '127.0.0.1');
   assert.match(target.pathname, /^\/(runtime_ci|capacity_.*verify)$/);
@@ -49,7 +49,8 @@ test('real PostgreSQL accepts the full admin settings form, including ranked con
   invalidateConfigCache();
   const defaults = JSON.parse(rpcGetGameSettings(ctx, logger, runtime(initialConfig, initialRevision), '{}'));
   const policy = { ...defaults.rankedConductPolicy, reconnectSeconds: 75, totalDisconnectSeconds: 105 };
-  const request = { ...defaults, expectedConfigRevision: initialRevision, rankedConductPolicy: policy,
+  const feedback = { ...defaults.matchFeedback, global: { ...defaults.matchFeedback.global, headlineHoldMs: 2400 }, overrides: { friend: { intensity: 'strong', soundGain: 100 } } };
+  const request = { ...defaults, matchFeedback: feedback, expectedConfigRevision: initialRevision, rankedConductPolicy: policy,
     timePerQuestion: 19, operationId: randomUUID() };
   const calls = [];
   rpcAdminUpdateGameSettings(ctx, logger, runtime(initialConfig, initialRevision, calls), JSON.stringify(request));
@@ -57,6 +58,7 @@ test('real PostgreSQL accepts the full admin settings form, including ranked con
   const mutation = calls[0];
   const changes = JSON.parse(JSON.parse(mutation.params[6])[1]);
   assert.deepEqual(changes.ranked_conduct_policy, policy);
+  assert.deepEqual(changes.match_feedback, feedback);
   const save = (call = mutation) => db.query(call.sql, call.params);
   async function reject(fn, pattern) {
     await db.query('SAVEPOINT expected_failure');
@@ -68,7 +70,7 @@ test('real PostgreSQL accepts the full admin settings form, including ranked con
   await t.test('reproduces the old database rejection without keeping any writes', async () => {
     await db.query('SAVEPOINT original_function');
     await db.query(readFileSync(require.resolve('../../migrations/093_game_settings_revision.sql'), 'utf8'));
-    await reject(() => save(), /Unsupported game setting: ranked_conduct_policy/);
+    await reject(() => save(), /Unsupported game setting: (ranked_conduct_policy|match_feedback)/);
     assert.equal(await revision(), initialRevision);
     assert.deepEqual(await config(), initialConfig);
     await db.query('ROLLBACK TO SAVEPOINT original_function');
@@ -84,6 +86,7 @@ test('real PostgreSQL accepts the full admin settings form, including ranked con
     invalidateConfigCache();
     const readback = JSON.parse(rpcGetGameSettings(ctx, logger, runtime(persisted, initialRevision + 1), '{}'));
     assert.deepEqual(readback.rankedConductPolicy, policy);
+    assert.deepEqual(readback.matchFeedback, feedback);
     assert.equal(readback.timePerQuestion, 19);
     const audit = (await db.query("SELECT target_id,new_value FROM admin_audit_log WHERE metadata->>'operationId'=$1", [request.operationId])).rows;
     assert.equal(audit.length, Object.keys(changes).length);

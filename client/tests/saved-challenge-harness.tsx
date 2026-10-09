@@ -15,9 +15,16 @@ import '../src/styles/match-experience.css';
 import '../src/styles/match-live.css';
 import '../src/styles/reports.css';
 import '../src/styles/topic-presentation.css';
+// Include the actual app cascade, especially the dark challenge dialog.
+import '../src/styles/product-motion.css';
+import '../src/styles/product-clarity.css';
+import '../src/styles/client-mobile.css';
+import '../src/styles/home-lobby.css';
+import { NotificationsScreen } from '../src/components/NotificationsScreen';
+import '../src/styles/activity.css';
 import SavedChallengesScreen from '../src/components/challenges/SavedChallengesScreen';
-import { SavedChallengeEntry, SavedChallengeResumeDialog } from '../src/components/challenges/SavedChallengeEntry';
-import { PlayerActions } from '../src/components/social/PlayerActions';
+import { SavedChallengeEntry } from '../src/components/challenges/SavedChallengeEntry';
+import { FriendsScreen } from '../src/components/FriendsScreen';
 import { ChallengeFriendDialog } from '../src/components/ChallengeFriendDialog';
 import { useAppNavigation } from '../src/hooks/useAppNavigation';
 import { useSavedChallengeStore } from '../src/stores/savedChallengeStore';
@@ -43,7 +50,7 @@ function question(number: number): SavedChallengeQuestion { return {
 }; }
 const review: SavedChallengeReview[] = [1, 2, 3].map(number => ({ questionNumber: number, id: 'q' + number, text: question(number).text, options: question(number).options,
   correctIndex: 0, explanation: 'The present perfect uses have or has followed by the past participle. Here “have visited” is the correct form.', answerIndex: number === 2 ? 1 : 0, correct: number !== 2, scoreGained: number === 2 ? 0 : 140, timeMs: 1800 }));
-let challenge: SavedChallenge = { id, status: 'pending', categoryId: topic.id, topicName: topic.name, questionCount: 3,
+let challenge: SavedChallenge = { pacing: { countdownSeconds: 1, roundIntroMs: 300, revealDelayMs: 1500 }, id, status: 'pending', categoryId: topic.id, topicName: topic.name, questionCount: 3,
   createdAt: new Date(now).toISOString(), publishedAt: new Date(now).toISOString(), expiresAt: new Date(now + 72 * 3600000).toISOString(), completedAt: null,
   creator, recipient, myRole: 'recipient', myAttempt: { status: 'not_started', phase: 'idle', score: 0, correct: 0, total: 3, answered: 0, startedAt: null, completedAt: null, completionDeadlineAt: null, questionNumber: 1, question: null, media: null, reveal: null }, opponentAttempt: { status: 'completed' }, result: null };
 const state = params.get('state') || 'pending';
@@ -54,17 +61,31 @@ if (state === 'expired') challenge.status = 'expired';
 if (['question', 'reading', 'reveal'].includes(state)) {
   Object.assign(challenge.myAttempt, { status: 'in_progress', phase: state === 'question' ? 'answering' : state, question: question(1), startedAt: new Date(now).toISOString(), completionDeadlineAt: new Date(now + 600000).toISOString() });
   if (state === 'reading') { challenge.myAttempt.question!.answersOpenAtMs = now + 10000; challenge.myAttempt.question!.answerDeadlineMs = now + 25000; challenge.myAttempt.question!.answersAvailable = false; }
-  if (state === 'reveal') { challenge.myAttempt.reveal = { questionNumber: 1, correctIndex: 0, explanation: review[0].explanation, answerIndex: 0, correct: true, scoreGained: 140, timeMs: 1500, nextAvailableAtMs: now + 1000 }; challenge.myAttempt.answered = 1; challenge.myAttempt.score = 140; }
+  if (state === 'reveal') { challenge.myAttempt.reveal = { questionNumber: 1, correctIndex: 0, explanation: review[0].explanation, answerIndex: 0, correct: true, scoreGained: 140, timeMs: 1500, nextAvailableAtMs: now + 1500 }; challenge.myAttempt.answered = 1; challenge.myAttempt.score = 140; }
 }
 if (state === 'media') Object.assign(challenge.myAttempt, { status: 'in_progress', phase: 'media_ready', question: null, startedAt: new Date(now).toISOString(), media: { questionNumber: 1, questionId: 'q1', image: { id: 'essential-image', width: 128, height: 128, alt: 'Question illustration', essential: true }, deadlineMs: now + 10000 } });
+if (params.has('feedback')) {
+  challenge.questionCount = 15;
+  challenge.pacing = { ...challenge.pacing, revealDelayMs: 1000, roundIntroMs: 1200 };
+  const streak = params.get('feedback') === 'sequence' ? 0 : params.get('feedback') === 'streak' ? 2 : 1;
+  Object.assign(challenge.myAttempt, { score: streak ? 310 : 0, correct: streak, streak, answered: streak, questionNumber: streak + 1, question: question(streak + 1),
+    history: Array.from({ length: streak }, (_, index) => ({ ...question(index + 1), correctIndex: 0, explanation: review[0].explanation,
+      answerIndex: 0, correct: true, scoreGained: 310 / streak, timeMs: 1600 })),
+  });
+}
 if (params.has('persist')) { try { const saved = sessionStorage.getItem('saved-challenge-browser'); if (saved) challenge = JSON.parse(saved); } catch { /* Start fresh if fixture storage is unavailable. */ } }
-const fixture = { calls: [] as { name: string; payload: Record<string, unknown> }[], failNext: false, loseNextAnswer: false, failMediaAck: params.has('fail-media'),
+const fixture = { calls: [] as { name: string; payload: Record<string, unknown> }[], failNext: false, loseNextAnswer: false, failMediaAck: params.has('fail-media'), clockSkewMs: 0,
   expire: () => { challenge.status = 'expired'; challenge.myAttempt.status = 'abandoned'; void useSavedChallengeStore.getState().fetchDetail(id); },
   finishFriend: () => { challenge.status = 'completed'; challenge.opponentAttempt = { status: 'completed', score: 420, correct: 3, total: 3, answered: 3, review: review.map(row => ({ ...row, answerIndex: 0, correct: true, scoreGained: 140 })) }; challenge.result = { winnerId: peer, draw: false, creatorScore: 280, recipientScore: 420 }; void useSavedChallengeStore.getState().fetchDetail(id); },
+  getReport: () => useReportStore.getState().target,
   getChallenge: () => structuredClone(challenge), getStore: () => useSavedChallengeStore.getState(),
+  setLivePhase: (phase: 'question' | 'idle') => useGameStore.setState({ phase }),
+  getLivePhase: () => useGameStore.getState().phase,
+  getLiveSnapshot: () => { const s = useGameStore.getState(); return { phase: s.phase, players: s.players, question: s.currentQuestion, matchId: s.matchId }; },
+  seedLiveMatch: () => useGameStore.setState({ phase: 'question', matchId: 'unrelated-live', players: [{userId: 'unrelated',username:'Private live opponent',mmr:777,rankTier:'gold',score:999,hasAnswered:false,connected:true}] }),
 };
 Object.assign(window, { savedChallengeFixture: fixture });
-const reply = () => ({ success: true, challenge: structuredClone(challenge), serverTimeMs: Date.now() });
+const reply = () => ({ success: true, challenge: structuredClone(challenge), serverTimeMs: Date.now() + fixture.clockSkewMs });
 const save = () => { if (params.has('persist')) sessionStorage.setItem('saved-challenge-browser', JSON.stringify(challenge)); };
 const imageCanvas = document.createElement('canvas'); imageCanvas.width = 128; imageCanvas.height = 128;
 const imageContext = imageCanvas.getContext('2d')!; imageContext.fillStyle = '#e5f0fa'; imageContext.fillRect(0, 0, 128, 128);
@@ -72,7 +93,9 @@ const imageDataUrl = imageCanvas.toDataURL('image/jpeg', .8);
 nakama.rpc = (async (name: string, payload: Record<string, unknown>) => {
   fixture.calls.push({ name, payload: structuredClone(payload) });
   if (fixture.failNext) { fixture.failNext = false; throw new Error('offline'); }
-  if (name === 'get_matchmaking_status') return { phase: challenge.myAttempt.status === 'in_progress' ? 'saved_challenge' : 'idle', challengeId: id };
+  if (name === 'get_notifications') return { notifications: [{ id: 'notification', type: 'saved_challenge_completed', title: 'Challenge result', body: '', data: { challengeId: challenge.id, friendName: 'Friend', topicName: topic.name }, actionUrl: null, isRead: false, createdAt: new Date().toISOString() }], unreadCount: 1, nextCursor: null };
+  if (name === 'mark_notification_read') return { success: true, unreadCount: 0 };
+  if (name === 'get_matchmaking_status') return { phase: 'idle' };
   if (name === 'get_report_reasons') return { reasons: [{ code: 'wrong_answer', labelEn: 'Wrong answer', labelUz: 'Xato javob' }] };
   if (name === 'question_image') return { dataUrl: imageDataUrl };
   if (name === 'get_categories') return { categories: [{ ...topic, questionCount: 3 }] };
@@ -89,9 +112,19 @@ nakama.rpc = (async (name: string, payload: Record<string, unknown>) => {
   if (a.question && a.phase === 'reading' && Date.now() >= a.question.answersOpenAtMs) { a.phase = 'answering'; a.question.answersAvailable = true; }
   if (payload.operation === 'answer' && a.phase !== 'reveal') {
     const selected = Number(payload.answerIndex), correct = selected === 0;
-    a.reveal = { questionNumber: a.questionNumber, correctIndex: 0, explanation: review[0].explanation, answerIndex: selected, correct, scoreGained: correct ? 140 : 0, timeMs: 1600, nextAvailableAtMs: Date.now() + 500 };
+    a.reveal = { questionNumber: a.questionNumber, correctIndex: 0, explanation: review[0].explanation, answerIndex: selected, correct, scoreGained: correct ? 140 : 0, timeMs: 1600, nextAvailableAtMs: Date.now() + 1500 };
     a.score += correct ? 140 : 0; a.correct += correct ? 1 : 0; a.answered++; a.phase = 'reveal';
-    if (a.answered === 3) { a.status = 'completed'; a.phase = 'ended'; a.question = null; a.reveal = null; a.review = review; }
+    if (params.has('feedback') && correct) {
+      a.streak = (a.streak || 0) + 1;
+      const streakBonus = a.streak === 3 ? 25 : 0;
+      a.reveal.scoreGained = 150 + streakBonus;
+      a.reveal.scoreBreakdown = { base: 100, speed: 50, streak: streakBonus, total: a.reveal.scoreGained };
+      a.reveal.nextAvailableAtMs = Date.now() + challenge.pacing!.revealDelayMs!;
+      a.score += a.reveal.scoreGained - 140;
+    }
+    if (params.has('feedback') && !correct) a.streak = 0;
+    a.history = [...(a.history || []), { ...a.question!, ...a.reveal }];
+    if (a.answered === challenge.questionCount) { a.status = 'completed'; a.phase = 'ended'; a.question = null; a.reveal = null; a.review = params.has('feedback') ? structuredClone(a.history) : review; }
     save();
     if (fixture.loseNextAnswer) { fixture.loseNextAnswer = false; throw new Error('response lost'); }
   }
@@ -100,18 +133,29 @@ nakama.rpc = (async (name: string, payload: Record<string, unknown>) => {
   save(); return reply();
 }) as typeof nakama.rpc;
 useSavedChallengeStore.getState().setOwner(me);
-useSavedChallengeStore.setState({ challenges: [structuredClone(challenge)], details: { [challenge.id]: structuredClone(challenge) }, loaded: true, activeChallengeId: challenge.myAttempt.status === 'in_progress' ? challenge.id : null });
+useSavedChallengeStore.setState({ challenges: [structuredClone(challenge)], details: { [challenge.id]: structuredClone(challenge) }, loaded: true });
 useCategoryStore.setState({ categories: [topic], isLoading: false });
 useFriendsStore.setState({ friends: [friend] });
+if (['friends-list', 'people'].includes(params.get('screen') || '')) {
+  const noop = async () => {};
+  useFriendsStore.setState({
+    friends: [friend, { ...friend, id: 'friend-offline', displayName: 'Aziz', username: 'aziz', online: false }],
+    currentTab: 'friends', isLoading: false,
+    fetchFriends: noop, fetchRequests: noop, fetchBlockedUsers: noop, fetchActivityFeed: noop,
+    activityFeed: [{ id: 'activity-1', userId: peer, username: friend.displayName, type: 'match_win', description: 'Ingliz tili grammatikasi mavzusidagi o‘yinda g‘alaba qozondi', timestamp: now }],
+  });
+}
 useGameStore.setState({ phase: 'idle' });
 useReportStore.getState().setOwner(me);
-if (!location.hash) location.hash = params.get('screen') === 'hub' ? '#/challenges' : params.get('screen') === 'people' ? '#/people' : params.get('screen') === 'home' ? '#/home' : '#/challenges/' + challenge.id;
+if (!location.hash) location.hash = params.get('screen') === 'hub' ? '#/challenges' : params.get('screen') === 'people' ? '#/people' : ['home', 'navigation'].includes(params.get('screen') || '') ? '#/home' : '#/challenges/' + challenge.id;
 export function Harness() {
   const navigation = useAppNavigation();
   const [dialog, setDialog] = useState(true);
+  if (['friends-list', 'people'].includes(params.get('screen') || '')) return <FriendsScreen onBack={() => {}} onOpenPlayer={() => {}} />;
   if (params.get('screen') === 'mode') return <main className="discovery reference-paper"><button onClick={() => setDialog(true)}>Challenge friend</button>{dialog && <ChallengeFriendDialog target={friend} categories={[topic]} isLoadingCategories={false} preferredTopicId={topic.id} liveAvailable={friend.online} onClose={() => setDialog(false)} onSubmit={async (category, mode) => { fixture.calls.push({ name: 'submit-mode', payload: { category, mode } }); setDialog(false); return { ok: true }; }} />}</main>;
-  if (params.get('screen') === 'people' && navigation.feature !== 'challenges') return <main className="discovery arena reference-paper"><div className="discovery-wrap"><SavedChallengeEntry /><PlayerActions player={friend} /></div><SavedChallengeResumeDialog /></main>;
-  if (params.get('screen') === 'home' && navigation.feature !== 'challenges') return <main className="discovery arena reference-paper"><div className="discovery-wrap"><SavedChallengeEntry home /></div></main>;
-  return <><SavedChallengesScreen challengeId={navigation.selectedChallengeId} onBack={navigation.back} onOpen={navigation.openChallenge} onFindFriends={() => navigation.setActiveTab('friends')} /><SavedChallengeResumeDialog /><ReportDialog onOpenReports={() => {}} /></>;
+  if (params.get('screen') === 'navigation' && navigation.feature === 'notifications') return <NotificationsScreen onBack={navigation.back} onNavigate={destination => { if (destination.kind === 'challenge') navigation.openChallenge(destination.id); }} onOpenSettings={() => {}} />;
+  if (params.get('screen') === 'navigation' && navigation.feature !== 'challenges') return <main id="home-screen" className="discovery"><button onClick={() => navigation.openFeature('notifications')}>Notifications</button><SavedChallengeEntry /></main>;
+  if (params.get('screen') === 'home' && navigation.feature !== 'challenges') return <main id="home-screen" className="discovery"><div className="discovery-wrap"><SavedChallengeEntry /></div></main>;
+  return <><SavedChallengesScreen challengeId={navigation.selectedChallengeId} onBack={navigation.back} onOpen={navigation.openChallenge} onFindFriends={() => navigation.setActiveTab('friends')} /><ReportDialog onOpenReports={() => {}} /></>;
 }
 createRoot(document.getElementById('root')!).render(<Harness />);
