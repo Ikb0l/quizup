@@ -38,6 +38,9 @@ jobs:
           cache-dependency-path: ${{ matrix.package }}/package-lock.json
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
+      - name: Install shared player component dependencies
+        if: matrix.package == 'admin'
+        run: npm ci --prefix ../client --no-audit --no-fund
       - name: Lint frontend
         if: matrix.package != 'server'
         run: npm run lint

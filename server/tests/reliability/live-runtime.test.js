@@ -16,7 +16,7 @@ test('live Nakama verifies queues, atomic storage, Unicode admin audit replay an
   const uri=new URL(process.env.MIGRATION_TEST_DATABASE_URL);
   const db=new Client({connectionString:uri.toString()});await db.connect();
   const port=Number(process.env.LIVE_NAKAMA_PORT||17350),host=`http://127.0.0.1:${port}`;
-  const prefix='ops_'+randomUUID().slice(0,8),parent=prefix+'_parent',topicA=prefix+'_a',topicB=prefix+'_b';
+  const prefix='ops_'+randomUUID().slice(0,8),parent=prefix+'_parent',topicA=prefix+'_a',topicB=prefix+'_b',tournamentTopic=prefix+'_tournament';
   const runtimeDirectory=fs.mkdtempSync(path.join(os.tmpdir(),'nakama-runtime-smoke-'));
   const bundle=fs.readFileSync(path.resolve(__dirname,'../../build/index.js'),'utf8');
   fs.writeFileSync(path.join(runtimeDirectory,'index.js'),bundle.replace('var InitModule = function(ctx, logger, nk, initializer) {', 'var InitModule = function(ctx, logger, nk, initializer) {\n initializer.registerRpc("fixture_storage_atomic", fixtureStorageAtomic);\n initializer.registerRpc("fixture_admin_audit", fixtureAdminAudit);')+`
@@ -66,11 +66,12 @@ function fixtureStorageAtomic(ctx,logger,nk,payload){
   }
   try {
     const parentId=(await db.query(`INSERT INTO categories(category_key,name,min_questions_required,questions_per_match) VALUES($1,'Runtime fixture',1,2) RETURNING id`,[parent])).rows[0].id;
-    for(const topic of [topicA,topicB]) {
-      const id=(await db.query(`INSERT INTO categories(category_key,name,parent_id,min_questions_required,questions_per_match,time_per_question) VALUES($1,'Runtime topic',$2,1,2,30) RETURNING id`,[topic,parentId])).rows[0].id;
+    for(const topic of [topicA,topicB,tournamentTopic]) {
+      const id=(await db.query(`INSERT INTO categories(category_key,name,parent_id,min_questions_required,questions_per_match,time_per_question,tournament_only) VALUES($1,'Runtime topic',$2,1,2,30,$3) RETURNING id`,[topic,parentId,topic===tournamentTopic])).rows[0].id;
       // New events reserve 3+5+7 overtime questions in addition to regulation.
+      // The final has a separate private bank with no public content copies.
       await db.query(`INSERT INTO questions(category,category_id,difficulty,question_text,options,correct_index)
-        SELECT $1,$2,'easy','Fixture question '||i,'["A","B","C","D"]'::jsonb,0 FROM generate_series(1,24)i`,[topic,id]);
+        SELECT $1::text,$2,'easy','Fixture '||$1::text||' question '||i,'["A","B","C","D"]'::jsonb,0 FROM generate_series(1,24)i`,[topic,id]);
     }
     proc=spawn(process.env.LIVE_NAKAMA_BINARY||'/tmp/nakama',['--name','ops-fixture','--database.address',`${decodeURIComponent(uri.username)}:${decodeURIComponent(uri.password)}@${uri.hostname}:${uri.port}${uri.pathname}`,
       '--runtime.path',runtimeDirectory,'--runtime.js_entrypoint','index.js','--socket.address','127.0.0.1','--socket.port',String(port),'--console.address','127.0.0.1','--console.port',String(port+1),
@@ -120,13 +121,18 @@ function fixtureStorageAtomic(ctx,logger,nk,payload){
     assert.equal(auditRows[0].old_value.name,'Runtime topic');assert.equal(auditRows[0].new_value.name,auditedName);
     assert.equal((await db.query('SELECT count(*)::int AS count FROM admin_mutation_receipts WHERE operation_id=$1',[auditOperationId])).rows[0].count,1);
     const health=await rpc(sessions[0].token,'health_check');assert.equal(health.status,'healthy');assert.match(health.version,/\+/);
-    eventId=randomUUID();const p1=randomUUID(),p2=randomUUID(),matchId=randomUUID();
+    eventId=randomUUID();const p1=randomUUID(),p2=randomUUID();
     await db.query(`INSERT INTO tournaments(id,name,format,bracket_size,category,question_count,time_per_question_ms,
       registration_start,registration_end,tournament_start,status,total_rounds,current_round,created_by,rewards,bot_policy)
-      VALUES($1,'Live runtime fixture','single_elimination',8,$2,2,30000,NOW()-INTERVAL '2 hours',NOW()-INTERVAL '1 hour',NOW()-INTERVAL '30 minutes','in_progress',1,1,$3,'{}','{"enabled":false}')`,[eventId,topicA,sessions[0].user]);
-    await db.query(`INSERT INTO tournament_participants(id,tournament_id,user_id,status,seed_number,mmr_at_registration) VALUES($1,$3,$4,'active',1,1000),($2,$3,$5,'active',2,1000)`,[p1,p2,eventId,sessions[0].user,sessions[1].user]);
-    await db.query(`INSERT INTO tournament_matches(id,tournament_id,round_number,match_number,bracket_type,player1_participant_id,player2_participant_id,status,ready_player1,ready_player2,ready_at)
-      VALUES($1,$2,1,1,'winners',$3,$4,'ready',true,true,NOW())`,[matchId,eventId,p1,p2]);
+      VALUES($1,'Live runtime fixture','single_elimination',8,$2,2,30000,NOW()-INTERVAL '2 hours',NOW()-INTERVAL '1 hour',NOW()-INTERVAL '30 minutes','registration',1,1,$3,'{}','{"enabled":false}')`,[eventId,tournamentTopic,sessions[0].user]);
+    await db.query(`INSERT INTO tournament_participants(id,tournament_id,user_id,status,seed_number,mmr_at_registration) VALUES($1,$3,$4,'registered',1,1000),($2,$3,$5,'registered',2,1000)`,[p1,p2,eventId,sessions[0].user,sessions[1].user]);
+    // The normal start transition freezes the private bank and rating policy.
+    // Inserting an already-running row would skip that publication boundary.
+    await db.query('SELECT initialize_tournament_bracket($1,$2::jsonb,$3::jsonb)',[eventId,
+      JSON.stringify([{id:p1,seed_number:1},{id:p2,seed_number:2}]),
+      JSON.stringify([{round_number:1,match_number:1,bracket_type:'winners',player1_participant_id:p1,player2_participant_id:p2,status:'ready',best_of:1}])]);
+    const matchId=(await db.query('UPDATE tournament_matches SET ready_player1=true,ready_player2=true WHERE tournament_id=$1 RETURNING id',[eventId])).rows[0].id;
+    assert.equal((await db.query('SELECT count(*)::int AS count FROM tournament_question_snapshots WHERE tournament_id=$1',[eventId])).rows[0].count,24);
     const startedMatch=await rpc(sessions[0].token,'start_tournament_match',{matchId});
     await Promise.all(peers.map(peer=>peer.send({match_join:{match_id:startedMatch.matchId}})));
     const questionPacket=await peers[1].wait(p=>Number(p.match_data?.op_code)===20,20000);
@@ -144,7 +150,7 @@ function fixtureStorageAtomic(ctx,logger,nk,payload){
     assert.equal((await db.query('SELECT SUM(matches_played)::int AS count FROM tournament_participants WHERE tournament_id=$1',[eventId])).rows[0].count,2);
     let histories=[];
     for(let i=0;i<40;i++){
-      histories=(await db.query("SELECT value FROM storage WHERE collection='player_data' AND key=$1 AND user_id=ANY($2::uuid[])",['question_history:'+topicA,sessions.map(s=>s.user)])).rows;
+      histories=(await db.query("SELECT value FROM storage WHERE collection='player_data' AND key=$1 AND user_id=ANY($2::uuid[])",['question_history:'+tournamentTopic,sessions.map(s=>s.user)])).rows;
       if(histories.length===2&&histories.every(r=>!r.value.pending&&r.value.items.length))break;
       await sleep(100);
     }
@@ -169,11 +175,11 @@ function fixtureStorageAtomic(ctx,logger,nk,payload){
       await db.query('DELETE FROM admin_mutation_receipts WHERE operation_id=$1',[auditOperationId]);
     }
     if(eventId)await db.query('DELETE FROM tournaments WHERE id=$1',[eventId]);
-    await db.query('DELETE FROM question_revision_analytics_receipts WHERE match_id IN (SELECT match_id FROM question_selection_events WHERE category=ANY($1::text[]))',[[topicA,topicB]]);
-    await db.query('DELETE FROM question_selection_events WHERE category=ANY($1::text[])',[[topicA,topicB]]);
-    await db.query('DELETE FROM question_revision_analytics WHERE question_id IN (SELECT id FROM questions WHERE category=ANY($1::text[]))',[[topicA,topicB]]);
-    await db.query('DELETE FROM questions WHERE category=ANY($1::text[])',[[topicA,topicB]]);
-    await db.query('DELETE FROM categories WHERE category_key=ANY($1::text[])',[[parent,topicA,topicB]]);
+    await db.query('DELETE FROM question_revision_analytics_receipts WHERE match_id IN (SELECT match_id FROM question_selection_events WHERE category=ANY($1::text[]))',[[topicA,topicB,tournamentTopic]]);
+    await db.query('DELETE FROM question_selection_events WHERE category=ANY($1::text[])',[[topicA,topicB,tournamentTopic]]);
+    await db.query('DELETE FROM question_revision_analytics WHERE question_id IN (SELECT id FROM questions WHERE category=ANY($1::text[]))',[[topicA,topicB,tournamentTopic]]);
+    await db.query('DELETE FROM questions WHERE category=ANY($1::text[])',[[topicA,topicB,tournamentTopic]]);
+    await db.query('DELETE FROM categories WHERE category_key=ANY($1::text[])',[[parent,topicA,topicB,tournamentTopic]]);
     if(users.length)await db.query('DELETE FROM users WHERE id=ANY($1::uuid[])',[users]);
     await db.end();
   }

@@ -39,7 +39,7 @@ test('5,000-question imports finish, replay safely and find inactive duplicates 
   let baselineMs, baselineTimedOut;
   if (process.env.IMPORT_BASELINE_BENCHMARK === '1') {
     await db.query('SAVEPOINT unindexed');
-    await db.query('DROP INDEX questions_import_selection_lookup');
+    await db.query('DROP INDEX questions_import_selection_lookup, questions_content_privacy_lookup');
     await db.query("SET LOCAL statement_timeout='10000ms'");
     const before = performance.now(); baselineTimedOut = false;
     try { await db.query('SELECT commit_question_import($1,$2,$3,false)', [actor, id, job.revision]); }
@@ -51,7 +51,13 @@ test('5,000-question imports finish, replay safely and find inactive duplicates 
   await db.query("SET LOCAL statement_timeout='30000ms'");
   const plan = (await db.query(`EXPLAIN (FORMAT JSON) SELECT 1 FROM questions
     WHERE category=$1 AND selection_key=question_selection_key($2::jsonb)`, [topic, JSON.stringify(content(0))])).rows;
-  assert.match(JSON.stringify(plan), /questions_import_selection_lookup/);
+  const nodes = [];
+  const visit = node => { nodes.push(node); (node.Plans || []).forEach(visit); };
+  plan.forEach(row => row['QUERY PLAN'].forEach(entry => visit(entry.Plan)));
+  // PostgreSQL can also choose the newer covering privacy index. Assert the
+  // bounded selection-key lookup instead of one particular index name.
+  assert.ok(nodes.some(node => ['Index Scan', 'Index Only Scan', 'Bitmap Index Scan'].includes(node['Node Type'])
+    && /\bselection_key\b/.test(node['Index Cond'] || '')), 'Duplicate lookup must use a selection-key index');
   const started = performance.now();
   const operation = randomUUID();
   const audited = () => db.query('SELECT execute_admin_mutation($1,123,$2,1,$3,$4,$5::jsonb,true,NULL) AS result', [actor, operation,

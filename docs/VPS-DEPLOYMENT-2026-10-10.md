@@ -46,3 +46,5 @@ The release includes `compose.frontend-rollback.yml`. Substituting that overlay 
 The three candidate containers, isolated database, maintenance rules and temporary local SSH tunnel were removed after verification. Release images, manifests and backups remain. Documentation was updated after the frozen application snapshot. Physical Telegram iOS/Android acceptance and production-scale load were not tested. This release does not publish the first competition.
 
 The subsequent GitHub source checkpoint on the private repository's `production` branch includes the deployed application, its tests and these deployment records. GitHub CI verifies that checkpoint independently; pushing source does not deploy to the VPS. Credentials, database archives and local verification output remain outside Git.
+
+The GitHub follow-up installs locked player dependencies when checking Admin's shared components. It also updates the older runtime integration fixture to use fresh private tournament content and checks indexed duplicate lookups without requiring one specific index name. Runtime source and migration bytes remain identical to the deployed release.
