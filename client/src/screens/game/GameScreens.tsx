@@ -18,7 +18,7 @@ import { resultHighlight } from '../../lib/gameplay/matchMoments';
 import { matchErrorCopy } from '../../lib/gameplay/matchError';
 import { useAnswerWarning } from '../../hooks/useAnswerWarning';
 import { useMatchIdentity, useQuestionClock } from '../../hooks/useMatchPresentation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
 import { useGameStore, type MmrChange } from '../../stores/gameStore';
@@ -36,6 +36,21 @@ import {
   MatchShell,
   QuestionContent,
 } from '../../components/game/MatchUI';
+
+// Load the match once. Separate lazy wrappers suspend on each phase's first
+// render even when their shared module is cached, flashing the app loader.
+export function GameScreen(props: ComponentProps<typeof ResultsScreen>) {
+  const phase = useMatchState(state => state.phase);
+  switch (phase) {
+    case 'countdown': return <CountdownScreen />;
+    case 'round_intro': return <RoundIntroScreen />;
+    case 'question': return <QuestionScreen />;
+    case 'reveal': return <RevealScreen />;
+    case 'ended': return <ResultsScreen {...props} />;
+    case 'error': return <ErrorScreen />;
+    default: return null;
+  }
+}
 
 function mmrChange(change?: MmrChange, scope?: 'learning' | 'topic' | 'global'): number | null {
   if (!change) return null;

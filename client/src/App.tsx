@@ -70,21 +70,8 @@ const SearchingScreen = lazy(() => import('./components/game/SearchingScreen'));
 const SavedChallengesScreen = lazy(() => import('./components/challenges/SavedChallengesScreen'));
 
 const ProfileEditor = lazy(() => import('./components/profile/ProfileEditor').then(module => ({ default: module.ProfileEditor })));
-const RoundIntroScreen = lazy(() => import('./screens/game/GameScreens').then(module => ({ default: module.RoundIntroScreen })));
-const CountdownScreen = lazy(() =>
-  import('./screens/game/GameScreens').then((module) => ({ default: module.CountdownScreen }))
-);
-const QuestionScreen = lazy(() =>
-  import('./screens/game/GameScreens').then((module) => ({ default: module.QuestionScreen }))
-);
-const RevealScreen = lazy(() =>
-  import('./screens/game/GameScreens').then((module) => ({ default: module.RevealScreen }))
-);
-const ResultsScreen = lazy(() =>
-  import('./screens/game/GameScreens').then((module) => ({ default: module.ResultsScreen }))
-);
-const ErrorScreen = lazy(() =>
-  import('./screens/game/GameScreens').then((module) => ({ default: module.ErrorScreen }))
+const GameScreen = lazy(() =>
+  import('./screens/game/GameScreens').then((module) => ({ default: module.GameScreen }))
 );
 
 function AppContent() {
@@ -548,31 +535,11 @@ function AppContent() {
             <Suspense key="searching" fallback={<AppLoadingScreen label={t('loading.match')} />}>
               <SearchingScreen />
             </Suspense>
-          ) : phase === 'countdown' ? (
-            <Suspense key="countdown" fallback={<AppLoadingScreen label={t('loading.match')} />}>
-              <CountdownScreen />
+          ) : (
+            <Suspense key="game" fallback={<AppLoadingScreen label={t('loading.match')} />}>
+              <GameScreen onOpenTopic={openTopic} onOpenTournament={handleOpenTournamentDetail} onOpenRewards={() => openProgression('rewards')} onOpenSeason={id => openSeasonRoute(id)} />
             </Suspense>
-          ) : phase === 'round_intro' ? (
-            <Suspense key="round-intro" fallback={<AppLoadingScreen label={t('loading.question')} />}>
-              <RoundIntroScreen />
-            </Suspense>
-          ) : phase === 'question' ? (
-            <Suspense key="question" fallback={<AppLoadingScreen label={t('loading.question')} />}>
-              <QuestionScreen />
-            </Suspense>
-          ) : phase === 'reveal' ? (
-            <Suspense key="reveal" fallback={<AppLoadingScreen label={t('loading.reveal')} />}>
-              <RevealScreen />
-            </Suspense>
-          ) : phase === 'ended' ? (
-            <Suspense key="results" fallback={<AppLoadingScreen label={t('loading.results')} />}>
-              <ResultsScreen onOpenTopic={openTopic} onOpenTournament={handleOpenTournamentDetail} onOpenRewards={() => openProgression('rewards')} onOpenSeason={id => openSeasonRoute(id)} />
-            </Suspense>
-          ) : phase === 'error' ? (
-            <Suspense key="error" fallback={<AppLoadingScreen label={t('common.loading')} />}>
-              <ErrorScreen />
-            </Suspense>
-          ) : null}
+          )}
         </AnimatePresence>
         <ReconnectLeaveOverlay />
         <ReadyCheckOverlay />

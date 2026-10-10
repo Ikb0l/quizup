@@ -171,4 +171,13 @@ export function Fixture() {
     {params.has('conduct') && <ReconnectLeaveOverlay />}
   </>;
 }
-createRoot(document.getElementById('root')!).render(<Fixture />);
+if (params.has('app')) {
+  // Exercise the real lazy screen routing with fixture state and no backend.
+  useAuthStore.setState({ isAuthenticated: true, checkStoredSession: async () => true });
+  useCategoryStore.setState({ fetchCategories: async () => {} });
+  nakama.rpc = () => new Promise(() => {});
+  const { default: App } = await import('../src/App');
+  createRoot(document.getElementById('root')!).render(<App />);
+} else {
+  createRoot(document.getElementById('root')!).render(<Fixture />);
+}
