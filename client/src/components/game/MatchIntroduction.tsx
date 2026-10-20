@@ -13,17 +13,18 @@ import { MatchRatingLabel } from './MatchRatingLabel';
 import { useMotionEnabled } from '../../hooks/useMotionEnabled';
 import { useProfileImage } from '../../hooks/useProfileImage';
 import { localized, safeFrameId } from '../progression/presentation';
-import { handleProgressionCoverError, progressionCoverSource, progressionCoverSrcSet } from '../progression/assets';
+import { handleProgressionCoverError, progressionCoverSource } from '../progression/assets';
 import '../../styles/match-sequence.css';
 
 function IntroPlayer({ userId, name, avatar, customCover, countryCode, isBot = false, mmr, identity, lower = false }: { userId?: string; name: string; avatar?: string; customCover?: string; countryCode?: string | null; isBot?: boolean; mmr?: number; identity?: PublicProgression; lower?: boolean }) {
   const { t, i18n } = useTranslation();
   const coverId = identity?.cover?.id;
-  const cover = useProfileImage(progressionCoverSource(coverId) || customCover);
+  const preview = progressionCoverSource(coverId);
+  const cover = useProfileImage(progressionCoverSource(coverId, true) || customCover);
   const frame = safeFrameId(identity?.frame?.id);
   const country = countryCode && /^[A-Z]{2}$/.test(countryCode) ? new Intl.DisplayNames([i18n.language.startsWith('uz') ? 'uz' : 'en'], { type: 'region' }).of(countryCode) : undefined;
   return <section className={'match-sequence-player' + (lower ? ' match-sequence-player--lower' : '')} aria-label={name} data-intro-player={userId}>
-    {cover.src && <img key={cover.src} className="match-sequence-player__cover" src={cover.src} srcSet={progressionCoverSrcSet(coverId)} sizes="(max-width: 700px) 100vw, 700px" alt="" onError={event => handleProgressionCoverError(event, coverId)} />}
+    {cover.src && <img key={cover.src} className="match-sequence-player__cover" src={cover.src} decoding="async" style={preview && preview !== cover.src ? { backgroundImage: `url("${preview}")` } : undefined} alt="" onError={event => handleProgressionCoverError(event, coverId)} />}
     <div className="match-sequence-player__identity">
       <span className="match-sequence-player__portrait"><MatchAvatar name={name} src={avatar} />{frame && <img key={frame} className="match-sequence-player__frame" data-sculpted={(EXTRA_FRAME_IDS as readonly string[]).includes(frame) || undefined} src={'/assets/progression/' + frame + '.svg'} alt="" aria-hidden="true" onError={event => { event.currentTarget.hidden = true; }} />}</span>
       <strong className="match-sequence-player__name"><bdi dir="auto">{name}</bdi></strong>

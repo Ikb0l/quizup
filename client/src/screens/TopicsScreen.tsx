@@ -38,34 +38,50 @@ export function TopicsScreen({ onOpenTopic }: { onOpenTopic: (id: string) => voi
     void fetchFollows();
     void fetchHomeConfig();
   }, [fetchCategories, fetchFollows, fetchHomeConfig]);
-  const parents = categories.filter((c) => !c.parentId);
-  const followed = categories.filter((c) => follows.topicIds.includes(c.id));
+  // Build the catalogue once per server update. Searching and opening a
+  // collection must not scan the whole catalogue for each topic's parent.
+  const catalogue = useMemo(() => {
+    const byId = new Map(categories.map(category => [category.id, category]));
+    const children = new Map<string, Category[]>();
+    const parents: Category[] = [];
+    for (const category of categories) {
+      if (!category.parentId) parents.push(category);
+      else {
+        const siblings = children.get(category.parentId) || [];
+        siblings.push(category);
+        children.set(category.parentId, siblings);
+      }
+    }
+    const searchText = new Map(categories.map(category => [category.id,
+      (category.name + ' ' + (category.description || '') + ' ' + (byId.get(category.parentId || '')?.name || '')).toLocaleLowerCase(),
+    ]));
+    return { byId, children, parents, searchText };
+  }, [categories]);
+  const { parents } = catalogue;
+  const followedIds = useMemo(() => new Set(follows.topicIds), [follows.topicIds]);
+  const featuredIds = useMemo(() => new Set(config?.featuredCategories.map(item => item.categoryKey)), [config?.featuredCategories]);
+  const followed = categories.filter((c) => followedIds.has(c.id));
   const featured = (config?.featuredCategories || []).flatMap((item) => {
-    const topic = categories.find((c) => c.id === item.categoryKey);
+    const topic = catalogue.byId.get(item.categoryKey);
     return topic ? [topic] : [];
   });
   const filtered = useMemo(() => {
     const search = query.trim().toLocaleLowerCase();
     return categories.filter((c) => {
-      const parent = categories.find((p) => p.id === c.parentId);
-      const matchesQuery =
-        !search ||
-        (c.name + ' ' + (c.description || '') + ' ' + (parent?.name || ''))
-          .toLocaleLowerCase()
-          .includes(search);
+      const matchesQuery = !search || catalogue.searchText.get(c.id)!.includes(search);
       const matchesFilter =
         filter === 'all' || filter === 'discover'
           ? true
           : filter === 'following'
-            ? follows.topicIds.includes(c.id)
+            ? followedIds.has(c.id)
             : filter === 'subjects'
               ? !c.parentId
               : filter === 'featured'
-                ? !!config?.featuredCategories.some((item) => item.categoryKey === c.id)
+                ? featuredIds.has(c.id)
                 : c.parentId === filter;
       return matchesQuery && matchesFilter;
     });
-  }, [categories, query, filter, follows.topicIds, config]);
+  }, [categories, catalogue, query, filter, followedIds, featuredIds]);
   const discover = filter === 'discover' && !query.trim();
   const showCollection = (id: string) => {
     setQuery('');
@@ -77,9 +93,9 @@ export function TopicsScreen({ onOpenTopic }: { onOpenTopic: (id: string) => voi
       <TopicCard
         key={topic.id}
         topic={topic}
-        following={follows.topicIds.includes(topic.id)}
+        following={followedIds.has(topic.id)}
         onOpen={onOpenTopic}
-        subtitle={categories.find((p) => p.id === topic.parentId)?.name}
+        subtitle={catalogue.byId.get(topic.parentId || '')?.name}
       />
     ));
   const collection = (title: string, topics: Category[], id: string) =>
@@ -142,7 +158,7 @@ export function TopicsScreen({ onOpenTopic }: { onOpenTopic: (id: string) => voi
               ...(filter === 'subjects' ? [{ id: 'subjects', name: t('reference.exploreSubjects') }] : []),
               ...(filter === 'featured' ? [{ id: 'featured', name: t('discovery.handpicked') }] : []),
               ...(!discover
-                ? parents.filter((c) => categories.some((child) => child.parentId === c.id))
+                ? parents.filter((c) => catalogue.children.has(c.id))
                 : []),
             ].map((item) => (
               <button
@@ -177,7 +193,7 @@ export function TopicsScreen({ onOpenTopic }: { onOpenTopic: (id: string) => voi
             {parents.map((parent) =>
               collection(
                 parent.name,
-                categories.filter((c) => c.parentId === parent.id),
+                catalogue.children.get(parent.id) || [],
                 parent.id
               )
             )}

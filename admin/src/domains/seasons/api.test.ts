@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveSeason, operateSeason, publishSeason } from './api';
 import { fixtureDetail, fixtureRules, fixtureId } from './fixtures.test-support';
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
-vi.mock('../../lib/nakama', () => ({ default: { rpc } }));
+vi.mock('../../lib/nakama', () => ({ adminNakama: { onAuthLoss: vi.fn() }, default: { rpc } }));
 vi.mock('../../stores/authStore', () => ({ useAdminAuthStore: Object.assign(vi.fn(), { getState: () => ({ admin: { userId: 'operator' } }) }) }));
 beforeEach(() => vi.clearAllMocks());
 describe('season admin RPC', () => {

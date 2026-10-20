@@ -13,7 +13,7 @@ import {
   TelegramDeliveryResult,
 } from '../telegram-bot';
 
-type CampaignType = 'category_new' | 'online_threshold' | 'tournament_new';
+type CampaignType = 'category_new' | 'online_threshold' | 'tournament_new' | 'season_start';
 type CampaignStatus = 'pending' | 'in_progress' | 'completed' | 'failed';
 
 interface CampaignRow {
@@ -164,6 +164,16 @@ function getCampaignCopy(
   if (campaignType === 'tournament_new') {
     return getTournamentNewCampaignCopy(locale, payload, fallback);
   }
+  if (campaignType === 'season_start') {
+    var uz = locale.indexOf('uz') === 0;
+    var names = parseJsonObject(payload.seasonName);
+    var name = String(names[uz ? 'uz' : 'en'] || names.en || names.uz || '').trim();
+    return {
+      title: uz ? 'Yangi mavsum boshlandi' : 'A new season has started',
+      body: uz ? (name ? name + ' mavsumi boshlandi. ' : '') + 'Reyting o‘yinlarida qatnashing, mavsum jadvalida ko‘tariling va mukofotlarni qo‘lga kiriting. Qoidalarni ilovada ko‘ring.'
+        : (name ? name + ' is now live. ' : '') + 'Play ranked matches, climb the season standings and earn rewards. Open the app for the rules.',
+    };
+  }
   return fallback;
 }
 
@@ -174,6 +184,7 @@ function getCampaignPreferenceKey(campaignType: CampaignType): string {
   if (campaignType === 'tournament_new') {
     return 'tournamentNotification';
   }
+  if (campaignType === 'season_start') return 'pushNotifications';
   return 'onlineThresholdNotification';
 }
 
@@ -236,6 +247,10 @@ function dispatchCampaignToUser(
   // Preference lookup failures propagate to a durable retry, never default-on delivery.
   var preferences=getUserNotificationPreferences(nk,userId);
   var realtimeAllowed=preferences.pushNotifications!==false && !isWithinQuietHours(preferences);
+  if (campaign.campaign_type === 'season_start') {
+    var eligible: any = nk.sqlQuery('SELECT season_account_eligible($1::uuid) AS eligible', [userId]);
+    if (!eligible.length || !parsePgBoolean(eligible[0].eligible)) realtimeAllowed = false;
+  }
   if (preferences[preferenceKey]===false) {
     nk.sqlExec(`UPDATE notification_campaign_deliveries SET inbox_status=CASE WHEN inbox_status='sent' THEN 'sent' ELSE 'skipped' END,
       telegram_status=CASE WHEN telegram_status IN('sent','uncertain') THEN telegram_status ELSE 'skipped' END,updated_at=now()
@@ -278,9 +293,10 @@ function dispatchCampaignToUser(
       AND EXISTS(SELECT 1 FROM runtime_locks WHERE lock_key=$4 AND owner=$5 AND expires_at>now()) RETURNING user_id`,
     [campaign.id,userId,claim,lock.key,lock.owner]);
   if(!claimed.length) return {telegramAttempted:false};
-  var categoryId=String(payload.categoryId||''), tournamentId=String(payload.tournamentId||'');
+  var categoryId=String(payload.categoryId||''), tournamentId=String(payload.tournamentId||''), seasonId=String(payload.seasonId||'');
   var deepLink=campaign.campaign_type==='category_new' ? (categoryId ? 'c_'+categoryId : '') :
-    campaign.campaign_type==='tournament_new' ? (tournamentId ? 't_'+tournamentId : '') : 'o_live';
+    campaign.campaign_type==='tournament_new' ? (tournamentId ? 't_'+tournamentId : '') :
+    campaign.campaign_type==='season_start' ? (seasonId ? 's_'+seasonId : '') : 'o_live';
   var sent=false;
   var delivery: TelegramDeliveryResult = { status: 'uncertain' };
   try { sent=sendPushNotification(nk,logger,userId,copy.title,copy.body,false,preferenceKey,deepLink,locale,
@@ -513,12 +529,28 @@ export function dispatchNotificationCampaigns(nk: nkruntime.Nakama, logger: nkru
     var telegramPaused = cooldown.length > 0;
     var telegramAttempts = 0;
     var campaigns: any = nk.sqlQuery(`SELECT id,campaign_type,title,body,payload_json,action_url,status,cursor_user_id,enumeration_done
-      FROM notification_campaigns WHERE status IN('pending','in_progress')
+      FROM notification_campaigns c WHERE (status IN('pending','in_progress')
+        OR (campaign_type='season_start' AND EXISTS(SELECT 1 FROM notification_campaign_deliveries d
+          WHERE d.campaign_id=c.id AND d.attempts<5 AND d.telegram_status IN('pending','failed'))))
+        AND (campaign_type<>'season_start' OR EXISTS(SELECT 1 FROM season_control WHERE singleton AND delivery_enabled))
       ORDER BY CASE WHEN campaign_type='tournament_new' THEN 0 ELSE 1 END, updated_at,created_at LIMIT 3`);
     for (var ci=0;ci<campaigns.length;ci++) {
       if (Date.now() >= deadline) break;
       if (!refreshRuntimeLock(nk,logger,lock,60000)) return;
       var campaign=campaigns[ci] as CampaignRow;
+      if (campaign.campaign_type === 'season_start') {
+        var seasonId = String(parseJsonObject(campaign.payload_json).seasonId || '');
+        var season: any = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(seasonId) ? nk.sqlQuery(`SELECT s.lifecycle,ctl.delivery_enabled,
+          s.end_date>clock_timestamp() AS current FROM seasons s CROSS JOIN season_control ctl
+          WHERE s.id=$1::uuid AND ctl.singleton`, [seasonId]) : [];
+        if (!season.length || season[0].lifecycle !== 'active' || !parsePgBoolean(season[0].current)) {
+          nk.sqlExec(`UPDATE notification_campaign_deliveries SET telegram_status='skipped',last_error='season_not_active',updated_at=now()
+            WHERE campaign_id=$1 AND telegram_status IN('pending','failed')`, [campaign.id]);
+          nk.sqlExec(`UPDATE notification_campaigns SET status='completed',completed_at=now(),updated_at=now() WHERE id=$1`, [campaign.id]);
+          continue;
+        }
+        if (!parsePgBoolean(season[0].delivery_enabled)) continue;
+      }
       if (campaign.campaign_type==='tournament_new') {
         var tournamentId=String(parseJsonObject(campaign.payload_json).tournamentId || '');
         var tournament: any=tournamentId ? nk.sqlQuery('SELECT status FROM tournaments WHERE id=$1',[tournamentId]) : [];

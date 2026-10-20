@@ -6,6 +6,8 @@ export type { SoundEffect } from './soundCatalogue';
 
 type LoadedSound = { sound: Howl; ready: Promise<void>; settle: () => void; failed: boolean; retryAt: number };
 type Group = (typeof SOUND_CATALOGUE)[SoundEffect]['group'];
+type RoundTransition = 'roundIntro' | 'questionReveal' | 'matchFound' | 'tournamentIntro';
+const ANSWER_QUIET_GAP_MS = 250;
 const unit = (value: number) => Number.isFinite(value) ? Math.max(0, Math.min(1, value / 100)) : 0;
 
 class SoundManager {
@@ -14,6 +16,7 @@ class SoundManager {
   private active = new Map<Group, { effect: SoundEffect; sound: Howl; id: number; gain: number }>();
   private lastPlayed = new Map<Group, { src: string; at: number }>();
   private presented = new Set<string>();
+  private answerQuietUntil = -Infinity;
   private unlocking: Promise<void> | null = null;
   private waiting = new Map<Group, { token: symbol; effect: SoundEffect }>();
   private unlocked = false;
@@ -138,9 +141,13 @@ class SoundManager {
       const id = sound.play();
       if (typeof id !== 'number') return;
       // Change this voice only; pooled sounds must reset to normal on reuse.
-      sound.rate(Number.isFinite(rate) ? Math.max(.75, Math.min(1.5, rate)) : 1, id);
+      const playbackRate = Number.isFinite(rate) ? Math.max(.75, Math.min(1.5, rate)) : 1;
+      sound.rate(playbackRate, id);
       this.active.set(definition.group, { sound, id, effect, gain });
       this.lastPlayed.set(definition.group, { src: definition.src, at: now });
+      if (definition.group === 'answer' && gain > 0) {
+        this.answerQuietUntil = now + sound.duration(id) * 1000 / playbackRate + ANSWER_QUIET_GAP_MS;
+      }
     } catch { /* Audio is optional; browser/audio failures cannot interrupt actions. */ }
   }
 
@@ -152,12 +159,24 @@ class SoundManager {
     this.play(effect);
   }
 
+  /** Answer feedback has priority; intro and question share one opening cue. */
+  playRoundTransition(effect: RoundTransition, key: string): void {
+    for (const group of ['receipt', 'warning', 'score'] as const) this.stopGroup(group);
+    if (this.presented.has(key)) return;
+    const answer = this.active.get('answer');
+    if (performance.now() < this.answerQuietUntil || (answer && answer.gain > 0 && answer.sound.playing(answer.id))) return;
+    // Skip a crowded intro without queuing audio or delaying the round. The
+    // question may supply the opening cue when the answer has finished.
+    this.playOnce(effect, key);
+  }
+
   stop(effect: SoundEffect): void {
     const group = SOUND_CATALOGUE[effect].group;
     if (this.waiting.get(group)?.effect === effect) this.waiting.delete(group);
     if (this.active.get(group)?.effect === effect) this.stopGroup(group);
   }
   stopGroup(group: Group): void {
+    if (group === 'answer') this.answerQuietUntil = -Infinity;
     this.waiting.delete(group);
     const item = this.active.get(group);
     this.active.delete(group);

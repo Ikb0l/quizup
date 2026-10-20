@@ -150,6 +150,7 @@ function QuestionEditor({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [imageBusy, setImageBusy] = useState(false);
+  const [layoutFit, setLayoutFit] = useState<{ token: string; issues: string[] } | null>(null);
   const [latest, setLatest] = useState<QuestionContract | null>(null);
   const [choices, setChoices] = useState<Record<string, 'mine' | 'latest'>>({});
   const [showHistory, setShowHistory] = useState(false);
@@ -264,6 +265,9 @@ function QuestionEditor({
     setBusy(true);
     setError('');
     try {
+      if (publish && content.isActive && !content.passageText.trim() && (layoutFit?.token !== submittedContent || layoutFit.issues.length)) {
+        throw new Error(layoutFit?.token === submittedContent ? layoutFit.issues.join(' ') : 'Wait for the player preview to check the question.');
+      }
       const next = await persist();
       if (publish) {
         const result = await publishDraft(next);
@@ -475,12 +479,14 @@ function QuestionEditor({
               <label className="workspace-field">
                 <span>Question text</span>
                 <textarea
+                  aria-label="Question text"
                   className="input"
                   rows={4}
                   maxLength={12000}
                   value={content.questionText}
                   onChange={(e) => update('questionText', e.target.value)}
                 />
+                <small>{content.questionText.trim().split(/\s+/).filter(Boolean).length} words · {Array.from(content.questionText).length} characters. Aim for 15 words / 90 characters; the phone preview checks the final fit.</small>
               </label>
               <label className="workspace-field">
                 <span>Reading passage</span>
@@ -507,7 +513,7 @@ function QuestionEditor({
               <h2>Answers</h2>
               <p className="text-sm text-slate-500 mb-4">
                 Select the correct answer. Players see the options after two
-                seconds.
+                seconds. Aim for 6 words / 40 characters per answer; image and six-answer layouts have narrower rows.
               </p>
               {content.options.map((option, index) => (
                 <div className="flex gap-3 items-center mb-3" key={index}>
@@ -618,7 +624,7 @@ function QuestionEditor({
             </div>
           </fieldset>
         </form>
-        <PlayerQuestionPreview question={preview} />
+        <PlayerQuestionPreview question={preview} onFit={setLayoutFit} />
       </div>
       {questionId && (
         <section className="workspace-section">

@@ -27,6 +27,7 @@ function createSettings(initialFlow) {
   const nk = {
     storageRead: () => [{ value: { telegramId: 1 } }],
     sqlQuery(sql, params = []) {
+      if (sql.includes('ranked_account_eligibility')) return params[0].map(user_id => ({ user_id, eligible: true }));
       if (sql.includes('SELECT revision FROM game_settings_revision')) return [{ revision }];
       if (sql.includes('SELECT apply_game_settings_revision')) {
         commitPayloads.push(params[1]);
@@ -210,9 +211,10 @@ function createMatchJourney(mode, revealDelayMs, effects = false, tickRate) {
     oderId: id, username: id, score: 0, streak: 0, answers: [],
     connected: true, answeredCurrent: false, isBot: false,
   });
-  state.players = { u1: player('u1'), u2: player('u2') };
-  state.questionSequenceClients = { s1: { userId: 'u1', sessionId: 's1' }, s2: { userId: 'u2', sessionId: 's2' } };
-  state.playerSessions = { u1: { s1: true }, u2: { s2: true } };
+  const playerIds = { u1: '11111111-1111-4111-8111-111111111111', u2: '22222222-2222-4222-8222-222222222222' };
+  state.players = Object.fromEntries(Object.values(playerIds).map(id => [id, player(id)]));
+  state.questionSequenceClients = { s1: { userId: playerIds.u1, sessionId: 's1' }, s2: { userId: playerIds.u2, sessionId: 's2' } };
+  state.playerSessions = { [playerIds.u1]: { s1: true }, [playerIds.u2]: { s2: true } };
   if (!effects) state.matchPacing.feedback = { ...state.matchPacing.feedback, intensity: 'off' };
   state.phase = 'countdown';
   const messages = [];
@@ -223,7 +225,7 @@ function createMatchJourney(mode, revealDelayMs, effects = false, tickRate) {
     atMs: (ms, answers = []) => matchLoop({}, logger, settings.nk, dispatcher,
       Math.ceil(ms * state.tickRate / 1000), state, answers),
     answer: userId => ({
-      opCode: 10, sender: { userId }, data: JSON.stringify({ answerIndex: 1, questionNumber: 1, questionId: 'q1' }),
+      opCode: 10, sender: { userId: playerIds[userId] || userId }, data: JSON.stringify({ answerIndex: 1, questionNumber: 1, questionId: 'q1' }),
     }),
   };
 }

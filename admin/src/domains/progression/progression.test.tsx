@@ -12,7 +12,7 @@ import { adminQueryClient } from '../../lib/queryClient';
 import { useAdminAuthStore } from '../../stores/authStore';
 
 const { rpc, confirm } = vi.hoisted(() => ({ rpc: vi.fn(), confirm: vi.fn() }));
-vi.mock('../../lib/nakama', () => ({ default: { rpc }, adminNakama: { rpc, logout: vi.fn() } }));
+vi.mock('../../lib/nakama', () => ({ default: { rpc }, adminNakama: { rpc, logout: vi.fn(), onAuthLoss: vi.fn() } }));
 vi.mock('../../lib/confirm', () => ({ confirmAction: confirm }));
 const text = { en: 'Explorer', uz: 'Izlanuvchi' };
 const catalogue = { schemaVersion: 1 as const, version: 'identity-v1', rulesVersion: 'xp-v1', hash: 'hash', enabled: false, startsAt: null,

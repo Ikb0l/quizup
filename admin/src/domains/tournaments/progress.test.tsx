@@ -11,7 +11,7 @@ import {
 } from './api';
 
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
-vi.mock('../../lib/nakama', () => ({ default: { rpc } }));
+vi.mock('../../lib/nakama', () => ({ adminNakama: { onAuthLoss: vi.fn() }, default: { rpc } }));
 
 let client: QueryClient;
 let state: string;

@@ -80,13 +80,12 @@ export const gameSounds = {
     soundManager.stopAll();
     soundManager.play(tournament ? 'tournamentIntro' : 'countdown');
   },
-  onRoundIntro: (key: string) => { soundManager.stopRound(); soundManager.playOnce('roundIntro', key); },
+  onRoundIntro: (key: string) => soundManager.playRoundTransition('roundIntro', key),
   onDecisiveRound: (key: string, overtime: boolean) => {
-    soundManager.stopRound();
     // Existing, already-budgeted cues; no extra download, loop or vibration.
-    soundManager.playOnce(overtime ? 'tournamentIntro' : 'matchFound', key);
+    soundManager.playRoundTransition(overtime ? 'tournamentIntro' : 'matchFound', key);
   },
-  onQuestionReveal: () => { soundManager.stopRound(); soundManager.play('questionReveal'); },
+  onQuestionReveal: (key: string) => soundManager.playRoundTransition('questionReveal', key),
   onAnswerSelect: () => {
     soundManager.stopGroup('flow');
     soundManager.stopGroup('warning');

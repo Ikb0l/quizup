@@ -4,6 +4,7 @@ import { Glicko2Rating } from './glicko';
 import { getStorageValueByKey } from './utils';
 import { applyStorageEffects, StorageEffect } from './storage-effects';
 import { MatchRatingPolicy, validateMatchRatingPolicy } from './rating-policy';
+import { RECENT_RANKED_OPPONENTS_KEY, recordRecentRankedOpponent } from './opponent-preference';
 
 const MAX_MATCH_HISTORY = 500;
 
@@ -15,6 +16,9 @@ export interface RankedResultInput {
   globalMmr: number;
   qualifying?: boolean;
   completedAt?: number;
+  // Only authoritative ordinary, started ranked results opt in. Tournament
+  // and legacy/direct callers remain excluded unless explicitly classified.
+  ordinaryRanked?: boolean;
 }
 
 // Both participants and both rating scopes commit together. Never overwrite a
@@ -36,9 +40,10 @@ export function applyRankedResult(nk: nkruntime.Nakama, logger: nkruntime.Logger
     || participants[0].score + participants[1].score !== 1) throw new Error('Invalid paired rating result');
   var ratingFloor = getMmrFloor(nk, logger), ratingCeiling = getMmrCeiling(nk, logger);
   var appliedAt = Date.now();
+  var ordinaryRanked = participants.every(function(participant) { return participant.ordinaryRanked === true; });
   var effects: StorageEffect[] = participants.map(function(participant) {
     return { userId: participant.userId, key: 'ranked:' + matchId,
-      reads: ['global_mmr', 'category_mmr', 'recent_activity', 'telegram'], apply: function(values: { [key: string]: any }) {
+      reads: ['global_mmr', 'category_mmr', 'recent_activity', 'telegram'].concat(ordinaryRanked ? [RECENT_RANKED_OPPONENTS_KEY] : []), apply: function(values: { [key: string]: any }) {
         var global = values.global_mmr || { mmr: participant.globalMmr,
           rd: GAME_CONFIG.STARTING_RD, volatility: GAME_CONFIG.STARTING_VOLATILITY };
         var categories = values.category_mmr || {};
@@ -82,18 +87,23 @@ export function applyRankedResult(nk: nkruntime.Nakama, logger: nkruntime.Logger
         var receipt = { oldMmr: oldTopic, newMmr: topic.mmr, change: topic.mmr - oldTopic,
           globalOldMmr: oldGlobal, globalNewMmr: global.mmr, globalChange: global.mmr - oldGlobal,
           newRankTier: global.rankTier || getRankTierKeyForMmr(nk, logger, oldGlobal), oldRankTier: getRankTierKeyForMmr(nk, logger, oldGlobal),
-          appliedAt: appliedAt, updateFailed: false, category: category,
+          appliedAt: appliedAt, completedAt: participant.completedAt || appliedAt, ordinaryRanked: ordinaryRanked,
+          updateFailed: false, category: category,
           opponentId: opponent?.userId || null, result: participant.score === 1 ? 'win' : participant.score === 0 ? 'loss' : 'draw',
           ...(policy ? { ratingPolicy: policy, seasonId: policy.seasonId, qualifying: participant.qualifying !== false } : {}) };
         var updated: { [key: string]: any } = {};
         if (updateGlobal) updated.global_mmr = global;
         if (updateTopic) updated.category_mmr = categories;
+        if (ordinaryRanked && opponent && participant.completedAt !== undefined) {
+          updated[RECENT_RANKED_OPPONENTS_KEY] = recordRecentRankedOpponent(values[RECENT_RANKED_OPPONENTS_KEY],
+            opponent.userId, participant.completedAt, appliedAt);
+        }
         if (updateGlobal && global.mmr > oldGlobal && receipt.oldRankTier !== global.rankTier) {
           appendActivity(values, participant.userId, 'rank_up', receipt.appliedAt,
             { oldRank: receipt.oldRankTier, newRank: global.rankTier, mmr: global.mmr });
           updated.recent_activity = values.recent_activity;
         }
-        return { values: updated, receipt: receipt };
+        return { values: updated, receipt: receipt, permissions: { [RECENT_RANKED_OPPONENTS_KEY]: 0 } };
       } };
   });
   var receipts = applyStorageEffects(nk, effects), changes: { [id: string]: any } = {};

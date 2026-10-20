@@ -76,6 +76,12 @@ services:
       service: progression-cron
     container_name: beneficial-knowledge-wsl-progression-cron
 
+  fair-play-cron:
+    extends:
+      file: docker-compose.dev.yml
+      service: fair-play-cron
+    container_name: beneficial-knowledge-wsl-fair-play-cron
+
   season-cron:
     extends:
       file: docker-compose.dev.yml

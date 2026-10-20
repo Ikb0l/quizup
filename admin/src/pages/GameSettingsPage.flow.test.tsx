@@ -7,7 +7,7 @@ import { GAME_SETTINGS_QUERY_KEY } from '../domains/gameSettings/api';
 import { gameSettingsResponseSchema } from '../domains/gameSettings/contracts';
 
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
-vi.mock('../lib/nakama', () => ({ default: { rpc } }));
+vi.mock('../lib/nakama', () => ({ adminNakama: { onAuthLoss: vi.fn() }, default: { rpc } }));
 vi.mock('../hooks/useRBAC', () => ({ useRBAC: () => ({ canPerform: () => false }) }));
 vi.mock('../domains/jobs/api', () => ({
   fetchRankedResetStatus: vi.fn(),

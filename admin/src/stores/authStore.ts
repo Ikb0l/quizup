@@ -19,6 +19,7 @@ interface AdminAuthState {
   loginWithToken: (telegramId: number, adminToken: string) => Promise<void>;
   checkSession: () => Promise<boolean>;
   logout: () => void;
+  invalidateSession: () => void;
   clearError: () => void;
 }
 
@@ -229,6 +230,15 @@ export const useAdminAuthStore = create<AdminAuthState>()(
         }
       },
 
+      // SDK authentication loss also cancels pending authentication work. This
+      // path does not call back into the SDK or close a Telegram Mini App.
+      invalidateSession: () => {
+        ++authEpoch;
+        checkSessionPromise = null;
+        set({ admin: null, isAuthenticated: false, isLoading: false,
+          error: 'Your admin session ended. Please log in again.' });
+      },
+
       // Clear error
       clearError: () => {
         set({ error: null });
@@ -243,10 +253,13 @@ export const useAdminAuthStore = create<AdminAuthState>()(
   )
 );
 
+adminNakama.onAuthLoss(() => useAdminAuthStore.getState().invalidateSession());
+
 // Every admin cache belongs to the authenticated session. Cancel before removal
 // so pending queries cannot repopulate another account's cache.
 useAdminAuthStore.subscribe((state, previous) => {
-  if (state.admin?.userId !== previous.admin?.userId || state.isAuthenticated !== previous.isAuthenticated) {
+  if (state.admin?.userId !== previous.admin?.userId || state.isAuthenticated !== previous.isAuthenticated
+    || state.admin?.capabilities.join(',') !== previous.admin?.capabilities.join(',')) {
     void adminQueryClient.cancelQueries({ queryKey: ['admin'] });
     adminQueryClient.removeQueries({ queryKey: ['admin'] });
   }

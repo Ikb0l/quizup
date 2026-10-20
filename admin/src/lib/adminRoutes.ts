@@ -143,6 +143,8 @@ export const ADMIN_ROUTES: AdminRouteDefinition[] = [
     requiredCapabilities: ['analytics.view'],
   },
   { path: '/reports', label: 'Reports', subtitle: 'Review question quality and player conduct', section: 'main', keywords: ['moderation', 'reports', 'conduct'], requiredCapabilities: ['reports.view'] },
+  { path: '/fair-play', label: 'Fair play', subtitle: 'Review ranked patterns and their evidence', section: 'main', keywords: ['integrity', 'ranked', 'review'], requiredCapabilities: ['fair_play.view'] },
+  { path: '/fair-play/:id', navPath: '/fair-play', label: 'Fair-play review', shortLabel: 'Review', subtitle: 'Inspect evidence and record a finding', section: 'main', keywords: ['integrity', 'evidence'], requiredCapabilities: ['fair_play.view'] },
   { path: '/reports/reasons', navPath: '/reports', label: 'Report Reasons', shortLabel: 'Reasons', subtitle: 'Configure report reasons in English and Uzbek', section: 'main', keywords: ['reasons', 'moderation'], requiredCapabilities: ['reports.configure'] },
   { path: '/reports/:id', navPath: '/reports', label: 'Report Detail', shortLabel: 'Detail', subtitle: 'Review the original context and record an outcome', section: 'main', keywords: ['moderation', 'review'], requiredCapabilities: ['reports.view'] },
   {

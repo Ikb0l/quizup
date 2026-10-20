@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useShallow } from 'zustand/react/shallow';
 import { useTournamentStore, type CurrentTournamentAction, type Tournament } from '../stores/tournamentStore';
 import { useAuthStore } from '../stores/authStore';
 import { useGameStore } from '../stores/gameStore';
@@ -99,6 +100,7 @@ function TournamentRow({
 }) {
   const { t, i18n } = useTranslation();
   const categories = useCategoryStore((state) => state.categories);
+  const startsAtLabel = useMemo(() => formatDate(tournament.tournamentStart, i18n.language), [tournament.tournamentStart, i18n.language]);
   const topic = categories.find((category) => category.id === tournament.category);
   const status = getTournamentStatusPresentation(tournament.status);
   const canJoin = canRegisterForTournament(tournament, userMmr);
@@ -155,7 +157,7 @@ function TournamentRow({
           <span>
             <CalendarIcon size={15} />
             <time dateTime={tournament.tournamentStart}>
-              {formatDate(tournament.tournamentStart, i18n.language)}
+              {startsAtLabel}
             </time>
           </span>
           <span>{format}</span>
@@ -277,7 +279,36 @@ export function TournamentsScreen({ onBack, onViewTournament }: TournamentsScree
     withdrawFromTournament,
     initiateReadyCheck,
     startTournamentMatch,
-  } = useTournamentStore();
+  } = useTournamentStore(useShallow(state => ({
+    tournaments: state.tournaments,
+    hasMoreTournaments: state.hasMoreTournaments,
+    isLoadingMoreTournaments: state.isLoadingMoreTournaments,
+    tournamentPageError: state.tournamentPageError,
+    myTournaments: state.myTournaments,
+    myResults: state.myResults,
+    hasMoreMyResults: state.hasMoreMyResults,
+    isLoadingMoreMyResults: state.isLoadingMoreMyResults,
+    myResultsError: state.myResultsError,
+    spectatorMatches: state.spectatorMatches,
+    spectatorError: state.spectatorError,
+    error: state.error,
+    myTournamentsError: state.myTournamentsError,
+    actionError: state.actionError,
+    isActionLoading: state.isActionLoading,
+    currentTournamentAction: state.currentTournamentAction,
+    clearActionError: state.clearActionError,
+    fetchTournaments: state.fetchTournaments,
+    loadMoreTournaments: state.loadMoreTournaments,
+    fetchMyTournaments: state.fetchMyTournaments,
+    fetchMyResults: state.fetchMyResults,
+    loadMoreMyResults: state.loadMoreMyResults,
+    fetchCurrentTournamentAction: state.fetchCurrentTournamentAction,
+    fetchSpectatorMatches: state.fetchSpectatorMatches,
+    registerForTournament: state.registerForTournament,
+    withdrawFromTournament: state.withdrawFromTournament,
+    initiateReadyCheck: state.initiateReadyCheck,
+    startTournamentMatch: state.startTournamentMatch,
+  })));
   const joinDirectMatch = useGameStore((state) => state.joinDirectMatch);
   const [location, setLocation] = useState(readListLocation);
   const { view, status } = location;

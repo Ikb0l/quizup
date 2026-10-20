@@ -118,7 +118,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Nakama replacement failed.' }
 node scripts/verify-runtime-release.mjs release $env:BUILD_REVISION
 if ($LASTEXITCODE -ne 0) { throw 'Runtime release verification failed.' }
 
-docker compose @composeArgs up -d --build --no-deps client admin tournament-cron notification-cron ai-generation-cron progression-cron prometheus
+docker compose @composeArgs up -d --build --no-deps client admin tournament-cron notification-cron ai-generation-cron progression-cron fair-play-cron prometheus
 if ($LASTEXITCODE -ne 0) { throw 'Web app or worker startup failed.' }
 Write-Host 'Starting and verifying season maintenance worker...'
 docker compose @composeArgs up -d --no-deps --wait --wait-timeout 60 season-cron

@@ -17,7 +17,7 @@ const { rpc } = vi.hoisted(() => ({
 }));
 
 // Keep query observers, mutation lifecycle, and response schemas real.
-vi.mock('../../lib/nakama', () => ({ default: { rpc } }));
+vi.mock('../../lib/nakama', () => ({ adminNakama: { onAuthLoss: vi.fn() }, default: { rpc } }));
 
 let status: string;
 let startOnServer: () => Promise<unknown>;

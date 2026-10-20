@@ -5,12 +5,16 @@ import type { QuestionImage } from './contracts';
 
 export function PlayerQuestionPreview({
   question,
+  onFit,
 }: {
   question: Record<string, unknown>;
+  onFit?: (result: { token: string; issues: string[] }) => void;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
   const [replay, setReplay] = useState(0);
+  const token = JSON.stringify(question);
+  const [fit, setFit] = useState<{ token: string; issues: string[] } | null>(null);
   const image = question.image as QuestionImage | null | undefined;
   const asset = useQuery({
     queryKey: ['question-image', image?.id],
@@ -32,23 +36,27 @@ export function PlayerQuestionPreview({
   const origin = url.origin;
   useEffect(() => {
     const receive = (event: MessageEvent) => {
-      if (
-        event.source === frame.current?.contentWindow &&
-        event.origin === origin &&
-        event.data?.type === 'question-preview-ready'
-      )
-        setReady(true);
+      if (event.source !== frame.current?.contentWindow || event.origin !== origin) return;
+      if (event.data?.type === 'question-preview-ready') setReady(true);
+      if (event.data?.type === 'question-preview-fit' && event.data.token === token
+        && event.data.width === 320 && event.data.height === 568
+        && Array.isArray(event.data.issues) && event.data.issues.every((value: unknown) => typeof value === 'string')) {
+        const result = { token, issues: event.data.issues as string[] };
+        setFit(result);
+        onFit?.(result);
+      }
     };
     window.addEventListener('message', receive);
     return () => window.removeEventListener('message', receive);
-  }, [origin]);
+  }, [origin, token, onFit]);
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || (image && !asset.data)) return;
     const timer = setTimeout(
       () =>
         frame.current?.contentWindow?.postMessage(
           {
             type: 'question-preview',
+            token,
             question: {
               ...question,
               image: image ? { ...image, dataUrl: asset.data?.dataUrl } : null,
@@ -59,7 +67,7 @@ export function PlayerQuestionPreview({
       250
     );
     return () => clearTimeout(timer);
-  }, [question, image, asset.data, ready, origin, replay]);
+  }, [question, image, asset.data, ready, origin, replay, token]);
   return (
     <section className="workspace-sticky">
       <div className="flex justify-between items-center mb-3">
@@ -76,13 +84,16 @@ export function PlayerQuestionPreview({
         ref={frame}
         title="Live player question preview"
         src={url.toString()}
-        className="w-full h-[640px] rounded-2xl border border-slate-300 bg-[#0a0b0d]"
+        className="block mx-auto rounded-2xl bg-[#0a0b0d] outline outline-1 outline-slate-300"
+        style={{ width: 320, height: 568, border: 0, maxWidth: 'none' }}
         sandbox="allow-scripts allow-same-origin"
       />
-      <p className="text-xs text-slate-500 mt-3">
-        Uses the player’s question renderer, including the two-second reading
-        phase.
-      </p>
+      <div className="text-xs text-slate-500 mt-3" role="status">
+        {asset.error ? 'The image could not load. Retry before publishing.' : fit?.token !== token
+          ? 'Checking the smallest supported phone…' : fit.issues.length
+            ? fit.issues.map(issue => <p key={issue} className="text-amber-800">{issue}</p>)
+            : 'Fits at 320 × 568 with readable text and no scrolling.'}
+      </div>
     </section>
   );
 }

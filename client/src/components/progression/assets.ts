@@ -2,6 +2,7 @@ import { seasonCosmeticById } from '../../../../server/src/shared/season-cosmeti
 import type { SyntheticEvent } from 'react';
 import { safeCoverId } from './presentation';
 import { EXTRA_COVER_IDS } from './cosmeticAssets';
+import originalCoverWidths from './originalCoverWidths.json';
 
 const coverArtwork: Record<string, string> = {
   ...Object.fromEntries(EXTRA_COVER_IDS.map(id => [id, `/assets/progression/cover-${id}-1536.webp`])),
@@ -17,8 +18,9 @@ export function progressionCoverSrcSet(id?: string | null) {
 }
 
 /** Asset URLs stay local and allowlisted independently of catalogue copy. */
-export function progressionCoverSource(id?: string | null) {
+export function progressionCoverSource(id?: string | null, originalQuality = false) {
   const safeId = safeCoverId(id);
+  if (originalQuality && safeId && safeId in originalCoverWidths) return `/assets/progression/cover-${safeId}-original.webp`;
   return safeId ? seasonCosmeticById(safeId)?.asset || coverArtwork[safeId] || '/assets/progression/' + safeId + '.svg' : undefined;
 }
 

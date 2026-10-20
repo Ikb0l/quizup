@@ -1,0 +1,137 @@
+{
+  "grand_archive": {
+    "source": "exec-b57eca43-b078-44e5-ad93-3672403f2d52.png",
+    "sourceSha256": "694fb2dfd5861b870d3eaf373952116e201370e0c070194d724297cf80a4534b",
+    "width": 2164,
+    "height": 727,
+    "bytes": 2071610,
+    "sha256": "e77fc25f8d5931c52482bd05112f8ae75838eb0add6d120e06f21876e6259d26",
+    "lossless": true
+  },
+  "scholars_desk": {
+    "source": "exec-2f9b6be2-8f99-46f9-9c50-ec69e2255928.png",
+    "sourceSha256": "9f59e2b6911222c989ebff1553f5abda50c63a9433fa67e5153e975636f607f5",
+    "width": 2172,
+    "height": 724,
+    "bytes": 2072204,
+    "sha256": "92930735c2c38058de5748d0b634019c3c0c3cbc6a5dd65fcad0cf94de58288e",
+    "lossless": true
+  },
+  "hall_of_banners": {
+    "source": "exec-00005491-6885-41dd-b5f0-31949b3269fa.png",
+    "sourceSha256": "d8239a1a1c791aa4f5afb25e438626379e8ba8e75aafb9e3de1a6195c04194ae",
+    "width": 2172,
+    "height": 724,
+    "bytes": 2005466,
+    "sha256": "3a7ca900d158dcc02bf780b58151221bccdc8a9add1b5d36c24f21bbbff1988b",
+    "lossless": true
+  },
+  "champions_hall": {
+    "source": "exec-bb5378d2-2222-4e7a-96e7-3a1d2578c649.png",
+    "sourceSha256": "cec0ba11b3776ea106e10177a5fb5f580c3b3f6dd88c7b98cf3731dc579fa783",
+    "width": 2172,
+    "height": 724,
+    "bytes": 1941958,
+    "sha256": "cabf685ec38f19a457053a098888a0047142a93362108aa6a6f93b9758993b9e",
+    "lossless": true
+  },
+  "observatory": {
+    "source": "exec-625f6f7d-6d8b-48fd-a55a-c61ce28cdde3.png",
+    "sourceSha256": "a9398d56c18192c2d736f4d4f0d6912c229dbb6c0736ae214bcc64981b9a704c",
+    "width": 2172,
+    "height": 724,
+    "bytes": 2073290,
+    "sha256": "8ab4f0eda785e2944ef745410e2d8a451da2f17c486b799d4b408ecd7f1f7b09",
+    "lossless": true
+  },
+  "celestial_atlas": {
+    "source": "exec-b183ca20-450c-443e-9b27-c6783c58e383.png",
+    "sourceSha256": "05df90e3a9d530421952d6e02e56cf94a93604615acb7bbc3b0e0b4c51fc016e",
+    "width": 2152,
+    "height": 731,
+    "bytes": 2199694,
+    "sha256": "2814de1210916c599a4070fb605d5b74d22b0f7f54f24cdae7246f042125cbf3",
+    "lossless": true
+  },
+  "crystal_vault": {
+    "source": "exec-d48122c0-5958-41bd-9aec-34db5660afe6.png",
+    "sourceSha256": "e4959d8c4af727cbb326a89ef334a5457711ccc95db272c7428347a3b38aec3b",
+    "width": 2172,
+    "height": 724,
+    "bytes": 2178742,
+    "sha256": "c23c530425f6a4ba4d312fe63ea892ed68a916abc40cd0e0d0d8135c2ca69063",
+    "lossless": true
+  },
+  "violet_sanctum": {
+    "source": "exec-975a331f-9735-40a5-94da-5dfda426c606.png",
+    "sourceSha256": "c46d78a623b916cb97b69020bba46e50bcab4ab5e64d8757a457e5ad6f27e685",
+    "width": 2172,
+    "height": 724,
+    "bytes": 2127184,
+    "sha256": "7357162ac23a407c881e20bd342857c9ccf95c63782e9c2d405fe3076552f8a4",
+    "lossless": true
+  },
+  "hanging_gardens": {
+    "source": "exec-4eaebf54-17b0-42af-bca2-55f63225b2fa.png",
+    "sourceSha256": "8c2e5bfc1b44f24f64e328c3321cf792fdcf2eeacebeec8627c9000c1c63aab8",
+    "width": 2135,
+    "height": 736,
+    "bytes": 2348858,
+    "sha256": "f3a1608ea727b2d0ed873a29cc9a53c8ba92e154747c5ca592e45000baa46c2b",
+    "lossless": true
+  },
+  "moonlit_water": {
+    "source": "exec-0473e458-3d64-4b6c-b10c-d6700c1525b9.png",
+    "sourceSha256": "00e82a6f9c142231ad1b110d8494db3459c1bce08695887526610b64415d9836",
+    "width": 2172,
+    "height": 724,
+    "bytes": 2182848,
+    "sha256": "2a3468fc4343177d8f6187abf1ac5d8c987ad2d330ae95aae8f44dbc3b218559",
+    "lossless": true
+  },
+  "sun_temple": {
+    "source": "exec-041d373e-8f86-4c08-8a37-db60196532ef.png",
+    "sourceSha256": "ed5db43fde67e5a7abd60ce3a774de9658e945b3090e6a76dd320e141168a5b7",
+    "width": 2172,
+    "height": 724,
+    "bytes": 2029242,
+    "sha256": "fd8232343c132762994ba934c1faf915c1df734b59389c3323c24f742a9ad061",
+    "lossless": true
+  },
+  "eclipse_citadel": {
+    "source": "exec-5abd77b5-5279-45f9-88dc-3c101ea22661.png",
+    "sourceSha256": "85aad876882bdd1857463ddc515ab23a043f845f263e3b88d73e872d59adac9d",
+    "width": 2170,
+    "height": 725,
+    "bytes": 1890232,
+    "sha256": "a4488cd96cb0db070f7c6c1553ed48c4cd0ee5544f0a9f1bce56586d35667fc6",
+    "lossless": true
+  },
+  "constellation": {
+    "source": "exec-1de36e31-3fd4-4b45-8d71-2c0075cb8ab8.png",
+    "sourceSha256": "dff93498798eec242166b9656a502dfe939a4b2d9c968d838eacf9d33414b2a8",
+    "width": 1536,
+    "height": 1024,
+    "bytes": 1919298,
+    "sha256": "bacb2691d232123e52072770b74d6e761d410708dedeb6b6878b6690d45ba565",
+    "lossless": true
+  },
+  "open_library": {
+    "source": "exec-240ada09-75af-41ef-91c3-d9a18b91f681.png",
+    "sourceSha256": "783effd19dcc790deb34944d7123ca10ba1990f71a426731adeec6b210ed58cc",
+    "width": 1536,
+    "height": 1024,
+    "bytes": 2005998,
+    "sha256": "3c07fb433efbed1d9db6d126239214347acb1389e7493bd49848cb7a2d7b3f53",
+    "lossless": true
+  },
+  "night_library": {
+    "source": "exec-63430568-5c13-4be1-8002-1972be24970e.png",
+    "sourceSha256": "178cbb5eda21286468c1345fb12780048a8cbcb218cd6612d2b233b8db224117",
+    "width": 1536,
+    "height": 1024,
+    "bytes": 1786252,
+    "sha256": "b59e60a83752f29aaa4b532bbe05c33c0aa91114640ad7697dd929fd0e084cf7",
+    "lossless": true
+  }
+}

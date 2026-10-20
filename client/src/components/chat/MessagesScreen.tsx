@@ -1,6 +1,7 @@
 import { ConversationRow } from './ConversationRow';
 import { useChatClock } from './useChatClock';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
 import { useChatStore, isChatMuted, type Conversation } from '../../stores/chatStore';
 import { useFriendsStore } from '../../stores/friendsStore';
@@ -27,7 +28,18 @@ export default function MessagesScreen(props: MessagesScreenProps) {
 
 function MessagesView({ peerId, onBack, onOpenPlayer, onFindFriends }: MessagesScreenProps) {
   const { t, i18n } = useTranslation();
-  const state = useChatStore();
+  // Drafts, history paging and reactions belong to the open conversation.
+  // They must not redraw every inbox row on each composer keystroke.
+  const state = useChatStore(useShallow(state => ({
+    ownerId: state.ownerId, inboxQuery: state.inboxQuery, inboxView: state.inboxView,
+    conversations: state.conversations, outbox: state.outbox, memberStates: state.memberStates,
+    archivedCount: state.archivedCount, archivedAttention: state.archivedAttention,
+    inboxLoading: state.inboxLoading, inboxLoadingMore: state.inboxLoadingMore,
+    inboxLoaded: state.inboxLoaded, inboxError: state.inboxError, nextCursor: state.nextCursor,
+    clockOffset: state.clockOffset, preference: state.preference, management: state.management,
+    setInboxView: state.setInboxView, refreshInbox: state.refreshInbox,
+    setPreference: state.setPreference, prepareManagement: state.prepareManagement,
+  })));
   const preview = useChatMessagePreview();
   const now = useChatClock();
   const friends = useFriendsStore(s => s.friends);
@@ -39,11 +51,16 @@ function MessagesView({ peerId, onBack, onOpenPlayer, onFindFriends }: MessagesS
   useEffect(() => { const timer = setTimeout(() => void useChatStore.getState().setInboxQuery(query), 200); return () => clearTimeout(timer); }, [query]);
   const pendingPeers = [...new Set(state.outbox.map(message => message.peerId))];
   const locale = i18n.language.startsWith('uz') ? 'uz' : 'en';
+  const dates = useMemo(() => ({
+    time: new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }),
+    day: new Intl.DateTimeFormat(locale, { month: locale === 'uz' ? '2-digit' : 'short', day: 'numeric' }),
+  }), [locale]);
   const date = (value: string) => {
     const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime())) return parsed.toString();
     return parsed.toDateString() === new Date().toDateString()
-      ? parsed.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
-      : parsed.toLocaleDateString(locale, { month: locale === 'uz' ? '2-digit' : 'short', day: 'numeric' });
+      ? dates.time.format(parsed)
+      : dates.day.format(parsed);
   };
   return <main className={'discovery duel arena reference-paper messenger' + (peerId ? ' messenger--conversation' : '')} id="messages-screen">
     <h1 className="sr-only">{t('chat.messages')}</h1>

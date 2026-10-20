@@ -1,10 +1,9 @@
-import { readQuestionImage } from './question-images';
+import { loadTournamentQuestionPool } from './tournament-question-pool';
 import { addConductIncident, assertRankedConduct, conductSnapshot, conductStatus, disconnectRemainingMs, getConductPolicy, isConductMatch, observeAfkRound, observeConductClock, publishConduct } from './ranked-conduct';
 import { getSelectionPolicy, SelectionContext, readSelectionHistory, reserveQuestionHistory } from './question-selection';
 import { releaseMatchQuestionCatalogue } from './question-catalogue';
 import { assertPlayerProvisioningReady } from './auth-telegram';
 import { invalidateConfigCache, invalidateCategoriesCache, invalidateRankTiersCache } from './config';
-import { validateQuestionText, validateQuestionOptions, parseQuestionCorrectIndex } from './question-content';
 import { freezeProgressionContext, freezeProgressionQuestions } from './progression/sources';
 import { advanceOvertime, createOvertimeRules, getMatchStageMetadata, initializeMatchQuestions, matchScoresTied, OVERTIME_MAX_EXTRA_QUESTIONS } from './match-overtime';
 import { resolveMatchMode, resolveMatchRatingPolicy, resolveMatchRatingPolicyFromCategories, validateMatchRatingPolicy } from './rating-policy';
@@ -303,110 +302,27 @@ export function matchInit(
           }
         }
 
-        // Hard cap to avoid overly large SQL IN clauses in runtime.
-        var MAX_POOL_IDS = 1000;
-        if (poolIds.length > MAX_POOL_IDS) {
-          poolIds = poolIds.slice(0, MAX_POOL_IDS);
-        }
-
         if (poolIds.length > 0 || row.content_frozen_at) {
-          try {
-            var paramsList: any[] = [category];
-            var placeholders: string[] = [];
-            for (var p = 0; p < poolIds.length; p++) {
-              placeholders.push('$' + (paramsList.length + 1));
-              paramsList.push(poolIds[p]);
+          if (!tournamentId || !tournamentMatchId) throw new Error('Tournament identity unavailable');
+          var excludedPoolIds: string[] = [];
+          if (params.tournamentExcludedQuestionIds) {
+            excludedPoolIds = JSON.parse(params.tournamentExcludedQuestionIds);
+            if (!Array.isArray(excludedPoolIds) || excludedPoolIds.length > 3000
+              || excludedPoolIds.some(function(id: any) { return typeof id !== 'string'; })) {
+              throw new Error('Invalid tiebreak question exclusions');
             }
-
-            var qRowsResult = row.content_frozen_at ? nk.sqlQuery(
-              'SELECT (jsonb_populate_record(NULL::questions, content || jsonb_build_object(\'selection_key\',question_selection_key(content)))).* FROM tournament_question_snapshots WHERE tournament_id=$1 AND category=$2 ORDER BY question_id', [tournamentId, category]) : nk.sqlQuery(
-              `SELECT id, category, difficulty, question_text, options, correct_index, explanation, source_reference, question_type, passage_text, image::text AS image,selection_key,family_key,learning_objective,option_order,revision
-               FROM questions
-               WHERE is_active = true
-                 AND category = $1
-                 AND id IN (${placeholders.join(',')})`,
-              paramsList
-            );
-            var qRows: any[] = Array.isArray(qRowsResult) ? qRowsResult : [];
-            if (tournamentOperationsEnabled) {
-              var unusedRows = nk.sqlQuery('SELECT tournament_operations_unused_questions($1::uuid)::text ids', [tournamentMatchId]);
-              var unused = Array.isArray(unusedRows) && unusedRows.length ? JSON.parse(String(unusedRows[0].ids)) : [];
-              var unusedIds: {[key: string]: boolean} = {};
-              unused.forEach(function(id: string) { unusedIds[id] = true; });
-              qRows = qRows.filter(function(q: any) { return unusedIds[q.id] === true; });
-            }
-
-            function parseOptions(optionsValue: any): any[] | null {
-              var options = optionsValue;
-              try {
-                if (Array.isArray(options) && options.length > 0 && typeof options[0] === 'number') {
-                  options = JSON.parse(decodeData(new Uint8Array(options)));
-                } else if (typeof options === 'string') {
-                  options = JSON.parse(options);
-                }
-              } catch {
-                return null;
-              }
-              return Array.isArray(options) ? options : null;
-            }
-
-            var loaded: any[] = [];
-            var replayExcludedIds: {[id: string]: boolean} = {};
-            var replayExcludedContent: {[key: string]: boolean} = {};
-            if (params.tournamentExcludedQuestionIds) {
-              var replayExcluded = JSON.parse(params.tournamentExcludedQuestionIds);
-              if (!Array.isArray(replayExcluded) || replayExcluded.length > 3000
-                || replayExcluded.some(function(id: any) { return typeof id !== 'string'; })) {
-                throw new Error('Invalid tiebreak question exclusions');
-              }
-              replayExcluded.forEach(function(id: string) { replayExcludedIds[id] = true; });
-              qRows.forEach(function(q: any) { if (replayExcludedIds[q.id] && q.selection_key) replayExcludedContent[q.selection_key] = true; });
-            }
-            for (var qi = 0; qi < qRows.length; qi++) {
-              var qRow = qRows[qi];
-              if (replayExcludedIds[qRow.id] || replayExcludedContent[qRow.selection_key]) continue;
-              var opts = parseOptions(qRow.options);
-              if (!opts || opts.length < 2 || opts.length > 6) continue;
-              var correctIndex = typeof qRow.correct_index === 'number'
-                ? qRow.correct_index
-                : parseInt(qRow.correct_index, 10);
-              if (!Number.isFinite(correctIndex) || correctIndex < 0 || correctIndex >= opts.length) continue;
-
-              try { validateQuestionText(qRow.question_text); validateQuestionOptions(opts); } catch (_) { continue; }
-              if (!Number.isInteger(correctIndex)) continue;
-              loaded.push({
-                id: qRow.id,
-                category: qRow.category,
-                difficulty: qRow.difficulty,
-                questionText: qRow.question_text,
-                options: opts,
-                correctIndex: correctIndex,
-                explanation: qRow.explanation || '',
-                sourceReference: qRow.source_reference || '',
-                questionType: qRow.question_type || 'mcq',
-                passageText: qRow.passage_text || '',
-                image: readQuestionImage(qRow.image),
-                selectionKey: qRow.selection_key || '', familyKey: qRow.family_key || '',
-                learningObjective: qRow.learning_objective || '', optionOrder: qRow.option_order || 'shuffle', revision: Number(qRow.revision || 1),
-              });
-            }
-
-            var tournamentNeeded = questionsPerMatch + (overtimeEnabled ? OVERTIME_MAX_EXTRA_QUESTIONS : 0);
-            if (loaded.length >= tournamentNeeded) {
-              if (selectionPolicy.version === 2) tournamentSelection = { policy: selectionPolicy,
-                history: readSelectionHistory(nk, logger, expectedPlayers, category, questionsPerMatch, selectionPolicy) };
-              // Waiting fixtures can live for two minutes. Retain only this
-              // game's bounded reserve, never a full frozen bank per runtime.
-              questionPoolQuestions = selectQuestionsFromList(category, loaded, nk, logger,
-                tournamentSelection ? [] : getRecentQuestionIds(nk, logger, expectedPlayers, category), tournamentNeeded, false, tournamentSelection);
-              if (questionPoolQuestions.length !== tournamentNeeded) throw new Error('Not enough unique tournament questions');
-              logger.debug('Reserved ' + questionPoolQuestions.length + ' tournament questions for category ' + category);
-            } else {
-              throw new Error('Configured tournament question pool has no valid questions');
-            }
-          } catch (poolError) {
-            throw poolError;
           }
+          var tournamentNeeded = questionsPerMatch + (overtimeEnabled ? OVERTIME_MAX_EXTRA_QUESTIONS : 0);
+          if (selectionPolicy.version === 2) tournamentSelection = { policy: selectionPolicy,
+            history: readSelectionHistory(nk, logger, expectedPlayers, category, questionsPerMatch, selectionPolicy) };
+          questionPoolQuestions = loadTournamentQuestionPool(nk, logger, {
+            tournamentId: tournamentId, matchId: tournamentMatchId, category: category, poolIds: poolIds,
+            frozen: !!row.content_frozen_at, operations: tournamentOperationsEnabled, needed: tournamentNeeded,
+            excludedIds: excludedPoolIds,
+            recentIds: tournamentSelection ? [] : getRecentQuestionIds(nk, logger, expectedPlayers, category),
+            selection: tournamentSelection || undefined,
+          });
+          logger.debug('Reserved ' + questionPoolQuestions.length + ' tournament questions for category ' + category);
         }
       }
     } catch (settingsError) {

@@ -81,9 +81,16 @@ export function useViewportMetrics(): ViewportMetrics {
     if (typeof window === 'undefined') return;
 
     let rafId: number | null = null;
+    let lastCommitted: ViewportMetrics | null = null;
     const commit = () => {
       rafId = null;
       const next = getViewportMetricsSnapshot();
+      // Mobile browser chrome and visual-viewport scrolling can emit resize
+      // events without changing layout. Keep these out of React and root styles.
+      if (lastCommitted?.width === next.width
+        && lastCommitted.height === next.height
+        && lastCommitted.stableHeight === next.stableHeight) return;
+      lastCommitted = next;
       setMetrics((previous) => {
         if (
           previous.width === next.width

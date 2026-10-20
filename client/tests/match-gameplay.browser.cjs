@@ -469,3 +469,49 @@ test('a milestone over an image fades only revealed content, protects answers an
   await expect(page.locator('.feedback-headline-layer')).toHaveCount(0);
   await expect(page.locator('.duel-question-copy')).toHaveCSS('opacity','1');
 });
+
+test('short copy grows and longer copy fits with shared answer type and stable targets', async t => {
+  const page = await setup(t, '&lang=uz', { width: 320, height: 568 });
+  await open(page);
+  const change = async (text, options) => page.evaluate(({text, options}) => {
+    window.matchSequenceFixture.game.setState(state => ({currentQuestion: {...state.currentQuestion,
+      question: {...state.currentQuestion.question, text, options}}}));
+  }, {text, options});
+  const type = () => page.evaluate(() => ({
+    question: parseFloat(getComputedStyle(document.querySelector('.duel-question h1')).fontSize),
+    answers: [...document.querySelectorAll('.duel-answer__body')].map(el => parseFloat(getComputedStyle(el).fontSize)),
+    questionFont: getComputedStyle(document.querySelector('.duel-question h1')).fontFamily,
+    answerFont: getComputedStyle(document.querySelector('.duel-answer__body')).fontFamily,
+  }));
+  const issues = () => page.evaluate(async () => (await import('/src/lib/gameplay/questionLayoutFit.ts')).questionLayoutIssues(document));
+  await change('2 + 2 = ?', ['1', '2', '3', '4']);
+  const short = await type(), targets = await boxes(page.locator('.duel-answer'));
+  assert.ok(short.question >= 24); assert.ok(short.answers.every(size => size >= 18));
+  assert.match(short.questionFont, /Nunito/); assert.match(short.answerFont, /Outfit/);
+  await change("Oq xaltalar yuvilgan. Yuvilgan xaltalarning barchasi quritilgan. Kamida bitta kichik xalta oq. Qaysi xulosa to'g'ri?", [
+    'Kichik xaltalarning hech biri yuvilmagan', 'Ba’zi kichiklari yuvilib quritilgan',
+    'Hech bir kichik xalta quritilmagan', 'Barcha quritilgan xaltalar kichik',
+  ]);
+  const long = await type();
+  assert.ok(long.question >= 20 && long.question < short.question, JSON.stringify({short,long}));
+  assert.equal(new Set(long.answers).size, 1, 'all options share a common size');
+  assert.ok(long.answers.every(size => size >= 16 && size <= long.question - 2));
+  sameTargets(targets, await boxes(page.locator('.duel-answer')));
+  assert.deepEqual(await issues(), []);
+  await page.evaluate(() => window.matchSequenceFixture.reveal({streak:1}));
+  await page.clock.runFor(1200);
+  sameTargets(targets, await boxes(page.locator('.duel-answer')));
+  assert.deepEqual(await type(), long, 'selection and feedback do not change type');
+  await page.clock.resume();
+  for (const viewport of [{width:390,height:844},{width:568,height:320}]) {
+    await page.setViewportSize(viewport);
+    await expect.poll(issues, {message: JSON.stringify(viewport)}).toEqual([]);
+    const resized = await type();
+    assert.ok(resized.answers.every(size => size <= resized.question - 2), JSON.stringify(resized));
+  }
+  await page.setViewportSize({width:320,height:568});
+  await expect.poll(issues).toEqual([]);
+  await change('2 + 2 = ?', ['1', '2', '3', '4']);
+  assert.deepEqual(await type(), short, 'new short copy grows again');
+  sameTargets(targets, await boxes(page.locator('.duel-answer')));
+});

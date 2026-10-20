@@ -32,7 +32,7 @@ interface PlayMatchModalProps {
   }) => void;
 }
 
-const motionTiming = { duration: 0.22, ease: [0.22, 0.61, 0.36, 1] as const };
+const motionTiming = { duration: 0.16, ease: [0.22, 0.61, 0.36, 1] as const };
 
 export function PlayMatchModal(props: PlayMatchModalProps) {
   return <AnimatePresence>{props.open && <PlayDialog key="play-picker" {...props} />}</AnimatePresence>;
@@ -228,7 +228,7 @@ function PlayDialog({
           ) : (
             <motion.div
               key={view}
-              initial={{ opacity: 0, y: reduceMotion ? 0 : 4 }}
+              initial={false}
               animate={{ opacity: 1, y: 0 }}
               transition={transition}
             >

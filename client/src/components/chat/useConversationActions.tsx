@@ -1,5 +1,6 @@
 import { useChatClock } from './useChatClock';
 import { useTranslation } from 'react-i18next';
+import { useShallow } from 'zustand/react/shallow';
 import { useChatStore, isChatMuted, type Conversation } from '../../stores/chatStore';
 import { backToMessages } from '../../lib/chat-navigation';
 import { ArchiveIcon, CheckIcon, MuteIcon, PinIcon, TrashIcon, UnreadIcon } from '../ui/Icons';
@@ -7,11 +8,15 @@ import type { ChatMenuAction } from './ChatMenu';
 
 export function useConversationActions(conversation: Conversation | null, fromThread = false): ChatMenuAction[] {
   const { t } = useTranslation();
-  const state = useChatStore();
+  const state = useChatStore(useShallow(state => ({
+    preference: state.preference, management: state.management, clockOffset: state.clockOffset,
+    member: conversation ? state.memberStates[conversation.peerId] : undefined,
+    setPreference: state.setPreference, setMuteTarget: state.setMuteTarget, prepareManagement: state.prepareManagement,
+  })));
   const now = useChatClock();
   if (!conversation?.id) return [];
   const busy = !!state.preference?.saving || !!state.management?.saving;
-  const current = { ...conversation, ...state.memberStates[conversation.peerId] };
+  const current = { ...conversation, ...state.member };
   const hasUnread = current.unreadCount > 0 || current.unreadReminder;
   return [
     ...(!current.archived ? [{ label: t(current.pinnedAt ? 'chat.unpin' : 'chat.pin'), icon: <PinIcon size={19} />, disabled: busy,

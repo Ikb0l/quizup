@@ -393,6 +393,7 @@ export function ResultsScreen({
       {cancelled && <p className="duel-result-reason">{t('results.cancelledExplanation', 'This contest did not count toward your rating.')}</p>}
       {matchResult.reason === 'media_unavailable' && <p className="duel-result-reason">{t('results.mediaUnavailable')}</p>}
       {matchResult.reason === 'ranked_reset' && <p className="duel-result-reason">{t('results.rankedReset')}</p>}
+      {matchResult.rankedAdmissionError && <p className="duel-result-reason">{t(matchResult.rankedAdmissionError.retryable ? 'results.rankedEligibilityUnavailable' : 'results.rankedAdmissionCancelled')}</p>}
       {matchResult.reason === 'tiebreak_required' && <p role="status" className="duel-result-reason">{t('matchSequence.tiebreakRequired')}</p>}
       {restricted && <p role="status" className="duel-result-reason">{t('rankedConduct.restricted', { time: formatConductTime(conduct.remainingMs) })}. {t('rankedConduct.practiceAvailable')}</p>}
       {['forfeit', 'surrender', 'no_show', 'afk'].includes(matchResult.reason || '') && (

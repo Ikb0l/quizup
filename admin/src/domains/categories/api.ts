@@ -17,6 +17,7 @@ export interface CategoriesListParams {
 export interface UpdateCategoryInput {
   categoryId: string;
   updates: Partial<CategoryInput>;
+  ratingPolicySubtopics?: { id: string; revision: number }[];
 }
 
 export interface DeleteCategoryInput {
@@ -62,6 +63,7 @@ export async function updateCategory(input: UpdateCategoryInput): Promise<Catego
       categoryId: input.categoryId,
       updates: input.updates,
       expectedRevision: input.updates.expectedRevision,
+      ...(input.ratingPolicySubtopics !== undefined ? { ratingPolicySubtopics: input.ratingPolicySubtopics } : {}),
     },
     categoryMutationSuccessSchema,
   );

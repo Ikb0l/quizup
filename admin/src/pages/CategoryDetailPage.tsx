@@ -78,11 +78,13 @@ function TopicEditor({
     expectedRevision: category?.revision || 1,
   };
   const [form, setForm] = useState(initial);
+  const [ratingPolicySubtopics, setRatingPolicySubtopics] = useState<{id:string;revision:number}[] | undefined>();
   const [error, setError] = useState('');
   const [imageBusy, setImageBusy] = useState(false);
   const [review, setReview] = useState(false);
-  const busy = create.isPending || update.isPending;
-  const dirty = JSON.stringify(form) !== JSON.stringify(initial);
+  const [refreshing, setRefreshing] = useState(false);
+  const busy = create.isPending || update.isPending || refreshing;
+  const dirty = JSON.stringify(form) !== JSON.stringify(initial) || ratingPolicySubtopics !== undefined;
   const tournaments = useTournamentsQuery({
     category: category?.categoryKey,
     limit: 100,
@@ -114,6 +116,7 @@ function TopicEditor({
     }
   }
   const children = category ? categories.filter((c) => c.parentId === category.id) : [];
+  const subtopicRevisions = () => categories.filter(c => descendants.has(c.id)).map(c => ({id:c.id,revision:c.revision}));
   const events =
     tournaments.data?.tournaments.filter(
       (t) =>
@@ -172,14 +175,18 @@ function TopicEditor({
       if (payload.useGlobalQuestionCount) delete payload.questionsPerMatch;
       if (payload.useGlobalAnswerTime !== false) delete payload.timePerQuestion;
       if (category)
-        await update.mutateAsync({ categoryId: category.id, updates: payload });
+        await update.mutateAsync({ categoryId: category.id, updates: payload,
+          ...(ratingPolicySubtopics !== undefined ? {ratingPolicySubtopics} : {}) });
       else await create.mutateAsync(payload);
       navigate(returnTo);
     } catch (e) {
+      setRefreshing(true);
       setError(e instanceof Error ? e.message : String(e));
-      await queryClient.invalidateQueries({
-        queryKey: ['admin', 'categories'],
-      });
+      try {
+        await queryClient.invalidateQueries({ queryKey: ['admin', 'categories'] });
+      } finally {
+        setRefreshing(false);
+      }
     }
   }
   return (
@@ -204,6 +211,7 @@ function TopicEditor({
             <Button
               type="button"
               variant="secondary"
+              disabled={refreshing}
               onClick={() => setReview(true)}
             >
               Review latest settings
@@ -229,8 +237,10 @@ function TopicEditor({
           </dl>
           <Button
             type="button"
+            disabled={refreshing}
             onClick={() => {
               set('expectedRevision', category.revision);
+              if (ratingPolicySubtopics !== undefined) setRatingPolicySubtopics(subtopicRevisions());
               setReview(false);
               setError('');
             }}
@@ -415,6 +425,13 @@ function TopicEditor({
                 {category?.effectiveRatingPolicy && <small>Effective policy: {category.effectiveRatingPolicy} · source: {category.ratingPolicySource}</small>}
                 <small>Approve global play after reviewing the question bank, scoring and pacing. Changes apply to new games; existing games keep their rules.</small>
               </label>
+              {category && (descendants.size > 0 || ratingPolicySubtopics !== undefined) && <label className="flex items-start gap-3 mb-5 text-sm">
+                <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0" checked={ratingPolicySubtopics !== undefined}
+                  onChange={e => setRatingPolicySubtopics(e.target.checked ? subtopicRevisions() : undefined)} />
+                <span><strong>Apply this rating policy to all subtopics</strong>
+                  <small className="block text-slate-500">{ratingPolicySubtopics?.length ?? descendants.size} subtopics, including nested and archived topics, will inherit from this parent. Replaces their individual rating settings; future changes to this parent will apply too.</small>
+                </span>
+              </label>}
               <label className="flex items-start gap-3"><input type="checkbox" checked={form.tournamentOnly === true} onChange={e => set('tournamentOnly', e.target.checked)}/><span><strong>Tournament-only question bank</strong><small className="block text-slate-500">Hidden from public topics, practice, ranked games and challenges. Applies to all child topics. Use fresh questions; prior public exposure cannot be undone.</small></span></label>
               <label className="flex gap-2 items-center text-sm">
                 <input

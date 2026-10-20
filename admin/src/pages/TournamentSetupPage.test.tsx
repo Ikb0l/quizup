@@ -9,7 +9,7 @@ const { update, fetchDetail, rpc } = vi.hoisted(() => ({ update: vi.fn(), fetchD
 vi.mock('../domains/tournaments/api', () => ({ updateTournament: update, createTournament: vi.fn(), fetchTournamentDetail: fetchDetail }));
 vi.mock('../hooks/useCategories', () => ({ useCategories: () => ({ categories: [] }) }));
 vi.mock('../hooks/useRBAC', () => ({ useRBAC: () => ({ can: () => true }) }));
-vi.mock('../lib/nakama', () => ({ default: { rpc } }));
+vi.mock('../lib/nakama', () => ({ adminNakama: { onAuthLoss: vi.fn() }, default: { rpc } }));
 const tournament = tournamentDetailSchema.parse({ tournament: {
   id: 'event', revision: 7, name: 'Paused event', description: 'Original description', format: 'single_elimination',
   bracketSize: 8, minMmr: 0, maxMmr: 10000, questionCount: 7, participantCount: 2,

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ChatMessage } from '../../stores/chatStore';
 import { CheckIcon, MoreIcon, ReplyIcon, TrashIcon } from '../ui/Icons';
@@ -7,7 +7,7 @@ import { ReactionChips } from './ChatReactions';
 import { useChatMessagePreview } from './useChatMessagePreview';
 import { standaloneEmojiCount } from '../../lib/chat-text';
 
-export function MessageBubble({ message, own, grouped, onOptions, onReply, onJump, highlighted, onReactions }: {
+export const MessageBubble = memo(function MessageBubble({ message, own, grouped, onOptions, onReply, onJump, highlighted, onReactions }: {
   onJump?: (id: string) => void; highlighted?: boolean;
   onReactions?: (message: ChatMessage) => void;
   message: ChatMessage; own: boolean; grouped: boolean; onOptions: (message: ChatMessage, anchor: DOMRect) => void; onReply?: (message: ChatMessage) => void;
@@ -67,4 +67,4 @@ export function MessageBubble({ message, own, grouped, onOptions, onReply, onJum
     <button className="chat-icon-button chat-message__options" aria-label={t('chat.messageOptionsAt', { time })}
       onClick={event => onOptions(message, event.currentTarget.getBoundingClientRect())}><MoreIcon size={19} /></button>
   </li>;
-}
+});

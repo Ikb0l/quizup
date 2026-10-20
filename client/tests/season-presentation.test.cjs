@@ -6,6 +6,14 @@ const {loadTs} = require('./load-ts.cjs');
 const exportsFor = file => loadTs(path.join(__dirname,file));
 const presentation = exportsFor('../src/lib/seasons/presentation.ts');
 const rules = { minimumPlacementField: 10, ranks: [{ id: 'bronze', minimumRating: 0 }, { id: 'gold', minimumRating: 1400 }] };
+test('Telegram season links resolve one validated season without consuming other app links', () => {
+  const id = '11111111-1111-4111-8111-111111111111';
+  assert.equal(presentation.seasonStartParam('s_' + id), id);
+  assert.equal(presentation.seasonStartParam('season:' + id), id);
+  for (const value of ['s_invalid', 's_' + id + '/history', 's_' + id + '?tab=championship', 't_' + id, 'sc_' + id, '']) {
+    assert.equal(presentation.seasonStartParam(value), null);
+  }
+});
 test('archived cancellation keeps its disposition and never promises a final outcome', () => {
   const archived = { state: 'archived', season: { outcomeRevision: 0, cancellationReason: 'Competition cancelled' } };
   assert.equal(presentation.seasonWasCancelled(archived), true);

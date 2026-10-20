@@ -27,7 +27,9 @@ export function rpcAdminTournamentPreflight(ctx: nkruntime.Context, logger: nkru
   var cap = getQuestionCountCapForCategory(nk, logger, request.category);
   if (count > cap) return JSON.stringify({ready:false,available:0,required:count,topics:[],errors:['Question count exceeds the allowed maximum for this topic (' + cap + ')']});
   var pool = request.questionPoolIds;
-  if (pool !== undefined && (!Array.isArray(pool) || pool.length > 500)) throw new Error('Select up to 500 questions');
+  if (pool !== undefined && (!Array.isArray(pool) || pool.some(function(id: any) {
+    return typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+  }))) throw new Error('Choose valid question IDs');
   var result = nk.sqlQuery('SELECT tournament_content_readiness($1,$2::uuid[],$3)::text AS data',
     [request.category || null, pool && pool.length ? '{' + pool.join(',') + '}' : null, count + (request.overtimeEnabled === false ? 0 : 15)]);
   return JSON.stringify(parseJsonb(Array.isArray(result) && result.length ? result[0].data : null, {}));

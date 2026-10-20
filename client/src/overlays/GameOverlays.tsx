@@ -7,6 +7,7 @@ import { VectorMotion } from '../components/ui/VectorMotion';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { useShallow } from 'zustand/react/shallow';
 import { getTournamentJoinErrorMessage } from '../components/tournament/joinErrors';
 import {
   useGameStore,
@@ -23,15 +24,27 @@ import nakama from '../shared/lib/nakama';
 import { notificationDestination, type NotificationDestination } from '../components/activity/notificationDestination';
 
 export function ReconnectLeaveOverlay() {
+  const open = useGameStore(state => ['matched', 'countdown', 'round_intro', 'question', 'reveal'].includes(state.phase)
+    && (state.connectionState !== 'connected' || state.manualReconnectInProgress || state.leavePromptOpen));
+  return open ? <ReconnectLeaveDialog /> : null;
+}
+
+function ReconnectLeaveDialog() {
   const { t } = useTranslation();
   const { phase, connectionState, manualReconnect, manualReconnectInProgress,
     manualReconnectError, lastDisconnectAt, matchId, lastMatchId, leftIntentionally,
-    leavePromptOpen, closeLeavePrompt, confirmLeaveMatch, isSpectator, matchMode, matchConduct, leaveInProgress, handleMatchConduct } = useGameStore();
+    closeLeavePrompt, confirmLeaveMatch, isSpectator, matchMode, matchConduct, leaveInProgress, handleMatchConduct } = useGameStore(useShallow(state => ({
+      phase: state.phase, connectionState: state.connectionState, manualReconnect: state.manualReconnect,
+      manualReconnectInProgress: state.manualReconnectInProgress, manualReconnectError: state.manualReconnectError,
+      lastDisconnectAt: state.lastDisconnectAt, matchId: state.matchId, lastMatchId: state.lastMatchId,
+      leftIntentionally: state.leftIntentionally, closeLeavePrompt: state.closeLeavePrompt,
+      confirmLeaveMatch: state.confirmLeaveMatch, isSpectator: state.isSpectator, matchMode: state.matchMode,
+      matchConduct: state.matchConduct, leaveInProgress: state.leaveInProgress, handleMatchConduct: state.handleMatchConduct,
+    })));
   const [now, setNow] = useState(Date.now);
   const dialogRef = useRef<HTMLDivElement>(null);
   const active = ['matched', 'countdown', 'round_intro', 'question', 'reveal'].includes(phase);
   const disconnected = active && (connectionState !== 'connected' || manualReconnectInProgress);
-  const open = disconnected || (active && leavePromptOpen);
   const practice = matchMode === 'practice';
   const conduct = matchConduct?.matchId === matchId ? matchConduct : null;
   const allowance = conduct?.rated ? conduct.reconnectRemainingMs : DISCONNECT_GRACE_MS;
@@ -54,8 +67,7 @@ export function ReconnectLeaveOverlay() {
     const timer = window.setInterval(refresh, 5000);
     return () => { disposed = true; window.clearInterval(timer); };
   }, [disconnected, matchId, isSpectator, handleMatchConduct]);
-  useDialog({ open, onClose: closeLeavePrompt, dialogRef, closeOnEscape: !disconnected });
-  if (!open) return null;
+  useDialog({ open: true, onClose: closeLeavePrompt, dialogRef, closeOnEscape: !disconnected && !leaveInProgress });
   const title = disconnected ? 'overlay.connectionLostTitle' : practice ? 'matchUi.leavePractice' : isSpectator ? 'overlay.leaveMatchTitle' : 'overlay.surrenderMatchTitle';
   const message = disconnected ? isSpectator ? 'overlay.reconnectSpectatorMessage' : 'overlay.reconnectPlayerMessage' : practice ? 'matchUi.leavePracticeHint' : isSpectator ? 'overlay.leaveSpectatorMessage' : 'overlay.surrenderPlayerMessage';
   return <div className="duel arena duel-dialog-backdrop">
@@ -93,7 +105,9 @@ export function ActiveMatchPopup() {
   const [dismissed, setDismissed] = useState(false);
   const [rejoinError, setRejoinError] = useState<string | null>(null);
   const [isRejoining, setIsRejoining] = useState(false);
-  const { joinDirectMatch, phase, error: gameError, lastMatchId } = useGameStore();
+  const joinDirectMatch = useGameStore(state => state.joinDirectMatch);
+  const canShow = useGameStore(state => ['idle', 'selecting', 'error'].includes(state.phase));
+  const gameError = useGameStore(state => state.phase === 'error' && state.lastMatchId === activeMatch?.nakamaMatchId ? state.error : null);
 
   useEffect(() => {
     // Keep ownership stable after ResumeMatchPopup clears local storage on dismissal.
@@ -144,9 +158,8 @@ export function ActiveMatchPopup() {
     if (activeMatch) suppressTournamentRejoinPrompt(activeMatch.nakamaMatchId);
     setDismissed(true);
   };
-  if (preferStoredMatch || !activeMatch || dismissed || readyCheckOpen || !['idle', 'selecting', 'error'].includes(phase)) return null;
-  const error = rejoinError || (phase === 'error' && lastMatchId === activeMatch.nakamaMatchId
-    ? getTournamentJoinErrorMessage(gameError, t) : null);
+  if (preferStoredMatch || !activeMatch || dismissed || readyCheckOpen || !canShow) return null;
+  const error = rejoinError || (gameError ? getTournamentJoinErrorMessage(gameError, t) : null);
   return <MatchResumeDialog title={t('overlay.activeMatchFoundTitle')}
     message={t('overlay.activeMatchInTournament')} detail={activeMatch.tournamentName} error={error}
     action={t(isRejoining ? 'matchUi.reconnecting' : 'overlay.rejoinMatch')}
@@ -160,8 +173,8 @@ export function ResumeMatchPopup() {
   const [isRejoining, setIsRejoining] = useState(false);
   const [storedMatch, setStoredMatch] = useState(() => loadStoredMatch());
   const [dismissed, setDismissed] = useState(false);
-  const { joinDirectMatch } = useGameStore();
-  const { phase } = useGameStore();
+  const joinDirectMatch = useGameStore(state => state.joinDirectMatch);
+  const canShow = useGameStore(state => state.phase === 'idle' || state.phase === 'selecting');
   const isSpectatorResume = (() => {
     const metadata = storedMatch?.metadata;
     if (!metadata || typeof metadata !== 'object') return false;
@@ -178,10 +191,10 @@ export function ResumeMatchPopup() {
 
   // Dismiss when entering a match
   useEffect(() => {
-    if (phase === 'idle' || phase === 'selecting') return;
+    if (canShow) return;
     const dismissTimer = setTimeout(() => setDismissed(true), 0);
     return () => clearTimeout(dismissTimer);
-  }, [phase]);
+  }, [canShow]);
 
   const handleRejoin = async () => {
     if (!storedMatch?.matchId || isRejoining) return;
@@ -210,7 +223,7 @@ export function ResumeMatchPopup() {
     setDismissed(true);
   };
 
-  if (!storedMatch?.matchId || dismissed || readyCheckOpen || !['idle', 'selecting'].includes(phase)) return null;
+  if (!storedMatch?.matchId || dismissed || readyCheckOpen || !canShow) return null;
 
   return <MatchResumeDialog title={t(isSpectatorResume ? 'overlay.resumeSpectatingTitle' : 'overlay.resumeMatchTitle')}
     message={t(isSpectatorResume ? 'overlay.resumeSpectatingMessage' : 'overlay.resumeMatchMessage')}

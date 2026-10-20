@@ -11,7 +11,7 @@ import { normalizeFeedbackSnapshot, feedbackTiming } from '../../lib/gameplay/ma
 import { animateFeedbackAccents, animateFeedbackHeadline, fadeBehindFeedback } from '../../lib/gameplay/feedbackAnimation';
 import { FeedbackHeadline, ScoreFlight, type FeedbackText } from './MatchFeedbackView';
 import { animateScoreDeposit, animateScoreFlight } from '../../lib/gameplay/scoreDepositMotion';
-import { measureMoment } from '../../lib/gameplay/matchMomentMotion';
+import { measureMoment, questionAreaBounds } from '../../lib/gameplay/matchMomentMotion';
 
 const readSystemMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const subscribeSystemMotion = (listener: () => void) => {
@@ -158,7 +158,7 @@ export function ScoreAwards({ awards }: { awards: ScoreAward[] }) {
       });
       const celebration = layer.current.querySelector<HTMLElement>('.feedback-headline-layer');
       const anchor = celebration ? measureMoment(root, bounds) : null;
-      const arenaBounds = root.querySelector('.duel-question-layout')?.getBoundingClientRect();
+      const arenaBounds = questionAreaBounds(root);
       const placement = anchor && celebration ? {
         ...anchor,
         x: anchor.side && arenaBounds ? arenaBounds.left + arenaBounds.width / 2 : bounds.left + bounds.width / 2,

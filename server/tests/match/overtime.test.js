@@ -86,6 +86,7 @@ test('match loop advances into overtime before completion acceptance and questio
   const { state, dispatcher, messages } = fixture();
   state.currentQuestionIndex = 6;
   state.revealedQuestionCount = 7;
+  state.questionsAsked = 7;
   const nk = { sqlExec() { throw new Error('Must not settle at tied regulation boundary'); } };
   matchLoop({}, logger, nk, dispatcher, 5, state, []);
   assert.equal(state.phase, 'round_intro');

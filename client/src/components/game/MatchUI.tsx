@@ -21,6 +21,7 @@ import { streakProgress } from '../../lib/gameplay/matchMoments';
 import { streakLength, streakTier } from '../../lib/gameplay/streakMilestones';
 import '../../styles/match-reactions.css';
 import { useGameplayHandoff } from '../../hooks/useMatchHandoff';
+import { useQuestionTypography } from '../../hooks/useQuestionTypography';
 
 export const MatchAvatar = memo(function MatchAvatar({
   name,
@@ -338,10 +339,6 @@ export function MatchProgress({
   );
 }
 
-// Question and reveal are separate screens. Keep the current question's reading
-// position across that handoff, and discard it when a new question arrives.
-let answerScrollPosition: { key: string; top: number } | undefined;
-
 export const MatchAnswers = memo(function MatchAnswers({
   options,
   selected,
@@ -367,16 +364,7 @@ export const MatchAnswers = memo(function MatchAnswers({
 }) {
   const { t, i18n } = useTranslation();
   const localizedOptions = localizeBooleanOptions(options, i18n.resolvedLanguage || i18n.language);
-  const sentenceChoices = localizedOptions.some(option => option.length > 46);
-  const answerGroup = useRef<HTMLDivElement>(null);
-  const scrollKey = useMatchState(state => showScores && state.currentQuestion
-    ? `${state.matchId}:${state.currentQuestion.questionNumber}:${state.currentQuestion.question.id}` : null);
-  useLayoutEffect(() => {
-    const element = answerGroup.current;
-    if (!element || !scrollKey) return;
-    element.scrollTop = answerScrollPosition?.key === scrollKey ? answerScrollPosition.top : 0;
-    return () => { answerScrollPosition = { key: scrollKey, top: element.scrollTop }; };
-  }, [scrollKey]);
+  const typography = useQuestionTypography(JSON.stringify(localizedOptions));
   const { left, right, practice, saved } = useMatchIdentity();
   const total = useMatchState(state => state.currentQuestion?.totalQuestions || 1);
   const beforeScores = useMatchState(state => state.currentQuestion?.scores);
@@ -407,8 +395,8 @@ export const MatchAnswers = memo(function MatchAnswers({
   return (
     <div className={showScores ? 'duel-answer-stage' : undefined}>
     {showScores && rail(left?.score || 0, left?.username || t('countdown.you'))}
-    <div ref={answerGroup} className="duel-answers" role="group" aria-label={t('matchUi.answerChoices')} aria-busy={waiting} data-entering={entering || undefined} data-layout={sentenceChoices ? 'list' : undefined} tabIndex={showScores ? 0 : undefined} style={{ '--answer-count': options.length } as CSSProperties}>
-      {options.map((option, index) => {
+    <div ref={typography} className="duel-answers" role="group" aria-label={t('matchUi.answerChoices')} aria-busy={waiting} data-entering={entering || undefined} data-count={options.length} style={{ '--answer-count': options.length } as CSSProperties}>
+      {localizedOptions.map((option, index) => {
         const isCorrect = correct === index;
         const isSelected = selected === index;
         const opponentHere = correct != null && opponentSelected === index;
@@ -426,7 +414,6 @@ export const MatchAnswers = memo(function MatchAnswers({
             className={'duel-answer duel-answer--' + state}
             style={{ '--answer-order': Math.min(index, 5) } as CSSProperties}
             data-opponent={opponentHere || undefined}
-            data-long={option.length > 46 || undefined}
             disabled={locked || correct != null}
             aria-pressed={isSelected}
             onPointerDown={event => {
@@ -437,10 +424,12 @@ export const MatchAnswers = memo(function MatchAnswers({
             }}
             onClick={() => onAnswer?.(index)}
           >
-            <span className="duel-answer__press" aria-hidden="true" />
-            {showScores && <><span className="duel-answer__sheen" aria-hidden="true" /><span className="duel-answer__impact" aria-hidden="true" /></>}
+            <span className="duel-answer__effects" aria-hidden="true">
+              <span className="duel-answer__press" />
+              {showScores && <><span className="duel-answer__sheen" /><span className="duel-answer__impact" /></>}
+            </span>
             <span className="duel-answer__body">
-              <span>{localizedOptions[index]}</span>
+              <span>{option}</span>
               {label && <span className="sr-only">{label}</span>}
             </span>
             <span className="duel-answer__mark">
@@ -483,12 +472,13 @@ export function QuestionContent({
 }) {
   const { t } = useTranslation();
   const stage = useMatchState(state => state.currentQuestion);
+  const typography = useQuestionTypography(JSON.stringify([text, passage, image?.id]));
   const stageLabel = stage?.stage === 'overtime'
     ? t('matchSequence.overtimeQuestion', { block: stage.overtimeBlock, number: stage.blockQuestionNumber, total: stage.blockLength })
     : stage?.lastQuestionOfStage ? t('matchSequence.finalQuestion') : null;
   return (
     <div className={'duel-question-layout' + (passage ? ' duel-question-layout--passage' : '') + (image ? ' duel-question-layout--image' : '')}>
-      <section className={'duel-question' + (image ? ' duel-question--image' : '')}
+      <section ref={typography} className={'duel-question' + (image ? ' duel-question--image' : '')} data-layout={passage ? 'reading' : 'fixed'}
         style={image ? { '--question-image-ratio': image.width / image.height } as CSSProperties : undefined}>
         <div className="duel-question-copy" role="region" aria-label={t('game.question')} tabIndex={0}>
           {stageLabel && <span className="match-stage-label" data-stage={stage?.stage}>{stageLabel}</span>}

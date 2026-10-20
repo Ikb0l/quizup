@@ -8,6 +8,9 @@ function fixture(extra = {}) {
  const messages = [];
  const player = id => ({ oderId: id, username: id, score: 0, streak: 0, answers: [], connected: true, answeredCurrent: false });
  const state = { phase: 'countdown', tickRate: 10, phaseStartTick: 0, questionStartTick: 0, currentQuestionIndex: 0, questionsAsked: 0,
+  // These fixtures exercise packet sequencing; ordinary ranked admission has
+  // separate authoritative account and lifecycle coverage.
+  ratingPolicy:{version:1,mode:'learning',category:'science',categoryPolicyVersion:'fixture',seasonId:'legacy-v1',formulaVersion:'fixed-30-v1',global:false,topic:false,forfeitMultiplier:1},
   category: 'science', questionReadMs: 2000, roundIntroMs: 1200, countdownSeconds: 3, revealDelayMs: 1000, timePerQuestionMs: 15000,
   questions: [{ id: 'q1', questionText: 'First question', options: ['A','B'], correctIndex: 1, difficulty: 'easy' }, { id: 'q2', questionText: 'Second question', options: ['A','B'], correctIndex: 0, difficulty: 'easy' }],
   players: { u1: player('u1'), u2: player('u2') }, spectators: {}, ...extra };

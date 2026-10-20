@@ -1,4 +1,5 @@
 import { assertRankedConduct } from './ranked-conduct';
+import { assertRankedEligibility } from './ranked-eligibility';
 import { assertPlayerProvisioningReady } from './auth-telegram';
 import { getCategoriesFromDb, getPlayableCategoryKeys, getMmrFloor, getMmrCeiling, getCompetitionAdmissionsEnabled } from './config';
 import { rankedResetEpoch } from './ranked-reset';
@@ -96,6 +97,7 @@ export function rpcBeginMatchmaking(ctx: nkruntime.Context, logger: nkruntime.Lo
   var input = JSON.parse(payload || '{}'), id = String(input.searchId || '');
   if (!/^[a-zA-Z0-9_-]{12,100}$/.test(id)) throw new Error('Invalid search identity');
   var selection = buildSearchSelection(nk, logger, input), now = Date.now();
+  if (selection.mode !== 'learning') assertRankedEligibility(nk, logger, [ctx.userId]);
   assertRankedConduct(nk, ctx.userId, selection.mode);
   for (var attempt = 0; attempt < 4; attempt++) {
     var control = readSearchControl(nk, ctx.userId), record = control.owner, old = record?.value;

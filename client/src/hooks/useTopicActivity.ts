@@ -15,7 +15,7 @@ function fetchActivity(): Promise<TopicActivity> {
 
 /** Poll only the open topic list, pause in background, and never block selection. */
 export function useTopicActivity(enabled: boolean) {
-  const [state, setState] = useState<{ data: TopicActivity | null; loading: boolean; unavailable: boolean }>({ data: null, loading: true, unavailable: false });
+  const [state, setState] = useState<{ data: TopicActivity | null; loading: boolean; unavailable: boolean }>(() => ({ data: cached?.data ?? null, loading: !cached, unavailable: false }));
   useEffect(() => {
     if (!enabled) return;
     let alive = true;

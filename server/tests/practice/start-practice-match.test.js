@@ -263,7 +263,7 @@ test('explicit underfilled subcategory is rejected before match creation', () =>
 
 
 test('public category timer matches the global admin timer and runtime upper bound', () => {
-  for (const [configured, expected] of [[56000, 56], [120000, 60]]) {
+  for (const [configured, expected] of [[56000, 56], [120000, 120], [250000, 200]]) {
     resetCategoryCache();
     CONFIG_CACHE_STORE.cache = {};
     const nk = new PracticeMatchMockNakama();
@@ -273,6 +273,21 @@ test('public category timer matches the global admin timer and runtime upper bou
     const response = JSON.parse(rpcGetCategories({ userId: 'user_1' }, createLogger(), nk, '{}'));
     assert.ok(response.categories.length > 0);
     assert.ok(response.categories.every(category => category.timePerQuestion === expected));
+  }
+});
+
+test('public category timer honors only enabled valid topic overrides', () => {
+  for (const [inherit, seconds, expected] of [[false, 45, 45], [true, 45, 25], [undefined, 45, 25], [false, 5, 5], [false, 200, 200], [false, 4, 25], [false, 201, 25]]) {
+    resetCategoryCache();
+    const nk = new PracticeMatchMockNakama();
+    nk.categories[1].use_global_answer_time = inherit;
+    nk.categories[1].time_per_question = seconds;
+    const query = nk.sqlQuery.bind(nk);
+    nk.sqlQuery = (sql, params = []) => params[0] === 'time_per_question_ms'
+      ? [{ config_value: 25000 }] : query(sql, params);
+    const categories = JSON.parse(rpcGetCategories({ userId: 'user_1' }, createLogger(), nk, '{}')).categories;
+    assert.equal(categories.find(category => category.id === 'astronomy').timePerQuestion, expected);
+    assert.equal(categories.find(category => category.id === 'science').timePerQuestion, 25);
   }
 });
 

@@ -244,6 +244,7 @@ export interface MatchPacingData {
 }
 
 export interface MatchEndData extends Omit<MatchStageData, 'season'> {
+  rankedAdmissionError?: { retryable: boolean };
   season?: SeasonMatchResult | null;
   matchId?: string;
   resultRevision?: number;

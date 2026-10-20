@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { memo, useRef, useState, type ReactNode } from 'react';
 import { useCategoryArtwork } from '../../hooks/useCategoryArtwork';
 import type { ArtworkPriority } from '../../shared/lib/categoryArtworkCache';
 import { useTranslation } from 'react-i18next';
@@ -59,7 +59,7 @@ function TopicSymbol({ topic }: { topic: Category }) {
   );
 }
 
-export function TopicArtwork({ topic, className = '', priority = 'auto' }: { topic: Category; className?: string; priority?: ArtworkPriority }) {
+export const TopicArtwork = memo(function TopicArtwork({ topic, className = '', priority = 'auto' }: { topic: Category; className?: string; priority?: ArtworkPriority }) {
   const [failedUrl, setFailedUrl] = useState<string | undefined>();
   const artworkRef = useRef<HTMLSpanElement>(null);
   const tone = Array.from(topic.id).reduce((n, char) => n + char.charCodeAt(0), 0) % 6;
@@ -82,8 +82,8 @@ export function TopicArtwork({ topic, className = '', priority = 'auto' }: { top
       ) : null}
     </span>
   );
-}
-export function TopicCard({
+});
+export const TopicCard = memo(function TopicCard({
   topic,
   onOpen,
   following = false,
@@ -108,7 +108,7 @@ export function TopicCard({
       </span>
     </button>
   );
-}
+});
 export function SectionTitle({
   title,
   action,

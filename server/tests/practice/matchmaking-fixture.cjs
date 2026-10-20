@@ -7,6 +7,7 @@ const ids=['11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-22222
 function fixture({mode='global', ratings=[1000,1000], topics=[1000,1000], games=10, counts={physics:40,biology:40}}={}) {
  CATEGORIES_CACHE_STORE.cache.value=null;CATEGORIES_CACHE_STORE.cache.expiresAt=0;CONFIG_CACHE_STORE.cache={};
  const data=new Map(), matches=new Map(), sessions=new Set(['session-0','session-1']); let version=0;
+ const eligibility=new Map(ids.map(id=>[id,true])), eligibilityQueries=[];
  const key=r=>r.userId+':'+r.collection+':'+r.key;
  const put=(userId,collection,name,value)=>data.set(key({userId,collection,key:name}),{userId,collection,key:name,value:structuredClone(value),version:String(++version)});
  ids.forEach((id,i)=>{
@@ -18,7 +19,7 @@ function fixture({mode='global', ratings=[1000,1000], topics=[1000,1000], games=
   ...['physics','biology'].map(category=>({id:category,category_key:category,parent_id:'root',is_active:true,
    rating_policy:'inherit',rating_policy_version:1,questions_per_match:7,min_questions_required:3}))];
  const nk={
-  categories, data, matches, sessions, creates:[], put,
+  categories, data, matches, sessions, creates:[], put, eligibility, eligibilityQueries, eligibilityFailure:null,
   streamUserList(stream,hidden,visible){
    if(stream.mode!==0||hidden!==true||visible!==true)throw Error('Must check all notification presences');
    return ids.flatMap((userId,i)=>userId===stream.subject&&sessions.has('session-'+i)?[{userId,sessionId:'session-'+i}]:[]);
@@ -30,6 +31,11 @@ function fixture({mode='global', ratings=[1000,1000], topics=[1000,1000], games=
    return requests.map(r=>({version:data.get(key(r)).version}));
   },
   sqlQuery(sql,p=[]){
+   if(sql.includes('ranked_account_eligibility')){
+    eligibilityQueries.push({sql,params:structuredClone(p)});
+    if(nk.eligibilityFailure)throw nk.eligibilityFailure;
+    return (p[0]||[]).map(user_id=>({user_id,eligible:eligibility.get(user_id)===true}));
+   }
    if(sql.includes('FROM categories'))return categories;
    if(sql.includes('COUNT(*)::int AS question_count'))return (p[0]||[]).filter(c=>counts[c]).map(c=>({category:c,question_count:counts[c]}));
    if(sql.includes('COUNT(*) AS count'))return [{count:counts[p[0]]||0}];

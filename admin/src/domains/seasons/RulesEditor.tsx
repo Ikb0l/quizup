@@ -44,12 +44,20 @@ export function DraftEditor({ detail, duplicateFromId, onSaved }: { detail?: Sea
   const categories = useCategoriesListQuery({ includeInactive: false });
   const dirty = !savedRules || JSON.stringify(rules) !== JSON.stringify(savedRules);
   const issues = validateDraft(rules);
+  const participationMismatch = Number.isInteger(rules.qualification.games) && rules.qualification.games > 0 && Number.isInteger(rules.qualification.opponents) && rules.qualification.opponents > 0 && rules.qualification.opponents <= rules.qualification.games && rules.rewardRules.some(r => r.basis === 'participation' && ((r.minimumGames || 0) > rules.qualification.games || (r.minimumOpponents || 0) > Math.min(r.minimumGames || 0,rules.qualification.opponents)));
   const previewStale = !preview || dirty || preview.revision !== revision || preview.expiresAtMs <= Date.now() || !!detail && !duplicateFromId && (detail.season.revision > revision || !!detail.validation && detail.validation.checkedAtMs >= preview.validation.checkedAtMs && detail.validation.dependencyHash !== preview.validation.dependencyHash);
   const canEdit = can('seasons.edit_drafts');
   function setRules(next: SeasonRules) { setRulesState(next); setNotice(''); try { sessionStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* Saving to the server remains available. */ } }
   function patch(p: Partial<SeasonRules>) { setRules({ ...rules, ...p }); }
   async function persist() {
     setError(null);
+    const blocking = issues.filter(issue => issue.severity === 'blocking');
+    if (blocking.length) {
+      const target = sections.find(s => s !== 'Review' && sectionPaths[s].some(path => blocking[0].path.startsWith(path)));
+      setSection(target || 'Review');
+      setError(new Error('This draft has invalid settings. Correct the checks beside Save draft, then save again.'));
+      return null;
+    }
     try {
       const result = await save.mutateAsync({ seasonId, expectedRevision: revision, rules, ...(duplicateFromId && !seasonId ? { duplicateFromId } : {}) });
       setSeasonId(result.season.id); setRevision(result.season.revision); setSavedRules(result.rules); setRulesState(result.rules); setPreview(null);
@@ -90,6 +98,8 @@ export function DraftEditor({ detail, duplicateFromId, onSaved }: { detail?: Sea
       </fieldset>
     </Section><aside className="space-y-4"><div className="season-toolbar"><Field label="Preview language"><Select value={locale} onChange={e => setLocale(e.target.value as 'en'|'uz')}><option value="en">English</option><option value="uz">Uzbek</option></Select></Field><Field label="Fixture persona"><Select value={scenario} onChange={e => setScenario(e.target.value)}><option value="new_player">New player</option>{preview?.scenarios.filter(s => s.id !== 'new_player').map(s => <option value={s.id} key={s.id}>{s.label}</option>)}</Select></Field></div><PlayerPreview rules={rules} preview={preview} scenario={scenario} locale={locale}/><p className="text-xs text-slate-600">Labelled fixture preview. Saving or previewing creates no participants and grants no items.</p></aside></div>
     {preview && <PreviewReport preview={preview} stale={previewStale}/>}
+    {issues.some(i => i.severity === 'blocking') && <div className="season-notice" role="status"><strong>Correct these settings before saving or previewing.</strong><ValidationIssues issues={issues.filter(i => i.severity === 'blocking')}/><div className="season-toolbar">{sections.filter(s => s !== 'Review' && issues.some(i => sectionPaths[s].some(path => i.path.startsWith(path)))).map(s => <Button key={s} variant="ghost" onClick={() => setSection(s)}>Edit {s} →</Button>)}</div></div>}
+    {participationMismatch && <div className="season-notice">Participation reward milestones exceed the new qualification limits ({rules.qualification.games} games, {rules.qualification.opponents} opponents). Lower those milestones to fit, or raise the qualification requirements.<Button variant="secondary" disabled={!canEdit || save.isPending} onClick={() => patch({rewardRules:rules.rewardRules.map(r => r.basis === 'participation' ? {...r,minimumGames:Math.min(r.minimumGames || 1,rules.qualification.games),minimumOpponents:Math.min(r.minimumOpponents || 1,rules.qualification.opponents,r.minimumGames || 1,rules.qualification.games)} : r)})}>Fit participation milestones to qualification</Button></div>}
     <div className="season-toolbar season-draft-actions"><Button disabled={!canEdit || !dirty || save.isPending} loading={save.isPending} onClick={() => void persist()}>Save draft</Button><Button variant="secondary" disabled={!canEdit || previewPending || save.isPending || issues.some(i => i.severity === 'blocking')} loading={previewPending} onClick={() => void refreshPreview()}>Validate and refresh preview</Button>{can('seasons.publish') && <Button disabled={previewStale || !preview?.validation.valid || !preview.validation.ready || publish.isPending} onClick={() => setShowPublish(true)}>Publish…</Button>}</div>
     {previewStale && <p className="text-sm text-slate-600">Publication needs a fresh preview of this saved revision and current dependencies.</p>}
     {latest && <ConflictDialog mine={rules} latest={latest.rules} revision={latest.season.revision} onClose={() => setLatest(null)} onApply={(next, rev) => { setRules(next); setSavedRules(latest.rules); setRevision(rev); setPreview(null); setLatest(null); setError(null); }}/ >}

@@ -1,3 +1,4 @@
+import { seasonDateLabel } from './dates';
 import { createDefaultChampionshipConfig, createDefaultOnlineChampionshipSettings, onlineChampionshipIssues } from '../../../../server/src/shared/championship';
 import type { ChampionshipConfig, ChampionshipOperation, ChampionshipState } from './championshipContracts';
 import type { SeasonAdminDetail } from './contracts';
@@ -40,13 +41,23 @@ export function eventConfigIssues(config: ChampionshipConfig, season: Pick<Seaso
     if (config.delivery === 'online' && (key === 'venue' || key === 'address')) continue;
     if (requireComplete && (!config[key].en.trim() || !config[key].uz.trim())) issues.push(`Complete ${key === 'attendanceInstructions' ? 'attendance instructions' : key} in English and Uzbek.`);
   }
-  if (!Number.isSafeInteger(config.eventStartsAtMs) || config.eventStartsAtMs <= season.rules.endsAtMs) issues.push('Schedule the final after the season ends.');
-  if (config.eventEndsAtMs !== null && (!Number.isSafeInteger(config.eventEndsAtMs) || config.eventEndsAtMs <= config.eventStartsAtMs)) issues.push('The event end must be after its start.');
-  if (!Number.isSafeInteger(config.rsvpDeadlineMs) || config.rsvpDeadlineMs <= season.rules.endsAtMs || config.rsvpDeadlineMs >= config.eventStartsAtMs) issues.push('Set the RSVP deadline after the season closes and before the event starts.');
+  if (!Number.isSafeInteger(config.eventStartsAtMs) || config.eventStartsAtMs <= season.rules.endsAtMs) issues.push(`Schedule the final after the season ends: ${seasonDateLabel(season.rules.endsAtMs,config.timezone)} · ${config.timezone}.`);
+  if (config.eventEndsAtMs !== null && (!Number.isSafeInteger(config.eventEndsAtMs) || config.eventEndsAtMs <= config.eventStartsAtMs)) issues.push(`The event end must be after its start: ${seasonDateLabel(config.eventStartsAtMs,config.timezone)} · ${config.timezone}. Clear Final ends to let the final finish with the tournament schedule.`);
+  if (!Number.isSafeInteger(config.rsvpDeadlineMs) || config.rsvpDeadlineMs <= season.rules.endsAtMs || config.rsvpDeadlineMs >= config.eventStartsAtMs) issues.push(`Set the RSVP deadline after the season closes (${seasonDateLabel(season.rules.endsAtMs,config.timezone)}) and before the event starts (${seasonDateLabel(config.eventStartsAtMs,config.timezone)}) · ${config.timezone}. Change Invitations close.`);
   if (config.delivery === 'online') {
+    const policy = config.online?.operationsPolicy;
+    if (policy) {
+      for (const [key,label,min,max] of [
+        ['roundsPerDay','Rounds per day',1,24],['windowMinutes','Round window · minutes',5,720],
+        ['restMinutes','Minimum rest · minutes',0,240],['checkinMinutes','Day check-in opens · minutes before',0,1440],
+        ['noShowMinutes','Attendance deadline · minutes',1,240],['disconnectSeconds','Disconnect grace · seconds',30,600],
+        ['appealMinutes','Appeal window · minutes',0,10080],['replayBudget','Reserved extra games per round',0,10],
+      ] as const) if (!Number.isInteger(policy[key]) || policy[key] < min || policy[key] > max) issues.push(`${label} must be a whole number between ${min} and ${max}. Change it under Schedule, check-in and appeals.`);
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(policy.dayStart) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(policy.dayEnd) || policy.dayEnd <= policy.dayStart) issues.push('Daily closing must be after Daily opening on the same day. Change the playing hours under Schedule, check-in and appeals.');
+    }
     const earliestReply = season.rules.endsAtMs + season.rules.maxMatchDurationMs + 3600000;
-    if (config.rsvpDeadlineMs < earliestReply) issues.push('Allow the maximum match duration plus one hour after the season ends before the RSVP deadline.');
-    if (config.eventStartsAtMs < config.rsvpDeadlineMs + 60000) issues.push('Allow at least one minute between the RSVP deadline and tournament start.');
+    if (config.rsvpDeadlineMs < earliestReply) issues.push(`Invitations close must be at or after ${seasonDateLabel(earliestReply,config.timezone)} · ${config.timezone}. This allows matches to finish plus one hour for players to reply.`);
+    if (config.eventStartsAtMs < config.rsvpDeadlineMs + 60000) issues.push(`Allow at least one minute between Invitations close and Final starts. The final can start from ${seasonDateLabel(config.rsvpDeadlineMs+60000,config.timezone)} · ${config.timezone}.`);
   }
   try { new Intl.DateTimeFormat('en', { timeZone: config.timezone }).format(); } catch { issues.push('Choose a valid display timezone.'); }
   const ids = new Set<string>();

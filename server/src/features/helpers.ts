@@ -371,23 +371,30 @@ export function autoStartTournament(
   }
 }
 
-export function syncTournamentStatuses(nk: nkruntime.Nakama, logger: nkruntime.Logger): void {
+export function syncTournamentStatuses(nk: nkruntime.Nakama, logger: nkruntime.Logger, requestedTournamentId?: string): void {
   try {
-    runTournamentQualificationJobs(nk,logger);
+    // Interactive actions only need their own event brought up to date. The
+    // scheduled worker still sweeps all events, including bracket recovery.
+    var scope = requestedTournamentId ? ' AND id = $1::uuid' : '';
+    var params = requestedTournamentId ? [requestedTournamentId] : [];
+    runTournamentQualificationJobs(nk,logger,requestedTournamentId);
     nk.sqlExec(
       `UPDATE tournaments SET status = 'registration', updated_at = NOW()
-       WHERE status = 'upcoming' AND registration_start <= NOW() AND registration_end > NOW()`
+       WHERE status = 'upcoming' AND registration_start <= NOW() AND registration_end > NOW()` + scope,
+      params
     );
     nk.sqlExec(
       `UPDATE tournaments SET status = 'upcoming', updated_at = NOW()
-       WHERE status = 'registration' AND registration_end <= NOW() AND tournament_start > NOW()`
+       WHERE status = 'registration' AND registration_end <= NOW() AND tournament_start > NOW()` + scope,
+      params
     );
 
     var dueResult = nk.sqlQuery(
       `SELECT id, bracket_size, format
        FROM tournaments
        WHERE status IN ('registration', 'upcoming') AND tournament_start <= NOW()
-         AND NOT EXISTS (SELECT 1 FROM season_championships c WHERE c.tournament_id=tournaments.id AND c.config#>>'{online,startMode}'='manual')`
+         AND NOT EXISTS (SELECT 1 FROM season_championships c WHERE c.tournament_id=tournaments.id AND c.config#>>'{online,startMode}'='manual')` + scope,
+      params
     );
     var dueRows = Array.isArray(dueResult) ? dueResult : [];
 
@@ -405,9 +412,10 @@ export function syncTournamentStatuses(nk: nkruntime.Nakama, logger: nkruntime.L
        FROM tournaments
        WHERE status = 'in_progress'
          AND (last_progression_at IS NULL
-              OR last_progression_at < NOW() - INTERVAL '30 seconds')
+              OR last_progression_at < NOW() - INTERVAL '30 seconds')` + scope + `
        ORDER BY last_progression_at ASC NULLS FIRST
-       LIMIT 25`
+       LIMIT 25`,
+      params
     );
     var activeRows = Array.isArray(activeResult) ? activeResult : [];
     for (var a = 0; a < activeRows.length; a++) {

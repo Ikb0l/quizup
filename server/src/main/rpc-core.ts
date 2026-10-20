@@ -494,7 +494,7 @@ export function rpcGetCategories(
       }
     }
 
-    var effectiveTimePerQuestionSeconds = Math.floor(Math.max(5000, Math.min(60000, getTimePerQuestionMs(nk, logger)))) / 1000;
+    var effectiveTimePerQuestionSeconds = Math.floor(Math.max(5000, Math.min(200000, getTimePerQuestionMs(nk, logger)))) / 1000;
     for (var catKey in dbCategories) {
       var cat = dbCategories[catKey];
       var isPlayable = !!playableCategorySet[catKey];
@@ -502,6 +502,7 @@ export function rpcGetCategories(
       if (!isPlayable && !isPlayableParent) continue;
       var parentKey = cat.parentId ? (uuidToKey[String(cat.parentId)] || null) : null;
       var ratingPolicy = resolveCategoryRatingPolicy(dbCategories, catKey);
+      var configuredSeconds = cat.useGlobalAnswerTime === false && Number(cat.timePerQuestion);
       categoryList.push({
         id: cat.categoryKey || catKey,
         databaseId: String(cat.id),
@@ -523,8 +524,9 @@ export function rpcGetCategories(
           ? cat.questionsPerMatchOverride
           : null,
         useGlobalQuestionCount: cat.useGlobalQuestionCount === true,
-        // The match runtime uses the global admin timer for ranked and practice.
-        timePerQuestion: effectiveTimePerQuestionSeconds,
+        // Match creation honors a valid topic override before the global timer.
+        timePerQuestion: configuredSeconds && configuredSeconds >= 5 && configuredSeconds <= 200
+          ? configuredSeconds : effectiveTimePerQuestionSeconds,
         displayOrder: cat.displayOrder || 0,
       });
     }

@@ -117,7 +117,8 @@ test('frozen tournament questions survive archived topics and later reductions t
   const original=nk.sqlQuery.bind(nk);nk.sqlQuery=(sql,params)=>{
     if(sql.startsWith('SELECT 1 FROM tournament_question_snapshots'))return [{exists:1}];
     if(sql.includes('SELECT question_count, time_per_question_ms'))return [{question_count:60,time_per_question_ms:11000,question_pool_ids:[],content_frozen_at:'2026-09-20T00:00:00Z'}];
-    if(sql.includes('jsonb_populate_record(NULL::questions'))return Array.from({length:60},(_,i)=>({id:'frozen_'+i,category:'archived',difficulty:'easy',question_text:'Original question '+i,options:['Alpha','Beta'],correct_index:0,question_type:'mcq'}));
+    if(sql.includes('SELECT question_id AS id'))return Array.from({length:60},(_,i)=>({id:'frozen_'+i,category:'archived',difficulty:'easy',selectionKey:'key_'+i}));
+    if(sql.includes('jsonb_populate_record(NULL::questions'))return Array.from({length:60},(_,i)=>({id:'frozen_'+i,category:'archived',difficulty:'easy',selection_key:'key_'+i,question_text:'Original question '+i,options:['Alpha','Beta'],correct_index:0,question_type:'mcq'}));
     return original(sql,params);
   };
   const result=matchInit({matchId:'frozen'},createLogger(),nk,{category:'archived',isTournament:'true',tournamentId:'event',tournamentMatchId:'round'});
@@ -132,8 +133,9 @@ test('waiting overtime fixtures keep only a bounded unique reserve from frozen t
   nk.sqlQuery = (sql, params) => {
     if (sql.includes('SELECT question_count, time_per_question_ms')) return [{ question_count: 7, time_per_question_ms: 15000,
       question_pool_ids: [], content_frozen_at: '2026-09-20T00:00:00Z', overtime_enabled: true }];
+    if (sql.includes('SELECT question_id AS id')) return Array.from({length:800},(_,i)=>({id:`frozen_${i}`,category:'science',difficulty:'easy',selectionKey:'key_'+i}));
     if (sql.includes('jsonb_populate_record(NULL::questions')) return Array.from({ length: 800 }, (_, i) => ({
-      id: `frozen_${i}`, category: 'science', difficulty: 'easy', question_text: `Frozen question ${i}`, options: ['Alpha', 'Beta'], correct_index: 0 }));
+      id: `frozen_${i}`, category: 'science', difficulty: 'easy', selection_key:'key_'+i, question_text: `Frozen question ${i}`, options: ['Alpha', 'Beta'], correct_index: 0 }));
     return original(sql, params);
   };
   const result = matchInit({ matchId: 'bounded-frozen' }, createLogger(), nk, {
@@ -160,8 +162,9 @@ test('a frozen tournament retains inherited topic-only rules after its topic is 
         match_rating_mode: override === 'unrated' ? 'unrated' : 'topic_policy',
         frozen_rating_categories: JSON.stringify({ science: { id: 'science', categoryKey: 'science', parentId: 'parent', ratingPolicy: 'inherit', ratingPolicyVersion: 2 },
           school: { id: 'parent', categoryKey: 'school', parentId: null, ratingPolicy: 'topic', ratingPolicyVersion: 4 } }) }];
+      if (sql.includes('SELECT question_id AS id')) return Array.from({length:10},(_,i)=>({id:`frozen_${i}`,category:'science',difficulty:'easy',selectionKey:'key_'+i}));
       if (sql.includes('jsonb_populate_record(NULL::questions')) return Array.from({ length: 10 }, (_, i) => ({ id: `frozen_${i}`,
-        category: 'science', difficulty: 'easy', question_text: `Frozen question ${i}`, options: ['Alpha', 'Beta'], correct_index: 0 }));
+        category: 'science', difficulty: 'easy', selection_key:'key_'+i, question_text: `Frozen question ${i}`, options: ['Alpha', 'Beta'], correct_index: 0 }));
       return original(sql, params);
     };
     const result = matchInit({ matchId: 'frozen-rules' }, createLogger(), nk, { category: 'science', isTournament: 'true', tournamentId: 'event', tournamentMatchId: 'round',

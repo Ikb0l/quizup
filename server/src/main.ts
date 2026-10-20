@@ -1,4 +1,5 @@
 import { rpcAdminGetRankedConduct, rpcAdminLiftRankedRestriction } from './main/ranked-conduct-admin';
+import { rpcAdminFairPlayList, rpcAdminFairPlayGet, rpcAdminFairPlayReview, rpcCronFairPlayScan } from './main/fair-play';
 import { rpcGetRankedConduct, rpcMatchControl } from './main/ranked-conduct';
 import { rpcAdminCategoryImpact, rpcAdminTournamentPreflight, rpcAdminBeginQuestionExport } from './main/admin-readiness';
 import { rpcAdminQuestionWorkspace, rpcAdminQuestionImports } from './main/question-workspace';
@@ -790,6 +791,10 @@ export const InitModule: nkruntime.InitModule = function(
   // Register matchmaker callback
   initializer.registerRtBefore('MatchmakerAdd', beforeMatchmakerAdd);
   initializer.registerRpc('begin_matchmaking', rpcBeginMatchmaking);
+  initializer.registerRpc('admin_fair_play_list', rpcAdminFairPlayList);
+  initializer.registerRpc('admin_fair_play_get', rpcAdminFairPlayGet);
+  initializer.registerRpc('admin_fair_play_review', rpcAdminFairPlayReview);
+  initializer.registerRpc('_cron_fair_play_scan', rpcCronFairPlayScan);
   initializer.registerRpc('cancel_matchmaking', rpcCancelMatchmaking);
   initializer.registerRpc('get_matchmaking_status', rpcGetMatchmakingStatus);
   initializer.registerMatchmakerMatched(onMatchmakerMatched);

@@ -5,10 +5,19 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import QuestionEditPage from './QuestionEditPage';
 import { questionsExportResponseSchema } from '../domains/questions/contracts';
 
-const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
+const { rpc, fitState } = vi.hoisted(() => ({ rpc: vi.fn(), fitState: { mode: 'pass' } }));
 vi.mock('../hooks/useRBAC', () => ({useRBAC: () => ({can: () => true})}));
-vi.mock('../domains/questions/PlayerQuestionPreview', () => ({PlayerQuestionPreview: () => null}));
-vi.mock('../lib/nakama', () => ({ default: { rpc } }));
+vi.mock('../domains/questions/PlayerQuestionPreview', async () => {
+  const { useEffect } = await import('react');
+  return { PlayerQuestionPreview: ({ question, onFit }: { question: object; onFit: (result: { token: string; issues: string[] }) => void }) => {
+    const token = JSON.stringify(question);
+    useEffect(() => {
+      if (fitState.mode !== 'pending') onFit({ token, issues: fitState.mode === 'fail' ? ['Shorten answer 1 to fit its row.'] : [] });
+    }, [token, onFit]);
+    return null;
+  } };
+});
+vi.mock('../lib/nakama', () => ({ adminNakama: { onAuthLoss: vi.fn() }, default: { rpc } }));
 vi.mock('../hooks/useCategories', () => ({ useCategories: () => ({
   categories: [{ id: 'reading', categoryKey: 'reading', name: 'Reading' }], isLoading: false,
 }) }));
@@ -26,6 +35,7 @@ function workspaceReply(payload: Record<string, unknown>) {
   return {data:lastDraft};
 }
 beforeEach(() => {
+  fitState.mode = 'pass';
   sessionStorage.clear();
   rpc.mockReset();
   rpc.mockImplementation(async (name: string, payload: Record<string, unknown>) => {
@@ -33,6 +43,39 @@ beforeEach(() => {
     if (name === 'admin_question_workspace') return workspaceReply(payload);
     throw new Error(`Unexpected RPC: ${name}`);
   });
+});
+function loadTimedQuestion() {
+  rpc.mockImplementation(async (name: string, payload: Record<string, unknown>) => {
+    if (name === 'admin_get_question') return { question: { ...question, passageText: '' } };
+    if (name === 'admin_question_workspace') return workspaceReply(payload);
+    throw new Error(name);
+  });
+}
+it('blocks an oversized timed question from publication while allowing its draft to be saved', async () => {
+  fitState.mode = 'fail';
+  loadTimedQuestion();
+  openEditor();
+  fireEvent.click(await screen.findByRole('button', { name: 'Publish changes' }));
+  expect(await screen.findByText('Shorten answer 1 to fit its row.')).toBeTruthy();
+  expect(rpc.mock.calls.some(([name, payload]) => name === 'admin_question_workspace' && payload.action === 'publish')).toBe(false);
+  fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+  await waitFor(() => expect(rpc).toHaveBeenCalledWith('admin_question_workspace', expect.objectContaining({ action: 'save' })));
+});
+it('requires the current question to pass preview and rejects a stale fit result after an edit', async () => {
+  loadTimedQuestion();
+  openEditor();
+  await screen.findByRole('button', { name: 'Publish changes' });
+  fitState.mode = 'pending';
+  fireEvent.change(screen.getByRole('textbox', { name: 'Question text' }), { target: { value: 'A different question?' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Publish changes' }));
+  expect(await screen.findByText('Wait for the player preview to check the question.')).toBeTruthy();
+  expect(rpc.mock.calls.some(([name, payload]) => name === 'admin_question_workspace' && payload.action === 'publish')).toBe(false);
+});
+it('publishes a timed question after the current preview fits', async () => {
+  loadTimedQuestion();
+  openEditor();
+  fireEvent.click(await screen.findByRole('button', { name: 'Publish changes' }));
+  await waitFor(() => expect(rpc).toHaveBeenCalledWith('admin_question_workspace', expect.objectContaining({ action: 'publish' })));
 });
 function openEditor() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });

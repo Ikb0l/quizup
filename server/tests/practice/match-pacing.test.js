@@ -81,6 +81,9 @@ function createLoopState(overrides = {}) {
     currentQuestionIndex: 0,
     questionsAsked: 0,
     category: 'grammar',
+    // One-player timing fixture; ordinary ranked pairs are covered separately.
+    ratingPolicy: { version: 1, mode: 'learning', category: 'grammar', categoryPolicyVersion: 'fixture',
+      seasonId: 'legacy-v1', formulaVersion: 'fixed-30-v1', global: false, topic: false, forfeitMultiplier: 1 },
     questions: [createLoopQuestion('q1'), createLoopQuestion('q2')],
     players: {
       u1: {

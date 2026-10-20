@@ -51,7 +51,10 @@ test('season content exclusion preserves ordinary ranked gameplay and records th
 });
 test('first question is held until its durable season start succeeds',()=>{
  const s={...state(),questionsAsked:0,currentQuestionIndex:0,tickRate:10};const broadcasts=[];
- startQuestion(s,10,{broadcastMessage(...args){broadcasts.push(args);}},logger,{sqlExec(){throw Error('database unavailable');}});
+ startQuestion(s,10,{broadcastMessage(...args){broadcasts.push(args);}},logger,{
+  sqlQuery(sql,args){if(sql.includes('ranked_account_eligibility'))return args[0].map(user_id=>({user_id,eligible:true}));return[];},
+  sqlExec(){throw Error('database unavailable');}
+ });
  assert.equal(s.phase,'season_start');assert.equal(s.questionsAsked,0);assert.equal(broadcasts.length,0);assert.equal(s.questionShownAtMs,undefined);
 });
 test('shared socket result excludes private contribution and receipt',()=>{

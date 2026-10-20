@@ -2,9 +2,49 @@
 
 Acceptance contract and implementation evidence for the [season plan](PLAN.md), [backend design](BACKEND.md) and [player/admin interface](UI-ADMIN.md). The results below distinguish local rehearsals, production verification and remaining device/capacity checks.
 
+## Production deployment — October 12, 2026
+
+The October 12 competition and lifecycle changes below are deployed as `bk-20261012-competition-integrity`, runtime `1.0.0+cefda3e9c99f920f`, alongside ranked eligibility and fair-play review. Migrations 166–170 applied and all 169 files verify. The restored production-copy browser scheduled 32-player single-elimination and 128-player double-elimination finals, and a real two-player match completed regulation plus overtime. Public player/Admin, WebSocket and artifact checks passed. Existing data and enabled service controls were preserved; existing drafts remain unpublished. See the [deployment and recovery record](../../VPS-DEPLOYMENT-2026-10-12.md). Local evidence below describes the original rehearsals.
+
+## Local lifecycle review — October 12, 2026 (subsequently deployed)
+
+The follow-up review uses native Nakama 3.21.1 and PostgreSQL 16 on localhost with the actual season, progression and tournament cron scripts, real HTTP/WebSocket calls, and Chromium against the actual Admin/player apps. Eight synthetic player accounts are isolated in `season_lifecycle_review_test`, cloned from the disposable October 10 backup. External messaging is disabled. Production was not changed.
+
+The rehearsal exposed and fixed three interface problems:
+
+- Lowering qualification below existing participation reward requirements produced a server validation error without a repair in the current editor section. Advanced rules now expose all blocking checks, navigate to the affected section, and offer an explicit action to fit participation milestones. Other reward rules remain unchanged.
+- Selecting a topic's remembered final bank could retain explicit question IDs from the previous bank. Changing banks now clears those IDs; keeping the same bank preserves the selection.
+- During settlement the season overview could incorrectly announce that no rewards were earned. Pending results now retain provisional previews; empty previews describe the ongoing review in English and Uzbek.
+
+The enabled PostgreSQL run also exposed an outdated minimal test fixture missing the account-population reader used by current preview RPCs. The fixture now loads that function from migration 165. No additional production migration was needed for this follow-up.
+
+Evidence is under `logs/season-lifecycle-review-20261012/`. The Admin browser completed Setup → Advanced rules → Setup → Review → Schedule with a 12,001-question private bank. Activation happened naturally 2,269 ms after the scheduled time. Actual ranked games verified concurrent pairing, a mid-question reconnect, duplicate answer rejection, the opponent cap, pause/resume, and an admitted match finishing after close. The pending result survived a server restart; an integrity case blocked premature finalization. Releasing it produced one finalization, four qualified players, 28 permanent grants and eight ledger entries; concurrent worker retries did not duplicate them. Players could equip their offline grants.
+
+Those four earned qualifiers accepted their actual invitations. The season worker created and started the final automatically. Three real private-bank games completed the four-player bracket; the published two-minute rest gate was observed and allowed to expire naturally. Automatic publication produced four unique finishes and one champion, without changing season standings or global MMR. Repeated workers and archiving preserved results and equipped permanent rewards.
+
+Actual player-browser checks passed on archived overview, four-player standings, rewards and championship tabs at 320, 390 and 1440 pixels, with no horizontal page overflow or uncaught errors. Reload kept the historical season/championship route, and the equipped frame artwork decoded in Collection. A separate real RPC check disabled XP and verified permanent ownership, retained equipment and a successful equipment save before restoring the test setting. All ten actual game receipts (seven ranked/ordinary games and three final games) completed their effects. The archived season had no pending results, open cases, pending delivery or ledger mismatches.
+
+Checks passed: 280 Admin tests, 762 server tests (90 opt-in skips in that default run), all 104 separately enabled season SQL checks, all 31 client season unit checks, and all 31 season/championship browser scenarios. Server type checking, client/Admin lint and client/Admin production builds passed. The local start used real time; long season, invitation and later-round calendar waits were shortened only in the isolated database. No score, winner, standing, reward grant or championship result was supplied by SQL. These tests use synthetic accounts and Chromium, not physical mobile devices or production load.
+
+## Local competition repair — October 12, 2026 (subsequently deployed)
+
+A read-only production check found healthy workers and all six service flags enabled. The “Tournament challenge” draft (#2, revision 8) had a passed start and referenced the archived private `tournament` topic for both ranked play and the final. The other active private bank had one eligible question. A public ranked topic and a separate active private bank with at least 40 eligible questions are required for its saved 25-question final. This diagnosis made no production changes.
+
+The repair removes arbitrary custom-pool (500) and bank (5,000) limits, while keeping per-game limits, unique IDs, playable-content checks, privacy, history, overtime and replay rules. Selection reads complete bank metadata, then hydrates only the chosen game/reserve. Setup uses the server clock, provides a 30-minute start recovery, names exact counts/date constraints, opens affected fields (including collapsed sections), explains permissions/review expiry/service pauses, and separates unscheduled drafts from reward delivery status. Migration 167 preserves specific final calendar errors rather than replacing them with a generic missing-fields message.
+
+Verification uses a disposable PostgreSQL 16 clone of the October 10 backup on localhost. All test changes roll back. Evidence is in `logs/competition-repair-20261012/`:
+
+- Eight enabled database checks pass: 12,001-question whole bank and custom selection, invalid selection rejection, image/passage frozen serialization, archived/private topics, actual available/required counts, calendar and missing-field diagnostics, atomic season/final scheduling, overlapping schedules and paused services.
+- All 24 existing enabled setup/recurrence SQL checks pass, including retries, stale revisions, monthly scheduling, missed starts, publication dependencies and delivery. The 60,000-account review/retry/detail check completed in 71 ms on this local run; this is not a production capacity measurement.
+- All 52 targeted Admin checks pass, including creation through scheduling, repair focus, hidden schedule/name controls, missing venue, recurrence restrictions, expiry, permissions and service recovery.
+- Four large-bank runtime checks and the existing match initialization regression checks pass. The full server suite passed 762 tests with 90 opt-in skips; the enabled SQL results above are separate from those skips.
+- Root server type checking and client/Admin lint pass. Server and Admin production builds pass. All 278 Admin tests in 54 files pass (`admin-all-final.log`).
+
+All 166 migration files verify in the local clone. These changes and migrations 166–167 were subsequently deployed in the October 12 release above. No GitHub push was performed. Image/question tests exercise database serialization and runtime hydration, not a new physical-device session or an unlimited-capacity benchmark.
+
 ## Production deployment — October 10, 2026
 
-The current release is `bk-20261010-season-operations`, runtime `1.0.0+b709956c3a6c0f05`. All 28 migrations from 138 through 165 were applied; all 164 files pass checksum verification and a repeat run applies zero migrations. Public player/Admin browser checks, real WebSockets, all 545 frontend artifact hashes and runtime readiness pass. Both season and tournament workers are healthy. Protected data and all 34 unaffected containers were preserved. Season service controls retain their disabled settings; no public competition was activated.
+The October 10 release was `bk-20261010-season-operations`, runtime `1.0.0+b709956c3a6c0f05`. All 28 migrations from 138 through 165 were applied; all 164 files pass checksum verification and a repeat run applies zero migrations. Public player/Admin browser checks, real WebSockets, all 545 frontend artifact hashes and runtime readiness pass. Both season and tournament workers are healthy. Protected data and all 34 unaffected containers were preserved. Season service controls retain their disabled settings; no public competition was activated.
 
 The restored production-copy rehearsal passed 90 enabled SQL cases, the full Setup → Review → Schedule journey for 32-player single elimination and 128-player double elimination, missing-bank/calendar/expired-start recovery, and a complete two-player Autotest match with 15 questions each and two accepted results. Workspace suites passed 758 server tests (89 opt-in skips), 370 client tests and 265 Admin tests; all release builds and project checks passed. See the [deployment and recovery record](../../VPS-DEPLOYMENT-2026-10-10.md) for backups, the 181.14-second switch, detailed evidence and remaining device/capacity limits. Earlier statements below about work being local or undeployed describe their original review dates.
 

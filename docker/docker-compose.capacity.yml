@@ -94,6 +94,20 @@ services:
     mem_limit: 64m
     cpus: 0.1
 
+  fair-play-cron:
+    image: curlimages/curl:8.6.0
+    container_name: beneficial-knowledge-capacity-fair-play-cron
+    network_mode: service:network
+    environment:
+      NAKAMA_HOST: 127.0.0.1
+      NAKAMA_PORT: "18350"
+      NAKAMA_HTTP_KEY: loadtest-http
+    volumes:
+      - ./fair-play-cron.sh:/scripts/fair-play-cron.sh:ro
+    entrypoint: ["/bin/sh", "/scripts/fair-play-cron.sh"]
+    mem_limit: 64m
+    cpus: 0.1
+
   season-cron:
     image: curlimages/curl:8.6.0
     container_name: beneficial-knowledge-capacity-season-cron

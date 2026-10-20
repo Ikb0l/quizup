@@ -8,7 +8,7 @@ const milestones={};vm.runInNewContext(ts.transpileModule(fs.readFileSync(requir
 const source = fs.readFileSync(require.resolve('../src/stores/gameStore.ts'),'utf8');
 const compiled = ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 function fixture(options={}) {
- const exports={}, audio=[], submitted=[], mediaReady=[];
+ const exports={}, audio=[], audioCalls=[], submitted=[], mediaReady=[];
  const nakama={getSession:()=>({user_id:'me'}),getConnectionState:()=> 'connected', submitAnswer:async(...args)=>submitted.push(args),reportMediaReadiness:async(...args)=>mediaReady.push(args)};
  vm.runInNewContext(compiled,{exports,console:{warn(){},error(){}},setTimeout,clearTimeout,setInterval,clearInterval,
   require(id) {
@@ -17,7 +17,7 @@ function fixture(options={}) {
    if(id==='zustand') return zustand;
    if(id.includes('/nakama')) return {default:nakama};
    if(id.includes('/questionImageCache')) return {preloadQuestionImage:options.preload || (async()=> 'data:image/jpeg;base64,AA==')};
-   if(id.includes('/audio')) return {gameSounds:new Proxy({},{get:(_,key)=>()=>audio.push(key)})};
+   if(id.includes('/audio')) return {gameSounds:new Proxy({},{get:(_,key)=>(...args)=>{audio.push(key);audioCalls.push({name:key,args});}})};
    if(id.includes('/notifications')) return {notifyIfAllowed(){}};
    if(id.endsWith('Store')) {const name=id.split('/').at(-1);return {['use'+name[0].toUpperCase()+name.slice(1)]:{getState:()=>({})}};}
    throw new Error(id);
@@ -25,7 +25,7 @@ function fixture(options={}) {
  });
  const store=exports.useGameStore;
  store.setState({matchId:'current.nakama',phase:'countdown',connectionState:'connected',players:[{userId:'me',score:0}],questionHistory:[]});
- return {store,audio,submitted,mediaReady};
+ return {store,audio,audioCalls,submitted,mediaReady};
 }
 test('essential image preflight acknowledges a decoded asset before question delivery',async()=>{
  const {store,mediaReady}=fixture();
@@ -95,6 +95,12 @@ test('round packets advance a reveal immediately and reject prior-round question
  assert.equal(store.getState().phase,'round_intro');assert.equal(store.getState().players[0].score,100);
  store.getState().handleQuestion(released(reading(1)));assert.equal(store.getState().phase,'round_intro');
  store.getState().handleQuestion(reading(2));assert.equal(store.getState().phase,'question');assert.equal(store.getState().roundIntro,null);
+});
+test('intro and question packets identify the same round to the audio coordinator',()=>{
+ const {store,audioCalls}=fixture();const now=Date.now();
+ store.getState().handleRoundIntro({questionNumber:1,totalQuestions:7,category:'science',startsAtMs:now,endsAtMs:now+1200,serverTimeMs:now,scores:{me:0}});
+ store.getState().handleQuestion(reading(1));
+ assert.deepEqual(audioCalls,[{name:'onRoundIntro',args:['current.nakama:round:1']},{name:'onQuestionReveal',args:['current.nakama:round:1']}]);
 });
 test('a reconnect with already-open options and an answered snapshot preserves the lock',async()=>{
  const {store,submitted}=fixture();const data=released(reading());data.answersOpenAtMs=Date.now()-3000;data.questionStartTimeMs=data.answersOpenAtMs;data.answeredBy={me:true};

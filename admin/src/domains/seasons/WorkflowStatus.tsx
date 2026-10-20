@@ -9,15 +9,26 @@ import { OnlineFinalStatus } from './OnlineFinal';
 import type { SeasonAdminDetail } from './contracts';
 import { useSeasonClock } from './useSeasonClock';
 
-export function SeasonServiceReadiness({compact=false}:{compact?:boolean}) {
+export function SeasonServiceReadiness({compact=false,clockOffset=0}:{compact?:boolean;clockOffset?:number}) {
   const {can}=useRBAC();const query=useSeasonControl();const action=useSeasonMutation(updateSeasonControl);
-  const now=useSeasonClock();
+  const now=useSeasonClock(clockOffset);
   const ctl=query.data;
   const enabled=!!ctl && ctl.publicationEnabled && ctl.admissionsEnabled && ctl.applicationEnabled && ctl.grantsEnabled && ctl.deliveryEnabled && ctl.uiEnabled;
   const healthy=!!ctl?.workerHeartbeatAtMs && now-ctl.workerHeartbeatAtMs<5*60000;
   if(compact && enabled && healthy && ctl?.schemaReady)return null;
   function enable(){if(!ctl)return;void action.mutateAsync({expectedRevision:ctl.revision,reason:'Enable automatic season scheduling, results, rewards and notices',publicationEnabled:true,admissionsEnabled:true,applicationEnabled:true,grantsEnabled:true,deliveryEnabled:true,uiEnabled:true}).catch(()=>undefined);}
-  return <div className={`season-service-readiness ${enabled && healthy && ctl?.schemaReady ? 'is-ready' : ''}`}><div><strong>{query.isLoading ? 'Checking season service…' : enabled && healthy && ctl?.schemaReady ? 'Season automation is ready' : 'Season service needs attention'}</strong>{ctl && <p>{!ctl.schemaReady ? 'The server needs the current season update.' : !healthy ? 'The background worker is not responding. Scheduling will wait.' : !enabled ? 'Enable the service once to run schedules, results, rewards and notices.' : 'The background worker handles starts, final results and permanent rewards.'}</p>}<ErrorNotice error={query.error || action.error}/></div>{ctl?.schemaReady && healthy && !enabled && can('seasons.configure') && <Button loading={action.isPending} onClick={enable}>Enable season service</Button>}</div>;
+  const paused=ctl ? [[ctl.publicationEnabled,'scheduling'],[ctl.admissionsEnabled,'new season entries'],[ctl.applicationEnabled,'result processing'],[ctl.grantsEnabled,'reward grants'],[ctl.deliveryEnabled,'notifications'],[ctl.uiEnabled,'player season pages']].filter(([on])=>!on).map(([,name])=>name).join(', ') : '';
+  return <div tabIndex={-1} className={`season-service-readiness ${enabled && healthy && ctl?.schemaReady ? 'is-ready' : ''}`}><div>
+    <strong>{query.isLoading ? 'Checking season service…' : enabled && healthy && ctl?.schemaReady ? 'Season automation is ready' : 'Season service needs attention'}</strong>
+    {ctl && <>
+      {!ctl.schemaReady && <p>The server is missing a required season update. Ask the server administrator to apply the season database migrations and restart the season worker, then choose Check service again.</p>}
+      {!healthy && <p>The season worker has not reported a heartbeat within 5 minutes. Scheduled seasons cannot start automatically. Ask the server administrator to restore the season worker, then choose Check service again.</p>}
+      {!enabled && <p>Paused: {paused}. {can('seasons.configure') ? 'Choose Enable season service once the server and worker checks pass.' : 'Ask a super administrator with season configuration permission to enable these services.'}</p>}
+      {enabled && healthy && ctl.schemaReady && <p>The worker starts scheduled seasons, checks results and delivers permanent rewards automatically.</p>}
+    </>}
+    <ErrorNotice error={query.error || action.error}/>{query.error && <p>Service status could not be loaded. Choose Check service again to retry.</p>}
+  </div><div className="season-toolbar">{ctl?.schemaReady && healthy && !enabled && can('seasons.configure') && <Button loading={action.isPending} onClick={enable}>Enable season service</Button>}{(!enabled || !healthy || !ctl?.schemaReady || query.error) && <Button variant="secondary" loading={query.isFetching} onClick={()=>void query.refetch()}>Check service again</Button>}</div></div>;
+
 }
 
 const reasons:Record<string,string>={

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Category } from '../shared/types/game';
 import { useTopicActivity } from '../hooks/useTopicActivity';
@@ -53,7 +53,7 @@ export function PlayTopicList({ categories, selected, onSelect }: {
   };
 
   if (!showAll) return <section className="play-picker__shortlist" aria-label={t('playPicker.chooseTopic')}>
-    <div className="play-picker__topics play-picker__topics--quick" style={{ '--quick-columns': quick[0]?.global ? Math.max(1, quick.length - 1) : Math.min(2, quick.length) } as CSSProperties}>
+    <div className={`play-picker__topics play-picker__topics--quick${quick[0]?.global ? ' play-picker__topics--featured' : ''}`}>
       {quick.map(({ category, global }, index) => card(category, index === 0 && global))}
     </div>
     {parents.length > quick.length && <button ref={browseRef} type="button" className="play-picker__browse" onClick={() => setShowAll(true)}>

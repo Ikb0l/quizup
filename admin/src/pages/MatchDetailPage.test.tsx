@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
 import MatchDetailPage from './MatchDetailPage';
 
-vi.mock('../lib/nakama', () => ({ default: { rpc: vi.fn(async () => ({ match: {
+vi.mock('../lib/nakama', () => ({ adminNakama: { onAuthLoss: vi.fn() }, default: { rpc: vi.fn(async () => ({ match: {
   matchId: 'match-1', player1Name: 'Player One', player2Name: 'Player Two',
   questionsData: [{ questionId: 'q', questionText: 'O‘zbekiston: to‘g‘ri javob?', correctIndex: 0,
     player1Answer: null, player1TimeMs: null, player2Answer: 0, player2TimeMs: 1234 }],

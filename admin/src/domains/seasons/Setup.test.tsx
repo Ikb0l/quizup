@@ -16,7 +16,7 @@ const options={topics:[{id:fixtureId,key:'english',label:{en:'English',uz:'Ingli
 function workflow():SeasonWorkflow {const detail=fixtureDetail();detail.rules={...detail.rules,...seasonThemePack(detail.rules,'solar')};return {detail,rewardMode:'automatic',themeId:'solar',recurring:false,finalConfig:null,finalRevision:0,review:null,series:null};}
 beforeEach(()=>{vi.clearAllMocks();sessionStorage.clear();can.mockReturnValue(true);rpc.mockImplementation(async(endpoint,payload)=>{
   if(endpoint==='admin_get_season_control_v2')return control;
-  if(endpoint==='admin_season_setup_options_v1')return options;
+  if(endpoint==='admin_season_setup_options_v1')return {...options,serverNowMs:Date.now()};
   if(endpoint==='admin_review_season_setup_v1'){
     const next=workflow();next.detail.rules={...payload.rules,...seasonThemePack(payload.rules,'atlas')};next.detail.season.revision=payload.expectedRevision+1;
     next.themeId='atlas';next.finalConfig=payload.finalConfig;next.recurring=payload.recurring;
@@ -90,6 +90,46 @@ it('remembers the approved private bank and reviews the final with the season',a
   expect(input.finalConfig.online).toMatchObject({qualificationMode:'automatic',startMode:'scheduled',resultsMode:'automatic',topicKey:'private_final'});
   expect(input.finalConfig.eventEndsAtMs).toBeNull();
 });
+it('clears explicit question IDs when a topic selects a different remembered final bank',async()=>{
+  const secondTopic='22345678-1234-4234-8234-123456789012';
+  const original=rpc.getMockImplementation()!;
+  rpc.mockImplementation(async(endpoint,payload,...rest)=>endpoint==='admin_season_setup_options_v1'?{
+    ...options,topics:[...options.topics,{...options.topics[0],id:secondTopic,key:'science',label:{en:'Science',uz:'Fan'}}],
+    banks:[...options.banks,{key:'science_final',name:'Science final',questionCount:60}],
+    bankPreferences:[...options.bankPreferences,{topicId:secondTopic,bankKey:'science_final'}]
+  }:original(endpoint,payload,...rest));
+  const initial=workflow();initial.finalConfig=createSeasonFinalConfig(initial.detail.rules);
+  initial.finalConfig.online!.topicKey='private_final';initial.finalConfig.online!.questionPoolIds=['old-bank-question'];
+  open(initial);await screen.findByRole('option',{name:'Science'});
+  fireEvent.change(screen.getByLabelText('Topic'),{target:{value:secondTopic}});
+  expect((screen.getByLabelText('Final question bank') as HTMLSelectElement).value).toBe('science_final');
+  fireEvent.click(screen.getByRole('button',{name:'Review season →'}));await screen.findByRole('heading',{name:'Review season'});
+  const final=rpc.mock.calls.find(([name])=>name==='admin_review_season_setup_v1')![1].finalConfig;
+  expect(final.online.topicKey).toBe('science_final');expect(final.online.questionPoolIds).toBeUndefined();
+});
+it('takes an unavailable season topic back to the selector and requires a current public topic',async()=>{
+  const initial=workflow();initial.detail.rules.topics[0]={...initial.detail.rules.topics[0],id:'archived-topic',key:'tournament',label:{en:'Tournament',uz:'Tournament'}};
+  initial.review={id:'review',revision:initial.detail.season.revision,finalRevision:0,expiresAtMs:Date.now()+900000,validation:{...fixturePreview().validation,valid:false,issues:[{code:'topic_unready',path:'topics',severity:'blocking',message:'Season topic "Tournament" is archived. Choose an active public ranked topic for season play.'}]}};
+  open(initial);await screen.findByRole('heading',{name:'Review season'});
+  fireEvent.click(screen.getByRole('button',{name:'Choose season topic →'}));
+  expect(document.activeElement).toBe(screen.getByLabelText('Topic'));
+  fireEvent.click(screen.getByRole('button',{name:'Review season →'}));
+  expect(rpc.mock.calls.some(([name])=>name==='admin_review_season_setup_v1')).toBe(false);
+  expect(screen.getByRole('list',{name:'Setup checks'}).textContent).toContain('no longer a ready public ranked topic');
+  fireEvent.change(screen.getByLabelText('Topic'),{target:{value:fixtureId}});
+  fireEvent.click(screen.getByRole('button',{name:'Review season →'}));await screen.findByRole('heading',{name:'Review season'});
+  expect((screen.getByRole('button',{name:'Schedule season →'}) as HTMLButtonElement).disabled).toBe(false);
+});
+it('uses server time when the browser clock is ahead instead of rejecting a future start',async()=>{
+  const original=rpc.getMockImplementation()!;const serverNow=Date.now()-3600000;
+  rpc.mockImplementation(async(endpoint,payload,...rest)=>endpoint==='admin_season_setup_options_v1'?{...options,serverNowMs:serverNow}:original(endpoint,payload,...rest));
+  const initial=workflow();initial.detail.rules.startsAtMs=serverNow+1800000;
+  open(initial);await screen.findByRole('option',{name:'English'});
+  fireEvent.click(screen.getByRole('button',{name:'Review season →'}));
+  await screen.findByRole('heading',{name:'Review season'});
+  expect(rpc.mock.calls.some(([name])=>name==='admin_review_season_setup_v1')).toBe(true);
+  expect((screen.getByRole('button',{name:'Schedule season →'}) as HTMLButtonElement).disabled).toBe(false);
+});
 it('repairs a passed start without losing the saved bank or changing the final and end dates',async()=>{
   const initial=workflow();initial.detail.rules.startsAtMs=Date.now()-60000;
   initial.finalConfig=createSeasonFinalConfig(initial.detail.rules);initial.finalConfig.online!.topicKey='private_final';
@@ -98,14 +138,14 @@ it('repairs a passed start without losing the saved bank or changing the final a
   expect(screen.getByRole('list',{name:'Readiness checks'}).textContent).toContain('has passed');
   expect((screen.getByRole('button',{name:'Schedule season and final →'}) as HTMLButtonElement).disabled).toBe(true);
   expect(screen.queryByRole('button',{name:'Refresh review'})).toBeNull();
-  const before=Date.now();fireEvent.click(screen.getByRole('button',{name:'Set start in 5 minutes →'}));
+  const before=Date.now();fireEvent.click(screen.getByRole('button',{name:'Set start in 30 minutes →'}));
   expect(document.activeElement).toBe(screen.getByLabelText('Starts'));
   expect((screen.getByLabelText('Final question bank') as HTMLSelectElement).value).toBe('private_final');
   expect(rpc.mock.calls.some(([name])=>name==='admin_schedule_season_setup_v1')).toBe(false);
   fireEvent.click(screen.getByRole('button',{name:'Review season →'}));await screen.findByRole('heading',{name:'Review season'});
   const input=rpc.mock.calls.find(([name])=>name==='admin_review_season_setup_v1')![1];
-  expect(input.rules.startsAtMs).toBeGreaterThanOrEqual(before+300000);
-  expect(input.rules.startsAtMs).toBeLessThanOrEqual(Date.now()+360000);
+  expect(input.rules.startsAtMs).toBeGreaterThanOrEqual(before+1800000);
+  expect(input.rules.startsAtMs).toBeLessThanOrEqual(Date.now()+1860000);
   expect(input.rules.endsAtMs).toBe(initial.detail.rules.endsAtMs);expect(input.finalConfig).toEqual(initial.finalConfig);
   fireEvent.click(screen.getByRole('button',{name:'Schedule season and final →'}));
   await waitFor(()=>expect(saved).toHaveBeenCalledWith(expect.objectContaining({season:expect.objectContaining({state:'scheduled'})})));
@@ -115,7 +155,7 @@ it('blocks a past start before review and offers recovery beside the date fields
   fireEvent.click(screen.getByRole('button',{name:'Review season →'}));
   expect(screen.getByRole('alert').textContent).toContain('The season start has passed');
   expect(rpc.mock.calls.some(([name])=>name==='admin_review_season_setup_v1')).toBe(false);
-  fireEvent.click(screen.getByRole('button',{name:'Set start in 5 minutes →'}));
+  fireEvent.click(screen.getByRole('button',{name:'Set start in 30 minutes →'}));
   expect(document.activeElement).toBe(screen.getByLabelText('Starts'));
   fireEvent.click(screen.getByRole('button',{name:'Review season →'}));await screen.findByRole('heading',{name:'Review season'});
 });
@@ -131,7 +171,7 @@ it('stops publication when a previously valid start expires while review is open
     expect(screen.getByRole('alert').textContent).toContain('The season start has passed');
     expect(rpc.mock.calls.some(([name])=>name==='admin_schedule_season_setup_v1')).toBe(false);
     act(()=>vi.advanceTimersByTime(15000));expect(schedule.disabled).toBe(true);
-    expect(screen.getByRole('button',{name:'Set start in 5 minutes →'})).toBeTruthy();
+    expect(screen.getByRole('button',{name:'Set start in 30 minutes →'})).toBeTruthy();
   } finally { vi.useRealTimers(); }
 });
 it('reviews double elimination, reset, series and referee settings selected in Setup',async()=>{
@@ -295,4 +335,58 @@ it.each(['automatic','theme','custom'] as const)('duplicating a %s season preser
   expect(input.rules.endsAtMs-input.rules.startsAtMs).toBe(30*86400000);
   expect(input.finalConfig.eventStartsAtMs-input.rules.endsAtMs).toBe(source.finalConfig.eventStartsAtMs-source.detail.rules.endsAtMs);
   expect(input.expectedRevision).toBe(0);expect(input.expectedFinalRevision).toBe(0);
+});
+
+it('shows the exact missing bank count before review and focuses the repair field',async()=>{
+  const initial=workflow();initial.finalConfig=createSeasonFinalConfig(initial.detail.rules);initial.finalConfig.online!.topicKey='private_final';
+  rpc.mockImplementation(async endpoint=>endpoint==='admin_get_season_control_v2'?control:{...options,banks:[{key:'private_final',name:'Small bank',questionCount:1}],serverNowMs:Date.now()});
+  open(initial);await screen.findByRole('option',{name:'Small bank · 1 questions'});
+  expect(screen.getByRole('list',{name:'Setup checks'}).textContent).toContain('1 eligible questions; this final needs at least 25 (10 per game plus 15 for overtime)');
+  expect(screen.getByRole('list',{name:'Setup checks'}).textContent).toContain('Add at least 24');
+  fireEvent.click(screen.getByRole('button',{name:'Choose question bank →'}));expect(document.activeElement).toBe(screen.getByLabelText('Final question bank'));
+  fireEvent.click(screen.getByRole('button',{name:'Review season →'}));expect(rpc.mock.calls.some(([name])=>name==='admin_review_season_setup_v1')).toBe(false);
+});
+it('opens a collapsed section and focuses a missing season name',async()=>{
+  const initial=workflow();initial.detail.rules.name.uz='';open(initial);await screen.findByRole('option',{name:'English'});
+  expect(screen.getByRole('list',{name:'Setup checks'}).textContent).toContain('Season name (Uzbek) is required');
+  fireEvent.click(screen.getByRole('button',{name:'Edit Season name (Uzbek) →'}));
+  const field=screen.getByLabelText('Season name (Uzbek)');expect(field.closest('details')?.open).toBe(true);expect(document.activeElement).toBe(field);
+  fireEvent.change(field,{target:{value:'Yangi mavsum'}});fireEvent.click(screen.getByRole('button',{name:'Review season →'}));await screen.findByRole('heading',{name:'Review season'});
+});
+it('explains invalid schedule values and opens the closed schedule controls',async()=>{
+  const initial=workflow();initial.finalConfig=createSeasonFinalConfig(initial.detail.rules);initial.finalConfig.online!.topicKey='private_final';initial.finalConfig.online!.operationsPolicy!.windowMinutes=1;
+  open(initial);await screen.findByRole('option',{name:'English'});
+  expect(screen.getByRole('list',{name:'Setup checks'}).textContent).toContain('Round window · minutes must be a whole number between 5 and 720');
+  fireEvent.click(screen.getByRole('button',{name:'Edit Schedule, check-in and appeals →'}));
+  expect(screen.getByLabelText('Round window · minutes').closest('details')?.open).toBe(true);
+  expect(document.activeElement?.textContent).toBe('Schedule, check-in and appeals');
+});
+it('requires a venue for an in-person final and explains how to fix recurrence',async()=>{
+  open(workflow());await screen.findByRole('option',{name:'English'});
+  fireEvent.change(screen.getByLabelText('Final format'),{target:{value:'in_person'}});
+  expect(screen.getByRole('list',{name:'Setup checks'}).textContent).toContain('Venue is required');
+  fireEvent.click(screen.getByRole('button',{name:'Edit Venue →'}));expect(document.activeElement).toBe(screen.getByLabelText('Venue'));
+  fireEvent.click(screen.getByLabelText(/Repeat every month/));
+  expect(screen.getByRole('list',{name:'Setup checks'}).textContent).toContain('Turn off Repeat every month');
+  fireEvent.click(screen.getByRole('button',{name:'Edit Repeat every month →'}));expect(document.activeElement).toBe(screen.getByLabelText(/Repeat every month/));
+});
+it('gives a reason and recovery for an expired review',async()=>{
+  const initial=workflow();initial.review={id:'expired',revision:initial.detail.season.revision,finalRevision:0,expiresAtMs:Date.now()-1000,validation:fixturePreview().validation};open(initial);
+  await screen.findByRole('heading',{name:'Review season'});
+  expect((screen.getByRole('button',{name:'Schedule season →'}) as HTMLButtonElement).disabled).toBe(true);
+  expect(screen.getByText(/This review expired or no longer matches/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button',{name:'Refresh review'}));await waitFor(()=>expect((screen.getByRole('button',{name:'Schedule season →'}) as HTMLButtonElement).disabled).toBe(false));
+});
+it('explains which permission is missing beside the disabled schedule action',async()=>{
+  const initial=workflow();initial.review={id:'ready',revision:initial.detail.season.revision,finalRevision:0,expiresAtMs:Date.now()+900000,validation:fixturePreview().validation};can.mockImplementation(cap=>cap!=='seasons.publish');open(initial);
+  await screen.findByRole('heading',{name:'Review season'});
+  expect((screen.getByRole('button',{name:'Schedule season →'}) as HTMLButtonElement).disabled).toBe(true);
+  expect(screen.getByText(/Ask a super administrator to grant season publishing permission/)).toBeTruthy();
+  expect(screen.queryByText(/Ready to schedule/)).toBeNull();
+});
+it('names paused service functions and tells an operator who can restore them',async()=>{
+  can.mockImplementation(cap=>cap!=='seasons.configure');rpc.mockImplementation(async endpoint=>endpoint==='admin_get_season_control_v2'?{...control,publicationEnabled:false,grantsEnabled:false}:{...options,serverNowMs:Date.now()});
+  open();await screen.findByText(/Paused: scheduling, reward grants/);
+  expect(screen.getByText(/Ask a super administrator with season configuration permission/)).toBeTruthy();
+  expect(screen.getByRole('button',{name:'Check service again'})).toBeTruthy();
 });

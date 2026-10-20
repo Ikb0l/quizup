@@ -31,6 +31,19 @@ test('finished seasons without participation show a clear result instead of stal
     }
   }
 });
+test('settling rewards remain provisional and never report a final empty outcome', async t => {
+  const page = await fixture(t, '?state=settling&no-event');
+  await expect(page.locator('.season-milestones .season-reward')).toHaveCount(2);
+  await expect(page.getByText('No rewards were earned this season.', {exact:true})).toHaveCount(0);
+  for (const [language, message] of [['en','Rewards will be confirmed after results are checked.'],['uz','Mukofotlar natijalar tekshirilgandan keyin tasdiqlanadi.']]) {
+    await page.goto(base+'/tests/seasons-harness.html?state=settling&no-rewards&no-event&lang='+language+'#/season');
+    await page.evaluate(() => { window.seasonFixture.rewards.length = 0; window.dispatchEvent(new Event('season:changed')); });
+    await expect(page.getByText(message,{exact:true})).toBeVisible();
+    await page.goto(base+'/tests/seasons-harness.html?state=settling&no-rewards&no-event&lang='+language+'#/season?tab=rewards');
+    await page.evaluate(() => { window.seasonFixture.rewards.length = 0; window.dispatchEvent(new Event('season:changed')); });
+    await expect(page.getByText(message,{exact:true})).toBeVisible();
+  }
+});
 test('finished participant records show saved totals and earned rewards without suggesting more season play', async t => {
   const page = await fixture(t, '?state=archived&paused&unqualified&no-rewards&no-event');
   await expect(page.locator('.season-final-stats')).toContainText('15');await expect(page.locator('.season-final-stats')).toContainText('4');

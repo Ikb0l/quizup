@@ -213,6 +213,62 @@ test('successful surrender clears recovery only after server acknowledgement', a
  assert.equal(localStorage.getItem('iqb:active_match'),'saved');acknowledge();await flushSearch();
  assert.equal(store.getState().phase,'idle');assert.equal(localStorage.getItem('iqb:active_match'),null);
 });
+
+function leavingFixture() {
+ const requests=[],timers=[],refreshes=[];
+ const f=fixture({setTimeout:(fn,delay)=>{timers.push({fn,delay});return timers.length;},clearTimeout(){},
+  profileStore:{fetchProfile:async()=>refreshes.push('profile')},
+  leaderboardStore:{currentQuery:{scope:'global',timeframe:'all'},fetchCurrentLeaderboard:async()=>refreshes.push('current'),fetchLeaderboard:async query=>refreshes.push(query.categoryId || 'global')},
+  nakama:{surrender:()=>new Promise((resolve,reject)=>requests.push({resolve,reject})),clearMatchEventCallbacks(){},leaveMatch:async()=>{}}});
+ f.store.setState({matchMode:'ranked',matchCategory:'english',lastMatchId:'match.nakama'});
+ f.localStorage.setItem('iqb:active_match','saved');
+ return {...f,requests,timers,refreshes};
+}
+const finalLeaveResult=(overrides={})=>({matchId:'match.nakama',winnerId:'other',finalScores:{me:0,other:100},mmrChanges:{},playerStats:{},reason:'surrender',mode:'ranked',resultRevision:1,...overrides});
+for(const order of ['socket-first','http-first']) test(`surrender ${order} goes directly home once without Results or outcome audio`,async()=>{
+ const {store,audio,requests,timers,refreshes,localStorage}=leavingFixture(),phases=[];
+ store.subscribe(state=>phases.push(state.phase));store.getState().confirmLeaveMatch();
+ if(order==='socket-first') store.getState().handleMatchEnd(finalLeaveResult());
+ requests[0].resolve();await flushSearch();
+ store.getState().handleMatchEnd(finalLeaveResult());
+ assert.equal(store.getState().phase,'idle');assert.equal(phases.includes('ended'),false);assert.deepEqual(audio,[]);
+ assert.equal(store.getState().leaveInProgress,false);assert.equal(localStorage.getItem('iqb:active_match'),null);
+ for(const timer of timers) if([500,1000].includes(timer.delay)) timer.fn();
+ assert.deepEqual(refreshes,['profile','current','english'],'refreshes run once and retain the completed topic');
+});
+test('provisional or unidentified results cannot acknowledge surrender; newest result remains recoverable on failure',async()=>{
+ const {store,requests,localStorage}=leavingFixture();store.getState().confirmLeaveMatch();
+ store.getState().handleMatchEnd(finalLeaveResult({resultRevision:0,ratingPending:true}));
+ assert.equal(store.getState().phase,'question');assert.equal(localStorage.getItem('iqb:active_match'),'saved');
+ store.getState().handleMatchEnd(finalLeaveResult({matchId:undefined,resultRevision:2}));
+ assert.equal(store.getState().phase,'question');
+ store.getState().handleMatchEnd(finalLeaveResult({resultRevision:0,ratingPending:true}));
+ requests[0].reject(Error('Lost HTTP response'));await flushSearch();
+ assert.equal(store.getState().phase,'ended');assert.equal(store.getState().matchResult.resultRevision,2);
+ assert.equal(store.getState().leaveInProgress,false);
+});
+test('late HTTP failure after final socket acknowledgement cannot reopen surrender',async()=>{
+ const {store,requests}=leavingFixture();store.getState().confirmLeaveMatch();store.getState().handleMatchEnd(finalLeaveResult());
+ requests[0].reject(Error('Response lost'));await flushSearch();
+ assert.equal(store.getState().phase,'idle');assert.equal(store.getState().leavePromptOpen,false);
+});
+for(const oldReply of ['resolve','reject']) test(`old surrender ${oldReply} cannot alter a new match or its pending surrender`,async()=>{
+ const {store,requests}=leavingFixture();store.getState().confirmLeaveMatch();
+ store.getState().handleMatchEnd(finalLeaveResult());
+ store.setState({phase:'question',matchId:'new-match',lastMatchId:'new-match',matchMode:'ranked',matchCategory:'science'});
+ store.getState().confirmLeaveMatch();requests[0][oldReply](Error('Old response'));await flushSearch();
+ assert.equal(store.getState().phase,'question');assert.equal(store.getState().matchId,'new-match');assert.equal(store.getState().leaveInProgress,true);
+ store.getState().handleMatchEnd(finalLeaveResult());assert.equal(store.getState().leaveInProgress,true);
+ requests[1].resolve();await flushSearch();assert.equal(store.getState().phase,'idle');
+});
+test('account change invalidates both surrender callbacks and delayed rating refreshes',async()=>{
+ const {store,requests,nk,timers,refreshes}=leavingFixture();store.getState().confirmLeaveMatch();
+ nk.getSession=()=>({user_id:'other'});store.setState({phase:'idle',matchId:null,lastMatchId:null,leaveInProgress:false});
+ requests[0].resolve();await flushSearch();assert.equal(timers.length,0);
+ nk.getSession=()=>({user_id:'me'});store.setState({phase:'question',matchId:'match.nakama'});store.getState().confirmLeaveMatch();
+ requests[1].resolve();await flushSearch();nk.getSession=()=>({user_id:'other'});
+ for(const timer of timers) if([500,1000].includes(timer.delay)) timer.fn();assert.deepEqual(refreshes,[]);
+});
 test('late conduct responses cannot overwrite another match or a newer snapshot', () => {
  const {store}=fixture();store.setState({lastMatchId:'old-match'});
  const current={matchId:'match.nakama',serverTimeMs:100,rated:true,reconnectRemainingMs:18000,afkWarning:true};

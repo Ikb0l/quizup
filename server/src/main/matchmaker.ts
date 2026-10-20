@@ -1,4 +1,6 @@
 import { assertRankedConduct } from './ranked-conduct';
+import { assertRankedEligibility } from './ranked-eligibility';
+import { augmentOpponentPreference } from './opponent-preference';
 import { assertPlayerProvisioningReady } from './auth-telegram';
 import { getCategoriesFromDb, getPlayableCategoryKeys, getQuestionsPerMatch } from './config';
 import { rankedResetEpoch } from './ranked-reset';
@@ -54,6 +56,7 @@ export function beforeMatchmakerAdd(ctx: nkruntime.Context, logger: nkruntime.Lo
     throw new Error('This search is no longer active');
   }
   assertRankedConduct(nk, ctx.userId, search.mode);
+  if (search.mode !== 'learning') assertRankedEligibility(nk, logger, [ctx.userId]);
   if (!ctx.sessionId || (search.sessionId && search.sessionId !== ctx.sessionId)) throw new Error('This search belongs to another session');
   if (!Number.isSafeInteger(generation) || generation <= search.ticketGeneration || generation > 1000000000) throw new Error('Stale matchmaking ticket');
   var additions = (search.ticketAdds || []).filter(function(at) { return at > now - 10000; });
@@ -79,7 +82,7 @@ export function beforeMatchmakerAdd(ctx: nkruntime.Context, logger: nkruntime.Lo
     if (search.mode === 'topic') return 't' + index + ratingWindows(topicRating, range, 'e[01]');
     return 't' + index + '(r[0-9]+e0w(100|150|200)|' + ratingWindows(topicRating, range, 'e1') + ')';
   });
-  var strings = { category: search.parent, scope: search.mode, catalog: catalog, parent_hash: parentHash,
+  var strings: {[key: string]: string} = { category: search.parent, scope: search.mode, catalog: catalog, parent_hash: parentHash,
     account_id: ctx.userId, search_id: search.id, search_protocol: '2', subcategories: search.topics.join(','),
     all_in_category: '0', topics: topicValues.join(''), global_band: 'r' + ratings.global + 'w' + range };
   var numbers: {[key: string]: number} = { mmr: ratings.global, range: range, search_generation: generation };
@@ -98,6 +101,13 @@ export function beforeMatchmakerAdd(ctx: nkruntime.Context, logger: nkruntime.Lo
     preference = ' properties.topics:/.*[|](' + closeTopics.join('|') + ')[|].*/^3';
   }
   if (query.length + preference.length <= 60000) query += preference;
+  var variety = augmentOpponentPreference(nk, logger, { userId: ctx.userId, mode: search.mode,
+    globalMmr: ratings.global, topics: search.topics.map(function(key) {
+      return { index: keys.indexOf(key), mmr: ratings.rating(key) };
+    }), query: query, stringProperties: strings, numericProperties: numbers,
+    rangePattern: numericRangePattern, now: now });
+  query = variety.query;
+  strings = variety.stringProperties;
   // Matched notifications contain both users' properties, so keep comfortably
   // below the realtime message limit and reject oversized selections explicitly.
   if (query.length > 60000 || JSON.stringify([strings, numbers]).length > 12000) throw new Error('Select fewer topics for this search');
@@ -136,6 +146,9 @@ export function onMatchmakerMatched(_ctx: nkruntime.Context, logger: nkruntime.L
     return { userId: userId as string, record: record, value: value, search: search };
   });
   if (owners[0].userId === owners[1].userId) throw new Error('Cannot match an account with itself');
+  if (owners.some(function(owner) { return owner.search.mode !== 'learning'; })) {
+    assertRankedEligibility(nk, logger, owners.map(function(owner) { return owner.userId; }));
+  }
   var ratings = readMatchmakingRatings(nk, logger, owners.map(function(owner) { return owner.userId; }));
   var a = owners[0], b = owners[1], ra = ratings[a.userId], rb = ratings[b.userId];
   var overlap = getPlayableCategoryKeys(nk, logger, compatibleSearchTopics(a.search, b.search, ra, rb, now));

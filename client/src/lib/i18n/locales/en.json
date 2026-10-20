@@ -187,6 +187,9 @@
   "results": {
     "mediaUnavailable": "A required question image did not load for every player, so this match was cancelled without a rating change.",
     "rankedReset": "Ranked play paused for maintenance. This match was cancelled without a rating change.",
+    "rankedEligibilityUnavailable": "Ranked play is temporarily unavailable. Please try again shortly.",
+    "rankedAccountUnavailable": "Ranked play is currently unavailable for this account.",
+    "rankedAdmissionCancelled": "This ranked match could not start. Return to matchmaking to find another game.",
     "victory": "VICTORY!",
     "defeat": "DEFEAT",
     "draw": "DRAW",

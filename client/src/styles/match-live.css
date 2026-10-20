@@ -298,3 +298,109 @@
 @media (prefers-reduced-motion: no-preference) {
   .duel-live[data-motion='running'] .duel-scoreboard__leader-glow[data-active] .duel-scoreboard__fire { animation: arena-fire-sway 2600ms ease-in-out infinite; }
 }
+
+/* Content uses the same measured slots in reading, answering and reveal.
+   Only the viewport and question format choose the arrangement. */
+.duel-live .duel-question[data-layout='fixed'] {
+  position: relative;
+  grid-template-rows: 116px minmax(0, min(48dvh, 324px));
+}
+.duel-live .duel-question[data-layout='fixed'] .duel-question-copy {
+  height: 116px; max-height: none; overflow: hidden;
+  display: grid; align-content: center;
+}
+.duel-live .duel-question[data-layout='fixed'] h1 {
+  font-size: var(--fit-question-size, clamp(24px, 6.2vw, 30px)); line-height: 1.35; font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.duel-live .duel-question[data-layout='fixed'] .match-stage-label {
+  position: absolute; inset: -20px 0 auto; margin: 0; text-align: center;
+}
+.duel-live .duel-question[data-layout='fixed'] .duel-answers {
+  grid-template-rows: repeat(var(--answer-count, 4), minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr); overflow: visible; scrollbar-gutter: auto;
+}
+.duel-live .duel-question[data-layout='fixed'] .duel-answer {
+  height: 100%; min-height: 54px; padding: 6px 22px; overflow: visible;
+}
+.duel-live .duel-question[data-layout='fixed'] .duel-answer__mark { top: -9px; right: -6px; width: 18px; height: 18px; }
+.duel-live .duel-question[data-layout='fixed'] :is(.duel-answer__press, .duel-answer__sheen, .duel-answer__impact) { border-radius: inherit; }
+.duel-live .duel-question[data-layout='fixed'] .duel-answer__body {
+  font-size: var(--fit-answer-size, clamp(18px, 4.6vw, 21px)); line-height: 1.25; text-align: center;
+}
+.duel-live .duel-question[data-layout='fixed'] .duel-answers:is([data-count='5'], [data-count='6']) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+}
+.duel-live .duel-question--image[data-layout='fixed'] {
+  grid-template-rows: 116px minmax(80px, var(--question-image-height)) minmax(160px, min(24dvh, 192px)) 32px;
+}
+.duel-live .duel-question--image[data-layout='fixed'] .duel-answers {
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+.duel-live .duel-question--image[data-layout='fixed'] .duel-answers:is([data-count='5'], [data-count='6']) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+.duel-live .duel-question--image[data-layout='fixed'] .duel-answer { padding-inline: 6px; }
+@media (orientation: landscape) and (max-height: 540px) {
+  .duel-live .duel-question[data-layout='fixed'] .duel-question-copy { padding-inline: 4px; }
+  .duel-live .duel-question[data-layout='fixed'] {
+    grid-template-rows: 116px minmax(0, min(46dvh, 152px));
+  }
+  .duel-live .duel-question[data-layout='fixed'] .duel-answers {
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+  .duel-live .duel-question--image[data-layout='fixed'] {
+    grid-template-rows: 89px minmax(160px, 1fr) 32px;
+  }
+  .duel-live .duel-question--image[data-layout='fixed'] .duel-question-copy { height: 89px; }
+  .duel-live .duel-wrap:has(.duel-question[data-layout='fixed']:not(.duel-question--image)) {
+    grid-template-columns: minmax(0, .45fr) minmax(0, .55fr);
+    grid-template-rows: 86px minmax(0, 1fr);
+  }
+  .duel-live .duel-question-layout:not(.duel-question-layout--image):has([data-layout='fixed']),
+  .duel-live .duel-question[data-layout='fixed']:not(.duel-question--image) { display: contents; }
+  .duel-live .duel-question[data-layout='fixed']:not(.duel-question--image) .duel-question-copy {
+    grid-column: 1; grid-row: 2; height: 100%;
+  }
+  .duel-live .duel-question[data-layout='fixed']:not(.duel-question--image) :is(.duel-answer-stage, .match-reading-space) {
+    grid-column: 2; grid-row: 1 / 3; height: calc(100% - 24px); align-self: start;
+  }
+  .duel-live .duel-question[data-layout='fixed']:not(.duel-question--image) .duel-answers {
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(var(--answer-count, 4), minmax(0, 1fr)); gap: 6px;
+  }
+  .duel-live .duel-question[data-layout='fixed']:not(.duel-question--image) .duel-answer { padding-inline: 16px; }
+  .duel-live .duel-question[data-layout='fixed']:not(.duel-question--image) .duel-answers:is([data-count='5'], [data-count='6']) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr));
+  }
+  .duel-live .duel-wrap:has(.duel-question--image[data-layout='fixed']) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .duel-live:has(.duel-question--image[data-layout='fixed']) .duel-scoreboard {
+    position: absolute; grid-area: auto; inset: 2px 58px auto; width: auto; height: 40px; grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr);
+  }
+  .duel-live:has(.duel-question--image[data-layout='fixed']) .duel-scoreboard .duel-scoreboard__player {
+    --match-portrait-size: 32px; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; text-align: start; height: 40px;
+  }
+  .duel-live:has(.duel-question--image[data-layout='fixed']) .duel-scoreboard__player > strong { font-size: 18px; grid-column: 3; grid-row: 1; }
+  .duel-live:has(.duel-question--image[data-layout='fixed']) .duel-scoreboard__player .duel-portrait { grid-column: 1; grid-row: 1; }
+  .duel-live:has(.duel-question--image[data-layout='fixed']) .duel-scoreboard__player > span { grid-column: 2; grid-row: 1; }
+  .duel-live:has(.duel-question--image[data-layout='fixed']) .duel-scoreboard .duel-timer { width: 38px; height: 38px; }
+  .duel-live:has(.duel-question--image[data-layout='fixed']) .duel-header__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .duel-live .duel-question-layout--image:has([data-layout='fixed']) { grid-column: 1; grid-row: 1; }
+  .duel-live .duel-question--image[data-layout='fixed'] {
+    --question-image-height: 80px;
+    grid-template-columns: 14px minmax(0, .45fr) minmax(0, .55fr) 14px;
+    grid-template-rows: minmax(0, 1fr) 80px; padding: 0; align-content: stretch;
+  }
+  .duel-live .duel-question--image[data-layout='fixed'] .duel-question-copy { grid-column: 2; grid-row: 1; height: 100%; }
+  .duel-live .duel-question--image[data-layout='fixed'] .question-image { grid-column: 2; grid-row: 2; }
+  .duel-live .duel-question--image[data-layout='fixed'] :is(.duel-answers, .match-reading-space) {
+    grid-column: 3; grid-row: 1 / 3; grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(var(--answer-count, 4), minmax(0, 1fr));
+    height: calc(100% - 24px); align-self: start; gap: 6px;
+  }
+  .duel-live .duel-question--image[data-layout='fixed'] .duel-answers:is([data-count='5'], [data-count='6']) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr));
+  }
+  .duel-live .duel-question--image[data-layout='fixed'] .duel-score-rail { grid-row: 1 / 3; }
+  .duel-live .duel-question--image[data-layout='fixed'] .match-answer-feedback { grid-column: 3; grid-row: 2; align-self: end; padding: 0; }
+}

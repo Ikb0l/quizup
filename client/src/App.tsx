@@ -1,8 +1,8 @@
-import { openSeasonRoute } from './lib/seasons/presentation';
+import { openSeasonRoute, seasonStartParam } from './lib/seasons/presentation';
 import { useCommunitySync } from './hooks/useCommunity';
 import { openCommunity, communityPostPath } from './lib/community-navigation';
 import type { NotificationDestination } from './components/activity/notificationDestination';
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, memo, useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
@@ -74,9 +74,9 @@ const GameScreen = lazy(() =>
   import('./screens/game/GameScreens').then((module) => ({ default: module.GameScreen }))
 );
 
-function AppContent() {
+const AppContent = memo(function AppContent() {
   const { t } = useTranslation();
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   useChatSync(user?.userId || null);
   useCommunitySync();
   useProgressionSync(user?.userId || null);
@@ -132,7 +132,13 @@ function AppContent() {
     subscribeToPresence,
     unsubscribeFromPresence,
     cleanup: cleanupFriendsStore,
-  } = useFriendsStore();
+  } = useFriendsStore(useShallow(state => ({
+    pendingChallenge: state.pendingChallenge,
+    fetchFriends: state.fetchFriends,
+    subscribeToPresence: state.subscribeToPresence,
+    unsubscribeFromPresence: state.unsubscribeFromPresence,
+    cleanup: state.cleanup,
+  })));
   const {
     selectedChallengeId, openChallenge,
     progressionSection, progressionSourceId, openProgression,
@@ -164,7 +170,8 @@ function AppContent() {
   );
   const [playModalOpen, setPlayModalOpen] = useState(false);
   const handledStartParamRef = useRef<string>('');
-  const { syncNotificationPreferences, setNotificationOwner } = useSettingsStore();
+  const syncNotificationPreferences = useSettingsStore(state => state.syncNotificationPreferences);
+  const setNotificationOwner = useSettingsStore(state => state.setNotificationOwner);
   const isInGamePhase = !['idle', 'selecting'].includes(phase);
   const isTabBarVisible = (activeFeatureScreen === 'none' || activeFeatureScreen === 'progression' || activeFeatureScreen === 'community') && !isInGamePhase && !selectedTournamentId;
 
@@ -240,6 +247,9 @@ function AppContent() {
     if (!user) return;
     const startParam = telegram.startParam.trim();
     if (!startParam || handledStartParamRef.current === startParam) return;
+    // Restored matches keep their screen. Open a season invitation when play
+    // finishes instead of consuming the link behind the active match.
+    if (seasonStartParam(startParam) && !['idle', 'selecting'].includes(phase)) return;
     handledStartParamRef.current = startParam;
 
     const extractPayload = (value: string, prefix: string): string =>
@@ -247,6 +257,14 @@ function AppContent() {
 
     const challengeId = savedChallengeStartParam(startParam);
     if (challengeId) { setLocalFeatureScreen('none'); openChallenge(challengeId); telegram.clearStartParamFromUrl(); return; }
+
+    const seasonId = seasonStartParam(startParam);
+    if (seasonId) {
+      setLocalFeatureScreen('none');
+      openSeasonRoute(seasonId);
+      telegram.clearStartParamFromUrl();
+      return;
+    }
 
     const tournamentId = extractPayload(startParam, 't_') || extractPayload(startParam, 'tournament:');
     if (tournamentId) {
@@ -270,10 +288,12 @@ function AppContent() {
       setPlayModalOpen(true);
       telegram.clearStartParamFromUrl();
     }
-  }, [user, openTopic, openTournament, openChallenge, setActiveTab, setActiveFeatureScreen]);
+  }, [user, phase, openTopic, openTournament, openChallenge, setActiveTab, setActiveFeatureScreen]);
 
   // Subscribe to real-time notifications
-  const { subscribeToNotifications, fetchNotifications, reset: resetNotifications } = useNotificationStore();
+  const subscribeToNotifications = useNotificationStore(state => state.subscribeToNotifications);
+  const fetchNotifications = useNotificationStore(state => state.fetchNotifications);
+  const resetNotifications = useNotificationStore(state => state.reset);
   const notificationUserId = user?.userId;
   useEffect(() => {
     resetNotifications();
@@ -290,9 +310,23 @@ function AppContent() {
   }, [notificationUserId, syncNotificationPreferences, setNotificationOwner]);
 
   useEffect(() => {
-    if (playModalOpen || phase === 'searching' || phase === 'matched' || phase === 'countdown') {
+    const warmGameScreens = () => {
       void import('./components/game/SearchingScreen').catch(() => undefined);
       void import('./screens/game/GameScreens').catch(() => undefined);
+    };
+    if (playModalOpen) {
+      // Let the picker paint before starting optional audio and chunk loading.
+      // Cancel on close so a quick dismissal does not start more work.
+      let frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => {
+          gameSounds.prepareMatch();
+          warmGameScreens();
+        });
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+    if (phase === 'searching' || phase === 'matched' || phase === 'countdown') {
+      warmGameScreens();
     }
   }, [phase, playModalOpen]);
 
@@ -319,7 +353,6 @@ function AppContent() {
   const openPlayModal = useCallback(() => {
     setPlayModalOpen(true);
     void fetchCategories();
-    gameSounds.prepareMatch();
   }, [fetchCategories]);
 
   const openTopicPlay = (topicId: string, mode: 'ranked' | 'practice') => {
@@ -722,10 +755,12 @@ function AppContent() {
       {pendingChallenge && <ChallengeModal onAccept={handleChallengeAccepted} />}
     </>
   );
-}
+});
 
 function App() {
-  const settings = useSettingsStore((state) => state.settings);
+  const settings = useSettingsStore(useShallow(state => ({
+    reducedMotion: state.settings.reducedMotion, highContrast: state.settings.highContrast,
+  })));
   useViewportMetrics();
 
   useEffect(() => {
@@ -752,11 +787,11 @@ function App() {
 export default App;
 
 function AppShell() {
-  const settings = useSettingsStore((state) => state.settings);
+  const reducedMotion = useSettingsStore(state => state.settings.reducedMotion);
   useAppAudio();
 
   return (
-    <MotionConfig reducedMotion={settings.reducedMotion ? 'always' : 'user'}>
+    <MotionConfig reducedMotion={reducedMotion ? 'always' : 'user'}>
       <AppContent />
       <Suspense fallback={null}><SeasonRewardCelebration /></Suspense>
     </MotionConfig>

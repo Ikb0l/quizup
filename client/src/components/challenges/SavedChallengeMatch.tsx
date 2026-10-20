@@ -97,16 +97,18 @@ export function SavedChallengeMatch({ challenge, now, onLeave, onOpenHub, onRetr
   const draw = final && challenge.result?.draw;
   useEffect(() => {
     const phase = finished ? 'ended' : session.phase;
-    const key = phase + ':' + (session.roundIntro?.questionNumber || session.currentQuestion?.questionNumber || 0);
+    const questionNumber = session.roundIntro?.questionNumber || session.currentQuestion?.questionNumber || 0;
+    const key = phase + ':' + questionNumber;
+    const roundKey = `${session.matchId}:round:${questionNumber}`;
     if (sounded.current.has(key)) return;
     sounded.current.add(key);
     if (document.hidden || openedComplete || (phase === 'reveal' && session.lastReveal?.authoritativeSnapshot)) return;
     try {
       if (phase === 'countdown') gameSounds.onCountdown();
       else if (phase === 'round_intro') {
-        if (session.roundIntro?.lastQuestionOfStage) gameSounds.onDecisiveRound(session.matchId + ':' + key, false);
-        else gameSounds.onRoundIntro(session.matchId + ':' + key);
-      } else if (phase === 'question') gameSounds.onQuestionReveal();
+        if (session.roundIntro?.lastQuestionOfStage) gameSounds.onDecisiveRound(roundKey, false);
+        else gameSounds.onRoundIntro(roundKey);
+      } else if (phase === 'question') gameSounds.onQuestionReveal(roundKey);
       else if (phase === 'reveal') {
         const result = session.lastReveal?.playerResults[me.id];
         const feedback = normalizeFeedbackSnapshot(pacing.feedback);

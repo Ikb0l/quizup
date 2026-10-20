@@ -235,6 +235,27 @@ services:
     mem_limit: 64m
     cpus: 0.1
 
+  fair-play-cron:
+    image: curlimages/curl:8.6.0
+    restart: unless-stopped
+    depends_on:
+      nakama:
+        condition: service_healthy
+    environment:
+      NAKAMA_HOST: nakama
+      NAKAMA_PORT: 7350
+      NAKAMA_HTTP_KEY: ${NAKAMA_HTTP_KEY:?NAKAMA_HTTP_KEY is required}
+    volumes:
+      - ./fair-play-cron.sh:/scripts/fair-play-cron.sh:ro
+    entrypoint: ["/bin/sh", "/scripts/fair-play-cron.sh"]
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/fair-play-heartbeat && test $$(( $$(date +%s) - $$(cat /tmp/fair-play-heartbeat) )) -lt 60"]
+      interval: 20s
+      timeout: 3s
+      retries: 3
+    mem_limit: 64m
+    cpus: 0.1
+
   season-cron:
     image: curlimages/curl:8.6.0
     restart: unless-stopped

@@ -29,6 +29,7 @@ class AdminNakamaClient {
   private client: Client;
   private session: Session | null = null;
   private authEpoch = 0;
+  private readonly authLossListeners = new Set<() => void>();
   private adminInfo: AdminAuthResponse | null = null;
   private anonSession: Session | null = null;
   private readonly mutationIdentity = new AdminMutationIdentity();
@@ -50,6 +51,20 @@ class AdminNakamaClient {
 
   getSession(): Session | null {
     return this.session;
+  }
+
+  getAuthEpoch(): number {
+    return this.authEpoch;
+  }
+
+  onAuthLoss(listener: () => void): () => void {
+    this.authLossListeners.add(listener);
+    return () => this.authLossListeners.delete(listener);
+  }
+
+  private loseAuthentication(epoch: number): void {
+    // An old request must never revoke a newer login or authentication attempt.
+    if (epoch === this.authEpoch) this.logout();
   }
 
   isAuthenticated(): boolean {
@@ -124,7 +139,7 @@ class AdminNakamaClient {
     const verifyResponse = await this.rpc<{ valid: boolean; adminInfo?: AdminAuthResponse }>('admin_verify_session');
     if (epoch !== this.authEpoch) throw new Error('Authentication cancelled');
     if (!verifyResponse.valid) {
-      this.session = null;
+      this.loseAuthentication(epoch);
       throw new Error('You are not authorized as an admin');
     }
 
@@ -153,7 +168,7 @@ class AdminNakamaClient {
     const verifyResponse = await this.rpc<{ valid: boolean; adminInfo?: AdminAuthResponse }>('admin_verify_session');
     if (epoch !== this.authEpoch) throw new Error('Authentication cancelled');
     if (!verifyResponse.valid) {
-      this.session = null;
+      this.loseAuthentication(epoch);
       throw new Error('You are not authorized as an admin');
     }
 
@@ -182,6 +197,7 @@ class AdminNakamaClient {
 
   // Generic RPC call with automatic session refresh and timeout
   async rpc<T>(rpcId: string, payload?: object, timeoutMs: number = DEFAULT_RPC_TIMEOUT_MS): Promise<T> {
+    const epoch = this.authEpoch;
     if (!this.session) {
       throw new Error('Not authenticated');
     }
@@ -190,12 +206,15 @@ class AdminNakamaClient {
     if (this.session.isexpired(Date.now() / 1000)) {
       const refreshed = await this.tryRefreshSession();
       if (!refreshed) {
-        this.logout();
+        this.loseAuthentication(epoch);
         throw new Error('Session expired. Please login again.');
       }
     }
 
-    const operation = this.mutationIdentity.prepare(this.session.user_id || this.session.token, rpcId, payload);
+    if (epoch !== this.authEpoch || !this.session) throw new Error('The admin session changed. Please retry.');
+    const rpcSession = this.session;
+
+    const operation = this.mutationIdentity.prepare(rpcSession.user_id || rpcSession.token, rpcId, payload);
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
     const timeoutPromise = new Promise<never>((_, reject) => {
       timeoutId = setTimeout(() => {
@@ -207,9 +226,11 @@ class AdminNakamaClient {
       const client = timeoutMs === DEFAULT_RPC_TIMEOUT_MS ? this.client : createClient(timeoutMs);
       // Race between RPC call and timeout
       const response = await Promise.race([
-        client.rpc(this.session, rpcId, operation.payload),
+        client.rpc(rpcSession, rpcId, operation.payload),
         timeoutPromise,
       ]);
+
+      if (epoch !== this.authEpoch) throw new Error('The admin session changed. Please retry.');
 
       if (typeof response.payload === 'string') {
         if (!response.payload) {
@@ -246,14 +267,21 @@ class AdminNakamaClient {
         } catch {
           // Keep fallback message
         }
+        if (error.status === 401) {
+          this.loseAuthentication(epoch);
+          throw new Error('Session expired. Please login again.');
+        }
+        // A 403 can represent a revoked capability while the player session
+        // remains valid. Let the caller revalidate current admin permissions.
         throw new Error(message);
       }
 
       // Handle specific error cases
       if (error instanceof Error) {
         const message = error.message.toLowerCase();
-        if (message.includes('token') || message.includes('unauthorized') || message.includes('unauthenticated')) {
-          this.logout();
+        if (message.includes('unauthorized') || message.includes('unauthenticated') || message.includes('not authenticated')
+          || /(?:invalid|expired|revoked|missing)\s+(?:session|(?:jwt\s+)?token)|(?:session|(?:jwt\s+)?token)\s+(?:invalid|expired|revoked|missing)/i.test(message)) {
+          this.loseAuthentication(epoch);
           throw new Error('Session expired. Please login again.');
         }
       }
@@ -313,6 +341,9 @@ class AdminNakamaClient {
     this.adminInfo = null;
     this.safeRemove(sessionStorage, this.sessionKey);
     this.safeRemove(localStorage, this.sessionKey);
+    this.authLossListeners.forEach(listener => {
+      try { listener(); } catch { /* Subscriber errors must not interrupt session cleanup. */ }
+    });
   }
 
   // Save session to localStorage (with sessionStorage fallback)
@@ -379,8 +410,7 @@ class AdminNakamaClient {
       this.safeRemove(sessionStorage, this.sessionKey);
     }
 
-    this.session = null;
-    this.adminInfo = null;
+    this.loseAuthentication(epoch);
     return false;
   }
 

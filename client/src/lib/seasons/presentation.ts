@@ -42,3 +42,6 @@ export function openSeasonRoute(id?: string | null, history = false, tab?: 'cham
   window.history.pushState({ ...window.history.state, discoveryNavigation: true }, '', '#/season' + (history ? '/history' : id ? '/' + encodeURIComponent(id) : '') + (!history && tab ? '?tab=' + tab : ''));
   window.dispatchEvent(new PopStateEvent('popstate'));
 }
+export function seasonStartParam(value: string): string | null {
+  return /^(?:s_|season:)([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i.exec(value)?.[1] || null;
+}

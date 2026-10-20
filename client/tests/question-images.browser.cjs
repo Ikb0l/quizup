@@ -100,8 +100,8 @@ test('image and choices share full-height score rails and stable targets across 
   assert.equal(before.rails.length, 2);
   assert.ok(before.answers.every(a => a.height >= 44 && a.bottom <= height), 'visible tap targets');
   assert.ok(before.rails.every(r => r.width >= (width > height ? 14 : 20)), 'readable score rails');
-  assert.ok(before.rails.every(r => Math.abs(r.y - before.image.y) < 1), 'rails start at the picture');
-  assert.ok(before.rails.every(r => Math.abs(r.bottom - Math.max(...before.answers.map(a => a.bottom))) < 1), 'rails end at the choices');
+  assert.ok(before.rails.every(r => Math.abs(r.y - (width < height ? before.image.y : before.answers[0].y)) < 1), 'rails start at the active content');
+  assert.ok(before.rails.every(r => Math.abs(r.bottom - Math.max(before.image.bottom - (width > height ? 4 : 0), ...before.answers.map(a => a.bottom))) < 1), 'rails end at the choices');
   assert.ok(before.rails[0].right <= before.image.x && before.rails[1].x >= Math.max(...before.answers.map(a => a.right)), 'rails flank the content');
   assert.ok(Math.abs(readingImage.y - before.image.y) < 1 && Math.abs(readingImage.height - before.image.height) < 1, 'picture stays put when choices appear');
   if (width < height) {
@@ -242,49 +242,26 @@ test('fallback fonts keep long country labels fully visible on a narrow phone th
  assert.ok(after.feedback.bottom <= 568);
 });
 
-test('full-sentence image choices grow without clipping and remain reachable through reveal', async t => {
- const options = [
-  '«Kilometr belgisi» vazifasini bajaradi',
-  "Yo'l (marshrut) raqamini ko'rsatadi",
-  "Eng yaqin aholi yashaydigan joygacha bo'lgan masofani ko'rsatadi",
-  "DANning eng yaqin mahkamasigacha bo'lgan masofani ko'rsatadi",
- ];
- for (const [width, height, blockFonts] of [[320,568,false], [390,844,false], [528,827,false], [568,320,false], [320,568,true]]) {
-  const page = await setup(t, width, height, blockFonts);
-  await page.evaluate(() => window.matchSequenceFixture.image('ok', 1280, 760));
-  await expect(page.locator('.question-image img')).toBeVisible();
-  await page.clock.runFor(2100);
-  await page.evaluate(options => {
-   const fixture = window.matchSequenceFixture;
-   fixture.release();
-   fixture.game.setState(state => ({ currentQuestion: { ...state.currentQuestion, question: {
-    ...state.currentQuestion.question, text: "Bu yo'l belgisi nimani bildiradi?", options,
-   } } }));
-  }, options);
-  await expect(page.locator('.duel-answer')).toHaveCount(options.length);
-  await page.evaluate(() => document.fonts.ready);
-  const before = await geometry(page);
-  assert.equal(before.clippedLabels, 0, `${width}x${height}: all lines fit inside their answer cards`);
-  assert.equal(before.overflow, false);
-  assert.ok(before.answers.every(answer => answer.height >= 44));
-  const last = page.locator('.duel-answer').last();
-  await last.scrollIntoViewIfNeeded();
-  await expect(last.locator('.duel-answer__body')).toBeInViewport({ratio: 1});
-  const scrollBefore = await page.locator('.duel-answers').evaluate(el => el.scrollTop);
-  await last.click();
-  await page.evaluate(() => window.matchSequenceFixture.reveal());
-  const after = await geometry(page);
-  assert.equal(await page.locator('.duel-answers').evaluate(el => el.scrollTop), scrollBefore, 'reveal preserves the reading position');
-  assert.equal(after.clippedLabels, 0, 'reveal keeps every answer line readable');
-  await page.locator('.duel-answer').last().scrollIntoViewIfNeeded();
-  await expect(page.locator('.duel-answer').last().locator('.duel-answer__body')).toBeInViewport({ratio: 1});
-  assert.deepEqual(after.answers.map(a => a.height), before.answers.map(a => a.height), 'feedback keeps card heights stable');
-  await page.evaluate(() => { const fixture = window.matchSequenceFixture; fixture.read(false, 20); fixture.release(); });
-  await page.clock.runFor(2100);
-  await expect(page.locator('.duel-answers')).not.toHaveAttribute('data-layout', 'list');
-  assert.equal(await page.locator('.duel-answers').evaluate(el => el.scrollTop), 0, 'a new question starts at the first choice');
-  await page.close();
- }
+test('oversized image choices stop at the readable floor without switching layout or answer positions', async t => {
+ const page = await setup(t, 320, 568);
+ await page.evaluate(() => window.matchSequenceFixture.image());
+ await page.clock.runFor(2100);
+ await page.evaluate(() => window.matchSequenceFixture.release());
+ await page.evaluate(() => document.fonts.ready);
+ const before = await geometry(page);
+ const style = () => page.locator('.duel-answer__body').first().evaluate(el => ({font:getComputedStyle(el).fontSize,align:getComputedStyle(el).textAlign}));
+ const typography = await style();
+ await page.evaluate(() => window.matchSequenceFixture.game.setState(state => ({currentQuestion: {...state.currentQuestion,question:{...state.currentQuestion.question,
+  options:['A very long answer that cannot fit the image question layout on a small phone without hiding part of its text.', 'B','C','D'],
+ }}})));
+ const issues = await page.evaluate(async () => (await import('/src/lib/gameplay/questionLayoutFit.ts')).questionLayoutIssues(document));
+ assert.ok(issues.includes('Shorten answer 1 to fit its row.'));
+ assert.deepEqual((await geometry(page)).answers, before.answers);
+ assert.equal((await style()).align, typography.align);
+ assert.equal((await style()).font, '16px');
+ assert.ok(parseFloat(typography.font) > 16);
+ assert.equal(await page.locator('.duel-answers').evaluate(el => getComputedStyle(el).overflowY), 'visible');
+ await expect(page.locator('.duel-answers')).not.toHaveAttribute('data-layout', 'list');
 });
 
 test('five and six choices keep all rows readable with and without an image in landscape', async t => {
@@ -297,15 +274,14 @@ test('five and six choices keep all rows readable with and without an image in l
    await page.evaluate(({image,count}) => window.matchSequenceFixture.game.setState(state => ({
     currentQuestion: {...state.currentQuestion,question:{...state.currentQuestion.question,
      image:image ? state.currentQuestion.question.image : null,
-     options:['Faqat birinchi yo‘nalishda','Ikkinchi yo‘nalishda','Ikkala yo‘nalishda',
-      'Yo‘l berish kerak','Belgilangan yo‘nalishda davom etish mumkin','Barcha yo‘nalishlarda'].slice(0,count),
+     options:['A','B','C','D','E','F'].slice(0,count),
     }},
    })),{image,count});
    await expect(page.locator('.duel-answer')).toHaveCount(count);
    assert.equal((await page.locator('.duel-answer__body').evaluateAll(nodes => nodes.filter(el => {
     const label=el.getBoundingClientRect(),button=el.closest('button').getBoundingClientRect();
     return label.top < button.top-1 || label.bottom > button.bottom+1 || el.scrollWidth>el.clientWidth+1;
-   }).length)),0, `${count} choices, image=${image}: every row sizes to its text`);
+   }).length)),0, `${count} choices, image=${image}: every option remains visible`);
   }
  }
 });

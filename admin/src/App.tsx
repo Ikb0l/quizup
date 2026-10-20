@@ -22,6 +22,8 @@ const CategoryDetailPage = lazy(() => import('./pages/CategoryDetailPage'));
 const CategoriesPage = lazy(() => import('./pages/CategoriesPage'));
 const BansPage = lazy(() => import('./pages/BansPage'));
 const ReportsPage = lazy(() => import('./pages/ReportsPage'));
+const FairPlayPage = lazy(() => import('./pages/FairPlayPage'));
+const FairPlayDetailPage = lazy(() => import('./pages/FairPlayDetailPage'));
 const ReportDetailPage = lazy(() => import('./pages/ReportDetailPage'));
 const ReportReasonsPage = lazy(() => import('./pages/ReportReasonsPage'));
 const TournamentsPage = lazy(() => import('./pages/TournamentsPage'));
@@ -179,6 +181,8 @@ function App() {
           <Route path="categories" element={<CategoriesPage />} />
           <Route path="bans" element={<BansPage />} />
           <Route path="reports" element={<ReportsPage />} />
+          <Route path="fair-play" element={<FairPlayPage />} />
+          <Route path="fair-play/:id" element={<FairPlayDetailPage />} />
           <Route path="reports/reasons" element={<ReportReasonsPage />} />
           <Route path="reports/:id" element={<ReportDetailPage />} />
           <Route path="tournaments" element={<TournamentsPage />} />

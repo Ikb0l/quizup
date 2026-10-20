@@ -1,6 +1,7 @@
 import { TournamentOperationsPanel } from './tournament/TournamentOperationsPanel';
 import { TournamentQualificationSummary } from './tournament/TournamentQualificationSummary';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
 import { useTournamentStore, type TournamentMatch } from '../stores/tournamentStore';
 import { useAuthStore } from '../stores/authStore';
@@ -56,7 +57,13 @@ export function TournamentDetailScreen({
   const user = useAuthStore((state) => state.user);
   const categories = useCategoryStore((state) => state.categories);
   const currentUserId = nakama.getSession()?.user_id || user?.userId || null;
-  const state = useTournamentStore();
+  const state = useTournamentStore(useShallow(state => ({
+    currentTournament: state.currentTournament, isLoading: state.isLoading, error: state.error,
+    actionError: state.actionError, isActionLoading: state.isActionLoading,
+    fetchTournamentDetails: state.fetchTournamentDetails, clearActionError: state.clearActionError,
+    initiateReadyCheck: state.initiateReadyCheck, startTournamentMatch: state.startTournamentMatch,
+    registerForTournament: state.registerForTournament, withdrawFromTournament: state.withdrawFromTournament,
+  })));
   const { fetchTournamentDetails, clearActionError } = state;
   // A response from a previous event must never paint over this event's identity.
   const detail = state.currentTournament?.tournament.id === tournamentId ? state.currentTournament : null;
@@ -130,23 +137,24 @@ export function TournamentDetailScreen({
           minute: '2-digit',
         })
       : '—';
+  const participantMap = useMemo(() => new Map((detail?.participants || []).map(participant => [participant.id, participant])), [detail?.participants]);
   const myParticipant = participants.find(
     (participant) => participant.userId === currentUserId || participant.id === detail?.userParticipant?.id
   );
   const ownMatch = (match: TournamentMatch) =>
     Boolean(
       currentUserId &&
-      ((match.player1UserId || participants.find((p) => p.id === match.player1Id)?.userId) ===
+      ((match.player1UserId || participantMap.get(match.player1Id || '')?.userId) ===
         currentUserId ||
-        (match.player2UserId || participants.find((p) => p.id === match.player2Id)?.userId) === currentUserId)
+        (match.player2UserId || participantMap.get(match.player2Id || '')?.userId) === currentUserId)
     );
   const myMatch = matches.find(
     (match) =>
       ownMatch(match) && match.player1Id && match.player2Id && ['ready', 'in_progress', 'tiebreak_pending'].includes(match.status)
   );
   const opponentFor = (match: TournamentMatch) => {
-    const player1 = participants.find((p) => p.id === match.player1Id);
-    const player2 = participants.find((p) => p.id === match.player2Id);
+    const player1 = participantMap.get(match.player1Id || '');
+    const player2 = participantMap.get(match.player2Id || '');
     const isFirst = (match.player1UserId || player1?.userId) === currentUserId;
     return {
       participant: isFirst ? player2 : player1,

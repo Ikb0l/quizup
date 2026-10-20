@@ -1,10 +1,15 @@
 import type { createRevealMotion } from './revealMotion';
 
+export function questionAreaBounds(root: Element) {
+  const area = root.querySelector('.duel-question-layout')?.getBoundingClientRect();
+  return area?.width ? area : root.querySelector('.duel-answer-stage')?.getBoundingClientRect();
+}
+
 /** During reveal the question area hosts the celebration; answer targets never move. */
 export function measureMoment(root: Element, bounds: DOMRect) {
   const header = root.querySelector('.duel-header')?.getBoundingClientRect();
   const board = root.querySelector('.duel-scoreboard')?.getBoundingClientRect();
-  const question = root.querySelector('.duel-question-layout')?.getBoundingClientRect();
+  const question = questionAreaBounds(root);
   const answers = root.querySelector('.duel-answers')?.getBoundingClientRect();
   const avatar = root.querySelector('.duel-portrait__momentum, .duel-portrait')?.getBoundingClientRect();
   const bottom = Math.min(bounds.bottom, window.innerHeight) - 12;

@@ -29,7 +29,7 @@ export default function QuestionPoolPicker({
   return (
     <fieldset disabled={disabled}>
       <div className="flex flex-wrap items-center gap-3 mb-4">
-        <strong>{value.length} / 500 selected</strong>
+        <strong>{value.length.toLocaleString()} selected</strong>
         <Button variant="secondary" type="button" onClick={() => onChange([])}>
           Clear selection
         </Button>
@@ -72,7 +72,6 @@ export default function QuestionPoolPicker({
               className="mt-1"
               type="checkbox"
               checked={value.includes(question.id)}
-              disabled={!value.includes(question.id) && value.length >= 500}
               onChange={(e) =>
                 onChange(
                   e.target.checked

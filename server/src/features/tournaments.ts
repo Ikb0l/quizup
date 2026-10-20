@@ -84,7 +84,7 @@ function parseQuestionPoolIds(value: any): string[] | null {
     return null;
   }
 
-  // De-dupe, cap size
+  // A bank can contain any number of questions. Matches reserve only what they use.
   var seen: {[key: string]: boolean} = {};
   var unique: string[] = [];
   for (var u = 0; u < out.length; u++) {
@@ -92,11 +92,6 @@ function parseQuestionPoolIds(value: any): string[] | null {
     if (seen[id]) continue;
     seen[id] = true;
     unique.push(id);
-  }
-
-  var MAX_POOL_IDS = 500;
-  if (unique.length > MAX_POOL_IDS) {
-    throw new Error('Question pool cannot exceed ' + MAX_POOL_IDS + ' unique questions');
   }
 
   return unique.length > 0 ? unique : null;
@@ -721,12 +716,12 @@ export function rpcRegisterForTournament(
   }
 
   try {
-    // Keep status transitions current before validating registration windows.
-    syncTournamentStatuses(nk, logger);
     var request = JSON.parse(payload || '{}');
     if (!request.tournamentId) {
       throw new Error('tournamentId is required');
     }
+    // Keep this event current without waiting for unrelated brackets to start.
+    syncTournamentStatuses(nk, logger, request.tournamentId);
 
     // Get tournament and check eligibility
     var tourResult = nk.sqlQuery(
@@ -911,12 +906,12 @@ export function rpcWithdrawFromTournament(
   }
 
   try {
-    // Ensure status reflects current schedule before enforcing withdraw rules.
-    syncTournamentStatuses(nk, logger);
     var request = JSON.parse(payload || '{}');
     if (!request.tournamentId) {
       throw new Error('tournamentId is required');
     }
+    // Ensure this event reflects its schedule before enforcing withdraw rules.
+    syncTournamentStatuses(nk, logger, request.tournamentId);
 
     // Check tournament status
     var tourResult = nk.sqlQuery(
@@ -1738,14 +1733,15 @@ export function rpcAdminStartTournament(
   var mutationLock: RuntimeLeaseLock | null = null;
   try {
     requireSuperAdminForFeatures(ctx, nk, logger);
-    // Prevent stale status from blocking valid admin starts.
-    syncTournamentStatuses(nk, logger);
     var request = JSON.parse(payload || '{}');
     nk = withAdminMutationAudit(nk, ctx.userId || '', getAdminInfoForFeatures(ctx, nk, logger).telegramId, 'start_tournament', request);
 
     if (!request.tournamentId) {
       throw new Error('tournamentId is required');
     }
+
+    // Prevent stale status from blocking this start without running every event.
+    syncTournamentStatuses(nk, logger, request.tournamentId);
 
     mutationLock = tryAcquireRuntimeLock(nk, logger, 'tournament_mutation:' + request.tournamentId, 60000);
     if (!mutationLock) throw new Error('Tournament is being updated. Please retry shortly.');

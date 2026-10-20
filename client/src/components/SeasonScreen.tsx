@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useShallow } from 'zustand/react/shallow';
 import { useScreenScroll } from '../hooks/useScreenScroll';
 import { useSeasonStore } from '../stores/seasonStore';
 import { useChampionshipStore } from '../stores/championshipStore';
@@ -24,7 +25,9 @@ export function SeasonScreen({ onBack, onOpenPlayer, onOpenRankings, onOpenPlay,
 }) {
   const { t, i18n } = useTranslation(), language = i18n.language;
   const user = useAuthStore(state => state.user), state = useSeasonStore();
-  const championship = useChampionshipStore();
+  const championship = useChampionshipStore(useShallow(state => ({
+    overview: state.overview, bind: state.bind, fetch: state.fetch, fetchResults: state.fetchResults,
+  })));
   const { bind: bindChampionship, fetch: fetchChampionship, fetchResults } = championship;
   const { setOwner, openSeason, fetchOverview, fetchCurrentSummary, fetchBoard, fetchRewards, fetchRules, fetchOutcome, fetchHistory, setBoardView } = state;
   const [route, setRoute] = useState(readSeasonRoute), [rulesOpen, setRulesOpen] = useState(false), [playOpen, setPlayOpen] = useState(false);
@@ -42,7 +45,7 @@ export function SeasonScreen({ onBack, onOpenPlayer, onOpenRankings, onOpenPlay,
     if (route.history) { await fetchHistory(); return; }
     await fetchOverview();
     const latest = useSeasonStore.getState();
-    if (latest.overview?.capabilities.standings && route.tab === 'standings') await fetchBoard();
+    if (latest.overview?.capabilities.standings && route.tab === 'standings') void fetchBoard();
     if (latest.overview?.capabilities.rewards) void fetchRewards();
     if (seasonHasFinalOutcome(latest.overview)) void fetchOutcome();
     void fetchChampionship();
@@ -54,10 +57,11 @@ export function SeasonScreen({ onBack, onOpenPlayer, onOpenRankings, onOpenPlay,
     return () => { window.removeEventListener('hashchange', sync); window.removeEventListener('popstate', sync); };
   }, []);
   useEffect(() => {
-    setOwner(user?.userId || null); openSeason(route.id); setBoardView(route.view);
+    setOwner(user?.userId || null); openSeason(route.id);
     if (route.history) void fetchHistory(); else void fetchOverview();
     if (route.id) void fetchCurrentSummary();
-  }, [user?.userId, route.id, route.history, setOwner, openSeason, setBoardView, fetchOverview, fetchCurrentSummary, fetchHistory, route.view]);
+  }, [user?.userId, route.id, route.history, setOwner, openSeason, fetchOverview, fetchCurrentSummary, fetchHistory]);
+  useEffect(() => { setBoardView(route.view); }, [route.id, route.view, setBoardView]);
   const seasonId = state.overview?.season?.id, lifecycle = seasonWasCancelled(state.overview) ? 'cancelled' : state.overview?.state;
   const final = seasonHasFinalOutcome(state.overview);
   useEffect(() => {
@@ -70,9 +74,17 @@ export function SeasonScreen({ onBack, onOpenPlayer, onOpenRankings, onOpenPlay,
   useEffect(() => {
     if (!seasonId || route.history) return;
     if (route.tab === 'standings') void fetchBoard();
-    if (state.overview?.capabilities.rewards) void fetchRewards();
+  }, [seasonId, lifecycle, state.overview?.season?.outcomeRevision, route.tab, route.view, route.history, fetchBoard]);
+  useEffect(() => {
+    if (!seasonId || route.history) return;
+    // Load rewards with the season, and refresh them when their own content is
+    // opened. Switching standings views should only request the chosen board.
+    if (state.overview?.capabilities.rewards && (route.tab === 'overview' || route.tab === 'rewards' || !useSeasonStore.getState().rewards)) void fetchRewards();
+  }, [seasonId, lifecycle, state.overview?.season?.outcomeRevision, route.tab, route.history, fetchRewards, state.overview?.capabilities.rewards]);
+  useEffect(() => {
+    if (!seasonId || route.history) return;
     if (final) void fetchOutcome();
-  }, [seasonId, lifecycle, final, state.overview?.season?.outcomeRevision, route.tab, route.view, route.history, fetchBoard, fetchRewards, fetchOutcome, state.overview?.capabilities.rewards]);
+  }, [seasonId, lifecycle, final, state.overview?.season?.outcomeRevision, route.history, fetchOutcome]);
   useEffect(() => {
     const wake = () => { setOnline(navigator.onLine !== false); if (!document.hidden) { setNow(Date.now()); void refresh(); } };
     const offline = () => setOnline(false);
@@ -95,7 +107,8 @@ export function SeasonScreen({ onBack, onOpenPlayer, onOpenRankings, onOpenPlay,
   const ended = ['settling', 'finalized', 'archived', 'cancelled'].includes(lifecycle || '');
   const paused = lifecycle === 'active' && overview?.admissionsPaused;
   const stateLabel = delayed ? 'season.delayed' : paused ? 'season.paused' : 'season.state.' + lifecycle;
-  const previewRewards = state.rewards?.rewards.filter(reward => ended ? ['granted', 'pending', 'review'].includes(reward.state) : reward.rule.basis !== 'placement').slice(0, 2) ?? [];
+  const rewardsFinal = final || lifecycle === 'cancelled';
+  const previewRewards = state.rewards?.rewards.filter(reward => rewardsFinal ? ['granted', 'pending', 'review'].includes(reward.state) : reward.rule.basis !== 'placement').slice(0, 2) ?? [];
   const hasOwnedRewards = state.rewards?.rewards.some(reward => reward.state === 'granted');
   const date = (ms: number | null | undefined) => seasonDate(ms, language, season?.timezone);
   const changeTab = (tab: Tab, view = state.boardView) => {
@@ -151,7 +164,7 @@ export function SeasonScreen({ onBack, onOpenPlayer, onOpenRankings, onOpenPlay,
               {!ended && rating != null && rules && <div className="season-rank-next"><span>{nextRank ? t('season.nextRank', { rating: seasonNumber(nextRank.minimumRating - rating, language), rank: seasonText(nextRank.label, language) }) : t('season.highestRank')}</span>{nextRank && <progress value={rating - (rank?.minimumRating ?? rules.seed.floor)} max={nextRank.minimumRating - (rank?.minimumRating ?? rules.seed.floor)} aria-label={t('season.rankProgress')} />}</div>}
               {state.rewardsError && notice('season.rewardsError', () => void fetchRewards())}
               <div className="season-milestones">{previewRewards.map(reward => <SeasonRewardPreview compact key={reward.instanceId + ':' + reward.rule.id} reward={reward} overview={overview} name={user?.displayName || user?.username || t('profile.defaultPlayerName')} avatar={user?.photoUrl} />)}</div>
-              {ended && state.rewards && !state.rewardsError && !previewRewards.length && <p className="season-muted">{t('season.noSeasonRewards')}</p>}
+              {ended && state.rewards && !state.rewardsError && !previewRewards.length && <p className="season-muted">{t(lifecycle === 'settling' ? 'season.rewardsSettling' : 'season.noSeasonRewards')}</p>}
             </section>}
             <ChampionshipTeaser seasonEnded={ended} onOpen={() => changeTab('championship')} />
             {onOpenJourney && <button type="button" className="season-learning-link" onClick={onOpenJourney}>
@@ -170,7 +183,7 @@ export function SeasonScreen({ onBack, onOpenPlayer, onOpenRankings, onOpenPlay,
               {!board.page && board.loading && <p role="status">{t('season.loading')}</p>}{board.page && !board.page.rows.length && !board.loading && <SocialEmpty title={t('season.emptyBoard')} description={t('season.emptyBoardHint')} />}
               {board.page && <p className="season-muted">{t('season.updated', { date: date(board.page.createdAtMs) })}</p>}{board.page?.nextCursor && !board.refreshRequired && <button type="button" className="duel-button duel-button--secondary" disabled={board.loading} onClick={() => void fetchBoard(true)}>{t(board.loading ? 'season.loading' : 'season.more')}</button>}
             </>}</>}
-          {route.tab === 'rewards' && <><h2>{t('season.rewards')}</h2><details className="championship-details"><summary>{t('season.rewardDetails')}</summary><p>{t('season.rewardHint')}</p><p>{t('season.rewardFamilies')}</p></details>{state.rewardsError && notice('season.rewardsError', () => void fetchRewards())}{!state.rewards && state.rewardsLoading && <p role="status">{t('season.loading')}</p>}{state.rewards?.rewards.map(reward => <SeasonRewardPreview onReveal={() => { if (user?.userId && seasonId) setReveal({ owner: user.userId, season: seasonId, instance: reward.instanceId }); }} key={reward.instanceId + ':' + reward.rule.id} reward={reward} overview={overview} name={user?.displayName || user?.username || t('profile.defaultPlayerName')} avatar={user?.photoUrl} />)}{state.rewards && !state.rewards.rewards.length && <p>{t('season.noRewards')}</p>}{onOpenCollection && <button type="button" className="duel-button duel-button--secondary" onClick={onOpenCollection}>{t('season.collection')}</button>}</>}
+          {route.tab === 'rewards' && <><h2>{t('season.rewards')}</h2><details className="championship-details"><summary>{t('season.rewardDetails')}</summary><p>{t('season.rewardHint')}</p><p>{t('season.rewardFamilies')}</p></details>{state.rewardsError && notice('season.rewardsError', () => void fetchRewards())}{!state.rewards && state.rewardsLoading && <p role="status">{t('season.loading')}</p>}{state.rewards?.rewards.map(reward => <SeasonRewardPreview onReveal={() => { if (user?.userId && seasonId) setReveal({ owner: user.userId, season: seasonId, instance: reward.instanceId }); }} key={reward.instanceId + ':' + reward.rule.id} reward={reward} overview={overview} name={user?.displayName || user?.username || t('profile.defaultPlayerName')} avatar={user?.photoUrl} />)}{state.rewards && !state.rewards.rewards.length && <p>{t(lifecycle === 'settling' ? 'season.rewardsSettling' : 'season.noRewards')}</p>}{onOpenCollection && <button type="button" className="duel-button duel-button--secondary" onClick={onOpenCollection}>{t('season.collection')}</button>}</>}
         </section>
         {state.currentOverview?.season && state.currentOverview.season.id !== season.id && <button type="button" className="season-profile-link" onClick={() => openSeasonRoute(state.currentOverview!.season!.id)}><strong>{t(state.currentOverview.state === 'scheduled' ? 'season.nextSeason' : 'season.current')}: {seasonText(state.currentOverview.season.name, language)}</strong><small>{t('season.starts', { date: seasonDate(state.currentOverview.season.scheduledStartsAtMs, language, state.currentOverview.season.timezone) })}</small></button>}
       </>}

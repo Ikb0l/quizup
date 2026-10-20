@@ -3,6 +3,21 @@ const assert = require('node:assert/strict');
 const { chromium, expect } = require(process.env.PLAYWRIGHT_MODULE || 'playwright/test');
 const base = process.env.CLIENT_TEST_URL || 'http://localhost:5201';
 
+test('a season bot link opens the exact season in the full app and survives loading', async t => {
+  const id = '33333333-3333-4333-8333-333333333333';
+  const page = await setup(t, '?app&startapp=s_' + id);
+  assert.equal(new URL(page.url()).searchParams.get('startapp'), 's_' + id, 'an active match retains the pending link');
+  await page.evaluate(() => window.matchSequenceFixture.game.setState({ phase: 'idle' }));
+  await page.clock.runFor(300);
+  await expect.poll(() => new URL(page.url()).hash).toBe('#/season/' + id);
+  assert.equal(new URL(page.url()).searchParams.has('startapp'), false);
+  await expect(page.locator('#season-screen')).toBeVisible();
+  assert.equal(await page.evaluate(async () => {
+    const { useSeasonStore } = await import('/src/stores/seasonStore.ts');
+    return useSeasonStore.getState().selectedSeasonId;
+  }), id);
+});
+
 test('results reveal only a committed global rank promotion, excluding pending, practice, topic and spectator results', async t => {
   const page = await setup(t, '?results=win');
   await page.evaluate(async () => {
@@ -348,7 +363,7 @@ test('large collectible frames keep their aperture aligned in introductions and 
   const page = await setup(t);
   await page.evaluate(() => window.matchSequenceFixture.cosmetics('solar_halo', 'sun_temple'));
   await expect(page.locator('.match-sequence-player__frame[data-sculpted]')).toHaveCount(2);
-  await expect(page.locator('.match-sequence-player__cover').first()).toHaveAttribute('srcset', /cover-sun_temple-768.webp/);
+  await expect(page.locator('.match-sequence-player__cover').first()).toHaveAttribute('src', /cover-sun_temple-original.webp/);
   const aligned = selector => page.locator(selector).evaluateAll(images => images.every(img => {
     const frame = img.getBoundingClientRect(), face = img.parentElement.querySelector('.duel-avatar').getBoundingClientRect();
     return Math.abs(frame.width / face.width - 1.8) < .01 && Math.abs(frame.x + frame.width / 2 - face.x - face.width / 2) < 1;
@@ -359,4 +374,20 @@ test('large collectible frames keep their aperture aligned in introductions and 
   await expect(page.locator('.duel-portrait__frame[data-sculpted]')).toHaveCount(2);
   assert.equal(await aligned('.duel-portrait__frame'), true);
   await expect(page.locator('.duel-answer').first()).toBeEnabled();
+});
+
+test('versus uses original-resolution cover pixels and keeps a preview while the full image loads', async t => {
+  const page = await setup(t);
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  await page.route('**/cover-sun_temple-original.webp', async route => { await held; await route.continue(); });
+  await page.evaluate(() => window.matchSequenceFixture.cosmetics('solar_halo', 'sun_temple'));
+  const cover = page.locator('.match-sequence-player__cover').first();
+  await expect(cover).toHaveAttribute('src', /cover-sun_temple-original.webp/);
+  await expect(cover).toHaveCSS('background-image', /cover-sun_temple-1536.webp/);
+  release();
+  await expect.poll(() => cover.evaluate(image => image.complete && image.naturalWidth)).toBe(2172);
+  await page.evaluate(() => window.matchSequenceFixture.cosmetics('solar_halo', 'open_library'));
+  await expect(cover).toHaveAttribute('src', /cover-open_library-original.webp/);
+  await expect.poll(() => cover.evaluate(image => image.complete && image.naturalWidth)).toBe(1536);
 });

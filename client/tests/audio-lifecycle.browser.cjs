@@ -505,3 +505,89 @@ test('score arrivals use quiet ascending cues without cutting the streak, and ob
   await page.evaluate(() => { audioFixture.settings({soundEffectsEnabled:true}); audioFixture.gameSounds.onScoreDeposit(1); });
   assert.equal(await count(page),before);
 });
+
+test('a fast next round lets the correct answer finish and plays only its later question cue', async t => {
+  const page = await setup(t); await open(page); await page.evaluate(() => audioFixture.soundManager.init());
+  await page.locator('[data-effect="click"]').click();
+  await expect.poll(() => count(page)).toBe(1);
+  await page.evaluate(() => { window.startedCues = []; audioFixture.gameSounds.onAnswerCorrect(); });
+  await page.waitForTimeout(1000);
+  await page.evaluate(() => audioFixture.gameSounds.onRoundIntro('fast:round:2'));
+  assert.equal(await count(page), 1, 'the intro must not interrupt the 1.38 second answer cue');
+  assert.equal(await page.evaluate(() => {
+    const answer = audioFixture.soundManager.active.get('answer');
+    return answer?.effect === 'answerCorrect' && answer.sound.playing(answer.id);
+  }), true);
+  await page.waitForTimeout(1200);
+  assert.equal(await count(page), 1, 'skipped intros must never play late');
+  await page.evaluate(() => audioFixture.gameSounds.onQuestionReveal('fast:round:2'));
+  assert.equal(await count(page), 2);
+  assert.equal(await page.evaluate(() => audioFixture.soundManager.active.get('flow').effect), 'questionReveal');
+  await page.evaluate(() => audioFixture.gameSounds.onQuestionReveal('fast:round:2'));
+  assert.equal(await count(page), 2, 'duplicate packets cannot replay the opening');
+});
+
+test('normal, final and overtime intros each replace the separate question-opening sound', async t => {
+  const page = await setup(t); await open(page); await page.evaluate(() => audioFixture.soundManager.init());
+  await page.locator('[data-effect="click"]').click();
+  await expect.poll(() => count(page)).toBe(1);
+  for (const kind of ['normal', 'final', 'overtime']) {
+    const before = await count(page);
+    await page.evaluate(kind => {
+      const { gameSounds } = audioFixture;
+      if (kind === 'normal') gameSounds.onRoundIntro(kind + ':round:1');
+      else gameSounds.onDecisiveRound(kind + ':round:1', kind === 'overtime');
+      window.openingVoice = audioFixture.soundManager.active.get('flow');
+      gameSounds.onQuestionReveal(kind + ':round:1');
+    }, kind);
+    assert.equal(await count(page), before + 1);
+    assert.equal(await page.evaluate(() => window.openingVoice.sound.playing(window.openingVoice.id)), true,
+      'a short intro must not cut off its own opening sound at the question boundary');
+    await page.waitForTimeout(1200);
+    await page.evaluate(kind => audioFixture.gameSounds.onQuestionReveal(kind + ':round:1'), kind);
+    assert.equal(await count(page), before + 1);
+  }
+});
+
+test('pitched streak feedback keeps a quiet gap and crowded transitions never queue', async t => {
+  const page = await setup(t); await open(page); await page.evaluate(() => audioFixture.soundManager.init());
+  await page.locator('[data-effect="click"]').click();
+  await expect.poll(() => count(page)).toBe(1);
+  await page.evaluate(() => { window.startedCues = []; audioFixture.gameSounds.onStreak(5); });
+  // This pitched clip finishes before one second; the short breathing gap still applies.
+  await page.waitForTimeout(1000);
+  await page.evaluate(() => {
+    audioFixture.gameSounds.onDecisiveRound('streak:round:2', true);
+    audioFixture.gameSounds.onQuestionReveal('streak:round:2');
+  });
+  assert.equal(await count(page), 1);
+  await page.waitForTimeout(700);
+  assert.equal(await count(page), 1, 'there is no deferred opening cue');
+  await page.evaluate(() => audioFixture.gameSounds.onRoundIntro('streak:round:3'));
+  assert.equal(await count(page), 2, 'the next fresh round can sound normally');
+});
+
+test('round openings respect mute, page lifecycle and leaving an answer scene', async t => {
+  const page = await setup(t); await open(page); await page.evaluate(() => audioFixture.soundManager.init());
+  await page.locator('[data-effect="click"]').click();
+  await expect.poll(() => count(page)).toBe(1);
+  await page.evaluate(() => {
+    window.startedCues = [];
+    audioFixture.gameSounds.onAnswerCorrect();
+    audioFixture.soundManager.stopScene();
+    audioFixture.gameSounds.onRoundIntro('new-match:round:1');
+  });
+  assert.equal(await count(page), 2, 'a previous scene cannot suppress a new match opening');
+  await page.evaluate(() => {
+    audioFixture.settings({ soundEffectsEnabled: false });
+    audioFixture.gameSounds.onRoundIntro('muted:round:1');
+    audioFixture.settings({ soundEffectsEnabled: true });
+    audioFixture.gameSounds.onQuestionReveal('muted:round:1');
+  });
+  assert.equal(await count(page), 2);
+  await hidden(page, true);
+  await page.evaluate(() => audioFixture.gameSounds.onRoundIntro('hidden:round:1'));
+  await hidden(page, false);
+  await page.evaluate(() => audioFixture.gameSounds.onQuestionReveal('hidden:round:1'));
+  assert.equal(await count(page), 2);
+});

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { categorySchema } from './contracts';
 import { buildTopicIndex, topicMatches } from './library';
-vi.mock('../../lib/nakama', () => ({ default: { rpc: vi.fn() } }));
+vi.mock('../../lib/nakama', () => ({ adminNakama: { onAuthLoss: vi.fn() }, default: { rpc: vi.fn() } }));
 import { cropRectangle } from './artwork';
 const topic = (id: string, parentId?: string, extra = {}) => categorySchema.parse({ id, categoryKey: id, name: id, parentId, questionCount: 20, ...extra });
 

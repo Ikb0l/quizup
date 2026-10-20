@@ -12,15 +12,17 @@ test('public names clean imported formatting while preserving letters, apostroph
   assert.equal(resolveDisplayName({ ...user, displayName: '\ufffd' }, telegram, {}), 'Шоҳрух Каримов');
 });
 
-test('profile edits save the same cleaned name to the account and override and reject invisible names before writing', () => {
+test('profile edits save the same cleaned name to the account and override and reject invisible names before writing', t => {
+  t.mock.method(Math, 'random', () => 0);
   const accounts = [], writes = [];
   const nk = {
     storageRead: () => [], storageWrite() {},
+    storageList: () => ({ objects: [] }),
     sha256Hash: value => require('node:crypto').createHash('sha256').update(value).digest('hex'),
     multiUpdate: (updates, rows) => { accounts.push(...updates); writes.push(...rows); },
     accountGetId: () => ({ user: { userId: 'player-1', username: 'unchanged-login' } }),
   };
-  const logger = { info() {}, warn() {}, error() {} };
+  const logger = { debug() {}, info() {}, warn() {}, error() {} };
   const edit = displayName => rpcUpdateProfile({ userId: 'player-1' }, logger, nk, JSON.stringify({ displayName }));
   edit('\u200b Oʻtkir\t  Karimov\n');
   assert.equal(accounts[0].username, undefined, 'public-name edits do not change the account login');

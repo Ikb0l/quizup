@@ -1,0 +1,28 @@
+.fair-play-health { border-left: 3px solid #6b9f92; padding: .65rem 1rem; color: #475569; font-size: .8rem; line-height: 1.6; background: #f7faf9; }
+.fair-play-health--stale { border-color: #c69535; background: #fffbeb; color: #854d0e; }
+.fair-play-status { display: inline-flex; width: fit-content; border-radius: 999px; padding: .2rem .65rem; font-size: .75rem; font-weight: 600; background: #f1f5f9; color: #475569; }
+.fair-play-status--open { background: #fef3c7; color: #92400e; }
+.fair-play-status--reviewing { background: #e0e7ff; color: #3730a3; }
+.fair-play-status--monitoring { background: #e0f2fe; color: #075985; }
+.fair-play-status--closed { background: #e7f3ed; color: #166534; }
+.fair-play-link { color: #4338ca; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.fair-play-link:hover { color: #312e81; }
+.fair-play-link:focus-visible, .fair-play-rules summary:focus-visible { outline: 2px solid #6366f1; outline-offset: 3px; border-radius: 2px; }
+.fair-play-row { display: grid; grid-template-columns: minmax(0,1fr) 160px 150px 20px; gap: 1.5rem; align-items: center; padding: 1.1rem .5rem; border-bottom: 1px solid #e2e8f0; transition: background 120ms; }
+.fair-play-row:hover { background: #f8fafc; }
+.fair-play-row:active { background: #eef2ff; }
+.fair-play-row:focus-visible { outline: 2px solid #6366f1; outline-offset: -2px; }
+.fair-play-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(280px,340px); gap: 2.5rem; }
+.fair-play-section { min-width: 0; border-top: 1px solid #e2e8f0; padding-top: 1.25rem; margin-top: 1.75rem; }
+.fair-play-section h2 { font-size: 1rem; font-weight: 650; margin-bottom: 1rem; color: #0f172a; }
+.fair-play-table-wrap { overflow-x: auto; }
+.fair-play-table { border-collapse: collapse; width: 100%; font-size: .8rem; text-align: left; }
+.fair-play-table th { color: #64748b; font-weight: 500; white-space: nowrap; }
+.fair-play-table th,.fair-play-table td { padding: .7rem .75rem .7rem 0; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+.fair-play-table td { min-width: 90px; }
+.fair-play-rules { font-size: .8rem; line-height: 1.7; color: #475569; }
+.fair-play-rules summary { cursor: pointer; width: fit-content; font-weight: 600; color: #334155; }
+.fair-play-rules ul { list-style: disc; padding-left: 1.2rem; margin-top: .75rem; }
+.fair-play-notice { font-size: .85rem; line-height: 1.6; padding: .8rem 1rem; border-left: 3px solid #d97706; background: #fffbeb; color: #92400e; }
+@media(max-width:1100px) { .fair-play-layout { grid-template-columns: minmax(0,1fr); gap: 1rem; } }
+@media(max-width:640px) { .fair-play-row { grid-template-columns: minmax(0,1fr) 20px; gap: .7rem; } .fair-play-row-meta { grid-column: 1; } .fair-play-row-arrow { grid-column: 2; grid-row: 1; } .fair-play-table th,.fair-play-table td { padding-right: 1rem; } }

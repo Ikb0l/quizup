@@ -4,6 +4,7 @@ import { expectedContentRevision, requireContentWrite } from './content-revision
 import { readQuestionImage, validateQuestionImage } from './question-images';
 import { decodeData } from './utils';
 import { withAdminMutationAudit } from './admin-mutation-audit';
+import { validateSubtopicRatingRevisions } from './category-rating';
 import { applyStorageEffects } from './storage-effects';
 import { canonicalQuestionOptions, parseQuestionCorrectIndex, readQuestionPassage, validateQuestionOptions, validateQuestionText, normalizeQuestionSelectionMetadata } from './question-content';
 import { RateLimiter } from '../rate-limiter';
@@ -190,6 +191,8 @@ var BASE_ADMIN_CAPABILITIES = [
   'community.moderate',
   'reports.view',
   'reports.review',
+  'fair_play.view',
+  'fair_play.review',
   'dashboard.view',
   'questions.view',
   'questions.create',
@@ -224,6 +227,7 @@ var SUPER_ADMIN_ONLY_CAPABILITIES = [
   'community.configure',
   'community.restrict',
   'reports.configure',
+  'fair_play.manage',
   'questions.delete',
   'users.adjust_mmr',
   'users.ban',
@@ -3816,6 +3820,7 @@ export function rpcAdminUpdateCategory(
     var categoryId = request.categoryId;
     var updates = request.updates;
     validateCategoryFields(updates);
+    var ratingPolicySubtopics = validateSubtopicRatingRevisions(request.ratingPolicySubtopics, updates.ratingPolicy);
 
     if (!categoryId || !updates) {
       throw new Error('Category ID and updates required');
@@ -3910,8 +3915,13 @@ export function rpcAdminUpdateCategory(
       params.push(updates.tournamentOnly);
     }
     if (updates.ratingPolicy !== undefined) {
-      setClauses.push('rating_policy = $' + paramIndex++);
-      params.push(updates.ratingPolicy);
+      if (ratingPolicySubtopics !== undefined) {
+        setClauses.push('rating_policy = inherit_subtopic_rating_policy(id,$' + paramIndex++ + ',$' + paramIndex++ + '::jsonb,$' + paramIndex++ + ')');
+        params.push(updates.ratingPolicy, JSON.stringify(ratingPolicySubtopics), expectedRevision);
+      } else {
+        setClauses.push('rating_policy = $' + paramIndex++);
+        params.push(updates.ratingPolicy);
+      }
     }
     if (updates.name !== undefined) {
       setClauses.push('name = $' + paramIndex++);

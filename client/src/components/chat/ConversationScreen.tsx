@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useChatStore, type ChatMessage, type ReadingAnchor } from '../../stores/chatStore';
 import { useReportStore } from '../../stores/reportStore';
@@ -41,6 +41,10 @@ export function ConversationScreen({ peerId, onOpenPlayer }: { peerId: string; o
   const friend = friends.find(candidate => candidate.id === peerId);
   const heading = useRef<HTMLHeadingElement>(null);
   const locale = i18n.language.startsWith('uz') ? 'uz' : 'en';
+  const dates = useMemo(() => ({
+    time: new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }),
+    day: new Intl.DateTimeFormat(locale, { year: 'numeric', month: locale === 'uz' ? '2-digit' : 'short', day: 'numeric' }),
+  }), [locale]);
   const conversation = state.conversation;
   const conversationActions = useConversationActions(conversation, true);
   const editing = editingSelection && state.messages.some(message => message.id === editingSelection.id && !message.deletedAt) ? editingSelection : null;
@@ -59,7 +63,10 @@ export function ConversationScreen({ peerId, onOpenPlayer }: { peerId: string; o
   const canSend = conversation?.permission === 'allowed';
   const sending = pending.some(message => message.status === 'sending');
   const submitDisabled = !canSend || state.loading || sending || actionBusy || !draft.trim() || state.outbox.length >= 20 || state.replyUnavailable || state.replyLoading || !!reply?.deletedAt || editingExpired || actionError === 'changed';
-  const time = (value: string) => new Date(value).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+  const time = (value: string) => {
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? parsed.toString() : dates.time.format(parsed);
+  };
   useLayoutEffect(() => {
     void useChatStore.getState().open(peerId);
     heading.current?.focus({ preventScroll: true });
@@ -79,14 +86,23 @@ export function ConversationScreen({ peerId, onOpenPlayer }: { peerId: string; o
   }, [draft, editing, state.replyId]);
   useEffect(() => { if (editing) composer.current?.focus(); }, [editing]);
   const { scroll: scrollRef, atBottom, capture: captureReading, load: loadReading, latest: jumpToLatest, onScroll: onReadingScroll, retryRead } = useChatReading(peerId, reportOpen || blocking || menuVisible || !!deleting || !!state.management || !!state.muteTarget || searchOpen || emojiOpen || !!reactionTarget || !!reactionPeople);
-  const jump = async (id: string, fromSearch = false) => {
+  const navigate = state.navigate;
+  const jump = useCallback(async (id: string, fromSearch = false) => {
     if (editing || actionBusy) return;
     const previous = captureReading();
-    if (await state.navigate({ id })) {
+    if (await navigate({ id })) {
       if (!returnAnchor && previous) setReturnAnchor(previous);
       if (fromSearch) { setHasResults(true); setSearchOpen(false); }
     }
-  };
+  }, [editing, actionBusy, captureReading, navigate, returnAnchor]);
+  const jumpToMessage = useCallback((id: string) => { void jump(id); }, [jump]);
+  const showReactionPeople = useCallback((message: ChatMessage) => setReactionPeopleId(message.id), []);
+  const showMessageOptions = useCallback((message: ChatMessage, anchor: DOMRect) => setMenu({ message, anchor }), []);
+  const setReply = state.setReply;
+  const replyToMessage = useCallback((message: ChatMessage) => {
+    setReply(message.id);
+    composer.current?.focus();
+  }, [setReply]);
   const closeSearch = () => { setSearchOpen(false); composer.current?.focus({ preventScroll: true }); };
   const closeEmoji = () => {
     setEmojiOpen(false);
@@ -167,18 +183,18 @@ export function ConversationScreen({ peerId, onOpenPlayer }: { peerId: string; o
         <ol className="chat-thread__messages" aria-label={t('chat.messageHistory')}>
           {state.messages.map((message, index) => {
             const own = message.sender.userId === state.ownerId;
-            const date = new Date(message.createdAt).toLocaleDateString(locale, { year: 'numeric', month: locale === 'uz' ? '2-digit' : 'short', day: 'numeric' });
+            const created = new Date(message.createdAt);
             const previous = state.messages[index - 1];
             const newDay = !previous || new Date(previous.createdAt).toDateString() !== new Date(message.createdAt).toDateString();
             return <Fragment key={message.id}>
-              {newDay && <li className="chat-thread__date"><time dateTime={message.createdAt}>{date}</time></li>}
+              {newDay && <li className="chat-thread__date"><time dateTime={message.createdAt}>{Number.isNaN(created.getTime()) ? created.toString() : dates.day.format(created)}</time></li>}
               {message.sequence === state.firstUnreadSequence && <li className="chat-thread__unread">{t('chat.newMessagesDivider')}</li>}
               <MessageBubble message={message} own={own} highlighted={message.id === state.scrollTarget?.id && state.scrollTarget?.highlight}
-                onReactions={message => setReactionPeopleId(message.id)}
-                onJump={!editing && !actionBusy ? id => void jump(id) : undefined} grouped={!!previous && !newDay && previous.sender.userId === message.sender.userId
+                onReactions={showReactionPeople}
+                onJump={!editing && !actionBusy ? jumpToMessage : undefined} grouped={!!previous && !newDay && previous.sender.userId === message.sender.userId
                 && Date.parse(message.createdAt) - Date.parse(previous.createdAt) < 120000}
-                onReply={canSend && !message.deletedAt ? selectedMessage => { state.setReply(selectedMessage.id); composer.current?.focus(); } : undefined}
-                onOptions={(selectedMessage, anchor) => setMenu({ message: selectedMessage, anchor })} />
+                onReply={canSend && !message.deletedAt ? replyToMessage : undefined}
+                onOptions={showMessageOptions} />
             </Fragment>;
           })}
           {pending.map(message => <li key={message.requestId} className={'chat-message chat-message--own chat-message--pending' + (message.kind === 'sticker' ? ' chat-message--sticker' : '')}>

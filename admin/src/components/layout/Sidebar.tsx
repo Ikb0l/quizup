@@ -30,6 +30,7 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
     '/analytics': AnalyticsIcon,
     '/bans': BansIcon,
     '/reports': ReportsIcon,
+    '/fair-play': FairPlayIcon,
     '/community': UsersIcon,
     '/categories': CategoriesIcon,
     '/rank-tiers': RankTierIcon,
@@ -48,7 +49,7 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
     { label: 'Content', paths: ['/questions', '/categories', '/ai-questions', '/home-control'] },
     { label: 'Players', paths: ['/users', '/progression', '/referral-codes'] },
     { label: 'Competition', paths: ['/tournaments', '/matches', '/seasons', '/rank-tiers'] },
-    { label: 'Moderation', paths: ['/reports', '/community', '/bans'] },
+    { label: 'Moderation', paths: ['/reports', '/fair-play', '/community', '/bans'] },
     { label: 'Platform', paths: ['/game-settings', '/jobs', '/audit-log'] },
   ];
 
@@ -97,6 +98,12 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 // Icon components
+function FairPlayIcon({ className }: { className?: string }) {
+  return <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 3 4 6v5c0 5 4 8 8 10 4-2 8-5 8-10V6l-8-3Zm-3 9 2 2 4-4" />
+  </svg>;
+}
+
 function DashboardIcon({ className }: { className?: string }) {
   return (
     <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">

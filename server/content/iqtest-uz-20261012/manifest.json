@@ -1,0 +1,41 @@
+{
+  "name": "IQ test",
+  "category": "iqtest",
+  "archives": [
+    {
+      "file": "iqtest_1000_easier_uz.zip",
+      "sha256": "40c339eefe84bf6c7591b9590601cacaeda3dd7f6a3a6342473d5f3ef7146c1e",
+      "questions": 1000
+    },
+    {
+      "file": "iqtest_1000_uz.zip",
+      "sha256": "a2ca36e3b25647137122620203b3774b59e27df44bc48c94fb20f2c2c15ed82f",
+      "questions": 1000
+    }
+  ],
+  "questions": 2000,
+  "images": 1200,
+  "difficulty": {
+    "easy": 1040,
+    "medium": 805,
+    "hard": 155
+  },
+  "fixedOptionQuestions": 867,
+  "families": 1255,
+  "sourceTextAndAnswersPreserved": true,
+  "exactDuplicates": 0,
+  "activePublication": {
+    "passed": true,
+    "activeArchive": "iqtest_1000_easier_uz.zip",
+    "activeQuestions": 1000,
+    "activeImages": 600,
+    "difficulties": {
+      "easy": 715,
+      "medium": 285
+    },
+    "unpublishedQuestions": 1000,
+    "questionsDeleted": 0,
+    "allAnswersAndImagesPreserved": true,
+    "livePracticeSampleArchive": "iqtest_1000_easier_uz.zip"
+  }
+}

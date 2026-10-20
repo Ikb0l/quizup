@@ -19,6 +19,9 @@ async function createSeasonFixture(url=process.env.SEASON_TEST_DATABASE_URL,{thr
  CREATE FUNCTION competition_number(value jsonb) RETURNS numeric LANGUAGE sql IMMUTABLE AS $$SELECT CASE WHEN jsonb_typeof(value)='number' THEN (value#>>'{}')::numeric END$$;
  CREATE FUNCTION competition_account_eligible(player uuid) RETURNS boolean LANGUAGE sql STABLE AS $$SELECT EXISTS(SELECT 1 FROM users WHERE id=player AND disable_time=to_timestamp(0) AND coalesce(metadata->>'isBot','false')<>'true') AND NOT EXISTS(SELECT 1 FROM user_bans WHERE user_id=player AND is_active AND(is_permanent OR expires_at IS NULL OR expires_at>now()))$$;`);
  for(const n of [120,121,122,123,124,127].filter(n=>n<=through)){const file=fs.readdirSync(path.resolve(__dirname,'../../migrations')).find(x=>x.startsWith(n+'_'));try{await pool.query(fs.readFileSync(path.resolve(__dirname,'../../migrations',file),'utf8'));}catch(e){e.message=file+': '+e.message;throw e;}}
+ // Current RPC previews use the set-based account reader from migration 165.
+ // Keep the rest of this minimal fixture on its intentional legacy domain schema.
+ if(through>=165){const population=fs.readFileSync(path.resolve(__dirname,'../../migrations/165_season_population_reads.sql'),'utf8').split('CREATE OR REPLACE FUNCTION season_validation')[0];await pool.query(population);}
  return {pool,schema,async close(){await pool.end();await admin.query('DROP SCHEMA '+schema+' CASCADE');await admin.end();}};
 }
 module.exports={createSeasonFixture};

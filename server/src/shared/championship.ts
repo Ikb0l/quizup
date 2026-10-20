@@ -58,8 +58,8 @@ export function onlineChampionshipIssues(config: ChampionshipConfig): string[] {
   if (![o.earlyBestOf, o.semifinalBestOf, o.finalBestOf].every(value => [1, 3, 5].includes(value))) issues.push('Series lengths must be best of 1, 3, or 5.');
   if (typeof o.grandFinalReset !== 'boolean' || typeof o.allowSpectators !== 'boolean') issues.push('Choose the spectator and grand-final reset settings.');
   if (o.topicKey !== undefined && (typeof o.topicKey !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(o.topicKey))) issues.push('Choose a tournament-only topic for the final.');
-  if (o.questionPoolIds !== undefined && (!Array.isArray(o.questionPoolIds) || o.questionPoolIds.length > 500 || new Set(o.questionPoolIds).size !== o.questionPoolIds.length
-    || o.questionPoolIds.some(id => typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)))) issues.push('Choose up to 500 unique questions.');
+  if (o.questionPoolIds !== undefined && (!Array.isArray(o.questionPoolIds) || new Set(o.questionPoolIds).size !== o.questionPoolIds.length
+    || o.questionPoolIds.some(id => typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)))) issues.push('Choose valid, unique question IDs.');
   if (o.operationsPolicy) {
     const p = o.operationsPolicy;
     if (p.timezone !== config.timezone) issues.push('Use the event timezone for the tournament schedule.');

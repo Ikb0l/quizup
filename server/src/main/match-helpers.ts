@@ -13,6 +13,7 @@ import { clearPlayerGameState } from './friends';
 import { buildMatchQuestionsData, applyRankedResult, refreshPlayerRatingLeaderboards, getRankTierKeyForMmr, recordMatchHistorySql, saveMatchHistory, updatePlayerStats, updatePracticeStats } from './mmr';
 import { autoReportTournamentResult } from './tournament-advance';
 import { rankedResetEpoch } from './ranked-reset';
+import { checkRankedEligibility } from './ranked-eligibility';
 import { markSeasonMatchStarted } from './seasons/matches';
 import { pendingSeasonMatchResult } from './season-match-integration';
 import { getMatchStageMetadata } from './match-overtime';
@@ -1102,6 +1103,23 @@ export function startQuestion(
   logger: nkruntime.Logger,
   nk?: nkruntime.Nakama
 ): void {
+  // Recheck immediately before the first question, including media and season
+  // start retries. Once a question is published, settle that game normally.
+  if (!(state.questionsAsked > 0) && !state.isTournament && !state.practiceMode
+    && !state.botMatch && !state.isChallenge && !state.isRematch
+    && (!state.ratingPolicy || state.ratingPolicy.global || state.ratingPolicy.topic)
+    && !Object.keys(state.players || {}).some(function(id) { return state.players[id].isBot; })) {
+    if (!nk) throw new Error('Ranked admission requires authoritative persistence');
+    var eligibility = checkRankedEligibility(nk, logger, Object.keys(state.players || {}));
+    if (!eligibility.eligible) {
+      state.conductSuppressed = true;
+      state.rankedAdmissionError = { retryable: eligibility.retryable };
+      // This reason is recognized by season acceptance as a pre-play
+      // cancellation: it releases the reserved slot in the same transaction.
+      endMatch(state, tick, dispatcher, nk, logger, null, 'cancelled');
+      return;
+    }
+  }
   if (!recordTournamentQuestionExposure(state,tick,dispatcher,logger,nk)) return;
   if (state.seasonContext && !state.seasonStarted) {
     if (!nk) throw new Error('Season start requires authoritative persistence');
@@ -1248,7 +1266,7 @@ export function endMatch(
       if (resetControl.active || Number(state.resetEpoch || 0) !== resetControl.epoch) endReason = 'ranked_reset';
     }
     var cancelled = ['all_disconnected', 'waiting_timeout', 'insufficient_questions', 'media_unavailable', 'terminated',
-      'tournament_cancelled', 'configuration_unavailable', 'ranked_reset'].indexOf(endReason || '') >= 0;
+      'tournament_cancelled', 'configuration_unavailable', 'ranked_reset', 'cancelled'].indexOf(endReason || '') >= 0;
     if (cancelled) winnerId = null;
     // This durable intent precedes every independent effect and includes the
     // frozen winner, outcome policy and question/participant facts for recovery.
@@ -1282,6 +1300,7 @@ export function endMatch(
     var ratingPolicy = validateMatchRatingPolicy(state.ratingPolicy, state.category);
     var outcome = { winnerId: winnerId, finalScores: finalScores, playerStats: playerStats,
       mmrChanges: {}, reason: endReason || 'completed', category: state.category, mode: mode,
+      ...(state.rankedAdmissionError ? { rankedAdmissionError: state.rankedAdmissionError } : {}),
       ratingPolicy: ratingPolicy || null, ...getMatchStageMetadata(state) };
     prepareProgressionCompletion(state, outcome, nk, logger);
     var rated = players.length === 2 && !hasBot && !state.isChallenge && !state.practiceMode && !cancelled
@@ -1310,7 +1329,8 @@ export function endMatch(
             : Math.max(1, Math.floor(GAME_CONFIG.RANKED_FORFEIT_LOSS_MULTIPLIER || 1))) : 1;
           return { userId: player.oderId, score: score, delta: GAME_CONFIG.RANKED_FIXED_MMR_DELTA * multiplier,
             categoryMmr: player.mmr, globalMmr: player.globalMmr ?? player.mmr,
-            qualifying: qualifyingGame, completedAt: state.completedAtMs };
+            qualifying: qualifyingGame, completedAt: state.completedAtMs,
+            ordinaryRanked: mode === 'ranked' && !state.isRematch && askedCount > 0 };
         }), ratingPolicy);
         Object.keys(changes).forEach(function(id) { mmrChanges[id] = changes[id]; });
       });

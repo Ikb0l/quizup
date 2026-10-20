@@ -6,13 +6,13 @@ export function useChatReading(peerId: string, blocked: boolean) {
   const scroll = useRef<HTMLDivElement>(null), following = useRef(false), appliedTarget = useRef(-1);
   const anchor = useRef<ReadingAnchor | null>(null);
   const [atBottom, setAtBottom] = useState(true);
-  const capture = () => {
+  const capture = useCallback(() => {
     const element = scroll.current;
     if (!element || element.hidden) return anchor.current;
     const top = element.getBoundingClientRect().top;
     const row = [...element.querySelectorAll<HTMLElement>('[data-message-id]')].find(row => row.getBoundingClientRect().bottom > top + 2);
     return row ? { id: row.dataset.messageId!, sequence: Number(row.dataset.sequence), offset: row.getBoundingClientRect().top - top } : null;
-  };
+  }, []);
   const onScroll = () => {
     const element = scroll.current;
     if (!element || useChatStore.getState().loading) return;
@@ -43,7 +43,7 @@ export function useChatReading(peerId: string, blocked: boolean) {
       if (row) element.scrollTop += row.getBoundingClientRect().top - element.getBoundingClientRect().top - saved.offset;
       anchor.current = capture();
     }
-  }, [state.messages, state.outbox, state.loading, state.loadingMore, state.scrollTarget, state.nextAfter, state.syncError, state.readError, blocked]);
+  }, [state.messages, state.outbox, state.loading, state.loadingMore, state.scrollTarget, state.nextAfter, state.syncError, state.readError, blocked, capture]);
   useEffect(() => {
     const element = scroll.current;
     if (!element) return;

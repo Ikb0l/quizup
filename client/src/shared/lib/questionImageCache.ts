@@ -6,6 +6,14 @@ const images = new Map<string, Promise<string>>();
 
 export function evictQuestionImage(id: string): void { images.delete(id); }
 
+/** The anonymous admin preview receives the asset from its trusted parent. */
+export function seedQuestionPreviewImage(id: string, dataUrl: string): boolean {
+  if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(dataUrl) || dataUrl.length > 131100) return false;
+  images.set(id, Promise.resolve(dataUrl));
+  if (images.size > 24) images.delete(images.keys().next().value!);
+  return true;
+}
+
 export function preloadQuestionImage(id: string): Promise<string> {
   let pending = images.get(id);
   if (pending) return pending;

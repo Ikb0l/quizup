@@ -94,15 +94,16 @@ export function validateTournamentCompetitionSettings(nk:nkruntime.Nakama,logger
   }
   return value;
 }
-export function runTournamentQualificationJobs(nk:nkruntime.Nakama,logger:nkruntime.Logger):void {
+export function runTournamentQualificationJobs(nk:nkruntime.Nakama,logger:nkruntime.Logger,requestedTournamentId?:string):void {
   try {
     var admissionsEnabled=getCompetitionAdmissionsEnabled(nk);
     var due=nk.sqlQuery(`SELECT t.id,EXISTS(SELECT 1 FROM tournament_qualification_snapshots s WHERE s.tournament_id=t.id AND s.version=t.qualification_version) AS captured,
       NOW()>=(t.qualification_rules->>'checkInDeadline')::timestamptz AS finalize
       FROM tournaments t WHERE t.eligibility_mode='top_n' AND t.status IN ('upcoming','registration')
         AND NOW()>=(t.qualification_rules->>'cutoffAt')::timestamptz
-        AND NOT EXISTS(SELECT 1 FROM tournament_qualification_snapshots s WHERE s.tournament_id=t.id AND s.version=t.qualification_version AND s.finalized_at IS NOT NULL)
-      ORDER BY (t.qualification_rules->>'cutoffAt')::timestamptz,t.id LIMIT 20`);
+        AND NOT EXISTS(SELECT 1 FROM tournament_qualification_snapshots s WHERE s.tournament_id=t.id AND s.version=t.qualification_version AND s.finalized_at IS NOT NULL)` +
+      (requestedTournamentId ? ' AND t.id = $1::uuid' : '') + `
+      ORDER BY (t.qualification_rules->>'cutoffAt')::timestamptz,t.id LIMIT 20`,requestedTournamentId?[requestedTournamentId]:[]);
     var rows=Array.isArray(due)?due:[];
     for(var i=0;i<rows.length;i++) {
       try {

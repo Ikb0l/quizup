@@ -11,7 +11,7 @@ vi.mock('../domains/categories/api', () => ({
   useReorderCategoriesMutation: () => ({ mutateAsync: vi.fn() }),
 }));
 vi.mock('../hooks/useRBAC', () => ({ useRBAC: () => ({ can: () => live.can }) }));
-vi.mock('../lib/nakama', () => ({ default: { rpc: vi.fn() } }));
+vi.mock('../lib/nakama', () => ({ adminNakama: { onAuthLoss: vi.fn() }, default: { rpc: vi.fn() } }));
 vi.mock('../lib/confirm', () => ({ confirmAction: vi.fn().mockResolvedValue(true) }));
 function Location() { return <output aria-label="Current location">{useLocation().search}</output>; }
 function view(path = '/categories') { return render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[path]}><CategoriesPage/><Location/></MemoryRouter></QueryClientProvider>); }

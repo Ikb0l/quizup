@@ -4,7 +4,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { RankedConductPanel } from './RankedConductPanel';
 
 const { rpc, access } = vi.hoisted(() => ({ rpc: vi.fn(), access: { lift: true } }));
-vi.mock('../../lib/nakama', () => ({ default: { rpc } }));
+vi.mock('../../lib/nakama', () => ({ adminNakama: { onAuthLoss: vi.fn() }, default: { rpc } }));
 vi.mock('../../hooks/useRBAC', () => ({ useRBAC: () => ({ canPerform: () => access.lift }) }));
 const userId = '124c5f97-2c94-4331-87e5-b11b3ab684d9';
 let data: Record<string, unknown>;

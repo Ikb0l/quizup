@@ -35,6 +35,14 @@ const MANUAL_RECONNECT_COOLDOWN_MS = 2000;
 
 let searchGeneration = 0;
 
+interface LeaveOperation {
+  matchId: string;
+  owner: string | null;
+  result: MatchEndData | null;
+  complete: () => void;
+}
+let leaveOperation: LeaveOperation | null = null;
+
 const newStartupOperationId = (): string => (
   typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
     ? crypto.randomUUID()
@@ -140,6 +148,28 @@ const getSessionUserId = (): string | null => {
   const session = nakama.getSession();
   return session?.user_id || null;
 };
+
+function refreshMatchRatings(category: string | null, mode: MatchMode | null, spectator: boolean): void {
+  if (spectator || !mode || mode === 'practice') return;
+  const owner = getSessionUserId();
+  // Capture the finished topic before navigation clears it. A late refresh
+  // must never run under a different signed-in account.
+  setTimeout(() => {
+    if (owner === getSessionUserId()) void useProfileStore.getState().fetchProfile();
+  }, 500);
+  setTimeout(() => {
+    if (owner !== getSessionUserId()) return;
+    const leaderboard = useLeaderboardStore.getState();
+    void leaderboard.fetchCurrentLeaderboard();
+    const current = leaderboard.currentQuery;
+    if (current.scope !== 'global' || current.timeframe !== 'all') {
+      void leaderboard.fetchLeaderboard({ scope: 'global', timeframe: 'all', categoryId: null });
+    }
+    if (category && (current.scope !== 'topic' || current.categoryId !== category)) {
+      void leaderboard.fetchLeaderboard({ scope: 'topic', timeframe: current.timeframe, categoryId: category });
+    }
+  }, 1000);
+}
 
 export const loadStoredMatch = (expectedUserId?: string | null): StoredMatchInfo | null => {
   if (typeof window === 'undefined') return null;
@@ -370,6 +400,7 @@ export interface MmrChange {
 }
 
 export interface MatchResult {
+  rankedAdmissionError?: { retryable: boolean };
   season?: SeasonMatchResult | null;
   outcome?: 'completed_win' | 'completed_loss' | 'completed_draw' | 'cancelled_void' | 'no_show' | 'result_pending';
   resultRevision?: number;
@@ -1296,22 +1327,40 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   confirmLeaveMatch: () => {
-    const { matchId, lastMatchId, isSpectator, leaveInProgress } = get();
+    const { matchId, lastMatchId, isSpectator, leaveInProgress, matchCategory, matchMode } = get();
     if (leaveInProgress) return;
     const ownedMatch = matchId || lastMatchId;
     if (isSpectator || !ownedMatch) { clearStoredMatch(); get().returnToHome(); return; }
-    set({leaveInProgress:true, manualReconnectError:null});
-    // Keep recovery available until the server acknowledges the surrender.
-    // Sending a WebSocket message alone is not proof of settlement.
-    void nakama.surrender(ownedMatch).then(() => {
-      if (get().matchId !== ownedMatch && get().lastMatchId !== ownedMatch) return;
+    const owner = getSessionUserId();
+    const operation: LeaveOperation = { matchId: ownedMatch, owner, result: null, complete: () => {
+      if (!current()) return;
+      leaveOperation = null;
       suppressTournamentRejoinPrompt(ownedMatch);
-      clearStoredMatch(); get().returnToHome();
-    }).catch(() => {
-      if (get().matchId === ownedMatch || get().lastMatchId === ownedMatch) {
+      refreshMatchRatings(matchCategory, matchMode, isSpectator);
+      get().returnToHome();
+    } };
+    const current = () => leaveOperation === operation && owner === getSessionUserId()
+      && (get().matchId === ownedMatch || get().lastMatchId === ownedMatch);
+    leaveOperation = operation;
+    set({leaveInProgress:true, manualReconnectError:null});
+    // Either the HTTP acknowledgement or a final server result can confirm
+    // completion. An outbound request or provisional result cannot.
+    void nakama.surrender(ownedMatch).then(operation.complete).catch(() => {
+      if (!current()) return;
+      leaveOperation = null;
+      set({leaveInProgress:false});
+      if (operation.result) {
+        // The match ended while the request failed. Keep its result/recovery
+        // visible instead of reopening an obsolete in-game surrender dialog.
+        get().handleMatchEnd(operation.result);
+      } else {
         set({leavePromptOpen:true, leftIntentionally:false, manualReconnectError:'rankedConduct.leaveFailed'});
       }
-    }).finally(() => set({leaveInProgress:false}));
+    }).finally(() => {
+      if (leaveOperation !== operation) return;
+      if (current()) set({leaveInProgress:false});
+      leaveOperation = null;
+    });
   },
 
   resetGame: () => {
@@ -2084,7 +2133,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const age = serverTimeMs - (data.questionShownAtMs ?? questionStartTimeMs);
     if (!isSpectator && !alreadyAnswered && !data.authoritativeSnapshot && age <= 1000
       && (state.currentQuestion?.question.id !== data.question.id || data.questionNumber > currentQuestionNumber)) {
-      try { gameSounds.onQuestionReveal(); } catch { /* Commit the question even if audio fails. */ }
+      try { gameSounds.onQuestionReveal(`${state.matchId}:round:${data.questionNumber}`); } catch { /* Commit the question even if audio fails. */ }
     }
   },
 
@@ -2267,6 +2316,16 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
     const previousResult = get().phase === 'ended' ? get().matchResult : null;
     if (data.matchId && data.matchId !== get().matchId && data.matchId !== get().lastMatchId) return;
+    const leaving = leaveOperation;
+    if (leaving && get().leaveInProgress && leaving.owner === getSessionUserId()
+      && (get().matchId === leaving.matchId || get().lastMatchId === leaving.matchId)) {
+      if (!leaving.result || (data.resultRevision ?? 1) >= (leaving.result.resultRevision ?? 1)) leaving.result = data;
+      // The server publishes a confirmed result only after releasing ownership.
+      // Finish the user's navigation once, without mounting Results or playing
+      // its outcome sounds. Old HTTP callbacks cannot affect the next match.
+      if (data.matchId === leaving.matchId && (data.resultRevision ?? 0) > 0 && !data.ratingPending) leaving.complete();
+      return;
+    }
     if (previousResult && (data.resultRevision ?? 1) <= (previousResult.resultRevision ?? 1)) return;
     const isSpectator = get().isSpectator;
     const resolvedMode: MatchMode = data.mode || get().matchMode || 'ranked';
@@ -2274,7 +2333,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const session = nakama.getSession();
     const myUserId = session?.user_id;
     const cancelled = ['all_disconnected', 'waiting_timeout', 'insufficient_questions', 'media_unavailable', 'ranked_reset',
-      'terminated', 'tournament_cancelled', 'configuration_unavailable'].includes(data.reason || '');
+      'terminated', 'tournament_cancelled', 'configuration_unavailable', 'cancelled'].includes(data.reason || '');
     const outcome: NonNullable<MatchResult['outcome']> = cancelled ? 'cancelled_void'
       : data.reason === 'no_show' ? 'no_show'
         : data.resultRevision === 0 || data.ratingPending ? 'result_pending'
@@ -2299,6 +2358,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         mmrChanges: data.mmrChanges,
         playerStats: data.playerStats,
         reason: data.reason,
+        rankedAdmissionError: data.rankedAdmissionError,
         mode: resolvedMode,
         practiceSummary: data.practiceSummary,
       },
@@ -2344,41 +2404,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       if (!previousResult) setTimeout(() => { void refreshResult(); }, 3000);
     } else clearStoredMatch();
 
-    if (!isSpectator && resolvedMode !== 'practice') {
-      // Auto-refresh profile to get updated MMR from server
-      // This ensures profile shows correct MMR even if match end message has stale data
-      setTimeout(() => {
-        useProfileStore.getState().fetchProfile();
-      }, 500);
-
-      // Auto-refresh leaderboards after match ends
-      // This ensures category leaderboards show updated scores immediately
-      setTimeout(() => {
-        const leaderboardStore = useLeaderboardStore.getState();
-        // Refresh the currently viewed leaderboard
-        leaderboardStore.fetchCurrentLeaderboard();
-
-        const currentQuery = leaderboardStore.currentQuery;
-        const globalQuery = { scope: 'global' as const, timeframe: 'all' as const, categoryId: null };
-        if (currentQuery.scope !== 'global' || currentQuery.timeframe !== 'all') {
-          leaderboardStore.fetchLeaderboard(globalQuery);
-        }
-
-        // Refresh the category leaderboard for the match's topic in the current timeframe
-        const matchCategory = get().matchCategory;
-        if (matchCategory) {
-          const categoryQuery = { scope: 'topic' as const, timeframe: currentQuery.timeframe, categoryId: matchCategory };
-          const isCurrentCategory =
-            currentQuery.scope === 'topic' &&
-            currentQuery.categoryId === matchCategory &&
-            currentQuery.timeframe === categoryQuery.timeframe;
-          if (!isCurrentCategory) {
-            leaderboardStore.fetchLeaderboard(categoryQuery);
-          }
-        }
-      }, 1000);
-
-    }
+    refreshMatchRatings(get().matchCategory, resolvedMode, isSpectator);
   },
 
   handleTimeSync: (data: { clientTimeMs: number; serverReceiveTimeMs: number; serverSendTimeMs: number }) => {

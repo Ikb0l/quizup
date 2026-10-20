@@ -19,5 +19,12 @@ beforeEach(()=>{vi.clearAllMocks();rpc.mockImplementation(async(endpoint,payload
   return {schemaVersion:1,seasons,nextCursor:history&&!payload.cursor?'20':null,serverNowMs:Date.now()};
 });});
 function open(){render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><MemoryRouter initialEntries={['/seasons']}><SeasonsPage/></MemoryRouter></QueryClientProvider>);}
+it('distinguishes an unscheduled draft from pending reward delivery',async()=>{
+  open();const draft=(await screen.findByText('Draft competition')).closest('tr')!;
+  expect(within(draft).getByText('Not scheduled · complete setup')).toBeTruthy();
+  expect(within(draft).queryByText('pending',{exact:true})).toBeNull();
+  const active=(await screen.findByText('Current competition')).closest('tr')!;
+  expect(within(active).getByText('Rewards after season ends')).toBeTruthy();
+});
 it('keeps the current competition visible while independently paging through a full history',async()=>{open();expect(await screen.findByText('Current competition')).toBeTruthy();expect(await screen.findByText('Past season 30')).toBeTruthy();const history=screen.getByRole('heading',{name:'Season history'}).closest('.admin-section')!;fireEvent.click(within(history as HTMLElement).getByRole('button',{name:'Next page'}));expect(await screen.findByText('Older season')).toBeTruthy();expect(screen.getByText('Current competition')).toBeTruthy();expect(screen.getByText('Draft competition')).toBeTruthy();expect(rpc).toHaveBeenCalledWith('admin_list_seasons_v2',expect.objectContaining({states:['finalized','archived','cancelled'],cursor:'20'}),expect.anything());});
 it('searches current, upcoming and historical seasons on the server and resets history pagination',async()=>{open();const history=(await screen.findByRole('heading',{name:'Season history'})).closest('.admin-section')!;fireEvent.click(await within(history as HTMLElement).findByRole('button',{name:'Next page'}));await screen.findByText('Older season');fireEvent.change(screen.getByLabelText('Search all seasons'),{target:{value:'autumn'}});await waitFor(()=>expect(rpc.mock.calls.filter(([endpoint,payload])=>endpoint==='admin_list_seasons_v2'&&payload.search==='autumn')).toHaveLength(3));for(const [,payload]of rpc.mock.calls.filter(([endpoint,payload])=>endpoint==='admin_list_seasons_v2'&&payload.search==='autumn'))expect(payload.cursor).toBeUndefined();});

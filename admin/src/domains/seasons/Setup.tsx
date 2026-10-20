@@ -5,6 +5,7 @@ import { SEASON_COSMETIC_THEMES, seasonCosmeticByAsset } from '../../../../serve
 import { createDefaultOnlineChampionshipSettings } from '../../../../server/src/shared/championship';
 import { useRBAC } from '../../hooks/useRBAC';
 import { useAdminAuthStore } from '../../stores/authStore';
+import { getErrorMessage } from '../../lib/errors';
 import { seasonRulesSchema, validateDraft, type SeasonAdminDetail, type SeasonRules } from './contracts';
 import { championshipConfigSchema, type ChampionshipConfig } from './championshipContracts';
 import { Button, Empty, ErrorNotice, Field, Input, Section, Select } from './components';
@@ -15,6 +16,7 @@ import { reviewSeasonSetup, scheduleSeasonSetup, useSeasonSetupOptions, useWorkf
 import { SeasonServiceReadiness } from './WorkflowStatus';
 import { useSeasonClock } from './useSeasonClock';
 import { LocalDateField } from './LocalDateField';
+import { setupGuidance } from './setupGuidance';
 import { SeasonCosmeticImage } from '../../../../client/src/components/seasons/SeasonCosmeticImage';
 
 type SetupDraft = { rules: SeasonRules; finalConfig: ChampionshipConfig | null; rewardMode: SeasonRewardMode; themeId: string | null; recurring: boolean };
@@ -46,7 +48,10 @@ function fields(workflow: SeasonWorkflow): SetupDraft {
 
 export function SeasonSetup({ workflow, duplicate, duplicateWorkflow, onSaved, onAdvanced }: { workflow?: SeasonWorkflow; duplicate?: SeasonAdminDetail; duplicateWorkflow?: SeasonWorkflow; onSaved: (detail: SeasonAdminDetail) => void; onAdvanced: () => void }) {
   const { can } = useRBAC();
-  const now = useSeasonClock();
+  const options = useSeasonSetupOptions();
+  const clockOffset = options.data && options.dataUpdatedAt ? options.data.serverNowMs - options.dataUpdatedAt : 0;
+  const now = useSeasonClock(clockOffset);
+  const currentTime = () => Date.now() + clockOffset;
   const actor = useAdminAuthStore(s => s.admin?.userId || 'unauthenticated');
   const storageKey = `season-setup:${actor}:${workflow?.detail.season.id || (duplicate ? 'duplicate-'+duplicate.season.id : 'new')}`;
   const fallback: SetupDraft = workflow ? fields(workflow) : { rules: createSeasonSetupRules(), finalConfig: null, rewardMode: 'automatic', themeId: null, recurring: false };
@@ -66,13 +71,14 @@ export function SeasonSetup({ workflow, duplicate, duplicateWorkflow, onSaved, o
   const [saved,setSaved] = useState<SeasonWorkflow | undefined>(workflow);
   const [reviewOpen,setReviewOpen] = useState(!!workflow?.review);
   const [error,setError] = useState<unknown>(null);
+  const setupRoot = useRef<HTMLDivElement>(null);
+  const [repairField,setRepairField] = useState<string | null>(null);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
   const actionFeedback = useRef<HTMLDivElement>(null);
   const finalBankField = useRef<HTMLSelectElement>(null);
-  const focusBankOnEdit = useRef(false);
+  const topicField = useRef<HTMLSelectElement>(null);
   const startFields = useRef<HTMLDivElement>(null);
   const focusStartOnEdit = useRef(false);
-  const options = useSeasonSetupOptions();
   const review = useWorkflowMutation(reviewSeasonSetup);
   const schedule = useWorkflowMutation(scheduleSeasonSetup);
   const rules = draft.rules, final = draft.finalConfig;
@@ -84,23 +90,69 @@ export function SeasonSetup({ workflow, duplicate, duplicateWorkflow, onSaved, o
   const finalStale = !!latest && editor.baseFinalRevision !== latest.finalRevision;
   const issues = validateDraft(rules);
   const startPassed = Number.isFinite(rules.startsAtMs) && rules.startsAtMs <= now;
+  const unavailableTopics = options.data ? rules.topics.filter(topic => !options.data.topics.some(current => current.id === topic.id && current.revision === topic.revision && current.scope === rules.scope)) : [];
+  if (unavailableTopics.length) issues.push({code:'topic_unready',path:'topics',severity:'blocking',message:`${unavailableTopics.map(t => t.label.en).join(', ')} is no longer a ready public ranked topic. Choose a season topic again to use its current settings.`});
   const startIssue = { code:'past_start',path:'startsAtMs',severity:'blocking' as const,message:`The season start (${seasonDateLabel(rules.startsAtMs,rules.timezone)} · ${rules.timezone}) has passed. Choose a future start, then review again.` };
   if (startPassed) issues.push(startIssue);
   if (final) issues.push(...eventConfigIssues(final,{rules},false).map(message => ({path:'final',severity:'blocking' as const,code:'invalid_final',message})));
-  const reviewIssues = [...(saved?.review?.validation.issues || []).filter(issue => !startPassed || issue.code !== 'past_start'),...(startPassed ? [startIssue] : [])];
+  if (final?.delivery === 'online' && final.online) {
+    const bank = options.data?.banks.find(bank => bank.key === final.online?.topicKey);
+    const required = final.online.questionCount + 15;
+    const selectedCount = final.online.questionPoolIds?.length;
+    const available = bank ? Math.min(bank.questionCount,selectedCount ?? bank.questionCount) : undefined;
+    const problem = !final.online.topicKey ? 'Choose a private question bank for the final, or choose No final.'
+      : options.data && !bank ? `Final question bank "${final.online.topicKey}" is unavailable. Choose an active private topic with no child topics.`
+      : available !== undefined && available < required ? `Final ${selectedCount !== undefined ? 'selection' : 'bank'} has ${available} eligible questions; this final needs at least ${required} (${final.online.questionCount} per game plus 15 for overtime). Add at least ${required-available} eligible questions or choose another bank.` : null;
+    if (problem) issues.push({code:'CHAMPIONSHIP_CONTENT_UNAVAILABLE',path:'finalConfig.online.topicKey',severity:'blocking',message:problem});
+  }
+  if (final && final.delivery !== 'online' && (!final.venue.en.trim() || !final.venue.uz.trim())) issues.push({code:'invalid_final',path:'finalConfig.venue',severity:'blocking',message:'Venue is required for an in-person final. Enter the event location.'});
+  if (draft.recurring && final && (final.delivery !== 'online' || final.prizes.length)) issues.push({code:'recurrence_manual_event',path:'recurring',severity:'blocking',message:''});
+  const reviewIssues = [...(saved?.review?.validation.issues || []).filter(issue => issue.code !== 'past_start'),...issues].filter((issue,index,all) => {
+    const field = setupGuidance(issue).field;
+    return all.findIndex(other => ['Topic','Final question bank'].includes(field || '') ? setupGuidance(other).field === field : other.message === issue.message) === index;
+  });
+  const reviewBlocked = reviewIssues.some(issue => issue.severity === 'blocking');
+  const blockingIssues = issues.filter(issue => issue.severity === 'blocking');
   const busy = review.isPending || schedule.isPending;
   const permitted = can('seasons.edit_drafts');
   const validReview = saved?.review && !dirty && !stale && !finalStale && saved.review.revision === revision && saved.review.finalRevision === saved.finalRevision && saved.review.expiresAtMs > now;
   const selectedTheme = SEASON_COSMETIC_THEMES.find(t => t.id === draft.themeId);
   const shownRewards = draft.rewardMode === 'theme' && draft.themeId ? seasonThemePack(rules,draft.themeId) : rules;
+  const errorMessage = error ? getErrorMessage(error) : '';
+  const errorRepair = /final ends|round window|playing hours|schedule setting/i.test(errorMessage)
+    ? setupGuidance({code:'invalid_final',path:'final',severity:'blocking',message:errorMessage}) : null;
   useEffect(() => { if (reviewOpen) reviewHeading.current?.focus(); },[reviewOpen]);
   useEffect(() => { if (error) actionFeedback.current?.focus(); },[error]);
   useEffect(() => {
-    if (!reviewOpen && focusBankOnEdit.current) { finalBankField.current?.focus(); focusBankOnEdit.current = false; }
-  },[reviewOpen]);
-  useEffect(() => {
     if (!reviewOpen && focusStartOnEdit.current) { startFields.current?.querySelector('input')?.focus(); focusStartOnEdit.current = false; }
   },[reviewOpen,rules.startsAtMs]);
+  useEffect(() => {
+    if (reviewOpen || !repairField || !setupRoot.current) return;
+    const root = setupRoot.current;
+    const label = Array.from(root.querySelectorAll('label')).find(node => node.textContent?.trim() === repairField || node.querySelector('strong')?.textContent === repairField);
+    const summary = Array.from(root.querySelectorAll('summary')).find(node => node.textContent === repairField);
+    const target = repairField === 'service' ? root.querySelector<HTMLElement>('.season-service-readiness')
+      : label?.control as HTMLElement | null || summary;
+    if (target) {
+      for (let parent = target.parentElement; parent && parent !== root; parent = parent.parentElement) if (parent instanceof HTMLDetailsElement) parent.open = true;
+      if (summary?.parentElement instanceof HTMLDetailsElement) summary.parentElement.open = true;
+      target.focus(); target.scrollIntoView?.({block:'center',behavior:'smooth'});
+    }
+    setRepairField(null);
+  },[repairField,reviewOpen]);
+  function repair(field: string) { setRepairField(field); setReviewOpen(false); }
+  function checks(list: typeof issues, label: string) {
+    return <ul className="season-issue-list" aria-label={label}>{list.map((issue,index) => {
+      const guidance = setupGuidance(issue);
+      return <li key={`${issue.code}-${index}`} className={issue.severity}>{guidance.message}
+        {issue.code === 'monthly_dates' ? <Button variant="ghost" disabled={!permitted || busy} onClick={() => changeSchedule({startsAtMs:rules.startsAtMs})}>Apply monthly dates →</Button>
+          : issue.code === 'past_start' && reviewOpen ? <Button variant="ghost" disabled={!permitted || busy || stale || finalStale} onClick={moveStartForward}>Set start in 30 minutes →</Button>
+          : guidance.field ? <Button variant="ghost" disabled={guidance.field !== 'service' && (!permitted || busy)} onClick={() => repair(guidance.field!)}>{guidance.action || `Edit ${guidance.field}`} →</Button>
+          : issue.code === 'invalid_rule' && saved ? <Button variant="ghost" onClick={onAdvanced}>Advanced rules →</Button> : null}
+        {guidance.field === 'Final question bank' && final?.online?.topicKey && <Link className="season-link" to={`/questions?category=${encodeURIComponent(final.online.topicKey)}`}>Manage bank questions →</Link>}
+      </li>;
+    })}</ul>;
+  }
   function setDraft(next: SetupDraft) {
     const nextEditor = {...editor,draft:next};
     setEditor(nextEditor); setError(null); setReviewOpen(false);
@@ -117,14 +169,14 @@ export function SeasonSetup({ workflow, duplicate, duplicateWorkflow, onSaved, o
   }
   function moveStartForward() {
     focusStartOnEdit.current = true;
-    changeSchedule({startsAtMs:Math.ceil((Date.now()+5*60000)/60000)*60000});
+    changeSchedule({startsAtMs:Math.ceil((currentTime()+30*60000)/60000)*60000});
   }
   function chooseTopic(id: string) {
     const topic = options.data?.topics.find(t => t.id === id); if (!topic) return;
     const nextRules = { ...rules,scope:topic.scope,topicId:topic.scope === 'topic' ? topic.id : null,topics:[{id:topic.id,key:topic.key,label:topic.label,revision:topic.revision}] };
     if (!saved && !duplicate && !rules.topics.length) nextRules.name = {en:`${topic.label.en} challenge`.slice(0,100),uz:`${topic.label.uz} bellashuvi`.slice(0,100)};
     const remembered = options.data?.bankPreferences.find(p => p.topicId === id)?.bankKey;
-    setDraft({ ...draft,rules:nextRules,finalConfig:final?.online && remembered ? { ...final,online:{...final.online,topicKey:remembered} } : final });
+    setDraft({ ...draft,rules:nextRules,finalConfig:final?.online && remembered ? { ...final,online:{...final.online,topicKey:remembered,...(remembered !== final.online.topicKey ? {questionPoolIds:undefined} : {})} } : final });
   }
   function chooseFinal(delivery: string) {
     if (delivery === 'none') { setDraft({...draft,finalConfig:null}); return; }
@@ -140,7 +192,7 @@ export function SeasonSetup({ workflow, duplicate, duplicateWorkflow, onSaved, o
   }
   async function saveForReview() {
     if (!permitted || busy || stale || finalStale) return;
-    if (rules.startsAtMs <= Date.now()) { setError(new Error('The season start has passed. Choose a future start, then review again.')); return; }
+    if (rules.startsAtMs <= currentTime()) { setError(new Error('The season start has passed. Choose a future start, then review again.')); return; }
     if (issues.some(issue => issue.severity === 'blocking')) { actionFeedback.current?.focus(); return; }
     setError(null);
     const input: ReviewSeasonSetup = { ...draft,seasonId:saved?.detail.season.id,expectedRevision:revision,expectedFinalRevision:finalRevision };
@@ -153,30 +205,34 @@ export function SeasonSetup({ workflow, duplicate, duplicateWorkflow, onSaved, o
   }
   async function publish() {
     if (!saved?.review || !validReview) return;
-    if (rules.startsAtMs <= Date.now()) { setError(new Error('The season start has passed. Choose a future start, then review again.')); return; }
-    if (saved.review.expiresAtMs <= Date.now()) { setError(new Error('This review expired. Refresh the review before scheduling.')); return; }
+    if (rules.startsAtMs <= currentTime()) { setError(new Error('The season start has passed. Choose a future start, then review again.')); return; }
+    if (saved.review.expiresAtMs <= currentTime()) { setError(new Error('This review expired. Refresh the review before scheduling.')); return; }
     try { onSaved((await schedule.mutateAsync({seasonId:saved.detail.season.id,expectedRevision:revision,reviewId:saved.review.id})).detail); }
     catch (e) { setError(e); }
   }
-  return <div className="season-setup">
-    <SeasonServiceReadiness compact/>
+  return <div className="season-setup" ref={setupRoot}>
+    <SeasonServiceReadiness compact clockOffset={clockOffset}/>
     <ErrorNotice error={options.error}/>
+    {options.error && <div className="season-notice">Could not refresh topics and question banks. Retry to check current availability.<Button variant="secondary" loading={options.isFetching} onClick={() => void options.refetch()}>Retry loading options</Button></div>}
     {(stale || finalStale) && <div className="season-notice" role="alert">Your local draft is based on an older or unknown version. Load the latest setup before reviewing; this replaces your unsaved changes.<Button variant="secondary" disabled={busy} onClick={() => { if (latest) { setSaved(latest); setEditor({draft:fields(latest),baseRevision:latest.detail.season.revision,baseFinalRevision:latest.finalRevision}); setReviewOpen(false); setError(null); try {sessionStorage.removeItem(storageKey);} catch { /* Optional cache. */ } } }}>Load latest setup</Button></div>}
-    {!permitted && <p className="season-muted">You can inspect this setup. Draft editing permission is required to change it.</p>}
+    {!permitted && <p className="season-muted">You can inspect this setup. Ask a super administrator to grant season draft editing permission to create or change a draft.</p>}
     {reviewOpen && saved?.review && !dirty ? <section className="season-review">
       <header className="season-review-header">
         <div><span className="season-eyebrow">Draft saved · Step 2 of 2</span><h2 ref={reviewHeading} tabIndex={-1}>Review season</h2></div>
         <div className="season-review-actions">
           <Button variant="secondary" disabled={busy} onClick={() => setReviewOpen(false)}>Edit setup</Button>
-          {!startPassed && (!validReview || !saved.review.validation.valid) && <Button variant="secondary" loading={review.isPending} disabled={!permitted || busy || stale || finalStale} onClick={() => void saveForReview()}>Refresh review</Button>}
-          <Button loading={schedule.isPending} disabled={!can('seasons.publish') || !validReview || !saved.review.validation.valid || startPassed || busy} onClick={() => void publish()}>{schedule.isPending ? 'Scheduling…' : draft.recurring ? 'Schedule and repeat monthly →' : final ? 'Schedule season and final →' : 'Schedule season →'}</Button>
+          {!startPassed && <Button variant="secondary" loading={review.isPending} disabled={!permitted || busy || stale || finalStale} onClick={() => void saveForReview()}>Refresh review</Button>}
+          <Button loading={schedule.isPending} disabled={!can('seasons.publish') || !validReview || (!saved.review.validation.valid || reviewBlocked) || startPassed || busy} onClick={() => void publish()}>{schedule.isPending ? 'Scheduling…' : draft.recurring ? 'Schedule and repeat monthly →' : final ? 'Schedule season and final →' : 'Schedule season →'}</Button>
         </div>
       </header>
       <div ref={actionFeedback} tabIndex={-1} className="season-action-feedback">
         <ErrorNotice error={error}/>
-        {!!reviewIssues.length && <ul className="season-issue-list" aria-label="Readiness checks">{reviewIssues.map((i,index) => <li key={`${i.code}-${index}`} className={i.severity}>{i.message}{i.code === 'CHAMPIONSHIP_ONLINE_REQUIRES_PRIVATE_LEAF_TOPIC' && <Button variant="ghost" disabled={!permitted || busy} onClick={() => { focusBankOnEdit.current = true; setReviewOpen(false); setError(null); }}>Choose question bank →</Button>}{i.code === 'past_start' && <Button variant="ghost" disabled={!permitted || busy || stale || finalStale} onClick={moveStartForward}>Set start in 5 minutes →</Button>}</li>)}</ul>}
-        {!validReview && <p className="season-notice">Refresh the review before scheduling; reviews expire after 15 minutes.</p>}
-        {!can('seasons.publish') && <p className="season-notice">Publishing permission is required to schedule this season.</p>}
+        {errorRepair?.field && <Button variant="ghost" onClick={() => repair(errorRepair.field!)}>Edit {errorRepair.field} →</Button>}
+        {!!reviewIssues.length && checks(reviewIssues,'Readiness checks')}
+        {(!saved.review.validation.valid || reviewBlocked) && <p className="season-notice">Scheduling is blocked by {reviewIssues.filter(issue => issue.severity === 'blocking').length} checks above. Fix each blocking item, then choose Review season again.</p>}
+        {!validReview && !(stale || finalStale) && <p className="season-notice">This review expired or no longer matches the saved setup. Choose Refresh review to run the checks again; reviews last 15 minutes.</p>}
+        {!can('seasons.publish') && <p className="season-notice">You do not have permission to schedule seasons. Ask a super administrator to grant season publishing permission or schedule this reviewed draft.</p>}
+        {validReview && saved.review.validation.valid && !reviewBlocked && !startPassed && can('seasons.publish') && <p className="season-notice season-notice--success">Ready to schedule. Choose the schedule button above; the season will start automatically at {seasonDateLabel(rules.startsAtMs,rules.timezone)} · {rules.timezone}.</p>}
       </div>
       <div className="season-review-overview">
         <section><h3>Ranked season <span>{rules.timezone}</span></h3><p className="season-review-lead">{rules.topics.map(t => t.label.en).join(', ')}</p>
@@ -203,10 +259,11 @@ export function SeasonSetup({ workflow, duplicate, duplicateWorkflow, onSaved, o
     </section> : <>
       <Section title="Season setup" subtitle="Choose the competition. Rewards and the routine work are handled automatically.">
         <fieldset disabled={!permitted || busy} className="season-setup-fields">
-          <Field label="Topic"><Select value={rules.topics.length === 1 ? rules.topics[0].id : ''} onChange={e => chooseTopic(e.target.value)}><option value="">{options.isLoading ? 'Loading topics…' : rules.topics.length > 1 ? 'Multiple topics — keep existing selection' : 'Choose a topic'}</option>{rules.topics.length === 1 && !options.data?.topics.some(t => t.id === rules.topics[0].id) && <option value={rules.topics[0].id}>{rules.topics[0].label.en} — needs review</option>}{options.data?.topics.map(t => <option key={t.id} value={t.id}>{t.label.en}</option>)}</Select></Field>
-          {options.data && !options.data.topics.length && <p className="season-notice">No public ranked topics are ready. <Link className="season-link" to="/categories">Prepare a topic →</Link></p>}
+          <Field label="Topic" help="Ranked season games use a public topic. The final uses a separate private question bank."><Select ref={topicField} value={rules.topics.length === 1 ? rules.topics[0].id : ''} onChange={e => chooseTopic(e.target.value)}><option value="">{options.isLoading ? 'Loading topics…' : rules.topics.length > 1 ? 'Multiple topics — keep existing selection' : 'Choose a topic'}</option>{rules.topics.length === 1 && !options.data?.topics.some(t => t.id === rules.topics[0].id) && <option value={rules.topics[0].id}>{rules.topics[0].label.en} — needs review</option>}{options.data?.topics.map(t => <option key={t.id} value={t.id}>{t.label.en}</option>)}</Select></Field>
+          {options.data && !options.data.topics.length && <p className="season-notice">No public ranked topics are ready. In Topics, activate a public topic, enable global or topic ranking, and add playable questions to meet its required minimum. <Link className="season-link" to="/categories">Prepare a topic →</Link></p>}
           <div ref={startFields} className="season-fields"><LocalDateField label="Starts" value={rules.startsAtMs} timezone={rules.timezone} onChange={startsAtMs => changeSchedule({startsAtMs})}/><LocalDateField label="Ends" value={rules.endsAtMs} timezone={rules.timezone} disabled={draft.recurring} onChange={endsAtMs => changeSchedule({endsAtMs})}/></div>
-          {startPassed && <div className="season-notice">The season start has passed.<Button variant="ghost" disabled={stale || finalStale} onClick={moveStartForward}>Set start in 5 minutes →</Button></div>}
+          <p className="season-muted">Current server time: {seasonDateLabel(now,rules.timezone)} · {rules.timezone}. Allow time to complete the review before the start.</p>
+          {startPassed && <div className="season-notice">The season start has passed.<Button variant="ghost" disabled={stale || finalStale} onClick={moveStartForward}>Set start in 30 minutes →</Button></div>}
           <Field label="Timezone"><Select value={rules.timezone} onChange={e => changeSchedule({timezone:e.target.value})}>{[...new Set(['Asia/Tashkent',Intl.DateTimeFormat().resolvedOptions().timeZone,rules.timezone,'UTC','Europe/London','America/New_York'])].map(zone => <option value={zone} key={zone}>{zone}</option>)}</Select></Field>
           <label className="season-setup-check"><input type="checkbox" checked={draft.recurring} disabled={!!saved?.series} onChange={e => {const recurring=e.target.checked;const next=recurring ? {...rules,...monthlySeasonDates(rules.startsAtMs,rules.timezone)} : rules;const delta=next.endsAtMs-rules.endsAtMs;setDraft({...draft,recurring,rules:next,finalConfig:final ? {...final,eventStartsAtMs:final.eventStartsAtMs+delta,eventEndsAtMs:final.eventEndsAtMs === null ? null : final.eventEndsAtMs+delta,rsvpDeadlineMs:final.rsvpDeadlineMs+delta} : null});}}/><span><strong>Repeat every month</strong><small>Prepare the next season automatically. Leave one day for results and rewards between seasons.</small></span></label>
         </fieldset>
@@ -221,8 +278,8 @@ export function SeasonSetup({ workflow, duplicate, duplicateWorkflow, onSaved, o
             {final.delivery === 'online' && final.online ? <ChampionshipCapacity config={final} label="Final places" onChange={patch => setDraft({...draft,finalConfig:{...final,...patch}})}/> : <Field label="Final places"><Input type="number" min={1} max={1000} value={final.capacity} onChange={e => setDraft({...draft,finalConfig:{...final,capacity:Number(e.target.value)}})}/></Field>}
             <div className="season-fields"><LocalDateField label="Final starts" value={final.eventStartsAtMs} timezone={rules.timezone} onChange={eventStartsAtMs => {const shift=eventStartsAtMs-final.eventStartsAtMs;setDraft({...draft,finalConfig:{...final,eventStartsAtMs,eventEndsAtMs:final.eventEndsAtMs === null ? null : final.eventEndsAtMs+shift,rsvpDeadlineMs:final.rsvpDeadlineMs+shift}});}}/>
               <Field label="Final ends" help={final.delivery === 'online' ? 'Optional. Leave empty to follow the tournament schedule.' : `Optional · ${rules.timezone}`}><Input type="datetime-local" value={final.eventEndsAtMs === null ? '' : toZonedDateInput(final.eventEndsAtMs,rules.timezone)} onChange={e => setDraft({...draft,finalConfig:{...final,eventEndsAtMs:e.target.value ? fromZonedDateInput(e.target.value,rules.timezone) : null}})}/></Field></div>
-            {final.delivery === 'online' && final.online ? <OnlineFinalSettings config={final} embedded onChange={patch => setDraft({...draft,finalConfig:{...final,...patch}})} bankField={<Field label="Final question bank"><Select ref={finalBankField} value={final.online.topicKey || ''} onChange={e => setDraft({...draft,finalConfig:{...final,online:{...final.online!,topicKey:e.target.value || undefined,questionPoolIds:undefined}}})}><option value="">Choose a private question bank</option>{options.data?.banks.map(b => <option key={b.key} value={b.key}>{b.name} · {b.questionCount} questions</option>)}</Select></Field>}/> : <Field label="Venue"><Input value={final.venue.en} maxLength={500} onChange={e => setDraft({...draft,finalConfig:{...final,venue:{en:e.target.value,uz:e.target.value}}})}/></Field>}
-            {final.delivery === 'online' && options.data && !options.data.banks.length && <p className="season-notice">Add fresh tournament-only questions to a private topic first. <Link className="season-link" to="/categories">Open topics →</Link></p>}
+            {final.delivery === 'online' && final.online ? <OnlineFinalSettings config={final} embedded onChange={patch => setDraft({...draft,finalConfig:{...final,...patch}})} bankField={<Field label="Final question bank"><Select ref={finalBankField} value={final.online.topicKey || ''} onChange={e => setDraft({...draft,finalConfig:{...final,online:{...final.online!,topicKey:e.target.value || undefined,questionPoolIds:undefined}}})}><option value="">Choose a private question bank</option>{final.online.topicKey && options.data && !options.data.banks.some(b => b.key === final.online?.topicKey) && <option value={final.online.topicKey}>{final.online.topicKey} — unavailable; choose another bank</option>}{options.data?.banks.map(b => <option key={b.key} value={b.key}>{b.name} · {b.questionCount} questions</option>)}</Select></Field>}/> : <Field label="Venue"><Input value={final.venue.en} maxLength={500} onChange={e => setDraft({...draft,finalConfig:{...final,venue:{en:e.target.value,uz:e.target.value}}})}/></Field>}
+            {final.delivery === 'online' && options.data && !options.data.banks.length && <p className="season-notice">In Topics, create or activate a tournament-only topic with no child topics. Add fresh playable questions: at least {(final.online?.questionCount || 10) + 15} for this final, including 15 for overtime. <Link className="season-link" to="/categories">Open topics →</Link></p>}
             <LocalDateField label="Invitations close" value={final.rsvpDeadlineMs} timezone={rules.timezone} onChange={rsvpDeadlineMs => setDraft({...draft,finalConfig:{...final,rsvpDeadlineMs}})}/>
           </>}
         </fieldset>
@@ -231,9 +288,11 @@ export function SeasonSetup({ workflow, duplicate, duplicateWorkflow, onSaved, o
       <div className="season-setup-action-area">
         <div ref={actionFeedback} tabIndex={-1} className="season-action-feedback">
           <ErrorNotice error={error}/>
-          {issues.length > 0 && <ul className="season-issue-list" aria-label="Setup checks">{issues.map((i,index) => <li key={index} className={i.severity}>{i.path === 'topics' ? 'Choose a topic for the season.' : i.path === 'topicId' ? 'Choose a topic that matches this season’s scope.' : i.message}</li>)}</ul>}
+          {errorRepair?.field && <Button variant="ghost" onClick={() => repair(errorRepair.field!)}>Edit {errorRepair.field} →</Button>}
+          {issues.length > 0 && checks(issues,'Setup checks')}
+          {blockingIssues.length > 0 && <p className="season-notice">{blockingIssues.length} setup {blockingIssues.length === 1 ? 'item needs' : 'items need'} attention before review. Use the repair actions above, then choose Review season.</p>}
           {(stale || finalStale) && <p className="season-notice">Load the latest setup above before reviewing this draft.</p>}
-          {!permitted && <p className="season-notice">Draft editing permission is required to review this season.</p>}
+          {!permitted && <p className="season-notice">Ask a super administrator for season draft editing permission before reviewing this season.</p>}
         </div>
         <div className="season-toolbar season-setup-actions"><Button disabled={!permitted || busy || stale || finalStale} loading={review.isPending} onClick={() => void saveForReview()}>{review.isPending ? 'Saving draft…' : 'Review season →'}</Button><span className="season-muted">Step 1 of 2 · Save your draft, then review and schedule.</span></div>
       </div>

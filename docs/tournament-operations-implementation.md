@@ -5,7 +5,11 @@ the existing single and double elimination engines. Existing events retain their
 published behavior until an organizer explicitly enables operations before play.
 New setup drafts default to the live preset; multi-day events use human-only
 attendance rules. The release includes migrations through 165 and a healthy
-tournament worker; production season service controls remain disabled.
+tournament worker. Season service controls were disabled at deployment; a read-only check on October 12 found all six enabled and the worker healthy.
+
+## Local follow-up — October 12 (not deployed)
+
+The question-bank repair removes arbitrary 500-selection and 5,000-bank limits through migrations 166–167 and matching server/Admin changes. A 12,001-question bank and explicit selection pass database readiness; runtime tests select from all metadata while hydrating only the selected game and overtime reserve, including image and passage data. Per-game question limits remain. Setup diagnostics now name the failed requirement and recovery action; saved draft data is preserved. See [season verification](plans/seasons/VERIFICATION.md) for evidence and the live draft diagnosis.
 
 ## Delivery and acceptance
 
