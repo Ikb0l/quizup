@@ -1,3 +1,4 @@
+const { withVerifiedAdmin } = require('../helpers/verified-admin');
 const test=require('node:test'),assert=require('node:assert/strict'),{randomUUID}=require('node:crypto');
 const {validateSubtopicRatingRevisions}=require('../../build/main/category-rating');
 const {rpcAdminUpdateCategory}=require('../../build/main/admin');
@@ -11,7 +12,7 @@ function fixture(level='super_admin') {
   if(sql.includes('FROM game_config'))return[];
   if(sql.includes('execute_admin_mutation')){writes.push(params);return[{result:JSON.stringify({rows:[],rowsAffected:1})}];}
   throw Error('Unexpected SQL: '+sql);
- }};return{id,writes,nk,ctx:{userId:randomUUID(),env:{}}};
+ }};const ctx={userId:randomUUID(),env:{}};withVerifiedAdmin(nk,ctx.userId,42);return{id,writes,nk,ctx};
 }
 test('subtopic snapshots validate types, revisions and duplicate identities',()=>{
  const id=randomUUID();assert.equal(validateSubtopicRatingRevisions(undefined,'global'),undefined);

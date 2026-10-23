@@ -1,3 +1,4 @@
+import '../domains/operations/operations.css';
 import { RankedConductPanel } from '../domains/users/RankedConductPanel';
 import { useEffect, useState, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -98,7 +99,11 @@ export default function UserDetailPage() {
       } else toastError('MMR applied. Reporting is still pending; use Repair reporting.');
       await userQuery.refetch();
     } catch (retryError) {
-      toastError('Adjustment outcome is still unknown: ' + getErrorMessage(retryError));
+      if (getErrorMessage(retryError).includes('ADMIN_MMR_REJECTED:')) {
+        rememberPendingProjection(null);
+        adjustmentAttempt.current = null;
+        toastError(getErrorMessage(retryError).replace('ADMIN_MMR_REJECTED: ', ''));
+      } else toastError('Adjustment outcome is still unknown: ' + getErrorMessage(retryError));
     }
   }
   const error = userQuery.error?.message || null;
@@ -152,8 +157,14 @@ export default function UserDetailPage() {
         toastSuccess('MMR updated');
       }
     } catch (mutationError) {
-      setShowMmrModal(false);
-      toastError('Adjustment outcome is unknown. Retry the same operation or repair reporting: ' + getErrorMessage(mutationError));
+      if (getErrorMessage(mutationError).includes('ADMIN_MMR_REJECTED:')) {
+        rememberPendingProjection(null);
+        adjustmentAttempt.current = null;
+        toastError(getErrorMessage(mutationError).replace('ADMIN_MMR_REJECTED: ', ''));
+      } else {
+        setShowMmrModal(false);
+        toastError('Adjustment outcome is unknown. Retry the same operation or repair reporting: ' + getErrorMessage(mutationError));
+      }
     }
   }
 
@@ -227,13 +238,14 @@ export default function UserDetailPage() {
   }
 
   return (
-    <div className="page-shell user-detail-page">
+    <div className="page-shell operations-page user-detail-page">
       <div className="flex flex-wrap items-center gap-4 admin-detail-header">
         <Link to="/users" aria-label="Back to users" className="flex min-h-11 min-w-11 shrink-0 items-center justify-center text-slate-600 hover:text-slate-800">
           <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
           </svg>
         </Link>
+        <div className="operations-avatar" aria-hidden="true">{user.displayName?.[0]?.toUpperCase() || "?"}</div>
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-bold text-slate-800">{user.displayName || 'Unknown User'}</h1>
           <p className="text-slate-600">
@@ -267,7 +279,7 @@ export default function UserDetailPage() {
             canPerform('ban_user') && (
               <button
                 onClick={() => setShowBanModal(true)}
-                className="px-4 py-2 text-white bg-red-600 rounded-lg hover:bg-red-700"
+                className="btn btn-secondary text-red-700"
               >
                 Ban User
               </button>
@@ -301,7 +313,7 @@ export default function UserDetailPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="operations-metrics operations-metrics--five">
         <StatCard label="MMR" value={String(user.mmr)} detail={`Peak: ${user.peakMmr}`} />
         <StatCard label="Games" value={String(user.gamesPlayed)} detail={`${user.wins}W / ${user.losses}L`} />
         <StatCard label="Win Rate" value={`${(user.winRate ?? 0).toFixed(1)}%`} />
@@ -309,7 +321,9 @@ export default function UserDetailPage() {
         <StatCard label="Average Score" value={(user.averageScore ?? 0).toFixed(1)} detail={`Total score: ${user.totalScore || 0}`} />
       </div>
 
-      <div className="bg-white rounded-[clamp(12px,2.6vw,18px)] shadow-sm border border-slate-200 p-[clamp(16px,3vw,22px)]">
+      <nav className="operations-anchor-nav" aria-label="Player profile sections"><a href="#player-account">Account</a><a href="#player-performance">Performance</a><a href="#player-matches">Matches</a><a href="#player-history">History</a></nav>
+
+      <div id="player-account" className="operations-section">
         <h2 className="text-lg font-semibold text-slate-800 mb-4">Profile Information</h2>
         <dl className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
           <InfoRow label="Telegram ID" value={String(user.telegramId || 'n/a')} />
@@ -332,7 +346,7 @@ export default function UserDetailPage() {
       <RankedConductPanel key={user.userId} userId={user.userId} />
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div id="player-performance" className="operations-table">
           <div className="px-6 py-4 border-b border-slate-200">
             <h2 className="text-lg font-semibold text-slate-800">Category Performance</h2>
           </div>
@@ -366,7 +380,7 @@ export default function UserDetailPage() {
           )}
         </div>
 
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div id="player-matches" className="operations-table">
           <div className="px-6 py-4 border-b border-slate-200">
             <h2 className="text-lg font-semibold text-slate-800">Recent Matches</h2>
           </div>
@@ -400,7 +414,7 @@ export default function UserDetailPage() {
                     <td className="px-4 py-3 text-right">
                       <Link
                         to={`/matches/${match.matchId}`}
-                        className="text-sm text-primary-600 hover:text-primary-700"
+                        className="operations-row-link text-sm"
                       >
                         View
                       </Link>
@@ -414,7 +428,7 @@ export default function UserDetailPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div id="player-history" className="operations-table">
           <div className="px-6 py-4 border-b border-slate-200">
             <h2 className="text-lg font-semibold text-slate-800">MMR Adjustment History</h2>
           </div>
@@ -446,7 +460,7 @@ export default function UserDetailPage() {
           )}
         </div>
 
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div className="operations-table">
           <div className="px-6 py-4 border-b border-slate-200">
             <h2 className="text-lg font-semibold text-slate-800">Ban History</h2>
           </div>
@@ -586,7 +600,7 @@ export default function UserDetailPage() {
 
 function StatCard({ label, value, detail }: { label: string; value: string; detail?: string }) {
   return (
-    <div className="bg-white rounded-[clamp(12px,2.6vw,18px)] shadow-sm border border-slate-200 p-[clamp(12px,2.6vw,18px)]">
+    <div className="operations-metric">
       <p className="text-sm text-slate-600">{label}</p>
       <p className="text-2xl font-bold text-slate-800">{value}</p>
       {detail ? <p className="text-xs text-slate-500">{detail}</p> : null}

@@ -2,7 +2,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import '../src/lib/i18n';
-import i18n from '../src/lib/i18n';
+import { changeLanguage as prepareFixtureLanguage } from '../src/lib/i18n';
 import '../src/index.css';
 import '../src/styles/discovery.css';
 import '../src/styles/arena-theme.css';
@@ -31,7 +31,7 @@ import { usePlayerFollowStore } from '../src/stores/playerFollowStore';
 import nakama from '../src/shared/lib/nakama';
 import type { CommunityWriteResult, CommunityPost, CommunityComment, CommunityConfig, CommunityPreferences, CommunityReadRequest, CommunityWriteRequest } from '../src/shared/types/community';
 const params = new URLSearchParams(location.search);
-void i18n.changeLanguage(params.get('lang') || 'en');
+await prepareFixtureLanguage(params.get('lang') || 'en');
 const owner = '11111111-1111-4111-8111-111111111111', peer = '22222222-2222-4222-8222-222222222222', topicId = '33333333-3333-4333-8333-333333333333';
 const author = { userId: peer, displayName: 'Dilnoza', avatarUrl: '/art/avatars/owl.svg' };
 const config: CommunityConfig = { enabled: !params.has('disabled'), writeEnabled: true, revision: 1, actor: { trusted: true, canWrite: true, restriction: null }, limits: { titleLength: 160, postLength: 5000, commentLength: 1500, trustAgeHours: 24, trustMatches: 3, postsPerTenMinutes: 5, postsPerDay: 20, untrustedPostsPerDay: 3, commentsPerMinute: 10, commentsPerDay: 100, untrustedCommentsPerDay: 10, reactionsPerMinute: 30, reportsPerDay: 10 }, topics: Array.from({ length: 12 }, (_, i) => ({ id: i ? 'topic-' + i : topicId, key: i ? 'topic-' + i : 'science', name: i ? 'Learning topic ' + i : 'Science', active: true, communityEnabled: true, approvalRequired: false, canPost: true, revision: 1 })) };

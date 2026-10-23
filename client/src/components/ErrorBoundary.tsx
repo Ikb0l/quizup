@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 interface Props {
   children: ReactNode;
   fallback?: ReactNode;
+  onRetry?: () => void;
 }
 
 interface State {
@@ -34,6 +35,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   handleRetry = () => {
+    this.props.onRetry?.();
     this.setState({ hasError: false, error: null });
   };
 
@@ -53,7 +55,7 @@ export class ErrorBoundary extends Component<Props, State> {
 export default ErrorBoundary;
 
 function AppErrorFallback({ onRetry }: { onRetry: () => void }) {
-  const { t } = useTranslation();
+  const { t } = useTranslation('bootstrap', { useSuspense: false });
   return <main className="app-startup" role="alert">
     <span className="app-startup__mark" aria-hidden="true">bk.</span>
     <h1>{t('appRecovery.title')}</h1>

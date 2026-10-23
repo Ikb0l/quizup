@@ -1,3 +1,4 @@
+import '../domains/operations/operations.css';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useUsersQuery } from '../domains/users/api';
@@ -99,10 +100,10 @@ export default function UsersPage() {
   };
 
   return (
-    <div className="page-shell">
+    <div className="page-shell operations-page">
       <PageHeader
-        title="Users"
-        subtitle="Support console for player accounts, bans, and ranking signals"
+        title="Players"
+        subtitle="Find a player. Review their account, activity, and ranking."
         actions={(
           <Button variant="secondary" onClick={() => void refetch()} loading={isFetching}>
             Refresh
@@ -110,7 +111,7 @@ export default function UsersPage() {
         )}
       />
 
-      <div className="panel-card p-4">
+      <div className="operations-filter-bar">
         <form onSubmit={handleSearch} className="admin-filters">
           <div className="min-w-0">
             <label htmlFor="user-search">Find a player</label>
@@ -194,6 +195,8 @@ export default function UsersPage() {
         </div>
       )}
 
+      {data && <div className="operations-status-strip"><strong>{total.toLocaleString()} players</strong><span>Matching the current filters</span><span>Page {page}</span></div>}
+
       <DataTableShell>
         {isLoading ? (
           <div className="flex items-center justify-center h-64">
@@ -259,7 +262,7 @@ export default function UsersPage() {
                   <td className="px-4 py-3 text-right">
                     <Link
                       to={`/users/${user.userId}`}
-                      className="text-primary-600 hover:text-primary-700 text-sm"
+                      className="operations-row-link text-sm"
                     >
                       View Details
                     </Link>

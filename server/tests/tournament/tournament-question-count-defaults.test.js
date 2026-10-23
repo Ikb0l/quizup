@@ -2,6 +2,7 @@
 require('node:test').mock.method(require('../../build/main/admin-mutation-audit.js'), 'withAdminMutationAudit', nk => nk);
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { withVerifiedAdmin } = require('../helpers/verified-admin');
 
 const { rpcAdminCreateTournament, rpcAdminUpdateTournament } = require('../../build/features/tournaments.js');
 const { CATEGORIES_CACHE_STORE, CONFIG_CACHE_STORE } = require('../../build/main/config.js');
@@ -17,6 +18,8 @@ function createLogger() {
 
 class TournamentDefaultsMockNakama {
   constructor({ categories, config }) {
+    withVerifiedAdmin(this, 'admin', 777);
+    withVerifiedAdmin(this, 'admin_1', 777);
     this.categories = categories || [];
     this.config = config || new Map();
     this.insertTournamentParams = null;

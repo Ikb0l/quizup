@@ -119,6 +119,7 @@ services:
         --runtime.env TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:?TELEGRAM_BOT_TOKEN is required}
         --runtime.env ADMIN_TELEGRAM_IDS=${ADMIN_TELEGRAM_IDS:?ADMIN_TELEGRAM_IDS is required}
         --runtime.env ADMIN_LOGIN_TOKEN=${ADMIN_LOGIN_TOKEN:-}
+        --runtime.env BRIDGE_AUTH_SECRET=${BRIDGE_AUTH_SECRET:-}
         --runtime.env WEB_AUTH_PEPPER=${WEB_AUTH_PEPPER:?WEB_AUTH_PEPPER is required}
         --runtime.env AI_SECRETS_ENCRYPTION_KEY=${AI_SECRETS_ENCRYPTION_KEY:?AI_SECRETS_ENCRYPTION_KEY is required}
         --runtime.env WEB_SESSION_TTL_MINUTES=${WEB_SESSION_TTL_MINUTES:-30}

@@ -1,3 +1,4 @@
+const {withVerifiedAdmin}=require('../helpers/verified-admin.js');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
@@ -27,7 +28,7 @@ test('real PostgreSQL accepts the full admin settings form, including ranked con
   // Run the real RPC validation and audit adapter to generate the SQL contract.
   // Only synchronous Nakama reads/auth are fixtures; mutations run on PostgreSQL.
   function runtime(values, currentRevision, mutations = []) {
-    return {
+    return withVerifiedAdmin({
       uuidv4: randomUUID,
       storageRead: reads => reads.map(r => ({ ...r, value: { telegramId: 42 } })),
       sqlQuery(sql, params = []) {
@@ -43,7 +44,7 @@ test('real PostgreSQL accepts the full admin settings form, including ranked con
         throw new Error('Unexpected SQL in settings fixture: ' + sql);
       },
       sqlExec() { throw new Error('Settings writes must use the atomic audit adapter'); },
-    };
+    }, actor, 42);
   }
   const initialConfig = await config();
   invalidateConfigCache();

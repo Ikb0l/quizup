@@ -346,11 +346,11 @@ it('shows the exact missing bank count before review and focuses the repair fiel
   fireEvent.click(screen.getByRole('button',{name:'Choose question bank →'}));expect(document.activeElement).toBe(screen.getByLabelText('Final question bank'));
   fireEvent.click(screen.getByRole('button',{name:'Review season →'}));expect(rpc.mock.calls.some(([name])=>name==='admin_review_season_setup_v1')).toBe(false);
 });
-it('opens a collapsed section and focuses a missing season name',async()=>{
+it('focuses the missing season name in the visible basics section',async()=>{
   const initial=workflow();initial.detail.rules.name.uz='';open(initial);await screen.findByRole('option',{name:'English'});
   expect(screen.getByRole('list',{name:'Setup checks'}).textContent).toContain('Season name (Uzbek) is required');
   fireEvent.click(screen.getByRole('button',{name:'Edit Season name (Uzbek) →'}));
-  const field=screen.getByLabelText('Season name (Uzbek)');expect(field.closest('details')?.open).toBe(true);expect(document.activeElement).toBe(field);
+  const field=screen.getByLabelText('Season name (Uzbek)');expect(field.closest('#season-basics')).toBeTruthy();expect(document.activeElement).toBe(field);
   fireEvent.change(field,{target:{value:'Yangi mavsum'}});fireEvent.click(screen.getByRole('button',{name:'Review season →'}));await screen.findByRole('heading',{name:'Review season'});
 });
 it('explains invalid schedule values and opens the closed schedule controls',async()=>{

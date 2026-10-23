@@ -1,3 +1,4 @@
+import { writeVerifiedAuthIdentity } from './auth-identity';
 import { isAdminTelegramId } from './admin';
 import { getTelegramBotToken } from './config';
 import { GAME_CONFIG } from './constants';
@@ -677,14 +678,9 @@ function toStablePseudoTelegramId(seed: string): number {
 }
 
 function toBridgeUsername(customId: string): string {
-  var base = customId.replace(/^quizzy_/, '').toLowerCase().replace(/[^a-z0-9_]/g, '_');
-  if (base.length < 3) {
-    base = 'quizzy_user';
-  }
-  if (base.length > 24) {
-    base = base.slice(0, 24);
-  }
-  return base;
+  // Display names are not unique. Stable account-derived usernames let two
+  // verified host users share a name without breaking their first sign-in.
+  return 'quizzy_' + bytesToHex(sha256(utf8ToBytes(customId))).slice(0, 32);
 }
 
 function sanitizeBridgeDisplayName(rawValue: string): string {
@@ -713,22 +709,34 @@ function toBridgeNameParts(displayName: string): { firstName: string; lastName: 
   return { firstName: firstName, lastName: lastName };
 }
 
-function toBridgeUsernameFromDisplayName(displayName: string, fallbackCustomId: string): string {
-  var normalized = sanitizeBridgeDisplayName(displayName)
-    .toLowerCase()
-    .replace(/[^a-z0-9_ ]/g, '')
-    .replace(/\s+/g, '_');
-
-  if (!normalized) {
-    return toBridgeUsername(fallbackCustomId);
+// The host signs this short-lived handoff on its server. No shared secret is
+// delivered to the browser, and unsigned/legacy handoffs are disabled.
+export function verifyBridgeCredential(ctx: nkruntime.Context, customId: string, token: string): string {
+  const secret = ctx.env['BRIDGE_AUTH_SECRET'] || '';
+  if (secret.length < 32) throw new Error('Bridge authentication is unavailable');
+  if (!/^quizzy_[A-Za-z0-9_-]{1,121}$/.test(customId) || !token || token.length > 4096) {
+    throw new Error('Invalid bridge credential');
   }
-  if (normalized.length < 3) {
-    normalized += '_user';
+  let claims: any;
+  try { claims = JSON.parse(token); } catch { throw new Error('Invalid bridge credential'); }
+  const now = Math.floor(Date.now() / 1000);
+  if (!claims || claims.version !== 1 || claims.userId !== customId
+    || typeof claims.displayName !== 'string' || claims.displayName.length > 100
+    || !Number.isSafeInteger(claims.issuedAt) || !Number.isSafeInteger(claims.expiresAt)
+    || claims.issuedAt > now + 30 || claims.issuedAt < now - 300
+    || claims.expiresAt <= now || claims.expiresAt <= claims.issuedAt
+    || claims.expiresAt > claims.issuedAt + 300
+    || typeof claims.signature !== 'string' || !/^[a-f0-9]{64}$/.test(claims.signature)) {
+    throw new Error('Invalid or expired bridge credential');
   }
-  if (normalized.length > 24) {
-    normalized = normalized.slice(0, 24);
-  }
-  return normalized;
+  const message = 'bk-bridge-v1\n' + JSON.stringify([
+    customId, claims.displayName, claims.issuedAt, claims.expiresAt,
+  ]);
+  const expected = bytesToHex(hmacSha256Bytes(utf8ToBytes(secret), utf8ToBytes(message)));
+  let difference = 0;
+  for (let i = 0; i < expected.length; i++) difference |= expected.charCodeAt(i) ^ claims.signature.charCodeAt(i);
+  if (difference !== 0) throw new Error('Invalid bridge credential');
+  return sanitizeBridgeDisplayName(claims.displayName);
 }
 
 export function beforeAuthenticateCustom(
@@ -750,6 +758,7 @@ export function beforeAuthenticateCustom(
 
   function copyAuthVars(varsSource: any): { [key: string]: any } {
     var out: { [key: string]: any } = {};
+    var reserved = ['adminLogin', 'adminTelegramId', 'admin_telegram_id', 'telegram_login', 'telegramLogin'];
     if (!varsSource) return out;
     if (typeof varsSource.entries === 'function') {
       var iterator = varsSource.entries();
@@ -759,13 +768,13 @@ export function beforeAuthenticateCustom(
           if (!next || next.done) break;
           var pair = next.value;
           if (!pair || pair.length < 2) continue;
-          out[String(pair[0])] = pair[1];
+          if (reserved.indexOf(String(pair[0])) < 0) out[String(pair[0])] = pair[1];
         }
       }
       return out;
     }
     for (var key in varsSource) {
-      out[key] = varsSource[key];
+      if (Object.prototype.hasOwnProperty.call(varsSource, key) && reserved.indexOf(key) < 0) out[key] = varsSource[key];
     }
     return out;
   }
@@ -905,19 +914,15 @@ export function beforeAuthenticateCustom(
   }
 
   if (customId.indexOf('quizzy_') === 0) {
-    var bridgeVars = copyAuthVars(vars);
-    var bridgeDisplayName = sanitizeBridgeDisplayName(
-      getAuthVar(vars, 'bridgeDisplayName') || getAuthVar(vars, 'displayName')
-    );
+    var bridgeDisplayName = verifyBridgeCredential(ctx, customId, getAuthVar(vars, 'bridgeToken'));
+    var bridgeVars: { [key: string]: string } = {};
     if (bridgeDisplayName) {
       bridgeVars.bridgeDisplayName = bridgeDisplayName;
       bridgeVars.displayName = bridgeDisplayName;
     }
 
     data.account = { id: customId, vars: bridgeVars };
-    data.username = bridgeDisplayName
-      ? toBridgeUsernameFromDisplayName(bridgeDisplayName, customId)
-      : toBridgeUsername(customId);
+    data.username = toBridgeUsername(customId);
     data.create = true;
     return data;
   }
@@ -1056,7 +1061,11 @@ export function beforeAuthenticateCustom(
     logger.debug('Ban check skipped: ' + banError);
   }
 
-  data.account = { id: telegramId, vars: vars };
+  var verifiedVars = copyAuthVars(vars);
+  delete verifiedVars.initData;
+  delete verifiedVars.init_data;
+  verifiedVars.telegram_login = JSON.stringify(telegramUser);
+  data.account = { id: telegramId, vars: verifiedVars };
   data.username = buildTelegramUsername(telegramUser);
   data.create = true;
 
@@ -1082,7 +1091,7 @@ export function afterAuthenticateCustom(
     var vars = request?.account?.vars || {};
     var allowInsecure = ctx.env['ALLOW_INSECURE_TELEGRAM_AUTH'] === 'true';
 
-    if (vars.adminLogin === 'token' && vars.adminTelegramId) {
+    if (vars.adminLogin === 'token' && vars.adminTelegramId && customId === 'telegram_' + vars.adminTelegramId) {
       var adminTelegramId = parseInt(vars.adminTelegramId, 10);
       if (adminTelegramId > 0) {
         var adminUser = {
@@ -1093,6 +1102,7 @@ export function afterAuthenticateCustom(
         };
         initializePlayerData(nk, userId, adminUser, logger);
         if (!data?.created) updateTelegramData(nk, userId, adminUser, logger);
+        writeVerifiedAuthIdentity(nk, userId, 'admin_token', customId, adminTelegramId);
       }
       return;
     }
@@ -1100,6 +1110,7 @@ export function afterAuthenticateCustom(
     if (customId.indexOf('web_') === 0) {
       var webNickname = customId.slice(4);
       initializePlayerData(nk, userId, { id: 0, first_name: webNickname, username: webNickname } as TelegramUser, logger);
+      writeVerifiedAuthIdentity(nk, userId, 'web', customId);
       return;
     }
 
@@ -1108,9 +1119,7 @@ export function afterAuthenticateCustom(
         (vars as any).bridgeDisplayName || (vars as any).displayName || ''
       );
       var bridgeNameParts = toBridgeNameParts(bridgeDisplayName || request?.username || '');
-      var bridgeUsername = bridgeDisplayName
-        ? toBridgeUsernameFromDisplayName(bridgeDisplayName, customId)
-        : (request?.username || toBridgeUsername(customId));
+      var bridgeUsername = toBridgeUsername(customId);
       var pseudoTelegramUser = {
         id: toStablePseudoTelegramId(customId),
         first_name: bridgeNameParts.firstName,
@@ -1120,6 +1129,7 @@ export function afterAuthenticateCustom(
 
       initializePlayerData(nk, userId, pseudoTelegramUser as TelegramUser, logger);
       if (!data?.created) updateTelegramData(nk, userId, pseudoTelegramUser as TelegramUser, logger);
+      writeVerifiedAuthIdentity(nk, userId, 'bridge', customId);
 
       // Login providers initialize identity; only profile editing may replace a saved choice.
       if (bridgeDisplayName && data?.created) {
@@ -1153,9 +1163,10 @@ export function afterAuthenticateCustom(
         telegramLogin = telegramLoginRaw as TelegramUser;
       }
 
-      if (telegramLogin && telegramLogin.id) {
+      if (telegramLogin && Number.isSafeInteger(telegramLogin.id) && telegramLogin.id > 0 && customId === 'telegram_' + telegramLogin.id) {
         initializePlayerData(nk, userId, telegramLogin, logger);
         if (!data?.created) updateTelegramData(nk, userId, telegramLogin, logger);
+        writeVerifiedAuthIdentity(nk, userId, 'telegram', customId, telegramLogin.id);
       }
       return;
     }
@@ -1170,6 +1181,7 @@ export function afterAuthenticateCustom(
 
     initializePlayerData(nk, userId, telegramUser, logger);
     if (!data?.created) updateTelegramData(nk, userId, telegramUser, logger);
+    writeVerifiedAuthIdentity(nk, userId, 'telegram', customId, telegramUser.id);
   } catch (error) {
     logger.error('afterAuthenticateCustom error: ' + error);
     throw error;

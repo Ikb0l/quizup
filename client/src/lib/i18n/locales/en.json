@@ -1701,6 +1701,8 @@
     "blockHint": "This stops new messages and removes your friendship and follows. Previous messages remain available to read and report.",
     "blockFailed": "The player could not be blocked. Please retry.",
     "newMessage": "You have a new message",
+    "incomingAnnouncement": "{{name}}: {{message}}",
+    "incomingAnnouncementMany": "{{count}} new messages from {{name}}",
     "errors": {
       "friendsRequired": "You must be mutual friends to send messages.",
       "unavailable": "Messaging is unavailable with this player.",

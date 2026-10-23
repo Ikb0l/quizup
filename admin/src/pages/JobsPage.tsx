@@ -1,5 +1,6 @@
+import '../domains/operations/operations.css';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import Modal from '../components/Modal';
 import {
   useContinueRankedResetMutation,
@@ -16,6 +17,13 @@ import { useRBAC } from '../hooks/useRBAC';
 import { Button, EmptyState, Input, PageHeader, Section, Spinner, StatCard, Textarea } from '../components/ui';
 
 const RANKED_RESET_CONFIRM_TEXT = 'RESET RANKED DATA';
+const JOB_VIEWS = [
+  { key: 'all', label: 'All recent', statuses: [] as string[] },
+  { key: 'running', label: 'Running', statuses: ['running', 'in_progress'] },
+  { key: 'queued', label: 'Queued', statuses: ['pending', 'scheduled'] },
+  { key: 'attention', label: 'Needs review', statuses: ['failed', 'retryable_failure', 'review_required'] },
+  { key: 'completed', label: 'Completed', statuses: ['completed', 'committed'] },
+];
 
 function formatTimestamp(value: number | string | null | undefined) {
   if (value === null || value === undefined || value === '') return 'N/A';
@@ -57,6 +65,8 @@ function getRankedResetToast(result: { status: string; error: string | null }) {
 }
 
 export default function JobsPage() {
+  const [params, setParams] = useSearchParams();
+  const jobView = JOB_VIEWS.find(view => view.key === params.get('status')) || JOB_VIEWS[0];
   const adminId = useAdminAuthStore(state => state.admin?.userId);
   const { can } = useRBAC();
   const { data, isLoading, error, refetch, isFetching } = useJobsSnapshot();
@@ -95,7 +105,7 @@ export default function JobsPage() {
 
   if (!data) {
     return (
-      <div className="page-shell">
+      <div className="page-shell operations-page">
         <PageHeader title="Jobs Center" subtitle="Monitor long-running admin work in one place" />
         <EmptyState
           title="Jobs snapshot unavailable"
@@ -107,6 +117,7 @@ export default function JobsPage() {
   }
 
   const { summary, warnings, recentJobs, aiJobs, rankedReset, canViewRankedReset } = data;
+  const visibleJobs = jobView.key === 'all' ? recentJobs : recentJobs.filter(job => jobView.statuses.includes(job.status));
   const rankedResetIsRunning = rankedReset?.status === 'in_progress' || rankedReset?.status === 'pending' || rankedReset?.status === 'retryable_failure';
 
   async function handleAiScheduleControl(job: typeof aiJobs[number], action: ControlAiScheduleInput['action']) {
@@ -208,10 +219,10 @@ export default function JobsPage() {
   }
 
   return (
-    <div className="page-shell">
+    <div className="page-shell operations-page">
       <PageHeader
         title="Jobs Center"
-        subtitle="Monitor destructive operations and AI generation"
+        subtitle="Monitor ongoing work, review failures, and manage recovery."
         actions={(
           <Button variant="secondary" onClick={() => void refetch()} loading={isFetching}>
             Refresh
@@ -248,7 +259,7 @@ export default function JobsPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="admin-metric-strip md:grid-cols-3">
         <StatCard title="Active Jobs" value={summary.activeJobs} subtitle="Running or in-flight work" tone="warning" />
         <StatCard title="Failed Jobs" value={summary.failedJobs} subtitle="Needs operator review" tone="warning" />
         <StatCard title="Queued Jobs" value={summary.queuedJobs} subtitle="Scheduled or pending execution" tone="info" />
@@ -259,19 +270,28 @@ export default function JobsPage() {
         subtitle="Latest tracked operations across the admin platform"
         actions={<Link to="/audit-log" className="text-sm font-medium text-primary-700 hover:text-primary-900">Open audit log</Link>}
       >
-        {recentJobs.length > 0 ? (
-          <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-            {recentJobs.map((job) => (
+        <nav className="admin-tabs" aria-label="Recent job status">
+          {JOB_VIEWS.map(view => <button key={view.key} type="button" aria-current={jobView.key === view.key ? 'page' : undefined} onClick={() => {
+            const next = new URLSearchParams(params);
+            if (view.key === 'all') next.delete('status'); else next.set('status', view.key);
+            setParams(next);
+          }}>{view.label}</button>)}
+        </nav>
+        {visibleJobs.length > 0 ? (
+          <div className="operations-record-list">
+            {visibleJobs.map((job) => (
               <RecentJobCard key={`${job.kind}-${job.id}`} job={job} />
             ))}
           </div>
         ) : (
-          <EmptyState title="No recent jobs" subtitle="Jobs will appear here once longer-running work is triggered." />
+          <EmptyState title="No recent jobs" subtitle={jobView.key === 'all' ? 'Jobs will appear here once longer-running work is triggered.' : 'No recent jobs match this status.'} />
         )}
       </Section>
 
-      <div className={`grid gap-6 ${canViewRankedReset ? 'xl:grid-cols-[1fr_1.15fr]' : 'xl:grid-cols-1'}`}>
+      <div className="space-y-6">
         {canViewRankedReset && (
+          <details className="operations-disclosure">
+          <summary>Ranked reset maintenance</summary>
           <Section
             title="Ranked Reset"
             subtitle="Single destructive maintenance job for ranked data"
@@ -355,16 +375,18 @@ export default function JobsPage() {
               <EmptyState title="No ranked reset job" subtitle="No ranked reset has been run yet." />
             )}
           </Section>
+          </details>
         )}
 
         <Section
           title="AI Generation Jobs"
           subtitle="Recent AI generation runs, schedules, and failures"
-          actions={<Link to="/ai-questions" className="text-sm font-medium text-primary-700 hover:text-primary-900">Open AI workspace</Link>}
+          actions={<Link to="/ai-questions" className="text-sm font-medium text-primary-700 hover:text-primary-900">Open AI studio</Link>}
         >
           {aiJobs.length > 0 ? (
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-slate-200">
+              <table className="min-w-[800px] w-full divide-y divide-slate-200">
+                <caption className="sr-only">AI generation job runs</caption>
                 <thead className="bg-slate-50">
                   <tr>
                     <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500">Job</th>
@@ -394,7 +416,8 @@ export default function JobsPage() {
                           {job.triggerType === 'scheduled' && <div className="mt-1 text-xs text-slate-500">{job.scheduleState} · revision {job.revision}</div>}
                         </td>
                         <td className="px-3 py-2 text-sm text-slate-600">
-                          imported={imported}, review={queued}, failed={failed}
+                          <span className="block">{imported} imported · {queued} to review</span>
+                          <span className={failed ? 'text-rose-700' : 'text-slate-500'}>{failed} failed</span>
                         </td>
                         <td className="px-3 py-2 text-xs text-slate-500">
                           <div>Updated: {formatTimestamp(job.updatedAt)}</div>
@@ -433,7 +456,7 @@ export default function JobsPage() {
       <Section title="Relevant Consoles" subtitle="Jump to the workspace responsible for each job type">
         <div className="flex flex-wrap gap-3">
           <Link to="/game-settings" className="btn btn-secondary">Game Settings</Link>
-          <Link to="/ai-questions" className="btn btn-secondary">AI Questions</Link>
+          <Link to="/ai-questions" className="btn btn-secondary">AI studio</Link>
           <Link to="/audit-log" className="btn btn-secondary">Audit Log</Link>
         </div>
       </Section>
@@ -526,7 +549,7 @@ function RankedResetStartModal({
 
 function MetricCell({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-slate-200/80 bg-white/70 p-3">
+    <div className="border-l border-slate-200 pl-3">
       <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">{label}</p>
       <p className="mt-2 text-sm text-slate-900">{value}</p>
     </div>
@@ -544,16 +567,19 @@ function ProgressBar({ value, total }: { value: number; total: number }) {
 
 function RecentJobCard({ job }: { job: RecentJob }) {
   return (
-    <Link to={job.routePath} className="rounded-2xl border border-slate-200/80 bg-white/70 p-4 transition hover:border-primary-200 hover:bg-white">
-      <div className="flex items-start justify-between gap-3">
-        <div>
+    <Link to={job.routePath} className="operations-record hover:bg-primary-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600">
+      <div className="operations-record__main">
           <p className="text-sm font-semibold text-slate-900">{job.title}</p>
           <p className="mt-1 text-xs text-slate-500">{job.label}</p>
-        </div>
-        <span className={`badge ${getStatusBadgeClass(job.status)}`}>{job.status.replace(/_/g, ' ')}</span>
+          <p className="mt-2 text-sm text-slate-600">{job.detail}</p>
       </div>
-      <p className="mt-3 text-sm text-slate-600">{job.detail}</p>
-      <p className="mt-2 text-xs text-slate-500">Updated: {formatTimestamp(job.updatedAt)}</p>
+      <div className="flex items-center justify-between gap-4">
+        <div className="space-y-2">
+        <span className={`badge ${getStatusBadgeClass(job.status)}`}>{job.status.replace(/_/g, ' ')}</span>
+        <p className="text-xs text-slate-500">Updated {formatTimestamp(job.updatedAt)}</p>
+        </div>
+        <span className="text-primary-600" aria-hidden="true">→</span>
+      </div>
     </Link>
   );
 }

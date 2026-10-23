@@ -379,3 +379,19 @@ test('sticker outbox preserves typed identity and reply across reload while reta
   assert.equal(restored.store.getState().drafts[peer], 'Ordinary unfinished text'); assert.equal(restored.store.getState().outbox.length, 0);
   assert.equal(await restored.store.getState().sendSticker('https://outside.example/a.png', 1), false);
 });
+
+test('reading anchors keep their latest offset without notifying subscribers for the identical position', async () => {
+  const { store } = fixture(() => Promise.resolve(page([message(1), message(2)])));
+  store.getState().setOwner('owner'); await store.getState().open(peer);
+  let updates = 0;
+  const unsubscribe = store.subscribe(() => updates++);
+  store.getState().rememberAnchor({ id: 'message-1', sequence: 1, offset: -12 });
+  store.getState().rememberAnchor({ id: 'message-1', sequence: 1, offset: -12 });
+  assert.equal(updates, 1);
+  store.getState().rememberAnchor({ id: 'message-1', sequence: 1, offset: -24 });
+  assert.equal(updates, 2);
+  assert.equal(store.getState().readingAnchors[peer].offset, -24);
+  store.getState().setOwner('different-owner');
+  assert.equal(store.getState().readingAnchors[peer], undefined);
+  unsubscribe();
+});

@@ -16,7 +16,7 @@ import '../src/styles/reference-fonts.css';
 import '../src/styles/product-system.css';
 import '../src/styles/product-motion.css';
 import '../src/styles/product-clarity.css';
-import i18n from '../src/lib/i18n/index.ts';
+import { changeLanguage as prepareFixtureLanguage } from '../src/lib/i18n/index.ts';
 import nakama from '../src/shared/lib/nakama.ts';
 import { useAuthStore } from '../src/stores/authStore.ts';
 import { useTournamentStore } from '../src/stores/tournamentStore.ts';
@@ -70,7 +70,7 @@ const fixture={calls,
 window.tournamentMotionFixture=fixture;
 if(params.has('history'))fixture.champion();
 if(params.has('no-celebrations'))fixture.disableCelebrations();
-await i18n.changeLanguage(params.get('lang')||'en');
+await prepareFixtureLanguage(params.get('lang')||'en');
 function Preview(){
  const[selected,setSelected]=useState(params.has('list')?null:event.id);
  fixture.openList=()=>setSelected(null);fixture.openDetail=()=>setSelected(event.id);

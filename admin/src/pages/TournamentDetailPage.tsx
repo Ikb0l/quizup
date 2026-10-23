@@ -1,3 +1,4 @@
+import '../components/tournaments/tournaments.css';
 import TournamentOperations from '../components/tournaments/TournamentOperations';
 import TournamentQualification from '../components/tournaments/TournamentQualification';
 import adminNakama from '../lib/nakama';
@@ -37,9 +38,9 @@ interface RewardEntry {
 }
 
 const statusColors: Record<string, string> = {
-  upcoming: 'bg-blue-100 text-blue-800',
+  upcoming: 'bg-slate-100 text-slate-700',
   registration: 'bg-green-100 text-green-800',
-  in_progress: 'bg-yellow-100 text-yellow-800',
+  in_progress: 'bg-emerald-50 text-emerald-800',
   paused: 'bg-orange-100 text-orange-800',
   completed: 'bg-gray-100 text-gray-800',
   cancelled: 'bg-red-100 text-red-800',
@@ -345,14 +346,14 @@ export default function TournamentDetailPage() {
   ];
 
   return (
-    <div className="min-w-0 space-y-6 sm:p-6">
+    <div className="page-shell tournament-detail">
       {error && (
         <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           Could not refresh tournament status: {error}. Showing the last received data. Use Refresh to try again.
         </p>
       )}
       {/* Header */}
-      <div className="flex flex-wrap items-center gap-4 admin-detail-header">
+      <div className="flex flex-wrap items-center gap-4 admin-detail-header tournament-detail-heading">
         <Link to="/tournaments" aria-label="Back to tournaments" className="shrink-0 text-slate-600 hover:text-slate-800">
           <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -373,7 +374,7 @@ export default function TournamentDetailPage() {
           <button
             onClick={() => void tournamentQuery.refetch()}
             disabled={tournamentQuery.isFetching}
-            className="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-100 disabled:opacity-50"
+            className="btn btn-secondary"
           >
             {tournamentQuery.isFetching ? 'Refreshing…' : 'Refresh'}
           </button>
@@ -381,7 +382,7 @@ export default function TournamentDetailPage() {
             onClick={() => setShowEditModal(true)}
             disabled={!canEditTournament || actionLoading !== null}
             title={!canEditTournament ? (seasonFinal ? 'Rules are fixed by the published season final' : 'Cannot edit tournaments that are in progress or completed') : 'Edit tournament details'}
-            className="px-4 py-2 bg-slate-600 text-white rounded-lg hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="btn btn-secondary"
           >
             Edit
           </button>
@@ -389,7 +390,7 @@ export default function TournamentDetailPage() {
             <button
               onClick={handleShuffleSeeds}
               disabled={actionLoading !== null}
-              className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50"
+              className="btn btn-secondary"
             >
               {actionLoading === 'shuffle' ? 'Shuffling...' : 'Shuffle Seeds'}
             </button>
@@ -398,7 +399,7 @@ export default function TournamentDetailPage() {
             <button
               onClick={handleRepairBestOf}
               disabled={actionLoading !== null}
-              className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+              className="btn btn-secondary"
             >
               {actionLoading === 'repair_best_of' ? 'Repairing...' : 'Repair Best-of'}
             </button>
@@ -407,7 +408,7 @@ export default function TournamentDetailPage() {
             <button
               onClick={handleStartTournament}
               disabled={actionLoading !== null}
-              className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50"
+              className="btn btn-primary"
             >
               {actionLoading === 'start' ? 'Starting...' : 'Start now'}
             </button>
@@ -416,7 +417,7 @@ export default function TournamentDetailPage() {
             <button
               onClick={handleCancelTournament}
               disabled={actionLoading !== null}
-              className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50"
+              className="btn btn-danger"
             >
               {actionLoading === 'cancel' ? 'Cancelling...' : 'Cancel Tournament'}
             </button>
@@ -425,7 +426,7 @@ export default function TournamentDetailPage() {
             <button
               onClick={handlePauseTournament}
               disabled={actionLoading !== null}
-              className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 disabled:opacity-50"
+              className="btn btn-secondary"
             >
               {actionLoading === 'pause' ? 'Pausing...' : 'Pause Tournament'}
             </button>
@@ -434,7 +435,7 @@ export default function TournamentDetailPage() {
             <button
               onClick={handleResumeTournament}
               disabled={actionLoading !== null}
-              className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50"
+              className="btn btn-primary"
             >
               {actionLoading === 'resume' ? 'Resuming...' : 'Resume Tournament'}
             </button>
@@ -448,21 +449,22 @@ export default function TournamentDetailPage() {
         <p className="text-sm text-slate-600">This tournament starts automatically at the scheduled time. Start now closes registration and generates the bracket; published playing windows still apply.</p>
       )}
 
-      {/* Tournament Info Cards */}
-      <div className="grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white rounded-lg shadow p-4">
+      <nav className="tournament-section-nav" aria-label="Tournament workspace"><a href="#tournament-operations">Operations</a><a href="#tournament-bracket">Bracket</a><a href="#tournament-participants">Participants</a><a href="#tournament-schedule">Schedule</a></nav>
+      {/* Competition summary */}
+      <div className="tournament-detail-metrics">
+        <div className="tournament-detail-metric">
           <p className="text-sm text-slate-500">Format</p>
           <p className="text-lg font-medium capitalize">{tournament.format.replace(/_/g, ' ')}</p>
         </div>
-        <div className="bg-white rounded-lg shadow p-4">
+        <div className="tournament-detail-metric">
           <p className="text-sm text-slate-500">Participants</p>
           <p className="text-lg font-medium">{participants.length} / {tournament.bracketSize}</p>
         </div>
-        <div className="bg-white rounded-lg shadow p-4">
+        <div className="tournament-detail-metric">
           <p className="text-sm text-slate-500">MMR Range</p>
           <p className="text-lg font-medium">{tournament.minMmr} - {tournament.maxMmr}</p>
         </div>
-        <div className="bg-white rounded-lg shadow p-4">
+        <div className="tournament-detail-metric">
           <p className="text-sm text-slate-500">Questions per Match</p>
           <p className="text-lg font-medium">{tournament.questionCount}</p>
         </div>
@@ -477,13 +479,13 @@ export default function TournamentDetailPage() {
         onBusyChange={(busy) => setActionLoading((current) => busy ? 'progression_check' : current === 'progression_check' ? null : current)}
       />
 
-      <div className="rounded-lg border border-slate-200 bg-white p-4">
+      <div className="tournament-detail-section">
         <h3 className="font-medium text-slate-900">Progression achievements</h3>
         <p className="mt-1 text-sm">{tournament.progressionEligible ? 'Eligible event' : 'Ordinary game XP only'}</p>
         <p className="mt-1 text-xs text-slate-500">Eligibility is frozen before registration opens. Tournament achievements require eight real checked-in participants; champion rewards require two played human games and no bot influence.</p>
       </div>
       {/* Schedule Info */}
-      <div className="bg-white rounded-lg shadow p-4">
+      <div id="tournament-schedule" className="tournament-detail-section">
         <h3 className="font-medium text-slate-900 mb-3">Schedule</h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
           <div>
@@ -502,8 +504,8 @@ export default function TournamentDetailPage() {
       </div>
 
       {/* Participants Table */}
-      <div className="bg-white rounded-lg shadow">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b p-4">
+      <div id="tournament-participants" className="tournament-detail-section">
+        <div className="tournament-section-heading">
           <h2 className="text-lg font-semibold">
             Participants ({filteredParticipants.length}{filteredParticipants.length !== participants.length ? ` / ${participants.length}` : ''})
           </h2>
@@ -636,8 +638,8 @@ export default function TournamentDetailPage() {
       </div>
 
       {/* Bracket / Matches */}
-      <div className="bg-white rounded-lg shadow">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b p-4">
+      <div id="tournament-bracket" className="tournament-detail-section">
+        <div className="tournament-section-heading">
           <h2 className="text-lg font-semibold">
             Bracket {tournament.currentRound > 0 && `(Round ${tournament.currentRound})`}
           </h2>
@@ -659,7 +661,7 @@ export default function TournamentDetailPage() {
         ) : filteredMatches.length === 0 ? (
           <p className="p-4 text-slate-500">No matches match the current filter.</p>
         ) : (
-          <div className="p-4 space-y-6">
+          <div className="tournament-brackets">
             {bracketSections.map((section) => {
               const roundsMap = section.rounds;
               const rounds = Object.keys(roundsMap).map(Number).sort((a, b) => a - b);
@@ -673,15 +675,15 @@ export default function TournamentDetailPage() {
                   <h3 className="font-medium text-slate-700 mb-3">
                     {section.label}
                   </h3>
-                  {(isGrandFinal ? [0] : rounds).map((round) => (
-                    <div key={round} className="mb-4">
+                  <div className="tournament-bracket-rounds">{(isGrandFinal ? [0] : rounds).map((round) => (
+                    <div key={round} className="tournament-bracket-round">
                       {!isGrandFinal && section.key !== 'opening' && (
                         <h4 className="text-sm text-slate-500 mb-3">
                           Round {round}
                           {section.key === 'winners' && tournament.totalRounds && ` of ${tournament.totalRounds}`}
                         </h4>
                       )}
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      <div className="tournament-round-matches">
                         {(isGrandFinal ? matchesForBracket : roundsMap[round]).map((match) => {
                           const bestOf = match.bestOf || 1;
                           const seriesLabel = bestOf > 1
@@ -690,7 +692,7 @@ export default function TournamentDetailPage() {
                           return (
                             <div
                               key={match.id}
-                              className={`border rounded-lg p-3 ${
+                              className={`tournament-match border rounded-lg p-3 ${
                                 match.status === 'completed' ? 'bg-slate-50' :
                                 match.status === 'in_progress' ? 'bg-yellow-50 border-yellow-200' :
                                 match.status === 'ready' ? 'bg-teal-50 border-teal-200' :
@@ -754,7 +756,7 @@ export default function TournamentDetailPage() {
                         })}
                       </div>
                     </div>
-                  ))}
+                  ))}</div>
                 </div>
               );
             })}
@@ -764,13 +766,13 @@ export default function TournamentDetailPage() {
 
       {/* Placement Bonuses */}
       {tournament.rewards && Object.keys(tournament.rewards).length > 0 && (
-        <div className="bg-white rounded-lg shadow p-4">
+        <div className="tournament-detail-section">
           <h3 className="font-medium text-slate-900 mb-3">Placement Bonuses</h3>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {Object.entries(tournament.rewards).map(([place, reward]) => {
               const rewardValue = reward as RewardEntry;
               return (
-              <div key={place} className="bg-slate-50 rounded-lg p-3 text-center">
+              <div key={place} className="tournament-prize">
                 <p className="font-medium text-slate-800 capitalize">{place}</p>
                 {rewardValue.competition_points ? <p className="text-xs text-green-600">+{rewardValue.competition_points} competition points</p> : null}
                 {rewardValue.mmr_bonus ? <p className="text-xs text-green-600">+{rewardValue.mmr_bonus} MMR</p> : null}

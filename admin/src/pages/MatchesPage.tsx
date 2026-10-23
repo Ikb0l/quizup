@@ -1,3 +1,4 @@
+import '../domains/operations/operations.css';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useCategories } from '../hooks/useCategories';
@@ -69,10 +70,10 @@ export default function MatchesPage() {
   };
 
   return (
-    <div className="page-shell">
+    <div className="page-shell operations-page">
       <PageHeader title="Match History" subtitle="Review completed matches across topics and players." />
 
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+      <div className="operations-filter-bar">
         <div className="admin-match-filters">
           <select
             value={category}
@@ -123,7 +124,7 @@ export default function MatchesPage() {
         </div>
       )}
 
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div className="operations-table">
         {matchesQuery.isLoading ? (
           <div className="flex items-center justify-center h-64">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>

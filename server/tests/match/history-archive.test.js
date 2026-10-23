@@ -74,3 +74,11 @@ test('practice and bot archives include only humans and label their actual mode'
   assert.equal(tournament[0].summary.isBotMatch, true);
   assert.equal(review.buildCompletedMatchArchive(fixture({ questionsAsked: 0 }), 100).length, 0);
 });
+
+test('every live cancellation reason remains cancelled in both participants archived history', () => {
+  for (const reason of ['terminated','tournament_cancelled','configuration_unavailable','cancelled','media_unavailable']) {
+    const records=review.buildCompletedMatchArchive(fixture({lastMatchEnd:{winnerId:null,reason}}),100);
+    assert.deepEqual(records.map(row=>row.result),['cancelled','cancelled'],reason);
+    assert.ok(records.every(row=>row.summary.reason===reason));
+  }
+});

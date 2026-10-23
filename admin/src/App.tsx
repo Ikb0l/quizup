@@ -4,6 +4,7 @@ import { getAdminRouteMatch } from './lib/adminRoutes';
 import { hasCapability } from './lib/permissions';
 import { useAdminAuthStore } from './stores/authStore';
 import { ToastContainer } from './components/ToastContainer';
+import { loadTelegramMiniAppScript } from './lib/telegramLoader';
 
 // Pages
 const QuestionDraftsPage = lazy(() => import('./pages/QuestionDraftsPage'));
@@ -135,7 +136,7 @@ function App() {
     didInitSessionCheck.current = true;
 
     // Check for existing session on app load
-    void checkSession();
+    void loadTelegramMiniAppScript().finally(() => checkSession());
   }, [checkSession]);
 
   if (isLoading) {

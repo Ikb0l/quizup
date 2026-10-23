@@ -317,10 +317,14 @@ export const shouldSuppressTournamentRejoinPrompt = (matchId?: string | null): b
 
 const storedMatch = loadStoredMatch(getSessionUserId());
 
+const inactiveMatchMessage = (message: string): boolean =>
+  /match (?:is )?(?:not found|does not exist|no longer active|already ended|has ended)/.test(message)
+  || message.includes('reconnect allowance has expired');
+
 const getReconnectErrorMessage = (error: unknown): string => {
   const message = error instanceof Error ? error.message : String(error);
   const normalized = message.toLowerCase();
-  if (normalized.includes('match') && normalized.includes('not')) {
+  if (inactiveMatchMessage(normalized)) {
     return 'Match is no longer active.';
   }
   if (normalized.includes('forbidden') || normalized.includes('unauthorized')) {
@@ -336,10 +340,11 @@ const isTerminalReconnectError = (error: unknown): boolean => {
   const message = error instanceof Error ? error.message : String(error);
   const normalized = message.toLowerCase();
   return (
-    (normalized.includes('match') && normalized.includes('not'))
+    inactiveMatchMessage(normalized)
     || normalized.includes('forbidden')
     || normalized.includes('unauthorized')
     || normalized.includes('permission denied')
+    || normalized.includes('not authorized')
   );
 };
 
@@ -1090,13 +1095,18 @@ export const useGameStore = create<GameState>((set, get) => ({
     const owner = getSessionUserId();
     const isCurrent = () => generation === searchGeneration && owner === getSessionUserId();
 
-    try {
-      const isSpectatorJoin = options?.spectator === true;
-      const metadata = {
-        ...(isSpectatorJoin ? { role: 'spectator' } : {}),
-        ...(options?.tournamentId ? { tournamentId: options.tournamentId } : {}),
-      };
+    const isSpectatorJoin = options?.spectator === true;
+    const metadata = {
+      ...(isSpectatorJoin ? { role: 'spectator' } : {}),
+      ...(options?.tournamentId ? { tournamentId: options.tournamentId } : {}),
+    };
+    // Keep a resumable identity even if opening the socket fails before joining.
+    saveStoredMatch(matchId, token || null, metadata);
+    set({ matchJoinInProgress: true, lastMatchId: matchId, lastMatchToken: token || null,
+      lastMatchMetadata: metadata, lastMatchUserId: owner, leftIntentionally: false,
+      isSpectator: isSpectatorJoin });
 
+    try {
       // Make sure socket is connected (reconnect if needed)
       if (!nakama.getSocket() || nakama.getConnectionState() !== 'connected') {
         await nakama.connect();
@@ -1144,11 +1154,35 @@ export const useGameStore = create<GameState>((set, get) => ({
     } catch (error) {
       if (!isCurrent()) return;
       console.error('Error joining match:', error);
-      clearStoredMatch();
+      let resultChecked = false;
+      try {
+        const completed = await nakama.rpc<{ accepted?: boolean; pending?: boolean; result: MatchEndData | null }>('get_match_result', { matchId });
+        if (!isCurrent()) return;
+        resultChecked = !completed.accepted;
+        if (completed.result) {
+          set({ matchId, matchJoinInProgress: false });
+          get().handleMatchEnd(completed.result);
+          return;
+        }
+        if (completed.accepted && completed.pending) {
+          set({ phase: 'matched', matchId, matchJoinInProgress: false,
+            manualReconnectError: 'Your match result is being finalized. It will appear here shortly.' });
+          setTimeout(() => {
+            if (isCurrent() && !get().leftIntentionally) void get().joinDirectMatch(matchId, token, options).catch(() => {});
+          }, 3000);
+          return;
+        }
+      } catch { /* Keep the resume record when result recovery is temporarily unavailable. */ }
+      if (!isCurrent()) return;
+      const terminal = resultChecked && isTerminalReconnectError(error);
+      if (terminal) clearStoredMatch();
       set({
         phase: 'error',
         error: error instanceof Error ? error.message : 'Failed to join match',
         matchJoinInProgress: false,
+        lastDisconnectAt: Date.now(),
+        ...(terminal ? { lastMatchId: null, lastMatchToken: null, lastMatchMetadata: null,
+          lastMatchUserId: null, matchId: null, leftIntentionally: true } : {}),
       });
       throw error;
     }
@@ -1299,6 +1333,10 @@ export const useGameStore = create<GameState>((set, get) => ({
       opponentAnswered: false,
       matchResult: null,
       questionHistory: [],
+      rematchRequested: false,
+      opponentRematchRequested: false,
+      rematchFailed: false,
+      rematchMatchId: null,
       error: null,
       connectionState: nakama.getConnectionState(),
       reconnectAttempt: null,
@@ -2043,7 +2081,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (state.phase === 'question' && incomingQuestionNumber === currentQuestionNumber) {
       if (data.question.id !== state.currentQuestion?.question.id) return;
       // The second packet opens this round's options. Replays must never reset a selection,
-      // replay sounds, move the clock or hide already released options.
+      // replay sounds or hide already released options. The first release owns
+      // the final answer window: a delayed server tick can postpone its opening.
       const accepted = data.answeredBy?.[nakama.getSession()?.user_id || ''] === true;
       const previouslyAccepted = state.currentQuestion.answeredBy?.[nakama.getSession()?.user_id || ''] === true;
       const freshUnanswered = data.authoritativeSnapshot && !accepted && !previouslyAccepted
@@ -2053,9 +2092,16 @@ export const useGameStore = create<GameState>((set, get) => ({
       set({
         ...(released || accepted || freshUnanswered ? { currentQuestion: {
           ...state.currentQuestion,
-          ...(released ? { question: data.question, answersAvailable: true } : {}),
+          ...(released ? { question: data.question, answersAvailable: true,
+            questionStartTimeMs: data.questionStartTimeMs, answersOpenAtMs: data.answersOpenAtMs,
+            answerDeadlineMs: data.answerDeadlineMs, timeLimitMs: data.timeLimitMs, timeLimit: data.timeLimit } : {}),
           ...(accepted || freshUnanswered ? { answeredBy: data.answeredBy, scores: data.scores } : {}),
         } } : {}),
+        ...(released ? { questionStartServerMs: data.answersOpenAtMs ?? data.questionStartTimeMs,
+          timeLimitMs: data.timeLimitMs ?? state.timeLimitMs,
+          questionTimeRemaining: Math.ceil(Math.max(0, (data.answerDeadlineMs ??
+            ((data.answersOpenAtMs ?? data.questionStartTimeMs) + (data.timeLimitMs ?? state.timeLimitMs)))
+            - (Date.now() - (state.serverTimeOffsetMs || 0))) / 1000) } : {}),
         ...(accepted ? { answerSubmitted: true, answerSentAtServerMs: null } : {}),
         ...(freshUnanswered ? { answerSubmitted: false, selectedAnswer: null, answerSentAtServerMs: null } : {}),
         ...(accepted || freshUnanswered ? { players: state.players.map(player => ({ ...player,

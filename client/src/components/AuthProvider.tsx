@@ -22,10 +22,11 @@ const BRIDGE_QUERY_KEYS = [
   'source',
 ];
 
-function getBridgeParamsFromUrl(): { bridgeUserId: string | null; displayName: string | null } {
+function getBridgeParamsFromUrl(): { bridgeUserId: string | null; displayName: string | null; bridgeToken: string | null } {
   const params = new URLSearchParams(window.location.search);
   return {
     bridgeUserId: params.get('bridgeUserId') || params.get('quizzyUserId'),
+    bridgeToken: params.get('bridgeToken'),
     displayName: params.get('bridgeDisplayName') || params.get('displayName') || params.get('email'),
   };
 }
@@ -68,14 +69,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
           }
           return;
         }
-        const { bridgeUserId, displayName } = getBridgeParamsFromUrl();
+        const { bridgeUserId, displayName, bridgeToken } = getBridgeParamsFromUrl();
         if (bridgeUserId) {
+          clearBridgeParamsFromUrl();
           try {
-            await bridgeLogin(bridgeUserId, displayName || undefined);
-            clearBridgeParamsFromUrl();
+            await bridgeLogin(bridgeUserId, displayName || undefined, bridgeToken || undefined);
             return;
           } catch {
-            clearBridgeParamsFromUrl();
+            // Standard sign-in remains available when the handoff is invalid.
           }
         }
         if (!await checkStoredSession()) setShowLoginPage(true);

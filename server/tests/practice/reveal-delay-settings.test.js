@@ -2,6 +2,7 @@
 require('node:test').mock.method(require('../../build/main/admin-mutation-audit.js'), 'withAdminMutationAudit', nk => nk);
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { withVerifiedAdmin } = require('../helpers/verified-admin');
 const { rpcGetGameSettings, rpcAdminUpdateGameSettings } = require('../../build/main/game-settings.js');
 const { matchInit, matchLoop } = require('../../build/main/match-handlers.js');
 const { CONFIG_CACHE_STORE, CATEGORIES_CACHE_STORE } = require('../../build/main/config.js');
@@ -55,6 +56,7 @@ function createSettings(initialFlow) {
       return { rowsAffected: 1 };
     },
   };
+  withVerifiedAdmin(nk, 'admin1', 1);
   return {
     nk, config, writes, audits, commitPayloads,
     get: () => JSON.parse(rpcGetGameSettings(admin, logger, nk, '{}')),

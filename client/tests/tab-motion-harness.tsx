@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import i18n from '../src/lib/i18n';
+import { changeLanguage as prepareFixtureLanguage } from '../src/lib/i18n';
 import '../src/index.css';
 import '../src/styles/discovery-fonts.css';
 import '../src/styles/discovery.css';
@@ -13,7 +13,7 @@ import { DiscoveryHeader, TopicCard } from '../src/components/discovery/Discover
 import { TabBar, type TabId } from '../src/components/ui/TabBar';
 import { useSettingsStore } from '../src/stores/settingsStore';
 
-await i18n.changeLanguage('en');
+await prepareFixtureLanguage('en');
 
 export function Fixture() {
   const [activeTab, setActiveTab] = useState<TabId>('play');

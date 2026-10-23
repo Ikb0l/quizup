@@ -3,6 +3,28 @@ const assert = require('node:assert/strict');
 const { chromium, expect } = require(process.env.PLAYWRIGHT_MODULE || 'playwright/test');
 const base = process.env.CLIENT_TEST_URL || 'http://localhost:5200';
 
+test('a failed speculative People download cannot poison the later navigation import', async t => {
+  const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const errors = [], requests = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route(/\/src\/components\/FriendsScreen\.tsx(?:\?|$)/, route => {
+    requests.push(route.request().resourceType());
+    return requests.length === 1 ? route.abort() : route.continue();
+  });
+  await page.goto(base + '/tests/match-sequence-harness.html?app');
+  await page.waitForFunction(() => window.matchSequenceFixture);
+  await page.evaluate(() => window.matchSequenceFixture.game.setState({ phase: 'idle' }));
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
+  await expect.poll(() => requests.length).toBe(1);
+  assert.equal(requests[0], 'fetch', 'warmup must not execute an import or poison the module map');
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'People', exact: true }).click();
+  await expect(page.locator('#people-screen')).toBeVisible();
+  assert.ok(requests.includes('script'), 'navigation still executes the real screen module');
+  assert.deepEqual(errors, []);
+});
+
 test('background social and settings updates do not rerender the app; real navigation and challenges still update', async t => {
   const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
   t.after(() => browser.close());

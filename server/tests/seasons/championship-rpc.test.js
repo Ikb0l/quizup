@@ -1,3 +1,4 @@
+const {withVerifiedAdmin}=require('../helpers/verified-admin.js');
 const test=require('node:test');const assert=require('node:assert/strict');const {randomUUID,createHash}=require('node:crypto');const {execFileSync}=require('node:child_process');const fs=require('node:fs');const path=require('node:path');
 const {createChampionshipFixture,advanceChampionshipRsvpDeadline}=require('./championship-fixture.cjs');const {setup,end}=require('./scenario.cjs');const {createDefaultChampionshipConfig}=require('../../build/shared/championship.js');
 const rpc=require('../../build/main/seasons/championship.js');
@@ -14,7 +15,7 @@ test('championship RPC authorization, revisions, owner privacy, stable result cu
  const fx=await createChampionshipFixture(),p=fx.pool,fixtures=[];
  try{
   await p.query('ALTER TABLE user_bans ADD COLUMN id uuid DEFAULT gen_random_uuid(), ADD COLUMN telegram_id bigint');await p.query('CREATE TABLE admin_users(telegram_id bigint,admin_level text,is_active boolean)');
-  const f=await setup(p);const nk=bridge(fx),ctx={userId:f.users[0],env:{ADMIN_TELEGRAM_IDS:'1'}},sid={seasonId:f.sid};
+  const f=await setup(p);const nk=withVerifiedAdmin(bridge(fx),f.users[0],1),ctx={userId:f.users[0],env:{ADMIN_TELEGRAM_IDS:'1'}},sid={seasonId:f.sid};
   const call=(endpoint,fn,body={},label=endpoint,context=ctx)=>{const response=JSON.parse(fn(context,logger,nk,JSON.stringify(body)));fixtures.push({endpoint,label,response});return response;};
   const operation=(operation,extra={})=>{const event=JSON.parse(rpc.rpcAdminGetSeasonChampionshipV1(ctx,logger,nk,JSON.stringify(sid)));return call('admin_operate_season_championship_v1',rpc.rpcAdminOperateSeasonChampionshipV1,{...sid,operationId:randomUUID(),expectedRevision:event.revision,operation,reason:'Isolated RPC fixture administrative operation',...extra},operation);};
   const candidate=userId=>(p.query('SELECT revision FROM season_championship_candidates WHERE championship_id=(SELECT id FROM season_championships WHERE season_id=$1) AND user_id=$2',[f.sid,userId])).then(r=>Number(r.rows[0].revision));

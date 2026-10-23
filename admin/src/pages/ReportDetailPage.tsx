@@ -1,3 +1,4 @@
+import '../domains/operations/operations.css';
 import { QuestionImagePreview } from '../domains/questions/QuestionImageEditor';
 import { CommunityPhotos } from '../domains/community/Photos';
 import { useRef, useState } from 'react';
@@ -53,7 +54,7 @@ export default function ReportDetailPage() {
   const report = query.data;
   const question = report?.context.question;
   const match = report?.context.match;
-  return <div className="page-shell">
+  return <div className="page-shell operations-page">
     <PageHeader title={'Report #' + id.slice(0, 8)} actions={<Link className="btn btn-secondary" to="/reports">Back to reports</Link>} />
     {query.error && <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">{getErrorMessage(query.error)}</div>}
     <div><Button variant="secondary" disabled={query.isFetching} onClick={() => void query.refetch()}>Refresh report</Button></div>
@@ -102,7 +103,7 @@ export default function ReportDetailPage() {
           {match.mode !== 'practice' && <Link className="text-sm text-primary-700 underline" to={'/matches/' + encodeURIComponent(match.matchId)} target="_blank" rel="noreferrer">Open match record ↗</Link>}
         </Section>}
       </div>
-      <Section className="h-fit min-w-0" title="Review"><ReportReviewForm key={report.id} report={report} /></Section>
+      <aside className="operations-review-panel"><Section className="h-fit min-w-0" title="Review"><ReportReviewForm key={report.id} report={report} /></Section></aside>
     </div>}
   </div>;
 }

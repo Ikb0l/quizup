@@ -2,6 +2,7 @@
 require('node:test').mock.method(require('../../build/main/admin-mutation-audit.js'), 'withAdminMutationAudit', nk => nk);
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { withVerifiedAdmin } = require('../helpers/verified-admin');
 const {
   rpcAdminPauseTournament,
   rpcAdminResumeTournament,
@@ -14,6 +15,7 @@ const payload = JSON.stringify({ tournamentId: 't-control' });
 // logging, maintenance, final winner recovery and placements are production code.
 class AdminControlNakama {
   constructor({ status = 'in_progress', matchStatus = 'in_progress', missing = false, concurrentStatus = null } = {}) {
+    withVerifiedAdmin(this, 'admin', 1);
     this.tournament = {
       id: 't-control', status, format: 'single_elimination', bracket_size: 2,
       total_rounds: 1, current_round: 1, rewards: {}, winner_id: null,

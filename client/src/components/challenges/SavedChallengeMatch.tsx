@@ -78,7 +78,7 @@ export function SavedChallengeMatch({ challenge, now, onLeave, onOpenHub, onRetr
     try { gameSounds.onAnswerSelect(); } catch { /* Optional feedback cannot interrupt saving. */ }
     await request;
   }, [challenge.id, attempt.questionNumber]);
-  const pending = store.pendingAnswer?.challengeId === challenge.id ? store.pendingAnswer : null;
+  const pending = store.pendingAnswers[challenge.id];
   const currentPrelude = attempt.status === 'not_started' || (attempt.phase === 'reveal' && prelude?.number === attempt.questionNumber + 1) ? prelude : undefined;
   const session = savedMatchSession(challenge, { now, offset: store.clockOffsetMs, online,
     selected: pending?.answerIndex ?? null, pending: !!pending, error: store.error,
@@ -87,7 +87,7 @@ export function SavedChallengeMatch({ challenge, now, onLeave, onOpenHub, onRetr
   });
   session.notice = <>{notice}{!online && <p className="saved-match-connection" role="status">{t('savedChallenges.errors.offline')}</p>}
     {pending && !store.busy && <button className="duel-button duel-button--secondary duel-button--wide" disabled={!online}
-      onClick={() => void store.retryAnswer()}>{t('savedChallenges.retryAnswer')}</button>}
+      onClick={() => void store.retryAnswer(challenge.id)}>{t('savedChallenges.retryAnswer')}</button>}
     {store.error && !pending && <button className="duel-button duel-button--secondary duel-button--wide" disabled={!online || !!store.busy}
       onClick={() => { requested.current = ''; void onRetry(); }}>{t('common.retry')}</button>}</>;
   const me = challenge.myRole === 'creator' ? challenge.creator : challenge.recipient;

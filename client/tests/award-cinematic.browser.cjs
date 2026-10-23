@@ -143,7 +143,7 @@ test('sculpted profile frames leave the face and name clear on phones and deskto
     assert.equal(dimensions.horizontal, false);
   }
   const fx = page.locator('.profile-hero__portrait .progression-frame-fx');
-  const running = () => fx.evaluate(el => el.getAnimations({ subtree: true }).filter(a => a.playState === 'running').length);
+  const running = () => fx.evaluate(el => el.parentElement.getAnimations({ subtree: true }).filter(a => a.playState === 'running').length);
   await expect.poll(running).toBeGreaterThan(0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect.poll(running).toBe(0);
@@ -160,14 +160,20 @@ test('sculpted profile frames leave the face and name clear on phones and deskto
 test('profile effects pause offscreen and while the tab is hidden', async t => {
   const page = await open(t, 'profile&frame=eclipse_crown&cover=eclipse_citadel#/profile', { width: 390, height: 700 }, true);
   const fx = page.locator('.profile-hero__portrait .progression-frame-fx');
+  const ribbon = page.locator('.profile-hero__portrait .progression-frame-ribbons');
   await expect(fx).toHaveAttribute('data-motion', 'allowed');
+  await expect(ribbon).toHaveAttribute('data-motion', 'allowed');
+  await expect.poll(() => ribbon.evaluate(el => el.getAnimations({ subtree: true }).filter(a => a.playState === 'running').length)).toBeGreaterThan(0);
   await page.locator('.profile-achievements').scrollIntoViewIfNeeded();
   await expect(fx).toHaveAttribute('data-motion', 'paused');
+  await expect(ribbon).toHaveAttribute('data-motion', 'paused');
+  assert.equal(await ribbon.evaluate(el => el.getAnimations({ subtree: true }).filter(a => a.playState === 'running').length), 0);
   await fx.scrollIntoViewIfNeeded();
   await expect(fx).toHaveAttribute('data-motion', 'allowed');
   await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: true }); document.dispatchEvent(new Event('visibilitychange')); });
   await expect(fx).toHaveAttribute('data-motion', 'paused');
-  assert.equal(await fx.evaluate(el => el.getAnimations({ subtree: true }).filter(a => a.playState === 'running').length), 0);
+  await expect(ribbon).toHaveAttribute('data-motion', 'paused');
+  assert.equal(await fx.evaluate(el => el.parentElement.getAnimations({ subtree: true }).filter(a => a.playState === 'running').length), 0);
 });
 
 test('missing responsive covers fall back once to bundled SVG artwork', async t => {
@@ -186,13 +192,13 @@ test('frame ceremonies use finite effects and replay without accumulating old la
   const page = await open(t, 'result&cosmetic=eclipse_crown', { width: 390, height: 844 }, true);
   const fx = page.locator('.award-stage .progression-frame-fx');
   await expect(fx).toHaveAttribute('data-motion', 'allowed');
-  await expect.poll(() => fx.evaluate(el => el.getAnimations({ subtree: true }).length)).toBeGreaterThan(0);
-  assert.equal(await fx.evaluate(el => el.getAnimations({ subtree: true }).every(a => Number.isFinite(a.effect.getTiming().iterations))), true);
+  await expect.poll(() => fx.evaluate(el => el.parentElement.getAnimations({ subtree: true }).length)).toBeGreaterThan(0);
+  assert.equal(await fx.evaluate(el => el.parentElement.getAnimations({ subtree: true }).every(a => Number.isFinite(a.effect.getTiming().iterations))), true);
   await page.getByRole('button', { name: 'Replay the moment', exact: true }).click();
   await expect(fx).toHaveCount(1);
   await expect(page.locator('.award-stage .progression-portrait__frame')).toHaveCount(1);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect.poll(() => fx.evaluate(el => el.getAnimations({ subtree: true }).filter(a => a.playState === 'running').length)).toBe(0);
+  await expect.poll(() => fx.evaluate(el => el.parentElement.getAnimations({ subtree: true }).filter(a => a.playState === 'running').length)).toBe(0);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });

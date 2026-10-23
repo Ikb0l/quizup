@@ -208,8 +208,7 @@ export function ResumeMatchPopup() {
       setDismissed(true);
     } catch (error) {
       console.error('Error rejoining stored match:', error);
-      clearStoredMatch();
-      setStoredMatch(null);
+      // The game error screen owns retry; transient failures retain the record.
       setDismissed(true);
     } finally {
       setIsRejoining(false);

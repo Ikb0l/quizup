@@ -1,3 +1,4 @@
+import '../domains/operations/operations.css';
 import { useState } from 'react';
 import {
   useConfirmDonationMutation,
@@ -57,7 +58,7 @@ export default function DonationsPage() {
   }
 
   return (
-    <div className="page-shell">
+    <div className="page-shell operations-page">
       <div className="flex justify-between items-center mb-6 admin-page-header">
         <h1 className="text-2xl font-bold text-slate-900">Donations</h1>
         <button
@@ -81,7 +82,7 @@ export default function DonationsPage() {
         </div>
       )}
 
-      <div className="bg-white rounded-lg shadow p-4 mb-8">
+      <div className="operations-section">
         <h2 className="text-lg font-semibold text-slate-900 mb-3">Confirm Manual Donation (USD)</h2>
         <p className="text-sm text-slate-600 mb-4">Confirm money already received offline. The receipt reference and your account are saved with the confirmation.</p>
         <div className="flex flex-wrap gap-3 items-center">
@@ -113,7 +114,7 @@ export default function DonationsPage() {
       </div>
 
       {stats && (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
+        <div className="operations-metrics">
           <StatCard label="Total USD Donations" value={`$${(stats.totalCents / 100).toFixed(2)}`} accent="text-green-600" />
           <StatCard label="USD Count" value={String(stats.totalCount)} />
           <StatCard label="This Month" value={`$${(stats.monthCents / 100).toFixed(2)}`} accent="text-green-600" />
@@ -123,7 +124,7 @@ export default function DonationsPage() {
         </div>
       )}
 
-      <div className="bg-white rounded-lg shadow">
+      <div className="operations-table">
         <div className="px-6 py-4 border-b border-slate-200">
           <h2 className="text-lg font-bold text-slate-900">Top Donors</h2>
         </div>
@@ -187,7 +188,7 @@ function StatCard({
   accent?: string;
 }) {
   return (
-    <div className="bg-white rounded-lg shadow p-4">
+    <div className="operations-metric">
       <p className="text-sm text-slate-500">{label}</p>
       <p className={`text-2xl font-bold text-slate-900 ${accent || ''}`}>{value}</p>
     </div>

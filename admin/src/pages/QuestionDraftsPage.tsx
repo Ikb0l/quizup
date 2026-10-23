@@ -1,3 +1,5 @@
+import { QuestionWorkspaceNav } from '../domains/questions/QuestionWorkspaceNav';
+import { useRBAC } from '../hooks/useRBAC';
 import { useState } from 'react';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -11,6 +13,7 @@ import { confirmAction } from '../lib/confirm';
 
 export default function QuestionDraftsPage() {
   const queryClient = useQueryClient();
+  const { can } = useRBAC();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
   const drafts = useInfiniteQuery({
@@ -43,69 +46,51 @@ export default function QuestionDraftsPage() {
     }
   }
   return (
-    <div className="page-shell">
+    <div className="page-shell content-drafts">
       <PageHeader
         title="My question drafts"
-        subtitle="Private work that has not been published."
-        actions={
-          <Link className="btn btn-secondary" to="/questions">
-            Question library
-          </Link>
-        }
+        subtitle="Write and refine questions before publishing."
+        actions={can('questions.create') ? <Link className="btn btn-primary" to="/questions/new">+ New question</Link> : undefined}
       />
+      <QuestionWorkspaceNav />
       {(error || drafts.error) && (
-        <p role="alert" className="workspace-alert">
-          {error || drafts.error?.message}
-        </p>
+        <p role="alert" className="workspace-alert">{error || drafts.error?.message}</p>
       )}
       {drafts.isLoading ? (
-        <p>Loading drafts…</p>
+        <p role="status">Loading drafts…</p>
       ) : !draftRows.length ? (
-        <p className="text-slate-600 py-8">
-          No saved drafts.{' '}
-          <Link className="underline" to="/questions/new">
-            Write a question
-          </Link>
-        </p>
+        <div className="content-empty">
+          <h2>Your next question starts here</h2>
+          <p>Saved drafts are private until you publish them.</p>
+          {can('questions.create') && <Link className="btn btn-primary" to="/questions/new">Write a question →</Link>}
+        </div>
       ) : (
-        <div className="divide-y border-y">
-          {draftRows.map((draft) => (
-            <article
-              className="flex flex-wrap justify-between items-center gap-4 py-5"
-              key={draft.id}
-            >
-              <div className="min-w-0 flex-1">
-                <Link
-                  className="font-semibold"
-                  to={
-                    '/questions/' +
-                    (draft.question_id || 'new') +
-                    '?draft=' +
-                    draft.id
-                  }
-                >
+        <section aria-label="Saved question drafts">
+          <div className="content-drafts__row content-drafts__head" aria-hidden="true">
+            <span>Question</span><span>Topic</span><span>Last saved</span><span>Actions</span>
+          </div>
+          {draftRows.map((draft) => {
+            const editLink = '/questions/' + (draft.question_id || 'new') + '?draft=' + draft.id;
+            return <article className="content-drafts__row" key={draft.id}>
+              <div className="min-w-0">
+                <Link className="content-drafts__title" to={editLink}>
                   {String(draft.content.questionText || 'Untitled question')}
                 </Link>
-                <p className="mt-2 text-sm text-slate-500">
-                  {String(draft.content.category || 'Topic not selected')} ·
-                  Saved {new Date(draft.updated_at).toLocaleString()} · draft
-                  revision {draft.revision}
-                </p>
+                <p className="content-drafts__meta mt-1">{draft.question_id ? 'Changes to a published question' : 'New question'} · Draft revision {draft.revision}</p>
               </div>
-              <Button
-                variant="secondary"
-                disabled={!!busy}
-                onClick={() => void discard(draft)}
-              >
-                Discard
-              </Button>
-            </article>
-          ))}
-          {drafts.hasNextPage && <Button variant="secondary" disabled={drafts.isFetchingNextPage}
+              <p className="content-drafts__meta">{String(draft.content.category || 'Topic not selected').replace(/_/g, ' ')}</p>
+              <time className="content-drafts__meta" dateTime={draft.updated_at}>{new Date(draft.updated_at).toLocaleString()}</time>
+              <div className="content-drafts__actions">
+                <Link to={editLink}>Continue →</Link>
+                <Button variant="ghost" size="sm" disabled={!!busy} onClick={() => void discard(draft)}>Discard</Button>
+              </div>
+            </article>;
+          })}
+          {drafts.hasNextPage && <Button className="mt-5" variant="secondary" disabled={drafts.isFetchingNextPage}
             onClick={() => void drafts.fetchNextPage()}>
             {drafts.isFetchingNextPage ? 'Loading…' : 'Load more drafts'}
           </Button>}
-        </div>
+        </section>
       )}
     </div>
   );

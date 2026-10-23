@@ -1,10 +1,11 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
 import { useChatStore } from '../../stores/chatStore';
 import { XIcon } from '../ui/Icons';
 
 export function ChatPreferenceFeedback({ thread = false }: { thread?: boolean }) {
   const { t } = useTranslation();
-  const { preference, retryPreference, dismissPreference } = useChatStore();
+  const { preference, retryPreference, dismissPreference } = useChatStore(useShallow(state => ({ preference: state.preference, retryPreference: state.retryPreference, dismissPreference: state.dismissPreference })));
   if (!preference || !preference.error) return null;
   return <div className={'chat-banner chat-preference-feedback' + (thread ? ' chat-preference-feedback--thread' : '')} role="alert">
     <span>{t('chat.errors.' + preference.error)}</span>

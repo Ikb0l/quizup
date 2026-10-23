@@ -29,7 +29,7 @@ test('account switches discard in-flight detail, list, mutation and private pend
     store.getState().setOwner('second');
     pending.resolve(kind === 'list' ? page([row()]) : detail(row())); await request;
     assert.equal(store.getState().ownerId, 'second'); assert.equal(store.getState().challenges.length, 0);
-    assert.equal(Object.keys(store.getState().details).length, 0); assert.equal(store.getState().pendingAnswer, null); assert.equal(store.getState().busy, null);
+    assert.equal(Object.keys(store.getState().details).length, 0); assert.equal(Object.keys(store.getState().pendingAnswers).length, 0); assert.equal(store.getState().busy, null);
   }
 });
 test('lost creation response keeps the same request ID across retries and a reload', async () => {
@@ -50,10 +50,10 @@ test('an uncertain answer keeps its first choice, suppresses duplicates and clea
   const answering = store.getState().answer('challenge', 1, 0);
   await store.getState().answer('challenge', 1, 2); assert.equal(answerCalls, 1);
   first.reject(new Error('connection lost')); await answering;
-  assert.equal(store.getState().pendingAnswer.answerIndex, 0); assert.equal(store.getState().error, 'network');
-  await store.getState().retryAnswer();
+  assert.equal(store.getState().pendingAnswers.challenge.answerIndex, 0); assert.equal(store.getState().error, 'network');
+  await store.getState().retryAnswer('challenge');
   assert.equal(calls[1].payload.answerIndex, 0); assert.equal(store.getState().details.challenge.myAttempt.score, 140);
-  assert.equal(store.getState().pendingAnswer, null); assert.equal(storage.size, 0);
+  assert.equal(Object.keys(store.getState().pendingAnswers).length, 0); assert.equal(storage.size, 0);
 });
 test('refresh uses the persisted deadline and list summaries cannot erase the private question or review', async () => {
   const full = row(), summary = row(); summary.myAttempt = { ...summary.myAttempt, question: null };
@@ -105,10 +105,10 @@ test('an expired attempt clears an uncertain answer without exposing private dat
     }))));
   store.getState().setOwner('owner');
   await store.getState().answer('challenge', 1, 0);
-  assert.equal(store.getState().pendingAnswer.answerIndex, 0);
+  assert.equal(store.getState().pendingAnswers.challenge.answerIndex, 0);
   await store.getState().fetchDetail('challenge');
   assert.equal(store.getState().details.challenge.status, 'expired');
-  assert.equal(store.getState().pendingAnswer, null);
+  assert.equal(Object.keys(store.getState().pendingAnswers).length, 0);
   assert.equal(storage.size, 0);
   store.getState().setOwner('another');
   assert.equal(Object.keys(store.getState().details).length, 0);
@@ -127,4 +127,34 @@ test('question mismatches that have not advanced remain errors', async () => {
   store.getState().setOwner('owner');
   assert.equal(await store.getState().act('next', 'challenge', { questionNumber: 1 }), null);
   assert.equal(store.getState().error, 'question_mismatch');
+});
+
+test('uncertain answers are independent per challenge and preserve each first choice across reloads', async () => {
+  const storage = new Map();
+  storage.set('saved-challenges:owner:answer', JSON.stringify({ challengeId: 'old', questionNumber: 1, answerIndex: 0 }));
+  const first = fixture(() => Promise.reject(new Error('lost reply')), storage);
+  first.store.getState().setOwner('owner');
+  await first.store.getState().answer('new', 1, 1);
+  await first.store.getState().answer('old', 1, 2);
+  assert.equal(first.calls.length, 1, 'another challenge sends; the old first choice is not replaced');
+  const second = fixture((_, payload) => Promise.resolve(detail(row(payload.challengeId, {
+    myAttempt: { status: 'in_progress', phase: 'reveal', questionNumber: 1 },
+  }))), storage);
+  second.store.getState().setOwner('owner');
+  await second.store.getState().retryAnswer('old');
+  await second.store.getState().retryAnswer('new');
+  assert.deepEqual(second.calls.map(call => [call.payload.challengeId, call.payload.answerIndex]), [['old', 0], ['new', 1]]);
+  assert.equal(storage.size, 0);
+});
+
+test('a terminal list summary clears only its matching uncertain answer', async () => {
+  const { store, storage } = fixture((_, payload) => payload.operation === 'list'
+    ? Promise.resolve(page([row('old', { status: 'expired' })])) : Promise.reject(new Error('lost reply')));
+  store.getState().setOwner('owner');
+  await store.getState().answer('old', 1, 0);
+  await store.getState().answer('new', 1, 1);
+  await store.getState().fetchList();
+  assert.equal(store.getState().pendingAnswers.old, undefined);
+  assert.equal(store.getState().pendingAnswers.new.answerIndex, 1);
+  assert.deepEqual(Object.keys(JSON.parse(storage.get('saved-challenges:owner:answer'))), ['new']);
 });

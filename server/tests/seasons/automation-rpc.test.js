@@ -1,3 +1,4 @@
+const {withVerifiedAdmin}=require('../helpers/verified-admin.js');
 const test=require('node:test');const assert=require('node:assert/strict');const {randomUUID,createHash}=require('node:crypto');
 const rpc=require('../../build/main/seasons/workflow.js');
 const {createSeasonSetupRules}=require('../../build/shared/season-automation.js');
@@ -10,7 +11,8 @@ function fixture(role='super_admin') {
       if(sql.includes('FROM user_bans'))return [];
       writes.push({sql,args});return [{result:JSON.stringify({accepted:true})}];
     }};
-  return {nk,writes,ctx:{userId:randomUUID(),env:{}}};
+  const ctx={userId:randomUUID(),env:{}};
+  return {nk:withVerifiedAdmin(nk,ctx.userId,123),writes,ctx};
 }
 function input(){const rules=createSeasonSetupRules();rules.topics=[{id:randomUUID(),key:'english',label:{en:'English',uz:'Ingliz tili'},revision:1}];return {operationId:randomUUID(),expectedRevision:0,expectedFinalRevision:0,rules,finalConfig:null,rewardMode:'automatic',recurring:false};}
 test('new season workflow RPCs enforce capabilities before reading competition data or writing',()=>{

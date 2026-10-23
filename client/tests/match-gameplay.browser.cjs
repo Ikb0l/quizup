@@ -26,6 +26,59 @@ function sameTargets(before, after) {
   assert.ok(after.every((r, i) => Object.keys(r).every(key => Math.abs(r[key] - before[i][key]) <= 1)), JSON.stringify({ before, after }));
 }
 
+test('confirmation preserves fitted copy and answer targets while rotation and the next question still refit', async t => {
+  const page = await setup(t, '&lang=uz');
+  await open(page);
+  await page.evaluate(() => {
+    window.retainedQuestion = document.querySelector('.duel-question h1');
+    window.retainedAnswers = [...document.querySelectorAll('.duel-answer')];
+    window.retainedSizes = [window.retainedQuestion, ...window.retainedAnswers.map(node => node.querySelector('.duel-answer__body'))]
+      .map(node => getComputedStyle(node).fontSize);
+  });
+  const before = await boxes(page.locator('.duel-answer'));
+  await page.evaluate(() => window.matchSequenceFixture.reveal());
+  await page.clock.runFor(32);
+  assert.equal(await page.evaluate(() => window.retainedQuestion === document.querySelector('.duel-question h1')
+    && window.retainedAnswers.every((node, index) => node === document.querySelectorAll('.duel-answer')[index])), true);
+  assert.deepEqual(await page.evaluate(() => [window.retainedQuestion, ...window.retainedAnswers.map(node => node.querySelector('.duel-answer__body'))]
+    .map(node => getComputedStyle(node).fontSize)), await page.evaluate(() => window.retainedSizes));
+  sameTargets(before, await boxes(page.locator('.duel-answer')));
+  await page.setViewportSize({ width: 667, height: 375 });
+  await page.clock.runFor(2000);
+  const fits = await page.evaluate(() => {
+    const inside = (text, slot) => {
+      const range = document.createRange(); range.selectNodeContents(text);
+      const r = range.getBoundingClientRect(), box = slot.getBoundingClientRect();
+      return r.left >= box.left - 1 && r.right <= box.right + 1 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1;
+    };
+    return inside(document.querySelector('.duel-question h1'), document.querySelector('.duel-question-copy'))
+      && [...document.querySelectorAll('.duel-answer')].every(node => inside(node.querySelector('.duel-answer__body > span'), node));
+  });
+  assert.equal(fits, true, 'retained text still fits the rotated layout');
+  await open(page, { number: 6 });
+  assert.equal(await page.evaluate(() => window.retainedQuestion === document.querySelector('.duel-question h1')), false);
+  await expect(page.locator('.duel-answer:disabled')).toHaveCount(0);
+});
+
+test('results rematch expiry follows corrected server time and leaves review usable', async t => {
+  const page = await setup(t);
+  await page.evaluate(() => {
+    const f = window.matchSequenceFixture;
+    f.results();
+    f.game.setState(state => ({ matchResult: { ...state.matchResult, rematchAvailable: true, rematchExpiresAt: Date.now() + 2500 },
+      questionHistory: [{ questionNumber: 1, questionText: 'A reviewed question', options: ['Yes', 'No'], correctIndex: 0, myAnswerIndex: 0, myCorrect: true, myTimeMs: 1000 }] }));
+  });
+  await expect(page.locator('.duel-button--rematch')).toHaveCount(1);
+  await page.clock.runFor(2000);
+  await page.evaluate(() => window.matchSequenceFixture.game.setState({ serverTimeOffsetMs: 1000 }));
+  await page.clock.runFor(600);
+  await expect(page.locator('.duel-button--rematch')).toHaveCount(1);
+  await page.locator('.duel-button--review').click();
+  await page.clock.runFor(1000);
+  await expect(page.locator('.duel-button--rematch')).toHaveCount(0);
+  await expect(page.getByText('A reviewed question', { exact: true })).toBeVisible();
+});
+
 test('score impact starts at point arrival and a central milestone keeps answer targets fixed', async t => {
   for (const [width, height] of [[390, 844], [320, 568], [667, 375]]) {
     const page = await setup(t, '&lang=uz', { width, height });

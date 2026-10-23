@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
 import { useCategoryStore } from '../stores/categoryStore';
 import { useFriendsStore, type BlockedUser, type ActivityItem } from '../stores/friendsStore';
@@ -24,7 +25,32 @@ export function FriendsScreen({
 }) {
   const { t, i18n } = useTranslation();
   const motion = useMotionEnabled();
-  const state = useFriendsStore();
+  const state = useFriendsStore(useShallow(store => ({
+    activityError: store.activityError,
+    activityFeed: store.activityFeed,
+    activityLoading: store.activityLoading,
+    blockedUsers: store.blockedUsers,
+    clearError: store.clearError,
+    clearSearch: store.clearSearch,
+    error: store.error,
+    friends: store.friends,
+    incomingRequests: store.incomingRequests,
+    isLoading: store.isLoading,
+    isSearching: store.isSearching,
+    loadMoreSearchUsers: store.loadMoreSearchUsers,
+    outgoingRequests: store.outgoingRequests,
+    searchNextCursor: store.searchNextCursor,
+    searchQuery: store.searchQuery,
+    searchResults: store.searchResults,
+    setTab: store.setTab,
+    unblockUser: store.unblockUser,
+    fetchFriends: store.fetchFriends,
+    fetchRequests: store.fetchRequests,
+    fetchBlockedUsers: store.fetchBlockedUsers,
+    fetchActivityFeed: store.fetchActivityFeed,
+    searchUsers: store.searchUsers,
+    currentTab: store.currentTab,
+  })));
   const categories = useCategoryStore(store => store.categories);
   const activityDescription = (item: ActivityItem) => {
     const kind = item.type === 'streak' ? 'win_streak' : item.type;
@@ -42,7 +68,7 @@ export function FriendsScreen({
     currentTab,
     setTab,
   } = state;
-  const { user, myReferralCode, fetchMyReferralCode } = useAuthStore();
+  const { user, myReferralCode, fetchMyReferralCode } = useAuthStore(useShallow(store => ({ user: store.user, myReferralCode: store.myReferralCode, fetchMyReferralCode: store.fetchMyReferralCode })));
   const [savedView] = useState(() => {
     const value = window.history.state?.peopleView;
     return value &&

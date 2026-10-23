@@ -22,6 +22,15 @@ import { randomizeOptionsForQuestions, selectQuestions } from './match-helpers';
 import { getRankTierKeyForMmr } from './mmr';
 import { getOwnerRecordFromList, resolveAvatarUrl, resolveDisplayName } from './utils';
 
+function assertPrivateProfileAccess(nk: nkruntime.Nakama, viewerId: string, ownerId: string): void {
+  if (viewerId === ownerId) return;
+  // The block is authoritative even while native friendship cleanup is retrying.
+  // Let lookup failures propagate rather than exposing private data on an outage.
+  var blocks = nk.sqlQuery(`SELECT 1 FROM blocked_users
+    WHERE (user_id=$1 AND blocked_user_id=$2) OR (user_id=$2 AND blocked_user_id=$1) LIMIT 1`, [viewerId, ownerId]);
+  if (!Array.isArray(blocks) || blocks.length || !isMutualFriend(nk, viewerId, ownerId)) throw new Error('Forbidden');
+}
+
 function resolveAccountUserId(accountUser: any, fallbackUserId: string): string {
   if (!accountUser || typeof accountUser !== 'object') {
     return fallbackUserId;
@@ -227,11 +236,7 @@ export function rpcGetDetailedProfile(
   if (!userId) {
     throw new Error('User ID required');
   }
-  if (ctx.userId && userId !== ctx.userId) {
-    if (!isMutualFriend(nk, ctx.userId, userId)) {
-      throw new Error('Forbidden');
-    }
-  }
+  assertPrivateProfileAccess(nk, ctx.userId, userId);
 
   try {
     var account = nk.accountGetId(userId);
@@ -406,11 +411,7 @@ export function rpcGetMatchHistory(
   if (!userId) {
     throw new Error('User ID required');
   }
-  if (ctx.userId && userId !== ctx.userId) {
-    if (!isMutualFriend(nk, ctx.userId, userId)) {
-      throw new Error('Forbidden');
-    }
-  }
+  assertPrivateProfileAccess(nk, ctx.userId, userId);
   limit = Math.max(1, Math.min(50, Math.floor(limit)));
   offset = Math.max(0, Math.floor(offset));
 

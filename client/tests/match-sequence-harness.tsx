@@ -1,7 +1,7 @@
 import type { ScoreBreakdown } from '../src/lib/gameplay/matchFeedback';
 import { createRoot } from 'react-dom/client';
 import '../src/lib/i18n';
-import i18n from '../src/lib/i18n';
+import { changeLanguage as prepareFixtureLanguage } from '../src/lib/i18n';
 import '../src/index.css';
 import '../src/styles/discovery-fonts.css';
 import '../src/styles/discovery.css';
@@ -32,7 +32,7 @@ const params = new URLSearchParams(location.search);
 // Preview fixtures must not overwrite the user's app account/preferences.
 useAuthStore.persist.setOptions({ name: 'match-preview-auth' });
 useSettingsStore.persist.setOptions({ name: 'match-preview-settings' });
-await i18n.changeLanguage(params.get('lang') || 'en');
+await prepareFixtureLanguage(params.get('lang') || 'en');
 const userId = '11111111-1111-4111-8111-111111111111', opponentId = '22222222-2222-4222-8222-222222222222';
 nakama.getSession = () => ({ user_id: userId } as NonNullable<ReturnType<typeof nakama.getSession>>);
 const avatar = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="#72848a"/><circle cx="50" cy="38" r="18" fill="#ebdfc5"/><path d="M15 100V90a35 35 0 0 1 70 0v10" fill="#ebdfc5"/></svg>');

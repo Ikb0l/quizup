@@ -1,6 +1,6 @@
 // Local fixture: store callbacks record intent without contacting Nakama.
 import { createRoot } from 'react-dom/client';
-import i18n from '../src/lib/i18n';
+import { changeLanguage as prepareFixtureLanguage } from '../src/lib/i18n';
 import '../src/index.css';
 import '../src/styles/discovery-fonts.css';
 import '../src/styles/discovery.css';
@@ -26,7 +26,7 @@ import { useViewportMetrics } from '../src/hooks/useViewportMetrics';
 const params = new URLSearchParams(location.search);
 useAuthStore.persist.setOptions({ name: 'matchmaking-preview-auth' });
 useSettingsStore.persist.setOptions({ name: 'matchmaking-preview-settings' });
-await i18n.changeLanguage(params.get('lang') || 'en');
+await prepareFixtureLanguage(params.get('lang') || 'en');
 const calls: string[] = [];
 const selfId = 'search-preview-self';
 const opponentId = 'search-preview-opponent';
@@ -53,6 +53,8 @@ useGameStore.setState({
   cancelSearching: async () => { calls.push('cancel'); useGameStore.setState({ phase: 'idle' }); },
   startSearching: async () => { calls.push('retry'); useGameStore.setState({ matchJoinInProgress: true }); },
   startPractice: async () => { calls.push('practice'); useGameStore.setState({ matchJoinInProgress: true }); },
+  ...(params.get('resume') === 'true' ? { queueParentCategory: null, lastMatchId: 'resumable-match', leftIntentionally: false,
+    joinDirectMatch: async (matchId: string) => { calls.push('resume:' + matchId); useGameStore.setState({ matchJoinInProgress: true }); } } : {}),
   error: 'Error: A matchmaking search is already active; cancel it before starting another game at setPlayerGameState (index.js:2661:13(64))',
 });
 export function Fixture() {

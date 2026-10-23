@@ -110,3 +110,36 @@ test('large topic searches reuse unchanged cards and keep parent search, follows
   await expect(page.locator('.topic-card')).toContainText('Subject 0');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
 });
+
+test('scrolling saves reading anchors without rebuilding unchanged conversation history', async t => {
+  const page = await fixture(t, '/tests/chat-harness.html');
+  await expect(page.locator('#chat-message-input')).toBeEnabled();
+  await chatStore(page);
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => {
+    window.messageDateReads = 0;
+    window.performanceChatStore.setState(state => ({ messages: state.messages.map(message => {
+      const createdAt = message.createdAt;
+      return { ...message, get createdAt() { window.messageDateReads++; return createdAt; } };
+    }) }));
+  });
+  await page.locator('.chat-thread__scroll').evaluate(el => { el.scrollTop = 150; });
+  await page.waitForTimeout(100);
+  const result = await page.evaluate(async () => {
+    const element = document.querySelector('.chat-thread__scroll');
+    window.messageDateReads = 0;
+    for (let index = 0; index < 30; index++) {
+      element.scrollTop = 150 + index * 8;
+      await new Promise(requestAnimationFrame);
+    }
+    await new Promise(requestAnimationFrame);
+    const state = window.performanceChatStore.getState();
+    return { dateReads: window.messageDateReads, anchor: state.readingAnchors[state.peerId], top: element.scrollTop };
+  });
+  assert.equal(result.dateReads, 0, 'Anchor bookkeeping must not regroup or reformat unchanged message history');
+  assert.equal(result.top, 382);
+  assert.ok(result.anchor?.id && Number.isFinite(result.anchor.offset), 'The current reading anchor still gets saved');
+  await page.evaluate(() => window.performanceChatStore.setState(state => ({ messages: state.messages.map(message => message.id === 'message-60'
+    ? { ...message, body: 'Live update after scrolling' } : message) })));
+  await expect(page.locator('[data-message-id="message-60"]')).toContainText('Live update after scrolling');
+});

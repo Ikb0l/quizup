@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import i18n from '../src/lib/i18n';
-void i18n.changeLanguage('en');
+import { changeLanguage as prepareFixtureLanguage } from '../src/lib/i18n';
+await prepareFixtureLanguage('en');
 import '../src/index.css';
 import '../src/styles/discovery.css';
 import '../src/styles/product-system.css';

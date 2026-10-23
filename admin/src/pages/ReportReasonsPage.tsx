@@ -1,5 +1,6 @@
+import '../domains/operations/operations.css';
 import { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useReportReasonsQuery, useSaveReportReasonMutation } from '../domains/reports/api';
 import { reportKindLabels, type ReportReason } from '../domains/reports/contracts';
 import { Button, Input, PageHeader, Select } from '../components/ui';
@@ -7,27 +8,32 @@ import Modal from '../components/Modal';
 import { getErrorMessage } from '../lib/errors';
 
 export default function ReportReasonsPage() {
+  const [params, setParams] = useSearchParams();
+  const kinds = ['question', 'player', 'community_post', 'community_comment'] as const;
+  const kind = kinds.find(value => value === params.get('kind')) || 'question';
   const query = useReportReasonsQuery();
   const mutation = useSaveReportReasonMutation();
   const [draft, setDraft] = useState<ReportReason | null>(null);
   const [error, setError] = useState<string | null>(null);
   const saving = useRef(false);
   const edit = (reason: ReportReason) => { setDraft({ ...reason }); setError(null); };
-  return <div className="page-shell">
+  return <div className="page-shell operations-page">
     <PageHeader title="Report reasons" subtitle="Labels are shown in the player’s language. Existing reports keep their original labels."
       actions={<Link className="btn btn-secondary" to="/reports">Back to reports</Link>} />
     <div className="flex flex-wrap gap-3">
-      <Button onClick={() => edit({ kind: 'question', code: '', labelEn: '', labelUz: '', enabled: true, sortOrder: 50, version: 0 })}>Add reason</Button>
+      <Button onClick={() => edit({ kind, code: '', labelEn: '', labelUz: '', enabled: true, sortOrder: 50, version: 0 })}>Add reason</Button>
       <Button variant="secondary" disabled={query.isFetching} onClick={() => void query.refetch()}>Refresh reasons</Button>
     </div>
+    <nav className="admin-tabs" aria-label="Report reason types">{kinds.map(value => <button type="button" key={value} aria-current={kind === value ? 'page' : undefined} onClick={() => { const next = new URLSearchParams(params); next.set('kind', value); setParams(next); }}>{reportKindLabels[value]}</button>)}</nav>
     {query.error && <p role="alert" className="text-sm text-red-700">{getErrorMessage(query.error)}</p>}
-    {query.isPending ? <p role="status">Loading reasons…</p> : <div className="grid gap-6 xl:grid-cols-2">{(['question', 'player', 'community_post', 'community_comment'] as const).map(kind => <section key={kind} className="min-w-0 rounded-xl border border-slate-200 bg-white p-5">
+    {query.isPending ? <p role="status">Loading reasons…</p> : <section className="operations-section">
       <h2 className="mb-4 text-lg font-semibold">{reportKindLabels[kind]}</h2>
       <ul className="divide-y divide-slate-200">{query.data?.reasons.filter(reason => reason.kind === kind).map(reason => <li key={reason.code} className="flex items-center justify-between gap-4 py-4">
         <div className="min-w-0 break-words"><strong className="block text-sm">{reason.labelEn}</strong><p className="mt-1 text-sm text-slate-600">{reason.labelUz}</p><p className="mt-2 text-xs text-slate-600">{reason.enabled ? 'Enabled' : 'Disabled'} · Order {reason.sortOrder}</p></div>
         <Button variant="secondary" size="sm" aria-label={'Edit ' + reason.labelEn} onClick={() => edit(reason)}>Edit</Button>
       </li>)}</ul>
-    </section>)}</div>}
+      {!query.error && !query.data?.reasons.some(reason => reason.kind === kind) && <p className="py-8 text-sm text-slate-500">No reasons configured for this report type.</p>}
+    </section>}
     {draft && <Modal open ariaLabel={draft.version ? 'Edit report reason' : 'Add report reason'} onClose={() => { if (!mutation.isPending) setDraft(null); }}>
       <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
       <h2 className="mb-5 text-xl font-semibold">{draft.version ? 'Edit report reason' : 'Add report reason'}</h2>

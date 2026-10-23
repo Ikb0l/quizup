@@ -10,19 +10,19 @@ interface SavedChallengeState {
   nextCursor: string | null; listError: string | null; error: string | null; errorRetryable: boolean;
   counts: SavedChallengeCounts | null;
   busy: string | null; clockOffsetMs: number;
-  pendingAnswer: PendingAnswer | null;
+  pendingAnswers: Record<string, PendingAnswer>;
   setOwner: (ownerId: string | null) => void;
   fetchList: (options?: { append?: boolean; background?: boolean }) => Promise<void>;
   fetchDetail: (id: string, background?: boolean) => Promise<SavedChallenge | null>;
   createChallenge: (friendId: string, categoryId: string) => Promise<SavedChallenge | null>;
   act: (operation: SavedChallengeOperation, id: string, payload?: Record<string, unknown>) => Promise<SavedChallenge | null>;
   answer: (id: string, questionNumber: number, answerIndex: number) => Promise<SavedChallenge | null>;
-  retryAnswer: () => Promise<SavedChallenge | null>;
+  retryAnswer: (id: string) => Promise<SavedChallenge | null>;
 }
 const initial = {
   ownerId: null, challenges: [], details: {}, loaded: false, loading: false, loadingMore: false,
   detailLoading: null, nextCursor: null, listError: null, error: null, errorRetryable: true, counts: null,
-  busy: null, clockOffsetMs: 0, pendingAnswer: null,
+  busy: null, clockOffsetMs: 0, pendingAnswers: {},
 };
 function readPending<T>(owner: string, kind: string): T | null {
   try { return JSON.parse(localStorage.getItem('saved-challenges:' + owner + ':' + kind) || 'null') as T | null; } catch { return null; }
@@ -33,6 +33,14 @@ function writePending(owner: string, kind: string, value: unknown) {
 function countKey(challenge: SavedChallenge): keyof SavedChallengeCounts {
   return ['completed', 'expired', 'declined', 'cancelled'].includes(challenge.status) ? 'completed'
     : ['not_started', 'in_progress'].includes(challenge.myAttempt.status) ? 'yourTurn' : 'waiting';
+}
+function answerResolved(challenge: SavedChallenge, pending: PendingAnswer) {
+  return ['completed', 'expired', 'declined', 'cancelled'].includes(challenge.status)
+    || challenge.myAttempt.status !== 'in_progress' || challenge.myAttempt.phase === 'reveal'
+    || challenge.myAttempt.questionNumber !== pending.questionNumber;
+}
+function persistAnswers(owner: string, answers: Record<string, PendingAnswer>) {
+  writePending(owner, 'answer', Object.keys(answers).length ? answers : null);
 }
 export const useSavedChallengeStore = create<SavedChallengeState>((set, get) => {
   let epoch = 0;
@@ -46,10 +54,12 @@ export const useSavedChallengeStore = create<SavedChallengeState>((set, get) => 
     const details = { ...current.details, [challenge.id]: challenge };
     const challenges = current.challenges.some(row => row.id === challenge.id)
       ? current.challenges.map(row => row.id === challenge.id ? challenge : row) : [challenge, ...current.challenges];
-    const pending = current.pendingAnswer;
-    const clearAnswer = pending?.challengeId === challenge.id &&
-      (challenge.myAttempt.status !== 'in_progress' || challenge.myAttempt.phase === 'reveal' || challenge.myAttempt.questionNumber !== pending.questionNumber);
-    if (clearAnswer && current.ownerId) writePending(current.ownerId, 'answer', null);
+    const pending = current.pendingAnswers[challenge.id];
+    const pendingAnswers = { ...current.pendingAnswers };
+    if (pending && answerResolved(challenge, pending)) {
+      delete pendingAnswers[challenge.id];
+      if (current.ownerId) persistAnswers(current.ownerId, pendingAnswers);
+    }
     const previous = current.challenges.find(row => row.id === challenge.id);
     const counts = current.counts && previous ? { ...current.counts } : current.counts;
     if (counts && previous && countKey(previous) !== countKey(challenge)) {
@@ -59,7 +69,7 @@ export const useSavedChallengeStore = create<SavedChallengeState>((set, get) => 
     set({ details, challenges,
       counts,
       clockOffsetMs: Number.isFinite(serverTimeMs) ? serverTimeMs - (startedAt + Date.now()) / 2 : current.clockOffsetMs,
-      ...(clearAnswer ? { pendingAnswer: null } : {}),
+      pendingAnswers,
     });
   };
   const actionError = (response: SavedChallengeResponse) => {
@@ -72,9 +82,14 @@ export const useSavedChallengeStore = create<SavedChallengeState>((set, get) => 
       if (get().ownerId === ownerId) return;
       epoch++; listVersion++; detailVersion++; mutationVersion++;
       pendingCreate = ownerId ? readPending<PendingCreate>(ownerId, 'create') : null;
-      const answer = ownerId ? readPending<PendingAnswer>(ownerId, 'answer') : null;
-      const pendingAnswer = answer && typeof answer.challengeId === 'string' && Number.isInteger(answer.questionNumber) && Number.isInteger(answer.answerIndex) ? answer : null;
-      set({ ...initial, ownerId, pendingAnswer });
+      const saved = ownerId ? readPending<PendingAnswer | Record<string, PendingAnswer>>(ownerId, 'answer') : null;
+      const valid = (answer: unknown): answer is PendingAnswer => !!answer && typeof answer === 'object'
+        && typeof (answer as PendingAnswer).challengeId === 'string'
+        && Number.isInteger((answer as PendingAnswer).questionNumber) && Number.isInteger((answer as PendingAnswer).answerIndex);
+      // Read the old single-answer format too; upgrading never loses a first choice.
+      const answers = valid(saved) ? [saved] : saved && typeof saved === 'object' ? Object.values(saved).filter(valid) : [];
+      const pendingAnswers = Object.fromEntries(answers.map(answer => [answer.challengeId, answer]));
+      set({ ...initial, ownerId, pendingAnswers });
     },
     fetchList: async (options = {}) => {
       if (!get().ownerId || get().loading || get().loadingMore || (options.append && !get().nextCursor)) return;
@@ -92,7 +107,14 @@ export const useSavedChallengeStore = create<SavedChallengeState>((set, get) => 
         const challenges = options.append ? [...get().challenges.filter(row => !ids.has(row.id)), ...rows] : rows;
         if (mutationVersion !== currentMutation) for (const row of get().challenges) if (!ids.has(row.id) && get().details[row.id]) challenges.unshift(row);
         // List entries deliberately omit private attempt questions and review. Do not replace full details with summaries.
+        const pendingAnswers = { ...get().pendingAnswers };
+        for (const row of rows) {
+          const pending = pendingAnswers[row.id];
+          if (pending && answerResolved(row, pending)) delete pendingAnswers[row.id];
+        }
+        if (get().ownerId) persistAnswers(get().ownerId!, pendingAnswers);
         set({ challenges, loaded: true, listError: null, nextCursor: response.nextCursor || null,
+          pendingAnswers,
           counts: mutationVersion !== currentMutation ? get().counts : response.counts || null,
           clockOffsetMs: Number.isFinite(response.serverTimeMs) ? response.serverTimeMs - (startedAt + Date.now()) / 2 : get().clockOffsetMs });
       } catch { if (epoch === currentEpoch && version === listVersion) set({ listError: 'network' }); }
@@ -153,13 +175,14 @@ export const useSavedChallengeStore = create<SavedChallengeState>((set, get) => 
     },
     answer: async (id, questionNumber, answerIndex) => {
       const state = get();
-      if (!state.ownerId || state.busy || state.pendingAnswer) return null;
+      if (!state.ownerId || state.busy || state.pendingAnswers[id]) return null;
       const pendingAnswer = { challengeId: id, questionNumber, answerIndex };
-      writePending(state.ownerId, 'answer', pendingAnswer); set({ pendingAnswer });
+      const pendingAnswers = { ...state.pendingAnswers, [id]: pendingAnswer };
+      persistAnswers(state.ownerId, pendingAnswers); set({ pendingAnswers });
       return get().act('answer', id, { questionNumber, answerIndex });
     },
-    retryAnswer: async () => {
-      const pending = get().pendingAnswer;
+    retryAnswer: async id => {
+      const pending = get().pendingAnswers[id];
       return pending ? get().act('answer', pending.challengeId, { questionNumber: pending.questionNumber, answerIndex: pending.answerIndex }) : null;
     },
   };

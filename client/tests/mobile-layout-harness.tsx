@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../src/lib/i18n';
-import i18n from '../src/lib/i18n';
+import { changeLanguage as prepareFixtureLanguage } from '../src/lib/i18n';
 import '../src/index.css';
 import '../src/styles/discovery-fonts.css';
 import '../src/styles/discovery.css';
@@ -40,9 +40,11 @@ import type { Category } from '../src/shared/types/game';
 
 const categories: Category[] = [{ id: 'english', name: 'English', icon: 'book' },
   ...Array.from({ length: 12 }, (_, i) => ({ id: 'topic-' + i, name: 'Practice topic ' + (i + 1), icon: 'book', parentId: 'english' }))];
-await i18n.changeLanguage('en');
-const scenario = new URLSearchParams(location.search).get('scenario');
-useSettingsStore.setState({ settings: { ...useSettingsStore.getState().settings, reducedMotion: false, showTimer: true } });
+await prepareFixtureLanguage('en');
+const params = new URLSearchParams(location.search);
+const scenario = params.get('scenario');
+useSettingsStore.setState({ settings: { ...useSettingsStore.getState().settings, reducedMotion: false, showTimer: true,
+  soundEffectsEnabled: params.get('effects') !== 'off', musicEnabled: params.get('music') === 'on' } });
 useFriendsStore.setState({ friends: [{ id: 'friend', username: 'Learning friend', displayName: 'Learning friend', online: true, mmr: 1000 }] });
 if (scenario) {
   useGameStore.setState({

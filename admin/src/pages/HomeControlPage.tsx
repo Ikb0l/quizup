@@ -1,5 +1,5 @@
+import '../domains/questions/content-workspace.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   HOME_CONTROL_SNAPSHOT_QUERY_KEY,
@@ -63,6 +63,9 @@ export default function HomeControlPage() {
   const [draft, setDraft] = useState<HomeControlDraft | null>(null);
   const [isPublishing, setIsPublishing] = useState(false);
   const publishOperationRef = useRef<{ payload: string; operationId: string } | null>(null);
+  const baseRevisionRef = useRef<number | null>(null);
+  const publishingRef = useRef(false);
+  const [publishNotice, setPublishNotice] = useState('');
   const lastLiveStateRef = useRef<string | null>(null);
   const { data, isLoading, error, refetch, isFetching } = useHomeControlSnapshot();
 
@@ -79,12 +82,13 @@ export default function HomeControlPage() {
   ), [banners, data, featuredItems, sections]);
 
   useEffect(() => {
-    if (!data || !liveStateKey) return;
+    if (!data || !liveStateKey || publishingRef.current) return;
     const previousLiveState = lastLiveStateRef.current;
     const draftStateKey = draft ? JSON.stringify(normalizeDraftState(draft)) : null;
 
-    if (!draft || (previousLiveState !== liveStateKey && draftStateKey === previousLiveState)) {
-      setDraft(createHomeControlDraft(banners, featuredItems, sections));
+    if (!draft || (!publishOperationRef.current && draftStateKey === previousLiveState)) {
+      if (!draft || previousLiveState !== liveStateKey) setDraft(createHomeControlDraft(banners, featuredItems, sections));
+      baseRevisionRef.current = data.revision;
     }
 
     lastLiveStateRef.current = liveStateKey;
@@ -118,6 +122,9 @@ export default function HomeControlPage() {
 
   const resetDraftFromSnapshot = (snapshot: typeof data) => {
     if (!snapshot) return;
+    baseRevisionRef.current = snapshot.revision;
+    publishOperationRef.current = null;
+    setPublishNotice('');
     lastLiveStateRef.current = JSON.stringify(normalizeSnapshotState(
       (snapshot.banners || []) as HomeBanner[],
       (snapshot.featuredItems || []) as FeaturedItem[],
@@ -132,7 +139,7 @@ export default function HomeControlPage() {
 
   const refreshSnapshot = async () => {
     const result = await refetch();
-    if (!hasDraftChanges && result.data) {
+    if (!hasDraftChanges && result.isSuccess && result.data) {
       resetDraftFromSnapshot(result.data);
     }
   };
@@ -153,7 +160,7 @@ export default function HomeControlPage() {
   };
 
   const handlePublishDraft = async () => {
-    if (!data || !currentDraft || !hasDraftChanges) return;
+    if (!data || !currentDraft || !hasDraftChanges || publishingRef.current || baseRevisionRef.current === null) return;
 
     const changeSummary = [
       bannerDiff.created ? `${bannerDiff.created} banner create${bannerDiff.created === 1 ? '' : 's'}` : null,
@@ -172,9 +179,12 @@ export default function HomeControlPage() {
       return;
     }
 
+    publishingRef.current = true;
     setIsPublishing(true);
+    setPublishNotice('');
     try {
       const payload = {
+        expectedRevision: baseRevisionRef.current,
         banners: currentDraft.banners.map((banner) => ({ id: banner.id, ...buildBannerInput(banner) })),
         featuredItems: reindexFeaturedItems(currentDraft.featuredItems).map(({ itemType, itemId, displayOrder }) => ({ itemType, itemId, displayOrder })),
         sections: currentDraft.sections.map(({ sectionKey, isVisible, displayOrder }) => ({ sectionKey, isVisible, displayOrder })),
@@ -187,13 +197,16 @@ export default function HomeControlPage() {
 
       await queryClient.invalidateQueries({ queryKey: HOME_CONTROL_SNAPSHOT_QUERY_KEY });
       const refreshed = await refetch();
-      if (refreshed.data) {
+      if (refreshed.isSuccess && refreshed.data) {
         resetDraftFromSnapshot(refreshed.data);
+        toastSuccess('Home draft published');
+      } else {
+        setPublishNotice('Home published, but the latest snapshot could not be verified. Your submitted draft is retained. Retry publication to verify the same operation safely.');
       }
-      toastSuccess('Home draft published');
     } catch (publishError) {
       toastError('Failed to publish draft: ' + getErrorMessage(publishError));
     } finally {
+      publishingRef.current = false;
       setIsPublishing(false);
     }
   };
@@ -208,9 +221,9 @@ export default function HomeControlPage() {
 
   if (!data || !currentDraft) {
     return (
-      <div className="page-shell">
+      <div className="page-shell home-composer">
         <PageHeader
-          title="Home Control"
+          title="Home composer"
           subtitle="Visual composer for banners, sections, and featured content"
         />
         <EmptyState
@@ -227,7 +240,6 @@ export default function HomeControlPage() {
   }
 
   const draftVisibleSections = sortByDisplayOrder(currentDraft.sections.filter((section) => section.isVisible));
-  const draftBanners = sortByDisplayOrder(currentDraft.banners);
   const draftFeaturedItems = sortByDisplayOrder(currentDraft.featuredItems);
   const draftActiveBannerCount = currentDraft.banners.filter((banner) => banner.isActive).length;
   const draftFeaturedCategoryCount = currentDraft.featuredItems.filter((item) => item.itemType === 'category').length;
@@ -235,13 +247,13 @@ export default function HomeControlPage() {
   const draftChangeCount = bannerDiff.created + bannerDiff.updated + bannerDiff.deleted + (featuredChanged ? 1 : 0) + (sectionsChanged ? 1 : 0);
 
   return (
-    <div className="page-shell">
+    <div className="page-shell home-composer">
       <PageHeader
-        title="Home Control"
-        subtitle="Draft, preview, validate, and publish homepage content from one workspace"
+        title="Home composer"
+        subtitle="Shape what players see when they open the app."
         actions={(
           <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" onClick={() => void refreshSnapshot()} loading={isFetching}>
+            <Button variant="secondary" onClick={() => void refreshSnapshot()} loading={isFetching} disabled={isPublishing}>
               Refresh Snapshot
             </Button>
             <Button
@@ -262,6 +274,7 @@ export default function HomeControlPage() {
         )}
       />
 
+      {publishNotice && <p role="status" className="workspace-alert">{publishNotice}</p>}
       {error && (
         <div className="rounded-xl border border-yellow-300/75 bg-yellow-100/70 p-4">
           <p className="text-sm text-yellow-800">
@@ -270,91 +283,23 @@ export default function HomeControlPage() {
         </div>
       )}
 
-      <Section
-        title="Draft Status"
-        subtitle={hasDraftChanges ? 'Local draft changes are ready to review and publish.' : 'Draft matches the latest saved home configuration.'}
-      >
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
-          <SnapshotStat label="Draft changes" value={draftChangeCount} detail={hasDraftChanges ? 'Unpublished operations queued' : 'No unpublished changes'} />
-          <SnapshotStat label="Active banners" value={draftActiveBannerCount} detail={`${currentDraft.banners.length} total banners`} />
-          <SnapshotStat label="Visible sections" value={draftVisibleSections.length} detail="Homepage module order" />
-          <SnapshotStat label="Featured queue" value={draftFeaturedItems.length} detail={`${draftFeaturedCategoryCount} categories, ${draftFeaturedTournamentCount} tournaments`} />
-        </div>
+      <div className="home-composer__summary" aria-label="Draft status">
+        <SnapshotStat label="Draft changes" value={draftChangeCount} detail={hasDraftChanges ? 'Not published yet' : 'Matches the live home'} />
+        <SnapshotStat label="Active banners" value={draftActiveBannerCount} detail={`${currentDraft.banners.length} total banners`} />
+        <SnapshotStat label="Visible sections" value={draftVisibleSections.length} detail="In player home order" />
+        <SnapshotStat label="Featured queue" value={draftFeaturedItems.length} detail={`${draftFeaturedCategoryCount} topics · ${draftFeaturedTournamentCount} tournaments`} />
+      </div>
+      {draftWarnings.length > 0 ? <details className="home-composer__checks" open>
+        <summary>{draftWarnings.length} draft checks need attention</summary>
+        <WarningGrid warnings={draftWarnings} />
+      </details> : <p className="home-composer__checks" role="status"><span className="text-emerald-700">✓</span> Draft passes the current validation checks.</p>}
+      {liveWarnings.length > 0 && <details className="home-composer__checks">
+        <summary>{liveWarnings.length} live home warnings</summary>
+        <WarningGrid warnings={liveWarnings} />
+      </details>}
 
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <PreviewPanel title="Banner Preview" subtitle="Draft banner order and activation state">
-            {draftBanners.length > 0 ? draftBanners.map((banner) => (
-              <div key={banner.clientId} className="rounded-2xl border border-slate-200/80 bg-white/70 p-3">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-slate-900">{banner.title || 'Untitled banner'}</p>
-                    <p className="mt-1 text-xs text-slate-500">{banner.actionType} · {banner.actionUrl || 'No target set'}</p>
-                  </div>
-                  <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] ${banner.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}`}>
-                    {banner.isActive ? 'Active' : 'Inactive'}
-                  </span>
-                </div>
-                <p className="mt-2 text-xs text-slate-500">Order {banner.displayOrder}</p>
-              </div>
-            )) : (
-              <p className="text-sm text-slate-500">No banners in draft.</p>
-            )}
-          </PreviewPanel>
-
-          <PreviewPanel title="Featured Queue" subtitle="The order players will see curated discovery items">
-            {draftFeaturedItems.length > 0 ? draftFeaturedItems.map((item, index) => (
-              <div key={`${item.itemType}:${item.itemId}`} className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white/70 px-3 py-2">
-                <div>
-                  <p className="text-sm font-semibold text-slate-900">{getFeaturedItemLabel(item, categories, tournaments)}</p>
-                  <p className="mt-1 text-xs uppercase tracking-[0.12em] text-slate-500">{item.itemType}</p>
-                </div>
-                <span className="rounded-full bg-primary-50 px-2.5 py-1 text-xs font-semibold text-primary-700">
-                  #{index + 1}
-                </span>
-              </div>
-            )) : (
-              <p className="text-sm text-slate-500">No featured items selected.</p>
-            )}
-          </PreviewPanel>
-
-          <PreviewPanel title="Section Order" subtitle="Visible modules in draft homepage order">
-            {draftVisibleSections.length > 0 ? draftVisibleSections.map((section) => (
-              <div key={section.sectionKey} className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white/70 px-3 py-2">
-                <div>
-                  <p className="text-sm font-semibold text-slate-900">{section.name}</p>
-                  <p className="mt-1 font-mono text-xs text-slate-500">{section.sectionKey}</p>
-                </div>
-                <span className="rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700">
-                  {section.displayOrder}
-                </span>
-              </div>
-            )) : (
-              <p className="text-sm text-slate-500">All sections are hidden in this draft.</p>
-            )}
-          </PreviewPanel>
-        </div>
-      </Section>
-
-      {draftWarnings.length > 0 ? (
-        <Section title="Draft Checks" subtitle="Validation signals before you publish this draft">
-          <WarningGrid warnings={draftWarnings} />
-        </Section>
-      ) : (
-        <Section title="Draft Checks" subtitle="Current validation status">
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-emerald-700">Ready</p>
-            <p className="mt-2 text-sm font-semibold text-slate-900">Draft passes the current validation checks.</p>
-            <p className="mt-1 text-sm text-slate-600">Publish will still require confirmation.</p>
-          </div>
-        </Section>
-      )}
-
-      {liveWarnings.length > 0 && (
-        <Section title="Live Snapshot Warnings" subtitle="Issues detected in the currently published home configuration">
-          <WarningGrid warnings={liveWarnings} />
-        </Section>
-      )}
-
+      <div className="home-composer__workspace">
+      <fieldset disabled={isPublishing} className="home-composer__editor min-w-0 border-0 p-0 m-0">
       <div className="border-b border-slate-200">
         <nav className="admin-tabs" aria-label="Home sections">
           {(['banners', 'featured', 'sections'] as const).map((tab) => (
@@ -411,13 +356,16 @@ export default function HomeControlPage() {
           ))}
         />
       ) : null}
+      </fieldset>
+      <HomeCompositionPreview draft={currentDraft} categories={categories} tournaments={tournaments} />
+      </div>
     </div>
   );
 }
 
 function SnapshotStat({ label, value, detail }: { label: string; value: number; detail: string }) {
   return (
-    <div className="rounded-2xl border border-slate-200/80 bg-white/60 p-4">
+    <div className="home-composer__metric">
       <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">{label}</p>
       <p className="mt-2 text-2xl font-bold text-slate-900">{value}</p>
       <p className="mt-1 text-sm text-slate-500">{detail}</p>
@@ -425,22 +373,39 @@ function SnapshotStat({ label, value, detail }: { label: string; value: number; 
   );
 }
 
-function PreviewPanel({
-  title,
-  subtitle,
-  children,
-}: {
-  title: string;
-  subtitle: string;
-  children: ReactNode;
+function HomeCompositionPreview({ draft, categories, tournaments }: {
+  draft: HomeControlDraft;
+  categories: HomeControlCategory[];
+  tournaments: TournamentSummary[];
 }) {
-  return (
-    <div className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4">
-      <p className="text-sm font-semibold text-slate-900">{title}</p>
-      <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
-      <div className="mt-4 space-y-3">{children}</div>
+  const visible = sortByDisplayOrder(draft.sections.filter(section => section.isVisible));
+  const featured = sortByDisplayOrder(draft.featuredItems);
+  return <aside className="home-composer__preview" aria-label="Draft content preview">
+    <h2>Content preview</h2>
+    <p>Your draft content in section order. Personalized modules appear for each player in the app.</p>
+    <div className="home-composer__device">
+      <div className="home-composer__brand">bk.</div>
+      {visible.map(section => <section key={section.sectionKey} className="home-composer__preview-section">
+        <strong>{section.name}</strong>
+        {section.sectionKey === 'banners' ? <>
+          {sortByDisplayOrder(draft.banners.filter(banner => banner.isActive)).map(banner => <div key={banner.clientId} className="home-composer__banner">
+            {banner.imageUrl && <img src={banner.imageUrl} alt="" />}
+            <div><strong>{banner.title || 'Untitled banner'}</strong>{banner.body && <p>{banner.body}</p>}
+              {(banner.startDate || banner.endDate) && <p>Scheduled · {banner.startDate ? new Date(banner.startDate).toLocaleDateString() : 'Any start'} – {banner.endDate ? new Date(banner.endDate).toLocaleDateString() : 'No end'}</p>}
+            </div>
+          </div>)}
+          {!draft.banners.some(banner => banner.isActive) && <p className="home-composer__preview-note">No active banners selected.</p>}
+        </> : section.sectionKey === 'featured_categories' || section.sectionKey === 'featured_tournaments' ? <>
+          {featured.filter(item => item.itemType === (section.sectionKey === 'featured_categories' ? 'category' : 'tournament')).map(item => <div className="home-composer__preview-item" key={item.itemType + item.itemId}>
+            <span aria-hidden="true">{item.itemType === 'category' ? categories.find(category => category.id === item.itemId)?.icon || '◇' : '↗'}</span>
+            <span>{getFeaturedItemLabel(item, categories, tournaments)}</span>
+          </div>)}
+          {!featured.some(item => item.itemType === (section.sectionKey === 'featured_categories' ? 'category' : 'tournament')) && <p className="home-composer__preview-note">No featured items selected.</p>}
+        </> : <p className="home-composer__preview-note">Personalized for each player.</p>}
+      </section>)}
+      {!visible.length && <p className="home-composer__preview-note">All sections are hidden in this draft.</p>}
     </div>
-  );
+  </aside>;
 }
 
 function WarningGrid({
@@ -554,108 +519,47 @@ function BannersTab({ banners, categories, tournaments, onChange }: BannersTabPr
 
   return (
     <Section
-      title="Banner Draft"
-      subtitle="Edit banners locally, review the preview above, then publish when the set is ready."
+      title="Banners"
+      subtitle="Create announcements, set their schedule and choose where they lead."
       actions={(
         <Button type="button" onClick={openCreateModal}>
           Add Banner
         </Button>
       )}
     >
-      <div className="overflow-hidden rounded-2xl border border-slate-200/80 admin-table-scroll">
-        <table className="min-w-full divide-y divide-slate-200">
-          <thead className="bg-slate-50">
-            <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium uppercase text-slate-500">Order</th>
-              <th className="px-6 py-3 text-left text-xs font-medium uppercase text-slate-500">Title</th>
-              <th className="px-6 py-3 text-left text-xs font-medium uppercase text-slate-500">Action</th>
-              <th className="px-6 py-3 text-left text-xs font-medium uppercase text-slate-500">Schedule</th>
-              <th className="px-6 py-3 text-left text-xs font-medium uppercase text-slate-500">Status</th>
-              <th className="px-6 py-3 text-right text-xs font-medium uppercase text-slate-500">Draft Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200 bg-white">
-            {sortedBanners.length > 0 ? sortedBanners.map((banner) => (
-              <tr key={banner.clientId} className={!banner.isActive ? 'bg-slate-50/70 opacity-70' : ''}>
-                <td className="px-6 py-4 text-sm text-slate-500">{banner.displayOrder}</td>
-                <td className="px-6 py-4">
-                  <p className="font-medium text-slate-900">{banner.title || 'Untitled banner'}</p>
-                  {banner.body ? <p className="mt-1 max-w-xs truncate text-sm text-slate-500">{banner.body}</p> : null}
-                </td>
-                <td className="px-6 py-4">
-                  <span className="rounded bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600">
-                    {banner.actionType}
-                  </span>
-                  <p className="mt-1 max-w-[220px] truncate text-xs text-slate-500">{banner.actionUrl || 'No target'}</p>
-                </td>
-                <td className="px-6 py-4 text-sm text-slate-500">
-                  {banner.startDate || banner.endDate ? (
-                    <div>
-                      {banner.startDate ? <div>From: {new Date(banner.startDate).toLocaleString()}</div> : null}
-                      {banner.endDate ? <div>To: {new Date(banner.endDate).toLocaleString()}</div> : null}
-                    </div>
-                  ) : (
-                    'Always'
-                  )}
-                </td>
-                <td className="px-6 py-4">
-                  <button
-                    type="button"
-                    onClick={() => handleToggleActive(banner)}
-                    className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                      banner.isActive
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-slate-100 text-slate-500'
-                    }`}
-                  >
-                    {banner.isActive ? 'Active' : 'Inactive'}
-                  </button>
-                </td>
-                <td className="px-6 py-4 text-right text-sm">
-                  <button
-                    type="button"
-                    onClick={() => moveBanner(banner, 'up')}
-                    disabled={banner.displayOrder === 1}
-                    className="mr-2 rounded px-2 py-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30"
-                  >
-                    ↑
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => moveBanner(banner, 'down')}
-                    disabled={banner.displayOrder === sortedBanners.length}
-                    className="mr-4 rounded px-2 py-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30"
-                  >
-                    ↓
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingBanner(banner);
-                      setShowModal(true);
-                    }}
-                    className="mr-4 text-primary-600 hover:text-primary-900"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleDeleteBanner(banner)}
-                    className="text-rose-600 hover:text-rose-800"
-                  >
-                    Remove
-                  </button>
-                </td>
-              </tr>
-            )) : (
-              <tr>
-                <td colSpan={6} className="px-6 py-12 text-center text-sm text-slate-500">
-                  No banners in the draft yet.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+      <div className="home-composer__banners">
+        {sortedBanners.length ? sortedBanners.map((banner) => {
+          const target = banner.actionType === 'category'
+            ? categories.find(category => category.id === banner.actionUrl || category.categoryKey === banner.actionUrl)?.name || banner.actionUrl
+            : banner.actionType === 'tournament'
+              ? tournaments.find(tournament => tournament.id === banner.actionUrl)?.name || banner.actionUrl
+              : banner.actionUrl;
+          return <article className="home-composer__banner-row" key={banner.clientId}>
+            <div className="home-composer__banner-heading">
+              <span className="home-composer__position">{banner.displayOrder}</span>
+              <div className="min-w-0 flex-1">
+                <h3>{banner.title || 'Untitled banner'}</h3>
+                {banner.body && <p>{banner.body}</p>}
+              </div>
+              <button type="button" onClick={() => handleToggleActive(banner)}
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${banner.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}`}>
+                {banner.isActive ? 'Active' : 'Inactive'}
+              </button>
+            </div>
+            <dl className="home-composer__banner-meta">
+              <div><dt>Destination</dt><dd>{banner.actionType === 'category' ? 'Topic' : banner.actionType === 'tournament' ? 'Tournament' : banner.actionType === 'url' ? 'Link' : 'Screen'} · {target || 'No target'}</dd></div>
+              <div><dt>Schedule</dt><dd>{banner.startDate || banner.endDate ? <>
+                {banner.startDate ? new Date(banner.startDate).toLocaleString() : 'Any start'} – {banner.endDate ? new Date(banner.endDate).toLocaleString() : 'No end'}
+              </> : 'Always available'}</dd></div>
+            </dl>
+            <div className="home-composer__banner-actions">
+              <button type="button" aria-label={`Move ${banner.title || 'banner'} up`} onClick={() => moveBanner(banner, 'up')} disabled={banner.displayOrder === 1}>↑</button>
+              <button type="button" aria-label={`Move ${banner.title || 'banner'} down`} onClick={() => moveBanner(banner, 'down')} disabled={banner.displayOrder === sortedBanners.length}>↓</button>
+              <button type="button" className="text-primary-700" onClick={() => { setEditingBanner(banner); setShowModal(true); }}>Edit <span aria-hidden="true">→</span></button>
+              <button type="button" className="text-rose-700" onClick={() => void handleDeleteBanner(banner)}>Remove</button>
+            </div>
+          </article>;
+        }) : <p className="py-12 text-center text-sm text-slate-500">No banners in the draft yet.</p>}
       </div>
 
       {showModal ? (
@@ -920,15 +824,15 @@ function FeaturedTab({ featuredItems, categories, tournaments, onChange }: Featu
   }
 
   return (
-    <Section title="Featured Draft" subtitle="Curate the home discovery queue locally, then publish the draft when the order is ready.">
+    <Section title="Featured content" subtitle="Choose the topics and tournaments players discover first.">
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4">
+        <div className="home-composer__queue">
           <p className="text-sm font-semibold text-slate-900">Selected Queue</p>
           <p className="mt-1 text-sm text-slate-500">The selected order becomes the featured carousel and discovery rail order.</p>
 
           <div className="mt-4 space-y-3">
             {orderedItems.length > 0 ? orderedItems.map((item, index) => (
-              <div key={`${item.itemType}:${item.itemId}`} className="flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white px-3 py-3">
+              <div key={`${item.itemType}:${item.itemId}`} className="home-composer__list-row flex items-center gap-3">
                 <span className="rounded-full bg-primary-50 px-2.5 py-1 text-xs font-semibold text-primary-700">
                   #{index + 1}
                 </span>
@@ -939,6 +843,7 @@ function FeaturedTab({ featuredItems, categories, tournaments, onChange }: Featu
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
+                    aria-label={`Move ${getFeaturedItemLabel(item, categories, tournaments)} up`}
                     onClick={() => moveItem(index, 'up')}
                     disabled={index === 0}
                     className="rounded p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30"
@@ -947,6 +852,7 @@ function FeaturedTab({ featuredItems, categories, tournaments, onChange }: Featu
                   </button>
                   <button
                     type="button"
+                    aria-label={`Move ${getFeaturedItemLabel(item, categories, tournaments)} down`}
                     onClick={() => moveItem(index, 'down')}
                     disabled={index === orderedItems.length - 1}
                     className="rounded p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30"
@@ -955,6 +861,7 @@ function FeaturedTab({ featuredItems, categories, tournaments, onChange }: Featu
                   </button>
                   <button
                     type="button"
+                    aria-label={`Remove ${getFeaturedItemLabel(item, categories, tournaments)} from featured content`}
                     onClick={() => toggleItem(item.itemType, item.itemId)}
                     className="rounded p-1 text-rose-600 hover:bg-rose-50"
                   >
@@ -969,7 +876,7 @@ function FeaturedTab({ featuredItems, categories, tournaments, onChange }: Featu
         </div>
 
         <div className="space-y-6">
-          <div className="rounded-2xl border border-slate-200/80 bg-white/70 p-4">
+          <div className="py-2">
             <p className="text-sm font-semibold text-slate-900">Categories</p>
             <p className="mt-1 text-sm text-slate-500">Select active categories to surface on the homepage.</p>
 
@@ -979,7 +886,7 @@ function FeaturedTab({ featuredItems, categories, tournaments, onChange }: Featu
                 .map((category) => (
                   <label
                     key={category.id}
-                    className={`flex cursor-pointer items-center gap-3 rounded-2xl border p-3 transition-colors ${
+                    className={`flex cursor-pointer items-center gap-3 border-b p-3 transition-colors ${
                       isSelected('category', category.id)
                         ? 'border-primary-500 bg-primary-50'
                         : 'border-slate-200 hover:bg-slate-50'
@@ -1003,7 +910,7 @@ function FeaturedTab({ featuredItems, categories, tournaments, onChange }: Featu
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200/80 bg-white/70 p-4">
+          <div className="py-2">
             <p className="text-sm font-semibold text-slate-900">Tournaments</p>
             <p className="mt-1 text-sm text-slate-500">Select tournaments to highlight live or upcoming competition.</p>
 
@@ -1011,7 +918,7 @@ function FeaturedTab({ featuredItems, categories, tournaments, onChange }: Featu
               {tournaments.length > 0 ? tournaments.map((tournament) => (
                 <label
                   key={tournament.id}
-                  className={`flex cursor-pointer items-center gap-3 rounded-2xl border p-3 transition-colors ${
+                  className={`flex cursor-pointer items-center gap-3 border-b p-3 transition-colors ${
                     isSelected('tournament', tournament.id)
                       ? 'border-primary-500 bg-primary-50'
                       : 'border-slate-200 hover:bg-slate-50'
@@ -1075,18 +982,19 @@ function SectionsTab({ sections, onChange }: SectionsTabProps) {
   }
 
   return (
-    <Section title="Section Draft" subtitle="Adjust section visibility and order locally, then publish the draft to push the new layout live.">
+    <Section title="Page sections" subtitle="Set the order and visibility of each home section.">
       <div className="space-y-3">
         {sortedSections.map((section, index) => (
           <div
             key={section.sectionKey}
-            className={`flex items-center gap-3 rounded-2xl border p-3 ${
+            className={`home-composer__list-row flex items-center gap-3 ${
               section.isVisible ? 'border-slate-200 bg-white/70' : 'border-slate-100 bg-slate-50 opacity-70'
             }`}
           >
             <div className="flex flex-col gap-1">
               <button
                 type="button"
+                aria-label={`Move ${section.name} up`}
                 onClick={() => moveSection(index, 'up')}
                 disabled={index === 0}
                 className="rounded p-1 hover:bg-slate-100 disabled:opacity-30"
@@ -1095,6 +1003,7 @@ function SectionsTab({ sections, onChange }: SectionsTabProps) {
               </button>
               <button
                 type="button"
+                aria-label={`Move ${section.name} down`}
                 onClick={() => moveSection(index, 'down')}
                 disabled={index === sortedSections.length - 1}
                 className="rounded p-1 hover:bg-slate-100 disabled:opacity-30"

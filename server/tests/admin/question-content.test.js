@@ -1,3 +1,4 @@
+const { withVerifiedAdmin } = require('../helpers/verified-admin');
 // Domain fixture SQL mocks are isolated from the separately tested atomic audit adapter.
 require('node:test').mock.method(require('../../build/main/admin-mutation-audit.js'), 'withAdminMutationAudit', nk => nk);
 const test = require('node:test');
@@ -42,6 +43,7 @@ function fixture() {
       return { rowsAffected: 1 };
     },
   };
+  withVerifiedAdmin(nk, ctx.userId, 42);
   return { nk, writes, row: () => row };
 }
 const call = (name, f, payload) => JSON.parse(admin[name](ctx, logger, f.nk, JSON.stringify({ expectedRevision: 1, ...payload })));

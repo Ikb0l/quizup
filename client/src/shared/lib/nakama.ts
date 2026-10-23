@@ -2,8 +2,11 @@ import type { SeasonMatchPublic, SeasonMatchResult } from '../types/seasons';
 import type { QuestionImage } from '../types/game';
 // Nakama client singleton for Beneficial Knowledge
 import { Client, Session, type Socket } from '@heroiclabs/nakama-js';
+import { installNakamaSessionDecoder } from '../../../../lib/nakamaSession';
 import type { QuestionType } from '../types/game';
 import type { CommunityImage } from '../types/community';
+
+installNakamaSessionDecoder(Session);
 
 // Proxy mode: when enabled, connect to same origin (for tunnel/reverse proxy setups)
 const USE_PROXY = import.meta.env.VITE_USE_PROXY === 'true';
@@ -351,6 +354,7 @@ export interface WebAuthResponse {
 
 export interface BridgeAuthPayload {
   bridgeUserId: string;
+  bridgeToken?: string;
   displayName?: string;
   bridgeDisplayName?: string;
 }
@@ -616,7 +620,7 @@ class NakamaClient {
         losses: profile.globalMmr.losses || 0,
         draws: profile.globalMmr.draws || 0,
         rankTier: profile.globalMmr.rankTier,
-        peakMmr: profile.globalMmr.peakMmr || profile.globalMmr.mmr,
+        peakMmr: profile.globalMmr.peakMmr ?? profile.globalMmr.mmr,
       },
     };
 
@@ -685,7 +689,7 @@ class NakamaClient {
         losses: profile.globalMmr.losses || 0,
         draws: profile.globalMmr.draws || 0,
         rankTier: profile.globalMmr.rankTier,
-        peakMmr: profile.globalMmr.peakMmr || profile.globalMmr.mmr,
+        peakMmr: profile.globalMmr.peakMmr ?? profile.globalMmr.mmr,
       },
     };
 
@@ -1711,20 +1715,21 @@ class NakamaClient {
     return result;
   }
 
-  // Auto-login for trusted host app handoff
+  // The host server signs the handoff; a user ID alone is not a credential.
   async loginBridge(payload: BridgeAuthPayload): Promise<WebAuthResponse> {
     const generation = ++this.authGeneration;
     const bridgeUserId = payload.bridgeUserId?.trim();
     if (!bridgeUserId) {
       throw new Error('Bridge user id is required');
     }
+    if (!payload.bridgeToken) throw new Error('Signed bridge credential is required');
     const bridgeDisplayName = (payload.bridgeDisplayName || payload.displayName || '').trim();
 
     const customId = bridgeUserId.startsWith('quizzy_')
       ? bridgeUserId
       : `quizzy_${bridgeUserId}`;
 
-    const authVars: Record<string, string> = { source: 'quizzy_bridge' };
+    const authVars: Record<string, string> = { source: 'quizzy_bridge', bridgeToken: payload.bridgeToken };
     if (bridgeDisplayName) {
       authVars.bridgeDisplayName = bridgeDisplayName;
       authVars.displayName = bridgeDisplayName;
@@ -1765,7 +1770,7 @@ class NakamaClient {
         losses: profile.globalMmr.losses || 0,
         draws: profile.globalMmr.draws || 0,
         rankTier: profile.globalMmr.rankTier,
-        peakMmr: profile.globalMmr.peakMmr || profile.globalMmr.mmr,
+        peakMmr: profile.globalMmr.peakMmr ?? profile.globalMmr.mmr,
       },
     };
   }

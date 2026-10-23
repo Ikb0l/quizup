@@ -42,7 +42,7 @@ describe('CommandPalette', () => {
 
     expect(screen.getByText('Dashboard')).toBeTruthy();
     expect(screen.queryByText('Jobs')).toBeNull();
-    expect(screen.getByText('Home Control')).toBeTruthy();
+    expect(screen.getByText('Home composer')).toBeTruthy();
 
     const input = screen.getByPlaceholderText('Search pages and admin actions...');
     await user.type(input, 'logout{Enter}');

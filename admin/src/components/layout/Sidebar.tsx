@@ -48,7 +48,7 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
     { label: 'Overview', paths: ['/dashboard', '/analytics'] },
     { label: 'Content', paths: ['/questions', '/categories', '/ai-questions', '/home-control'] },
     { label: 'Players', paths: ['/users', '/progression', '/referral-codes'] },
-    { label: 'Competition', paths: ['/tournaments', '/matches', '/seasons', '/rank-tiers'] },
+    { label: 'Competition', paths: ['/seasons', '/tournaments', '/matches', '/rank-tiers'] },
     { label: 'Moderation', paths: ['/reports', '/fair-play', '/community', '/bans'] },
     { label: 'Platform', paths: ['/game-settings', '/jobs', '/audit-log'] },
   ];
@@ -56,8 +56,8 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="admin-sidebar__inner">
         <div className="admin-brand">
-          <span className="admin-brand__mark" aria-hidden="true">bk</span>
-          <div><strong>Beneficial Knowledge</strong><span>Administration</span></div>
+          <span className="admin-brand__mark" aria-hidden="true">bk<span>.</span></span>
+          <div><strong>Administration</strong><span>Beneficial Knowledge</span></div>
           {onNavigate && <button type="button" aria-label="Close navigation" className="admin-icon-button" onClick={onNavigate}>×</button>}
         </div>
 

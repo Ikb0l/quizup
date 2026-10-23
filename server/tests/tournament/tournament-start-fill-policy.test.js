@@ -2,6 +2,7 @@
 require('node:test').mock.method(require('../../build/main/admin-mutation-audit.js'), 'withAdminMutationAudit', nk => nk);
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { withVerifiedAdmin } = require('../helpers/verified-admin');
 
 const { rpcAdminStartTournament } = require('../../build/features/tournaments.js');
 
@@ -16,6 +17,7 @@ function createLogger() {
 
 class AdminStartFillPolicyMockNakama {
   constructor() {
+    withVerifiedAdmin(this, 'admin1', 1);
     this.tournament = {
       id: 't1',
       status: 'registration',

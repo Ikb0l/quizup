@@ -1,7 +1,7 @@
 // Deterministic local fixture. No account or server writes.
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import i18n from '../src/lib/i18n';
+import { changeLanguage as prepareFixtureLanguage } from '../src/lib/i18n';
 import '../src/index.css';
 import '../src/styles/discovery.css';
 import '../src/styles/arena-theme.css';
@@ -25,7 +25,7 @@ import { useAuthStore } from '../src/stores/authStore';
 import { useCategoryStore } from '../src/stores/categoryStore';
 import nakama from '../src/shared/lib/nakama';
 const params = new URLSearchParams(location.search);
-void i18n.changeLanguage(params.get('lang') || 'en');
+await prepareFixtureLanguage(params.get('lang') || 'en');
 const id = '11111111-1111-4111-8111-111111111111';
 const noop = async () => {};
 const targets = [

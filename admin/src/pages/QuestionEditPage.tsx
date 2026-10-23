@@ -1,3 +1,4 @@
+import '../domains/questions/content-workspace.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -328,7 +329,7 @@ function QuestionEditor({
     setError('');
   }
   return (
-    <div className="page-shell">
+    <div className="page-shell question-editor">
       <PageHeader
         title={questionId ? 'Edit question' : 'New question'}
         subtitle={
@@ -337,14 +338,16 @@ function QuestionEditor({
             : 'Write, preview and publish a new question.'
         }
         actions={
-          <Link
-            className="btn btn-secondary"
-            to={'/questions' + (params.get('return') || '')}
-          >
-            Question library
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link className="btn btn-secondary" to={'/questions' + (params.get('return') || '')}>Question library</Link>
+            <Button type="button" variant="secondary" disabled={!canEdit || busy || imageBusy} onClick={() => void save(false)}>Save draft</Button>
+            <Button type="submit" form="question-editor-form" disabled={!canEdit || busy || imageBusy || !!latest}>
+              {questionId ? 'Publish changes' : 'Publish question'}
+            </Button>
+          </div>
         }
       />
+      {status && <p role="status" className="text-xs text-slate-500">{busy ? 'Saving…' : status}</p>}
       {recovered && (
         <p className="text-sm text-amber-800">
           Recovered your unsaved changes from this tab.
@@ -424,6 +427,7 @@ function QuestionEditor({
       )}
       <div className="workspace-split">
         <form
+          id="question-editor-form"
           onSubmit={(e) => {
             e.preventDefault();
             void save(true);
@@ -431,7 +435,7 @@ function QuestionEditor({
         >
           <fieldset disabled={!canEdit || busy}>
             <section className="workspace-section">
-              <h2>Question</h2>
+              <h2>Question details</h2>
               <div className="grid sm:grid-cols-3 gap-4">
                 <label className="workspace-field">
                   <span>Topic</span>
@@ -488,35 +492,15 @@ function QuestionEditor({
                 />
                 <small>{content.questionText.trim().split(/\s+/).filter(Boolean).length} words · {Array.from(content.questionText).length} characters. Aim for 15 words / 90 characters; the phone preview checks the final fit.</small>
               </label>
-              <label className="workspace-field">
-                <span>Reading passage</span>
-                <textarea
-                  aria-label="Reading passage"
-                  aria-describedby="passage-help"
-                  className="input"
-                  rows={5}
-                  maxLength={60000}
-                  value={content.passageText}
-                  onChange={(e) => update('passageText', e.target.value)}
-                />
-                <small id="passage-help">
-                  Optional. Paragraphs and line breaks are preserved.
-                </small>
-              </label>
-              <QuestionImageEditor
-                value={content.image}
-                onChange={(value) => update('image', value)}
-                onBusy={setImageBusy}
-              />
+
             </section>
             <section className="workspace-section">
               <h2>Answers</h2>
               <p className="text-sm text-slate-500 mb-4">
-                Select the correct answer. Players see the options after two
-                seconds. Aim for 6 words / 40 characters per answer; image and six-answer layouts have narrower rows.
+                Select the correct answer. Keep each option concise; the player preview checks the final fit.
               </p>
               {content.options.map((option, index) => (
-                <div className="flex gap-3 items-center mb-3" key={index}>
+                <div className="question-editor__answer" data-correct={content.correctIndex === index} key={index}>
                   <input
                     aria-label={'Correct answer ' + (index + 1)}
                     type="radio"
@@ -574,11 +558,8 @@ function QuestionEditor({
                   </Button>
                 )}
             </section>
+
             <section className="workspace-section">
-              <h2>Selection and learning</h2>
-              <label className="workspace-field"><span>Question family (optional)</span><Input maxLength={120} value={content.familyKey} onChange={e => update('familyKey', e.target.value)} placeholder="For example: present-perfect-experience" /><small>Use the same family for closely related variants to space them apart in a match.</small></label>
-              <label className="workspace-field"><span>Learning objective (optional)</span><Input maxLength={300} value={content.learningObjective} onChange={e => update('learningObjective', e.target.value)} /></label>
-              <label className="workspace-field"><span>Answer order</span><Select value={content.optionOrder} onChange={e => update('optionOrder', e.target.value)}><option value="shuffle">Shuffle choices for each match</option><option value="fixed">Keep the authored order</option></Select><small>Use fixed order when the wording refers to an option position.</small></label>
               <h2>Explanation and source</h2>
               <label className="workspace-field">
                 <span>Explanation</span>
@@ -606,22 +587,36 @@ function QuestionEditor({
                 Available in games after publication
               </label>
             </section>
-            <div className="workspace-actions">
-              <Button type="submit" disabled={imageBusy || !!latest}>
-                {questionId ? 'Publish changes' : 'Publish question'}
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={imageBusy}
-                onClick={() => void save(false)}
-              >
-                Save draft
-              </Button>
-              <span role="status" className="text-sm text-slate-500">
-                {busy ? 'Saving…' : status}
-              </span>
-            </div>
+            <section className="workspace-section">
+              <h2>Supporting material</h2>
+              <label className="workspace-field">
+                <span>Reading passage</span>
+                <textarea
+                  aria-label="Reading passage"
+                  aria-describedby="passage-help"
+                  className="input"
+                  rows={5}
+                  maxLength={60000}
+                  value={content.passageText}
+                  onChange={(e) => update('passageText', e.target.value)}
+                />
+                <small id="passage-help">
+                  Optional. Paragraphs and line breaks are preserved.
+                </small>
+              </label>
+              <QuestionImageEditor
+                value={content.image}
+                onChange={(value) => update('image', value)}
+                onBusy={setImageBusy}
+              />
+            </section>
+            <details className="question-editor__advanced"><summary>Selection and learning</summary>
+            <section className="workspace-section">
+              <label className="workspace-field"><span>Question family (optional)</span><Input maxLength={120} value={content.familyKey} onChange={e => update('familyKey', e.target.value)} placeholder="For example: present-perfect-experience" /><small>Use the same family for closely related variants to space them apart in a match.</small></label>
+              <label className="workspace-field"><span>Learning objective (optional)</span><Input maxLength={300} value={content.learningObjective} onChange={e => update('learningObjective', e.target.value)} /></label>
+              <label className="workspace-field"><span>Answer order</span><Select value={content.optionOrder} onChange={e => update('optionOrder', e.target.value)}><option value="shuffle">Shuffle choices for each match</option><option value="fixed">Keep the authored order</option></Select><small>Use fixed order when the wording refers to an option position.</small></label>
+            </section>
+            </details>
           </fieldset>
         </form>
         <PlayerQuestionPreview question={preview} onFit={setLayoutFit} />

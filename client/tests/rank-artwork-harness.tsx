@@ -6,13 +6,13 @@ import {RankPromotion} from '../src/components/competition/RankPromotion';
 import {RANK_TIERS} from '../src/shared/constants/ranks';
 import {RANK_ARTWORK_KEYS} from '../src/lib/ranks/artwork';
 import {useRankStore} from '../src/stores/rankStore';
-import i18n from '../src/lib/i18n';
+import { changeLanguage as prepareFixtureLanguage } from '../src/lib/i18n';
 import '../src/index.css';
 import '../src/styles/discovery-fonts.css';
 import '../src/styles/product-system.css';
 import './rank-artwork-harness.css';
 const params=new URLSearchParams(location.search);
-await i18n.changeLanguage(params.get('lang')||'en');
+await prepareFixtureLanguage(params.get('lang')||'en');
 useRankStore.setState({tiers:Object.values(RANK_TIERS),lastFetched:Date.now(),fetchRankTiers:async()=>{}});
 export function Preview(){const [update,setUpdate]=useState(0);const [promote,setPromote]=useState(false);return <main className="rank-preview">
 <header><span>THE RANK COLLECTION</span><h1>Seven ranks. Seven identities.</h1></header>

@@ -1,7 +1,7 @@
 import { EXTRA_FRAME_IDS } from '../progression/cosmeticAssets';
 import { QuestionImage } from './QuestionImage';
 import type { QuestionImage as ImageDescriptor } from '../../shared/types/game';
-import { memo, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMatchIdentity, useMatchPublicIdentity } from '../../hooks/useMatchPresentation';
 import { useMotionEnabled } from '../../hooks/useMotionEnabled';
@@ -218,10 +218,13 @@ export const MatchScoreboard = memo(function MatchScoreboard({
   const question = useMatchState(state => state.currentQuestion);
   const phase = useMatchState(state => state.phase);
   const round = useMatchState(state => state.roundIntro);
-  const feedback = normalizeFeedbackSnapshot(useMatchState(state => state.matchPacing.feedback));
+  const incomingFeedback = useMatchState(state => state.matchPacing.feedback);
+  const feedback = useMemo(() => normalizeFeedbackSnapshot(incomingFeedback), [incomingFeedback]);
   const stage = phase === 'round_intro' && round ? round : question;
-  const momentum = !isSpectator ? streakProgress(stage, confirmedReveal, left?.userId, feedback.milestones) : null;
-  const peerMomentum = !saved && !practice ? streakProgress(stage, confirmedReveal, right?.userId, feedback.milestones) : null;
+  const momentum = useMemo(() => !isSpectator ? streakProgress(stage, confirmedReveal, left?.userId, feedback.milestones) : null,
+    [isSpectator, stage, confirmedReveal, left?.userId, feedback.milestones]);
+  const peerMomentum = useMemo(() => !saved && !practice ? streakProgress(stage, confirmedReveal, right?.userId, feedback.milestones) : null,
+    [saved, practice, stage, confirmedReveal, right?.userId, feedback.milestones]);
   const before = useMatchState(state => state.currentQuestion?.scores);
   const roundKey = useMatchState(state => `${state.matchId}:${state.currentQuestion?.questionNumber}:${state.currentQuestion?.question.id}`);
   const beforeLeft = left ? before?.[left.userId] : undefined;

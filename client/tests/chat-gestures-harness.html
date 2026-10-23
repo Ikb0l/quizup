@@ -4,13 +4,14 @@
 import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import i18next from 'i18next';
-import { initReactI18next } from 'react-i18next';
+import { changeLanguage } from '../src/lib/i18n';
 import { MessageBubble } from '../src/components/chat/MessageBubble';
 import { ChatMenu } from '../src/components/chat/ChatMenu';
 import '../src/styles/discovery.css';
 import '../src/styles/discovery-presentation.css';
 import '../src/styles/chat.css';
-await i18next.use(initReactI18next).init({ lng: 'en', resources: { en: { translation: { common: { close: 'Close' }, chat: { messageOptionsAt: 'Message actions', sent: 'Sent', you: 'You' } } } } });
+await changeLanguage('en');
+i18next.addResourceBundle('en', 'translation', { common: { close: 'Close' }, chat: { messageOptionsAt: 'Message actions', sent: 'Sent', you: 'You' } }, true, true);
 const h = React.createElement;
 function Fixture() {
   const [menu, setMenu] = useState(null), [replies, setReplies] = useState(0);

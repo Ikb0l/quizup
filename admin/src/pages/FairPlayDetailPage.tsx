@@ -1,3 +1,4 @@
+import '../domains/operations/operations.css';
 import { useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { Button, Input, PageHeader, Select, Textarea } from '../components/ui';
@@ -91,7 +92,7 @@ export default function FairPlayDetailPage() {
   const admin = useAdminAuthStore(state => state.admin);
   const userTools = hasCapability(admin?.capabilities, 'users.view');
   const matchTools = hasCapability(admin?.capabilities, 'matches.view');
-  return <div className="page-shell">
+  return <div className="page-shell operations-page">
     <PageHeader title="Fair-play review" actions={<Link className="btn btn-secondary" to={'/fair-play' + location.search}>← Review queue</Link>} />
     <div><Button variant="secondary" disabled={query.isFetching} onClick={() => void query.refetch()}>Refresh evidence</Button></div>
     {query.error && <div role="alert" className="fair-play-notice">{getErrorMessage(query.error)}{detail && ' Previously loaded evidence is shown. Refresh before making a new decision.'}</div>}
@@ -146,7 +147,7 @@ export default function FairPlayDetailPage() {
             {detail.eventsTruncated && <p className="text-xs text-slate-500">Recent events shown. The complete immutable history is retained.</p>}
           </section>
         </div>
-        <aside className="min-w-0"><section className="fair-play-section !mt-0" aria-labelledby="fair-play-review"><h2 id="fair-play-review">Record a review</h2>
+        <aside className="operations-review-panel"><section className="fair-play-section !mt-0" aria-labelledby="fair-play-review"><h2 id="fair-play-review">Record a review</h2>
           <FairPlayReviewForm key={detail.case.id + ':' + admin?.userId} detail={detail} refreshing={query.isFetching} refreshFailed={!!query.error} refresh={() => void query.refetch()} />
         </section>
           {userTools && (hasCapability(admin?.capabilities, 'users.ban') || hasCapability(admin?.capabilities, 'users.adjust_mmr')) && <section className="fair-play-section"><h2>Account actions</h2>

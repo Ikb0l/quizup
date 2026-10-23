@@ -1,3 +1,4 @@
+import '../domains/questions/content-workspace.css';
 import { SeasonDependencyImpact } from '../domains/seasons/DependencyImpact';
 import { CategoryImageEditor } from '../domains/categories/CategoryImageEditor';
 import { CategoryArtwork } from '../domains/categories/CategoryArtwork';
@@ -190,7 +191,7 @@ function TopicEditor({
     }
   }
   return (
-    <div className="page-shell">
+    <div className="page-shell topic-editor">
       <PageHeader
         title={category ? category.name : 'Create a topic'}
         subtitle={
@@ -204,6 +205,11 @@ function TopicEditor({
           </Link>
         }
       />
+      {category && <div className="topic-editor__readiness" aria-label="Topic summary">
+        <div><strong>{category.questionCount.toLocaleString()}</strong><span>Published questions</span></div>
+        <div><strong>{ready ? 'Ready for play' : 'Needs attention'}</strong><span>{children.length ? `${eligibleChildren.length} of ${children.length} subtopics ready` : `${required} questions required`}</span></div>
+        <div><strong>{category.tournamentOnly || category.effectiveTournamentOnly ? 'Tournament-only' : 'Public topic'}</strong><span>{category.isActive ? 'Active' : 'Archived'}</span></div>
+      </div>}
       {error && (
         <div role="alert" className="workspace-alert">
           {error}
@@ -258,7 +264,7 @@ function TopicEditor({
         >
           <fieldset disabled={busy || !can('categories.manage')}>
             <section className="workspace-section">
-              <h2>Identity</h2>{category && <SeasonDependencyImpact kind="topic" id={category.id}/>}
+              <h2>Topic details</h2>{category && <SeasonDependencyImpact kind="topic" id={category.id}/>}
               <div className="grid sm:grid-cols-2 gap-x-5">
                 <label className="workspace-field">
                   <span>Topic name</span>
@@ -457,7 +463,8 @@ function TopicEditor({
             </div>
           </fieldset>
         </form>
-        <aside className="workspace-sticky">
+        <aside className="workspace-sticky topic-editor__preview">
+          <p className="topic-editor__preview-label">Topic preview</p>
           <CategoryArtwork artworkId={form.artworkId} iconUrl={form.iconUrl} name={form.name} icon={form.icon} className="category-artwork--editor-cover" />
           <h2 className="mt-5 font-bold text-xl">
             {form.name || 'Your topic'}

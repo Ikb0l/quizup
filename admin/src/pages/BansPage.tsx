@@ -1,3 +1,4 @@
+import '../domains/operations/operations.css';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useRBAC } from '../hooks/useRBAC';
@@ -87,23 +88,23 @@ export default function BansPage() {
   };
 
   return (
-    <div className="page-shell">
+    <div className="page-shell operations-page">
       <div className="flex items-center justify-between admin-page-header">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800">Ban Management</h1>
-          <p className="text-slate-600">View active sanctions and create new bans</p>
+          <h1 className="text-2xl font-bold text-slate-800">Account restrictions</h1>
+          <p className="text-slate-600">Review account access and existing sanctions.</p>
         </div>
         {canPerform('ban_user') && (
           <button
             onClick={() => setShowCreateModal(true)}
-            className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
+            className="btn btn-primary"
           >
             Create Ban
           </button>
         )}
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+      <div className="operations-filter-bar">
         <div className="flex items-center gap-4">
           <label className="flex items-center gap-2">
             <input
@@ -138,7 +139,7 @@ export default function BansPage() {
         </div>
       )}
 
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div className="operations-table">
         {bansQuery.isLoading ? (
           <div className="flex items-center justify-center h-64">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>

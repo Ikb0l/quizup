@@ -2029,11 +2029,13 @@ export function completeTournament(
 
     nk.sqlQuery('SELECT tournament_operations_publish_snapshot($1::uuid)', [tournamentId]);
 
+    // Notify all participants (deduped by notification unique index).
+    // The existing finalization queue retries until every inbox write is durable.
+    if (!notifyTournamentCompletion(nk, logger, tournamentId, winnerId)) {
+      throw new Error('Tournament completion notifications pending retry');
+    }
     nk.sqlExec(`UPDATE tournaments SET finalization_completed_at = NOW()
       WHERE id = $1 AND status = 'completed'`, [tournamentId]);
-
-    // Notify all participants (deduped by notification unique index).
-    notifyTournamentCompletion(nk, logger, tournamentId, winnerId);
     broadcastTournamentBracketUpdate(nk, logger, tournamentId);
 
     logger.info(
@@ -2399,7 +2401,7 @@ export function notifyTournamentCompletion(
   logger: nkruntime.Logger,
   tournamentId: string,
   winnerId: string | null
-): void {
+): boolean {
   try {
     // Get tournament name and all participants
     var result = nk.sqlQuery(
@@ -2411,9 +2413,10 @@ export function notifyTournamentCompletion(
       [tournamentId]
     );
 
-    if (!Array.isArray(result) || result.length === 0) return;
+    if (!Array.isArray(result) || result.length === 0) return true;
 
     var tournamentName = result[0].tournament_name || 'Tournament';
+    var delivered = true;
 
     for (var i = 0; i < result.length; i++) {
       var userId = result[i].user_id;
@@ -2422,7 +2425,7 @@ export function notifyTournamentCompletion(
       }
       var placement = result[i].final_placement;
       var isWinner = userId === winnerId;
-      tournamentExperienceHelpers.createTournamentNotification(
+      if (!tournamentExperienceHelpers.createTournamentNotification(
         nk,
         logger,
         userId,
@@ -2438,10 +2441,12 @@ export function notifyTournamentCompletion(
           winner: isWinner,
         },
         '/tournament/' + tournamentId
-      );
+      )) delivered = false;
     }
+    return delivered;
   } catch (e) {
     logger.error('Failed to notify tournament completion: ' + e);
+    return false;
   }
 }
 

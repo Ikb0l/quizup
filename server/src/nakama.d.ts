@@ -84,6 +84,10 @@ declare namespace nkruntime {
   export interface Initializer {
     registerRtBefore(id: string, fn: BeforeRtFunction): void;
     registerBeforeListChannelMessages(fn: BeforeHookFunction): void;
+    registerBeforeLinkCustom(fn: BeforeHookFunction): void;
+    registerBeforeUnlinkCustom(fn: BeforeHookFunction): void;
+    registerBeforeWriteStorageObjects(fn: BeforeHookFunction): void;
+    registerBeforeDeleteStorageObjects(fn: BeforeHookFunction): void;
     registerRpc(id: string, fn: RpcFunction): void;
     registerBeforeRt(id: string, fn: BeforeRtFunction): void;
     registerAfterRt(id: string, fn: AfterRtFunction): void;

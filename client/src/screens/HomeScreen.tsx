@@ -1,4 +1,6 @@
+import { screenIntent } from '../lib/screen-loaders';
 import { useEffect, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../stores/authStore';
 import { useCategoryStore } from '../stores/categoryStore';
@@ -47,12 +49,12 @@ interface HomeScreenProps {
 export function HomeScreen(props: HomeScreenProps) {
   const { t } = useTranslation();
   const user = useAuthStore((state) => state.user);
-  const { categories, fetchCategories } = useCategoryStore();
-  const home = useHomeStore();
-  const follows = useTopicFollowStore();
+  const { categories, fetchCategories } = useCategoryStore(useShallow(state => ({ categories: state.categories, fetchCategories: state.fetchCategories })));
+  const home = useHomeStore(useShallow(state => ({ config: state.config, error: state.error, isLoading: state.isLoading, fetchHomeConfig: state.fetchHomeConfig })));
+  const follows = useTopicFollowStore(useShallow(state => ({ topicIds: state.topicIds, error: state.error, loaded: state.loaded, loading: state.loading, fetch: state.fetch })));
   const fetchFollows = follows.fetch;
   const fetchHomeConfig = home.fetchHomeConfig;
-  const { currentTournamentAction, fetchCurrentTournamentAction, initiateReadyCheck } = useTournamentStore();
+  const { currentTournamentAction, fetchCurrentTournamentAction, initiateReadyCheck } = useTournamentStore(useShallow(state => ({ currentTournamentAction: state.currentTournamentAction, fetchCurrentTournamentAction: state.fetchCurrentTournamentAction, initiateReadyCheck: state.initiateReadyCheck })));
   const joinDirectMatch = useGameStore((state) => state.joinDirectMatch);
   const [actionError, setActionError] = useState<string | null>(null);
   useEffect(() => {
@@ -76,10 +78,6 @@ export function HomeScreen(props: HomeScreenProps) {
   }, [fetchCategories, fetchFollows, fetchHomeConfig, fetchCurrentTournamentAction]);
   if (!user) return null;
   const followed = categories.filter((c) => follows.topicIds.includes(c.id));
-  const hasRankingsSection = home.config?.sections.some(
-    (section) => section.sectionKey === 'leaderboard_preview'
-  );
-  const hasPlaySection = home.config?.sections.some(section => section.sectionKey === 'quick_match');
   const action =
     currentTournamentAction && !['none', 'view_results'].includes(currentTournamentAction.kind)
       ? currentTournamentAction
@@ -198,7 +196,7 @@ export function HomeScreen(props: HomeScreenProps) {
       );
     if (key === 'leaderboard_preview')
       return (
-        <button className="home-lobby__action-row" onClick={props.onOpenRankings}>
+        <button className="home-lobby__action-row" {...screenIntent('leaderboard')} onClick={props.onOpenRankings}>
           <span className="home-lobby__action-icon" aria-hidden="true">
             <TrophyIcon size={22} />
           </span>
@@ -262,7 +260,7 @@ export function HomeScreen(props: HomeScreenProps) {
             <button
               className="discovery-icon-button"
               aria-label={t('settings.title')}
-              onClick={props.onOpenSettings}
+              {...screenIntent('settings')} onClick={props.onOpenSettings}
             >
               <SettingsIcon size={32} />
             </button>
@@ -280,7 +278,7 @@ export function HomeScreen(props: HomeScreenProps) {
         </DiscoveryHeader>
         <div className="home-lobby__stage arena">
           <section className="home-identity">
-            <button className="home-identity__profile" onClick={props.onOpenProfile}>
+            <button className="home-identity__profile" {...screenIntent('profile')} onClick={props.onOpenProfile}>
               <PlayerPortrait name={user.displayName || user.username} src={user.photoUrl} />
               <span className="home-lobby__profile-copy">
                 <h1>{user.displayName || user.username}</h1>
@@ -290,15 +288,15 @@ export function HomeScreen(props: HomeScreenProps) {
             <div className="social-stats home-stats">
               <div>
                 <span>{t('discovery.matches')}</span>
-                <strong><AnimatedNumber value={user.profile?.gamesPlayed ?? 0} /></strong>
+                <strong><AnimatedNumber value={user.profile?.gamesPlayed ?? 0} duration={280} /></strong>
               </div>
               <div>
                 <span>{t('discovery.wins')}</span>
-                <strong><AnimatedNumber value={user.profile?.wins ?? 0} duration={950} /></strong>
+                <strong><AnimatedNumber value={user.profile?.wins ?? 0} duration={300} /></strong>
               </div>
               <div>
                 <span>{t('reference.followedTopics')}</span>
-                <strong>{follows.loaded ? <AnimatedNumber value={followed.length} duration={1100} /> : '—'}</strong>
+                <strong>{follows.loaded ? <AnimatedNumber value={followed.length} duration={320} /> : '—'}</strong>
               </div>
             </div>
           </section>
@@ -319,7 +317,7 @@ export function HomeScreen(props: HomeScreenProps) {
               {actionError}
             </p>
           )}
-          <button className="home-lobby__tournament" onClick={props.onOpenTournaments}>
+          <button className="home-lobby__tournament" {...screenIntent('tournaments')} onClick={props.onOpenTournaments}>
             <span className="home-lobby__tournament-copy">
               <strong>{t('homeLobby.tournaments', { defaultValue: 'Tournaments' })}</strong>
               <span className="home-lobby__tournament-action">
@@ -375,19 +373,12 @@ export function HomeScreen(props: HomeScreenProps) {
             </p>
           )}
         </section>
-        {!hasPlaySection && renderSection('quick_match')}
         {home.config?.sections.map((section) => (
           <div className="home-lobby__configured-section" key={section.sectionKey}>
             {renderSection(section.sectionKey)}
           </div>
         ))}
         <nav className="home-lobby__shortcuts" aria-label={t('discovery.moreToExplore')}>
-          {!hasRankingsSection && (
-            <button className="home-lobby__action-row" onClick={props.onOpenRankings}>
-              <span className="home-lobby__action-icon" aria-hidden="true"><TrophyIcon size={28} /></span>
-              <strong>{t('homeLobby.rankings', { defaultValue: 'Rankings' })}</strong>
-            </button>
-          )}
           <SeasonHomeEntry onOpen={props.onOpenSeason} />
         </nav>
       </div>

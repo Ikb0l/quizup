@@ -1,0 +1,56 @@
+{
+  "date": "2026-10-24",
+  "timezone": "Asia/Tashkent",
+  "runtimeRelease": "bk-20261023-clean",
+  "runtimeVersion": "1.0.0+85c6134c2260697d",
+  "frontendRelease": "bk-20261024-auth",
+  "completedAtUtc": "2026-10-23T19:23:12.772885+00:00",
+  "images": {
+    "client": {
+      "image": "bk-client:20261024-auth",
+      "imageId": "sha256:59befd1154a02085c51125fc9978cf8e268601b7e62ae72f784f60fdb073778b",
+      "bytes": 169814861,
+      "layers": 10
+    },
+    "admin": {
+      "image": "bk-admin:20261024-auth",
+      "imageId": "sha256:476e3b66f746175c2e8f8cb6c3fe947ff92aea98b1aca1ddcdaccb99da30d5ac",
+      "bytes": 87624788,
+      "layers": 10
+    }
+  },
+  "database": {
+    "users": 497,
+    "activeQuestions": 36527,
+    "migrations": 175,
+    "incompleteMigrations": 0,
+    "pendingAccepted": 0,
+    "admissions": true
+  },
+  "databaseReset": false,
+  "latestFrontendUpdateOtherContainersUnchanged": 51,
+  "health": "healthy",
+  "publicHealth": {
+    "player": 200,
+    "admin": 200,
+    "api": 200
+  },
+  "verification": {
+    "playerTests": 429,
+    "adminTests": 316,
+    "serverTestsAtCleanRelease": 847,
+    "serverEnvironmentGatedSkips": 105,
+    "repositoryChecks": true,
+    "productionBuilds": true,
+    "nativeTelegramAuthAndHomeTests": 9,
+    "isolatedPracticeGames": 2,
+    "playerRoutes": 7,
+    "adminPages": 12,
+    "unicodeNativeSignInRestoreAndRefresh": true,
+    "productionUnicodeTokenBrowserChecks": true,
+    "physicalTelegramWebViewTested": false
+  },
+  "authenticationFix": "Decode base64url and UTF-8 session claims correctly while keeping original signed tokens intact.",
+  "activeComposeOverlay": "/home/quizup/releases/bk-20261024-auth/compose.release.yml",
+  "rollback": "Previous frontend images retained; use the auth release compose.previous.yml for client/admin only. Runtime rollback requires migration compatibility review; database restoration was not authorized."
+}

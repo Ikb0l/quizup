@@ -1,3 +1,4 @@
+const { withVerifiedAdmin } = require('../helpers/verified-admin');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { rpcAdminGetMatch } = require('../../build/main/admin.js');
@@ -10,6 +11,7 @@ function getMatch(questionsData) {
     storageRead: () => [{ value: { telegramId: 123 } }],
     sqlQuery: sql => sql.includes('FROM match_history m') ? [{ match_id: 'match-1', questions_data: questionsData }] : [],
   };
+  withVerifiedAdmin(nk, 'admin', 123);
   return JSON.parse(rpcAdminGetMatch({ userId: 'admin', env: { ADMIN_TELEGRAM_IDS: '123' } }, logger, nk, '{"matchId":"match-1"}')).match;
 }
 

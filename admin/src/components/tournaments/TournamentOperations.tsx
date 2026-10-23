@@ -1,3 +1,4 @@
+import './tournaments.css';
 import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
@@ -87,7 +88,7 @@ export default function TournamentOperations({ detail }: { detail: TournamentDet
     {results && ['ready', 'tiebreak_pending'].includes(m.status) && m.player1Id && m.player2Id && <Button size="sm" variant="secondary" onClick={() => open('adjudicate', 'Decide series result', { matchId: m.id, winnerSlot: 1 }, 'This awards the series by referee decision. It does not create a played game or ordinary game XP. Record the evidence and reason.')}>Decide result →</Button>}
   </div>;
   const relevantMatches = (data?.matches || []).filter(m => !search || `${matchName(m)} ${roundLabel(m)}`.toLowerCase().includes(search.toLowerCase())).filter(m => !attentionOnly || !terminal.includes(m.status) && !['scheduled', 'pending', 'ready', 'rest', 'appeal_window', 'in_progress'].includes(m.admission.state));
-  return <section className="workspace-section space-y-4" aria-label="Tournament operations">
+  return <section id="tournament-operations" className="workspace-section tournament-operations space-y-4" aria-label="Tournament operations">
     <div className="flex items-start justify-between flex-wrap gap-3"><div><h2 className="text-lg font-semibold">Tournament operations</h2><p className="text-sm text-slate-500">{data?.enabled ? `${statusLabel(data.publicationState || 'playing')} · ${data.policy?.timezone} · revision ${data.revision}` : 'Calendar, referee decisions, and reviewed results'}</p></div><div className="flex gap-2"><Button variant="secondary" onClick={() => duplicate(event, data?.policy || null)}>Duplicate →</Button><Button variant="secondary" disabled={query.isFetching} onClick={() => void refresh()}>Refresh</Button></div></div>
     {query.isLoading && <p role="status">Loading operations…</p>}
     {query.error && <p role="alert">{query.error.message}</p>}
@@ -101,7 +102,7 @@ export default function TournamentOperations({ detail }: { detail: TournamentDet
         {(data.worker.lastError || data.worker.progressionError) && <details className="mt-2"><summary className="cursor-pointer underline">Failure details</summary><p className="mt-2 break-words">{data.worker.progressionError || data.worker.lastError}</p></details>}
       </div>}
       {data.enabled ? <>
-        <nav className="flex flex-wrap gap-1 border-b border-slate-200 pb-2" aria-label="Operations sections">{tabs.map(([key, label]) => <Button key={key} variant={tab === key ? 'primary' : 'ghost'} aria-pressed={tab === key} onClick={() => setTab(key)}>{label}{key === 'cases' && data.cases.some(c => c.status === 'open') ? ` (${data.cases.filter(c => c.status === 'open').length})` : ''}</Button>)}</nav>
+        <nav className="tournament-operation-tabs" aria-label="Operations sections">{tabs.map(([key, label]) => <Button key={key} variant={tab === key ? 'primary' : 'ghost'} aria-pressed={tab === key} onClick={() => setTab(key)}>{label}{key === 'cases' && data.cases.some(c => c.status === 'open') ? ` (${data.cases.filter(c => c.status === 'open').length})` : ''}</Button>)}</nav>
         {tab === 'today' && <div className="space-y-4">
           <div className="flex flex-wrap gap-2">{referee && active && !data.heldReason && <Button variant="secondary" onClick={() => open('hold_event', 'Hold event', {}, 'Games already running can finish. New games and attendance penalties stop until the event is released.')}>Hold event</Button>}{scheduler && <Button variant="secondary" onClick={() => open('announce', 'Send announcement', { message: '' })}>Announce →</Button>}{results && !['completed', 'cancelled'].includes(event.status) && <Button variant="secondary" onClick={() => open('cancel', 'Cancel tournament', {}, 'This ends the tournament and stops its running games. Cancellation is recorded permanently.')}>Cancel tournament →</Button>}</div>
           <div className="flex flex-wrap items-center gap-3"><Input aria-label="Find operation match" placeholder="Find player or round" value={search} onChange={e => setSearch(e.target.value)} /><label className="flex gap-2 items-center text-sm"><input type="checkbox" checked={attentionOnly} onChange={e => setAttentionOnly(e.target.checked)} />Needs attention</label></div>

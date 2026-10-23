@@ -1,12 +1,12 @@
 import { Profiler, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../src/lib/i18n';
-import i18n from '../src/lib/i18n';
+import i18n, { changeLanguage as prepareFixtureLanguage } from '../src/lib/i18n';
 import { AnimatedNumber } from '../src/components/ui/AnimatedNumber';
 import { useViewportMetrics } from '../src/hooks/useViewportMetrics';
 import { useSettingsStore } from '../src/stores/settingsStore';
 
-await i18n.changeLanguage('en');
+await prepareFixtureLanguage('en');
 useSettingsStore.setState(state => ({ settings: { ...state.settings, reducedMotion: false } }));
 const measurements = { counterCommits: 0, renderDurationMs: 0 };
 Object.assign(window, { mobilePerformance: measurements });

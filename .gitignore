@@ -3,6 +3,9 @@ node_modules/
 dist/
 dist-ssr/
 build/
+# Vite plugins are source code, not generated build output.
+!client/build/
+!client/build/*.ts
 coverage/
 *.tsbuildinfo
 .bin/

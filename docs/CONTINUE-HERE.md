@@ -1,16 +1,31 @@
-# Continue here — October 20, 2026
+# Continue here — October 24, 2026
+
+## App audit fixes and account recovery — deployed
+
+The 28 confirmed October 23 audit findings are fixed across authentication, gameplay/recovery, AFK accounting, Home and AI administration, social privacy/races and accessibility. The [implementation and rollout record](APP-AUDIT-FIXES-2026-10-23.md) maps every finding to its fix and describes verification and compatibility.
+
+Migrations 173–176 were applied before the new runtime in clean release `bk-20261023-clean`. Admins must sign in again to establish verified identity provenance. Trusted-host bridge login now requires a short-lived signed credential and server-only `BRIDGE_AUTH_SECRET`; unsigned links fall back to normal sign-in. Earlier migration files are unchanged. Historical sealed AFK ledgers and already-finalized missing notifications were not silently rewritten.
+
+The reported account-opening error was reproduced with valid Telegram details containing emoji and non-Latin text. Frontend release `bk-20261024-auth` corrects the installed SDK's base64url/UTF-8 session decoding for native sign-in, saved sessions, and refresh, preserving the original signed tokens. Both frontend builds, 429 player tests, 316 Admin tests, repository checks, isolated native Telegram tests, and public authentication checks passed. See the [deployment summary](DEPLOYMENT-2026-10-24.json). Physical Telegram WebViews remain untested.
+
+
+## Admin redesign — deployed October 20
+
+The full Admin redesign is implemented across the workspace, content tools, competition, players, moderation and settings. It follows the saved concepts with evergreen navigation, warm reading surfaces, flat rows, shared controls and responsive layouts. Existing permissions, API contracts and confirmation flows are retained.
+
+Verification passed: 307 Admin unit tests, final affected-page reruns, project checks, the Admin production build and desktop/mobile browser suites. Candidate and public checks verified login, the dashboard, 11 main pages, mobile navigation and all 219 public artifacts. The release retained 940 older hashed assets. Only Admin changed; the other 42 containers retained their IDs and start times. Read the [implementation record](ADMIN-REDESIGN-2026-10-20.md) and [deployment/rollback record](ADMIN-REDESIGN-DEPLOYMENT-2026-10-20.md). The redesign is included in the October 24 GitHub source snapshot.
 
 ## Current production release
 
-**Live player:** `bk-client:20261014-play-picker-charcoal`. **Live backend:** `bk-20261013-interactions`, runtime `1.0.0+interactions-20261013`, with migrations through 172 (171 verified files). Admin remains `bk-admin:20261013-fixed-layout`. The current overlay is `/home/quizup/releases/bk-20261014-play-picker-charcoal/compose.release.yml`; it retains the previous runtime and worker mounts. The base Compose/environment files are unchanged. [The parent-rating deployment record](PARENT-RATING-DEPLOYMENT-2026-10-12.md) and [the earlier October 12 record](VPS-DEPLOYMENT-2026-10-12.md) describe the preceding releases.
+**Live player:** `bk-client:20261024-auth`. **Live backend:** `bk-20261023-clean`, runtime `1.0.0+85c6134c2260697d`, with migrations through 176 (175 verified files). **Live Admin:** `bk-admin:20261024-auth`. The active full overlay is `/home/quizup/releases/bk-20261024-auth/compose.release.yml`; runtime and worker mounts remain in the clean October 23 release. The base Compose/environment files are unchanged. Fresh pinned-base frontend images have 10 layers each; old hashed assets are retained for open tabs. Databases and Redis were preserved throughout the clean deployment and were not restarted for the authentication follow-up.
 
 The season/tournament repairs, lifecycle interface fixes, ranked eligibility, optional recent-opponent preference and private fair-play queue/worker remain deployed. The earlier competition release recovered six pre-existing pending results without changing ratings or outcomes. The current release verification is recorded below.
 
-All six season service controls retain their enabled settings. The existing active “Tournament challenge” season remains active; no season publication or content settings were changed by this release. The public catalogue includes ranked topics and the learning-only IQ test topic. No synthetic rehearsal data entered production. The October 20 GitHub source snapshot is described below. Physical Telegram device acceptance and production-scale load remain untested. Dated records below describe earlier checkpoints.
+All six season service controls retain their enabled settings. The existing active “Tournament challenge” season remains active; no season publication or content settings were changed by this release. The public catalogue includes ranked topics and the learning-only IQ test topic. No synthetic rehearsal data entered production. Final verification found 497 accounts, 36,527 active questions, no incomplete migrations, and no pending accepted results. The clean release recovered one pre-existing AFK settlement without rewriting ratings or outcomes. Physical Telegram device acceptance and production-scale load remain untested. Dated records below describe earlier checkpoints.
 
-## GitHub source snapshot — October 20
+## GitHub source snapshot — October 24
 
-This snapshot includes the current deployed player, Admin and backend source, migrations through 172, the IQ source questions/diagrams, original-resolution cover assets and associated regression coverage. It preserves the existing `production` branch history and every previously committed migration. Private environment files, credentials, database copies, local verification logs and generated build output are excluded. The CI workflow checks clean player/Admin builds and tests, server tests, and PostgreSQL/Nakama integration. The sync receipt and source hashes are recorded locally in `logs/github-sync-20261014/`.
+This snapshot includes the deployed Admin redesign, app audit and smoothness fixes, migrations through 176, the Unicode authentication correction, and associated regression coverage. It preserves the existing `production` branch history, source question assets, and every previously committed migration. Vite build-plugin TypeScript files are explicitly tracked as source. Private environment files, credentials, database copies, local verification logs and generated build output are excluded. The CI workflow checks clean player/Admin builds and tests, server tests, and PostgreSQL/Nakama integration. The sync receipt and source hashes are recorded locally in `logs/github-sync-20261024/`. A source push does not deploy the VPS.
 
 ## Picker charcoal color alignment — October 14 (deployed)
 

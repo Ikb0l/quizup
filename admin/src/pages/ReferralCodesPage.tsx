@@ -1,3 +1,4 @@
+import '../domains/operations/operations.css';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useRBAC } from '../hooks/useRBAC';
@@ -102,7 +103,7 @@ export default function ReferralCodesPage() {
   };
 
   return (
-    <div className="page-shell">
+    <div className="page-shell operations-page">
       <div className="flex items-center justify-between admin-page-header">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Referral Codes</h1>
@@ -127,7 +128,7 @@ export default function ReferralCodesPage() {
         </div>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+      <div className="operations-filter-bar">
         <div className="flex items-center gap-4">
           <label className="text-sm text-slate-600">Filter:</label>
           <select
@@ -158,7 +159,7 @@ export default function ReferralCodesPage() {
         </div>
       )}
 
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div className="operations-table">
         {referralCodesQuery.isLoading ? (
           <div className="flex items-center justify-center h-64">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>

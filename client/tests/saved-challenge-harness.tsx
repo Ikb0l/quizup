@@ -1,7 +1,7 @@
 // Deterministic browser fixture. This never contacts or changes real accounts.
 import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import i18n from '../src/lib/i18n';
+import { changeLanguage as prepareFixtureLanguage } from '../src/lib/i18n';
 import '../src/index.css';
 import '../src/styles/discovery.css';
 import '../src/styles/arena-theme.css';
@@ -37,7 +37,7 @@ import nakama from '../src/shared/lib/nakama';
 import type { SavedChallenge, SavedChallengeQuestion, SavedChallengeReview } from '../src/shared/types/savedChallenge';
 const params = new URLSearchParams(location.search);
 document.documentElement.style.setProperty('--tabbar-offset', '0px');
-void i18n.changeLanguage(params.get('lang') || 'en');
+await prepareFixtureLanguage(params.get('lang') || 'en');
 const me = '11111111-1111-4111-8111-111111111111', peer = '22222222-2222-4222-8222-222222222222', id = '33333333-3333-4333-8333-333333333333';
 const friend = { id: peer, displayName: params.has('long') ? 'Muhammadali Abdumalik o‘g‘li Abdullayev' : 'Dilnoza', username: 'dilnoza', online: params.has('online'), mmr: 1200, rankTier: 'silver' };
 const topic = { id: 'grammar', name: params.has('long') ? 'Ingliz tili grammatikasi va murakkab zamonlarni o‘rganish' : 'English grammar', icon: '', timePerQuestion: 15 };

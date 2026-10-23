@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { withVerifiedAdmin } = require('../helpers/verified-admin');
 const {
   rpcAdminGetTournamentProgressSnapshot: snapshotRpc,
   rpcAdminRecoverTournamentProgress: recoverRpc,
@@ -41,6 +42,8 @@ function pending(id, overrides = {}) {
 // real RPC, permissions, maintenance, round advancement and completion functions.
 class DiagnosticsNakama {
   constructor({ events = [event()], matches = [match()], locks = [], runtime = {}, adminLevel = 'admin' } = {}) {
+    withVerifiedAdmin(this, 'admin', 7);
+    withVerifiedAdmin(this, 'super-admin', 7);
     this.events = events;
     this.matches = matches;
     this.locks = locks;

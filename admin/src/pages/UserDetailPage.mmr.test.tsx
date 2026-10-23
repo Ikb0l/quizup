@@ -62,3 +62,23 @@ it('persists an uncertain adjustment before the RPC and retries the identical op
   expect(adjust.mock.calls[1][0]).toEqual(first);
   await waitFor(() => expect(localStorage.getItem('admin:mmr-projection:admin-one:player-one')).toBeNull());
 });
+
+
+it('allows correcting a durably rejected adjustment without leaving a pending lock', async () => {
+  adjust.mockRejectedValueOnce(new Error('ADMIN_MMR_REJECTED: MMR adjustment cannot exceed 1000'))
+    .mockResolvedValueOnce({ success: true, projectionPending: false });
+  render(<MemoryRouter initialEntries={['/users/player-one']}><Routes>
+    <Route path="/users/:id" element={<UserDetailPage />} />
+  </Routes></MemoryRouter>);
+  fireEvent.click(screen.getByRole('button', { name: 'Adjust MMR' }));
+  fireEvent.change(screen.getByPlaceholderText('New MMR value'), { target: { value: '4000' } });
+  fireEvent.change(screen.getByPlaceholderText("Why are you adjusting this user's MMR?"), { target: { value: 'Correction' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(adjust).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(localStorage.getItem('admin:mmr-projection:admin-one:player-one')).toBeNull());
+  fireEvent.change(screen.getByPlaceholderText('New MMR value'), { target: { value: '1750' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(adjust).toHaveBeenCalledTimes(2));
+  expect(adjust.mock.calls[1][0].operationId).not.toBe(adjust.mock.calls[0][0].operationId);
+  expect(adjust.mock.calls[1][0].newMmr).toBe(1750);
+});

@@ -143,7 +143,7 @@ export default function SavedViewsToolbar({
         {preferencesQuery.isLoading && localViews.length === 0 ? (
           <span className="text-sm text-slate-500">Loading saved views...</span>
         ) : views.length === 0 ? (
-          <span className="text-xs text-slate-400">Save a filter you use often.</span>
+          <span className="text-xs text-slate-600">Save a filter you use often.</span>
         ) : views.map((view) => {
           const isActive = view.query === activeQuery;
           return (
@@ -165,7 +165,7 @@ export default function SavedViewsToolbar({
               <button
                 type="button"
                 onClick={() => void handleDelete(view.id)}
-                className="rounded-full px-1 text-slate-400 hover:bg-white hover:text-rose-600"
+                className="rounded-full px-1 text-slate-600 hover:bg-white hover:text-rose-600"
                 aria-label={`Delete ${view.label}`}
                 disabled={isMutating}
               >

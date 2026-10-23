@@ -4,8 +4,8 @@
 .feedback-admin fieldset { min-width: 0; border: 0; padding: 0; }
 .feedback-admin label { display: block; color: #334155; font-size: 13px; font-weight: 600; }
 .feedback-admin :is(select, input[type='number'], input:not([type])) { display: block; width: 100%; min-height: 40px; margin-top: 6px; border: 1px solid #cbd5e1; border-radius: 7px; padding: 8px 10px; background: #fff; color: #0f172a; font: inherit; font-size: 14px; }
-.feedback-admin :is(select, input, button):focus-visible { outline: 2px solid #0891b2; outline-offset: 3px; }
-.feedback-admin input[type='checkbox'] { width: 17px; height: 17px; flex: none; accent-color: #0e7490; }
+.feedback-admin :is(select, input, button):focus-visible { outline: 2px solid var(--admin-accent, #246b50); outline-offset: 3px; }
+.feedback-admin input[type='checkbox'] { width: 17px; height: 17px; flex: none; accent-color: var(--admin-accent, #246b50); }
 .feedback-admin :disabled { cursor: not-allowed; opacity: .55; }
 .feedback-admin :is([aria-invalid='true']) { border-color: #b91c1c; }
 .feedback-admin-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 14px; margin-bottom: 16px; }
@@ -13,7 +13,7 @@
 .feedback-admin-hint { font-size: 13px; color: #64748b; }
 .feedback-admin-errors { padding: 12px 16px; margin-block: 14px; border: 1px solid #fecaca; border-radius: 8px; background: #fff1f2; font-size: 13px; color: #991b1b; }
 .feedback-admin-errors ul { padding-left: 18px; list-style: disc; }
-.feedback-admin-group { margin-top: 16px; padding: 0 18px 16px; border: 1px solid #e2e8f0; border-radius: 10px; }
+.feedback-admin-group { margin-top: 16px; padding: 0 0 16px; border-top: 1px solid var(--admin-border, #e1e8e1); }
 .feedback-admin-group:not([open]) { padding-bottom: 0; }
 .feedback-admin-group summary { padding-block: 16px; color: #1e293b; font-weight: 650; font-size: 14px; cursor: pointer; }
 .feedback-admin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; }
@@ -50,7 +50,7 @@
 @media (max-width: 600px) {
   .feedback-admin-grid, .feedback-admin-switches { grid-template-columns: minmax(0, 1fr); }
   .feedback-admin-preview { padding: 12px; }
-  .feedback-admin-group { padding-inline: 12px; }
+  .feedback-admin-group { padding-inline: 0; }
 }
 
 .feedback-preview-viewport { position: relative; }

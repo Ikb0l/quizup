@@ -65,6 +65,7 @@ const homeControlWarningSchema = z.object({
 });
 
 export const homeControlSnapshotSchema = z.object({
+  revision: z.number().int().positive(),
   banners: z.array(homeBannerSchema),
   sections: z.array(homeSectionSchema),
   featuredItems: z.array(featuredItemSchema),

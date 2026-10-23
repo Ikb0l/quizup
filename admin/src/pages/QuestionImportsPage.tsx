@@ -1,3 +1,4 @@
+import { QuestionWorkspaceNav } from '../domains/questions/QuestionWorkspaceNav';
 import { BankActivation } from '../domains/questions/BankActivation';
 import { prepareBackupTopics } from '../domains/categories/backupArtwork';
 import { useEffect, useRef, useState } from 'react';
@@ -274,7 +275,7 @@ export default function QuestionImportsPage() {
             ? 1
             : 0;
   return (
-    <div className="page-shell">
+    <div className="page-shell content-imports">
       <PageHeader
         title="Import questions"
         subtitle="Prepare a collection, review every result, then publish."
@@ -284,11 +285,12 @@ export default function QuestionImportsPage() {
           </Link>
         }
       />
+      <QuestionWorkspaceNav />
       <ol className="workspace-steps" aria-label="Import progress">
         {['Upload', 'Map fields', 'Validate', 'Review', 'Published'].map(
           (name, i) => (
             <li key={name} aria-current={step === i ? 'step' : undefined}>
-              {i + 1}. {name}
+              <span aria-hidden="true">{step > i ? '✓' : i + 1}</span>{name}
             </li>
           )
         )}
@@ -319,7 +321,8 @@ export default function QuestionImportsPage() {
           {(!job || job.status === 'uploading') && (
             <div className="workspace-split">
               <section>
-                <label className="block rounded-xl border-2 border-dashed border-slate-300 bg-white p-8 cursor-pointer hover:border-primary-500">
+                <label className="content-imports__drop">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5" /></svg>
                   <span className="block text-lg font-semibold">
                     {job ? 'Resume this upload' : 'Choose a question file'}
                   </span>
@@ -395,7 +398,7 @@ export default function QuestionImportsPage() {
                         </span>
                       </label>
                     ) : null}
-                    <details open>
+                    <details>
                       <summary className="font-semibold cursor-pointer mb-4">
                         Column mapping
                       </summary>
@@ -451,7 +454,7 @@ export default function QuestionImportsPage() {
                   </div>
                 )}
               </section>
-              <aside className="workspace-sticky text-sm text-slate-600">
+              <aside className="workspace-sticky content-imports__guide text-sm text-slate-600">
                 <h2 className="text-base font-semibold text-slate-900 mb-3">
                   Before you publish
                 </h2>
@@ -506,6 +509,11 @@ export default function QuestionImportsPage() {
                   </p>
                 </div>
                 <span className="badge badge-info">{job.status}</span>
+              </div>
+              <div className="content-imports__summary" aria-label="Import validation summary">
+                <div><strong>{job.valid_rows.toLocaleString()}</strong><span>Valid questions</span></div>
+                <div className={job.invalid_rows ? 'has-issues' : undefined}><strong>{job.invalid_rows.toLocaleString()}</strong><span>Need attention</span></div>
+                <div><strong>{job.received_rows.toLocaleString()} / {job.expected_rows.toLocaleString()}</strong><span>Rows processed</span></div>
               </div>
               {job.status === 'uploading' && <progress className="my-4 h-2 w-full accent-primary-600" aria-label="Questions validated" max={job.expected_rows} value={job.received_rows} />}
               {job.status === 'published' ? (
@@ -572,7 +580,7 @@ export default function QuestionImportsPage() {
                   </thead>
                   <tbody>
                     {records.data?.map((row) => (
-                      <tr key={row.row}>
+                      <tr key={row.row} data-invalid={!!row.error}>
                         <td>{row.row + Number(job.metadata.rowOffset || 0)}</td>
                         <td>{String(row.content?.questionText || '—')}</td>
                         <td>{String(row.content?.category || '—')}</td>
@@ -646,7 +654,7 @@ export default function QuestionImportsPage() {
                         className="text-primary-700 font-semibold"
                         to={'?job=' + item.id}
                       >
-                        Open import
+                        Open import →
                       </Link>
                     </td>
                   </tr>

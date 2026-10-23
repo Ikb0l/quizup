@@ -1,3 +1,4 @@
+const {withVerifiedAdmin}=require('../helpers/verified-admin.js');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -89,6 +90,7 @@ test('question selection publication and identity contracts on PostgreSQL', { sk
           if (sql.startsWith('SELECT id, revision, is_active, category')) { statement = sql; parameters = params; return returned; }
           return [];
         } };
+      withVerifiedAdmin(nk, actor, 42);
       admin.rpcAdminExportQuestions(ctx, logger, nk, JSON.stringify(payload));
       returned = (await db.query(statement, parameters)).rows;
       const result = JSON.parse(admin.rpcAdminExportQuestions(ctx, logger, nk, JSON.stringify(payload)));

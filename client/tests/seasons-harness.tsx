@@ -3,7 +3,7 @@ import { SEASON_COSMETICS, seasonCosmeticDefinition } from '../../server/src/sha
 import React, { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../src/lib/i18n';
-import i18n from '../src/lib/i18n';
+import { changeLanguage as prepareFixtureLanguage } from '../src/lib/i18n';
 import '../src/index.css';
 import '../src/styles/discovery.css';
 import '../src/styles/arena-theme.css';
@@ -135,7 +135,7 @@ useAuthStore.persist.setOptions({ name: 'season-fixture-auth' });
 useAuthStore.setState({ user: { userId: ownerId, displayName: 'A learner with a thoughtfully long display name', username: 'learner', telegramId: 1 } });
 useSeasonStore.getState().setOwner(ownerId); useProgressionStore.getState().setOwner(ownerId);
 if (params.has('reveal')) { useProgressionStore.setState({ snapshot: structuredClone(profile) }); if (params.has('in-game')) useGameStore.setState({ phase: 'question' }); }
-await i18n.changeLanguage(params.get('lang') || 'en');
+await prepareFixtureLanguage(params.get('lang') || 'en');
 export function Fixture() {
   useViewportMetrics(); const navigation = useAppNavigation();
   if (params.get('screen') === 'honors' && !navigation.feature) return <main className="discovery arena content-scrollable reference-paper"><div className="discovery-wrap"><ChampionshipProfileHonors /><SeasonProfileEntry /></div></main>;

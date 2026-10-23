@@ -45,6 +45,21 @@ test('input during reading never consumes an answer; scored response time starts
  assert.equal(state.players.u1.answers[0].timeMs,1000); assert.ok(state.players.u1.score>0);
  assert.equal(messages.at(-1).code,11);
 });
+
+test('question snapshots conceal the current score gain until reveal for players and spectators', () => {
+ const {state,dispatcher,messages}=fixture();
+ state.players.u1.score=200;
+ startQuestion(state,100,dispatcher,logger);publishQuestionOptions(state,120,dispatcher);
+ handleAnswer(state,'u1',1,130,dispatcher,logger,1,'q1');
+ const scored=state.players.u1.score;assert.ok(scored>200);
+ for(const presence of [{userId:'u2'},{userId:'spectator'}]) {
+  sendMatchStateSnapshot(state,131,dispatcher,presence);
+  const packet=messages.filter(message=>message.code===20).at(-1).data;
+  assert.equal(packet.scores.u1,200);assert.equal(packet.answeredBy.u1,true);
+ }
+ state.phase='reveal';sendMatchStateSnapshot(state,132,dispatcher,{userId:'u2'});
+ assert.equal(messages.at(-1).code,21);assert.equal(messages.at(-1).data.playerResults.u1.totalScore,scored);
+});
 test('a reconnect in reading gets remaining reading time; an answering reconnect immediately gets options', () => {
  const realNow=Date.now; let now=realNow(); Date.now=()=>now;
  try {

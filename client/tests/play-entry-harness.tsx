@@ -29,7 +29,7 @@ import '../src/styles/product-motion.css';
 import '../src/styles/product-clarity.css';
 import '../src/styles/client-mobile.css';
 import '../src/styles/progression.css';
-import i18n from '../src/lib/i18n';
+import { changeLanguage as prepareFixtureLanguage } from '../src/lib/i18n';
 import { useAuthStore } from '../src/stores/authStore';
 import { useCategoryStore } from '../src/stores/categoryStore';
 import { useGameStore } from '../src/stores/gameStore';
@@ -41,7 +41,7 @@ import type { Category } from '../src/shared/types/game';
 const params = new URLSearchParams(location.search);
 useAuthStore.persist.setOptions({ name: 'play-entry-preview-auth' });
 useSettingsStore.persist.setOptions({ name: 'play-entry-preview-settings' });
-await i18n.changeLanguage('en');
+await prepareFixtureLanguage('en');
 const userId = '11111111-1111-4111-8111-111111111111';
 useAuthStore.setState({ isAuthenticated: true, isLoading: false, checkStoredSession: async () => true, refreshProfile: async () => {}, user: {
   userId, username: 'learner', displayName: 'Learner', telegramId: 0,

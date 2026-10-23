@@ -1,3 +1,4 @@
+import '../../styles/app-styles.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createStore } from 'zustand';
 import { MatchAnswers, MatchScoreboard, MatchShell, QuestionContent } from './MatchUI';

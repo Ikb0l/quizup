@@ -2,6 +2,7 @@
 require('node:test').mock.method(require('../../build/main/admin-mutation-audit.js'), 'withAdminMutationAudit', nk => nk);
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { withVerifiedAdmin } = require('../helpers/verified-admin');
 const { rpcAdminStartTournament } = require('../../build/features/tournaments.js');
 
 const logger = { info() {}, warn() {}, error() {}, debug() {} };
@@ -17,6 +18,8 @@ class AdminStartNakama {
     participantCount = 128,
     registrationClosed = true,
   } = {}) {
+    withVerifiedAdmin(this, 'admin', 1);
+    withVerifiedAdmin(this, 'ordinary-admin', 1);
     this.tournament = {
       id: 't-start',
       status,

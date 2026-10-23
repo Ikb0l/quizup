@@ -138,6 +138,8 @@ interface FriendsState {
 let socialEpoch = 0;
 let relationshipRevision = 0;
 let friendFetchGeneration = 0;
+let requestFetchGeneration = 0;
+let blockedFetchGeneration = 0;
 let activityFetchGeneration = 0;
 let earlyOutgoingEvents: Array<{ type: 'accepted' | 'declined' | 'expired'; challengeId: string; matchId?: string }> = [];
 
@@ -263,8 +265,10 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
 
   fetchRequests: async () => {
     const epoch = socialEpoch;
+    const revision = relationshipRevision, request = ++requestFetchGeneration;
     const owner = nakama.getSession()?.user_id;
-    const isCurrent = () => epoch === socialEpoch && owner === nakama.getSession()?.user_id;
+    const isCurrent = () => epoch === socialEpoch && owner === nakama.getSession()?.user_id
+      && revision === relationshipRevision && request === requestFetchGeneration;
     set({ isLoading: true, error: null });
     try {
       const data = await nakama.rpc<{
@@ -283,7 +287,10 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
           sentAt: number;
         }>;
       }>('get_friend_requests', {});
-      if (!isCurrent()) return;
+      if (!isCurrent()) {
+        if (epoch === socialEpoch && owner === nakama.getSession()?.user_id && request === requestFetchGeneration) set({ isLoading: false });
+        return;
+      }
 
       const incomingRequests: FriendRequest[] = (data.incoming || []).map(r => ({
         id: `in_${r.userId}`,
@@ -307,7 +314,10 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
 
       set({ incomingRequests, outgoingRequests, isLoading: false });
     } catch (error) {
-      if (!isCurrent()) return;
+      if (!isCurrent()) {
+        if (epoch === socialEpoch && owner === nakama.getSession()?.user_id && request === requestFetchGeneration) set({ isLoading: false });
+        return;
+      }
       console.error('Error fetching friend requests:', error);
       set({
         isLoading: false,
@@ -420,6 +430,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
     try {
       await nakama.rpc('send_friend_request', { userId });
       if (!isCurrent()) return;
+      ++relationshipRevision;
       const { searchResults } = get();
       const matched = searchResults.find(u => u.id === userId);
       if (matched) {
@@ -526,12 +537,14 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
     const owner = nakama.getSession()?.user_id;
     const isCurrent = () => epoch === socialEpoch && owner === nakama.getSession()?.user_id;
     try {
-      await nakama.rpc('reject_friend_request', { userId });
+      const result = await nakama.rpc<{ alreadyFriends?: boolean }>('reject_friend_request', { userId });
       if (!isCurrent()) return;
+      ++relationshipRevision;
       set({
         incomingRequests: get().incomingRequests.filter(r => r.userId !== userId),
         outgoingRequests: get().outgoingRequests.filter(r => r.userId !== userId),
       });
+      if (result?.alreadyFriends) void get().fetchFriends();
     } catch (error) {
       if (!isCurrent()) return;
       console.error('Error rejecting friend request:', error);
@@ -701,8 +714,10 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
   // Block/Unblock users
   fetchBlockedUsers: async () => {
     const epoch = socialEpoch;
+    const revision = relationshipRevision, request = ++blockedFetchGeneration;
     const owner = nakama.getSession()?.user_id;
-    const isCurrent = () => epoch === socialEpoch && owner === nakama.getSession()?.user_id;
+    const isCurrent = () => epoch === socialEpoch && owner === nakama.getSession()?.user_id
+      && revision === relationshipRevision && request === blockedFetchGeneration;
     set({ isLoading: true, error: null });
     try {
       const data = await nakama.rpc<{
@@ -710,21 +725,29 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
           userId: string;
           username: string;
           displayName: string;
+          avatarUrl?: string;
           blockedAt: number;
         }>;
       }>('get_blocked_users', {});
-      if (!isCurrent()) return;
+      if (!isCurrent()) {
+        if (epoch === socialEpoch && owner === nakama.getSession()?.user_id && request === blockedFetchGeneration) set({ isLoading: false });
+        return;
+      }
 
       const blockedUsers: BlockedUser[] = (data.blockedUsers || []).map(u => ({
         id: u.userId,
         username: u.username,
         displayName: u.displayName || u.username,
+        avatarUrl: u.avatarUrl,
         blockedAt: u.blockedAt,
       }));
 
       set({ blockedUsers, isLoading: false });
     } catch (error) {
-      if (!isCurrent()) return;
+      if (!isCurrent()) {
+        if (epoch === socialEpoch && owner === nakama.getSession()?.user_id && request === blockedFetchGeneration) set({ isLoading: false });
+        return;
+      }
       console.error('Error fetching blocked users:', error);
       set({
         isLoading: false,
@@ -1083,6 +1106,8 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
     ++socialEpoch;
     ++relationshipRevision;
     ++friendFetchGeneration;
+    ++requestFetchGeneration;
+    ++blockedFetchGeneration;
     earlyOutgoingEvents = [];
     const state = get();
 

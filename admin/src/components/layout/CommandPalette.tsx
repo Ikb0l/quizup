@@ -118,10 +118,10 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
 
   return (
     <Modal open={open} onClose={closePalette} ariaLabel="Command palette" initialFocusRef={inputRef} closeOnBackdrop>
-      <div className="w-full max-w-2xl rounded-3xl border border-slate-200 bg-white shadow-2xl">
+      <div className="w-full max-w-2xl rounded-xl border border-slate-200 bg-white shadow-2xl">
         <div className="border-b border-slate-200 px-5 py-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 text-slate-600">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
               <SearchIcon className="h-5 w-5" />
             </div>
             <div className="min-w-0 flex-1">
@@ -134,16 +134,17 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
                 }}
                 onKeyDown={handleKeyDown}
                 placeholder="Search pages and admin actions..."
+                aria-label="Search pages and admin actions"
                 className="w-full border-0 bg-transparent text-base font-medium text-slate-900 outline-none placeholder:text-slate-400"
               />
-              <p className="mt-1 text-xs text-slate-500">Use `Ctrl/Cmd + K` to open this palette.</p>
+              <p className="mt-1 text-xs text-slate-500">Find a page or action. Use ↑ ↓ to move and Enter to open.</p>
             </div>
           </div>
         </div>
 
         <div className="max-h-[420px] overflow-y-auto px-3 py-3">
           {filteredActions.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-200 px-4 py-8 text-center text-sm text-slate-500">
+            <div className="rounded-lg border border-dashed border-slate-200 px-4 py-8 text-center text-sm text-slate-500">
               No command matches your search.
             </div>
           ) : (
@@ -154,7 +155,7 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
                   type="button"
                   onClick={() => runAction(action)}
                   onMouseEnter={() => setSelectedIndex(filteredActions.findIndex((entry) => entry.id === action.id))}
-                  className={`flex w-full items-start justify-between rounded-2xl px-4 py-3 text-left transition ${
+                  className={`flex w-full items-start justify-between rounded-lg px-4 py-3 text-left transition ${
                     filteredActions[highlightedIndex]?.id === action.id
                       ? 'bg-slate-100'
                       : 'hover:bg-slate-50'

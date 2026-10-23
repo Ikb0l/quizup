@@ -118,7 +118,8 @@
   .duel--results[data-motion='running'] .duel-result-players .duel-player--opponent { --result-side: 22px; }
   .duel--results[data-motion='running'] .duel-player__score { animation: match-result-score 420ms var(--match-ease) 240ms both; }
   .duel--results[data-motion='running'] .duel-result-players::after { animation: match-sequence-line 460ms var(--match-ease) 180ms both; }
-  :root:not(.reduced-motion) .duel--results[data-motion='running'] :is(.duel-result-summary, .duel-result-actions, .duel-performance) { animation: match-result-detail 360ms var(--match-ease) 280ms both; }
+  :root:not(.reduced-motion) .duel--results[data-motion='running'] :is(.duel-result-summary, .duel-performance) { animation: match-result-detail 360ms var(--match-ease) 280ms both; }
+  :root:not(.reduced-motion) .duel--results[data-motion='running'] .duel-result-actions { animation: match-options-enter 240ms var(--match-ease) both; }
   .duel--round-intro[data-motion='running'] .match-round-content { animation: match-round-enter 260ms ease-out both; }
   :root:not(.reduced-motion) .duel-live[data-motion='running'] .duel-answers[data-entering='true'] .duel-answer { animation: match-options-enter 220ms cubic-bezier(.2,.75,.25,1) backwards; animation-delay: 0ms; }
 }

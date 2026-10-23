@@ -1292,10 +1292,10 @@ export function createTournamentNotification(
   data: any,
   actionUrl?: string,
   expiresAtMinutes?: number
-): void {
+): boolean {
   try {
     if (!shouldStoreNotification(nk, userId, type)) {
-      return;
+      return true;
     }
 
     var payloadData: any = {};
@@ -1385,13 +1385,15 @@ export function createTournamentNotification(
       persisted = updateRows.length > 0;
     }
     if (!persisted) {
-      return;
+      return true;
     }
 
     // Send real-time only if user notification preferences allow it.
-    if (shouldSendRealtimeNotification(nk, userId, type)) {
-      nk.notificationSend(userId, title, payloadData, 1, undefined, true);
-    }
+    try {
+      if (shouldSendRealtimeNotification(nk, userId, type)) {
+        nk.notificationSend(userId, title, payloadData, 1, undefined, true);
+      }
+    } catch (realtimeError) { logger.warn('Failed to send tournament realtime notification: ' + realtimeError); }
 
     // Send Telegram bot notification for selected tournament event types.
     try {
@@ -1399,17 +1401,19 @@ export function createTournamentNotification(
     } catch (botError) {
       logger.warn('Failed to send tournament bot notification: ' + botError);
     }
+    return true;
   } catch (error) {
     var message = '' + error;
     if (message.indexOf('idx_notifications_tournament_reminder_unique') !== -1) {
       logger.debug('Duplicate tournament reminder suppressed for user ' + userId);
-      return;
+      return true;
     }
     if (message.indexOf('idx_notifications_tournament_event_unique') !== -1) {
       logger.debug('Duplicate tournament event notification suppressed for user ' + userId);
-      return;
+      return true;
     }
     logger.warn('Failed to create tournament notification: ' + error);
+    return false;
   }
 }
 

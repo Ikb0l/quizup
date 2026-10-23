@@ -1,3 +1,4 @@
+import '../domains/operations/operations.css';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button, PageHeader, Select } from '../components/ui';
 import { useFairPlayList } from '../domains/fairPlay/api';
@@ -15,7 +16,7 @@ export default function FairPlayPage() {
   const items = [...new Map(query.data?.pages.flatMap(page => page.items).map(item => [item.id, item])).values()];
   const health = query.data?.pages[0]?.health;
   const search = params.toString();
-  return <div className="page-shell">
+  return <div className="page-shell operations-page">
     <PageHeader title="Fair play" subtitle="Review ranked patterns and record evidence-based findings" />
     <p className="text-sm text-slate-600">Flags do not affect play. Any account or rating action requires a separate review.</p>
     <div className="flex flex-wrap items-end gap-4">

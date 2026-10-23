@@ -1,3 +1,4 @@
+const { withVerifiedAdmin } = require('../helpers/verified-admin');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { rpcAdminBanUser } = require('../../build/main/admin.js');
@@ -35,6 +36,7 @@ test('a temporary-ban retry replays its original expiry and SQL receipt', () => 
     sqlExec(sql) { if (sql.includes('admin_audit_log')) return { rowsAffected: 1 }; throw new Error('Unexpected SQL: ' + sql); },
     uuidv4: () => operationId,
   };
+  withVerifiedAdmin(nk, ctx.userId, 1);
   const request = JSON.stringify({ operationId, userId: 'target', reason: 'Repeated abuse', permanent: false, duration: 3600 });
   const first = JSON.parse(rpcAdminBanUser(ctx, logger, nk, request));
   const second = JSON.parse(rpcAdminBanUser(ctx, logger, nk, request));

@@ -2210,15 +2210,35 @@ export function rpcAdminGenerateAiQuestions(
     var request = safePayload(payload);
     var operationId = request.operationId;
     if (typeof operationId !== 'string' || !operationId || operationId.length > 128) throw new Error('Operation identity required');
-    var existingOperation = getRows(nk.sqlQuery('SELECT 1 FROM ai_generation_requests WHERE actor_id=$1 AND operation_id=$2', [ctx.userId, operationId]));
-    if (!existingOperation.length) {
-      var rate = RateLimiter.isRateLimited(nk, ctx.userId || '', AI_JOB_RATE_KEY, logger);
-      if (rate.limited) {
-        throw new Error('Rate limit exceeded. Try again in ' + Math.ceil((rate.retryAfterMs || 0) / 1000) + ' seconds.');
-      }
+    var existingOperation = getRows(nk.sqlQuery(
+      "SELECT payload,array_to_json(job_ids)::text AS job_ids,rejection_reason,(payload->'intent'=$3::jsonb) AS same_intent FROM ai_generation_requests WHERE actor_id=$1 AND operation_id=$2",
+      [ctx.userId, operationId, JSON.stringify(request)]));
+    if (existingOperation.length) {
+      var saved = existingOperation[0];
+      if (saved.same_intent !== true) throw new Error('AI_GENERATION_OPERATION_CONFLICT');
+      if (saved.rejection_reason) throw new Error('AI_GENERATION_REJECTED: ' + saved.rejection_reason);
+      var savedPlan = parseJson(saved.payload, {});
+      var savedIds: string[] = parseJson(saved.job_ids, []);
+      if (!savedIds.length) throw new Error('AI generation receipt is incomplete');
+      var savedJobs = getRows(nk.sqlQuery('SELECT status,stats,error_summary FROM ai_generation_jobs WHERE id=$1', [savedIds[0]]));
+      var savedJob = savedJobs[0];
+      return JSON.stringify({ success: true, replayed: true, scheduled: savedPlan.intent?.scheduled === true,
+        queued: savedJob?.status === 'pending', jobId: savedIds[0], jobIds: savedIds, batchCount: savedIds.length,
+        status: savedJob?.status || 'unknown', stats: parseJson(savedJob?.stats, {}), error: savedJob?.error_summary || '' });
     }
+    function rejectGeneration(reason: string): string {
+      var rejection = getRows(nk.sqlQuery('SELECT reject_ai_generation_request($1::uuid,$2,$3::jsonb,$4) AS result',
+        [ctx.userId, operationId, JSON.stringify(request), reason]));
+      var outcome = rejection.length ? parseJson(rejection[0].result, {}) : {};
+      if (outcome.rejected === true) throw new Error('AI_GENERATION_REJECTED: ' + outcome.reason);
+      // A concurrent identical attempt committed first. Return that receipt.
+      if (outcome.rejected === false) return rpcAdminGenerateAiQuestions(ctx, logger, nk, payload);
+      throw new Error('AI generation rejection could not be verified');
+    }
+    var rate = RateLimiter.isRateLimited(nk, ctx.userId || '', AI_JOB_RATE_KEY, logger);
+    if (rate.limited) return rejectGeneration('Rate limit exceeded. Try again in ' + Math.ceil((rate.retryAfterMs || 0) / 1000) + ' seconds.');
     var categoryKey = String(request.categoryKey || request.category_key || '').trim();
-    if (!categoryKey || !isValidCategoryFromDb(nk, logger, categoryKey)) throw new Error('Valid categoryKey is required');
+    if (!categoryKey || !isValidCategoryFromDb(nk, logger, categoryKey)) return rejectGeneration('Valid categoryKey is required');
 
     var settings = globalSettings(nk);
     var count = Math.floor(clamp(toInt(request.count !== undefined ? request.count : request.questionTargetCount, 10), 1, settings.maxQuestionsPerRun));

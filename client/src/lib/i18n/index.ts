@@ -1,13 +1,27 @@
-import tournamentOpsEn from './locales/tournament-ops-en.json';
-import tournamentOpsUz from './locales/tournament-ops-uz.json';
-import i18n from 'i18next';
+import i18n, { type BackendModule } from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import en from './locales/en.json';
-import uz from './locales/uz.json';
-import seasonEn from './locales/season-en.json';
-import seasonUz from './locales/season-uz.json';
-import championshipEn from './locales/championship-en.json';
-import championshipUz from './locales/championship-uz.json';
+import bundled from 'virtual:quizup-locale/bootstrap';
+import localeUrls from 'virtual:quizup-locale/urls';
+import { preloadable } from '../preload';
+const { bootstrap, fallbacks } = bundled as { bootstrap: Record<'en' | 'uz', Record<string, unknown>>; fallbacks: Record<'en' | 'uz', Record<string, unknown>> };
+const loadedLanguages = new Set<string>();
+
+const loadDictionary = (language: 'en' | 'uz') => preloadable(async () => {
+  const response = await fetch(localeUrls[language] as string);
+  if (!response.ok) throw new Error('Language download failed');
+  const resource: unknown = await response.json();
+  if (!resource || typeof resource !== 'object' || Array.isArray(resource)) throw new Error('Invalid language dictionary');
+  return resource as Record<string, unknown>;
+});
+const loaders = { en: loadDictionary('en'), uz: loadDictionary('uz') };
+const backend: BackendModule = {
+  type: 'backend',
+  init() {},
+  read(language, _namespace, callback) {
+    if (language !== 'en' && language !== 'uz') { callback(new Error('Unsupported language'), false); return; }
+    loaders[language].load().then(resource => { loadedLanguages.add(language); callback(null, resource); }, error => callback(error, false));
+  },
+};
 
 export const SUPPORTED_LANGUAGES = [
   { code: 'en', name: 'English', nativeName: 'English' },
@@ -41,25 +55,51 @@ const getSavedLanguage = (): LanguageCode => {
   return 'uz';
 };
 
-i18n
+const savedLanguage = getSavedLanguage();
+const syncDocumentLanguage = (language: string) => {
+  if (typeof document !== 'undefined') document.documentElement.lang = language;
+};
+syncDocumentLanguage(savedLanguage);
+i18n.on('languageChanged', syncDocumentLanguage);
+
+export const i18nReady = i18n
+  .use(backend)
   .use(initReactI18next)
   .init({
     resources: {
-      en: { translation: { ...en, tournamentOps: tournamentOpsEn, season: seasonEn, championship: championshipEn } },
-      uz: { translation: { ...uz, tournamentOps: tournamentOpsUz, season: seasonUz, championship: championshipUz } },
+      en: { bootstrap: bootstrap.en, ...(savedLanguage === 'uz' ? { translation: fallbacks.en } : {}) },
+      uz: { bootstrap: bootstrap.uz, ...(savedLanguage === 'en' ? { translation: fallbacks.uz } : {}) },
     },
-    lng: getSavedLanguage(),
+    partialBundledLanguages: true,
+    ns: ['translation'],
+    defaultNS: 'translation',
+    lng: savedLanguage,
+    supportedLngs: ['en', 'uz'],
+    // Tiny bundled fallback subsets keep plural/base lookup identical without loading both dictionaries.
     fallbackLng: ['uz', 'en'],
-    interpolation: {
-      escapeValue: false,
-    },
-    react: {
-      useSuspense: false,
-    },
+    interpolation: { escapeValue: false },
+    react: { useSuspense: true },
   });
 
-export const changeLanguage = (lang: LanguageCode) => {
-  i18n.changeLanguage(lang);
+/** Retry through our fetch cache: i18next marks a failed backend entry as terminal. */
+export async function ensureLanguage(lang: LanguageCode = savedLanguage) {
+  await i18nReady;
+  if (!loadedLanguages.has(lang)) {
+    const resource = await loaders[lang].load();
+    i18n.addResourceBundle(lang, 'translation', resource, true, true);
+    loadedLanguages.add(lang);
+  }
+}
+
+let languageRequest = 0;
+export const changeLanguage = async (lang: LanguageCode) => {
+  const request = ++languageRequest;
+  try {
+    await ensureLanguage(lang);
+    if (request === languageRequest) await i18n.changeLanguage(lang);
+  } catch {
+    // Keep the current translated screen usable; a later selection retries the download.
+  }
 };
 
 export default i18n;

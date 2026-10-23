@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useShallow } from 'zustand/react/shallow';
 import { useChatStore, type ChatMessage, type ReadingAnchor } from '../../stores/chatStore';
 import { useReportStore } from '../../stores/reportStore';
 import { useFriendsStore } from '../../stores/friendsStore';
@@ -22,8 +23,24 @@ import { QuickReactions, ReactionFeedback, ReactionParticipants } from './ChatRe
 
 export function ConversationScreen({ peerId, onOpenPlayer }: { peerId: string; onOpenPlayer: (id: string) => void }) {
   const { t, i18n } = useTranslation();
-  const state = useChatStore();
+  // Reading anchors and inbox bookkeeping do not change the visible conversation.
+  const state = useChatStore(useShallow(state => ({
+    ownerId: state.ownerId, conversation: state.conversation, messages: state.messages, outbox: state.outbox,
+    drafts: state.drafts, replyTarget: state.replyTarget, mutation: state.mutation, management: state.management,
+    reaction: state.reaction, clockOffset: state.clockOffset, loading: state.loading, replyUnavailable: state.replyUnavailable,
+    replyLoading: state.replyLoading, replyId: state.replyId, syncError: state.syncError, navigationError: state.navigationError,
+    readError: state.readError, error: state.error, nextBefore: state.nextBefore, loadingMore: state.loadingMore,
+    moreError: state.moreError, firstUnreadSequence: state.firstUnreadSequence, scrollTarget: state.scrollTarget, nextAfter: state.nextAfter,
+    entryLastSequence: state.entryLastSequence, draftStorageFailed: state.draftStorageFailed, storageFailed: state.storageFailed, muteTarget: state.muteTarget,
+    navigate: state.navigate, setReply: state.setReply, changeMessage: state.changeMessage, send: state.send,
+    clearMutation: state.clearMutation, prepareManagement: state.prepareManagement, discardDraft: state.discardDraft, sync: state.sync,
+    open: state.open, retry: state.retry, dismissRetry: state.dismissRetry, setDraft: state.setDraft,
+    refreshInbox: state.refreshInbox,
+  })));
   const preview = useChatMessagePreview();
+  const [announcement, setAnnouncement] = useState<{ ownerId: string; peerId: string; key: number; text: string } | null>(null);
+  const announcementCopy = useRef({ t, preview });
+  useLayoutEffect(() => { announcementCopy.current = { t, preview }; }, [t, preview]);
   const reportOpen = useReportStore(s => !!s.target);
   const [connection, setConnection] = useState(nakama.getConnectionState());
   const [blocking, setBlocking] = useState(false), [blockBusy, setBlockBusy] = useState(false), [blockError, setBlockError] = useState(false);
@@ -53,7 +70,7 @@ export function ConversationScreen({ peerId, onOpenPlayer }: { peerId: string; o
   const reactionTarget = state.messages.find(message => message.id === reactionTargetId && !message.deletedAt);
   const reactionPeople = state.messages.find(message => message.id === reactionPeopleId && !message.deletedAt);
   const menuVisible = !!menu && (!menu.message || !!selected);
-  const pending = state.outbox.filter(message => message.peerId === peerId);
+  const pending = useMemo(() => state.outbox.filter(message => message.peerId === peerId), [state.outbox, peerId]);
   const draft = editing ? editDraft : state.drafts[peerId] || '';
   const reply = state.replyTarget;
   const actionBusy = !!state.mutation?.saving || !!state.management?.saving || !!state.reaction?.saving;
@@ -73,6 +90,27 @@ export function ConversationScreen({ peerId, onOpenPlayer }: { peerId: string; o
     return () => useChatStore.getState().close();
   }, [peerId, state.ownerId]);
   useEffect(() => nakama.onConnectionStateChange(setConnection), []);
+  useEffect(() => {
+    return useChatStore.subscribe((current, previous) => {
+      if (current.ownerId !== previous.ownerId || current.peerId !== previous.peerId) { setAnnouncement(null); return; }
+      if (document.hidden || !current.ownerId
+        || current.peerId !== peerId || previous.peerId !== peerId || current.loading || previous.loading
+        || !current.conversation || !previous.conversation) return;
+      const previousSequence = previous.conversation.lastSequence;
+      if (current.conversation.lastSequence <= previousSequence) return;
+      const incoming = current.messages.filter(message => message.sequence > previousSequence
+        && message.sender.userId !== current.ownerId && !message.deletedAt);
+      const latest = current.conversation.lastMessage;
+      // New messages may be outside the loaded reading interval.
+      if (!incoming.length && latest && latest.sequence > previousSequence
+        && latest.sender.userId !== current.ownerId && !latest.deletedAt) incoming.push(latest);
+      if (!incoming.length) return;
+      const copy = announcementCopy.current;
+      setAnnouncement({ ownerId: current.ownerId, peerId, key: current.conversation.lastSequence, text: incoming.length === 1
+        ? copy.t('chat.incomingAnnouncement', { name: incoming[0].sender.displayName, message: copy.preview(incoming[0]) })
+        : copy.t('chat.incomingAnnouncementMany', { name: current.conversation.peer.displayName, count: incoming.length }) });
+    });
+  }, [peerId, state.ownerId]);
   useEffect(() => useChatStore.subscribe((current, previous) => {
     if ((current.memberStates[peerId]?.draftEpoch ?? 0) <= (previous.memberStates[peerId]?.draftEpoch ?? 0)) return;
     setEmojiOpen(false); setReactionTargetId(null); setReactionPeopleId(null); setEditing(null); setDeleting(null); setMenu(null);
@@ -103,6 +141,22 @@ export function ConversationScreen({ peerId, onOpenPlayer }: { peerId: string; o
     setReply(message.id);
     composer.current?.focus();
   }, [setReply]);
+  const history = useMemo(() => state.messages.map((message, index) => {
+    const own = message.sender.userId === state.ownerId;
+    const created = new Date(message.createdAt);
+    const previous = state.messages[index - 1];
+    const newDay = !previous || new Date(previous.createdAt).toDateString() !== new Date(message.createdAt).toDateString();
+    return <Fragment key={message.id}>
+      {newDay && <li className="chat-thread__date"><time dateTime={message.createdAt}>{Number.isNaN(created.getTime()) ? created.toString() : dates.day.format(created)}</time></li>}
+      {message.sequence === state.firstUnreadSequence && <li className="chat-thread__unread">{t('chat.newMessagesDivider')}</li>}
+      <MessageBubble message={message} own={own} highlighted={message.id === state.scrollTarget?.id && state.scrollTarget?.highlight}
+        onReactions={showReactionPeople}
+        onJump={!editing && !actionBusy ? jumpToMessage : undefined} grouped={!!previous && !newDay && previous.sender.userId === message.sender.userId
+        && Date.parse(message.createdAt) - Date.parse(previous.createdAt) < 120000}
+        onReply={canSend && !message.deletedAt ? replyToMessage : undefined}
+        onOptions={showMessageOptions} />
+    </Fragment>;
+  }), [state.messages, state.ownerId, state.firstUnreadSequence, state.scrollTarget, dates, t, showReactionPeople, editing, actionBusy, jumpToMessage, canSend, replyToMessage, showMessageOptions]);
   const closeSearch = () => { setSearchOpen(false); composer.current?.focus({ preventScroll: true }); };
   const closeEmoji = () => {
     setEmojiOpen(false);
@@ -151,6 +205,9 @@ export function ConversationScreen({ peerId, onOpenPlayer }: { peerId: string; o
     { label: t('chat.block'), icon: <FlagIcon size={19} />, destructive: true, run: () => { setBlockError(false); setBlocking(true); } },
   ];
   return <section className="chat-thread" id="conversation-screen">
+    <div className="sr-only" aria-live="polite" aria-atomic="true" data-chat-announcer>
+      {announcement?.ownerId === state.ownerId && announcement?.peerId === peerId && <span key={announcement.key}>{announcement.text}</span>}
+    </div>
     <div className="chat-thread__wrap">
       <header className="chat-thread__header">
         <h2 ref={heading} tabIndex={-1} className="sr-only">{t('chat.conversationWith', { name })}</h2>
@@ -181,22 +238,7 @@ export function ConversationScreen({ peerId, onOpenPlayer }: { peerId: string; o
         {state.moreError && <p className="chat-banner" role="alert">{t('chat.olderFailed')}</p>}
         {!state.loading && !state.error && !state.messages.length && !pending.length && <div className="chat-empty chat-empty--thread"><PlayerPortrait name={name} src={conversation?.peer.avatarUrl} /><h3>{t('chat.sayHello')}</h3><p>{t('chat.sayHelloHint', { name })}</p></div>}
         <ol className="chat-thread__messages" aria-label={t('chat.messageHistory')}>
-          {state.messages.map((message, index) => {
-            const own = message.sender.userId === state.ownerId;
-            const created = new Date(message.createdAt);
-            const previous = state.messages[index - 1];
-            const newDay = !previous || new Date(previous.createdAt).toDateString() !== new Date(message.createdAt).toDateString();
-            return <Fragment key={message.id}>
-              {newDay && <li className="chat-thread__date"><time dateTime={message.createdAt}>{Number.isNaN(created.getTime()) ? created.toString() : dates.day.format(created)}</time></li>}
-              {message.sequence === state.firstUnreadSequence && <li className="chat-thread__unread">{t('chat.newMessagesDivider')}</li>}
-              <MessageBubble message={message} own={own} highlighted={message.id === state.scrollTarget?.id && state.scrollTarget?.highlight}
-                onReactions={showReactionPeople}
-                onJump={!editing && !actionBusy ? jumpToMessage : undefined} grouped={!!previous && !newDay && previous.sender.userId === message.sender.userId
-                && Date.parse(message.createdAt) - Date.parse(previous.createdAt) < 120000}
-                onReply={canSend && !message.deletedAt ? replyToMessage : undefined}
-                onOptions={showMessageOptions} />
-            </Fragment>;
-          })}
+          {history}
           {pending.map(message => <li key={message.requestId} className={'chat-message chat-message--own chat-message--pending' + (message.kind === 'sticker' ? ' chat-message--sticker' : '')}>
             <div className={'chat-message__bubble' + (message.kind === 'sticker' ? ' chat-message__bubble--sticker' : '')}>{message.kind === 'sticker' ? <StickerArt sticker={findChatSticker(message.stickerId, message.stickerVersion)} /> : <p dir="auto">{message.body}</p>}
               <div className="chat-message__meta" role="status"><time dateTime={message.createdAt}>{time(message.createdAt)}</time><span>{t(message.status === 'sending' ? 'chat.sending' : 'chat.notConfirmed')}</span></div>

@@ -1,5 +1,5 @@
 .conduct-settings { scroll-margin-top: 100px; }
-.conduct-settings-group { min-width: 0; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; }
+.conduct-settings-group { min-width: 0; padding: 20px 0; border-top: 1px solid var(--admin-border, #e1e8e1); background: transparent; }
 .conduct-settings-group h3 { font-size: 15px; font-weight: 650; color: #0f172a; }
 .conduct-group-intro { margin: 4px 0 20px; color: #64748b; font-size: 13px; line-height: 1.6; }
 .conduct-field + .conduct-field { margin-top: 20px; }
@@ -28,7 +28,7 @@
 .conduct-events dl { display: grid; gap: 4px; color: #64748b; font-size: 12px; overflow-wrap: anywhere; }
 .conduct-events dd { color: #334155; user-select: all; }
 @media (max-width: 639px) {
-  .conduct-settings-group { padding: 16px; }
+  .conduct-settings-group { padding: 16px 0; }
   .conduct-penalty-row { grid-template-columns: minmax(0,1fr); gap: 10px; }
   .conduct-penalty-row > div:first-child { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .conduct-penalty-row > div:first-child > p { text-align: right; }

@@ -698,11 +698,11 @@ export function rpcRejectFriendRequest(
       throw new Error('Target user ID required');
     }
 
-    // Delete the friend relationship (rejects the invite)
-    nk.friendsDelete(ctx.userId, ctx.username || '', [targetUserId], []);
-
+    // Cancellation must not delete a friendship accepted since the list was read.
+    var cancelled = nk.sqlQuery('SELECT cancel_player_friend_request($1::uuid,$2::uuid)::text AS result', [ctx.userId, targetUserId]);
     logger.info('Friend request rejected by ' + ctx.userId + ' for ' + targetUserId);
-    return JSON.stringify({ success: true });
+    if (!Array.isArray(cancelled) || !cancelled[0]?.result) throw new Error('Friend request update unavailable');
+    return typeof cancelled[0].result === 'string' ? cancelled[0].result : JSON.stringify(cancelled[0].result);
   } catch (error) {
     logger.error('Error rejecting friend request: ' + error);
     throw error;
@@ -830,21 +830,17 @@ export function rpcChallengeFriend(
       throw new Error('You cannot challenge while in a match');
     }
 
-    // Get challenger display name
-    var challengerName = ctx.username || 'Unknown';
-    var challengerAvatarUrl = '';
-    try {
-      var storageRead: nkruntime.StorageReadRequest[] = [
-        { collection: 'player_data', key: 'telegram', userId: ctx.userId },
-      ];
-      var results = nk.storageRead(storageRead);
-      if (results[0]?.value) {
-        challengerName = results[0].value.firstName || results[0].value.username || challengerName;
-        challengerAvatarUrl = results[0].value.photoUrl || '';
-      }
-    } catch (e) {
-      // Use default
-    }
+    // Use the same public identity policy as profiles and friend lists, including
+    // explicit avatar removal. Do not fall back to stale provider identity on failure.
+    var challengerUser = nk.accountGetId(ctx.userId).user;
+    var identityRecords = nk.storageRead([
+      { collection: 'player_data', key: 'telegram', userId: ctx.userId },
+      { collection: 'player_data', key: 'profile_overrides', userId: ctx.userId },
+    ]);
+    var challengerTelegram = getStorageValueByKey(identityRecords, 'telegram') || {};
+    var challengerOverrides = getStorageValueByKey(identityRecords, 'profile_overrides') || {};
+    var challengerName = resolveDisplayName(challengerUser, challengerTelegram, challengerOverrides);
+    var challengerAvatarUrl = resolveAvatarUrl(challengerUser, challengerTelegram, challengerOverrides);
 
     // Create challenge in pending_challenges table
     var expiresAt = new Date(Date.now() + 60000); // 60 seconds

@@ -1,3 +1,4 @@
+const { withVerifiedAdmin } = require('../helpers/verified-admin');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -31,6 +32,7 @@ class RankedResetMockNakama {
   constructor(options = {}) {
     this.adminUserId = options.adminUserId || 'admin_user';
     this.adminTelegramId = Number(options.adminTelegramId || 1);
+    withVerifiedAdmin(this, this.adminUserId, this.adminTelegramId);
     this.adminLevels = Object.assign({}, options.adminLevels || {});
     this.activeMatchesCount = Number(options.activeMatchesCount || 0);
     this.matchHistoryRows = Number.isFinite(options.matchHistoryRows) ? Number(options.matchHistoryRows) : 0;

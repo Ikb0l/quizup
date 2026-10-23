@@ -6,12 +6,14 @@ type PageHeaderProps = {
   subtitle?: string;
   actions?: ReactNode;
   className?: string;
+  eyebrow?: string;
 };
 
-export function PageHeader({ title, subtitle, actions, className }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, actions, className, eyebrow }: PageHeaderProps) {
   return (
     <div className={cn('admin-page-header', className)}>
       <div className="min-w-0">
+        {eyebrow && <span className="admin-eyebrow">{eyebrow}</span>}
         <h1>{title}</h1>
         {subtitle && <p>{subtitle}</p>}
       </div>

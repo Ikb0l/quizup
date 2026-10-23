@@ -1,3 +1,5 @@
+import { resolveAvatarUrl, resolveDisplayName } from '../main/utils';
+
 // BLOCK SYSTEM RPCs
 // ============================================================================
 
@@ -14,14 +16,14 @@ export function rpcGetBlockedUsers(
   try {
     var result = nk.sqlQuery(
       `SELECT b.blocked_user_id, b.blocked_at,
-              u.username,
-              s.value->>'firstName' as first_name,
-              s.value->>'lastName' as last_name,
-              s.value->>'photoUrl' as photo_url
+              u.username, u.display_name, u.avatar_url,
+              s.value::text AS telegram, overrides.value::text AS overrides
        FROM blocked_users b
        LEFT JOIN users u ON u.id = b.blocked_user_id
        LEFT JOIN storage s ON s.user_id = b.blocked_user_id
          AND s.collection = 'player_data' AND s.key = 'telegram'
+       LEFT JOIN storage overrides ON overrides.user_id = b.blocked_user_id
+         AND overrides.collection = 'player_data' AND overrides.key = 'profile_overrides'
        WHERE b.user_id = $1
        ORDER BY b.blocked_at DESC`,
       [ctx.userId]
@@ -29,17 +31,17 @@ export function rpcGetBlockedUsers(
     var rows = Array.isArray(result) ? result : [];
 
     var blockedUsers = rows.map(function(row: any) {
-      // Build display name from first and last name
-      var displayName = row.username || 'Unknown';
-      if (row.first_name) {
-        displayName = row.first_name + (row.last_name ? ' ' + row.last_name : '');
-      }
+      var identity = { userId: row.blocked_user_id, username: row.username,
+        displayName: row.display_name, avatarUrl: row.avatar_url } as nkruntime.User;
+      var telegram = row.telegram ? JSON.parse(row.telegram) : {};
+      var overrides = row.overrides ? JSON.parse(row.overrides) : {};
+      var displayName = resolveDisplayName(identity, telegram, overrides);
 
       return {
         userId: row.blocked_user_id,
         username: row.username || 'Unknown',
         displayName: displayName,
-        avatarUrl: row.photo_url || '',
+        avatarUrl: resolveAvatarUrl(identity, telegram, overrides),
         blockedAt: new Date(row.blocked_at).getTime(),
       };
     });

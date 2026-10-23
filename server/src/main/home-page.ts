@@ -339,15 +339,23 @@ export function rpcAdminGetHomeControlSnapshot(
     requireAdminCapability(ctx, nk, logger, 'home_control.view');
     var includeInactive = parseJsonPayload<{ includeInactive?: boolean }>(payload || '{}').includeInactive !== false;
 
-    var bannersResponse = parseJsonPayload<{ banners: any[] }>(
-      rpcAdminListBanners(ctx, logger, nk, JSON.stringify({ includeInactive: includeInactive }))
-    );
-    var sectionsResponse = parseJsonPayload<{ sections: any[] }>(
-      rpcAdminListHomeSections(ctx, logger, nk, '{}')
-    );
-    var featuredResponse = parseJsonPayload<{ items: any[] }>(
-      rpcAdminListFeaturedItems(ctx, logger, nk, '{}')
-    );
+    var bannersResponse: { banners: any[] } = { banners: [] };
+    var sectionsResponse: { sections: any[] } = { sections: [] };
+    var featuredResponse: { items: any[] } = { items: [] };
+    var revision = 0;
+    // Nakama SQL calls may use different pooled connections. A monotonic version
+    // around all three reads prevents returning content from mixed publications.
+    for (var attempt = 0; attempt < 3; attempt++) {
+      var before = nk.sqlQuery('SELECT revision FROM home_control_revision WHERE singleton') as unknown as any[];
+      revision = Number(before[0]?.revision);
+      if (!Number.isSafeInteger(revision) || revision < 1) throw new Error('Home revision unavailable');
+      bannersResponse = parseJsonPayload<{ banners: any[] }>(rpcAdminListBanners(ctx, logger, nk, JSON.stringify({ includeInactive: includeInactive })));
+      sectionsResponse = parseJsonPayload<{ sections: any[] }>(rpcAdminListHomeSections(ctx, logger, nk, '{}'));
+      featuredResponse = parseJsonPayload<{ items: any[] }>(rpcAdminListFeaturedItems(ctx, logger, nk, '{}'));
+      var after = nk.sqlQuery('SELECT revision FROM home_control_revision WHERE singleton') as unknown as any[];
+      if (Number(after[0]?.revision) === revision) break;
+      if (attempt === 2) throw new Error('Home changed while loading. Please refresh the snapshot');
+    }
     var categoriesResponse = parseJsonPayload<{ categories: any[] }>(
       rpcAdminListCategories(ctx, logger, nk, JSON.stringify({ includeInactive: true }))
     );
@@ -376,6 +384,7 @@ export function rpcAdminGetHomeControlSnapshot(
     });
 
     return JSON.stringify({
+      revision: revision,
       banners: bannersResponse.banners || [],
       sections: sectionsResponse.sections || [],
       featuredItems: featuredResponse.items || [],
@@ -586,10 +595,11 @@ export function rpcAdminPublishHome(
   if (!Array.isArray(request.banners) || !Array.isArray(request.featuredItems) || !Array.isArray(request.sections)) {
     throw new Error('Full Home draft required');
   }
-  nk.sqlQuery('SELECT publish_home_draft($1::uuid, $2::text, $3::jsonb)', [
-    ctx.userId, request.operationId, JSON.stringify({
+  if (!Number.isSafeInteger(request.expectedRevision) || request.expectedRevision < 1) throw new Error('HOME_REVISION_REQUIRED: Reload the Home composer before publishing');
+  var result = nk.sqlQuery('SELECT publish_home_draft($1::uuid, $2::text, $3::bigint, $4::jsonb) AS revision', [
+    ctx.userId, request.operationId, request.expectedRevision, JSON.stringify({
       banners: request.banners, featuredItems: request.featuredItems, sections: request.sections,
     }),
   ]);
-  return JSON.stringify({ success: true });
+  return JSON.stringify({ success: true, revision: Number((result as unknown as any[])[0]?.revision) });
 }

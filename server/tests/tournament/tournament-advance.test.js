@@ -6,6 +6,7 @@ const {
   completeTournament,
   runInitialTournamentProgressionPass,
   getLosersFromWinnersRound,
+  recoverTournamentFinalizations,
 } = require('../../build/main/tournament-advance.js');
 
 function createLogger() {
@@ -111,6 +112,10 @@ class RewardMockNakama {
     if (sql.includes('SELECT status, winner_id FROM tournaments')) {
       return [{ status: this.tournament.status, winner_id: this.tournament.winner_id }];
     }
+    if (sql.includes('finalization_completed_at IS NULL')) {
+      return this.tournament.status === 'completed' && !this.tournament.finalization_completed_at
+        ? [{id:this.tournament.id,rewards:this.tournament.rewards || {},winner_participant_id:'p1'}] : [];
+    }
     if (sql.includes('SELECT bot_policy FROM tournaments WHERE id = $1')) {
       return [{ bot_policy: this.tournament.bot_policy }];
     }
@@ -199,6 +204,10 @@ class RewardMockNakama {
 
   sqlExec(sql, params = []) {
     if (maybeReleaseRuntimeLock(this, sql, params)) return;
+    if (sql.includes('SET finalization_completed_at = NOW()')) {
+      this.tournament.finalization_completed_at = true;
+      return;
+    }
     if (sql.includes("UPDATE tournament_participants SET") && sql.includes("status = 'winner'")) {
       const participant = this.participants.find((p) => p.id === params[0]);
       if (participant) {
@@ -507,6 +516,33 @@ test('disqualified entrant cannot receive placement rewards on finalization retr
   assert.equal(nk.walletCredits.get('u1'), 1000);
   assert.equal(nk.walletCredits.get('u2') || 0, 0);
   assert.equal(nk.participants[1].status, 'disqualified');
+});
+
+test('finalization recovery retries a failed participant inbox write without duplicate notices or rewards', () => {
+  const nk = new RewardMockNakama(), logger=createLogger();
+  const rewards={'1st':{coins:1000},'2nd':{coins:500}};
+  nk.tournament.rewards=rewards;
+  const query=nk.sqlQuery.bind(nk);let fail=true;
+  nk.sqlQuery=(sql,params=[])=>{
+    if(sql.includes('INSERT INTO notifications') && params[0]==='u1' && fail) {
+      fail=false;throw new Error('temporary inbox database failure');
+    }
+    return query(sql,params);
+  };
+  completeTournament(nk,logger,'t1','p1',rewards);
+  assert.equal(nk.tournament.status,'completed');assert.equal(nk.tournament.finalization_completed_at,undefined);
+  assert.deepEqual(nk.notifications.map(n=>n.userId),['u2']);assert.equal(nk.coinTransactions.length,2);
+  recoverTournamentFinalizations(nk,logger);
+  assert.equal(nk.tournament.finalization_completed_at,true);
+  assert.deepEqual(nk.notifications.map(n=>n.userId).sort(),['u1','u2']);assert.equal(nk.coinTransactions.length,2);
+  recoverTournamentFinalizations(nk,logger);
+  assert.equal(nk.notifications.length,2);assert.equal(nk.coinTransactions.length,2);
+});
+
+test('an optional realtime failure does not prevent durable completion or the other participant inbox', () => {
+  const nk=new RewardMockNakama();nk.notificationSend=()=>{throw new Error('realtime offline');};
+  completeTournament(nk,createLogger(),'t1','p1',{});
+  assert.equal(nk.tournament.finalization_completed_at,true);assert.equal(nk.notifications.length,2);
 });
 
 test('forfeited entrant can receive only the participation reward', () => {

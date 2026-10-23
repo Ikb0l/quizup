@@ -69,8 +69,8 @@ export function PlayerQuestionPreview({
     return () => clearTimeout(timer);
   }, [question, image, asset.data, ready, origin, replay, token]);
   return (
-    <section className="workspace-sticky">
-      <div className="flex justify-between items-center mb-3">
+    <section className="workspace-sticky question-preview">
+      <div className="question-preview__caption">
         <h2 className="text-base font-semibold">Player preview</h2>
         <button
           type="button"
@@ -80,6 +80,7 @@ export function PlayerQuestionPreview({
           Replay round
         </button>
       </div>
+      <div className="question-preview__device">
       <iframe
         ref={frame}
         title="Live player question preview"
@@ -88,6 +89,7 @@ export function PlayerQuestionPreview({
         style={{ width: 320, height: 568, border: 0, maxWidth: 'none' }}
         sandbox="allow-scripts allow-same-origin"
       />
+      </div>
       <div className="text-xs text-slate-500 mt-3" role="status">
         {asset.error ? 'The image could not load. Retry before publishing.' : fit?.token !== token
           ? 'Checking the smallest supported phone…' : fit.issues.length

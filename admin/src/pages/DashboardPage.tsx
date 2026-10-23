@@ -1,360 +1,132 @@
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDashboardSnapshot } from '../domains/dashboard/api';
 import type { DashboardSnapshot } from '../domains/dashboard/contracts';
 import { Button, EmptyState, PageHeader, Section, Spinner, StatCard } from '../components/ui';
+import '../styles/dashboard.css';
 
 export default function DashboardPage() {
   const { data, isLoading, error, refetch, isFetching } = useDashboardSnapshot();
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <Spinner size="lg" />
-      </div>
-    );
+    return <div className="flex h-64 items-center justify-center" role="status" aria-label="Loading dashboard"><Spinner size="lg" /></div>;
   }
-
   if (!data) {
-    return (
-      <div className="page-shell">
-        <PageHeader title="Dashboard" subtitle="Operations snapshot for the platform" />
-        <EmptyState
-          title="Dashboard snapshot unavailable"
-          subtitle={error?.message || 'The admin API did not return a valid dashboard snapshot.'}
-          action={(
-            <Button type="button" loading={isFetching} onClick={() => void refetch()}>
-              Retry
-            </Button>
-          )}
-        />
-      </div>
-    );
+    return <div className="page-shell"><PageHeader title="Dashboard" subtitle="Platform activity and daily operations." />
+      <EmptyState title="Dashboard snapshot unavailable" subtitle={error?.message || 'The admin API did not return a valid dashboard snapshot.'}
+        action={<Button loading={isFetching} onClick={() => void refetch()}>Retry</Button>} />
+    </div>;
   }
+  const { summary, jobsSummary, recentJobs, healthCheck, serverStatus, onlineStats, recentMatches, recentActions, warnings } = data;
 
-  const {
-    summary,
-    jobsSummary,
-    recentJobs,
-    healthCheck,
-    serverStatus,
-    onlineStats,
-    recentMatches,
-    recentActions,
-    warnings,
-  } = data;
+  return <div className="page-shell dashboard-workspace">
+    <PageHeader title="Operations center" eyebrow="Your daily overview" subtitle="Keep an eye on activity, content and the work that needs you."
+      actions={<><span className={`dashboard-health ${healthCheck?.status === 'healthy' ? 'is-healthy' : 'is-attention'}`}><span aria-hidden="true" />{healthCheck?.status === 'healthy' ? 'Runtime healthy' : healthCheck?.status || 'Health unavailable'}</span><Button variant="secondary" loading={isFetching} onClick={() => void refetch()}>Refresh snapshot</Button></>} />
+    {error && <div className="workspace-alert" role="status">Showing the latest successful snapshot. Refresh warning: {error.message}</div>}
 
-  return (
-    <div className="page-shell">
-      <PageHeader
-        title="Operations Center"
-        subtitle="Live platform health, jobs, activity, and recent operator changes"
-        actions={(
-          <Button type="button" variant="secondary" onClick={() => void refetch()} loading={isFetching}>
-            Refresh snapshot
-          </Button>
-        )}
-      />
-
-      {error && (
-        <div className="rounded-xl border border-yellow-300/75 bg-yellow-100/70 p-4">
-          <p className="text-sm text-yellow-800">
-            Showing the latest successful snapshot. Refresh warning: {error.message}
-          </p>
-        </div>
-      )}
-
-      {warnings.length > 0 && (
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          {warnings.map((warning) => (
-            <div
-              key={warning.id}
-              className={`rounded-2xl border p-4 ${
-                warning.tone === 'danger'
-                  ? 'border-rose-200 bg-rose-50/80'
-                  : warning.tone === 'warning'
-                    ? 'border-amber-200 bg-amber-50/80'
-                    : 'border-sky-200 bg-sky-50/80'
-              }`}
-            >
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
-                {warning.tone}
-              </p>
-              <p className="mt-2 text-sm font-semibold text-slate-900">{warning.title}</p>
-              <p className="mt-1 text-sm text-slate-600">{warning.description}</p>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          title="Total Users"
-          value={summary.totalUsers}
-          subtitle={`${summary.newUsersToday} new today`}
-          icon={<UsersIcon />}
-          tone="primary"
-        />
-        <StatCard
-          title="Active Users (24h)"
-          value={summary.activeUsers24h}
-          subtitle={`${summary.totalUsers > 0 ? ((summary.activeUsers24h / summary.totalUsers) * 100).toFixed(1) : '0.0'}% of total`}
-          icon={<ActivityIcon />}
-          tone="success"
-        />
-        <StatCard
-          title="Matches Today"
-          value={summary.matchesToday}
-          subtitle={`${summary.totalMatches} total matches`}
-          icon={<MatchIcon />}
-          tone="info"
-        />
-        <StatCard
-          title="Question Library"
-          value={summary.totalQuestions}
-          subtitle={`${summary.activeCategories} active categories`}
-          icon={<QuestionIcon />}
-          tone="warning"
-        />
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.3fr_1fr]">
-        <Section title="Platform Status" subtitle="Current runtime, matchmaking, and config state">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <StatusCell
-              label="Health"
-              value={healthCheck?.status || 'unknown'}
-              detail={healthCheck ? `Version ${healthCheck.version}` : 'No health check response'}
-              tone={healthCheck?.status === 'healthy' ? 'success' : 'warning'}
-            />
-            <StatusCell
-              label={`Active in last ${onlineStats?.onlineWindowSeconds ?? 120}s`}
-              value={onlineStats?.playersOnline ?? '--'}
-              detail={`Active matches: ${onlineStats?.activeMatchesIsLowerBound ? '≥' : ''}${onlineStats?.activeMatches ?? '--'}`}
-              tone="info"
-            />
-            <StatusCell
-              label="Config"
-              value={`${serverStatus?.config.questionsPerMatch ?? '--'} Q`}
-              detail={`${serverStatus?.config.timePerQuestion ?? '--'}s per question`}
-              tone="primary"
-            />
-          </div>
-        </Section>
-
-        <Section
-          title="Jobs Overview"
-          subtitle="Long-running work and scheduled operations"
-          actions={<Link to="/jobs" className="text-sm font-medium text-primary-700 hover:text-primary-900">Open jobs center</Link>}
-        >
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-            <StatusCell label="Active" value={jobsSummary.activeJobs} detail="Running or in-flight jobs" tone="warning" />
-            <StatusCell label="Failed" value={jobsSummary.failedJobs} detail="Jobs needing review" tone={jobsSummary.failedJobs > 0 ? 'warning' : 'success'} />
-            <StatusCell label="Queued" value={jobsSummary.queuedJobs} detail="Scheduled or pending AI runs" tone="info" />
-          </div>
-
-          <div className="mt-4 space-y-3">
-            {recentJobs.length > 0 ? recentJobs.map((job) => (
-              <JobCard key={`${job.kind}-${job.id}`} job={job} />
-            )) : (
-              <EmptyState title="No recent jobs" subtitle="Tracked jobs will appear here once operators trigger them." />
-            )}
-          </div>
-        </Section>
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.3fr_1fr]">
-        <Section
-          title="Recent Admin Actions"
-          subtitle="Latest audit trail entries"
-          actions={<Link to="/audit-log" className="text-sm font-medium text-primary-700 hover:text-primary-900">Open audit log</Link>}
-        >
-          {recentActions.length > 0 ? (
-            <div className="space-y-3">
-              {recentActions.map((action) => (
-                <div key={action.id} className="rounded-xl border border-slate-200/80 bg-white/60 p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-semibold text-slate-900">
-                        {action.actionType.replace(/_/g, ' ')}
-                      </p>
-                      <p className="mt-1 text-xs text-slate-500">
-                        {action.adminName} • {new Date(action.createdAt).toLocaleString()}
-                      </p>
-                    </div>
-                    {action.targetType ? (
-                      <span className="badge badge-info capitalize">{action.targetType}</span>
-                    ) : null}
-                  </div>
-                  {action.targetId ? (
-                    <p className="mt-2 truncate text-xs font-mono text-slate-500">{action.targetId}</p>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          ) : (
-            <EmptyState title="No recent admin actions" subtitle="Actions will appear here once operators start making changes." />
-          )}
-        </Section>
-
-        <Section title="Activity (Last 7 Days)" subtitle="Daily match volume from the unified dashboard snapshot">
-          {data.activity.length > 0 ? (
-            <SimpleBarChart data={data.activity} />
-          ) : (
-            <EmptyState title="No activity data available" subtitle="The dashboard snapshot returned no activity points." />
-          )}
-        </Section>
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.3fr_1fr]">
-        <Section
-          title="Recent Matches"
-          subtitle="Latest completed matches"
-          actions={<Link to="/matches" className="text-sm font-medium text-primary-700 hover:text-primary-900">View all</Link>}
-        >
-          {recentMatches.length > 0 ? (
-            <div className="space-y-3">
-              {recentMatches.map((match) => (
-                <MatchCard key={match.matchId} match={match} />
-              ))}
-            </div>
-          ) : (
-            <EmptyState title="No recent matches" subtitle="Match history will populate here after completed games." />
-          )}
-        </Section>
-
-        <Section title="Quick Actions" subtitle="Fast path into the most common operator flows">
-          <div className="flex flex-wrap gap-3">
-            <Link to="/questions/new" className="btn btn-primary">
-              <PlusIcon className="w-4 h-4" />
-              Add Question
-            </Link>
-            <Link to="/jobs" className="btn btn-secondary">
-              <BriefcaseIcon className="w-4 h-4" />
-              Jobs Center
-            </Link>
-            <Link to="/home-control" className="btn btn-secondary">
-              <HomeIcon className="w-4 h-4" />
-              Edit Home
-            </Link>
-            <Link to="/tournaments" className="btn btn-secondary">
-              <TournamentIcon className="w-4 h-4" />
-              Tournament Ops
-            </Link>
-          </div>
-        </Section>
-      </div>
+    <div className="admin-metric-strip grid-cols-2 lg:grid-cols-4">
+      <StatCard title="Total users" value={summary.totalUsers} subtitle={`${summary.newUsersToday} new today`} icon={<UsersIcon />} />
+      <StatCard title="Active users · 24h" value={summary.activeUsers24h} subtitle={`${summary.totalUsers > 0 ? ((summary.activeUsers24h / summary.totalUsers) * 100).toFixed(1) : '0'}% of all users`} icon={<ActivityIcon />} tone="success" />
+      <StatCard title="Matches today" value={summary.matchesToday} subtitle={`${summary.totalMatches.toLocaleString()} played in total`} icon={<MatchIcon />} />
+      <StatCard title="Question library" value={summary.totalQuestions} subtitle={`${summary.activeCategories} active topics`} icon={<QuestionIcon />} />
     </div>
-  );
+
+    <div className="dashboard-columns">
+      <Section title="Matches this week" subtitle="Daily match volume" actions={<span className="dashboard-caption">Last 7 days</span>}>
+        {data.activity.length ? <ActivityChart data={data.activity} /> : <EmptyState title="No activity data available" subtitle="Activity will appear when match data is available." />}
+      </Section>
+      <Section title="Needs attention" actions={<span className="dashboard-caption">{warnings.length} {warnings.length === 1 ? 'notice' : 'notices'}</span>}>
+        {warnings.length ? <ul className="dashboard-attention-list">{warnings.map(warning => <li key={warning.id} className={`dashboard-attention is-${warning.tone}`}>
+          <span className="dashboard-attention__dot" aria-hidden="true" /><div><span className="dashboard-caption capitalize">{warning.tone === 'danger' ? 'Action needed' : warning.tone}</span><h3>{warning.title}</h3><p>{warning.description}</p></div>
+        </li>)}</ul> : <EmptyState title="No active notices" subtitle="The latest snapshot has no warnings to review." />}
+      </Section>
+    </div>
+
+    <div className="dashboard-columns">
+      <Section title="Platform status" subtitle="Runtime and current game configuration">
+        <div className="dashboard-status-row">
+          <StatusCell label="Health" value={healthCheck?.status || 'Unknown'} detail={healthCheck ? `Version ${healthCheck.version}` : 'No health check response'} tone={healthCheck?.status === 'healthy' ? 'success' : 'warning'} />
+          <StatusCell label={`Active in last ${onlineStats?.onlineWindowSeconds ?? 120}s`} value={onlineStats?.playersOnline ?? '—'} detail={`Active matches: ${onlineStats?.activeMatchesIsLowerBound ? '≥' : ''}${onlineStats?.activeMatches ?? '—'}`} tone="primary" />
+          <StatusCell label="Match format" value={`${serverStatus?.config.questionsPerMatch ?? '—'} questions`} detail={`${serverStatus?.config.timePerQuestion ?? '—'} seconds per question`} tone="primary" />
+        </div>
+      </Section>
+      <Section title="Jobs overview" actions={<Link to="/jobs" className="dashboard-text-link">Open jobs <span aria-hidden="true">→</span></Link>}>
+        <div className="dashboard-job-summary" aria-label="Job status"><span><strong>{jobsSummary.activeJobs}</strong> Active</span><span><strong>{jobsSummary.failedJobs}</strong> Failed</span><span><strong>{jobsSummary.queuedJobs}</strong> Queued</span></div>
+        {recentJobs.length ? <div className="dashboard-rows">{recentJobs.map(job => <JobRow key={`${job.kind}-${job.id}`} job={job} />)}</div> : <EmptyState title="No recent jobs" subtitle="Tracked jobs will appear here when work is started." />}
+      </Section>
+    </div>
+
+    <Section title="Recent admin actions" subtitle="The latest changes across your workspace" actions={<Link to="/audit-log" className="dashboard-text-link">View audit log <span aria-hidden="true">→</span></Link>}>
+      {recentActions.length ? <div className="admin-table-scroll"><table className="dashboard-activity-table"><thead><tr><th>When</th><th>Action</th><th>Area</th><th>By</th></tr></thead><tbody>{recentActions.map(action => <tr key={action.id}>
+        <td><time dateTime={action.createdAt}>{new Date(action.createdAt).toLocaleString(undefined, {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</time></td>
+        <td><span className="font-semibold capitalize">{action.actionType.replace(/_/g, ' ')}</span>{action.targetId && <span className="dashboard-action-id" title={action.targetId}>{action.targetId}</span>}</td>
+        <td>{action.targetType ? <span className="badge badge-info capitalize">{action.targetType}</span> : '—'}</td><td>{action.adminName}</td>
+      </tr>)}</tbody></table></div> : <EmptyState title="No recent admin actions" subtitle="Recorded changes will appear here." />}
+    </Section>
+
+    <div className="dashboard-columns">
+      <Section title="Recent matches" subtitle="Latest completed games" actions={<Link to="/matches" className="dashboard-text-link">View all <span aria-hidden="true">→</span></Link>}>
+        {recentMatches.length ? <div className="dashboard-rows">{recentMatches.map(match => <MatchRow key={match.matchId} match={match} />)}</div> : <EmptyState title="No recent matches" subtitle="Completed games will appear here." />}
+      </Section>
+      <Section title="Quick actions" subtitle="Pick up your next task">
+        <div className="dashboard-shortcuts">
+          <Link to="/questions/new"><PlusIcon /><span><strong>Add a question</strong><small>Build the question library</small></span><span aria-hidden="true">→</span></Link>
+          <Link to="/tournaments"><TournamentIcon /><span><strong>Manage tournaments</strong><small>Prepare and run competitions</small></span><span aria-hidden="true">→</span></Link>
+          <Link to="/home-control"><HomeIcon /><span><strong>Edit Home</strong><small>Curate the player experience</small></span><span aria-hidden="true">→</span></Link>
+          <Link to="/jobs"><BriefcaseIcon /><span><strong>Review jobs</strong><small>Follow progress and delivery</small></span><span aria-hidden="true">→</span></Link>
+        </div>
+      </Section>
+    </div>
+  </div>;
 }
 
-function StatusCell({
-  label,
-  value,
-  detail,
-  tone,
-}: {
-  label: string;
-  value: string | number;
-  detail: string;
-  tone: 'primary' | 'success' | 'warning' | 'info';
-}) {
-  return (
-    <div className="rounded-xl border border-slate-200/80 bg-white/60 p-4">
-      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">{label}</p>
-      <div className="mt-2 flex items-center gap-2">
-        <span className={`badge ${
-          tone === 'success'
-            ? 'badge-success'
-            : tone === 'warning'
-              ? 'badge-warning'
-              : tone === 'info'
-                ? 'badge-info'
-                : 'badge'
-        }`}>
-          {String(value)}
-        </span>
-      </div>
-      <p className="mt-2 text-sm text-slate-600">{detail}</p>
-    </div>
-  );
+function StatusCell({label, value, detail, tone}: {label:string; value:string|number; detail:string; tone:'primary'|'success'|'warning'}) {
+  return <div className="dashboard-status-cell"><p>{label}</p><strong className={tone === 'warning' ? 'text-amber-700' : 'text-primary-800'}>{value}</strong><small>{detail}</small></div>;
 }
 
-function MatchCard({ match }: { match: DashboardSnapshot['recentMatches'][number] }) {
+function MatchRow({ match }: { match: DashboardSnapshot['recentMatches'][number] }) {
   const isDraw = match.winnerId === null;
   const winner = match.winnerId === match.player1Id ? match.player1Name : match.player2Name;
-
-  return (
-    <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white/60 p-[clamp(10px,2.4vw,14px)]">
-      <div className="flex-1">
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-medium text-slate-800">{match.player1Name}</span>
-          <span className="text-xs text-slate-500">vs</span>
-          <span className="text-sm font-medium text-slate-800">{match.player2Name}</span>
-        </div>
-        <div className="mt-1 flex items-center gap-2">
-          <span className="badge badge-info capitalize">{match.category}</span>
-          <span className="text-xs text-slate-500">
-            {match.player1Score} - {match.player2Score}
-          </span>
-        </div>
-      </div>
-      <div className="text-right">
-        <span className={`text-xs font-medium ${isDraw ? 'text-slate-600' : 'text-green-600'}`}>
-          {isDraw ? 'Draw' : `${winner} won`}
-        </span>
-      </div>
-    </div>
-  );
+  return <Link to={`/matches/${encodeURIComponent(match.matchId)}`} className="dashboard-match-row">
+    <div className="min-w-0"><strong>{match.player1Name} <span className="dashboard-caption">vs</span> {match.player2Name}</strong><p><span className="capitalize">{match.category}</span><span> · </span>{isDraw ? 'Draw' : `${winner} won`}</p></div>
+    <span className="dashboard-match-score">{match.player1Score} <span>:</span> {match.player2Score}</span><span className="dashboard-row-arrow" aria-hidden="true">→</span>
+  </Link>;
 }
 
-function JobCard({ job }: { job: DashboardSnapshot['recentJobs'][number] }) {
-  return (
-    <Link to={job.routePath} className="block rounded-xl border border-slate-200/80 bg-white/60 p-4 transition hover:border-primary-200 hover:bg-white">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-sm font-semibold text-slate-900">{job.title}</p>
-          <p className="mt-1 text-xs text-slate-500">{job.label}</p>
-        </div>
-        <span className={`badge ${
-          job.status === 'failed' || job.status === 'cancelled'
-            ? 'badge-error'
-            : job.status === 'completed' || job.status === 'committed'
-              ? 'badge-success'
-              : job.status === 'validated'
-                ? 'badge-info'
-                : 'badge-warning'
-        }`}>
-          {job.status.replace(/_/g, ' ')}
-        </span>
-      </div>
-      <p className="mt-3 text-sm text-slate-600">{job.detail}</p>
-      <p className="mt-2 text-xs text-slate-500">
-        Updated: {job.updatedAt ? new Date(job.updatedAt).toLocaleString() : 'N/A'}
-      </p>
-    </Link>
-  );
+function JobRow({job}:{job:DashboardSnapshot['recentJobs'][number]}) {
+  const badge = job.status === 'failed' || job.status === 'cancelled' ? 'badge-error' : job.status === 'completed' || job.status === 'committed' ? 'badge-success' : job.status === 'validated' ? 'badge-info' : 'badge-warning';
+  return <Link to={job.routePath} className="dashboard-job-row"><div className="min-w-0"><strong>{job.title}</strong><p>{job.label}</p><p>{job.detail}</p><small>Updated {job.updatedAt ? new Date(job.updatedAt).toLocaleString() : '—'}</small></div><span className={`badge ${badge}`}>{job.status.replace(/_/g,' ')}</span><span className="dashboard-row-arrow" aria-hidden="true">→</span></Link>;
 }
 
-function SimpleBarChart({ data }: { data: DashboardSnapshot['activity'] }) {
-  const maxMatches = Math.max(...data.map((item) => item.matches), 1);
-
-  return (
-    <div className="flex h-64 w-full items-end justify-around gap-2 p-4">
-      {data.map((day) => (
-        <div key={day.date} className="flex flex-1 flex-col items-center gap-2">
-          <div className="relative flex w-full items-end justify-center rounded-t-xl bg-sky-100/70">
-            <div
-              className="w-full rounded-t-xl bg-primary-500 transition-all"
-              style={{ height: `${Math.max(12, (day.matches / maxMatches) * 180)}px` }}
-            />
-          </div>
-          <span className="text-xs text-slate-500">
-            {new Date(day.date).toLocaleDateString('en-US', { weekday: 'short' })}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
+function ActivityChart({data}:{data:DashboardSnapshot['activity']}) {
+  const gradient = useId();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [chartWidth, setChartWidth] = useState(720);
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    if (!container || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      setChartWidth(Math.max(280, Math.round(entry.contentRect.width)));
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+  const max = Math.max(...data.map(day => day.matches), 4);
+  const ceiling = Math.ceil(max / 4) * 4;
+  const plotWidth = chartWidth - 76;
+  const points = data.map((day, index) => ({...day,x:40 + (data.length === 1 ? plotWidth / 2 : index * plotWidth / (data.length - 1)),y:188 - Math.max(0, day.matches) / ceiling * 164}));
+  const line = points.map((point,index) => `${index ? 'L' : 'M'}${point.x},${point.y}`).join(' ');
+  return <div className="dashboard-chart" ref={containerRef}>
+    <svg viewBox={`0 0 ${chartWidth} 230`} role="img" aria-label="Matches per day over the last seven days">
+      <desc>{data.map(day => `${day.date}: ${day.matches} matches`).join('; ')}</desc>
+      <defs><linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#86b987" stopOpacity=".3"/><stop offset="100%" stopColor="#86b987" stopOpacity=".02"/></linearGradient></defs>
+      {[0,1,2,3,4].map(tick => <g key={tick}><line x1="40" y1={188-tick*41} x2={chartWidth-36} y2={188-tick*41} stroke="var(--admin-border)" strokeDasharray={tick ? '3 4' : undefined}/><text x="28" y={192-tick*41} textAnchor="end">{Math.round(ceiling*tick/4)}</text></g>)}
+      <path d={`${line} L${points[points.length-1].x},188 L${points[0].x},188 Z`} fill={`url(#${gradient})`}/>
+      <path d={line} fill="none" stroke="var(--admin-accent)" strokeWidth="2.5" strokeLinejoin="round"/>
+      {points.map((point, index) => <g key={point.date}><circle cx={point.x} cy={point.y} r="4" fill="var(--admin-accent)" stroke="var(--admin-canvas)" strokeWidth="2"><title>{point.date}: {point.matches} matches</title></circle>{(chartWidth >= 450 || index % 2 === 0 || index === points.length - 1) && <text x={point.x} y="217" textAnchor="middle">{new Date(`${point.date.slice(0,10)}T12:00:00`).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</text>}</g>)}
+    </svg>
+    <details className="dashboard-chart-details"><summary>View daily counts</summary><table><caption className="sr-only">Daily match counts</caption><thead><tr><th>Date</th><th>Matches</th></tr></thead><tbody>{data.map(day => <tr key={day.date}><td>{day.date}</td><td>{day.matches.toLocaleString()}</td></tr>)}</tbody></table></details>
+  </div>;
 }
 
 function UsersIcon({ className = 'w-5 h-5' }: { className?: string }) {

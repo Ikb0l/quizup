@@ -1,24 +1,25 @@
-/* Page content enters without animating scroll containers or trapping fixed dialogs. */
-@keyframes product-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes product-header-in { from { opacity: .55; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+/* Page content remains readable while its short entrance settles. Decoration
+ * keeps its own timing; navigation never waits on a celebration or a sheen. */
+@keyframes product-rise { from { opacity: .72; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes product-header-in { from { opacity: .8; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes product-sheen { from { transform: translateX(-160%) skewX(-20deg); } to { transform: translateX(320%) skewX(-20deg); } }
 @keyframes product-crown { 0%, 100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(-5px) rotate(5deg); } }
-@keyframes product-medal { from { opacity: .3; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes product-medal { from { opacity: .75; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: no-preference) {
   /* Animate mounted content, never the fixed navigation or a scrolling page. */
-  :root:not(.reduced-motion) .discovery:not(.messenger) .discovery-header :is(.discovery-header__title, .discovery-header__actions) { animation: product-header-in 280ms var(--ui-ease) both; }
-  :root:not(.reduced-motion) .discovery#home-screen .home-identity__profile { animation: product-rise 320ms var(--ui-ease) both; }
-  :root:not(.reduced-motion) .discovery#home-screen .home-followed > .discovery-section-title { animation: product-rise 340ms var(--ui-ease) both; }
-  :root:not(.reduced-motion) .discovery#topics-screen :is(.topics-browse-banner__copy, .topics-toolbar) { animation: product-rise 340ms var(--ui-ease) both; }
-  :root:not(.reduced-motion) .discovery#topics-screen :is(.topic-collections > .topic-collection:first-child, .topics-catalog > .discovery-results-label) { animation: product-rise 360ms var(--ui-ease) both; }
-  :root:not(.reduced-motion) .discovery:not(.messenger) :is(.people-feature, .rankings-stage, .settings-profile, .season-hero, .profile-home-identity, .tdetail-summary, .activity-row, .report-card) { animation: product-rise var(--ui-motion-enter) var(--ui-ease) backwards; }
-  :root:not(.reduced-motion) .discovery#home-screen .home-stats > div { animation: product-rise 450ms var(--ui-ease) backwards; }
-  :root:not(.reduced-motion) .discovery#home-screen .home-stats > div:nth-child(2) { animation-delay: 80ms; }
-  :root:not(.reduced-motion) .discovery#home-screen .home-stats > div:nth-child(3) { animation-delay: 160ms; }
+  :root:not(.reduced-motion) .discovery:not(.messenger) .discovery-header :is(.discovery-header__title, .discovery-header__actions) { animation: product-header-in 180ms var(--ui-ease) both; }
+  :root:not(.reduced-motion) .discovery#home-screen .home-identity__profile { animation: product-rise 220ms var(--ui-ease) both; }
+  :root:not(.reduced-motion) .discovery#home-screen .home-followed > .discovery-section-title { animation: product-rise 220ms var(--ui-ease) both; }
+  :root:not(.reduced-motion) .discovery#topics-screen :is(.topics-browse-banner__copy, .topics-toolbar) { animation: product-rise 220ms var(--ui-ease) both; }
+  :root:not(.reduced-motion) .discovery#topics-screen :is(.topic-collections > .topic-collection:first-child, .topics-catalog > .discovery-results-label) { animation: product-rise 240ms var(--ui-ease) both; }
+  :root:not(.reduced-motion) .discovery:not(.messenger) :is(.people-feature, .rankings-stage, .settings-profile, .season-hero, .profile-home-identity, .tdetail-summary, .activity-row, .report-card) { animation: product-rise 240ms var(--ui-ease) backwards; }
+  :root:not(.reduced-motion) .discovery#home-screen .home-stats > div { animation: product-rise 240ms var(--ui-ease) backwards; }
+  :root:not(.reduced-motion) .discovery#home-screen .home-stats > div:nth-child(2) { animation-delay: 20ms; }
+  :root:not(.reduced-motion) .discovery#home-screen .home-stats > div:nth-child(3) { animation-delay: 40ms; }
   :root:not(.reduced-motion) .discovery#home-screen .home-stats > div::after { animation: product-sheen 1400ms var(--ui-ease) 250ms both; }
-  :root:not(.reduced-motion) .discovery#rankings-screen .competition-podium__player { animation: product-medal 650ms var(--ui-ease) backwards; }
-  :root:not(.reduced-motion) .discovery#rankings-screen .competition-podium__player--0 { animation-delay: 100ms; }
-  :root:not(.reduced-motion) .discovery#rankings-screen .competition-podium__player--2 { animation-delay: 200ms; }
+  :root:not(.reduced-motion) .discovery#rankings-screen .competition-podium__player { animation: product-medal 260ms var(--ui-ease) backwards; }
+  :root:not(.reduced-motion) .discovery#rankings-screen .competition-podium__player--0 { animation-delay: 30ms; }
+  :root:not(.reduced-motion) .discovery#rankings-screen .competition-podium__player--2 { animation-delay: 60ms; }
   :root:not(.reduced-motion) .discovery#rankings-screen .competition-podium__crown { animation: product-crown 3s ease-in-out 3; }
   /* Fast press, softer release. Color changes keep selected controls legible. */
   :root:not(.reduced-motion) .discovery:not(.messenger) :is(

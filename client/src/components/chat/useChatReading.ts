@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { useChatStore, type ReadingAnchor } from '../../stores/chatStore';
 
 export function useChatReading(peerId: string, blocked: boolean) {
-  const state = useChatStore();
+  const state = useChatStore(useShallow(state => ({
+    messages: state.messages, outbox: state.outbox, loading: state.loading, loadingMore: state.loadingMore,
+    scrollTarget: state.scrollTarget, nextAfter: state.nextAfter, syncError: state.syncError, readError: state.readError,
+    historyRange: state.historyRange, readPending: state.readPending,
+    readSequence: state.conversation?.readSequence,
+  })));
   const scroll = useRef<HTMLDivElement>(null), following = useRef(false), appliedTarget = useRef(-1);
   const anchor = useRef<ReadingAnchor | null>(null);
   const [atBottom, setAtBottom] = useState(true);
@@ -69,7 +75,7 @@ export function useChatReading(peerId: string, blocked: boolean) {
     window.addEventListener('focus', acknowledge); document.addEventListener('visibilitychange', acknowledge);
     const element = scroll.current; element?.addEventListener('scroll', acknowledge);
     return () => { window.removeEventListener('focus', acknowledge); document.removeEventListener('visibilitychange', acknowledge); element?.removeEventListener('scroll', acknowledge); };
-  }, [markVisible, state.loading, state.messages, state.historyRange, state.readPending, state.readError, state.conversation?.readSequence]);
+  }, [markVisible, state.loading, state.messages, state.historyRange, state.readPending, state.readError, state.readSequence]);
   const load = (direction: 'older' | 'newer') => {
     anchor.current = capture(); following.current = false;
     void useChatStore.getState()[direction === 'older' ? 'loadOlder' : 'loadNewer']();

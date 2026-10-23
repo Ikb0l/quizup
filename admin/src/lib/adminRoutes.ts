@@ -181,7 +181,7 @@ export const ADMIN_ROUTES: AdminRouteDefinition[] = [
   },
   {
     path: '/ai-questions',
-    label: 'AI Questions',
+    label: 'AI studio',
     subtitle: 'Review AI generation settings, jobs, and queue',
     section: 'settings',
     keywords: ['ai', 'generation', 'review'],
@@ -197,7 +197,7 @@ export const ADMIN_ROUTES: AdminRouteDefinition[] = [
   },
   {
     path: '/home-control',
-    label: 'Home Control',
+    label: 'Home composer',
     subtitle: 'Visual composer for banners, sections, and featured content',
     section: 'settings',
     keywords: ['home', 'content', 'composer'],

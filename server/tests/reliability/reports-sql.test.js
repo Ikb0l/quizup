@@ -1,3 +1,4 @@
+const {withVerifiedAdmin}=require('../helpers/verified-admin.js');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
@@ -21,6 +22,7 @@ test('moderation reports against PostgreSQL', { skip: process.env.RELIABILITY_SQ
     for (;;) {
       let index = 0, pending;
       const execute = (sql, params = []) => {
+        if (sql.includes('FROM verified_auth_identities')) return [];
         if (sql.includes('SELECT admin_level FROM admin_users')) return role ? [{ admin_level: role }] : [];
         if (sql.includes('SELECT id FROM user_bans')) return [];
         const current = index++;
@@ -31,9 +33,9 @@ test('moderation reports against PostgreSQL', { skip: process.env.RELIABILITY_SQ
         pending = { sql, params }; throw pending;
       };
       try {
-        return JSON.parse(fn({ userId: user, env: {} }, logger, { sqlQuery: execute, sqlExec: execute,
-          storageRead: () => role ? [{ value: { telegramId: 123 } }] : [],
-        }, JSON.stringify(payload)));
+        const nk = { sqlQuery: execute, sqlExec: execute, storageRead: () => [] };
+        if (role) withVerifiedAdmin(nk, user, 123);
+        return JSON.parse(fn({ userId: user, env: {} }, logger, nk, JSON.stringify(payload)));
       } catch (error) {
         if (error !== pending || !pending) throw error;
         const { rows } = await pool.query(pending.sql, pending.params);
@@ -90,7 +92,7 @@ test('moderation reports against PostgreSQL', { skip: process.env.RELIABILITY_SQ
       await assert.rejects(rpc(reports.rpcSubmitReport, me, { ...playerSubmission, note: 'x'.repeat(1001) }), /Invalid report note/);
     });
     await t.test('admin review uses capabilities, optimistic versioning and an atomic audit; players see only the outcome', async () => {
-      await assert.rejects(rpc(admin.rpcAdminGetReport, me, { id: receipt.report.id }), /Telegram ID not found/);
+      await assert.rejects(rpc(admin.rpcAdminGetReport, me, { id: receipt.report.id }), /Verified admin identity/);
       const detail = await rpc(admin.rpcAdminGetReport, outsider, { id: receipt.report.id }, 'admin');
       assert.deepEqual(detail.context.question, question); assert.equal(detail.internalNote, 'PRIVATE MODERATOR NOTE');
       const input = { id: detail.id, version: detail.version, status: 'resolved', outcome: 'corrected', internalNote: 'Checked original source' };

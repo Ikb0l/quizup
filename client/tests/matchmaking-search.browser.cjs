@@ -4,6 +4,17 @@ const { chromium, expect } = require(process.env.PLAYWRIGHT_MODULE || 'playwrigh
 const base = process.env.CLIENT_TEST_URL || 'http://127.0.0.1:5303';
 const browserOptions = process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {};
 
+test('Resume failure exposes retry without a topic and retries the existing match', async t => {
+  const browser = await chromium.launch({ headless: true, ...browserOptions });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 320, height: 568 } });
+  await page.goto(`${base}/tests/matchmaking-search-harness.html?screen=error&resume=true`);
+  const retry = page.getByRole('button', { name: 'Retry', exact: true });
+  await expect(retry).toBeVisible();await expect(retry).toBeEnabled();
+  await retry.click();
+  assert.deepEqual(await page.evaluate(() => window.matchmakingSearchFixture.calls), ['resume:resumable-match']);
+});
+
 test('waiting for a human keeps rating and explicit bot controls readable on small screens', async t => {
   const browser = await chromium.launch({ headless: true, ...browserOptions });
   t.after(() => browser.close());

@@ -412,8 +412,8 @@ export function TournamentSetup({
       <ol ref={stepsRef} className="workspace-steps">
         {steps.map((label, i) => (
           <li key={label} aria-current={i === step ? 'step' : undefined}>
-            <button type="button" onClick={() => setStep(i)}>
-              {i + 1}. {label}
+            <button type="button" aria-label={`${i + 1}. ${label}`} onClick={() => setStep(i)}>
+              <span className="tournament-step-number" aria-hidden="true">{i + 1}</span><span>{label}</span>
             </button>
           </li>
         ))}
@@ -492,7 +492,7 @@ export function TournamentSetup({
           )}
         </section>
       )}
-      <form
+      <div className="tournament-setup__layout"><form
         onSubmit={(e) => {
           e.preventDefault();
           if (last) void submit();
@@ -1017,7 +1017,13 @@ export function TournamentSetup({
           </div>
         </fieldset>
       </form>
-      </div>
+      {!embedded && <aside className="tournament-setup__preview" aria-label="Tournament draft summary"><span className="tournament-eyebrow">Event preview</span><h2>{form.name || 'Your next tournament'}</h2><p>{form.bracketSize} places · {form.format.replaceAll('_',' ')}</p>
+        <div className="tournament-format-preview" aria-hidden="true"><div><i/><i/><i/><i/></div><div><i/><i/></div><div><i/></div><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M8 3h8v7a4 4 0 0 1-8 0V3Zm0 2H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4M12 14v5m-4 2h8m-7-2h6"/></svg></span></div>
+        <p className="tournament-preview-note">Format illustration · player assignments follow registration</p>
+        <dl><div><dt>Registration</dt><dd>{form.registrationStart ? form.registrationStart.replace('T',' · ') : 'Set opening time'}</dd></div><div><dt>Starts</dt><dd>{form.tournamentStart ? form.tournamentStart.replace('T',' · ') : 'Set start time'}</dd></div><div><dt>Question bank</dt><dd>{form.questionCount} questions · {form.timePerQuestionSeconds}s each</dd></div><div><dt>Spectators</dt><dd>{form.allowSpectators ? 'Allowed' : 'Disabled'}</dd></div></dl>
+        <p className="tournament-preview-note">{dirty ? 'Draft kept in this browser session' : 'No unsaved changes'}</p>
+      </aside>}
+      </div></div>
     </div>
   );
 }

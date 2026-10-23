@@ -1,3 +1,4 @@
+const { withVerifiedAdmin } = require('../helpers/verified-admin');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -28,6 +29,7 @@ class AdminPreferencesMockNakama {
     this.uuidCounter = 0;
     this.auditEntries = [];
     this.preferencesByUser = new Map();
+    withVerifiedAdmin(this, this.adminUserId, this.adminTelegramId);
   }
 
   uuidv4() {

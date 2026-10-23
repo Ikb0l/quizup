@@ -31,7 +31,7 @@ beforeEach(() => {
   live.publish.mockReset();
   live.refetch.mockResolvedValue({});
   live.data = {
-    banners: [], featuredItems: [], categories: [], tournaments: [], warnings: [],
+    revision: 1, banners: [], featuredItems: [], categories: [], tournaments: [], warnings: [],
     sections: [{ id: 'section-1', sectionKey: 'quick_match', name: 'Quick match', isVisible: true, displayOrder: 1, config: {} }],
   };
 });
@@ -41,8 +41,13 @@ describe('Home composer snapshot synchronization', () => {
     const page = render(view());
     fireEvent.click(screen.getByRole('button', { name: 'Sections' }));
     expect((screen.getByRole('button', { name: 'Publish Draft' }) as HTMLButtonElement).disabled).toBe(true);
+    const preview = within(screen.getByRole('complementary', { name: 'Draft content preview' }));
+    expect(preview.getByText('Quick match')).toBeTruthy();
     fireEvent.click(sectionRow().getByRole('button', { name: 'Visible' }));
     expect(sectionRow().getByRole('button', { name: 'Hidden' })).toBeTruthy();
+    expect(preview.queryByText('Quick match')).toBeNull();
+    expect(preview.getByText('All sections are hidden in this draft.')).toBeTruthy();
+    expect(live.publish).not.toHaveBeenCalled();
     expect((screen.getByRole('button', { name: 'Publish Draft' }) as HTMLButtonElement).disabled).toBe(false);
     live.data = { ...live.data!, sections: [...live.data!.sections] };
     page.rerender(view());
@@ -70,4 +75,38 @@ it('retries an ambiguous atomic publish with the same operation id', async () =>
   publish(); await waitFor(() => expect(live.publish).toHaveBeenCalledTimes(2));
   expect(live.publish.mock.calls[1][0]).toEqual(live.publish.mock.calls[0][0]);
   expect(live.publish.mock.calls[0][0].sections[0].isVisible).toBe(false);
+});
+
+
+it('locks the editor during publication and retains the submitted draft when readback fails', async () => {
+  let finish!: () => void;
+  live.publish.mockImplementation(() => new Promise<void>(resolve => { finish = resolve; }));
+  live.refetch.mockResolvedValue({ isSuccess: false, isError: true, data: live.data });
+  render(view());
+  fireEvent.click(screen.getByRole('button', { name: 'Sections' }));
+  fireEvent.click(sectionRow().getByRole('button', { name: 'Visible' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Publish Draft' }));
+  await waitFor(() => expect(live.publish).toHaveBeenCalledTimes(1));
+  expect((sectionRow().getByRole('button', { name: 'Hidden' }).closest('fieldset') as HTMLFieldSetElement).disabled).toBe(true);
+  finish();
+  await screen.findByText(/latest snapshot could not be verified/);
+  expect(sectionRow().getByRole('button', { name: 'Hidden' })).toBeTruthy();
+  expect((sectionRow().getByRole('button', { name: 'Hidden' }).closest('fieldset') as HTMLFieldSetElement).disabled).toBe(false);
+  fireEvent.click(screen.getByRole('button', { name: 'Publish Draft' }));
+  await waitFor(() => expect(live.publish).toHaveBeenCalledTimes(2));
+  expect(live.publish.mock.calls[1][0]).toEqual(live.publish.mock.calls[0][0]);
+  finish();
+});
+
+it('publishes against the draft base revision when another administrator changes Home', async () => {
+  live.publish.mockRejectedValue(new Error('HOME_REVISION_CONFLICT'));
+  const page = render(view());
+  fireEvent.click(screen.getByRole('button', { name: 'Sections' }));
+  fireEvent.click(sectionRow().getByRole('button', { name: 'Visible' }));
+  live.data = { ...live.data!, revision: 2 };
+  page.rerender(view());
+  fireEvent.click(screen.getByRole('button', { name: 'Publish Draft' }));
+  await waitFor(() => expect(live.publish).toHaveBeenCalledTimes(1));
+  expect(live.publish.mock.calls[0][0].expectedRevision).toBe(1);
+  expect(sectionRow().getByRole('button', { name: 'Hidden' })).toBeTruthy();
 });

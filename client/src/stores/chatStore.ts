@@ -292,6 +292,8 @@ export const useChatStore = create<ChatState>((set, get) => {
     rememberAnchor: anchor => {
       const state = get();
       if (!state.peerId || anchor.sequence <= (state.conversation?.clearedThrough ?? 0)) return;
+      const previous = state.readingAnchors[state.peerId];
+      if (previous?.id === anchor.id && previous.sequence === anchor.sequence && previous.offset === anchor.offset) return;
       const entries = Object.entries(state.readingAnchors).filter(([peer]) => peer !== state.peerId).slice(-49);
       set({ readingAnchors: { ...Object.fromEntries(entries), [state.peerId]: anchor } });
     },

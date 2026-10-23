@@ -1,3 +1,4 @@
+import './tournaments.css';
 import { useId, useRef, useState } from 'react';
 import {
   useRecoverTournamentProgressMutation,
@@ -256,18 +257,18 @@ export default function TournamentDiagnostics({
   return (
     <section
       aria-labelledby={headingId}
-      className="min-w-0 rounded-2xl border border-slate-200 bg-white shadow-sm"
+      className="tournament-diagnostics"
     >
-      <header className="rounded-t-2xl bg-slate-900 p-4 text-white sm:p-5">
+      <header className="tournament-diagnostics-heading">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-slate-300">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-slate-500">
               Tournament operations
             </p>
-            <h2 id={headingId} className="text-lg font-semibold text-white">
+            <h2 id={headingId} className="text-lg font-semibold text-slate-900">
               Tournament diagnostics
             </h2>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-300">
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-600">
               Readiness, series progress and runtime health, checked by the server.
             </p>
           </div>
@@ -281,7 +282,7 @@ export default function TournamentDiagnostics({
             {query.isFetching ? 'Refreshing diagnostics…' : 'Refresh diagnostics'}
           </Button>
         </div>
-        <p className="mt-4 text-xs leading-relaxed text-slate-300">
+        <p className="mt-4 text-xs leading-relaxed text-slate-500">
           {snapshot ? (
             <>
               Snapshot: <Timestamp value={snapshot.checkedAt} /> ·{' '}
@@ -316,8 +317,8 @@ export default function TournamentDiagnostics({
 
       {snapshot && (
         <>
-          <div className="p-4 sm:p-5">
-            <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="py-5">
+            <dl className="tournament-diagnostic-stats">
               {[
                 {
                   label: 'Needs attention',
@@ -342,8 +343,8 @@ export default function TournamentDiagnostics({
                 <div
                   key={stat.label}
                   className={cn(
-                    'min-w-0 rounded-xl border p-3',
-                    stat.warning ? 'border-amber-200 bg-amber-50' : 'border-slate-200 bg-slate-50'
+                    'tournament-diagnostic-stat',
+                    stat.warning && 'is-warning'
                   )}
                 >
                   <dt className="text-xs font-medium text-slate-600">{stat.label}</dt>
@@ -372,7 +373,7 @@ export default function TournamentDiagnostics({
             </div>
           </div>
 
-          <div className="space-y-4 border-y border-slate-200 bg-slate-50/70 p-4 sm:p-5">
+          <div className="space-y-4 border-y border-slate-200 py-4">
             <div role="group" aria-label="Filter diagnostic matches" className="flex flex-wrap gap-2">
               {filters.map((item) => (
                 <button
@@ -499,7 +500,7 @@ export default function TournamentDiagnostics({
             )}
           </div>
 
-          <footer className="space-y-4 rounded-b-2xl border-t border-slate-200 bg-slate-50 p-4 sm:p-5">
+          <footer className="space-y-4 border-t border-slate-200 py-5">
             <details className="text-xs text-slate-600">
               <summary className="w-fit cursor-pointer rounded py-1 font-medium text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-600">
                 Coordination locks ({activeLocks} active)

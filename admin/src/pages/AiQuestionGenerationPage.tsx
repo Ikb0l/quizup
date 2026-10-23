@@ -1,3 +1,4 @@
+import '../domains/questions/content-workspace.css';
 
 import { useEffect, useMemo, useState } from 'react';
 import { useCategories } from '../hooks/useCategories';
@@ -48,13 +49,13 @@ const QUESTION_TYPES: Array<{ id: QuestionType; label: string }> = [
 
 const DEFAULT_ALLOWED_TYPES: QuestionType[] = QUESTION_TYPES.map((item) => item.id);
 const AI_SECTION_LINKS = [
-  { id: 'ai-global-controls', label: 'Global controls', description: 'Budgets and safety limits' },
-  { id: 'ai-profiles', label: 'Providers & profiles', description: 'Credentials and model setup' },
-  { id: 'ai-source-packs', label: 'Source material', description: 'Documents and citations' },
-  { id: 'ai-overrides', label: 'Topic overrides', description: 'Rules for individual topics' },
   { id: 'ai-run', label: 'Generate questions', description: 'Start or schedule a run' },
+  { id: 'ai-review', label: 'Review queue', description: 'Read, approve or reject' },
   { id: 'ai-jobs', label: 'Generation jobs', description: 'Progress and recent runs' },
-  { id: 'ai-review', label: 'Review queue', description: 'Approve or reject questions' },
+  { id: 'ai-source-packs', label: 'Source material', description: 'Documents and citations' },
+  { id: 'ai-profiles', label: 'Providers & profiles', description: 'Credentials and models' },
+  { id: 'ai-overrides', label: 'Topic overrides', description: 'Rules for individual topics' },
+  { id: 'ai-global-controls', label: 'Global controls', description: 'Budgets and safety limits' },
 ] as const;
 
 interface ProfileFormState {
@@ -844,7 +845,11 @@ export default function AiQuestionGenerationPage() {
 
       await Promise.all([refreshJobs({ silent: true }), refreshReviewQueue({ silent: true })]);
     } catch (err) {
-      toastError('Generation outcome is uncertain. Retry the saved request: ' + getErrorMessage(err));
+      if (getErrorMessage(err).includes('AI_GENERATION_REJECTED:')) {
+        localStorage.removeItem(runAttemptKey);
+        setPendingRun(null);
+        toastError(getErrorMessage(err).replace('AI_GENERATION_REJECTED: ', ''));
+      } else toastError('Generation outcome is uncertain. Retry the saved request: ' + getErrorMessage(err));
     } finally {
       setIsRunningGeneration(false);
     }
@@ -865,7 +870,8 @@ export default function AiQuestionGenerationPage() {
   }
 
   async function handleRejectCandidate(candidateId: string) {
-    const reason = window.prompt('Reason for rejection (optional):', '') || '';
+    const reason = window.prompt('Reason for rejection (optional):', '');
+    if (reason === null) return;
     try {
       setReviewActionKey(`${candidateId}:reject`);
       await rejectAiQuestion(candidateId, reason.trim());
@@ -898,7 +904,7 @@ export default function AiQuestionGenerationPage() {
 
   if (isLoading || isCategoryLoading) {
     return (
-      <div className="page-shell">
+      <div className="page-shell ai-studio">
         <div className="flex items-center justify-center py-16">
           <Spinner />
         </div>
@@ -908,8 +914,8 @@ export default function AiQuestionGenerationPage() {
 
   if (!settings) {
     return (
-      <div className="page-shell">
-        <PageHeader title="AI Questions" subtitle="Unable to load AI settings." />
+      <div className="page-shell ai-studio">
+        <PageHeader title="AI studio" subtitle="Unable to load AI settings." />
         <Section>
           <p className="text-sm text-rose-700">{error || 'Unknown error'}</p>
           <div className="pt-2">
@@ -923,10 +929,10 @@ export default function AiQuestionGenerationPage() {
   const overrideExists = overrides.some((item) => item.categoryKey === overrideForm.categoryKey);
 
   return (
-    <div className="page-shell">
+    <div className="page-shell ai-studio">
       <PageHeader
-        title="AI Question Generation"
-        subtitle="DeepSeek-first configurable generation with source-backed safeguards and admin review."
+        title="AI studio"
+        subtitle="Turn trusted source material into questions worth learning from."
         actions={
           <Button variant="secondary" onClick={() => void loadPage()}>
             Refresh
@@ -941,10 +947,10 @@ export default function AiQuestionGenerationPage() {
       )}
 
       <div className="settings-summary grid grid-cols-2 gap-4 md:grid-cols-4">
-        <AiSummaryCard label="Kill Switch" value={settings.killSwitch ? 'Enabled' : 'Off'} tone={settings.killSwitch ? 'danger' : 'default'} />
+        <AiSummaryCard label="Generation" value={settings.killSwitch ? 'Emergency stop' : settings.enabled ? 'Enabled' : 'Paused'} tone={settings.killSwitch ? 'danger' : 'default'} />
         <AiSummaryCard label="Active Profiles" value={`${activeProfileCount} / ${profiles.length}`} />
         <AiSummaryCard label="Active Source Packs" value={`${activeSourcePackCount} / ${sourcePacks.length}`} />
-        <AiSummaryCard label="Queue Pressure" value={`${pendingJobCount} jobs · ${filteredReviewQueue.length} reviews`} tone={filteredReviewQueue.length > 0 ? 'warning' : 'default'} />
+        <AiSummaryCard label="Awaiting action" value={`${pendingJobCount} jobs · ${filteredReviewQueue.length} reviews`} tone={filteredReviewQueue.length > 0 ? 'warning' : 'default'} />
       </div>
 
       <div className="settings-workspace ai-workspace">
@@ -1521,17 +1527,20 @@ export default function AiQuestionGenerationPage() {
         </div>
       </Section>
 
-      <Section id="ai-run" role="tabpanel" aria-labelledby="ai-run-tab" hidden={activeSection !== 'ai-run'} title="Generate Questions" subtitle="Run now or create scheduled generation jobs.">
+      <Section id="ai-run" role="tabpanel" aria-labelledby="ai-run-tab" hidden={activeSection !== 'ai-run'} title="Generate Questions" subtitle="Choose a topic, source material and a generation profile.">
+        <div className="ai-studio__run-layout">
+        <div className="ai-studio__run-form">
         {pendingRun?.key === runAttemptKey && (
           <div role="status" className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
             A generation request for {pendingRun.input.categoryKey} is awaiting confirmation. Retry uses the same operation ID.
             <Button loading={isRunningGeneration} onClick={() => void handleRunGeneration(true)}>Retry saved request</Button>
           </div>
         )}
-        <div className="grid gap-4 md:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs font-medium text-secondary-ink">Category</label>
             <Select
+              aria-label="Generation topic"
               value={runForm.categoryKey}
               onChange={(event) => setRunForm((prev) => ({ ...prev, categoryKey: event.target.value }))}
             >
@@ -1546,6 +1555,7 @@ export default function AiQuestionGenerationPage() {
           <div>
             <label className="mb-1 block text-xs font-medium text-secondary-ink">Question Count</label>
             <Input
+              aria-label="Question count"
               type="number"
               min={1}
               max={settings.maxQuestionsPerRun}
@@ -1556,6 +1566,7 @@ export default function AiQuestionGenerationPage() {
           <div>
             <label className="mb-1 block text-xs font-medium text-secondary-ink">Source Pack</label>
             <Select
+              aria-label="Generation source pack"
               value={runForm.sourcePackId}
               onChange={(event) => setRunForm((prev) => ({ ...prev, sourcePackId: event.target.value }))}
             >
@@ -1572,6 +1583,7 @@ export default function AiQuestionGenerationPage() {
           <div>
             <label className="mb-1 block text-xs font-medium text-secondary-ink">Profile</label>
             <Select
+              aria-label="Generation profile"
               value={runForm.profileId}
               onChange={(event) => setRunForm((prev) => ({ ...prev, profileId: event.target.value }))}
             >
@@ -1585,7 +1597,7 @@ export default function AiQuestionGenerationPage() {
           </div>
         </div>
 
-        <div className="grid gap-3 md:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2">
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
@@ -1617,6 +1629,7 @@ export default function AiQuestionGenerationPage() {
             disabled={!runForm.scheduled}
             value={runForm.scheduleIntervalMinutes}
             onChange={(event) => setRunForm((prev) => ({ ...prev, scheduleIntervalMinutes: event.target.value }))}
+            aria-label="Schedule interval in minutes"
             placeholder="Interval (minutes)"
           />
         </div>
@@ -1647,6 +1660,20 @@ export default function AiQuestionGenerationPage() {
           <Button loading={isRunningGeneration} disabled={pendingRun?.key === runAttemptKey} onClick={() => void handleRunGeneration()}>
             {runForm.scheduled ? 'Create Schedule' : 'Run Generation'}
           </Button>
+        </div>
+        </div>
+        <aside className="ai-studio__brief" aria-label="Generation brief">
+          <h3>Generation brief</h3>
+          <dl>
+            <div><dt>Topic</dt><dd>{categories.find(category => category.categoryKey === runForm.categoryKey)?.name || 'Choose a topic'}</dd></div>
+            <div><dt>Questions requested</dt><dd>{runForm.count || '0'} · limit {settings.maxQuestionsPerRun} per run</dd></div>
+            <div><dt>Source material</dt><dd>{sourcePacks.find(pack => pack.id === runForm.sourcePackId)?.name || 'Topic override or default'}</dd></div>
+            <div><dt>Provider profile</dt><dd>{profiles.find(profile => profile.id === runForm.profileId)?.profileKey || 'Topic override or default'}</dd></div>
+            <div><dt>Publishing</dt><dd>{runForm.autoPublish ? 'Automatic, subject to validation' : 'Manual review'}</dd></div>
+          </dl>
+          <p>Read the answer choices, explanations and citations before approving generated questions.</p>
+          <Button variant="secondary" size="sm" className="mt-4" onClick={() => setActiveSection('ai-review')}>Open review queue →</Button>
+        </aside>
         </div>
       </Section>
 
@@ -1767,7 +1794,7 @@ export default function AiQuestionGenerationPage() {
             const sourcePack = candidate.sourcePackId ? sourcePackById.get(candidate.sourcePackId) : null;
             const profile = candidate.profileId ? profileById.get(candidate.profileId) : null;
             return (
-              <div key={candidate.id} className="rounded-xl border border-slate-200 bg-white/80 p-4">
+              <div key={candidate.id} className="ai-studio__candidate">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <p className="text-sm font-semibold text-primary-ink">{candidate.questionText || '(No question text)'}</p>
@@ -1790,6 +1817,17 @@ export default function AiQuestionGenerationPage() {
                     </Button>
                   </div>
                 </div>
+                {candidate.options.length > 0 && <ol className="ai-studio__candidate-options" aria-label="Answer options">
+                  {candidate.options.map((option, index) => <li key={index} data-correct={index === candidate.correctIndex}>
+                    <span className="font-semibold">{String.fromCharCode(65 + index)}.</span> {option}{index === candidate.correctIndex && <span className="sr-only"> (Correct answer)</span>}
+                  </li>)}
+                </ol>}
+                {(candidate.explanation || candidate.sourceReference || candidate.citations.length > 0) && <details className="text-xs text-secondary-ink my-3">
+                  <summary className="cursor-pointer font-medium text-primary-700">Explanation and sources</summary>
+                  {candidate.explanation && <p className="mt-3 whitespace-pre-wrap">{candidate.explanation}</p>}
+                  {candidate.sourceReference && <p className="mt-2">{candidate.sourceReference}</p>}
+                  {candidate.citations.map((citation, index) => <blockquote key={index} className="mt-2 border-l-2 border-primary-200 pl-3">{citation.quote}</blockquote>)}
+                </details>}
                 {candidate.failureReasons.length > 0 && (
                   <p className="mt-2 text-xs text-rose-700">Failures: {candidate.failureReasons.join(' | ')}</p>
                 )}

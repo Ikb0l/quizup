@@ -69,7 +69,7 @@ export function RankedConductPanel({ userId }: { userId: string }) {
   },
   onSettled: () => { submitting.current = false; } });
   const history = data?.history.slice().reverse() || [];
-  return <section className="conduct-panel min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-6 space-y-5" aria-label="Ranked conduct">
+  return <section className="conduct-panel operations-section space-y-5" aria-label="Ranked conduct">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="text-lg font-semibold text-slate-900">Ranked conduct</h2><p className="mt-1 text-sm text-slate-500">Restrictions and match incidents</p></div>
       <Button type="button" variant="secondary" onClick={() => void query.refetch()} disabled={query.isFetching}>Refresh conduct</Button>

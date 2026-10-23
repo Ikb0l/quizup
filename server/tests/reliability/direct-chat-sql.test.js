@@ -1,3 +1,4 @@
+const {withVerifiedAdmin}=require('../helpers/verified-admin.js');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
@@ -19,6 +20,7 @@ test('direct chat against PostgreSQL', { skip: process.env.RELIABILITY_SQL_TESTS
     for (;;) {
       let index = 0, pending;
       const execute = (sql, params = []) => {
+        if (sql.includes('FROM verified_auth_identities')) return [];
         if (sql.includes('SELECT admin_level FROM admin_users')) return role ? [{ admin_level: role }] : [];
         if (sql.includes('SELECT id FROM user_bans')) return [];
         const current = index++;
@@ -26,8 +28,9 @@ test('direct chat against PostgreSQL', { skip: process.env.RELIABILITY_SQL_TESTS
         pending = { sql, params }; throw pending;
       };
       try {
-        return JSON.parse(fn({ userId: owner, env: {} }, { warn() {}, info() {}, debug() {}, error() {} }, { sqlQuery: execute, sqlExec: execute,
-          notificationSend() {}, storageRead: () => role ? [{ value: { telegramId: 123 } }] : [] }, JSON.stringify(payload)));
+        const nk = { sqlQuery: execute, sqlExec: execute, notificationSend() {}, storageRead: () => [] };
+        if (role) withVerifiedAdmin(nk, owner, 123);
+        return JSON.parse(fn({ userId: owner, env: {} }, { warn() {}, info() {}, debug() {}, error() {} }, nk, JSON.stringify(payload)));
       } catch (error) {
         if (!pending || error !== pending) throw error;
         results.push({ ...pending, rows: (await pool.query(pending.sql, pending.params)).rows });
@@ -174,6 +177,8 @@ test('direct chat against PostgreSQL', { skip: process.env.RELIABILITY_SQL_TESTS
     });
     await t.test('message reports preserve verified bounded context and cannot expose another conversation', async () => {
       await pool.query(readFileSync(__dirname + '/../../migrations/053_moderation_reports.sql', 'utf8'));
+      const receiptMigration = readFileSync(__dirname + '/../../migrations/067_notifications_social_reliability.sql', 'utf8');
+      await pool.query(receiptMigration.slice(receiptMigration.indexOf('CREATE OR REPLACE FUNCTION submit_report_receipt'), receiptMigration.indexOf('ALTER TABLE notification_campaigns')));
       await pool.query('CREATE TABLE admin_audit_log(id uuid DEFAULT gen_random_uuid(), admin_id uuid NOT NULL, admin_telegram_id bigint, action_type text, target_type text, target_id text)');
       const reports = require('../../build/main/reports.js');
       const saved = await send(rival, me, 'Original reported message');
@@ -185,7 +190,7 @@ test('direct chat against PostgreSQL', { skip: process.env.RELIABILITY_SQL_TESTS
       assert.ok(row.context.messages.length <= 5);
       assert.equal(receipt.report.messageId, saved.message.id);
       const admin = require('../../build/main/admin-reports.js');
-      await assert.rejects(invoke(admin.rpcAdminGetReport, outsider, { id: receipt.report.id }), /Telegram ID not found/);
+      await assert.rejects(invoke(admin.rpcAdminGetReport, outsider, { id: receipt.report.id }), /Verified admin identity/);
       const detail = await invoke(admin.rpcAdminGetReport, outsider, { id: receipt.report.id }, 'admin');
       assert.equal(detail.context.message.body, 'Original reported message');
       assert.equal((await pool.query("SELECT COUNT(*)::int AS total FROM admin_audit_log WHERE action_type='report_message_view' AND target_id=$1", [receipt.report.id])).rows[0].total, 1);

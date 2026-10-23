@@ -5,7 +5,7 @@ import { RewardArtwork, IdentityPreview } from '../src/components/progression/Pr
 import { useSettingsStore } from '../src/stores/settingsStore';
 import { useProgressionStore } from '../src/stores/progressionStore';
 import type { RewardItem } from '../src/shared/types/progression';
-import i18n from '../src/lib/i18n';
+import { changeLanguage as prepareFixtureLanguage } from '../src/lib/i18n';
 import '../src/index.css';
 import '../src/styles/social.css';
 import '../src/styles/progression.css';
@@ -13,7 +13,7 @@ import '../src/styles/progression-redesign.css';
 import '../src/styles/progression-open-layout.css';
 import './season-cosmetics-harness.css';
 
-await i18n.changeLanguage(new URLSearchParams(location.search).get('lang') || 'en');
+await prepareFixtureLanguage(new URLSearchParams(location.search).get('lang') || 'en');
 const owned: RewardItem[] = SEASON_COSMETICS.map(item => ({ ...item, instanceId: 'season:preview:' + item.id + ':v1', owned: true, equipped: false, topicId: null, topicName: null, permanent: true, requirement: { en: 'Gallery preview', uz: 'To‘plam namunasi' } }));
 useProgressionStore.setState({ ownerId: 'preview', rewards: owned });
 export function Gallery() {

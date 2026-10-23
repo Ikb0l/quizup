@@ -127,14 +127,22 @@ export const useReportStore = create<ReportState>((set, get) => ({
       if (communityIntent) savePendingCommunityReport(state.ownerId, target, null);
       if (epoch === formEpoch) set({ receipt, sending: false, pendingCommunityIntent: null });
     } catch (error) {
-      if (epoch !== formEpoch) return;
       const message = String((error as Error)?.message || '');
+      // These explicit server rejections roll back the write. Only uncertain
+      // transport failures keep the immutable intent for an idempotent retry.
+      // COMMUNITY_UNAVAILABLE also wraps unknown database/response failures,
+      // so it cannot prove that the report was not committed.
+      const rejected = !!communityIntent && /\bCOMMUNITY_(INVALID|RATE_LIMIT)\b/.test(message);
+      if (rejected && readPendingCommunityReport(state.ownerId, target)?.requestId === communityIntent?.requestId)
+        savePendingCommunityReport(state.ownerId, target, null);
+      if (epoch !== formEpoch) return;
       const sendError = (message.includes('Report limit reached') || message.includes('COMMUNITY_RATE_LIMIT')) ? 'limitReached'
-        : message.includes('Report reason unavailable') ? 'reasonUnavailable'
+        : (message.includes('Report reason unavailable') || message.includes('COMMUNITY_INVALID')) ? 'reasonUnavailable'
         : (message.includes('Report target unavailable') || message.includes('COMMUNITY_UNAVAILABLE')) ? 'targetUnavailable'
         : message.includes('Report context unavailable') ? 'contextUnavailable'
         : message.includes('COMMUNITY_REQUEST_CONFLICT') ? 'requestConflict' : 'sendFailed';
-      set({ sending: false, sendError });
+      set({ sending: false, sendError, ...(rejected ? { pendingCommunityIntent: null, requestId: crypto.randomUUID() } : {}) });
+      if (rejected && sendError === 'reasonUnavailable') await get().loadReasons();
     }
   },
   setStatusFilter: async (statusFilter) => { set({ statusFilter }); await get().fetchReports(); },

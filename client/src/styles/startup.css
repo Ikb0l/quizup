@@ -1,0 +1,15 @@
+@import './discovery-fonts.css';
+@import './quiz-fonts.css';
+@import './reference-fonts.css';
+@import './product-tokens.css';
+@import './auth.css';
+@import './control-focus.css';
+:root { --arena-coral: #ff5058; --font-display: 'Plus Jakarta Sans', 'Inter', sans-serif; }
+.app-startup__vector { color: var(--ui-coral, #bf2637); display: grid; place-items: center; margin: 6px 0; }
+.app-startup__book { overflow: visible; }
+.app-startup__page { transform-box: fill-box; transform-origin: left center; opacity: .35; }
+@keyframes startup-page-turn { 48% { transform: scaleX(.05); opacity: .8; } }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.reduced-motion) .app-startup__page { animation: startup-page-turn 1600ms ease-in-out infinite; }
+}
+:root.motion-paused .app-startup__page { animation-play-state: paused; }

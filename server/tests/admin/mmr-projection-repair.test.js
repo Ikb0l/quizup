@@ -1,3 +1,4 @@
+const { withVerifiedAdmin } = require('../helpers/verified-admin');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { rpcAdminRepairUserMmrProjection } = require('../../build/main/admin.js');
@@ -35,6 +36,7 @@ test('MMR reporting repair replays the canonical receipt without another rating 
       throw new Error(`Unexpected SQL: ${sql}`);
     },
   };
+  withVerifiedAdmin(nk, actor, 1);
   const payload = JSON.stringify({ userId: player, operationId });
   const pending = JSON.parse(rpcAdminRepairUserMmrProjection(ctx,logger,nk,payload));
   assert.equal(pending.projectionPending,true);

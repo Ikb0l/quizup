@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { withVerifiedAdmin } = require('../helpers/verified-admin');
 const { mock } = require('node:test');
 const audit = require('../../build/main/admin-mutation-audit.js');
 const bots = require('../../build/main/tournament-bots.js');
@@ -17,7 +18,7 @@ const ctx = { userId: 'admin', env: { ADMIN_TELEGRAM_IDS: '1' } };
 const logger = { info() {}, warn() {}, error() {}, debug() {} };
 
 function moderationNakama(targetSlot) {
-  return {
+  return withVerifiedAdmin({
     storageRead() { return [{ value: { telegramId: 1 } }]; },
     sqlQuery(sql) {
       if (sql.includes('FROM tournament_participants tp') && sql.includes('JOIN tournaments t')) {
@@ -32,7 +33,7 @@ function moderationNakama(targetSlot) {
       return [];
     },
     sqlExec() { return { rowsAffected: 1 }; },
-  };
+  }, 'admin', 1);
 }
 
 for (const [action, rpc, targetSlot, winningSlot] of [

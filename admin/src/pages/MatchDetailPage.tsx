@@ -1,3 +1,4 @@
+import '../domains/operations/operations.css';
 import { Link, useParams } from 'react-router-dom';
 import { useMatchDetailQuery } from '../domains/matches/api';
 
@@ -19,7 +20,7 @@ export default function MatchDetailPage() {
     return (
       <div className="text-center py-12">
         <p className="text-slate-500">{error || 'Match not found'}</p>
-        <Link to="/matches" className="text-primary-600 hover:text-primary-700 mt-2 inline-block">
+        <Link to="/matches" aria-label="Back to matches" className="text-primary-600 hover:text-primary-700 mt-2 inline-block">
           Back to Matches
         </Link>
       </div>
@@ -29,9 +30,9 @@ export default function MatchDetailPage() {
   const isDraw = match.winnerId === null;
 
   return (
-    <div className="page-shell">
+    <div className="page-shell operations-page">
       <div className="flex items-center gap-4 admin-detail-header">
-        <Link to="/matches" className="text-slate-600 hover:text-slate-800">
+        <Link to="/matches" aria-label="Back to matches" className="text-slate-600 hover:text-slate-800">
           <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
           </svg>
@@ -50,7 +51,7 @@ export default function MatchDetailPage() {
         </div>
       )}
 
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+      <div className="operations-scoreboard">
         <div className="grid grid-cols-3 gap-4 items-center">
           <div className="text-center">
             <div className="h-16 w-16 rounded-full bg-primary-100 flex items-center justify-center mx-auto mb-3">
@@ -102,7 +103,7 @@ export default function MatchDetailPage() {
         </div>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div className="operations-table">
         <div className="px-6 py-4 border-b border-slate-200">
           <h2 className="text-lg font-semibold text-slate-800">Questions Breakdown</h2>
         </div>
@@ -152,12 +153,12 @@ export default function MatchDetailPage() {
         </table>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-        <h2 className="text-lg font-semibold text-slate-800 mb-4">Match Information</h2>
+      <details className="operations-disclosure">
+        <summary>Match Information</summary>
         <dl className="grid grid-cols-2 gap-4">
           <div>
             <dt className="text-sm text-slate-600">Match ID</dt>
-            <dd className="text-sm font-mono text-slate-800">{match.matchId}</dd>
+            <dd className="break-all text-sm font-mono text-slate-800">{match.matchId}</dd>
           </div>
           <div>
             <dt className="text-sm text-slate-600">Completed At</dt>
@@ -166,7 +167,7 @@ export default function MatchDetailPage() {
             </dd>
           </div>
         </dl>
-      </div>
+      </details>
     </div>
   );
 }

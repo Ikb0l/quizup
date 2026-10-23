@@ -29,7 +29,7 @@ export function buildSeasonResultFacts(state:any,forcedWinnerId?:string|null,end
   return {schemaVersion:1,seasonId:context.seasonId,admissionId:context.admissionId,rulesHash:context.rulesHash,
     matchId:state.matchId,category:state.category,winnerId:winner||null,reason:reason,
     completedAtMs:state.completedAtMs,playedQuestions:played,naturalCompletion:naturalCompletion,
-    ordinaryReceiptRequired:!state.suppressMmr && !state.ratingSuppressed && ['completed','tiebreak_required','forfeit','surrender'].indexOf(reason)>=0,
+    ordinaryReceiptRequired:!state.suppressMmr && !state.ratingSuppressed && ['completed','tiebreak_required','forfeit','surrender','afk'].indexOf(reason)>=0,
     ratingSuppressed:!!(state.suppressMmr||state.ratingSuppressed||outcome.ratingSuppressed),
     players:userIds.map(function(id){var seen:{[index:string]:boolean}={};var accepted=0;(state.players[id].answers||[]).forEach(function(a:any){
       var i=Number(a.questionIndex);if(!Number.isInteger(i)||i<0||i>=played||seen[i])return;

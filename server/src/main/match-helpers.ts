@@ -57,7 +57,13 @@ export function buildQuestionPayload(state: any, tick: number): any {
   var questionType = question && (question.questionType || question.question_type) ? (question.questionType || question.question_type) : 'mcq';
 
   for (var oderId in state.players) {
-    scores[oderId] = state.players[oderId].score;
+    var player = state.players[oderId];
+    // Answers are scored immediately, but their gain is private until reveal.
+    // Reconnecting participants and spectators receive the same public score.
+    var hiddenGain = state.phase === 'question' ? (player.answers || []).reduce(function(total: number, answer: any) {
+      return total + (answer.questionIndex === state.currentQuestionIndex ? Number(answer.scoreGained) || 0 : 0);
+    }, 0) : 0;
+    scores[oderId] = player.score - hiddenGain;
     answeredBy[oderId] = !!state.players[oderId].answeredCurrent;
   }
 

@@ -107,7 +107,7 @@ function apiFixture(refresh) {
     if (token === 'malformed') throw new Error('jwt is not valid');
     return { token, isexpired: () => true, isrefreshexpired: () => false };
   } };
-  vm.runInNewContext(apiCode, { exports, Error, Response, URLSearchParams, TextEncoder, TextDecoder, localStorage, console: { warn() {} }, setTimeout, clearTimeout, require: () => ({ Client, Session }) });
+  vm.runInNewContext(apiCode, { exports, Error, Response, URLSearchParams, TextEncoder, TextDecoder, localStorage, console: { warn() {} }, setTimeout, clearTimeout, require: id => id.endsWith('/nakamaSession') ? { installNakamaSessionDecoder() {} } : ({ Client, Session }) });
   return { api: exports.default, localStorage };
 }
 for (const provider of ['Web', 'TelegramWeb']) {
@@ -125,5 +125,48 @@ for (const provider of ['Web', 'TelegramWeb']) {
     localStorage.setItem('web_auth_token', 'test');
     assert.equal(await api['restore' + provider + 'Session'](), false);
     assert.equal(localStorage.getItem(tokenKey), null);
+  });
+}
+
+test('a saved identity survives an older profile response while ratings can refresh', async () => {
+  const old = deferred();
+  const { store } = fixture({ isAuthenticated: () => true, rpc: () => old.promise });
+  store.setState({ user: { userId: 'A', displayName: 'Old', photoUrl: 'old-photo', profileRevision: 1 }, isAuthenticated: true });
+  const loading = store.getState().refreshProfile();
+  store.setState(state => ({ user: { ...state.user, displayName: 'Saved', photoUrl: '', profileRevision: 2 } }));
+  old.resolve({ userId: 'A', displayName: 'Old', avatarUrl: 'old-photo', profileRevision: 1, globalMmr: { mmr: 1200, peakMmr: 1200 } });
+  await loading;
+  assert.equal(store.getState().user.displayName, 'Saved');
+  assert.equal(store.getState().user.photoUrl, '');
+  assert.equal(store.getState().user.profileRevision, 2);
+  assert.equal(store.getState().user.profile.mmr, 1200);
+});
+test('older profile requests cannot roll back a newer refresh or a replacement login session', async () => {
+  const first = deferred(), second = deferred(); let reads = 0;
+  const { store } = fixture({ isAuthenticated: () => true, rpc: () => ++reads === 1 ? first.promise : second.promise,
+    logoutWeb: async () => {}, disconnect() {}, loginWeb: async () => ({ userId: 'A', username: 'A', globalMmr: { mmr: 1300 } }) });
+  store.setState({ user: { userId: 'A' }, authProvider: 'web', isAuthenticated: true });
+  const a = store.getState().refreshProfile(), b = store.getState().refreshProfile();
+  second.resolve({ userId: 'A', displayName: 'Latest', profileRevision: 3, globalMmr: { mmr: 1250 } }); await b;
+  first.resolve({ userId: 'A', displayName: 'Old', profileRevision: 2, globalMmr: { mmr: 1100 } }); await a;
+  assert.equal(store.getState().user.profile.mmr, 1250);
+  const stale = deferred();
+  // A distinct logout/login epoch must reject even a response with a higher revision.
+  const fresh = fixture({ isAuthenticated: () => true, rpc: () => stale.promise, logoutWeb: async () => {}, disconnect() {},
+    loginWeb: async () => ({ userId: 'A', username: 'A', displayName: 'New session', globalMmr: { mmr: 1300 } }) });
+  fresh.store.setState({ user: { userId: 'A' }, authProvider: 'web', isAuthenticated: true });
+  const pending = fresh.store.getState().refreshProfile();
+  await fresh.store.getState().logout(); await fresh.store.getState().webLogin('A', 'synthetic');
+  stale.resolve({ userId: 'A', displayName: 'Old session', profileRevision: 99, globalMmr: { mmr: 500 } }); await pending;
+  assert.equal(fresh.store.getState().user.displayName, 'New session');
+  assert.equal(fresh.store.getState().user.profile.mmr, 1300);
+});
+for (const method of ['webLogin', 'webRegister', 'bridgeLogin']) {
+  test(method + ' preserves legitimate zero rating and peak', async () => {
+    const result = { userId: 'zero', username: 'zero', globalMmr: { mmr: 0, peakMmr: 0 } };
+    const { store } = fixture({ loginWeb: async () => result, registerWeb: async () => result, loginBridge: async () => result });
+    await store.getState()[method]('zero', 'synthetic', 'synthetic');
+    assert.equal(store.getState().user.profile.mmr, 0);
+    assert.equal(store.getState().user.profile.peakMmr, 0);
   });
 }

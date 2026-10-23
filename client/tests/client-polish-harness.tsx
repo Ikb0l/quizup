@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../src/lib/i18n';
-import i18n from '../src/lib/i18n';
+import { changeLanguage as prepareFixtureLanguage } from '../src/lib/i18n';
 import '../src/index.css';
 import '../src/styles/discovery-fonts.css';
 import '../src/styles/discovery.css';
@@ -133,7 +133,7 @@ if (params.has('progress')) {
     loading: false, error: null, stale: false,
   } } });
 }
-await i18n.changeLanguage(params.get('lang') || 'en');
+await prepareFixtureLanguage(params.get('lang') || 'en');
 const noop = () => {};
 const topicActionCalls: Array<{ id: string; mode: 'ranked' | 'practice' } | 'friends'> = [];
 Object.assign(window, { topicActionCalls });

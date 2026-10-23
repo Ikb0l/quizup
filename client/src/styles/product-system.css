@@ -1,44 +1,8 @@
+@import './product-tokens.css';
 @import './control-focus.css';
 
 /* The supplied QuizUp references: coral chrome, dark identities, white content and semantic action colors. No new cards. */
-:root {
-  --ui-canvas: #f3f5f8;
-  --ui-surface: #fff;
-  --ui-inset: #e9edf2;
-  --ui-ink: #202530;
-  --ui-muted: #626876;
-  --ui-border: #d4d9e2;
-  --ui-control-border: #778395;
-  --ui-brand: #d72f40;
-  --ui-brand-strong: #b32232;
-  --ui-brand-soft: #fbeaec;
-  --ui-coral: #ff5056;
-  --ui-night: #292a2c;
-  --ui-night-raised: #343942;
-  --ui-night-muted: #b8bec9;
-  --ui-gold: #a96a09;
-  --ui-silver: #7387a4;
-  --ui-bronze: #a96037;
-  --ui-follow: #00855f;
-  --ui-chat: #007fa4;
-  --ui-ranking: #7751bd;
-  --ui-people: #585171;
-  --ui-font-emoji: 'Apple Color Emoji', 'Segoe UI Emoji', 'BK Chat Emoji';
-  --ui-font-title: 'Montserrat', 'Plus Jakarta Sans', system-ui, 'Segoe UI', var(--ui-font-emoji), sans-serif;
-  --ui-font-body: 'Montserrat', 'Plus Jakarta Sans', system-ui, 'Segoe UI', var(--ui-font-emoji), sans-serif;
-  --ui-font-stat: 'Montserrat', 'Outfit', system-ui, 'Segoe UI', var(--ui-font-emoji), sans-serif;
-  --ui-ease: cubic-bezier(.2, .75, .25, 1);
-  --ui-motion-quick: 160ms;
-  --ui-motion-enter: 380ms;
-  --reference-paper: var(--ui-surface);
-  --reference-ink: var(--ui-ink);
-  --reference-muted: var(--ui-muted);
-  --reference-line: var(--ui-border);
-  --reference-red: var(--ui-brand);
-  --reference-green: var(--ui-follow);
-  --reference-blue: var(--ui-chat);
-  --reference-purple: var(--ui-ranking);
-}
+
 main.discovery:not(.messenger) { --font-display: var(--ui-font-title); --font-text: var(--ui-font-body); font-family: var(--ui-font-body); }
 .discovery:not(.messenger) :is(h1, h2, h3, .discovery-header__title) { font-family: var(--ui-font-title); font-weight: 750; letter-spacing: -.025em; }
 .discovery:not(.messenger) .discovery-header {

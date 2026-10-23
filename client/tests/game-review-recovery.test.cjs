@@ -31,6 +31,69 @@ function fixture(options = {}){
 }
 const question=n=>({questionNumber:n,questionText:'Round '+n,options:['A','B'],correctIndex:1,explanation:'',myAnswerIndex:1,myCorrect:true,myTimeMs:1400,opponentAnswerIndex:null,opponentCorrect:false});
 const review=questions=>({matchId:'match.nakama',userId:'me',questions});
+test('the first options release adopts a delayed server window; replay cannot move it again', async () => {
+ let now=100000, sends=0;
+ class Clock extends Date { static now(){return now;} }
+ const {store}=fixture({Date:Clock,nakama:{submitAnswer:async()=>{sends++}}});
+ store.setState({connectionState:'connected',serverTimeOffsetMs:0});
+ const reading={questionNumber:1,question:{id:'q1',text:'Question',options:[]},scores:{me:0},serverTimeMs:now,
+  questionShownAtMs:now,questionStartTimeMs:102000,answersOpenAtMs:102000,answerDeadlineMs:117000,timeLimitMs:15000,answersAvailable:false};
+ store.getState().handleQuestion(reading);
+ now=105000;
+ const release={...reading,serverTimeMs:now,question:{...reading.question,options:['A','B']},
+  questionStartTimeMs:105000,answersOpenAtMs:105000,answerDeadlineMs:120000,answersAvailable:true};
+ store.getState().handleQuestion(release);
+ assert.equal(store.getState().currentQuestion.answerDeadlineMs,120000);
+ assert.equal(store.getState().questionStartServerMs,105000);
+ store.getState().handleQuestion({...release,answerDeadlineMs:130000});
+ assert.equal(store.getState().currentQuestion.answerDeadlineMs,120000);
+ now=118000;await store.getState().submitAnswer(0);assert.equal(sends,1);
+});
+
+test('Home clears old rematch negotiations before another match ends', async () => {
+ let sends=0;
+ const {store}=fixture({nakama:{clearMatchEventCallbacks(){},leaveMatch:async()=>{},requestRematch:async()=>{sends++}}});
+ store.setState({phase:'ended',rematchRequested:true,opponentRematchRequested:true,rematchFailed:true,rematchMatchId:'old-rematch'});
+ store.getState().returnToHome();
+ assert.equal(store.getState().rematchRequested,false);assert.equal(store.getState().opponentRematchRequested,false);
+ assert.equal(store.getState().rematchFailed,false);assert.equal(store.getState().rematchMatchId,null);
+ store.setState({phase:'ended'});await store.getState().requestRematch();assert.equal(sends,1);
+});
+
+test('Resume retains its identity through network failure and retry restores the match', async () => {
+ let fail=true;
+ const {store,loadStoredMatch}=fixture({nakama:{getSocket:()=>({}),getCurrentMatchId:()=>null,setMatchEventCallbacks(){},
+  joinMatch:async()=>{if(fail)throw new Error('Could not connect to match: network unavailable');},rpc:async()=>({accepted:false,result:null}),requestTimeSync:async()=>{}}});
+ store.setState({phase:'idle',matchId:null,queueParentCategory:null});
+ await assert.rejects(store.getState().joinDirectMatch('resume.match'),/network/);
+ assert.equal(loadStoredMatch('me').matchId,'resume.match');assert.equal(store.getState().lastMatchId,'resume.match');
+ assert.equal(store.getState().leftIntentionally,false);assert.ok(store.getState().lastDisconnectAt);
+ fail=false;await store.getState().joinDirectMatch('resume.match');
+ assert.equal(store.getState().phase,'matched');assert.equal(store.getState().matchId,'resume.match');
+});
+
+test('Resume recovers a durable result after its live runtime is gone', async () => {
+ const result={matchId:'resume.match',mode:'ranked',winnerId:null,finalScores:{me:0},mmrChanges:{},playerStats:{}};
+ const {store}=fixture({setTimeout:()=>0,nakama:{getSocket:()=>({}),getCurrentMatchId:()=>null,setMatchEventCallbacks(){},
+  joinMatch:async()=>{throw new Error('Match not found');},rpc:async()=>({accepted:true,result})}});
+ store.setState({phase:'idle',matchId:null});await store.getState().joinDirectMatch('resume.match');
+ assert.equal(store.getState().phase,'ended');assert.equal(store.getState().matchId,'resume.match');
+});
+
+test('a failed result lookup cannot turn a transient Resume failure into terminal data loss', async () => {
+ const {store,loadStoredMatch}=fixture({nakama:{getSocket:()=>({}),getCurrentMatchId:()=>null,setMatchEventCallbacks(){},
+  joinMatch:async()=>{throw new Error('Match not found');},rpc:async()=>{throw new Error('network');}}});
+ store.setState({phase:'idle',matchId:null});await assert.rejects(store.getState().joinDirectMatch('resume.match'));
+ assert.equal(loadStoredMatch('me').matchId,'resume.match');
+});
+
+test('Resume clears a definitively expired runtime only after checking durable results', async () => {
+ let lookups=0;
+ const {store,loadStoredMatch}=fixture({nakama:{getSocket:()=>({}),getCurrentMatchId:()=>null,setMatchEventCallbacks(){},
+  joinMatch:async()=>{throw new Error('Match not found');},rpc:async()=>{lookups++;return {accepted:false,result:null};}}});
+ store.setState({phase:'idle',matchId:null});await assert.rejects(store.getState().joinDirectMatch('resume.match'));
+ assert.equal(lookups,1);assert.equal(loadStoredMatch('me'),null);assert.equal(store.getState().lastMatchId,null);
+});
 test('completed review restores after reload without replaying score, sound or phase',()=>{
  const {store,audio}=fixture();store.getState().handleMatchReview(review([question(1)]));
  assert.equal(store.getState().questionHistory.length,1);assert.equal(store.getState().phase,'question');

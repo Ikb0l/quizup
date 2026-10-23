@@ -122,3 +122,35 @@ test('friend activity keeps distinct legacy events, coalesces requests and expos
  const old=store.getState().fetchActivityFeed();store.getState().cleanup();pending.shift().resolve({activities:[event]});await old;
  assert.equal(store.getState().activityFeed.length,0);assert.equal(store.getState().activityLoading,false);
 });
+
+for (const kind of ['requests', 'blocked']) test(`${kind} polls cannot restore rows after a successful mutation`, async () => {
+ const {store,pending}=challengeFixture();
+ const isRequests=kind==='requests';
+ store.setState(isRequests?{outgoingRequests:[{userId:'peer'}]}:{blockedUsers:[{id:'peer'}]});
+ const loading=isRequests?store.getState().fetchRequests():store.getState().fetchBlockedUsers();
+ const changing=isRequests?store.getState().rejectRequest('peer'):store.getState().unblockUser('peer');
+ pending[1]({success:true});await changing;
+ pending[0](isRequests?{incoming:[],outgoing:[{userId:'peer'}]}:{blockedUsers:[{userId:'peer'}]});await loading;
+ assert.equal(store.getState()[isRequests?'outgoingRequests':'blockedUsers'].length,0);
+ assert.equal(store.getState().isLoading,false);
+});
+for (const kind of ['requests', 'blocked']) test(`${kind} polls keep the newest response when requests finish out of order`, async () => {
+ const {store,pending}=challengeFixture(),isRequests=kind==='requests';
+ const load=()=>isRequests?store.getState().fetchRequests():store.getState().fetchBlockedUsers();
+ const one=load(),two=load();
+ pending[1](isRequests?{incoming:[],outgoing:[]}:{blockedUsers:[]});await two;
+ pending[0](isRequests?{incoming:[],outgoing:[{userId:'old'}]}:{blockedUsers:[{userId:'old'}]});await one;
+ assert.equal(store.getState()[isRequests?'outgoingRequests':'blockedUsers'].length,0);
+});
+test('a stale cancel reconciles the newly accepted friendship without removing it',async()=>{
+ const {store,pending}=challengeFixture();store.setState({outgoingRequests:[{userId:'peer'}]});
+ const changing=store.getState().rejectRequest('peer');pending[0]({success:true,alreadyFriends:true});await changing;
+ assert.equal(store.getState().outgoingRequests.length,0);assert.equal(pending.length,2);
+ pending[1]({friends:[{userId:'peer',username:'Peer'}]});await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(store.getState().friends[0].id,'peer');
+});
+test('blocked list keeps customized avatar data',async()=>{
+ const {store,pending}=challengeFixture();const loading=store.getState().fetchBlockedUsers();
+ pending[0]({blockedUsers:[{userId:'peer',username:'Peer',avatarUrl:'custom-avatar',blockedAt:1}]});await loading;
+ assert.equal(store.getState().blockedUsers[0].avatarUrl,'custom-avatar');
+});

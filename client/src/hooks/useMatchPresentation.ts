@@ -69,10 +69,12 @@ export function useCountdownClock(): CountdownTiming {
   );
 }
 
-export function useQuestionClock(): QuestionTiming {
+const noClockSubscription = () => () => {};
+
+export function useQuestionClock(active = true): QuestionTiming {
   const clock = useSessionClocks()?.question || questionClockStore;
   return useSyncExternalStore(
-    clock.subscribe,
+    active ? clock.subscribe : noClockSubscription,
     clock.getSnapshot,
     clock.getSnapshot
   );

@@ -29,7 +29,10 @@ export default function Header({ onOpenCommandPalette, onOpenNavigation }: {
         <button type="button" className="admin-search-shortcut" aria-label="Open command palette" onClick={onOpenCommandPalette}>
           <SearchIcon className="h-4 w-4" /><span>Search pages</span><kbd>Ctrl K</kbd>
         </button>
-        <span className="admin-topbar__role">{(admin?.adminLevel || 'admin').replace('_', ' ')}</span>
+        <div className="admin-topbar__identity">
+          <span className="admin-avatar" aria-hidden="true">{admin?.displayName?.[0]?.toUpperCase() || 'A'}</span>
+          <span className="admin-topbar__role">{(admin?.adminLevel || 'admin').replace('_', ' ')}</span>
+        </div>
         <Button variant="ghost" size="sm" aria-label="Logout" onClick={logout} leftIcon={<LogoutIcon className="h-4 w-4" />}>
           <span className="hidden sm:inline">Log out</span>
         </Button>

@@ -31,6 +31,7 @@ import {
 import { getCategoriesFromDb } from './main/config';
 import { rpcAbandonMatchStartup, rpcGetCategories, rpcGetCategoryMmr, rpcGetDetailedProfile, rpcGetLeaderboard, rpcGetMatchHistory, rpcGetOnlineStats, rpcGetProfile, rpcGetQuestionStats, rpcGetQuestions, rpcHealthCheck, rpcOnlinePing, rpcServerStatus, rpcStartBotMatch, rpcStartPracticeMatch } from './main/rpc-core';
 import { afterAuthenticateCustom, beforeAuthenticateCustom, rpcTelegramAuth } from './main/auth-telegram';
+import { beforeNativeIdentityMutation, beforeNativeStorageMutation } from './main/auth-identity';
 import { rpcAcceptFriendRequest, rpcChallengeFriend, rpcGetFriendActivity, rpcGetFriendRequests, rpcGetFriends, rpcRejectFriendRequest, rpcRemoveFriend, rpcSearchUsers, rpcSendFriendRequest } from './main/friends';
 import { rpcGetPlayerProfile } from './main/player-profile';
 import { rpcGetPlayerFollows, rpcListPlayerFollows, rpcSetPlayerFollow } from './main/player-follows';
@@ -247,6 +248,8 @@ export const InitModule: nkruntime.InitModule = function(
     rpcDirectChatAlert: rpcDirectChatAlert,
     afterAuthenticateCustom: afterAuthenticateCustom,
     beforeAuthenticateCustom: beforeAuthenticateCustom,
+    beforeNativeIdentityMutation: beforeNativeIdentityMutation,
+    beforeNativeStorageMutation: beforeNativeStorageMutation,
     matchInit: matchInit,
     matchJoin: matchJoin,
     matchJoinAttempt: matchJoinAttempt,
@@ -518,6 +521,10 @@ export const InitModule: nkruntime.InitModule = function(
   initializer.registerBeforeListChannelMessages(beforeNativeChat);
   initializer.registerBeforeAuthenticateCustom(beforeAuthenticateCustom);
   initializer.registerAfterAuthenticateCustom(afterAuthenticateCustom);
+  initializer.registerBeforeLinkCustom(beforeNativeIdentityMutation);
+  initializer.registerBeforeUnlinkCustom(beforeNativeIdentityMutation);
+  initializer.registerBeforeWriteStorageObjects(beforeNativeStorageMutation);
+  initializer.registerBeforeDeleteStorageObjects(beforeNativeStorageMutation);
 
   // Register RPCs - Game Data
   initializer.registerRpc('get_categories', rpcGetCategories);

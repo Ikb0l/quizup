@@ -486,3 +486,13 @@ it.each(['reduced motion', 'mute', 'unmount'])('cancels pending score sound prev
     view.unmount(); vi.useRealTimers(); play.mockRestore(); pause.mockRestore();
   }
 });
+
+it('Reset Changes discards invalid feedback values', async () => {
+  await openPage('Match feedback');
+  const lightning = screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Lightning threshold' });
+  const baseline = lightning.value;
+  fireEvent.change(lightning, { target: { value: '40' } });
+  expect(screen.getAllByRole<HTMLButtonElement>('button', { name: 'Save Settings' }).every(button => button.disabled)).toBe(true);
+  fireEvent.click(screen.getAllByRole('button', { name: 'Reset Changes' })[0]);
+  expect(lightning.value).toBe(baseline);
+});

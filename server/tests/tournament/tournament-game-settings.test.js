@@ -2,6 +2,7 @@
 require('node:test').mock.method(require('../../build/main/admin-mutation-audit.js'), 'withAdminMutationAudit', nk => nk);
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { withVerifiedAdmin } = require('../helpers/verified-admin');
 
 const { rpcGetGameSettings, rpcAdminUpdateGameSettings } = require('../../build/main/game-settings.js');
 const { CONFIG_CACHE_STORE } = require('../../build/main/config.js');
@@ -17,6 +18,7 @@ function createLogger() {
 
 class GameSettingsMockNakama {
   constructor() {
+    withVerifiedAdmin(this, 'admin1', 1);
     this.config = new Map();
     this.revision = 0;
   }

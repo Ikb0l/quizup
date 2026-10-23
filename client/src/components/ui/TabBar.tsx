@@ -1,3 +1,4 @@
+import { prefetchScreen } from '../../lib/screen-loaders';
 import { forwardRef } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
@@ -28,6 +29,9 @@ export const TabBar = forwardRef<HTMLDivElement, TabBarProps>(
           className="discovery-nav__item"
           data-sound="navigate"
           aria-current={isCurrent ? 'page' : undefined}
+          onPointerEnter={() => prefetchScreen(id)}
+          onPointerDown={() => prefetchScreen(id)}
+          onFocus={() => prefetchScreen(id)}
           onClick={() => onTabChange(id)}
         >
           {icon}

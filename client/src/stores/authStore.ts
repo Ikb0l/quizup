@@ -12,6 +12,7 @@ import { useLeaderboardStore } from './leaderboardStore';
 
 export type AuthProvider = 'telegram' | 'web' | null;
 let authEpoch = 0;
+let profileRefreshGeneration = 0;
 const safeStorage = (operation: () => void) => { try { operation(); } catch { /* In-memory auth remains usable. */ } };
 const safeStoredProvider = () => { try { return localStorage.getItem('auth_provider'); } catch { return null; } };
 
@@ -55,7 +56,7 @@ interface AuthState {
   refreshProfile: () => Promise<void>;
 
   // Web auth actions
-  bridgeLogin: (bridgeUserId: string, displayName?: string) => Promise<void>;
+  bridgeLogin: (bridgeUserId: string, displayName?: string, bridgeToken?: string) => Promise<void>;
   webLogin: (nickname: string, password: string) => Promise<void>;
   webRegister: (nickname: string, password: string, referralCode: string) => Promise<void>;
   telegramWebLogin: (payload: TelegramLoginPayload) => Promise<void>;
@@ -109,7 +110,7 @@ export const useAuthStore = create<AuthState>()(
               losses: authResult.profile.losses || 0,
               draws: authResult.profile.draws || 0,
               rankTier: authResult.profile.rankTier,
-              peakMmr: authResult.profile.peakMmr || authResult.profile.mmr,
+              peakMmr: authResult.profile.peakMmr ?? authResult.profile.mmr,
             },
           };
 
@@ -144,13 +145,14 @@ export const useAuthStore = create<AuthState>()(
       },
 
       // Bridge login from external host app
-      bridgeLogin: async (bridgeUserId: string, displayName?: string) => {
+      bridgeLogin: async (bridgeUserId: string, displayName?: string, bridgeToken?: string) => {
         const epoch = ++authEpoch;
         set({ isLoading: true, error: null });
 
         try {
           const result = await nakama.loginBridge({
             bridgeUserId,
+            bridgeToken,
             displayName,
             bridgeDisplayName: displayName,
           });
@@ -165,13 +167,13 @@ export const useAuthStore = create<AuthState>()(
             displayName: preferredName,
             photoUrl: '',
             profile: {
-              mmr: result.globalMmr?.mmr || 1000,
+              mmr: result.globalMmr?.mmr ?? 1000,
               gamesPlayed: result.globalMmr?.gamesPlayed || 0,
               wins: result.globalMmr?.wins || 0,
               losses: result.globalMmr?.losses || 0,
               draws: result.globalMmr?.draws || 0,
               rankTier: result.globalMmr?.rankTier || 'bronze',
-              peakMmr: result.globalMmr?.peakMmr || result.globalMmr?.mmr || 1000,
+              peakMmr: result.globalMmr?.peakMmr ?? result.globalMmr?.mmr ?? 1000,
             },
           };
 
@@ -214,13 +216,13 @@ export const useAuthStore = create<AuthState>()(
             displayName: result.displayName || nickname,
             photoUrl: '', // Web users don't have avatar initially
             profile: {
-              mmr: result.globalMmr?.mmr || 1000,
+              mmr: result.globalMmr?.mmr ?? 1000,
               gamesPlayed: result.globalMmr?.gamesPlayed || 0,
               wins: result.globalMmr?.wins || 0,
               losses: result.globalMmr?.losses || 0,
               draws: result.globalMmr?.draws || 0,
               rankTier: result.globalMmr?.rankTier || 'bronze',
-              peakMmr: result.globalMmr?.peakMmr || result.globalMmr?.mmr || 1000,
+              peakMmr: result.globalMmr?.peakMmr ?? result.globalMmr?.mmr ?? 1000,
             },
           };
 
@@ -263,13 +265,13 @@ export const useAuthStore = create<AuthState>()(
             displayName: result.displayName || nickname,
             photoUrl: '',
             profile: {
-              mmr: result.globalMmr?.mmr || 1000,
+              mmr: result.globalMmr?.mmr ?? 1000,
               gamesPlayed: result.globalMmr?.gamesPlayed || 0,
               wins: result.globalMmr?.wins || 0,
               losses: result.globalMmr?.losses || 0,
               draws: result.globalMmr?.draws || 0,
               rankTier: result.globalMmr?.rankTier || 'bronze',
-              peakMmr: result.globalMmr?.peakMmr || result.globalMmr?.mmr || 1000,
+              peakMmr: result.globalMmr?.peakMmr ?? result.globalMmr?.mmr ?? 1000,
             },
           };
 
@@ -325,7 +327,7 @@ export const useAuthStore = create<AuthState>()(
               losses: authResult.profile.losses || 0,
               draws: authResult.profile.draws || 0,
               rankTier: authResult.profile.rankTier,
-              peakMmr: authResult.profile.peakMmr || authResult.profile.mmr,
+              peakMmr: authResult.profile.peakMmr ?? authResult.profile.mmr,
             },
           };
 
@@ -405,7 +407,7 @@ export const useAuthStore = create<AuthState>()(
                 losses: profile.globalMmr.losses || 0,
                 draws: profile.globalMmr.draws || 0,
                 rankTier: profile.globalMmr.rankTier,
-                peakMmr: profile.globalMmr.peakMmr || profile.globalMmr.mmr,
+                peakMmr: profile.globalMmr.peakMmr ?? profile.globalMmr.mmr,
               },
             };
 
@@ -481,7 +483,7 @@ export const useAuthStore = create<AuthState>()(
                 losses: profile.globalMmr.losses || 0,
                 draws: profile.globalMmr.draws || 0,
                 rankTier: profile.globalMmr.rankTier,
-                peakMmr: profile.globalMmr.peakMmr || profile.globalMmr.mmr,
+                peakMmr: profile.globalMmr.peakMmr ?? profile.globalMmr.mmr,
               },
             };
 
@@ -587,6 +589,8 @@ export const useAuthStore = create<AuthState>()(
         const { user } = get();
         if (!user || !nakama.isAuthenticated()) return;
         const requestUserId = user.userId;
+        const epoch = authEpoch;
+        const generation = ++profileRefreshGeneration;
 
         try {
           const profile = await nakama.rpc<{
@@ -610,18 +614,21 @@ export const useAuthStore = create<AuthState>()(
           }>('get_profile');
 
           set((state) => {
-            if (!state.user || state.user.userId !== requestUserId) {
+            if (epoch !== authEpoch || generation !== profileRefreshGeneration
+              || !state.user || state.user.userId !== requestUserId || profile.userId !== requestUserId) {
               return state;
             }
             return {
               user: {
                 ...state.user,
+                ...((profile.profileRevision ?? 0) >= (state.user.profileRevision ?? 0) ? {
                 displayName: profile.displayName || state.user.displayName,
                 photoUrl: typeof profile.avatarUrl === 'string' ? profile.avatarUrl : state.user.photoUrl,
                 bio: profile.bio || '',
                 countryCode: profile.countryCode || null,
                 customCoverUrl: profile.customCoverUrl || '',
-                profileRevision: profile.profileRevision || 0,
+                profileRevision: profile.profileRevision ?? 0,
+                } : {}),
                 profile: {
                   mmr: profile.globalMmr.mmr,
                   gamesPlayed: profile.globalMmr.gamesPlayed,
@@ -629,7 +636,7 @@ export const useAuthStore = create<AuthState>()(
                   losses: profile.globalMmr.losses || 0,
                   draws: profile.globalMmr.draws || 0,
                   rankTier: profile.globalMmr.rankTier,
-                  peakMmr: profile.globalMmr.peakMmr || profile.globalMmr.mmr,
+                  peakMmr: profile.globalMmr.peakMmr ?? profile.globalMmr.mmr,
                 },
               },
             };

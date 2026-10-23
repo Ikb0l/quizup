@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useChatClock } from './useChatClock';
 import { useTranslation } from 'react-i18next';
 import { useChatStore, isChatMuted } from '../../stores/chatStore';
@@ -5,7 +6,7 @@ import { SocialDialog } from '../social/SocialUI';
 
 export function ChatMuteDialog() {
   const { t, i18n } = useTranslation();
-  const state = useChatStore(), target = state.muteTarget;
+  const state = useChatStore(useShallow(state => ({ muteTarget: state.muteTarget, memberStates: state.memberStates, preference: state.preference, clockOffset: state.clockOffset, setMuteTarget: state.setMuteTarget, setPreference: state.setPreference }))), target = state.muteTarget;
   const now = useChatClock();
   if (!target) return null;
   const current = { ...target, ...state.memberStates[target.peerId] };

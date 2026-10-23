@@ -1,3 +1,4 @@
+import { QuestionWorkspaceNav } from '../domains/questions/QuestionWorkspaceNav';
 import { SelectionReadiness } from '../domains/questions/SelectionReadiness';
 import { ActionMenu } from '../components/ui/ActionMenu';
 import { DeleteTopicQuestions } from '../domains/questions/DeleteTopicQuestions';
@@ -455,10 +456,10 @@ export default function QuestionsPage() {
   const showingTo = total === 0 ? 0 : Math.min(page * PAGE_SIZE, total);
 
   return (
-    <div className="page-shell">
+    <div className="page-shell content-library">
       <PageHeader
         title="Questions"
-        subtitle="Question library, imports, preview, and activation controls"
+        subtitle="Create and refine the questions behind every game."
         actions={(
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={() => void refetch()} loading={isFetching}>
@@ -467,7 +468,6 @@ export default function QuestionsPage() {
             {canImport ? (
               <Link to="/questions/import" className="btn btn-secondary">Import questions</Link>
             ) : null}
-            <Link className="btn btn-secondary" to="/questions/drafts">My drafts</Link>
             <ActionMenu label="Question tools">
               <p className="text-xs font-medium text-slate-500">Preview & export</p>
             <Button onClick={openPreviewModal} variant="secondary">
@@ -480,14 +480,14 @@ export default function QuestionsPage() {
             </ActionMenu>
             {canCreate ? (
               <Link to={"/questions/new?return="+encodeURIComponent("?"+searchParams.toString())} className="btn btn-primary">
-                Add Question
+                + New question
               </Link>
             ) : null}
           </div>
         )}
       />
 
-      <SelectionReadiness category={category === 'all' ? undefined : category} canUpdate={canUpdate} />
+      <QuestionWorkspaceNav />
       {showTopicDeletion && <DeleteTopicQuestions categories={categories} initialCategory={category}
         onClose={() => setShowTopicDeletion(false)} onDeleted={() => { setSelectedQuestionIds(new Set()); setPageParam(1); }} />}
 
@@ -522,7 +522,7 @@ export default function QuestionsPage() {
             onChange={(event) => updateParams({ category: event.target.value === 'all' ? undefined : event.target.value })}
             disabled={categoriesLoading}
           >
-            <option value="all">Any Category</option>
+            <option value="all">All topics</option>
             {categories.map((item) => (
               <option key={item.id} value={item.categoryKey}>{item.name}</option>
             ))}
@@ -546,6 +546,8 @@ export default function QuestionsPage() {
               <option key={item.type} value={item.type}>{item.label}</option>
             ))}
           </Select>
+          <Button type="submit">Search</Button>
+          <div className="library-sort">
           <Select
             aria-label="Sort questions"
             value={sortBy}
@@ -559,6 +561,7 @@ export default function QuestionsPage() {
             <option value="questionType">Question Type</option>
           </Select>
           <Select
+            aria-label="Sort direction"
             value={sortOrder}
             onChange={(event) => updateParams({ sortOrder: event.target.value === 'desc' ? undefined : event.target.value })}
           >
@@ -574,18 +577,17 @@ export default function QuestionsPage() {
             />
             <span className="text-sm text-slate-600">Show inactive</span>
           </label>
-          <Button type="submit">Search</Button>
+          </div>
         </form>
-        <p className="mt-3 text-sm text-slate-500">
-          Filters stay in the URL, so reopening the page restores the same question workspace.
-        </p>
       </div>
 
+      <details className="content-library__saved"><summary>Saved views</summary>
       <SavedViewsToolbar
         storageKey="questions"
         searchParams={searchParams}
         onApply={(next) => setSearchParams(next)}
       />
+      </details>
 
       {(canDelete || canUpdate) && selectedCount > 0 && <div className="admin-bulk-toolbar" role="group" aria-label="Selected question actions">
         <span>{selectedCount} selected</span>
@@ -613,7 +615,7 @@ export default function QuestionsPage() {
           </div>
         ) : (
           <>
-            <table className="min-w-full divide-y divide-slate-200">
+            <table className="content-library__table min-w-full divide-y divide-slate-200">
               <thead className="bg-slate-50">
                 <tr>
                   {canDelete || canUpdate ? (
@@ -629,17 +631,16 @@ export default function QuestionsPage() {
                     </th>
                   ) : null}
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase text-slate-500">Question</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase text-slate-500">Category</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium uppercase text-slate-500">Topic</th>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase text-slate-500">Difficulty</th>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase text-slate-500">Type</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase text-slate-500">Stats</th>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase text-slate-500">Status</th>
                   <th className="px-4 py-3 text-right text-xs font-medium uppercase text-slate-500">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
                 {questions.map((question) => (
-                  <tr key={question.id} className="hover:bg-slate-50">
+                  <tr key={question.id} className="hover:bg-slate-50" data-selected={selectedQuestionIds.has(question.id)}>
                     {canDelete || canUpdate ? (
                       <td className="px-4 py-3">
                         <input
@@ -652,7 +653,8 @@ export default function QuestionsPage() {
                       </td>
                     ) : null}
                     <td className="px-4 py-3">
-                      <p className="line-clamp-2 text-sm text-slate-800">{question.questionText}</p>
+                      {canUpdate || canCreate ? <Link className="content-library__question line-clamp-2" to={`/questions/${question.id}?return=${encodeURIComponent("?"+searchParams.toString())}`}>{question.questionText}</Link> : <p className="content-library__question line-clamp-2">{question.questionText}</p>}
+                      <p className="content-library__stats">{question.timesShown.toLocaleString()} shown · {question.timesShown > 0 ? Math.round((question.timesCorrect / question.timesShown) * 100) : 0}% correct</p>
                     </td>
                     <td className="px-4 py-3">
                       <span className="text-sm capitalize text-slate-600">{question.category.replace(/_/g, ' ')}</span>
@@ -662,12 +664,6 @@ export default function QuestionsPage() {
                     </td>
                     <td className="px-4 py-3">
                       {getQuestionTypeBadge(question.questionType)}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="text-xs text-slate-500">
-                        <p>Shown: {question.timesShown}</p>
-                        <p>Success: {question.timesShown > 0 ? Math.round((question.timesCorrect / question.timesShown) * 100) : 0}%</p>
-                      </div>
                     </td>
                     <td className="px-4 py-3">
                       <span className={`badge ${question.isActive ? 'badge-success' : 'badge-error'}`}>
@@ -681,7 +677,7 @@ export default function QuestionsPage() {
                             to={`/questions/${question.id}?return=${encodeURIComponent("?"+searchParams.toString())}`}
                             className="text-sm text-primary-600 hover:text-primary-700"
                           >
-                            Edit
+                            Edit <span aria-hidden="true">→</span>
                           </Link>
                         ) : null}
                         {canUpdate ? (
@@ -737,6 +733,8 @@ export default function QuestionsPage() {
           </>
         )}
       </DataTableShell>
+
+      <SelectionReadiness category={category === 'all' ? undefined : category} canUpdate={canUpdate} />
 
       {showPreviewModal ? (
         <Modal

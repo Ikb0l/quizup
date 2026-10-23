@@ -103,3 +103,33 @@ test('report pages preserve rows and cursor on failure, and account/filter chang
   assert.deepEqual(Array.from(store.getState().reports, row => row.id), ['first', 'last']);
   store.getState().setOwner(null); assert.equal(store.getState().reports.length, 0); assert.equal(store.getState().total, 0);
 });
+
+test('a disabled community reason releases the rejected intent and refreshes choices without losing the note', async () => {
+ const reportTarget={kind:'community_post',targetId:'post',subject:'Post'};let disabled=false;
+ const {store,calls,storage}=fixture((id,payload)=>{
+  if(id==='get_report_reasons')return Promise.resolve(disabled?{reasons:[{code:'other',labelEn:'Other',labelUz:'Boshqa'}]}:reasons);
+  if(!disabled){disabled=true;return Promise.reject(new Error('COMMUNITY_INVALID'));}
+  return Promise.resolve({report:{id:'saved'},duplicate:false});
+ });
+ store.getState().setOwner('owner');await store.getState().open(reportTarget);
+ store.getState().edit({reasonCode:'wrong_answer',note:'Keep this explanation'});await store.getState().submit();
+ assert.equal(store.getState().pendingCommunityIntent,null);assert.equal(storage.size,0);
+ assert.equal(store.getState().sendError,'reasonUnavailable');assert.equal(store.getState().reasonCode,'');
+ assert.equal(store.getState().note,'Keep this explanation');
+ store.getState().close();await store.getState().open(reportTarget);store.getState().edit({reasonCode:'other',note:'Corrected report'});
+ await store.getState().submit();const writes=calls.filter(call=>call[0]==='community_write');
+ assert.notEqual(writes[0][1].requestId,writes[1][1].requestId);assert.equal(writes[1][1].reasonCode,'other');
+ assert.equal(store.getState().receipt.report.id,'saved');
+});
+for(const error of ['COMMUNITY_RATE_LIMIT:86400'])test(`definitive ${error} report rejection remains editable`,async()=>{
+ const {store,storage}=fixture(id=>id==='get_report_reasons'?Promise.resolve(reasons):Promise.reject(new Error(error)));
+ store.getState().setOwner('owner');await store.getState().open({kind:'community_comment',targetId:'comment',subject:'Comment'});
+ store.getState().edit({reasonCode:'wrong_answer'});await store.getState().submit();store.getState().edit({note:'Editable'});
+ assert.equal(store.getState().pendingCommunityIntent,null);assert.equal(store.getState().note,'Editable');assert.equal(storage.size,0);
+});
+test('generic community unavailability retains the retry intent because it can hide a lost database response',async()=>{
+ const {store,storage}=fixture(id=>id==='get_report_reasons'?Promise.resolve(reasons):Promise.reject(new Error('COMMUNITY_UNAVAILABLE')));
+ store.getState().setOwner('owner');await store.getState().open({kind:'community_post',targetId:'post',subject:'Post'});
+ store.getState().edit({reasonCode:'wrong_answer',note:'Original'});await store.getState().submit();store.getState().edit({note:'Changed'});
+ assert.ok(store.getState().pendingCommunityIntent);assert.equal(store.getState().note,'Original');assert.equal(storage.size,1);
+});

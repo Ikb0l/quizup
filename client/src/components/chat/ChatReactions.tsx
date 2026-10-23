@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
 import { useChatStore, type ChatMessage } from '../../stores/chatStore';
 import { PlayerPortrait, SocialDialog } from '../social/SocialUI';
@@ -49,7 +50,7 @@ export function ReactionParticipants({ message, onClose }: { message: ChatMessag
   </SocialDialog>;
 }
 export function ReactionFeedback() {
-  const { t } = useTranslation(), state = useChatStore(), reaction = state.reaction;
+  const { t } = useTranslation(), state = useChatStore(useShallow(state => ({ reaction: state.reaction, retryReaction: state.retryReaction, dismissReaction: state.dismissReaction }))), reaction = state.reaction;
   if (!reaction) return null;
   if (!reaction.error) return <span className="sr-only" role="status">{t('chat.savingReaction')}</span>;
   return <div className="chat-banner chat-preference-feedback" role={reaction.error ? 'alert' : 'status'}>

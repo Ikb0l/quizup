@@ -1,54 +1,37 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import './lib/i18n' // Initialize i18n before app renders
+import { ensureLanguage } from './lib/i18n'
 import './index.css';
-import './styles/discovery-fonts.css';
-import './styles/discovery.css'
-import './styles/quiz-fonts.css';
-import './styles/arena-theme.css';
-import './styles/match.css';
-import './styles/match-entry.css';
-import './styles/match-play.css';
-import './styles/match-motion.css';
-import './styles/match-experience.css';
-import './styles/expressive-fonts.css';
-import './styles/match-live.css';
-import './styles/topic-presentation.css';
-import './styles/social.css';
-import './styles/competition.css';
-import './styles/discovery-presentation.css';
-import './styles/activity.css';
-import './styles/auth.css';
-import './styles/history.css';
-import './styles/reports.css';
-import './styles/player-follows.css';
-import './styles/chat.css';
-import './styles/reference-fonts.css';
-import './styles/product-system.css';
-import './styles/product-motion.css';
-import './styles/product-clarity.css';
-import './styles/client-mobile.css';
-import './styles/progression.css';
-import { lazy, Suspense } from 'react'
-const App = lazy(() => import('./App.tsx'));
-const AdminQuestionPreview = lazy(() => import('./components/game/AdminQuestionPreview'));
+import './styles/startup.css';
 const isAdminPreview = window.location.pathname === '/admin-preview';
-import { ErrorBoundary } from './components/ErrorBoundary'
-import { ScreenLoading } from './components/ui/ScreenLoading';
-import { initSentry } from './lib/analytics/sentry'
+import { Startup } from './components/Startup';
 
-// Initialize Sentry error tracking before app renders
-if (!isAdminPreview) initSentry();
+
+// Keep configured error reporting ready before the application renders.
+const reportingReady = !isAdminPreview && import.meta.env.VITE_SENTRY_DSN
+  ? import('./lib/analytics/sentry').then(module => module.initSentry()).catch(() => {})
+  : Promise.resolve();
+
+// Apply persisted accessibility preferences before the first lazy fallback paints.
+try {
+  const settings = JSON.parse(localStorage.getItem('beneficial-knowledge-settings') || '{}').state?.settings;
+  document.documentElement.classList.toggle('reduced-motion', settings?.reducedMotion === true);
+  document.documentElement.classList.toggle('high-contrast', settings?.highContrast === true);
+} catch { /* Storage can be unavailable; OS motion preferences still apply. */ }
+const syncVisibility = () => document.documentElement.classList.toggle('motion-paused', document.hidden);
+syncVisibility();
+document.addEventListener('visibilitychange', syncVisibility);
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
   throw new Error('Root element not found. Please check your index.html.');
 }
 
-createRoot(rootElement).render(
-  <StrictMode>
-    <ErrorBoundary>
-      <Suspense fallback={<ScreenLoading />}>{isAdminPreview ? <AdminQuestionPreview /> : <App />}</Suspense>
-    </ErrorBoundary>
-  </StrictMode>,
-)
+async function loadEntry() {
+  const [module] = await Promise.all([
+    isAdminPreview ? import('./components/game/AdminQuestionPreview') : import('./App.tsx'),
+    ensureLanguage(), reportingReady,
+  ]);
+  return module;
+}
+createRoot(rootElement).render(<StrictMode><Startup load={loadEntry} /></StrictMode>);

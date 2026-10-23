@@ -1,5 +1,7 @@
+import '../domains/operations/operations.css';
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import SavedViewsToolbar from '../components/SavedViewsToolbar';
 import { Button, EmptyState, Input, PageHeader, Section, Select, Spinner } from '../components/ui';
 import {
@@ -147,7 +149,7 @@ export default function AnalyticsPage() {
 
   if (analyticsQuery.isLoading && !analyticsQuery.data) {
     return (
-      <div className="page-shell">
+      <div className="page-shell operations-page">
         <div className="flex items-center justify-center py-16">
           <Spinner />
         </div>
@@ -156,10 +158,10 @@ export default function AnalyticsPage() {
   }
 
   return (
-    <div className="page-shell space-y-6">
+    <div className="page-shell operations-page space-y-6">
       <PageHeader
         title="Analytics"
-        subtitle="Operational reporting with drill-down filters for engagement, question health, tournaments, and retention."
+        subtitle="Understand player activity, content quality, and retention."
         actions={(
           <Button
             variant="secondary"
@@ -183,12 +185,13 @@ export default function AnalyticsPage() {
         </div>
       )}
       {stats?.activityPipeline && (
-        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+        <details className="operations-disclosure text-sm text-slate-700">
+          <summary>Data coverage and refresh status</summary>
           Activity coverage starts {stats.activityPipeline.coverageStartAt} UTC.
           {' '}Last ping: {stats.activityPipeline.lastActivityAt || 'none'}.
           {' '}Retention refresh: {stats.activityPipeline.lastRetentionAt || 'none'}.
           {(stats.wau == null || stats.mau == null) && ' Incomplete windows are shown as unavailable.'}
-        </div>
+        </details>
       )}
 
       <div className="admin-tabs">
@@ -215,6 +218,7 @@ export default function AnalyticsPage() {
           insights={overviewInsights}
           retentionCohorts={retentionCohorts}
           tournamentAnalytics={tournamentAnalyticsQuery.data || null}
+          engagement={engagement}
         />
       )}
 
@@ -259,6 +263,7 @@ function OverviewTab({
   insights,
   retentionCohorts,
   tournamentAnalytics,
+  engagement,
 }: {
   stats: AnalyticsSnapshotContract['stats'];
   insights: {
@@ -271,6 +276,7 @@ function OverviewTab({
   };
   retentionCohorts: AnalyticsSnapshotContract['retentionCohorts'];
   tournamentAnalytics: TournamentAnalyticsContract | null;
+  engagement: AnalyticsSnapshotContract['engagement'];
 }) {
   if (!stats) {
     return <EmptyState title="No analytics data" subtitle="Dashboard stats are not available yet." />;
@@ -278,7 +284,7 @@ function OverviewTab({
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="operations-metrics">
         <MetricCard title="Daily Active Users" value={stats.dau?.toLocaleString() ?? 'Unavailable'} subtitle="Today" color="blue" />
         <MetricCard title="Weekly Active Users" value={stats.wau?.toLocaleString() ?? 'Unavailable'} subtitle="Last 7 days" color="green" />
         <MetricCard title="Monthly Active Users" value={stats.mau?.toLocaleString() ?? 'Unavailable'} subtitle="Last 30 days" color="purple" />
@@ -293,6 +299,10 @@ function OverviewTab({
           color="blue"
         />
       </div>
+
+      <Section title="Players and matches" subtitle="Daily activity across the selected reporting window.">
+        <EngagementChart engagement={engagement} />
+      </Section>
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Section title="Engagement Signals" subtitle="Quick operating readout from recent activity.">
@@ -352,7 +362,6 @@ function EngagementTab({
   days: number;
   onDaysChange: (days: number) => void;
 }) {
-  const maxUsers = Math.max(...engagement.map((row) => row.activeUsers), 1);
   const tableRows = engagement.slice(-Math.min(14, engagement.length)).reverse();
 
   return (
@@ -379,27 +388,9 @@ function EngagementTab({
           <EmptyState title="No engagement data" subtitle="The selected window has no daily activity rows." />
         ) : (
           <>
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
-              <div className="flex h-56 items-end gap-1">
-                {engagement.map((day) => (
-                  <div
-                    key={day.date}
-                    className="group relative flex-1 rounded-t bg-primary-500 transition hover:bg-primary-600"
-                    style={{ height: `${Math.max(6, (day.activeUsers / maxUsers) * 100)}%` }}
-                  >
-                    <div className="absolute bottom-full left-1/2 z-10 mb-2 hidden -translate-x-1/2 rounded bg-slate-900 px-2 py-1 text-xs text-white shadow group-hover:block">
-                      {day.activeUsers} users on {formatDate(day.date)}
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-3 flex justify-between text-xs text-slate-500">
-                <span>{engagement[0] ? formatDate(engagement[0].date) : '-'}</span>
-                <span>{engagement[engagement.length - 1] ? formatDate(engagement[engagement.length - 1].date) : '-'}</span>
-              </div>
-            </div>
+            <EngagementChart engagement={engagement} />
 
-            <div className="overflow-hidden rounded-2xl border border-slate-200 admin-table-scroll">
+            <div className="operations-table admin-table-scroll">
               <table className="min-w-full divide-y divide-slate-200">
                 <thead className="bg-slate-50">
                   <tr>
@@ -513,7 +504,7 @@ function QuestionsTab({
         {questionStatsRows.length === 0 ? (
           <EmptyState title="No category coverage" subtitle="No question coverage rows match the current filters." />
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-slate-200 admin-table-scroll">
+          <div className="operations-table admin-table-scroll">
             <table className="min-w-full divide-y divide-slate-200">
               <thead className="bg-slate-50">
                 <tr>
@@ -544,7 +535,7 @@ function QuestionsTab({
         {questionAnalytics.length === 0 ? (
           <EmptyState title="No question analytics" subtitle="No questions matched the current query." />
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-slate-200 admin-table-scroll">
+          <div className="operations-table admin-table-scroll">
             <table className="min-w-full divide-y divide-slate-200">
               <thead className="bg-slate-50">
                 <tr>
@@ -613,7 +604,7 @@ function TournamentAnalyticsSection({
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="operations-metrics">
         <MetricCard title="Unique Participants" value={data.uniqueParticipants.toString()} color="blue" />
         <MetricCard title="Total Participations" value={data.totalParticipations.toString()} color="green" />
         <MetricCard title="Avg Participants" value={data.avgParticipantsPerTournament.toString()} subtitle="Per tournament" color="purple" />
@@ -621,11 +612,11 @@ function TournamentAnalyticsSection({
       </div>
 
       <Section title="Tournaments by Status" subtitle="Lifecycle mix across the tournament catalog.">
-        <div className="grid gap-4 md:grid-cols-5">
+        <div className="operations-metrics">
           {Object.entries(data.byStatus || {}).map(([status, count]) => (
-            <div key={status} className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-center">
-              <p className="text-2xl font-bold text-slate-900">{count}</p>
-              <p className="mt-1 text-sm capitalize text-slate-500">{status.replace(/_/g, ' ')}</p>
+            <div key={status} className="operations-metric text-center">
+              <p className="text-sm capitalize text-slate-500">{status.replace(/_/g, ' ')}</p>
+              <p className="mt-1 text-2xl font-bold text-slate-900">{count}</p>
             </div>
           ))}
         </div>
@@ -646,7 +637,7 @@ function RetentionTab({
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="operations-metrics">
         <MetricCard title="Average Day 1" value={average('day1Pct')} color="blue" />
         <MetricCard title="Average Day 7" value={average('day7Pct')} color="green" />
         <MetricCard title="Average Day 30" value={average('day30Pct')} color="purple" />
@@ -656,7 +647,7 @@ function RetentionTab({
         {retentionCohorts.length === 0 ? (
           <EmptyState title="No retention data" subtitle="Retention cohorts have not been populated yet." />
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-slate-200 admin-table-scroll">
+          <div className="operations-table admin-table-scroll">
             <table className="min-w-full divide-y divide-slate-200">
               <thead className="bg-slate-50">
                 <tr>
@@ -697,22 +688,30 @@ function MetricCard({
   subtitle?: string;
   color: 'blue' | 'green' | 'purple' | 'slate' | 'yellow' | 'pink';
 }) {
-  const colorClasses = {
-    blue: 'border-blue-200 bg-blue-50',
-    green: 'border-green-200 bg-green-50',
-    purple: 'border-purple-200 bg-purple-50',
-    slate: 'border-slate-200 bg-slate-50',
-    yellow: 'border-yellow-200 bg-yellow-50',
-    pink: 'border-pink-200 bg-pink-50',
-  };
-
   return (
-    <div className={`rounded-2xl border p-4 ${colorClasses[color]}`}>
+    <div className="operations-metric" data-tone={color === 'yellow' ? 'warning' : undefined}>
       <p className="text-sm text-slate-600">{title}</p>
       <p className="mt-1 text-2xl font-bold text-slate-900">{value}</p>
       {subtitle && <p className="mt-1 text-xs text-slate-500">{subtitle}</p>}
     </div>
   );
+}
+
+function EngagementChart({ engagement }: { engagement: AnalyticsSnapshotContract['engagement'] }) {
+  if (!engagement.length) return <EmptyState title="No engagement data" subtitle="The selected window has no daily activity rows." />;
+  return <div className="operations-chart" role="img" aria-label="Daily active players and matches. Detailed values are available in the Engagement table.">
+    <ResponsiveContainer width="100%" height="100%">
+      <LineChart data={engagement} margin={{ top: 12, right: 16, bottom: 8, left: 0 }} accessibilityLayer>
+        <CartesianGrid vertical={false} stroke="#e1e8e1" strokeDasharray="3 5" />
+        <XAxis dataKey="date" tickFormatter={value => new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} tick={{ fill: '#62766b', fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={40} />
+        <YAxis allowDecimals={false} tick={{ fill: '#62766b', fontSize: 11 }} tickLine={false} axisLine={false} width={44} />
+        <Tooltip labelFormatter={value => formatDate(String(value))} contentStyle={{ borderRadius: 8, borderColor: '#e1e8e1', fontSize: 12 }} />
+        <Legend iconType="plainline" wrapperStyle={{ fontSize: 12, paddingTop: 16 }} />
+        <Line name="Players" dataKey="activeUsers" type="monotone" stroke="#246b50" strokeWidth={2.5} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} />
+        <Line name="Matches" dataKey="totalMatches" type="monotone" stroke="#9a7c42" strokeWidth={2} strokeDasharray="5 4" dot={false} activeDot={{ r: 4 }} isAnimationActive={false} />
+      </LineChart>
+    </ResponsiveContainer>
+  </div>;
 }
 
 function InsightRow({ label, value }: { label: string; value: string }) {

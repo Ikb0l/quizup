@@ -23,7 +23,7 @@ it('distinguishes an unscheduled draft from pending reward delivery',async()=>{
   open();const draft=(await screen.findByText('Draft competition')).closest('tr')!;
   expect(within(draft).getByText('Not scheduled · complete setup')).toBeTruthy();
   expect(within(draft).queryByText('pending',{exact:true})).toBeNull();
-  const active=(await screen.findByText('Current competition')).closest('tr')!;
+  const active=(await screen.findByText('Current competition')).closest('article')!;
   expect(within(active).getByText('Rewards after season ends')).toBeTruthy();
 });
 it('keeps the current competition visible while independently paging through a full history',async()=>{open();expect(await screen.findByText('Current competition')).toBeTruthy();expect(await screen.findByText('Past season 30')).toBeTruthy();const history=screen.getByRole('heading',{name:'Season history'}).closest('.admin-section')!;fireEvent.click(within(history as HTMLElement).getByRole('button',{name:'Next page'}));expect(await screen.findByText('Older season')).toBeTruthy();expect(screen.getByText('Current competition')).toBeTruthy();expect(screen.getByText('Draft competition')).toBeTruthy();expect(rpc).toHaveBeenCalledWith('admin_list_seasons_v2',expect.objectContaining({states:['finalized','archived','cancelled'],cursor:'20'}),expect.anything());});

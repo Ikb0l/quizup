@@ -17,6 +17,7 @@ import { normalizeFeedbackSnapshot, closeFinishMargin } from '../../lib/gameplay
 import { resultHighlight } from '../../lib/gameplay/matchMoments';
 import { matchErrorCopy } from '../../lib/gameplay/matchError';
 import { useAnswerWarning } from '../../hooks/useAnswerWarning';
+import { useDeadlinePassed } from '../../hooks/useDeadlinePassed';
 import { useMatchIdentity, useQuestionClock } from '../../hooks/useMatchPresentation';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { useShallow } from 'zustand/react/shallow';
@@ -44,8 +45,8 @@ export function GameScreen(props: ComponentProps<typeof ResultsScreen>) {
   switch (phase) {
     case 'countdown': return <CountdownScreen />;
     case 'round_intro': return <RoundIntroScreen />;
-    case 'question': return <QuestionScreen />;
-    case 'reveal': return <RevealScreen />;
+    case 'question':
+    case 'reveal': return <QuestionScreen />;
     case 'ended': return <ResultsScreen {...props} />;
     case 'error': return <ErrorScreen />;
     default: return null;
@@ -108,7 +109,11 @@ export function QuestionScreen() {
   const { t } = useTranslation();
   useEffect(warmMatchArtwork, []);
   const {
+    phase,
     currentQuestion,
+    lastReveal,
+    pendingQuestion,
+    consumePendingQuestion,
     selectedAnswer,
     answerSubmitted,
     submitAnswer,
@@ -117,7 +122,11 @@ export function QuestionScreen() {
     error,
     timeLimitMs,
   } = useMatchState(useShallow(state => ({
+    phase: state.phase,
     currentQuestion: state.currentQuestion,
+    lastReveal: state.lastReveal,
+    pendingQuestion: state.pendingQuestion,
+    consumePendingQuestion: state.consumePendingQuestion,
     selectedAnswer: state.selectedAnswer,
     answerSubmitted: state.answerSubmitted,
     submitAnswer: state.submitAnswer,
@@ -126,12 +135,17 @@ export function QuestionScreen() {
     error: state.error,
     timeLimitMs: state.timeLimitMs,
   })));
-  const { isSpectator, topic, left } = useMatchIdentity();
-  const settings = useSettingsStore((state) => state.settings);
-  const { seconds, reading, answersReady, readSeconds, optionsEntering, deadlineMs, readStartMs, answerStartMs } = useQuestionClock();
+  const { isSpectator, topic, left, right, practice } = useMatchIdentity();
+  const showTimer = useSettingsStore(state => state.settings.showTimer);
+  const revealing = phase === 'reveal';
+  // The next server question interrupts decorative effects without waiting.
+  useEffect(() => {
+    if (revealing && pendingQuestion) consumePendingQuestion();
+  }, [revealing, pendingQuestion, consumePendingQuestion]);
+  const { seconds, reading, answersReady, readSeconds, optionsEntering, deadlineMs, readStartMs, answerStartMs } = useQuestionClock(!revealing);
   const confirmed = Boolean(left?.hasAnswered || (left && currentQuestion?.answeredBy?.[left.userId]));
   const expired = seconds <= 0;
-  useAnswerWarning(seconds, answersReady, settings.showTimer && !isSpectator && !answerSubmitted && !confirmed && connectionState === 'connected');
+  useAnswerWarning(seconds, answersReady && !revealing, showTimer && !isSpectator && !answerSubmitted && !confirmed && connectionState === 'connected');
   const handleAnswer = useCallback((index: number) => { void submitAnswer(index); }, [submitAnswer]);
   const feedback = useMemo(() => (
     <>
@@ -144,22 +158,35 @@ export function QuestionScreen() {
     /><MatchFeedbackPanel />
     </>
   ), [answerSubmitted, confirmed, expired, connectionState, error]);
-  if (!currentQuestion) return <RoundLoadingScreen />;
+  const reveal = revealing && lastReveal?.questionNumber === currentQuestion?.questionNumber ? lastReveal : null;
+  const mine = left && reveal ? reveal.playerResults[left.userId] : undefined;
+  const theirs = right && reveal ? reveal.playerResults[right.userId] : undefined;
+  const awards = useMemo(() => {
+    const items: ScoreAward[] = [];
+    if (reveal && !reveal.authoritativeSnapshot) {
+      if (left && mine) items.push({ userId: left.userId, points: mine.scoreGained, tone: 'you' });
+      if (!practice && right && theirs) items.push({ userId: right.userId, points: theirs.scoreGained, tone: 'opponent' });
+    }
+    return items;
+  }, [reveal, left, right, mine, theirs, practice]);
+  // A recovered saved session can publish its matching reveal after rendering.
+  if (!currentQuestion || (revealing && !reveal)) return <RoundLoadingScreen />;
   const locked = answerSubmitted || confirmed || !answersReady || expired || connectionState !== 'connected' || isSpectator;
   return (
     <MatchShell
       title={topic?.name || t('matchUi.liveMatch')}
       onBack={openLeavePrompt}
       backLabel={t('game.leave')}
-      className="duel-live duel--question"
-      reading={!answersReady}
+      className={revealing ? "duel-live duel--reveal" : "duel-live duel--question"}
+      reading={!revealing && !answersReady}
     >
       <MatchScoreboard
-        seconds={settings.showTimer && answersReady ? seconds : undefined}
-        timerDeadlineMs={settings.showTimer && answersReady ? deadlineMs ?? undefined : undefined}
+        awards={awards}
+        seconds={!revealing && showTimer && answersReady ? seconds : undefined}
+        timerDeadlineMs={!revealing && showTimer && answersReady ? deadlineMs ?? undefined : undefined}
         timeLimitMs={timeLimitMs}
-        waiting={answerSubmitted || confirmed}
-        showAnswered={answersReady}
+        waiting={!revealing && (answerSubmitted || confirmed)}
+        showAnswered={!revealing && answersReady}
       />
       <RankedAfkWarning />
       <QuestionContent
@@ -167,15 +194,17 @@ export function QuestionScreen() {
         text={currentQuestion.question.text}
         passage={currentQuestion.question.passage} image={currentQuestion.question.image}
       >
-        {answersReady ? <MatchAnswers
+        {revealing || answersReady ? <MatchAnswers
           showScores
-          entering={optionsEntering}
+          entering={!revealing && optionsEntering}
           options={currentQuestion.question.options}
-          selected={isSpectator ? null : selectedAnswer}
-          locked={locked}
-          waiting={answerSubmitted}
+          selected={isSpectator ? null : revealing ? (mine?.answerIndex ?? null) : selectedAnswer}
+          correct={reveal?.correctIndex}
+          opponentSelected={revealing && !practice ? theirs?.answerIndex : undefined}
+          locked={revealing || locked}
+          waiting={!revealing && answerSubmitted}
           onAnswer={handleAnswer}
-          feedback={feedback}
+          feedback={revealing ? <MatchFeedbackPanel /> : feedback}
         /> : <div className="match-reading-space">
           <div className="match-reading-space__hint" role="status">
             <span className="match-reading-space__clock" aria-hidden="true">
@@ -187,52 +216,14 @@ export function QuestionScreen() {
           <div className="feedback-reading-summary"><MatchFeedbackPanel /></div>
         </div>}
       </QuestionContent>
+      {revealing && <ScoreAwards key={`awards:${currentQuestion.questionNumber}:${currentQuestion.question.id}`} awards={awards} />}
     </MatchShell>
   );
 }
 
-export function RevealScreen() {
-  const { t } = useTranslation();
-  const { currentQuestion, lastReveal, pendingQuestion, consumePendingQuestion, openLeavePrompt } =
-    useMatchState();
-  const { left, right, topic, practice, isSpectator } = useMatchIdentity();
-  // A server question always wins over decorative reveal animations.
-  useEffect(() => {
-    if (pendingQuestion) consumePendingQuestion();
-  }, [pendingQuestion, consumePendingQuestion]);
-  // Saved sessions retain the previous answer for feedback while a new question
-  // is open. Wait for its matching reveal before mounting effects: the provider
-  // publishes the next snapshot in a layout effect, after its children render.
-  if (!currentQuestion || !lastReveal || lastReveal.questionNumber !== currentQuestion.questionNumber) return <RoundLoadingScreen />;
-  const mine = left ? lastReveal.playerResults[left.userId] : undefined;
-  const theirs = right ? lastReveal.playerResults[right.userId] : undefined;
-  const awards: ScoreAward[] = [];
-  if (!lastReveal.authoritativeSnapshot && left && mine) awards.push({ userId: left.userId, points: mine.scoreGained, tone: 'you' });
-  if (!lastReveal.authoritativeSnapshot && !practice && right && theirs)
-    awards.push({ userId: right.userId, points: theirs.scoreGained, tone: 'opponent' });
-  return (
-    <MatchShell
-      title={topic?.name || t('matchUi.liveMatch')}
-      onBack={openLeavePrompt}
-      backLabel={t('game.leave')}
-      className="duel-live duel--reveal"
-    >
-      <MatchScoreboard awards={awards} />
-      <RankedAfkWarning />
-      <QuestionContent text={currentQuestion.question.text} passage={currentQuestion.question.passage} image={currentQuestion.question.image}>
-        <MatchAnswers
-          showScores
-          options={currentQuestion.question.options}
-          selected={isSpectator ? null : (mine?.answerIndex ?? null)}
-          correct={lastReveal.correctIndex}
-          opponentSelected={!practice ? theirs?.answerIndex : undefined}
-          feedback={<MatchFeedbackPanel />}
-        />
-      </QuestionContent>
-      <ScoreAwards key={`${currentQuestion.questionNumber}:${currentQuestion.question.id}`} awards={awards} />
-    </MatchShell>
-  );
-}
+// Both phases share a component identity so the fitted question and answer DOM
+// survives confirmation. Font/resize observers still handle real layout changes.
+export const RevealScreen = QuestionScreen;
 
 function RoundLoadingScreen() {
   const { t } = useTranslation();
@@ -271,7 +262,21 @@ export function ResultsScreen({
     requestRematch,
     connectionState,
     serverTimeOffsetMs,
-  } = useGameStore();
+  } = useGameStore(useShallow(state => ({
+    matchResult: state.matchResult,
+    matchId: state.matchId,
+    playAgain: state.playAgain,
+    returnToHome: state.returnToHome,
+    questionHistory: state.questionHistory,
+    currentQuestion: state.currentQuestion,
+    lastReveal: state.lastReveal,
+    rematchRequested: state.rematchRequested,
+    opponentRematchRequested: state.opponentRematchRequested,
+    rematchFailed: state.rematchFailed,
+    requestRematch: state.requestRematch,
+    connectionState: state.connectionState,
+    serverTimeOffsetMs: state.serverTimeOffsetMs,
+  })));
   const { user, left, right, topic, practice, isSpectator } = useMatchIdentity();
   const refreshProfile = useAuthStore((state) => state.refreshProfile);
   const automaticQueueEnabled = useSettingsStore((state) => state.settings.autoQueue);
@@ -285,14 +290,9 @@ export function ResultsScreen({
   const autoQueue = automaticQueueEnabled && !tournamentId && !cancelled && !restricted && !possibleRestriction;
   const [showReview, setShowReview] = useState(false);
   const [autoQueueCancelled, setAutoQueueCancelled] = useState(false);
-  const [now, setNow] = useState(Date.now);
   useEffect(() => {
     if (!practice) void refreshProfile();
   }, [practice, refreshProfile]);
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
   useEffect(() => {
     if (
       !autoQueue ||
@@ -316,7 +316,12 @@ export function ResultsScreen({
     opponentRematchRequested,
     playAgain,
   ]);
-  const feedback = normalizeFeedbackSnapshot(useGameStore(state => state.matchPacing.feedback));
+  const incomingFeedback = useGameStore(state => state.matchPacing.feedback);
+  const feedback = useMemo(() => normalizeFeedbackSnapshot(incomingFeedback), [incomingFeedback]);
+  const rematchEligible = !tournamentId && !practice && !isSpectator
+    && !!matchResult?.rematchAvailable && right?.connected !== false;
+  const rematchExpired = useDeadlinePassed(rematchEligible
+    ? (matchResult?.rematchExpiresAt || 0) + (serverTimeOffsetMs || 0) : null);
   if (!matchResult) return null;
   const winner = matchResult.winnerId === user?.userId;
   const resultText = cancelled
@@ -338,13 +343,7 @@ export function ResultsScreen({
   const highlight = !isSpectator ? resultHighlight(matchResult, currentQuestion, lastReveal, user?.userId, practice ? undefined : right?.userId) : null;
   const leftChange = left && !practice && !matchResult.ratingPending ? mmrChange(matchResult.mmrChanges[left.userId], ratingPolicy?.mode) : null;
   const rightChange = right && !practice && !matchResult.ratingPending ? mmrChange(matchResult.mmrChanges[right.userId], ratingPolicy?.mode) : null;
-  const rematchOpen =
-    !tournamentId &&
-    !practice &&
-    !isSpectator &&
-    !!matchResult.rematchAvailable &&
-    (matchResult.rematchExpiresAt || 0) > now - (serverTimeOffsetMs || 0) &&
-    right?.connected !== false;
+  const rematchOpen = rematchEligible && !rematchExpired;
   const reviewFirst = !practice && !isSpectator && !cancelled && !winner && !matchResult.isDraw;
   const reviewAction = !isSpectator && questionHistory.length > 0 ? (
     <button
@@ -524,16 +523,23 @@ export function ResultsScreen({
 
 export function ErrorScreen() {
   const { t } = useTranslation();
-  const { error, returnToHome, startPractice, startSearching, queueMode, queueParentCategory, matchJoinInProgress } = useGameStore();
+  const { error, returnToHome, startPractice, startSearching, joinDirectMatch, lastMatchId, lastMatchToken,
+    lastMatchMetadata, leftIntentionally, isSpectator, queueMode, queueParentCategory, matchJoinInProgress } = useGameStore();
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const copy = matchErrorCopy(error);
   const cooldownError = error?.includes('RANKED_COOLDOWN:');
   const conduct = useRankedConduct(!!cooldownError);
+  const canResume = !!lastMatchId && !leftIntentionally;
   const retry = async (practice: boolean) => {
     if (pending.current || useGameStore.getState().matchJoinInProgress) return;
     pending.current = true; setBusy(true);
-    try { await (practice ? startPractice() : startSearching()); }
+    try {
+      if (canResume && lastMatchId) await joinDirectMatch(lastMatchId, lastMatchToken || undefined, {
+        spectator: isSpectator, tournamentId: typeof lastMatchMetadata?.tournamentId === 'string' ? lastMatchMetadata.tournamentId : undefined,
+      });
+      else await (practice ? startPractice() : startSearching());
+    } catch { /* The store publishes the recoverable error. */ }
     finally { pending.current = false; setBusy(false); }
   };
   return (
@@ -547,12 +553,12 @@ export function ErrorScreen() {
           ? t('rankedConduct.restricted',{time:formatConductTime(conduct.remainingMs)}) : t('rankedConduct.checkRestriction')
           : copy.key ? t(copy.key) : copy.message}</p>
         {cooldownError && <p>{t('rankedConduct.practiceAvailable')}</p>}
-        {queueParentCategory && (
+        {(canResume || queueParentCategory) && (
           <>
             <button className="duel-button" disabled={busy || matchJoinInProgress || (queueMode !== 'practice' && !!cooldownError && conduct.remainingMs > 0)} onClick={() => void retry(queueMode === 'practice')}>
               {t(busy || matchJoinInProgress ? 'matchUi.preparingMatch' : 'common.retry')}
             </button>
-            {queueMode !== 'practice' && <button className="duel-button duel-button--secondary"
+            {!canResume && queueMode !== 'practice' && <button className="duel-button duel-button--secondary"
               disabled={busy || matchJoinInProgress} onClick={() => void retry(true)}>{t('matchUi.tryPractice')}</button>}
           </>
         )}

@@ -188,7 +188,7 @@ function SavedChallengeDetail({ id, onBack, onOpen, now }: { id: string; onBack:
     setRematching(false); if (next) onOpen(next.id);
   };
   const retry = async () => {
-    if (store.pendingAnswer?.challengeId === id) return store.retryAnswer();
+    if (store.pendingAnswers[id]) return store.retryAnswer(id);
     if (challenge.myAttempt.phase === 'media_ready' && challenge.myAttempt.media) {
       const media = challenge.myAttempt.media;
       return preloadQuestionImage(media.image.id).then(() => store.act('media_ready', id, { questionNumber: media.questionNumber, mediaStatus: 'ready' }), () => store.act('media_ready', id, { questionNumber: media.questionNumber, mediaStatus: 'failed' }));

@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
 import { useChatStore } from '../../stores/chatStore';
 import { backToMessages } from '../../lib/chat-navigation';
@@ -6,7 +7,7 @@ import { useChatMessagePreview } from './useChatMessagePreview';
 
 export function ChatManagementDialog() {
   const { t } = useTranslation();
-  const state = useChatStore(), action = state.management;
+  const state = useChatStore(useShallow(state => ({ management: state.management, peerId: state.peerId, messages: state.messages, drafts: state.drafts, outbox: state.outbox, sync: state.sync, refreshInbox: state.refreshInbox, cancelManagement: state.cancelManagement, confirmManagement: state.confirmManagement }))), action = state.management;
   const preview = useChatMessagePreview();
   if (!action) return null;
   const prefix = action.action === 'hide_message' ? 'removeMessage' : action.action === 'clear' ? 'clearHistory' : action.action === 'restore' ? 'restoreChat' : 'deleteChat';

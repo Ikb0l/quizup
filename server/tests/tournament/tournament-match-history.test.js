@@ -18,6 +18,8 @@ class MatchHistoryMockNakama {
     this.friendMap = options.friendMap || {};
   }
 
+  sqlQuery() { return []; }
+
   storageRead(reads) {
     const request = Array.isArray(reads) && reads.length > 0 ? reads[0] : null;
     if (!request || request.collection !== 'player_data' || request.key !== 'match_history') {

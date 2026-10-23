@@ -1,3 +1,4 @@
+import { readVerifiedAdminTelegramId } from './auth-identity';
 import { resolveCategoryRatingPolicy } from './rating-policy';
 import { validateCategoryArtworkId } from './category-images';
 import { expectedContentRevision, requireContentWrite } from './content-revision';
@@ -84,35 +85,9 @@ export function requireAdmin(
     throw new Error('Authentication required');
   }
 
-  var telegramId: number = 0;
-
-  // First try to get telegram ID from global_mmr storage
-  var reads: nkruntime.StorageReadRequest[] = [{
-    collection: 'player_data',
-    key: 'global_mmr',
-    userId: ctx.userId,
-  }];
-  var results = nk.storageRead(reads);
-  if (results && results.length > 0 && results[0].value.telegramId) {
-    telegramId = Number(results[0].value.telegramId);
-  }
-
-  // Fallback: try telegram storage key (used by local admin login)
-  if (!telegramId) {
-    var telegramReads: nkruntime.StorageReadRequest[] = [{
-      collection: 'player_data',
-      key: 'telegram',
-      userId: ctx.userId,
-    }];
-    var telegramResults = nk.storageRead(telegramReads);
-    if (telegramResults && telegramResults.length > 0 && telegramResults[0].value.telegramId) {
-      telegramId = Number(telegramResults[0].value.telegramId);
-    }
-  }
-
-  if (!telegramId) {
-    throw new Error('Telegram ID not found - please login via Telegram');
-  }
+  // Legacy profile records may have been populated by unverified providers.
+  // Reauthentication establishes a server-only identity instead of trusting them.
+  var telegramId = readVerifiedAdminTelegramId(nk, ctx.userId);
 
   var adminCheck = isAdminTelegramId(nk, logger, ctx, telegramId);
   if (!adminCheck.isAdmin) {
@@ -2462,7 +2437,7 @@ export function rpcAdminListUsers(
         displayName: row.display_name || value.displayName || '',
         avatarUrl: row.avatar_url || '',
         telegramId: value.telegramId || 0,
-        mmr: value.mmr || 1000,
+        mmr: value.mmr ?? 1000,
         rankTier: value.rankTier || 'bronze',
         gamesPlayed: value.gamesPlayed || 0,
         wins: value.wins || 0,
@@ -2635,7 +2610,7 @@ export function rpcAdminGetUser(
         if (!Object.prototype.hasOwnProperty.call(categoryMmr, categoryKey)) continue;
         var categoryValue = categoryMmr[categoryKey] || {};
         categoryStats[categoryKey] = {
-          mmr: parseInt(categoryValue.mmr, 10) || GAME_CONFIG.STARTING_MMR,
+          mmr: Number.isFinite(Number(categoryValue.mmr)) && categoryValue.mmr != null ? Number(categoryValue.mmr) : GAME_CONFIG.STARTING_MMR,
           gamesPlayed: parseInt(categoryValue.gamesPlayed, 10) || 0,
           wins: parseInt(categoryValue.wins, 10) || 0,
         };
@@ -2758,8 +2733,8 @@ export function rpcAdminGetUser(
         displayName: globalMmr.displayName || account.displayName || '',
         avatarUrl: account.avatarUrl || '',
         telegramId: globalMmr.telegramId || 0,
-        mmr: globalMmr.mmr || 1000,
-        peakMmr: globalMmr.peakMmr || globalMmr.mmr || 1000,
+        mmr: globalMmr.mmr ?? 1000,
+        peakMmr: globalMmr.peakMmr ?? globalMmr.mmr ?? 1000,
         rankTier: globalMmr.rankTier || 'bronze',
         gamesPlayed: globalMmr.gamesPlayed || 0,
         wins: globalMmr.wins || 0,
@@ -2801,13 +2776,6 @@ export function rpcAdminUpdateUserMmr(
       throw new Error('User ID, new MMR, and reason required');
     }
 
-    // Validate MMR is within reasonable range
-    var mmrFloor = getMmrFloor(nk, logger);
-    var mmrCeiling = getMmrCeiling(nk, logger);
-    if (!Number.isFinite(newMmr) || newMmr < mmrFloor || newMmr > mmrCeiling) {
-      throw new Error('MMR must be between ' + mmrFloor + ' and ' + mmrCeiling);
-    }
-
     // Validate reason is not empty and is reasonably sized
     if (typeof reason !== 'string' || reason.trim().length < 5) {
       throw new Error('Reason must be at least 5 characters');
@@ -2823,7 +2791,12 @@ export function rpcAdminUpdateUserMmr(
         var value = values.global_mmr;
         if (!value || !Number.isFinite(value.mmr)) throw new Error('Current rating is unavailable');
         var before = value.mmr;
-        if (Math.abs(newMmr-before) > 1000) throw new Error('Maximum single adjustment is +/-1000 MMR');
+        var mmrFloor = getMmrFloor(nk, logger), mmrCeiling = getMmrCeiling(nk, logger);
+        var rejection = !Number.isFinite(newMmr) || newMmr < mmrFloor || newMmr > mmrCeiling
+          ? 'MMR must be between ' + mmrFloor + ' and ' + mmrCeiling
+          : Math.abs(newMmr-before) > 1000 ? 'Maximum single adjustment is +/-1000 MMR' : null;
+        if (rejection) return { values: {}, receipt: { rejected: true, rejection: rejection,
+          actorId: ctx.userId, operationId: operationId, newMmr: newMmr, reason: reason } };
         value.mmr = clampMmr(nk, logger, newMmr);
         value.rankTier = getRankTierKeyForMmr(nk, logger, value.mmr);
         value.peakMmr = Math.max(value.peakMmr || 0, value.mmr);
@@ -2831,6 +2804,7 @@ export function rpcAdminUpdateUserMmr(
           reason: reason, actorId: ctx.userId, operationId: operationId, appliedAt: Date.now(), telegramId: value.telegramId || 0 } };
       } }])[0];
     if (applied.actorId !== ctx.userId || applied.newMmr !== newMmr || applied.reason !== reason) throw new Error('Operation identity was already used for a different adjustment');
+    if (applied.rejected) throw new Error('ADMIN_MMR_REJECTED: ' + applied.rejection);
     var oldMmr = applied.oldMmr;
     var value = { telegramId: applied.telegramId };
     // The storage receipt is the durable adjustment fact. Each projection can

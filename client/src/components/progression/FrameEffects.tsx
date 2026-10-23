@@ -34,7 +34,8 @@ export function FrameEffects({ frame, mode }: { frame: string; mode: FrameMotion
   }, [frame, theme, mode]);
   if (!theme || mode === 'off') return null;
   const { kind, color } = theme;
-  return <svg ref={ref} className={'progression-frame-fx progression-frame-fx--' + kind} viewBox="-40 -40 320 320" fill="none" aria-hidden="true" focusable="false" data-mode={mode} data-motion={motion && visible ? 'allowed' : 'paused'} style={{ '--frame-light': color } as CSSProperties}>
+  const running = motion && visible ? 'allowed' : 'paused';
+  return <><svg ref={ref} className={'progression-frame-fx progression-frame-fx--' + kind} viewBox="-40 -40 320 320" fill="none" aria-hidden="true" focusable="false" data-mode={mode} data-motion={running} style={{ '--frame-light': color } as CSSProperties}>
     <defs>
       <radialGradient id={uid + 'aura'}><stop offset=".55" stopColor={color} stopOpacity="0" /><stop offset=".67" stopColor={color} stopOpacity=".27" /><stop offset=".87" stopColor={color} stopOpacity=".06" /><stop offset="1" stopColor={color} stopOpacity="0" /></radialGradient>
       <linearGradient id={uid + 'flame'} x1="0" y1="1" x2=".3" y2="0"><stop stopColor={color} stopOpacity=".1" /><stop offset=".55" stopColor={color} stopOpacity=".8" /><stop offset="1" stopColor="#fff5d6" stopOpacity=".1" /></linearGradient>
@@ -45,7 +46,6 @@ export function FrameEffects({ frame, mode }: { frame: string; mode: FrameMotion
       <g className="frame-fx__sheen"><circle cx="120" cy="120" r="94" stroke={color} strokeWidth="2" strokeDasharray="26 135 6 180" strokeLinecap="round" /></g>
       {(kind === 'fire' || kind === 'arcane') && [-1, 1].map(side => <g key={side} transform={`translate(120 120) scale(${side} 1)`}>
         <path className="frame-fx__flame" d="M71 84C108 43 89 19 104-16c12 16 13 28 8 40 21-27 9-46 18-70 8 34 24 50 7 84-8 26-39 48-66 46Z" fill={'url(#' + uid + 'flame)'} />
-        <path className="frame-fx__ribbon" d="M70 93C131 54 122 8 131-30" stroke={color} strokeWidth="1.7" strokeLinecap="round" />
       </g>)}
       {kind === 'arcane' && <g className="frame-fx__lightning" stroke={color} strokeWidth="1.5" strokeLinejoin="round"><path d="m19 177-12-28 13-9-12-25 13 3-5-33 14-19M216 53l14 26-11 17 15 20-10 16 7 24-13 16" /><path d="m76 23 17-9 7 9 20-15 12 11 21-6 14 13" stroke="#f6daff" strokeWidth=".8" /></g>}
       {kind === 'orbit' && <g className="frame-fx__orbit"><circle cx="120" cy="120" r="121" stroke={color} strokeOpacity=".2" strokeWidth=".7" /><path d="M120-1a121 121 0 0 1 66 20" stroke={color} strokeWidth="1.5" strokeLinecap="round" /><path d="m120-9 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="#fff" /><circle cx="120" cy="241" r="3" fill={color} /></g>}
@@ -62,5 +62,9 @@ export function FrameEffects({ frame, mode }: { frame: string; mode: FrameMotion
         </g></g>;
       })}
     </g>
-  </svg>;
+  </svg>
+    {(kind === 'fire' || kind === 'arcane') && <span className="progression-frame-ribbons" aria-hidden="true" data-mode={mode} data-motion={running} style={{ '--frame-light': color } as CSSProperties}>
+      <i className="frame-fx__ribbon" />
+    </span>}
+  </>;
 }

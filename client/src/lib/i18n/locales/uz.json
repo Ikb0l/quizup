@@ -1701,6 +1701,8 @@
     "blockHint": "Yangi xabarlar to‘xtaydi, do‘stlik va o‘zaro kuzatish bekor bo‘ladi. Oldingi xabarlarni o‘qish va ular ustidan shikoyat qilish mumkin.",
     "blockFailed": "O‘yinchini bloklab bo‘lmadi. Qayta urinib ko‘ring.",
     "newMessage": "Sizga yangi xabar keldi",
+    "incomingAnnouncement": "{{name}}: {{message}}",
+    "incomingAnnouncementMany": "{{name}}dan {{count}} ta yangi xabar",
     "errors": {
       "friendsRequired": "Xabar yuborish uchun o‘zaro do‘st bo‘lishingiz kerak.",
       "unavailable": "Bu o‘yinchiga xabar yuborib bo‘lmaydi.",

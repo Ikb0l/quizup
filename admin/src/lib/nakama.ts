@@ -1,8 +1,11 @@
 import { AdminMutationIdentity } from './adminMutationIdentity';
 // Nakama client for Admin Panel
 import { Client, Session } from '@heroiclabs/nakama-js';
+import { installNakamaSessionDecoder } from '../../../lib/nakamaSession';
 import type { AdminAuthResponse } from '../types';
 import { ADMIN_FEATURE_FLAGS, getCapabilitiesForRole } from './permissions';
+
+installNakamaSessionDecoder(Session);
 
 // Proxy mode: when enabled, connect to same origin (for tunnel/reverse proxy setups)
 const USE_PROXY = import.meta.env.VITE_USE_PROXY === 'true';

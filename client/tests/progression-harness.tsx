@@ -2,7 +2,7 @@
 import React, { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../src/lib/i18n';
-import i18n from '../src/lib/i18n';
+import { changeLanguage as prepareFixtureLanguage } from '../src/lib/i18n';
 import '../src/index.css';
 import '../src/styles/discovery.css';
 import '../src/styles/arena-theme.css';
@@ -173,7 +173,7 @@ if (params.has('game')) {
 }
 useProgressionStore.getState().setOwner(ownerId);
 await useProgressionStore.getState().refresh();
-await i18n.changeLanguage(params.get('lang') || 'en');
+await prepareFixtureLanguage(params.get('lang') || 'en');
 export function Fixture() {
   useViewportMetrics();
   const navigation = useAppNavigation();

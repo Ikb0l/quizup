@@ -1,3 +1,4 @@
+const { withVerifiedAdmin } = require('../helpers/verified-admin');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const admin = require('../../build/main/progression/admin.js');
@@ -8,7 +9,7 @@ const userId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const ctx = { userId, env: {} };
 function fixture(level = 'admin', failedBanLookup = false) {
   const sql = [];
-  return { sql, nk: {
+  return { sql, nk: withVerifiedAdmin({
     storageRead: () => [{ value: { telegramId: 42 } }],
     sqlQuery(query, params) {
       sql.push({ query, params });
@@ -16,7 +17,7 @@ function fixture(level = 'admin', failedBanLookup = false) {
       if (query.includes('FROM user_bans')) { if (failedBanLookup) throw new Error('Database unavailable'); return []; }
       throw new Error('Unexpected application query');
     },
-  } };
+  }, userId, 42) };
 }
 
 test('progression writes enforce their server capabilities for a normal admin', () => {

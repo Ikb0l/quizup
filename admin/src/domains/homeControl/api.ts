@@ -101,6 +101,7 @@ export function useUpdateHomeSectionsMutation() {
 }
 
 export interface HomePublishInput {
+  expectedRevision: number;
   operationId: string;
   banners: Array<HomeBannerInput & { id: string | null }>;
   featuredItems: Array<Pick<FeaturedItem, 'itemType' | 'itemId' | 'displayOrder'>>;

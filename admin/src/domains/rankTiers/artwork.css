@@ -1,14 +1,14 @@
-.admin-rank-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 24px 16px; padding: 12px 0 32px; }
+.admin-rank-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 20px 16px; padding: 16px 0 24px; }
 .admin-rank-gallery figure { min-width: 0; margin: 0; text-align: center; }
-.admin-rank-gallery .rank-artwork { width: min(100%, 158px); }
+.admin-rank-gallery .rank-artwork { width: min(100%, 86px); }
 .admin-rank-gallery figcaption { display: grid; gap: 5px; margin-top: 12px; }
-.admin-rank-gallery figcaption strong { font-size: .875rem; color: #26354b; }
-.admin-rank-gallery figcaption span { font-size: .6875rem; color: #65748a; }
-.admin-rank-preview { display: flex; align-items: center; gap: 22px; padding-block: 8px 20px; border-bottom: 1px solid #e2e8f0; }
+.admin-rank-gallery figcaption strong { font-size: .875rem; color: var(--admin-ink, #172b26); }
+.admin-rank-gallery figcaption span { font-size: .6875rem; color: var(--admin-muted, #62766b); }
+.admin-rank-preview { display: flex; align-items: center; gap: 22px; padding-block: 8px 20px; border-bottom: 1px solid var(--admin-border, #e1e8e1); }
 .admin-rank-preview > .rank-artwork { width: 124px; }
 .admin-rank-preview > div { display: grid; gap: 6px; min-width: 0; }
-.admin-rank-preview strong { font-size: 1.125rem; color: #26354b; overflow-wrap: anywhere; }
-.admin-rank-preview span:not(.rank-artwork):not([class^=rank-artwork]) { font-size: .8125rem; color: #65748a; }
+.admin-rank-preview strong { font-size: 1.125rem; color: var(--admin-ink, #172b26); overflow-wrap: anywhere; }
+.admin-rank-preview span:not(.rank-artwork):not([class^=rank-artwork]) { font-size: .8125rem; color: var(--admin-muted, #62766b); }
 .admin-rank-table-art { width: 46px; height: 46px; flex-shrink: 0; }
 .season-rank-preview { display: flex; align-items: center; gap: 16px; padding-block: 12px; }
 .season-rank-preview > .rank-artwork { width: 80px; }

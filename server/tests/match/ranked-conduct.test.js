@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const {withVerifiedAdmin}=require('../helpers/verified-admin');
 const crypto = require('node:crypto');
 const c = require('../../build/main/ranked-conduct.js');
 const {liftRankedRestriction,rpcAdminGetRankedConduct,rpcAdminLiftRankedRestriction} = require('../../build/main/ranked-conduct-admin.js');
@@ -152,6 +153,7 @@ test('admin conduct status and evidence use one snapshot even when an incident a
     }
     return result;
   };
+  withVerifiedAdmin(db,'admin',123);
   const result=JSON.parse(rpcAdminGetRankedConduct({userId:'admin',env:{ADMIN_TELEGRAM_IDS:'123'}},logger,db,JSON.stringify({userId:id})));
   assert.equal(conductReads,1);
   assert.equal(result.revision,1);
@@ -163,6 +165,7 @@ test('conduct admin endpoints reject anonymous and non-admin callers before acce
   for(const rpc of [rpcAdminGetRankedConduct,rpcAdminLiftRankedRestriction]) {
     let writes=0;
     const nk={storageRead:()=>[{value:{telegramId:123}}],sqlQuery:()=>[],storageWrite:()=>{writes++;}};
+    withVerifiedAdmin(nk,'ordinary-player',123);
     assert.throws(()=>rpc({env:{}},logger,nk,'{}'),/Authentication required/);
     assert.throws(()=>rpc({userId:'ordinary-player',env:{}},logger,nk,'{}'),/Admin access required/);
     assert.equal(writes,0);
@@ -172,6 +175,7 @@ test('an admin without users.unban cannot remove ranked restrictions',()=>{
   const nk={storageRead:()=>[{value:{telegramId:123}}],
     sqlQuery:sql=>sql.includes('FROM admin_users')?[{admin_level:'admin'}]:[],
     storageWrite:()=>assert.fail('Unauthorized restriction write')};
+  withVerifiedAdmin(nk,'viewer',123);
   assert.throws(()=>rpcAdminLiftRankedRestriction({userId:'viewer',env:{}},logger,nk,'{}'),/Missing required admin capability: users.unban/);
 });
 test('match control cannot operate on another account and completed retries are harmless',()=>{

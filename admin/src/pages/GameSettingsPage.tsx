@@ -1,3 +1,4 @@
+import '../domains/operations/operations.css';
 import { MatchFeedbackSettings } from '../domains/gameSettings/MatchFeedbackSettings';
 import { normalizeFeedbackPolicy, feedbackPolicyErrors, type MatchFeedbackPolicy } from '../domains/gameSettings/matchFeedback';
 import { RankedConductSettings } from '../domains/gameSettings/RankedConductSettings';
@@ -614,11 +615,6 @@ export default function GameSettingsPage() {
 
   function handleResetChanges() {
     if (saveInFlight.current) return;
-    if (feedbackPolicyErrors(settings.matchFeedback).length) {
-      setMessage({ type: 'error', text: 'Check match feedback settings before saving.' });
-      setActiveSection('settings-feedback');
-      return;
-    }
     revealDelayEdited.current = false;
     settingsSaveAttempt.current = null;
     lastSnapshot.current = baselineSettings;
@@ -697,7 +693,7 @@ export default function GameSettingsPage() {
     : 0;
 
   return (
-    <div className="page-shell">
+    <div className="page-shell operations-page operations-settings">
       <PageHeader
         title="Game Settings"
         subtitle="Match pacing, ranked conduct, live alerts, and tournament bot policy."
@@ -713,7 +709,7 @@ export default function GameSettingsPage() {
         )}
       />
 
-      <div className="settings-summary grid grid-cols-2 gap-4 md:grid-cols-4">
+      <div className="settings-summary operations-metrics">
         <SettingsSummaryCard label="Normal Questions" value={String(settings.questionsPerMatchNormal)} />
         <SettingsSummaryCard label="Vocabulary Questions" value={String(settings.questionsPerMatchVocabulary)} />
         <SettingsSummaryCard label="Alerts" value={settings.communityAlertsEnabled ? 'Enabled' : 'Disabled'} tone={settings.communityAlertsEnabled ? 'default' : 'warning'} />
@@ -727,11 +723,12 @@ export default function GameSettingsPage() {
           <h2 className="text-lg font-semibold text-slate-900 mb-4">Match Settings</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label htmlFor="match-questionsPerMatchNormal" className="block text-sm font-medium text-slate-700 mb-1">
                 Default Questions (Normal Categories)
               </label>
               <input
                 type="number"
+                id="match-questionsPerMatchNormal"
                 value={settings.questionsPerMatchNormal}
                 onChange={(e) =>
                   setSettings((prev) => ({
@@ -746,11 +743,12 @@ export default function GameSettingsPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label htmlFor="match-questionsPerMatchVocabulary" className="block text-sm font-medium text-slate-700 mb-1">
                 Default Questions (Vocabulary Categories)
               </label>
               <input
                 type="number"
+                id="match-questionsPerMatchVocabulary"
                 value={settings.questionsPerMatchVocabulary}
                 onChange={(e) =>
                   setSettings((prev) => ({
@@ -765,11 +763,12 @@ export default function GameSettingsPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label htmlFor="match-maxQuestionsPerMatchNormal" className="block text-sm font-medium text-slate-700 mb-1">
                 Max Questions (Normal Categories)
               </label>
               <input
                 type="number"
+                id="match-maxQuestionsPerMatchNormal"
                 value={settings.maxQuestionsPerMatchNormal}
                 onChange={(e) =>
                   setSettings((prev) => ({
@@ -784,11 +783,12 @@ export default function GameSettingsPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label htmlFor="match-maxQuestionsPerMatchVocabulary" className="block text-sm font-medium text-slate-700 mb-1">
                 Max Questions (Vocabulary Categories)
               </label>
               <input
                 type="number"
+                id="match-maxQuestionsPerMatchVocabulary"
                 value={settings.maxQuestionsPerMatchVocabulary}
                 onChange={(e) =>
                   setSettings((prev) => ({
@@ -803,11 +803,12 @@ export default function GameSettingsPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label htmlFor="match-timePerQuestion" className="block text-sm font-medium text-slate-700 mb-1">
                 Time Per Question (seconds)
               </label>
               <input
                 type="number"
+                id="match-timePerQuestion"
                 value={settings.timePerQuestion}
                 onChange={(e) =>
                   setSettings((prev) => ({
@@ -820,6 +821,15 @@ export default function GameSettingsPage() {
                 className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
               />
             </div>
+          </div>
+          <div className="mt-6 border-t border-slate-200 pt-5">
+            <h3 className="text-sm font-semibold text-slate-800">Round timeline</h3>
+            <div className="operations-timeline" aria-label="Match round timing preview">
+              <div><strong>{(flowPacingResolved?.ranked.questionReadMs ?? 2000) / 1000}s</strong><span>Reading</span></div>
+              <div><strong>{settings.timePerQuestion}s</strong><span>Answer</span></div>
+              <div><strong>{revealDelayInvalid ? 'Check pacing' : revealDelayInput === '' ? 'Preset' : `${Number(revealDelayInput)}s`}</strong><span>Reveal</span></div>
+            </div>
+            <p className="text-xs text-slate-500">Preview of your current draft. Preset reveal timing depends on the game mode.</p>
           </div>
         </section>
 
@@ -1435,13 +1445,8 @@ function SettingsSummaryCard({
   value: string;
   tone?: 'default' | 'warning';
 }) {
-  const toneClass =
-    tone === 'warning'
-      ? 'border-amber-200 bg-amber-50'
-      : 'border-slate-200 bg-slate-50';
-
   return (
-    <div className={`rounded-2xl border p-4 ${toneClass}`}>
+    <div className="operations-metric" data-tone={tone}>
       <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
       <p className="mt-1 text-lg font-semibold text-slate-900">{value}</p>
     </div>

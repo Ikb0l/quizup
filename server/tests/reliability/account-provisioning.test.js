@@ -18,6 +18,7 @@ function storageFixture() {
   const records = new Map();
   const fixture = {
     records, fail: null,
+    sqlExec(sql) { assert.match(sql, /INSERT INTO verified_auth_identities/); },
     storageRead(requests) { return requests.map(r => records.get(r.key)).filter(Boolean); },
     storageWrite(writes) {
       for (const write of writes) {

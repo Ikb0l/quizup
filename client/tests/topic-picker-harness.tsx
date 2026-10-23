@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../src/lib/i18n';
-import i18n from '../src/lib/i18n';
+import { changeLanguage as prepareFixtureLanguage } from '../src/lib/i18n';
 import '../src/index.css';
 import '../src/styles/discovery-fonts.css';
 import '../src/styles/discovery.css';
@@ -55,7 +55,7 @@ nakama.rpc = async <T,>(name: string): Promise<T> => {
   ] : [], sampled: params.has('sampled'), updatedAt: Date.now() } as T;
 };
 Object.assign(window, { topicPickerFixture: fixture });
-await i18n.changeLanguage(params.get('lang') || 'en');
+await prepareFixtureLanguage(params.get('lang') || 'en');
 
 export function Fixture() {
   useViewportMetrics();

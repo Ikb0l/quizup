@@ -93,3 +93,25 @@ test('legacy community links remain valid, select Activity and fall back to its 
   await expect(page).toHaveURL(/#\/activity$/);
   await expect(page.locator('.community-post')).toHaveCount(20);
 });
+
+test('immediate navigation saves the final feed position before the scroll batch runs', async t => {
+  const page = await setup(t, '#/activity');
+  await expect(page.locator('.community-post')).toHaveCount(20);
+  await page.evaluate(() => document.fonts.ready);
+  const top = await page.evaluate(() => {
+    const feed = document.querySelector('.community-page');
+    feed.scrollTop = 430;
+    const top = feed.scrollTop;
+    // Same task: no scroll event or deferred history write has happened yet.
+    document.querySelector('[aria-label="Notifications, 2 unread"]').click();
+    return top;
+  });
+  assert.ok(top > 0);
+  await expect(page).toHaveURL(/#\/notifications$/);
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page.locator('.community-post')).toHaveCount(20);
+  await expect.poll(() => page.locator('.community-page').evaluate(el => el.scrollTop)).toBe(top);
+  await page.reload();
+  await expect(page.locator('.community-post')).toHaveCount(20);
+  await expect.poll(() => page.locator('.community-page').evaluate(el => el.scrollTop)).toBe(top);
+});

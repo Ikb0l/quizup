@@ -53,6 +53,7 @@ function fixture(options = {}) {
     clearTimeout,
     console: { warn() {}, error() {} },
     require(id) {
+      if (id.endsWith('/nakamaSession')) return { installNakamaSessionDecoder() {} };
       if (id === '@heroiclabs/nakama-js') return { Client };
       throw new Error(id);
     },
@@ -62,6 +63,23 @@ function fixture(options = {}) {
   api.rpc = async (name, payload) => name === 'begin_matchmaking' ? { searchId: payload.searchId, mode: 'global', startedAt: Date.now() } : name === 'cancel_matchmaking' ? { cancelled: true } : {};
   return { api, sockets };
 }
+
+test('Telegram and bridge session mapping preserve an explicit zero peak rating', async () => {
+  for (const method of ['mini', 'widget', 'bridge']) {
+    const { api } = fixture();
+    api.client.authenticateCustom = async () => ({ user_id: 'player', username: 'Player', token: 'session' });
+    api.getOrCreateAnonSession = async () => ({});
+    api.client.rpc = async () => ({ payload: { success: true, telegramId: 42, authToken: 'telegram_42', sessionToken: 'credential' } });
+    api.rpc = async () => ({ userId: 'player', globalMmr: { mmr: 1000, peakMmr: 0, gamesPlayed: 0, wins: 0 } });
+    api.saveTelegramWebSession = () => {};
+    api.saveWebSession = () => {};
+    const result = method === 'mini'
+      ? await api.authenticateWithTelegram(new URLSearchParams({ user: JSON.stringify({ id: 42 }) }).toString())
+      : method === 'widget' ? await api.authenticateWithTelegramLogin({ id: 42 })
+      : await api.loginBridge({ bridgeUserId: 'player', bridgeToken: 'signed' });
+    assert.equal((result.profile || result.globalMmr).peakMmr, 0, method);
+  }
+});
 
 test('authentication and match recovery share one pending socket connection', async () => {
   const { api, sockets } = fixture();

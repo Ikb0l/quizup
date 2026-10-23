@@ -15,9 +15,9 @@ function QueueResults({ filters }: { filters: ReadRequest }) {
     {query.error && <div role="alert" className="rounded-lg bg-amber-50 p-4 text-amber-900">{communityError(query.error)} <Button variant="ghost" onClick={() => void query.refetch()}>Retry queue</Button></div>}
     {query.isPending && <p role="status">Loading community queue…</p>}
     {query.data && !query.data.items.length && <p className="py-10 text-center text-slate-600">No content matches these filters.</p>}
-    <ul className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white">{query.data?.items.map(item => <li key={item.contentType + item.id}>
+    <ul className="operations-record-list">{query.data?.items.map(item => <li key={item.contentType + item.id}>
       <Link to={`/community/${item.contentType}/${encodeURIComponent(item.id)}`} className="block space-y-2 p-5 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600">
-        <div className="flex flex-wrap justify-between gap-2"><span className="text-xs text-slate-600">{item.topicName} · {item.contentType} · {item.author?.displayName || 'Deleted account'}</span><ItemStatus item={item} /></div>
+        <div className="flex flex-wrap justify-between gap-2"><span className="text-xs text-slate-600">{item.topicName} · {item.contentType} · {item.author?.displayName || 'Deleted account'}</span><span className="flex items-center gap-4"><ItemStatus item={item} /><span aria-hidden="true" className="text-primary-600">→</span></span></div>
         {item.title && <h2 className="break-words font-semibold">{item.title}</h2>}<p className="line-clamp-3 whitespace-pre-wrap break-words text-sm">{item.body}</p>
         {item.images.length > 0 && <p className="text-xs font-medium text-primary-700">{item.images.length} {item.images.length === 1 ? 'photo' : 'photos'} to review</p>}<p className="text-xs text-slate-500">Revision {item.revision} · {new Date(item.createdAt).toLocaleString()}</p>
       </Link>

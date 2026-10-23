@@ -1,3 +1,4 @@
+const {withVerifiedAdmin}=require('../helpers/verified-admin.js');
 const test=require('node:test');const assert=require('node:assert/strict');const {randomUUID,createHash}=require('node:crypto');const {execFileSync}=require('node:child_process');const fs=require('node:fs');const path=require('node:path');
 const {createSeasonFixture}=require('./fixture.cjs');const {setup,admit,capture,receipts,apply,end}=require('./scenario.cjs');
 const admin=require('../../build/main/seasons/admin.js');const queries=require('../../build/main/seasons/queries.js');
@@ -40,7 +41,7 @@ test('real SQL RPC responses preserve strict public/admin contracts and correcti
   await p.query('ALTER TABLE user_bans ADD COLUMN id uuid DEFAULT gen_random_uuid(), ADD COLUMN telegram_id bigint');
   const reward={id:'fixture_title',version:1,kind:'title',name:{en:'Winner',uz:'G‘olib'},description:{en:'Fixture title',uz:'Sinov unvoni'},asset:null};
   const f=await setup(p,{seed:{mode:'soft',base:1000,floor:0,ceiling:10000,carryBps:0},qualification:{games:1,opponents:1,minimumQuestions:3,answerCompletionBps:8000},minimumPlacementField:2,rewards:[reward],rewardRules:[{id:'champion',family:'placement',basis:'placement',rewardId:reward.id,maximumPlace:1}]});
-  const nk=bridge(fx),ctx={userId:f.users[0],env:{ADMIN_TELEGRAM_IDS:'1'}};
+  const nk=withVerifiedAdmin(bridge(fx),f.users[0],1),ctx={userId:f.users[0],env:{ADMIN_TELEGRAM_IDS:'1'}};
   function call(endpoint,fn,payload={},label=endpoint){const response=JSON.parse(fn(ctx,logger,nk,JSON.stringify(payload)));fixtures.push({endpoint,label,response});return response;}
   const payload={seasonId:f.sid};
   call('admin_get_season_control_v2',admin.rpcAdminGetSeasonControlV2);

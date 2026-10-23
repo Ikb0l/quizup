@@ -1,10 +1,13 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { fileURLToPath } from 'node:url'
+import { localeResources } from './build/locale-resources'
+import { screenUrls } from './build/screen-urls'
 
 // https://vite.dev/config/
 export default defineConfig({
   base: process.env.VITE_BASE_PATH || '/',
-  plugins: [react()],
+  plugins: [localeResources(fileURLToPath(new URL('./src/lib/i18n/locales', import.meta.url))), screenUrls(), react()],
   resolve: { dedupe: ['react', 'react-dom'] },
   build: {
     rollupOptions: {

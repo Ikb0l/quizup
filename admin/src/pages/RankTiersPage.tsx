@@ -1,3 +1,4 @@
+import '../domains/operations/operations.css';
 import { SeasonDependencyImpact } from '../domains/seasons/DependencyImpact';
 import { useState } from 'react';
 import { useRBAC } from '../hooks/useRBAC';
@@ -279,7 +280,7 @@ export default function RankTiersPage() {
   }
 
   return (
-    <div className="page-shell">
+    <div className="page-shell operations-page">
       <div className="flex justify-between items-center mb-6 admin-page-header">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Rank Tiers</h1>
@@ -330,7 +331,7 @@ export default function RankTiersPage() {
           <figcaption><strong>{tier.name}</strong><span>{tier.minMmr.toLocaleString()}–{tier.maxMmr.toLocaleString()} MMR</span></figcaption>
         </figure>)}
       </section>
-      <div className="bg-white mb-6 py-6 border-y border-slate-200">
+      <div className="operations-section">
         <h2 className="text-lg font-semibold text-slate-900 mb-4">MMR Range Visualization</h2>
         <div className="relative h-12 bg-slate-100 rounded-lg overflow-hidden">
           {filteredTiers
@@ -343,7 +344,7 @@ export default function RankTiersPage() {
               return (
                 <div
                   key={tier.id}
-                  className="absolute h-full flex items-center justify-center text-white text-xs font-medium"
+                  className="absolute h-full flex items-center justify-center text-slate-900 text-xs font-medium"
                   style={{
                     left: `${Math.min(left, 100)}%`,
                     width: `${Math.min(width, 100 - left)}%`,
@@ -351,7 +352,7 @@ export default function RankTiersPage() {
                   }}
                   title={`${tier.name}: ${tier.minMmr}-${tier.maxMmr}`}
                 >
-                  {width > 5 && tier.name}
+                  {width > 5 && <span className="rounded bg-white px-1">{tier.name}</span>}
                 </div>
               );
             })}
@@ -366,7 +367,7 @@ export default function RankTiersPage() {
         </div>
       </div>
 
-      <div className="bg-white rounded-lg shadow overflow-hidden admin-table-scroll">
+      <div className="operations-table admin-table-scroll">
         <table className="min-w-full divide-y divide-slate-200">
           <thead className="bg-slate-50">
             <tr>

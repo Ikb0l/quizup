@@ -2,7 +2,7 @@
 import React, { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../src/lib/i18n';
-import i18n from '../src/lib/i18n';
+import { changeLanguage as prepareFixtureLanguage } from '../src/lib/i18n';
 import '../src/index.css';
 import '../src/styles/discovery-fonts.css';
 import '../src/styles/discovery.css';
@@ -24,11 +24,13 @@ const sentMessages = new Map<number, ChatMessage>();
 let releaseReaction: (() => void) | null = null;
 const reactionsByMessage = new Map([[60, [{ userId: peerId, displayName: 'Learning friend', emoji: '👍', version: 1 }]]]);
 const fixture = { allowOlder: false, allowRead: !location.search.includes('failRead'), latest: 60,
+  ownSequences: [] as number[],
   read: location.search.includes('gap') ? 30 : location.search.includes('failRead') ? 59 : 60,
   sends: 0, releaseReaction: () => releaseReaction?.(), sync: () => useChatStore.getState().sync() };
 Object.assign(window, { chatFixture: fixture });
 const message = (sequence: number): ChatMessage => sentMessages.get(sequence) || ({ id: 'message-' + sequence, requestId: 'request-' + sequence, conversationId: 'conversation', sequence,
-  sender: { userId: peerId, username: 'friend', displayName: 'Learning friend' }, body: 'Original message ' + sequence,
+  sender: fixture.ownSequences.includes(sequence) ? { userId: ownerId, username: 'learner', displayName: 'Learner' }
+    : { userId: peerId, username: 'friend', displayName: 'Learning friend' }, body: 'Original message ' + sequence,
   createdAt: '2026-09-08T12:00:00.000000Z',
   ...(presentation ? { reactions: reactionsByMessage.get(sequence) || [] } : {}),
   ...(presentation && sequence === 58 ? { body: '👨‍👩‍👧‍👦' } : {}),
@@ -73,7 +75,7 @@ const fixtureRpc = async (id: string, payload: { before?: number; after?: number
       firstUnreadSequence: fixture.read < fixture.latest ? fixture.read + 1 : null, readBase: fixture.read, range: { start: first, end: last } } : {}) };
 };
 nakama.rpc = async <T,>(id: string, payload: unknown = {}) => await fixtureRpc(id, payload as Parameters<typeof fixtureRpc>[1]) as T;
-await i18n.changeLanguage('en');
+await prepareFixtureLanguage('en');
 export function Fixture() {
   useViewportMetrics();
   return <main className="discovery duel arena reference-paper messenger messenger--conversation">

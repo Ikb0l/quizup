@@ -7,46 +7,27 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Admin panel color scheme
+        // Shared Admin palette: evergreen navigation, quiet sage surfaces.
         primary: {
-          50: '#edf4ff',
-          100: '#dbe9ff',
-          200: '#bed8ff',
-          300: '#93bcff',
-          400: '#6497f8',
-          500: '#4a7de9',
-          600: '#3a65d0',
-          700: '#2f51af',
-          800: '#2a448d',
-          900: '#263d74',
-          DEFAULT: '#4a7de9',
+          50: '#eff7ef', 100: '#deeddc', 200: '#c2dfba', 300: '#9fc99a',
+          400: '#72ac79', 500: '#42875b', 600: '#246b50', 700: '#1d5843',
+          800: '#194738', 900: '#102d28', DEFAULT: '#246b50',
         },
         accent: {
-          50: '#effaf9',
-          100: '#d2f3ef',
-          200: '#a8e5dc',
-          300: '#74d0c5',
-          400: '#41b4aa',
-          500: '#2f9890',
-          600: '#277a74',
-          700: '#235f5b',
-          800: '#224b48',
-          900: '#1f3f3d',
-          DEFAULT: '#2f9890',
+          50: '#f4faed', 100: '#e8f5d9', 200: '#d1edb5', 300: '#bce7a5',
+          400: '#9cd173', 500: '#70a951', 600: '#557e3d', 700: '#416331',
+          800: '#344e2c', 900: '#293f25', DEFAULT: '#bce7a5',
+        },
+        slate: {
+          50: '#f5f7f3', 100: '#edf2eb', 200: '#e1e8e1', 300: '#c7d3c8',
+          400: '#87998e', 500: '#607366', 600: '#4c6456', 700: '#354e40',
+          800: '#233d30', 900: '#172b26', 950: '#0d1e18',
         },
         surface: {
-          app: '#eef3f9',
-          panel: '#ffffff',
-          soft: '#f6f9fd',
-          glass: 'rgba(255, 255, 255, 0.75)',
-          border: 'rgba(148, 163, 184, 0.26)',
+          app: '#f8faf7', panel: '#ffffff', soft: '#eff4ed',
+          glass: '#ffffff', border: '#e1e8e1',
         },
-        // Sidebar
-        sidebar: {
-          bg: '#101b34',
-          hover: '#1d2a48',
-          active: '#345dba',
-        },
+        sidebar: { bg: '#102d28', hover: '#1d4037', active: '#bce7a5' },
         // Status colors
         success: '#22c55e',
         error: '#ef4444',
@@ -71,7 +52,7 @@ export default {
       },
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', '"Segoe UI"', 'Tahoma', 'sans-serif'],
-        display: ['"Sora"', '"Plus Jakarta Sans"', 'sans-serif'],
+        display: ['"Plus Jakarta Sans"', '"Segoe UI"', 'sans-serif'],
       },
       boxShadow: {
         glass: '0 10px 30px rgba(15, 23, 42, 0.10)',

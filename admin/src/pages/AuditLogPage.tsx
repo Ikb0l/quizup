@@ -1,3 +1,4 @@
+import '../domains/operations/operations.css';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuditLogsQuery } from '../domains/audit/api';
@@ -79,7 +80,7 @@ export default function AuditLogPage() {
   const showingTo = total === 0 ? 0 : Math.min(page * PAGE_SIZE, total);
 
   return (
-    <div className="page-shell">
+    <div className="page-shell operations-page">
       <PageHeader
         title="Audit Log"
         subtitle="Searchable record of admin actions, targets, and change payloads"
@@ -98,17 +99,18 @@ export default function AuditLogPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="operations-metrics operations-metrics--three">
         <SummaryCard label="Entries" value={total} detail={`${showingFrom}-${showingTo} on this page`} />
         <SummaryCard label="Filter presets" value={actionTypes.length} detail="Server-discovered action types" />
         <SummaryCard label="Active filters" value={activeFilterCount} detail={activeFilterCount > 0 ? 'URL-synced for reload/share' : 'No filters applied'} />
       </div>
 
-      <div className="rounded-2xl border border-slate-200/80 bg-white/80 p-4 shadow-sm">
+      <div className="operations-filter-bar">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-6">
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-500">Action Type</label>
+            <label htmlFor="audit-action-type" className="mb-1 block text-xs font-medium text-slate-500">Action Type</label>
             <Select
+              id="audit-action-type"
               value={actionType}
               onChange={(event) => updateParams({ actionType: event.target.value || undefined })}
             >
@@ -122,8 +124,9 @@ export default function AuditLogPage() {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-500">Target Type</label>
+            <label htmlFor="audit-target-type" className="mb-1 block text-xs font-medium text-slate-500">Target Type</label>
             <Select
+              id="audit-target-type"
               value={targetType}
               onChange={(event) => updateParams({ targetType: event.target.value || undefined })}
             >
@@ -137,8 +140,9 @@ export default function AuditLogPage() {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-500">Admin ID</label>
+            <label htmlFor="audit-admin-id" className="mb-1 block text-xs font-medium text-slate-500">Admin ID</label>
             <Input
+              id="audit-admin-id"
               value={adminId}
               onChange={(event) => updateParams({ adminId: event.target.value || undefined })}
               placeholder="Admin user id"
@@ -146,8 +150,9 @@ export default function AuditLogPage() {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-500">Target ID</label>
+            <label htmlFor="audit-target-id" className="mb-1 block text-xs font-medium text-slate-500">Target ID</label>
             <Input
+              id="audit-target-id"
               value={targetId}
               onChange={(event) => updateParams({ targetId: event.target.value || undefined })}
               placeholder="Entity id"
@@ -155,8 +160,9 @@ export default function AuditLogPage() {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-500">From Date</label>
+            <label htmlFor="audit-from-date" className="mb-1 block text-xs font-medium text-slate-500">From Date</label>
             <Input
+              id="audit-from-date"
               type="date"
               value={fromDate}
               onChange={(event) => updateParams({ fromDate: event.target.value || undefined })}
@@ -164,8 +170,9 @@ export default function AuditLogPage() {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-500">To Date</label>
+            <label htmlFor="audit-to-date" className="mb-1 block text-xs font-medium text-slate-500">To Date</label>
             <Input
+              id="audit-to-date"
               type="date"
               value={toDate}
               onChange={(event) => updateParams({ toDate: event.target.value || undefined })}
@@ -246,7 +253,7 @@ export default function AuditLogPage() {
                       <button
                         type="button"
                         onClick={() => setSelectedLog(log)}
-                        className="text-sm text-primary-600 hover:text-primary-900"
+                        className="operations-row-link text-sm"
                       >
                         View
                       </button>
@@ -294,7 +301,7 @@ export default function AuditLogPage() {
 
 function SummaryCard({ label, value, detail }: { label: string; value: number; detail: string }) {
   return (
-    <div className="rounded-2xl border border-slate-200/80 bg-white/60 p-4">
+    <div className="operations-metric">
       <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">{label}</p>
       <p className="mt-2 text-2xl font-bold text-slate-900">{value}</p>
       <p className="mt-1 text-sm text-slate-500">{detail}</p>
@@ -326,7 +333,7 @@ function LogDetailModal({
       <div className="mx-auto max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-slate-200 p-6">
           <h2 className="text-xl font-bold text-slate-900">Audit Log Details</h2>
-          <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-600">
+          <button type="button" onClick={onClose} aria-label="Close audit log details" className="text-slate-400 hover:text-slate-600">
             <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path
                 strokeLinecap="round"
@@ -367,6 +374,7 @@ function LogDetailModal({
             </div>
           </div>
 
+          <div className="grid gap-6 md:grid-cols-2">
           {hasEntries(log.oldValue) ? (
             <PayloadBlock
               label="Previous Value"
@@ -382,6 +390,7 @@ function LogDetailModal({
               className="border-green-200 bg-green-50"
             />
           ) : null}
+          </div>
 
           {hasEntries(log.metadata) ? (
             <PayloadBlock
@@ -421,11 +430,33 @@ function PayloadBlock({
   className: string;
 }) {
   return (
-    <div>
-      <p className="mb-2 text-xs font-medium text-slate-500">{label}</p>
-      <pre className={`overflow-x-auto rounded-lg border p-3 text-xs ${className}`}>
-        {JSON.stringify(value, null, 2)}
-      </pre>
-    </div>
+    <section className="min-w-0">
+      <h3 className="mb-2 text-sm font-semibold text-slate-800">{label}</h3>
+      <dl className="operations-audit-fields">
+        {Object.entries(value).map(([key, item]) => <div key={key}>
+          <dt className="capitalize">{key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ')}</dt>
+          <dd><AuditValue value={item} /></dd>
+        </div>)}
+      </dl>
+      <details className="mt-4 text-xs text-slate-500">
+        <summary className="cursor-pointer py-2">Raw record</summary>
+        <pre className={`mt-2 overflow-x-auto rounded-lg border p-3 text-xs ${className}`}>{JSON.stringify(value, null, 2)}</pre>
+      </details>
+    </section>
   );
+}
+
+function AuditValue({ value }: { value: unknown }) {
+  if (value === null || value === undefined) return <>—</>;
+  if (typeof value === 'boolean') return <>{value ? 'Yes' : 'No'}</>;
+  if (Array.isArray(value)) return value.length
+    ? <ul className="space-y-2">{value.map((item, index) => <li key={index}><AuditValue value={item} /></li>)}</ul>
+    : <>None</>;
+  if (typeof value === 'object') return <details><summary className="cursor-pointer text-primary-700">View {Object.keys(value).length} fields</summary>
+    <dl className="mt-2 space-y-2">{Object.entries(value).map(([key, item]) => <div key={key}>
+      <dt className="text-xs capitalize text-slate-500">{key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ')}</dt>
+      <dd><AuditValue value={item} /></dd>
+    </div>)}</dl>
+  </details>;
+  return <>{String(value) || 'Empty'}</>;
 }

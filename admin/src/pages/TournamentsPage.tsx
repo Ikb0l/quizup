@@ -15,7 +15,9 @@ import {
 import type { TournamentSummary } from '../domains/tournaments/contracts';
 import Modal from '../components/Modal';
 import SavedViewsToolbar from '../components/SavedViewsToolbar';
-import { Button, Input, Select } from '../components/ui';
+import { Button, Input, Select, PageHeader } from '../components/ui';
+
+import '../components/tournaments/tournaments.css';
 
 type Tournament = TournamentSummary & { status: TournamentStatus };
 
@@ -107,27 +109,22 @@ export default function TournamentsPage() {
   }
 
   const statusColors: { [key: string]: string } = {
-    upcoming: 'bg-blue-100 text-blue-800',
+    upcoming: 'bg-slate-100 text-slate-700',
     registration: 'bg-green-100 text-green-800',
-    in_progress: 'bg-yellow-100 text-yellow-800',
+    in_progress: 'bg-emerald-50 text-emerald-800',
     paused: 'bg-orange-100 text-orange-800',
     completed: 'bg-gray-100 text-gray-800',
     cancelled: 'bg-red-100 text-red-800',
   };
 
   return (
-    <div className="page-shell">
-      <div className="flex flex-wrap justify-between items-center gap-4 mb-6 admin-page-header">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Tournaments</h1>
-          <p className="mt-1 text-sm text-slate-600">Status updates automatically. Tournaments start on schedule, or you can start them early.</p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="secondary" onClick={() => void tournamentsQuery.refetch()} disabled={tournamentsQuery.isFetching}>
-            {tournamentsQuery.isFetching ? 'Refreshing…' : 'Refresh'}
-          </Button>
-          <Link className="btn btn-primary" to="/tournaments/new">Create tournament</Link>
-        </div>
+    <div className="page-shell tournament-directory">
+      <PageHeader title="Tournaments" subtitle="Plan the event. Keep play moving." actions={<div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={() => void tournamentsQuery.refetch()} disabled={tournamentsQuery.isFetching}>{tournamentsQuery.isFetching ? 'Refreshing…' : 'Refresh'}</Button><Link className="btn btn-primary" to="/tournaments/new"><svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M10 4v12M4 10h12"/></svg> Create tournament</Link></div>}/>
+      <div className="tournament-status-strip" aria-label="Tournament status on this page">
+        <span><i className="is-live" aria-hidden="true"/><strong>{tournamentsQuery.data ? tournaments.filter(event => event.status === 'in_progress').length : '—'}</strong> Live</span>
+        <span><i aria-hidden="true"/><strong>{tournamentsQuery.data ? tournaments.filter(event => ['upcoming','registration'].includes(event.status)).length : '—'}</strong> Upcoming</span>
+        <span><i className="is-attention" aria-hidden="true"/><strong>{tournamentsQuery.data ? tournaments.filter(event => event.status === 'paused').length : '—'}</strong> Paused</span>
+        <small>On this page · {tournaments.length} events</small>
       </div>
 
       <div className="admin-filter-row">
@@ -135,7 +132,7 @@ export default function TournamentsPage() {
         <Input
           aria-label="Search tournaments" value={search}
           onChange={(event) => updateParams({ search: event.target.value || undefined })}
-          placeholder="Search tournaments by name or description..."
+          placeholder="Search name or description…"
           className="min-w-0"
         />
         <Select
@@ -154,7 +151,7 @@ export default function TournamentsPage() {
           aria-label="Tournament topic" value={categoryFilter}
           onChange={(event) => updateParams({ category: event.target.value || undefined })}
         >
-          <option value="">All Categories</option>
+          <option value="">All topics</option>
           {categories.map((category) => (
             <option key={category.id} value={category.categoryKey}>
               {category.name}
@@ -192,14 +189,11 @@ export default function TournamentsPage() {
           No tournaments found
         </div>
       ) : (
-        <div className="bg-white rounded-lg shadow overflow-hidden admin-table-scroll">
-          <table className="min-w-full divide-y divide-slate-200">
+        <div className="tournament-events admin-table-scroll">
+          <table className="tournament-events-table min-w-full divide-y divide-slate-200">
             <thead className="bg-slate-50">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Name</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Format</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Size</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">MMR Range</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Event</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Status</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Participants</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Start Time</th>
@@ -209,38 +203,29 @@ export default function TournamentsPage() {
             <tbody className="divide-y divide-slate-200">
               {tournaments.map((tournament) => (
                 <tr key={tournament.id} className="hover:bg-slate-50">
-                  <td className="px-6 py-4">
-                    <Link to={`/tournaments/${tournament.id}`} className="text-primary-600 hover:text-primary-800 font-medium">
-                      {tournament.name}
-                    </Link>
+                  <td className="px-6 py-4" data-label="Event">
+                    <Link to={`/tournaments/${tournament.id}`} className="tournament-event-name">{tournament.name}</Link>
+                    <span className="tournament-event-meta">{tournament.format.replace(/_/g, ' ')} · {tournament.bracketSize} places</span>
+                    <span className="tournament-event-meta">{tournament.category ? `${categories.find(category => category.categoryKey === tournament.category)?.name || tournament.category} · ` : ''}MMR {tournament.minMmr}–{tournament.maxMmr}</span>
                   </td>
-                  <td className="px-6 py-4 text-sm text-slate-600 capitalize">
-                    {tournament.format.replace(/_/g, ' ')}
-                  </td>
-                  <td className="px-6 py-4 text-sm text-slate-600">
-                    {tournament.bracketSize}
-                  </td>
-                  <td className="px-6 py-4 text-sm text-slate-600">
-                    {tournament.minMmr} - {tournament.maxMmr}
-                  </td>
-                  <td className="px-6 py-4">
+                  <td className="px-6 py-4" data-label="Status">
                     <span className={`px-2 py-1 text-xs rounded-full ${statusColors[tournament.status] || 'bg-slate-100'}`}>
                       {tournament.status.replace(/_/g, ' ')}
                     </span>
                   </td>
-                  <td className="px-6 py-4 text-sm text-slate-600">
+                  <td className="px-6 py-4 text-sm text-slate-600" data-label="Players">
                     {tournament.participantCount} / {tournament.bracketSize}
                   </td>
-                  <td className="px-6 py-4 text-sm text-slate-600">
-                    {tournament.tournamentStart ? new Date(tournament.tournamentStart).toLocaleString() : 'TBD'}
+                  <td className="px-6 py-4 text-sm text-slate-600" data-label="Starts">
+                    {tournament.tournamentStart ? new Date(tournament.tournamentStart).toLocaleString(undefined,{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : 'TBD'}
                   </td>
                   <td className="px-6 py-4">
-                    <div className="flex gap-2">
+                    <div className="tournament-row-actions">
                       <Link
                         to={`/tournaments/${tournament.id}`}
                         className="text-slate-600 hover:text-slate-900"
                       >
-                        View
+                        Open →
                       </Link>
                       {['upcoming', 'registration'].includes(tournament.status) && canPerform('start_tournament') && (
                         <button
