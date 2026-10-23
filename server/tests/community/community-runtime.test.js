@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { randomUUID } = require('node:crypto');
+const { createHmac, randomUUID } = require('node:crypto');
 const fs = require('node:fs');
 const { Pool } = require('pg');
 
@@ -10,6 +10,8 @@ test('community RPCs on real Nakama with independent player/admin sessions', {
   const base = process.env.COMMUNITY_LIVE_URL, uri = new URL(process.env.COMMUNITY_TEST_DATABASE_URL);
   assert.ok(['localhost', '127.0.0.1'].includes(new URL(base).hostname) && ['localhost', '127.0.0.1'].includes(uri.hostname) && /community/.test(uri.pathname));
   const db = new Pool({ connectionString: uri.href });
+  const botToken = process.env.COMMUNITY_LIVE_BOT_TOKEN;
+  assert.ok(botToken, 'An explicit synthetic Telegram bot token is required');
   const accounts = {}, topicKey = 'community_live_' + randomUUID().slice(0, 8);
   let topic, post, comment;
   async function http(path, body, token) {
@@ -26,8 +28,20 @@ test('community RPCs on real Nakama with independent player/admin sessions', {
     topic = (await db.query("INSERT INTO categories(category_key,name) VALUES($1,'Science conversations') RETURNING id", [topicKey])).rows[0].id;
     await db.query('UPDATE community_policy SET enabled=true,write_enabled=true');
     for (const [name, id] of Object.entries({ owner: 99123002, reader: 99123003, admin: 99123001, moderator: 99123004 })) {
-      const session = await http('/v2/account/authenticate/device?create=true', { id: randomUUID() });
+      // Exercise real verified sign-in: profile metadata alone cannot authorize
+      // an administrator after migration 175.
+      const params = new URLSearchParams({ auth_date: String(Math.floor(Date.now() / 1000)),
+        user: JSON.stringify({ id, first_name: name, username: 'community_' + name }) });
+      const secret = createHmac('sha256', 'WebAppData').update(botToken).digest();
+      params.set('hash', createHmac('sha256', secret).update([...params].sort(([a], [b]) => a.localeCompare(b))
+        .map(([key, value]) => key + '=' + value).join('\n')).digest('hex'));
+      const session = await http('/v2/account/authenticate/custom?create=true', {
+        id: 'telegram_' + id, vars: { initData: params.toString() },
+      });
       const userId = JSON.parse(Buffer.from(session.token.split('.')[1], 'base64url')).uid;
+      const verified = (await db.query('SELECT provider,telegram_id FROM verified_auth_identities WHERE user_id=$1', [userId])).rows[0];
+      assert.equal(verified?.provider, 'telegram');
+      assert.equal(String(verified.telegram_id), String(id));
       accounts[name] = { ...session, userId, telegramId: id };
       const entries = {
         telegram: { telegramId: id, firstName: name, username: name },

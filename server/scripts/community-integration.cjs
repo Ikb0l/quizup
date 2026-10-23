@@ -17,9 +17,11 @@ async function main() {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'community-runtime-'));
   const admin = new Client({ connectionString: uri.href });
   const isolated = new URL(uri);isolated.pathname = '/' + database;
+  const telegramBotToken = '99123000:' + randomUUID().replaceAll('-', '');
   const address = `${decodeURIComponent(isolated.username)}:${decodeURIComponent(isolated.password)}@${isolated.hostname}:${isolated.port || 5432}/${database}`;
   const env = { ...process.env, DATABASE_URL: isolated.href, COMMUNITY_TEST_DATABASE_URL: isolated.href,
-    COMMUNITY_LIVE_URL: `http://127.0.0.1:${port}`, COMMUNITY_LIVE_KEY: 'community-local-key', COMMUNITY_KEEP_FIXTURES: '0' };
+    COMMUNITY_LIVE_URL: `http://127.0.0.1:${port}`, COMMUNITY_LIVE_KEY: 'community-local-key',
+    COMMUNITY_LIVE_BOT_TOKEN: telegramBotToken, COMMUNITY_KEEP_FIXTURES: '0' };
   let runtime, log = '', created = false;
   await admin.connect();
   try {
@@ -34,6 +36,7 @@ async function main() {
       '--runtime.path', directory, '--runtime.js_entrypoint', 'index.js', '--socket.address', '127.0.0.1', '--socket.port', String(port),
       '--console.address', '127.0.0.1', '--console.port', String(port + 1), '--socket.server_key', 'community-local-key', '--socket.max_request_size_bytes', '524288',
       '--runtime.http_key', 'community-local-http', '--runtime.env', 'ADMIN_TELEGRAM_IDS=99123001',
+      '--runtime.env', 'TELEGRAM_BOT_TOKEN=' + telegramBotToken,
       '--session.encryption_key', 'community-ci-session', '--session.refresh_encryption_key', 'community-ci-refresh', '--logger.level', 'INFO'],
       { cwd: directory, stdio: ['ignore', 'pipe', 'pipe'] });
     runtime.stdout.on('data', data => { log = (log + data).slice(-16000); });runtime.stderr.on('data', data => { log = (log + data).slice(-16000); });
