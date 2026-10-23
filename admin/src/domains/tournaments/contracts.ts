@@ -35,7 +35,7 @@ export const tournamentSummarySchema = z.object({
   category: z.string().nullable().optional(),
   ratingSource: z.enum(['global','topic']).optional(),
   ratingTopic: z.string().nullable().optional(),
-  eligibilityMode: z.enum(['open','mmr_range','top_n']).optional(),
+  eligibilityMode: z.enum(['open','mmr_range','top_n','selected','mixed']).optional(),
   qualificationVersion: z.coerce.number().optional(),
   qualificationRules: z.record(z.string(),z.unknown()).optional(),
   qualificationSnapshot: z.record(z.string(),z.unknown()).nullable().optional(),

@@ -9,7 +9,8 @@ const source=fs.readFileSync(require.resolve('../src/stores/gameStore.ts'),'utf8
 const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 function fixture(options = {}){
  const exports={};const audio=[];
- const nk={getSession:()=>({user_id:'me'}),getConnectionState:()=> 'connected',beginMatchmaking:async()=>({mode:'global',startedAt:Date.now()}),cancelMatchmaking:async()=>({}), ...options.nakama};
+ const nk={getSession:()=>({user_id:'me'}),getConnectionState:()=> 'connected',clearMatchEventCallbacks(){},beginMatchmaking:async()=>({mode:'global',startedAt:Date.now()}),cancelMatchmaking:async()=>({}), ...options.nakama};
+ const auth=zustand.create(()=>({user:{userId:'me'},isAuthenticated:true}));
  const values=new Map();
  const localStorage={getItem:key=>values.get(key)||null,setItem:(key,value)=>values.set(key,value),removeItem:key=>values.delete(key)};
  vm.runInNewContext(compiled,{exports,window:{localStorage},console:{warn(){},error(){}},Error,Date:options.Date || Date,setTimeout:options.setTimeout || setTimeout,clearTimeout:options.clearTimeout || clearTimeout,setInterval,clearInterval,
@@ -21,13 +22,14 @@ function fixture(options = {}){
    if(id.includes('/questionImageCache'))return{preloadQuestionImage:async()=> 'data:image/jpeg;base64,AA=='};
    if(id.includes('/audio'))return{gameSounds:new Proxy({},{get:(_,key)=>()=>audio.push(key)})};
    if(id.includes('/notifications'))return{notifyIfAllowed(){}};
+   if(id.endsWith('/authStore'))return{useAuthStore:auth};
    if(id.endsWith('Store')){const name=id.split('/').at(-1);return{['use'+name[0].toUpperCase()+name.slice(1)]:{getState:()=>options[name] || ({})}};}
    throw new Error(id);
   }
  });
  const store=exports.useGameStore;
  store.setState({matchId:'match.nakama',phase:'question',players:[{userId:'me',score:150}],questionHistory:[]});
- return {store,audio,nk,localStorage,loadStoredMatch:exports.loadStoredMatch};
+ return {store,audio,nk,auth,localStorage,loadStoredMatch:exports.loadStoredMatch,checkStoredMatchRecovery:exports.checkStoredMatchRecovery,resetGameSession:exports.resetGameSession};
 }
 const question=n=>({questionNumber:n,questionText:'Round '+n,options:['A','B'],correctIndex:1,explanation:'',myAnswerIndex:1,myCorrect:true,myTimeMs:1400,opponentAnswerIndex:null,opponentCorrect:false});
 const review=questions=>({matchId:'match.nakama',userId:'me',questions});
@@ -57,7 +59,7 @@ test('Home clears old rematch negotiations before another match ends', async () 
  store.getState().returnToHome();
  assert.equal(store.getState().rematchRequested,false);assert.equal(store.getState().opponentRematchRequested,false);
  assert.equal(store.getState().rematchFailed,false);assert.equal(store.getState().rematchMatchId,null);
- store.setState({phase:'ended'});await store.getState().requestRematch();assert.equal(sends,1);
+ store.setState({phase:'ended',matchId:'next.match',matchResult:{rematchAvailable:true,rematchExpiresAt:Date.now()+60000}});await store.getState().requestRematch();assert.equal(sends,1);
 });
 
 test('Resume retains its identity through network failure and retry restores the match', async () => {
@@ -93,6 +95,71 @@ test('Resume clears a definitively expired runtime only after checking durable r
   joinMatch:async()=>{throw new Error('Match not found');},rpc:async()=>{lookups++;return {accepted:false,result:null};}}});
  store.setState({phase:'idle',matchId:null});await assert.rejects(store.getState().joinDirectMatch('resume.match'));
  assert.equal(lookups,1);assert.equal(loadStoredMatch('me'),null);assert.equal(store.getState().lastMatchId,null);
+});
+test('plain Nakama socket rejections clear missing matches while authentication failures preserve recovery', async () => {
+ for(const message of ['Match not found','Match no longer exists','Reconnect allowance has expired','Unauthorized: session expired']) {
+  const f=fixture({nakama:{getSocket:()=>({}),getCurrentMatchId:()=>null,setMatchEventCallbacks(){},joinMatch:async()=>{throw {code:4,message}},rpc:async()=>({accepted:false,result:null})}});
+  f.store.setState({phase:'idle',matchId:null});await assert.rejects(f.store.getState().joinDirectMatch('resume.match'));
+  assert.equal(!!f.loadStoredMatch('me'),message.includes('Unauthorized'),message);
+  assert.equal(f.store.getState().error,message);
+ }
+});
+test('sign-in preflight forgets finished/missing records but retains long active matches and pending results', async () => {
+ for(const [reply,status,kept] of [[{accepted:false,active:false,pending:false},'none',false],[{accepted:true,pending:false,active:true},'none',false],[{accepted:false,pending:false,active:true},'active',true],[{accepted:true,pending:true,active:false},'pending',true],[{accepted:false,pending:false},'unknown',true]]) {
+  const f=fixture({nakama:{rpc:async()=>reply}});f.store.setState({phase:'idle',matchId:null,lastMatchId:'previous.match'});
+  f.localStorage.setItem('iqb:active_match',JSON.stringify({matchId:'previous.match',userId:'me',savedAt:Date.now()-86400000}));
+  assert.equal((await f.checkStoredMatchRecovery('me')).status,status);
+  assert.equal(!!f.loadStoredMatch('me'),kept);
+  if(!kept){assert.equal(f.store.getState().lastMatchId,null);assert.equal((await f.checkStoredMatchRecovery('me')).status,'none');}
+ }
+});
+test('network/auth preflight failures preserve recovery and never claim the game is live', async () => {
+ for(const error of [new Error('Failed to fetch'),{status:401,message:'Session expired'}]) {
+  const f=fixture({nakama:{rpc:async()=>{throw error}}});f.store.setState({phase:'idle',matchId:null});
+  f.localStorage.setItem('iqb:active_match',JSON.stringify({matchId:'previous.match',userId:'me',savedAt:1}));
+  assert.equal((await f.checkStoredMatchRecovery('me')).status,'unknown');assert.ok(f.loadStoredMatch('me'));
+ }
+});
+test('slow preflight cannot erase a new assignment or another signed-in account', async () => {
+ for(const replaceAccount of [false,true]) {
+  let resolve,owner='me';const f=fixture({nakama:{getSession:()=>({user_id:owner}),rpc:()=>new Promise(done=>{resolve=done})}});
+  f.store.setState({phase:'idle',matchId:null});f.localStorage.setItem('iqb:active_match',JSON.stringify({matchId:'previous.match',userId:'me',savedAt:1}));
+  const pending=f.checkStoredMatchRecovery('me');
+  if(replaceAccount){owner='other';f.auth.setState({user:{userId:owner}})}
+  f.localStorage.setItem('iqb:active_match',JSON.stringify({matchId:'new.match',userId:owner,savedAt:2}));
+  resolve({accepted:false,active:false,pending:false});assert.equal((await pending).status,'none');
+  assert.equal(f.loadStoredMatch(owner).matchId,'new.match');
+ }
+});
+test('logout/login clears old Results and rematch state without cancelling an owned active match', () => {
+ let owner='me',remote=0;const f=fixture({nakama:{getSession:()=>owner?{user_id:owner}:null,surrender:async()=>{remote++},leaveMatch:async()=>{remote++},cancelMatchmaking:async()=>{remote++}}});
+ f.localStorage.setItem('iqb:active_match',JSON.stringify({matchId:'active.match',userId:'me',savedAt:1}));
+ f.store.setState({phase:'ended',matchResult:{rematchAvailable:true},rematchRequested:true,opponentRematchRequested:true,rematchMatchId:'stale.rematch'});
+ owner=null;f.auth.setState({user:null,isAuthenticated:false});
+ assert.equal(f.store.getState().phase,'idle');assert.equal(f.store.getState().matchResult,null);assert.equal(f.store.getState().rematchMatchId,null);
+ owner='me';f.auth.setState({user:{userId:owner},isAuthenticated:true});
+ assert.equal(f.store.getState().lastMatchId,'active.match');assert.equal(f.store.getState().rematchRequested,false);assert.equal(remote,0);
+ owner='other';f.auth.setState({user:{userId:owner}});
+ assert.equal(f.store.getState().matchId,null);assert.equal(f.store.getState().lastMatchId,null);assert.equal(f.loadStoredMatch(owner),null);assert.equal(remote,0);
+});
+test('expired offers and late negotiation failures cannot change a newer game', async () => {
+ let fail,sends=0;const f=fixture({nakama:{requestRematch:()=>{sends++;return new Promise((_,reject)=>{fail=reject})}}});
+ f.store.setState({phase:'ended',matchResult:{rematchAvailable:true,rematchExpiresAt:Date.now()-1}});
+ await f.store.getState().requestRematch();f.store.getState().handleRematchRequested({requesterId:'other',requesterUsername:'Other'});
+ assert.equal(sends,0);assert.equal(f.store.getState().opponentRematchRequested,false);
+ f.store.setState({matchResult:{rematchAvailable:true,rematchExpiresAt:Date.now()+60000}});const requesting=f.store.getState().requestRematch();
+ f.store.setState({phase:'question',matchId:'new.match',rematchRequested:false});fail(new Error('Old request failed'));await requesting;
+ f.store.getState().handleRematchMatchCreated({matchId:'obsolete.rematch',category:'old'});
+ assert.equal(f.store.getState().rematchFailed,false);assert.equal(f.store.getState().matchId,'new.match');assert.equal(f.store.getState().rematchMatchId,null);
+});
+test('a mutually accepted rematch can arrive just after the original offer expires', async () => {
+ let now=1000,joined;class Clock extends Date{static now(){return now}}
+ const f=fixture({Date:Clock,nakama:{requestRematch:async()=>{},leaveMatch:async()=>{},joinMatch:async id=>{joined=id},requestTimeSync:async()=>{}}});
+ f.store.setState({phase:'ended',matchResult:{rematchAvailable:true,rematchExpiresAt:1100},serverTimeOffsetMs:0});
+ await f.store.getState().requestRematch();now=1200;
+ f.store.getState().handleRematchMatchCreated({matchId:'accepted.rematch',category:'science'});
+ for(let i=0;i<10;i++)await Promise.resolve();
+ assert.equal(joined,'accepted.rematch');assert.equal(f.store.getState().matchId,'accepted.rematch');
 });
 test('completed review restores after reload without replaying score, sound or phase',()=>{
  const {store,audio}=fixture();store.getState().handleMatchReview(review([question(1)]));

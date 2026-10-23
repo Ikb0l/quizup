@@ -46,6 +46,12 @@ nakama.rpc=async(id,payload={})=>{
   if(id==='get_spectator_matches')return{matches:[]};
   if(id==='register_for_tournament'){detail.isRegistered=true;detail.tournament.isRegistered=true;listEvents=listEvents.map(item=>item.id===payload.tournamentId?{...item,isRegistered:true,participantStatus:'registered',registeredCount:item.registeredCount+1}:item);return{success:true};}
   if(id==='withdraw_from_tournament'){detail.isRegistered=false;detail.tournament.isRegistered=false;return{success:true};}
+  if(id==='respond_tournament_invitation'){
+    const status=payload.action==='accept'?'accepted':payload.action==='check_in'?'checked_in':'declined';
+    detail.tournament.invitation={status,canAccept:false,canCheckIn:status==='accepted',canDecline:status==='accepted'};
+    if(status==='checked_in'){detail.isRegistered=true;detail.tournament.isRegistered=true;detail.userParticipant={id:'p1',status:'registered'};detail.participants=[{...participants[0],status:'registered'}];}
+    return {status};
+  }
   throw Error('Unexpected preview RPC: '+id);
 };
 useTournamentStore.setState({refreshReadyCheck:async()=>true,confirmReady:async()=>{useTournamentStore.setState(state=>({readyCheck:state.readyCheck?{...state.readyCheck,userReady:true}:null}));return true;},cancelReadyCheck:async()=>{useTournamentStore.setState({readyCheck:null});return true;}});
@@ -60,6 +66,7 @@ const fixture={calls,
   bye:()=>{Object.assign(detail.matches[0],{status:'bye',winnerId:'p1'});publish();},
   cancelled:()=>{detail.tournament.status='cancelled';publish();},
   prepareRegistration:()=>{detail.tournament.status='registration';detail.tournament.registrationAvailable=true;detail.tournament.participantCount=7;detail.tournament.registeredCount=7;detail.tournament.isRegistered=false;detail.isRegistered=false;detail.participants=[];detail.matches=[];detail.userParticipant=null;publish();},
+  invitation:(status='invited',mode='selected')=>{fixture.prepareRegistration();detail.tournament.eligibilityMode=mode;detail.tournament.isEligible=mode==='mixed'&&!['invited','accepted'].includes(status);detail.tournament.invitation=status?{status,canAccept:status==='invited',canCheckIn:status==='accepted',canDecline:['invited','accepted'].includes(status)}:null;detail.tournament.qualificationRules={reservedSlots:mode==='selected'?8:4,acceptBy:'2026-12-20T10:00:00Z',checkInDeadline:'2026-12-20T12:00:00Z'};detail.tournament.entryCapacity={reservedCount:0,reservedSlots:mode==='selected'?8:4,publicCount:0,publicSlots:mode==='selected'?0:4};publish();},
   signOut:()=>useAuthStore.setState({user:null,isAuthenticated:false}),
   reduce:value=>{useSettingsStore.setState(state=>({settings:{...state.settings,reducedMotion:value}}));document.documentElement.classList.toggle('reduced-motion',value);},
   disableCelebrations:()=>useProgressionStore.setState({snapshot:{preferences:{celebrationsEnabled:false}}}),

@@ -13,6 +13,7 @@ export interface TournamentEligibility {
   eligible: boolean;
   reason: string | null;
   qualification?: any;
+  invitation?: any;
 }
 function validRating(value: any): value is number {
   return typeof value === 'number' && Number.isFinite(value) && Number.isInteger(value) && value >= 0 && value <= 10000;
@@ -22,6 +23,7 @@ export function tournamentCompetitionFields(event: any): any {
     ratingSource: event.rating_source || 'global', ratingTopic: event.rating_topic || null,
     eligibilityMode: event.eligibility_mode || 'mmr_range', qualificationRules: parseJsonb<any>(event.qualification_rules,{}),
     qualificationVersion: Number(event.qualification_version || 1), matchRatingMode: event.match_rating_mode || 'topic_policy',
+    ...(event.invitation_registered_count===undefined?{}:{entryCapacity:{reservedSlots:Number(parseJsonb<any>(event.qualification_rules,{}).reservedSlots),reservedCount:Number(event.invitation_registered_count),publicSlots:Number(event.bracket_size)-Number(parseJsonb<any>(event.qualification_rules,{}).reservedSlots),publicCount:Math.max(0,Number(event.registered_count || 0)-Number(event.invitation_registered_count))}}),
     placementRewardPolicy: event.placement_reward_policy || 'legacy_mmr', overtimeEnabled: event.overtime_enabled === true,
   };
 }
@@ -36,7 +38,7 @@ export function loadTournamentRatings(nk: nkruntime.Nakama, userId: string): { g
 }
 // One resolver drives list, details and ordinary registration. Snapshot entry
 // eligibility uses only the frozen row; later rating changes cannot revoke it.
-export function resolveTournamentEligibility(event: any, ratings: {global:any;topics:any}, qualification?: any): TournamentEligibility {
+export function resolveTournamentEligibility(event: any, ratings: {global:any;topics:any}, qualification?: any, invitation?:any): TournamentEligibility {
   var basis: 'global' | 'topic' = event.rating_source==='topic' ? 'topic' : 'global';
   var mode = event.eligibility_mode || 'mmr_range';
   var record = basis==='topic' ? ratings.topics[event.rating_topic] : ratings.global;
@@ -46,6 +48,11 @@ export function resolveTournamentEligibility(event: any, ratings: {global:any;to
     var admitted=!!q && ['qualified','promoted','reserve'].indexOf(q.status)>=0;
     return {mmr:q && validRating(Number(q.rating)) ? Number(q.rating) : null,basis:basis,eligible:admitted,
       reason:admitted ? null : q ? 'qualification_closed' : 'qualification_pending_or_not_selected',qualification:q || null};
+  }
+  if (mode==='selected' || mode==='mixed') {
+    var state=invitation && invitation.status;
+    var admitted=state==='accepted' || state==='checked_in' || state==='waitlisted';
+    if(mode==='selected' || state==='invited' || admitted) return {mmr:mmr,basis:basis,eligible:admitted,reason:admitted?null:state==='invited'?'invitation_pending':'invitation_required',invitation:invitation || null};
   }
   if (mode==='open') return {mmr:mmr,basis:basis,eligible:true,reason:null};
   if (mmr===null) return {mmr:null,basis:basis,eligible:false,reason:'rating_unavailable'};
@@ -68,12 +75,24 @@ export function validateTournamentCompetitionSettings(nk:nkruntime.Nakama,logger
     matchRatingMode:request.matchRatingMode === undefined ? old.matchRatingMode : request.matchRatingMode,
     overtimeEnabled:request.overtimeEnabled === undefined ? (existing?old.overtimeEnabled:true) : request.overtimeEnabled,
   };
-  if (['global','topic'].indexOf(value.ratingSource)<0 || ['open','mmr_range','top_n'].indexOf(value.eligibilityMode)<0
+  if (['global','topic'].indexOf(value.ratingSource)<0 || ['open','mmr_range','top_n','selected','mixed'].indexOf(value.eligibilityMode)<0
     || ['topic_policy','unrated'].indexOf(value.matchRatingMode)<0 || typeof value.overtimeEnabled!=='boolean') throw new Error('Invalid competition settings');
   if (value.ratingSource==='topic') {
     var categories=getCategoriesFromDb(nk,logger), category=categories[value.ratingTopic];
     if (!category || Object.keys(categories).some(function(key){return categories[key].parentId===category.id;})) throw new Error('Qualification rating must reference an active leaf topic');
   } else value.ratingTopic=null;
+  if(value.eligibilityMode==='selected' || value.eligibilityMode==='mixed') {
+    var inviteRules=value.qualificationRules || {};
+    var bracket=Number(request.bracketSize || (existing && existing.bracket_size));
+    var reserved=value.eligibilityMode==='selected'?bracket:Number(inviteRules.reservedSlots);
+    var accept=Date.parse(inviteRules.acceptBy),checkin=Date.parse(inviteRules.checkInDeadline);
+    var registrationStart=Date.parse(request.registrationStart || (existing && existing.registration_start));
+    var registrationEnd=Date.parse(request.registrationEnd || (existing && existing.registration_end));
+    var tournamentStart=Date.parse(request.tournamentStart || (existing && existing.tournament_start));
+    if(!Number.isInteger(reserved) || reserved<1 || reserved>bracket || (value.eligibilityMode==='mixed' && reserved>=bracket)) throw new Error('Mixed entry must keep at least one reserved and one public place');
+    if(!Number.isFinite(accept)||!Number.isFinite(checkin)||accept>checkin||checkin<=registrationStart||checkin>registrationEnd||checkin>tournamentStart||(!existing&&accept<=Date.now())) throw new Error('Acceptance must close before check-in, and check-in must close during registration and before tournament start');
+    value.qualificationRules={reservedSlots:reserved,acceptBy:new Date(accept).toISOString(),checkInDeadline:new Date(checkin).toISOString()};
+  }
   if (value.eligibilityMode==='top_n') {
     var r=value.qualificationRules;
     if (!r || typeof r!=='object' || Array.isArray(r)) throw new Error('Qualification rules required');

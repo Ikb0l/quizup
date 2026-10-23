@@ -48,13 +48,14 @@ export function SocialDialog({
   children: ReactNode;
   footer?: ReactNode;
   busy?: boolean;
-  variant?: 'challenge' | 'award' | 'confirmation' | 'profile';
+  variant?: 'challenge' | 'award' | 'confirmation' | 'profile' | 'announcement';
 }) {
   const { t } = useTranslation();
   const titleId = useId();
   const bodyId = useId();
   const ref = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const [motionPaused, setMotionPaused] = useState(false);
   useDialog({
     open: true,
     onClose: () => {
@@ -65,7 +66,7 @@ export function SocialDialog({
   });
   return createPortal(
     <div
-      className={'duel arena reference-paper duel-dialog-backdrop' + (variant === 'confirmation' ? ' social-confirm-backdrop' : variant === 'award' ? ' social-award-backdrop' : '')}
+      className={'duel arena reference-paper duel-dialog-backdrop' + (variant === 'confirmation' ? ' social-confirm-backdrop' : variant === 'award' ? ' social-award-backdrop' : variant === 'announcement' ? ' announcement-backdrop' : '')}
       onClick={() => {
         if (!busy) onClose();
       }}
@@ -79,6 +80,9 @@ export function SocialDialog({
         aria-describedby={variant === 'confirmation' ? bodyId : undefined}
         ref={ref}
         tabIndex={-1}
+        data-motion-paused={variant === 'announcement' && motionPaused || undefined}
+        onPointerDownCapture={variant === 'announcement' ? () => setMotionPaused(true) : undefined}
+        onKeyDownCapture={variant === 'announcement' ? () => setMotionPaused(true) : undefined}
         onClick={(e) => e.stopPropagation()}
       >
         <header className="duel-dialog__header">

@@ -6,6 +6,7 @@ export type NotificationDestination =
   | { kind: 'player' | 'topic' | 'challenge' | 'message'; id: string }
   | { kind: 'match'; id?: string }
   | { kind: 'season'; id?: string; tab?: 'championship' }
+  | { kind: 'announcement'; id?: string }
   | { kind: 'liveChallenge'; challenge: ChallengeNotification }
   | { kind: 'progression'; id?: string }
   | { kind: 'community'; id: string; commentId?: string }
@@ -30,6 +31,7 @@ function internalDestination(value: unknown): NotificationDestination | null {
       if (page === 'players') return { kind: 'player', id };
       if (page === 'messages') return { kind: 'message', id };
       if (page === 'season') return { kind: 'season', id, ...(url.searchParams.get('tab') === 'championship' ? { tab: 'championship' as const } : {}) };
+      if (page === 'announcements') return { kind: 'announcement', id };
     }
     if (page === 'topics' && topic(id) && !extra) return { kind: 'topic', id };
     if (['activity', 'community'].includes(page) && id === 'posts' && uuid(extra) && parts.length === 3) {
@@ -39,6 +41,7 @@ function internalDestination(value: unknown): NotificationDestination | null {
     if (page === 'progression' && id === 'receipts' && uuid(extra) && parts.length === 3) return { kind: 'progression', id: extra };
     if (page === 'profile' && id === 'matches' && isMatchReviewId(extra) && parts.length === 3) return { kind: 'match', id: extra };
     if (id) return null;
+    if (page === 'announcements') return { kind: 'announcement' };
     if (page === 'people' || page === 'friends') return { kind: 'people', ...(url.searchParams.get('tab') === 'requests' ? { tab: 'requests' as const } : {}) };
     if (page === 'profile' && url.searchParams.get('tab') === 'history') return { kind: 'match' };
     if (page === 'rankings' || page === 'season' || page === 'profile' || page === 'progression') return { kind: page };
@@ -50,6 +53,7 @@ function internalDestination(value: unknown): NotificationDestination | null {
 export function notificationDestination(notification: Pick<Notification, 'type' | 'data' | 'actionUrl'>): NotificationDestination | null {
   const data = notification.data || {};
   const linked = internalDestination(notification.actionUrl) || internalDestination(data.actionUrl);
+  if (notification.type === 'announcement' && uuid(data.announcementId)) return { kind: 'announcement', id: data.announcementId };
   if (['season_championship_invitation', 'season_championship_reminder'].includes(notification.type) && uuid(data.seasonId)) return { kind: 'season', id: data.seasonId, tab: 'championship' };
   if (notification.type.startsWith('saved_challenge')) return uuid(data.challengeId) ? { kind: 'challenge', id: data.challengeId } : linked;
   if (notification.type === 'community' || notification.type.startsWith('community_')) return uuid(data.postId)

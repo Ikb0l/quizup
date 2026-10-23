@@ -153,8 +153,8 @@ export function TopicsScreen({ onOpenTopic }: { onOpenTopic: (id: string) => voi
           <div className="discovery-filters" aria-label={t('discovery.filterTopics')}>
             {[
               { id: 'discover', name: t('reference.discover') },
+              { id: 'following', name: t('discovery.following') + (followed.length ? ` · ${followed.length}` : '') },
               { id: 'all', name: t('discovery.allTopics') },
-              { id: 'following', name: t('discovery.following') },
               ...(filter === 'subjects' ? [{ id: 'subjects', name: t('reference.exploreSubjects') }] : []),
               ...(filter === 'featured' ? [{ id: 'featured', name: t('discovery.handpicked') }] : []),
               ...(!discover
@@ -188,6 +188,7 @@ export function TopicsScreen({ onOpenTopic }: { onOpenTopic: (id: string) => voi
           <DiscoveryState loading title={t('discovery.loadingTopics')} />
         ) : discover ? (
           <div className="topic-collections">
+            {collection(t('reference.followedTopics'), followed, 'following')}
             {collection(t('discovery.handpicked'), featured, 'featured')}
             {collection(t('reference.exploreSubjects'), parents, 'subjects')}
             {parents.map((parent) =>
@@ -197,7 +198,6 @@ export function TopicsScreen({ onOpenTopic }: { onOpenTopic: (id: string) => voi
                 parent.id
               )
             )}
-            {collection(t('reference.followedTopics'), followed, 'following')}
           </div>
         ) : (
           <section className="topics-catalog">

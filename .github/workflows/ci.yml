@@ -112,3 +112,16 @@ jobs:
         run: node server/scripts/community-integration.cjs
       - name: Exercise saved challenges, durable delivery and restart recovery
         run: node --test server/tests/match/saved-challenges.test.js server/tests/reliability/saved-challenge-admission-sql.test.js server/tests/reliability/saved-challenge-media-sql.test.js server/tests/reliability/saved-challenge-delivery-sql.test.js server/tests/reliability/saved-challenge-live.test.js
+      - name: Exercise invitation capacity, reviewed removal and announcement publishing
+        env:
+          TOURNAMENT_SQL_TESTS: '1'
+          COMPETITION_REMOVAL_SQL_TESTS: '1'
+          COMPETITION_REMOVAL_TEST_DATABASE_URL: postgresql://postgres:integration-only@127.0.0.1:5432/runtime_ci
+          ANNOUNCEMENTS_SQL_TESTS: '1'
+          COMPETITION_EDITORIAL_LIVE_TESTS: '1'
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+          PGUSER: postgres
+          PGPASSWORD: integration-only
+          PGDATABASE: runtime_ci
+        run: node --test --test-concurrency=1 server/tests/tournament/tournament-invitations-sql.test.js server/tests/competition/competition-removal-sql.test.js server/tests/admin/announcements-sql.test.js server/tests/reliability/competition-editorial-live.test.js

@@ -33,6 +33,7 @@ const SeasonsPage = lazy(() => import('./pages/SeasonsPage'));
 const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage'));
 const RankTiersPage = lazy(() => import('./pages/RankTiersPage'));
 const HomeControlPage = lazy(() => import('./pages/HomeControlPage'));
+const AnnouncementsPage = lazy(() => import('./pages/AnnouncementsPage'));
 const AuditLogPage = lazy(() => import('./pages/AuditLogPage'));
 const GameSettingsPage = lazy(() => import('./pages/GameSettingsPage'));
 const ReferralCodesPage = lazy(() => import('./pages/ReferralCodesPage'));
@@ -196,6 +197,7 @@ function App() {
           <Route path="analytics" element={<AnalyticsPage />} />
           <Route path="rank-tiers" element={<RankTiersPage />} />
           <Route path="home-control" element={<HomeControlPage />} />
+          <Route path="announcements" element={<AnnouncementsPage />} />
           <Route path="audit-log" element={<AuditLogPage />} />
           <Route path="game-settings" element={<GameSettingsPage />} />
           <Route path="referral-codes" element={<ReferralCodesPage />} />

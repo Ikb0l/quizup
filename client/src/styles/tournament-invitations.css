@@ -1,0 +1,33 @@
+.tournament-invitation { color: var(--tdetail-ink, #202530); padding: 20px 0 4px; border-bottom: 1px solid var(--tdetail-line, #e4e6eb); }
+.tournament-invitation-heading { display: flex; align-items: flex-start; gap: 11px; }
+.tournament-invitation-heading > div { min-width: 0; }
+.tournament-invitation-icon { display: grid; place-items: center; width: 38px; height: 38px; color: #c52543; background: #fff0f3; border-radius: 13px; flex: none; }
+.tournament-invitation-heading h3 { color: #202530; font-size: 17px; line-height: 1.35; margin: 0 0 4px; }
+.tournament-invitation-heading p { color: #4f5866; font-size: 13px; line-height: 1.5; margin: 0; }
+.tournament-invitation-deadlines { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; margin: 16px 0 14px; }
+.tournament-invitation-deadlines dt { display: flex; align-items: center; gap: 6px; color: #4f5866; font-size: 12px; line-height: 1.4; margin-bottom: 6px; }
+.tournament-invitation-deadlines dt span { display: inline-grid; place-items: center; flex: none; width: 19px; height: 19px; border-radius: 50%; background: #f0f2f5; color: #4f5866; font-size: 11px; font-weight: 650; }
+.tournament-invitation-deadlines [data-complete] dt span { background: #e9f5ef; color: #087758; }
+.tournament-invitation-deadlines dd { margin: 0; color: #202530; font-size: 13px; line-height: 1.5; font-weight: 650; font-variant-numeric: tabular-nums; }
+.tournament-invitation-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+.tournament-invitation-actions .tdetail-button { background: #cf2343; color: #fff; border: 0; box-shadow: none; border-radius: 14px; padding: 12px 18px; min-height: 46px; width: auto; max-width: 100%; flex: 1; font-size: 13px; line-height: 1.45; white-space: normal; }
+.tournament-invitation-actions .tdetail-text-button { min-height: 46px; border: 1px solid #e1e5eb; border-radius: 14px; padding: 10px 16px; color: #4f5866; font-size: 13px; }
+.tournament-invitation-actions button:hover:not(:disabled) { filter: brightness(.96); }
+.tournament-invitation-actions button:active:not(:disabled) { transform: translateY(1px); }
+.tournament-invitation-actions button:focus-visible { outline: 2px solid #b9203d; outline-offset: 3px; }
+.tournament-invitation-actions button:disabled { opacity: .65; }
+.tournament-invitation-error { font-size: 13px; color: #ad2039; margin-block: 12px; }
+.tournament-invitation-rules { margin-top: 6px; }
+.tournament-invitation-rules summary, .tdetail-rules > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; list-style: none; cursor: pointer; color: #4f5866; font-size: 12px; font-weight: 600; }
+.tournament-invitation-rules summary::-webkit-details-marker, .tdetail-rules > summary::-webkit-details-marker { display: none; }
+.tournament-invitation-rules summary > span, .tdetail-rules > summary > span { font-size: 19px; transition: transform 160ms ease; }
+.tournament-invitation-rules[open] > summary > span, .tdetail-rules[open] > summary > span { transform: rotate(180deg); }
+.tournament-invitation-rules > div { padding-bottom: 12px; }
+.tournament-invitation-rules p { color: #4f5866; font-size: 13px; line-height: 1.6; margin: 0 0 8px; }
+.tdetail-rules { border-bottom: 1px solid var(--tdetail-line, #e4e6eb); }
+.tdetail-rules > summary { color: #202530; font-size: 14px; min-height: 48px; }
+.tdetail-rules__body { padding: 8px 0 16px; }
+.tdetail-rules__body > p { color: #4f5866; font-size: 13px; line-height: 1.6; margin: 12px 0; white-space: pre-line; overflow-wrap: anywhere; }
+.tdetail-rules__body .tournament-invitation { padding-top: 0; margin-bottom: 14px; }
+@media(min-width:640px) { .tdetail-summary + .tournament-invitation { max-width: 580px; margin-inline: auto; padding-block: 24px 6px; } }
+@media(prefers-reduced-motion:reduce) { .tournament-invitation-actions button:active:not(:disabled) { transform: none; } .tournament-invitation-rules summary > span, .tdetail-rules > summary > span { transition: none; } }

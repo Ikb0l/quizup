@@ -94,6 +94,40 @@ test('legacy community links remain valid, select Activity and fall back to its 
   await expect(page.locator('.community-post')).toHaveCount(20);
 });
 
+test('Activity announcements retain their route, reading state and Back destinations', async t => {
+  const page = await setup(t, '#/activity');
+  await page.getByRole('button', { name: 'Announcements', exact: true }).click();
+  await expect(page).toHaveURL(/#\/announcements$/);
+  await page.getByRole('button', { name: /Explore a new topic/ }).click();
+  await expect(page).toHaveURL(/#\/announcements\/55555555-5555-4555-8555-555555555555$/);
+  await expect(page.getByRole('heading', { name: 'Explore a new topic' })).toBeVisible();
+  await page.getByRole('button', { name: 'Explore Science' }).click();
+  await expect(page).toHaveURL(/#\/topics\/science$/);
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Explore a new topic' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page).toHaveURL(/#\/announcements$/);
+  await expect(page.locator('.announcement-list__unread')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page).toHaveURL(/#\/activity$/);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+});
+
+test('a direct announcement in Uzbek falls back to its list and Activity without leaving the app', async t => {
+  const page = await setup(t, '#/announcements/55555555-5555-4555-8555-555555555555', 'uz');
+  await expect(page.getByRole('heading', { name: 'Yangi mavzuni o‘rganing' })).toBeVisible();
+  await page.getByRole('button', { name: 'Orqaga', exact: true }).click();
+  await expect(page).toHaveURL(/#\/announcements$/);
+  await page.getByRole('button', { name: 'Orqaga', exact: true }).click();
+  await expect(page).toHaveURL(/#\/activity$/);
+  await expect(page.getByRole('button', { name: 'E’lonlar', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /^Bildirishnomalar/ }).click();
+  await page.getByRole('button', { name: 'E’lonlar', exact: true }).click();
+  await page.getByRole('button', { name: 'Orqaga', exact: true }).click();
+  await expect(page).toHaveURL(/#\/notifications$/);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+});
+
 test('immediate navigation saves the final feed position before the scroll batch runs', async t => {
   const page = await setup(t, '#/activity');
   await expect(page.locator('.community-post')).toHaveCount(20);

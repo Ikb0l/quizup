@@ -38,6 +38,9 @@ nakama.getSession = () => ({ user_id: userId } as NonNullable<ReturnType<typeof 
 const avatar = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="#72848a"/><circle cx="50" cy="38" r="18" fill="#ebdfc5"/><path d="M15 100V90a35 35 0 0 1 70 0v10" fill="#ebdfc5"/></svg>');
 useAuthStore.setState({ user: { userId, username: 'learner', displayName: 'A learner with a long display name', telegramId: 0, photoUrl: avatar, profile: { mmr: 1200, peakMmr: 1200, gamesPlayed: 5, wins: 3, losses: 2, draws: 0, rankTier: 'silver' } } });
 useAuthStore.setState({ refreshProfile: async () => {} });
+// Authenticate before installing the synthetic match, just as the live app
+// does. A sign-in transition intentionally clears a previous account's game.
+if (params.has('app')) useAuthStore.setState({ isAuthenticated: true, checkStoredSession: async () => true });
 useSettingsStore.setState({ settings: { ...useSettingsStore.getState().settings, reducedMotion: false, showTimer: true, soundEffectsEnabled: false, musicEnabled: false } });
 useCategoryStore.setState({ categories: [{ id: 'english', databaseId: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', name: 'English vocabulary', icon: 'book', iconUrl: '/art/grammar-cover.webp' }] });
 useGameStore.setState({ matchId: 'sequence-fixture', phase: 'countdown', connectionState: 'connected', serverTimeOffsetMs: 0, estimatedRttMs: 0, matchCategory: 'english', matchMode: params.has('practice') ? 'practice' : 'ranked', queueMode: params.has('practice') ? 'practice' : 'ranked', isSpectator: params.has('spectator'), players: [{ userId, username: 'A learner with a long display name', avatarUrl: avatar, mmr: 1200, rankTier: 'silver', score: 230, hasAnswered: false, connected: true }, { userId: opponentId, username: 'Another learner', avatarUrl: avatar, mmr: 1180, rankTier: 'silver', score: 190, hasAnswered: false, connected: true }], countdown: 20, countdownStartedAtMs: Date.now(), countdownEndsAtMs: Date.now() + 20000 });
@@ -173,7 +176,6 @@ export function Fixture() {
 }
 if (params.has('app')) {
   // Exercise the real lazy screen routing with fixture state and no backend.
-  useAuthStore.setState({ isAuthenticated: true, checkStoredSession: async () => true });
   useCategoryStore.setState({ fetchCategories: async () => {} });
   nakama.rpc = () => new Promise(() => {});
   const { default: App } = await import('../src/App');

@@ -126,6 +126,13 @@ function getOnlineThresholdCampaignCopy(_locale: string, payload: any, fallback:
 function getTournamentNewCampaignCopy(_locale: string, payload: any, fallback: CampaignCopy): CampaignCopy {
   var tournamentName = String(payload.tournamentName || payload.name || '').trim();
   var safeName = tournamentName || 'Yangi turnir';
+  if(payload.eligibilityMode==='mixed') {
+    var publicSlots=clampWhole(payload.publicSlots,0,0,128),uz=_locale.indexOf('uz')===0;
+    return {title:uz?'Yangi turnir e’lon qilindi':'New tournament announced',body:uz?
+      safeName+' turnirida '+publicSlots+' ta ochiq joy mavjud. Reyting talablarini va ro‘yxatdan o‘tish jadvalini ko‘ring. Taklif joylari alohida saqlanadi.':
+      safeName+' has '+publicSlots+' public places. View the rating requirements and registration schedule. Invitation places remain reserved.'};
+  }
+
   var registrationEndText = formatUtcDateTime(payload.registrationEnd);
   var tournamentStartText = formatUtcDateTime(payload.tournamentStart);
   var details = '';
@@ -371,9 +378,11 @@ export function enqueueTournamentCreatedCampaign(
     registrationStart?: string;
     registrationEnd?: string;
     tournamentStart?: string;
+    eligibilityMode?:string;
+    publicSlots?:number;
   }
 ): void {
-  if (!tournament || !tournament.id) {
+  if (!tournament || !tournament.id || tournament.eligibilityMode==='selected') {
     return;
   }
 
@@ -381,6 +390,7 @@ export function enqueueTournamentCreatedCampaign(
   var payload = {
     tournamentId: String(tournament.id),
     tournamentName: String(tournament.name || 'Tournament'),
+    eligibilityMode:tournament.eligibilityMode || null,publicSlots:tournament.publicSlots || null,
     registrationStart: tournament.registrationStart || null,
     registrationEnd: tournament.registrationEnd || null,
     tournamentStart: tournament.tournamentStart || null,
@@ -394,7 +404,7 @@ export function enqueueTournamentCreatedCampaign(
     'tournament_new',
     dedupeKey,
     'New Tournament Open',
-    String(tournament.name || 'Tournament') + ' is now open for registration. Join now!',
+    String(tournament.name || 'Tournament') + (tournament.eligibilityMode==='mixed'?' has '+tournament.publicSlots+' public places. View the rating requirements and registration schedule.':' is now open for registration. Join now!'),
     payload,
     actionUrl
   );
@@ -553,8 +563,8 @@ export function dispatchNotificationCampaigns(nk: nkruntime.Nakama, logger: nkru
       }
       if (campaign.campaign_type==='tournament_new') {
         var tournamentId=String(parseJsonObject(campaign.payload_json).tournamentId || '');
-        var tournament: any=tournamentId ? nk.sqlQuery('SELECT status FROM tournaments WHERE id=$1',[tournamentId]) : [];
-        if (!tournament.length || ['registration','upcoming'].indexOf(String(tournament[0].status))<0) {
+        var tournament: any=tournamentId ? nk.sqlQuery('SELECT status,eligibility_mode FROM tournaments WHERE id=$1',[tournamentId]) : [];
+        if (!tournament.length || tournament[0].eligibility_mode==='selected' || ['registration','upcoming'].indexOf(String(tournament[0].status))<0) {
           nk.sqlExec(`UPDATE notification_campaigns SET status='completed',completed_at=now(),updated_at=now()
             WHERE id=$1 AND EXISTS(SELECT 1 FROM runtime_locks WHERE lock_key=$2 AND owner=$3 AND expires_at>now())`,[campaign.id,lock.key,lock.owner]);
           continue;

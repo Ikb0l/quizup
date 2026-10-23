@@ -54,7 +54,7 @@ function tournamentForm(tournament?: TournamentDetail['tournament']) {
     ratingTopic:tournament?.ratingTopic || '',
     eligibilityMode:tournament?.eligibilityMode || (tournament?'mmr_range':'open'),
     qualificationRules:{seasonId:'legacy-v1',topN:100,reserveCount:20,minGames:20,minOpponents:5,activityDays:14,minParticipants:2,
-      cutoffAt:'',checkInDeadline:'',...tournament?.qualificationRules},
+      cutoffAt:'',checkInDeadline:'',acceptBy:'',reservedSlots:8,...tournament?.qualificationRules},
     matchRatingMode:tournament?.matchRatingMode || 'topic_policy',
     overtimeEnabled:tournament?.overtimeEnabled ?? !tournament,
     questionCount: tournament?.questionCount || 7,
@@ -316,9 +316,9 @@ export function TournamentSetup({
             ...form,
             ...content,
             operationsPolicy: form.operationsPolicy || undefined,
-            botPolicy: form.operationsPolicy?.mode === 'multi_day' ? { ...form.botPolicy, enabled: false, fillOnStart: false, replaceMissingBeforeMatch: false } : form.botPolicy,
+            botPolicy: form.operationsPolicy?.mode === 'multi_day' || ['top_n','selected','mixed'].includes(form.eligibilityMode) ? { ...form.botPolicy, enabled: false, fillOnStart: false, replaceMissingBeforeMatch: false } : form.botPolicy,
             // Hidden defaults are for the top-N editor, not a change to published rules.
-            qualificationRules: form.eligibilityMode === 'top_n'
+            qualificationRules: ['top_n','selected','mixed'].includes(form.eligibilityMode)
               ? form.qualificationRules : publishedQualificationRules,
             name: form.name.trim(),
             bestOfByRound: bestOf,
@@ -593,15 +593,23 @@ export function TournamentSetup({
               <div className="grid sm:grid-cols-2 gap-5">
                 <label className="workspace-field"><span>Who qualifies</span>
                   <Select value={form.eligibilityMode} onChange={e=>{set('eligibilityMode',e.target.value as typeof form.eligibilityMode);if(e.target.value==='top_n'){set('bracketSize',128);set('botPolicy',{enabled:false,fillOnStart:false,replaceMissingBeforeMatch:false});}}}>
-                    <option value="open">Open entry</option><option value="mmr_range">Rating range</option><option value="top_n">Top N eligible players</option>
+                    <option value="open">Open entry</option><option value="mmr_range">Rating range</option><option value="top_n">Top N eligible players</option><option value="selected">Selected players only</option><option value="mixed">Invitations + public places</option>
                   </Select>
                 </label>
-                <label className="workspace-field"><span>Qualification rating source</span>
+                <label className="workspace-field"><span>{form.eligibilityMode==='selected'?'Seeding rating source':'Entry rating source'}</span>
                   <Select value={form.ratingSource} onChange={e=>set('ratingSource',e.target.value as typeof form.ratingSource)}><option value="global">Global rating</option><option value="topic">Specified topic rating</option></Select>
                 </label>
                 {form.ratingSource==='topic' && <label className="workspace-field"><span>Qualification topic</span><Select value={form.ratingTopic} onChange={e=>set('ratingTopic',e.target.value)}><option value="">Choose a leaf topic</option>{categories.filter(c=>!categories.some(child=>child.parentId===c.id)).map(c=><option key={c.id} value={c.categoryKey}>{c.name}</option>)}</Select></label>}
                 <label className="workspace-field"><span>Match rating</span><Select value={form.matchRatingMode} onChange={e=>set('matchRatingMode',e.target.value as typeof form.matchRatingMode)}><option value="topic_policy">Use gameplay topic policy</option><option value="unrated">Unrated event games</option></Select></label>
               </div>
+              {(form.eligibilityMode==='selected' || form.eligibilityMode==='mixed') && <div className="workspace-section">
+                <h3>Invitations and check-in</h3>
+                <p className="text-sm text-slate-500">Choose players on the event page after saving. Invited players accept, then check in. Extra check-ins join an ordered waitlist. Reserved places stay reserved; bots are disabled. Entry rules lock when invitations are sent.</p>
+                <div className="grid sm:grid-cols-3 gap-4 mt-4">
+                  {form.eligibilityMode==='mixed' && <label className="workspace-field"><span>Reserved invitation places</span><Input type="number" min={1} max={form.bracketSize-1} value={Number(form.qualificationRules.reservedSlots)} onChange={e=>set('qualificationRules',{...form.qualificationRules,reservedSlots:Number(e.target.value)})}/><small>{form.bracketSize-Number(form.qualificationRules.reservedSlots)} public places use the rating range below.</small></label>}
+                  {([['acceptBy','Accept invitation by'],['checkInDeadline','Check-in deadline']] as const).map(([key,label])=><label className="workspace-field" key={key}><span>{label}</span><Input type="datetime-local" required value={localDate(String(form.qualificationRules[key]))} onChange={e=>set('qualificationRules',{...form.qualificationRules,[key]:e.target.value?new Date(e.target.value).toISOString():''})}/></label>)}
+                </div>
+              </div>}
               {form.eligibilityMode==='top_n' && <div className="workspace-section">
                 <h3>Frozen qualification list</h3>
                 <p className="text-sm text-slate-500">Allow time to check in after registration opens and the snapshot is captured. Check-in must close by registration close.</p>
@@ -657,8 +665,8 @@ export function TournamentSetup({
                     <option value="manual">Manual seeds</option>
                   </Select>
                 </label>
-                {numeric('minMmr', 'Minimum rating', 0, 10000)}
-                {numeric('maxMmr', 'Maximum rating', 0, 10000)}
+                {(form.eligibilityMode==='mmr_range'||form.eligibilityMode==='mixed') && numeric('minMmr', 'Minimum rating', 0, 10000)}
+                {(form.eligibilityMode==='mmr_range'||form.eligibilityMode==='mixed') && numeric('maxMmr', 'Maximum rating', 0, 10000)}
               </div>
               <h3 className="font-semibold mb-3">Matches per round</h3>
               <div className="grid sm:grid-cols-3 gap-4">
@@ -783,10 +791,12 @@ export function TournamentSetup({
           {!paused && step === 4 && (
             <section className="workspace-section">
               <h2>Bots and rewards</h2>
+              {['top_n','selected','mixed'].includes(form.eligibilityMode) && <p className="text-sm text-slate-500 mb-4">Bots are disabled for this entry mode. Unfilled places receive byes.</p>}
               <label className="workspace-field">
                 <span>Bot settings</span>
                 <Select
                   aria-label="Bot settings"
+                  disabled={['top_n','selected','mixed'].includes(form.eligibilityMode)}
                   value={
                     Object.keys(form.botPolicy).length ? 'custom' : 'global'
                   }
@@ -808,7 +818,7 @@ export function TournamentSetup({
                   <option value="custom">Customize this tournament</option>
                 </Select>
               </label>
-              {!!Object.keys(form.botPolicy).length && (
+              {!!Object.keys(form.botPolicy).length && !['top_n','selected','mixed'].includes(form.eligibilityMode) && (
                 <div className="mb-6">
                   {(
                     [

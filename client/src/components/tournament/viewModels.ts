@@ -82,16 +82,46 @@ export const getTournamentFormatLabelKey = (format: string): string | null => {
 export const isTournamentEligibleForMmr = (tournament: Tournament, userMmr: number): boolean => {
   if (typeof tournament.isEligible === 'boolean') return tournament.isEligible;
   if (tournament.eligibilityMode === 'open') return true;
-  if (tournament.eligibilityMode === 'top_n' || tournament.ratingSource === 'topic') return false;
+  if (['top_n','selected','mixed'].includes(tournament.eligibilityMode || '') || tournament.ratingSource === 'topic') return false;
   return userMmr >= tournament.minMmr && userMmr <= tournament.maxMmr;
 };
 
+export const getTournamentInvitationState = (tournament: Tournament): NonNullable<Tournament['invitation']>['status'] | undefined => {
+  const status=tournament.invitation?.status;
+  if(!status) return undefined;
+  if(tournament.status==='cancelled' && ['invited','accepted','waitlisted','checked_in'].includes(status)) return 'revoked';
+  if(!['upcoming','registration'].includes(tournament.status) && ['invited','accepted','waitlisted'].includes(status)) return 'expired';
+  return status;
+};
+
 export const isTournamentFull = (tournament: Tournament): boolean => {
+  if(tournament.entryCapacity) {
+    const invited=tournament.eligibilityMode==='selected' || ['invited','accepted','checked_in','waitlisted'].includes(tournament.invitation?.status || '');
+    return invited?tournament.entryCapacity.reservedCount>=tournament.entryCapacity.reservedSlots:tournament.entryCapacity.publicCount>=tournament.entryCapacity.publicSlots;
+  }
   const registeredCount =
     typeof tournament.registeredCount === 'number' && Number.isFinite(tournament.registeredCount)
       ? tournament.registeredCount
       : tournament.participantCount;
   return registeredCount >= tournament.bracketSize;
+};
+
+export const getTournamentInvitationNotice = (tournament: Tournament): {
+  titleKey: string; messageKey: string; badgeKey: string; badgeVariant: 'primary' | 'info' | 'warning';
+} | null => {
+  const status=getTournamentInvitationState(tournament);
+  const invited=status==='invited' || tournament.eligibilityReason==='invitation_pending';
+  const selected=tournament.eligibilityMode==='selected' || tournament.eligibilityReason==='invitation_required';
+  // A declined mixed invitation can still use public entry. Its public rating
+  // rules must retain their own explanation instead of appearing invite-only.
+  if(!selected && !invited && !['accepted','checked_in','waitlisted'].includes(status || '')) return null;
+  const titleKey=status==='accepted'?'tournamentInvitations.checkInBy'
+    :status==='expired'?'tournaments.qualification.status.expired'
+    :status==='declined'?'tournaments.qualification.status.declined'
+    :status || invited?'tournamentInvitations.yourInvitation':'tournamentInvitations.selected';
+  const messageKey=status==='accepted'&&isTournamentFull(tournament)?'tournamentInvitations.acceptedFull'
+    :`tournamentInvitations.${status || (invited?'invited':'required')}`;
+  return {titleKey,messageKey,badgeKey:titleKey,badgeVariant:invited?'primary':status==='expired'||status==='revoked'?'warning':'info'};
 };
 
 const registrationAvailable = (tournament: Tournament): boolean =>
@@ -118,6 +148,13 @@ export const canJoinTournamentWaitlist = (tournament: Tournament, userMmr: numbe
   isTournamentFull(tournament);
 
 export const canWithdrawFromTournament = (tournament: Tournament): boolean => {
+  if(tournament.eligibilityMode==='selected'||tournament.eligibilityMode==='mixed') {
+    if(tournament.registrationAvailable===false) return false;
+    // Historical declined/revoked/expired invitations do not control a later
+    // public entry. Only an active reserved-lane entry uses canDecline.
+    const reservedEntry=tournament.eligibilityMode==='selected' || ['invited','accepted','checked_in','waitlisted'].includes(tournament.invitation?.status || '');
+    if(reservedEntry && tournament.invitation?.canDecline===false) return false;
+  }
   return (tournament.eligibilityMode!=='top_n' || registrationAvailable(tournament)) && Boolean(tournament.isRegistered || tournament.waitlistPosition || tournament.qualification?.checkedInAt) &&
     (tournament.status === 'registration' || tournament.status === 'upcoming');
 };
@@ -132,12 +169,15 @@ export const getTournamentPrimaryAction = (tournament: Tournament, userMmr: numb
     return { kind: 'enter', labelKey: 'tournaments.actions.enterTournament', fallbackLabel: 'Enter Tournament', variant: 'gaming' };
   }
 
+  if (getTournamentInvitationState(tournament)==='invited') return {kind:'view',labelKey:'tournamentInvitations.viewInvitation',fallbackLabel:'View invitation',variant:'gaming'};
   if (canRegisterForTournament(tournament, userMmr)) {
+    if(tournament.invitation?.status==='accepted') return {kind:'register',labelKey:'tournamentInvitations.checkIn',fallbackLabel:'Check in',variant:'gaming'};
     if(tournament.eligibilityMode==='top_n') return {kind:'register',labelKey:'tournaments.qualification.checkIn',fallbackLabel:'Confirm check-in',variant:'gaming'};
     return { kind: 'register', labelKey: 'tournaments.actions.register', fallbackLabel: 'Register', variant: 'gaming' };
   }
 
   if (canJoinTournamentWaitlist(tournament, userMmr)) {
+    if(tournament.invitation?.status==='accepted') return {kind:'register',labelKey:'tournamentInvitations.checkInWaitlist',fallbackLabel:'Check in to waitlist',variant:'gaming'};
     return { kind: 'register', labelKey: 'tournaments.actions.joinWaitlist', fallbackLabel: 'Join waitlist', variant: 'gaming' };
   }
 

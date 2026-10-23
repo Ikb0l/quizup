@@ -18,6 +18,7 @@ test('topic description, rules and next steps stay readable across English and U
       const actions = page.locator('.topic-options > .topic-option');
       await expect(about).toBeVisible();
       await expect(actions).toHaveCount(2);
+      await page.evaluate(() => document.fonts.ready);
       await expect(about.locator('h2')).toHaveText(lang === 'uz' ? 'Mavzu haqida' : 'About this topic');
       await expect(about.locator('p')).toContainText('Study careful language choices');
       await expect(about.locator('.topic-rules span')).toHaveCount(2);
@@ -66,6 +67,7 @@ test('topic next steps keep their practice and friends actions, focus outline an
   const page = await browser.newPage({ viewport: { width: 320, height: 568 }, hasTouch: true, reducedMotion: 'reduce' });
   await page.goto(`${base}/tests/client-polish-harness.html?screen=topic&long=1&lang=en`);
   const actions = page.locator('.topic-options > .topic-option');
+  await expect(actions).toHaveCount(2);
   for (const action of await actions.all()) {
     await action.scrollIntoViewIfNeeded();
     assert.equal(await action.evaluate((button) => {

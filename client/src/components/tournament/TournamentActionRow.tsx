@@ -7,6 +7,7 @@ import {
   canRegisterForTournament,
   canWithdrawFromTournament,
   getTournamentPrimaryAction,
+  getTournamentInvitationNotice,
   isTournamentEligibleForMmr,
   isTournamentFull,
 } from './viewModels';
@@ -38,6 +39,7 @@ export function TournamentActionRow({
   const canWithdraw = canWithdrawFromTournament(tournament);
   const isEligible = isTournamentEligibleForMmr(tournament, userMmr);
   const full = isTournamentFull(tournament);
+  const invitationNotice = getTournamentInvitationNotice(tournament);
 
   const handlePrimaryClick = () => {
     if (primaryAction.kind === 'register') {
@@ -55,8 +57,10 @@ export function TournamentActionRow({
 
   let helperMessage: string | null = null;
   if (!tournament.isRegistered) {
-    if (tournament.status === 'registration' && !isEligible) {
-      helperMessage = tournament.eligibilityMode==='top_n' ? t('tournaments.qualification.notSelected','Awaiting the snapshot, or not selected for this event.') : tournament.eligibilityReason==='rating_unavailable' ? t('tournaments.qualification.unavailable','The required rating is unavailable.') : t('tournaments.eligibility.outOfRange', {
+    if (invitationNotice && ['registration','upcoming'].includes(tournament.status)) {
+      helperMessage=t(invitationNotice.messageKey);
+    } else if (tournament.status === 'registration' && !isEligible) {
+      helperMessage = tournament.eligibilityReason==='invitation_pending' ? t('tournamentInvitations.invited') : tournament.eligibilityReason==='invitation_required' ? t('tournamentInvitations.required') : tournament.eligibilityMode==='top_n' ? t('tournaments.qualification.notSelected','Awaiting the snapshot, or not selected for this event.') : tournament.eligibilityReason==='rating_unavailable' ? t('tournaments.qualification.unavailable','The required rating is unavailable.') : t('tournaments.eligibility.outOfRange', {
         min: tournament.minMmr,
         max: tournament.maxMmr,
         defaultValue: 'Your MMR is outside the required range ({{min}}-{{max}}).',
@@ -150,8 +154,8 @@ export function TournamentActionRow({
       >
         {!tournament.isRegistered && !isEligible && tournament.status === 'registration' && (
           <motion.div variants={{ hidden: { opacity: 0, scale: 0.9 }, visible: { opacity: 1, scale: 1 } }}>
-            <Badge variant="error" size="sm" className="rounded-lg">
-              {t('tournaments.badges.mmrNotEligible', 'MMR not eligible')}
+            <Badge variant={invitationNotice?.badgeVariant || "error"} size="sm" className="rounded-lg">
+              {invitationNotice?t(invitationNotice.badgeKey):t('tournaments.badges.mmrNotEligible', 'MMR not eligible')}
             </Badge>
           </motion.div>
         )}
@@ -172,7 +176,7 @@ export function TournamentActionRow({
         {canRegister && (
           <motion.div variants={{ hidden: { opacity: 0, scale: 0.9 }, visible: { opacity: 1, scale: 1 } }}>
             <Badge variant="success" size="sm" className="rounded-lg">
-              {t('tournaments.badges.registrationOpen', 'Registration open')}
+              {tournament.invitation?.status==='accepted'?t('tournamentInvitations.checkIn'):t('tournaments.badges.registrationOpen', 'Registration open')}
             </Badge>
           </motion.div>
         )}

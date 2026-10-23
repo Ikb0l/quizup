@@ -11,6 +11,8 @@ test('a nested portal dialog owns keyboard focus, Escape and scroll locking unti
   await page.getByRole('button', { name: 'Report question' }).click();
   const report = page.getByRole('dialog', { name: 'Report', exact: true });
   await expect(report).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByRole('button', { name: 'Close Report' })).toBeFocused();
   await expect(page.locator('[aria-label="Review"]')).toHaveAttribute('inert', '');
   await page.getByRole('button', { name: 'Close Report' }).focus();
   await page.keyboard.press('Tab'); await expect(page.getByLabel('Note')).toBeFocused();

@@ -1,6 +1,62 @@
 # Running in Ubuntu / WSL
 
-The local database lives in a separate Docker volume. Its content depends on
+## Current feature review — October 24
+
+The reviewed release was deployed with the owner’s approval as
+`bk-20261024-review`. The running local preview still serves optimized
+local builds and a native Nakama 3.21.1 backend against the isolated
+`quizup_review_20261024` PostgreSQL database. Docker was unavailable without
+privileged service access, so the existing Docker volumes were preserved.
+
+- Player: http://localhost:5200 — `review_player` / `ReviewQuiz123!`
+- Second player: `review_guest` / `ReviewQuiz123!`
+- Admin: http://localhost:3001 — choose **Admin Token**, ID `999000001`, token `local-quiz-admin`.
+
+These are local-only review credentials. Both frontend URLs have been checked
+from Windows. The local database contains a copy of the existing question library
+plus clearly named local review examples; edits here do not affect production.
+External Telegram delivery and AI integrations are disabled. Local tournament,
+progression, season and fair-play maintenance remain running.
+
+The sample announcement is targeted to `review_player`; the other account proves
+audience isolation. Its automatic popup has already been exercised; use **Read
+announcement** to reopen it. The sample selected-player tournament leaves
+`review_player` invited and `review_guest` checked in for comparison.
+
+Announcement controls: **Withdraw** removes a notice from players’ Home and
+Activity while retaining Admin history. An expiry removes it from Home and
+disables actions, while the ended notice remains in Activity. Closing a popup
+keeps the Home notice; **Dismiss** hides it for that player. A popup opens at most
+once per player per announcement, with at most one automatic popup per player
+per app session. Editing or republishing does not reset that limit. Custom repeat
+counts and daily/weekly reminders are not implemented. Visible online views
+recheck every 30 seconds and on focus/reconnect; offline copies cannot refresh
+until connection returns.
+
+The compact responsive UI follow-up is active in the same local preview.
+Screenshots for phones, tablets, desktops and landscape, plus the announcement
+wave recording, are in `logs/ui-responsive-20261024/`. Open **Read announcement**
+to see it; choose **Read more** for the complete message.
+
+The release review also shortens invitation buttons to **Accept / Decline** and
+checks saved games against the server before offering recovery. Missing or
+finished games no longer reappear after sign-in; interrupted active games and
+pending results retain their appropriate recovery paths. Latest verification
+receipts are in `logs/release-review-20261024/`. Production deployment and public
+browser receipts are in `logs/deploy-20261024-review/`.
+
+Processes, screenshots and verification receipts are in
+`logs/competition-announcements-20261024/`, including `local-pids.json` and
+`local-review.json`. The frozen preview source is `/tmp/bk-features-20261024`;
+workspace edits require rebuilding/resyncing this optimized preview. Native
+PostgreSQL currently uses port 18643 and data directory
+`/tmp/bk-ci-pg-20261024-pdlz__6b`. Do not start the Docker launcher on the same API
+and frontend ports while this native preview is running. The original Docker
+workflow below remains available; no existing local database was reset.
+
+## Saved Docker setup (not the active preview)
+
+The Docker-based local database lives in a separate Docker volume. Its content depends on
 the backup used when that volume was first created and subsequent local edits.
 
 ## Open the apps

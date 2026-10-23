@@ -80,6 +80,9 @@ const tournament: Tournament = {
   status: 'registration', currentRound: 0, rewards: {}, allowSpectators: true, participantCount: 4, registeredCount: 4, isRegistered: false,
 };
 
+// Dictionaries are static application assets. Load the requested language
+// before the fixture blocks network reads, or its empty response masks it.
+await prepareFixtureLanguage(params.get('lang') === 'uz' ? 'uz' : 'en');
 // Disallow accidental live API requests in this fixture.
 window.fetch = async () => new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
 nakama.rpc = async <T,>(id: string): Promise<T> => {
@@ -133,7 +136,6 @@ if (params.has('progress')) {
     loading: false, error: null, stale: false,
   } } });
 }
-await prepareFixtureLanguage(params.get('lang') || 'en');
 const noop = () => {};
 const topicActionCalls: Array<{ id: string; mode: 'ranked' | 'practice' } | 'friends'> = [];
 Object.assign(window, { topicActionCalls });

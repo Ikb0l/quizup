@@ -120,6 +120,7 @@ test('sign-out and cancellation remove an active celebration', async t => {
   await page.evaluate(() => window.tournamentMotionFixture.cancelled());
   await expect(page.locator('.tournament-moment-effect')).toHaveCount(0);
   await page.goto(base + '/tests/tournament-motion-harness.html');
+  await expect(page.locator('.tdetail-action h2')).toHaveText('You vs Aziza');
   await page.evaluate(() => window.tournamentMotionFixture.advance());
   await expect(page.locator('.tournament-moment-label')).toBeVisible();
   await page.evaluate(() => window.tournamentMotionFixture.signOut());

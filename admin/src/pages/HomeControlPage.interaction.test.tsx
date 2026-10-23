@@ -1,4 +1,5 @@
 import { StrictMode } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -18,7 +19,7 @@ vi.mock('../domains/homeControl/api', () => ({
 
 function view() {
   const client = new QueryClient();
-  return <StrictMode><QueryClientProvider client={client}><HomeControlPage /></QueryClientProvider></StrictMode>;
+  return <StrictMode><MemoryRouter><QueryClientProvider client={client}><HomeControlPage /></QueryClientProvider></MemoryRouter></StrictMode>;
 }
 function sectionRow() {
   const row = screen.getAllByText('quick_match')

@@ -10,6 +10,7 @@ const FOCUSABLE_SELECTOR = [
   'input:not(:disabled)',
   'select:not(:disabled)',
   'textarea:not(:disabled)',
+  'summary',
   '[tabindex]:not([tabindex="-1"])',
 ].join(',');
 
@@ -121,14 +122,14 @@ export function useDialog({
       const active = document.activeElement as FocusableElement | null;
 
       if (event.shiftKey) {
-        if (active === first || !active || !container.contains(active)) {
+        if (active === container || active === first || !active || !container.contains(active)) {
           event.preventDefault();
           last.focus({ preventScroll: true });
         }
         return;
       }
 
-      if (active === last || !active || !container.contains(active)) {
+      if (active === container || active === last || !active || !container.contains(active)) {
         event.preventDefault();
         first.focus({ preventScroll: true });
       }

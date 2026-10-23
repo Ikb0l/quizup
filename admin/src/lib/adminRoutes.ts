@@ -196,11 +196,19 @@ export const ADMIN_ROUTES: AdminRouteDefinition[] = [
     requiredCapabilities: ['game_settings.view'],
   },
   {
-    path: '/home-control',
-    label: 'Home composer',
-    subtitle: 'Visual composer for banners, sections, and featured content',
+    path: '/announcements',
+    label: 'Announcements',
+    subtitle: 'Publish updates, invitations, and learning tips',
     section: 'settings',
-    keywords: ['home', 'content', 'composer'],
+    keywords: ['announcements', 'news', 'updates', 'publish', 'composer'],
+    requiredCapabilities: ['home_control.view'],
+  },
+  {
+    path: '/home-control',
+    label: 'Home layout',
+    subtitle: 'Arrange Home sections and featured content',
+    section: 'settings',
+    keywords: ['home', 'content', 'layout', 'banners'],
     requiredCapabilities: ['home_control.view'],
   },
   {

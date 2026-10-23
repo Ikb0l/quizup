@@ -6,6 +6,8 @@ import { useAuthStore } from '../stores/authStore';
 import { useCategoryStore } from '../stores/categoryStore';
 import { useHomeStore, type HomeBanner } from '../stores/homeStore';
 import { useTopicFollowStore } from '../stores/topicFollowStore';
+import { AnnouncementHome } from '../components/announcements/Announcements';
+import type { AnnouncementAction } from '../../../lib/announcements';
 import { NotificationsButton } from '../components/activity/NotificationsButton';
 import { useTournamentStore } from '../stores/tournamentStore';
 import { useGameStore } from '../stores/gameStore';
@@ -16,7 +18,6 @@ import {
   PlayIcon,
   TrophyIcon,
   FlagIcon,
-  BookIcon,
 } from '../components/ui/Icons';
 import {
   DiscoveryHeader,
@@ -45,13 +46,16 @@ interface HomeScreenProps {
   onOpenFriends: () => void;
   onOpenProfile: () => void;
   onOpenChallenges?: (id?: string) => void;
+  allowAnnouncementPopup?: boolean;
+  onOpenAnnouncements?: () => void;
+  onAnnouncementAction?: (action: AnnouncementAction) => void;
 }
 export function HomeScreen(props: HomeScreenProps) {
   const { t } = useTranslation();
   const user = useAuthStore((state) => state.user);
   const { categories, fetchCategories } = useCategoryStore(useShallow(state => ({ categories: state.categories, fetchCategories: state.fetchCategories })));
   const home = useHomeStore(useShallow(state => ({ config: state.config, error: state.error, isLoading: state.isLoading, fetchHomeConfig: state.fetchHomeConfig })));
-  const follows = useTopicFollowStore(useShallow(state => ({ topicIds: state.topicIds, error: state.error, loaded: state.loaded, loading: state.loading, fetch: state.fetch })));
+  const follows = useTopicFollowStore(useShallow(state => ({ topicIds: state.topicIds, loaded: state.loaded, fetch: state.fetch })));
   const fetchFollows = follows.fetch;
   const fetchHomeConfig = home.fetchHomeConfig;
   const { currentTournamentAction, fetchCurrentTournamentAction, initiateReadyCheck } = useTournamentStore(useShallow(state => ({ currentTournamentAction: state.currentTournamentAction, fetchCurrentTournamentAction: state.fetchCurrentTournamentAction, initiateReadyCheck: state.initiateReadyCheck })));
@@ -59,7 +63,7 @@ export function HomeScreen(props: HomeScreenProps) {
   const [actionError, setActionError] = useState<string | null>(null);
   useEffect(() => {
     void fetchCategories();
-    void fetchFollows(true);
+    void fetchFollows();
     void fetchHomeConfig();
     void fetchCurrentTournamentAction({ background: true });
     const refresh = () => {
@@ -77,7 +81,6 @@ export function HomeScreen(props: HomeScreenProps) {
     };
   }, [fetchCategories, fetchFollows, fetchHomeConfig, fetchCurrentTournamentAction]);
   if (!user) return null;
-  const followed = categories.filter((c) => follows.topicIds.includes(c.id));
   const action =
     currentTournamentAction && !['none', 'view_results'].includes(currentTournamentAction.kind)
       ? currentTournamentAction
@@ -205,7 +208,7 @@ export function HomeScreen(props: HomeScreenProps) {
       );
     if (key === 'banners')
       return (
-        <div className="discovery-banner-list">
+        <div className="discovery-banner-list home-legacy-notices">
           {home.config?.banners.map((banner) => {
             const onAction = bannerAction(banner);
             const safeUrl =
@@ -296,7 +299,7 @@ export function HomeScreen(props: HomeScreenProps) {
               </div>
               <div>
                 <span>{t('reference.followedTopics')}</span>
-                <strong>{follows.loaded ? <AnimatedNumber value={followed.length} duration={320} /> : '—'}</strong>
+                <strong>{follows.loaded ? <AnimatedNumber value={categories.filter(category => follows.topicIds.includes(category.id)).length} duration={320} /> : '—'}</strong>
               </div>
             </div>
           </section>
@@ -341,38 +344,13 @@ export function HomeScreen(props: HomeScreenProps) {
             <button onClick={() => void home.fetchHomeConfig(true)}>{t('common.retry')}</button>
           </p>
         )}
-        <section className="discovery-section home-followed">
-          <SectionTitle
-            title={t('reference.followedTopics')}
-            action={t('homeLobby.explore', { defaultValue: 'Explore' })}
-            onAction={followed.length > 0 ? props.onOpenTopics : undefined}
-          />
-          {follows.loading && !follows.loaded ? (
-            <DiscoveryState loading title={t('discovery.loadingTopics')} />
-          ) : followed.length > 0 ? (
-            <div className="topic-grid">
-              {followed.map((topic) => (
-                <TopicCard key={topic.id} topic={topic} onOpen={props.onOpenTopic} following />
-              ))}
-            </div>
-          ) : (
-            <div className="home-lobby__follow-empty">
-              <span className="home-lobby__action-icon" aria-hidden="true">
-                <BookIcon size={22} />
-              </span>
-              <p>{t('homeLobby.followHint', { defaultValue: 'Follow topics for quick access.' })}</p>
-              <button className="discovery-text-button" onClick={props.onOpenTopics}>
-                {t('homeLobby.explore', { defaultValue: 'Explore' })}
-              </button>
-            </div>
-          )}
-          {follows.error && (
-            <p className="discovery-notice" role="alert">
-              {t('discovery.followError')}{' '}
-              <button onClick={() => void follows.fetch(true)}>{t('common.retry')}</button>
-            </p>
-          )}
-        </section>
+        <AnnouncementHome allowPopup={props.allowAnnouncementPopup && !action} onOpenAll={props.onOpenAnnouncements} onAction={announcementAction => {
+          if (props.onAnnouncementAction) { props.onAnnouncementAction(announcementAction); return; }
+          if (announcementAction.kind === 'topic') props.onOpenTopic(announcementAction.target);
+          else if (announcementAction.kind === 'tournament') props.onOpenTournamentDetail(announcementAction.target);
+          else if (announcementAction.kind === 'season') props.onOpenSeason();
+          else bannerAction({ id: '', title: '', actionType: 'screen', actionUrl: announcementAction.target })?.();
+        }} />
         {home.config?.sections.map((section) => (
           <div className="home-lobby__configured-section" key={section.sectionKey}>
             {renderSection(section.sectionKey)}

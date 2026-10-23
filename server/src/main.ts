@@ -41,6 +41,8 @@ import { rpcAdminAuthenticate, rpcAdminBanUser, rpcAdminBulkDeleteQuestions, rpc
 import { rpcAdminApproveAiQuestion, rpcAdminControlAiSchedule, rpcAdminCreateAiProviderProfile, rpcAdminCreateAiSourcePack, rpcAdminDeleteAiCategoryOverride, rpcAdminDeleteAiProviderProfile, rpcAdminDeleteAiSourcePack, rpcAdminGenerateAiQuestions, rpcAdminGetAiGenerationJob, rpcAdminGetAiSettings, rpcAdminListAiGenerationJobs, rpcAdminListAiProviderProfiles, rpcAdminListAiReviewQueue, rpcAdminListAiSourcePacks, rpcAdminRejectAiQuestion, rpcAdminRetryAiQuestion, rpcAdminSetAiProviderCredential, rpcAdminToggleAiKillSwitch, rpcAdminUpdateAiProviderProfile, rpcAdminUpdateAiSettings, rpcAdminUpdateAiSourcePack, rpcAdminUpsertAiCategoryOverride, rpcCronAiGenerationJobs } from './main/ai-questions';
 import { rpcAdminCreateRankTier, rpcAdminDeleteRankTier, rpcAdminListRankTiers, rpcAdminUpdateRankTier, rpcGetRankTiers } from './main/rank-tiers';
 import { rpcAdminPublishHome, rpcAdminCreateBanner, rpcAdminDeleteBanner, rpcAdminGetHomeControlSnapshot, rpcAdminListBanners, rpcAdminListFeaturedItems, rpcAdminListHomeSections, rpcAdminSetFeaturedItems, rpcAdminUpdateBanner, rpcAdminUpdateHomeSections, rpcGetHomeConfig } from './main/home-page';
+import { rpcAnnouncementsRead, rpcAnnouncementsInteract, rpcAdminAnnouncementsRead, rpcAdminAnnouncementsWrite, rpcAnnouncementMedia } from './main/announcements';
+import { rpcAdminPreviewCompetitionRemoval, rpcAdminRemoveCompetition, rpcAdminGetCompetitionRemovalReceipt } from './main/competition-removal';
 import { rpcAdminGetAuditLog, rpcAdminListAuditLogs, rpcAdminListBans } from './main/audit-logs';
 import { rpcAdminUpdateGameSettings, rpcGetGameSettings } from './main/game-settings';
 import { rpcTelegramWebLogin, rpcValidateReferralCode, rpcWebLogin, rpcWebLogout, rpcWebRegister, rpcGetMyReferralCode, rpcAdminCreateReferralCode, rpcAdminListReferralCodes, rpcAdminToggleReferralCode, rpcAdminGetReferralCodeUsage } from './main/web-auth';
@@ -55,6 +57,8 @@ import { rpcGetSeasonMatchResultV2 } from './main/season-match-integration';
 import { rpcAdminSeasonDependencyImpactV2 } from './main/season-dependencies';
 import { rpcAdminCancelTournament, rpcAdminDisqualifyParticipant, rpcAdminForfeitParticipant, rpcAdminPauseTournament, rpcAdminRepairTournamentBestOf, rpcAdminResumeTournament, rpcAdminUpdateParticipantSeed, rpcAdminUpdateTournament, rpcAdminCreateTournament, rpcAdminDeleteTournament, rpcAdminStartTournament, rpcAdminShuffleTournamentSeeds, rpcAdminGetTournamentProgressSnapshot, rpcAdminRecoverTournamentProgress, rpcGetMyTournaments, rpcGetTournamentDetails, rpcGetTournaments, rpcRegisterForTournament, rpcWithdrawFromTournament, rpcWithdrawFromWaitlist } from './features/tournaments';
 import { rpcReportTournamentMatchResult, rpcStartTournamentMatch } from './features/tournament-matches';
+import { rpcAdminTournamentQualification, rpcAdminReplayTournamentTiebreak } from './features/tournaments';
+import { rpcAdminTournamentInvitations, rpcRespondTournamentInvitation } from './features/tournament-invitations';
 import { rpcAdminTournamentOperations, rpcAdminPreviewTournamentOperations, rpcAdminMutateTournamentOperations, rpcGetTournamentOperations, rpcTournamentOperationsAction } from './features/tournament-operations';
 import { rpcGetSpectatorMatches } from './features/spectator';
 import { rpcCheckActiveTournamentMatch, rpcGetCurrentTournamentAction, rpcTournamentReadyCheck } from './features/tournament-experience';
@@ -654,6 +658,16 @@ export const InitModule: nkruntime.InitModule = function(
   initializer.registerRpc('admin_list_featured_items', rpcAdminListFeaturedItems);
   initializer.registerRpc('admin_set_featured_items', rpcAdminSetFeaturedItems);
 
+  initializer.registerRpc('announcements_read', rpcAnnouncementsRead);
+  initializer.registerRpc('announcements_interact', rpcAnnouncementsInteract);
+  initializer.registerRpc('admin_announcements_read', rpcAdminAnnouncementsRead);
+  initializer.registerRpc('admin_announcements_write', rpcAdminAnnouncementsWrite);
+  initializer.registerRpc('announcement_media', rpcAnnouncementMedia);
+
+  initializer.registerRpc('admin_preview_competition_removal', rpcAdminPreviewCompetitionRemoval);
+  initializer.registerRpc('admin_remove_competition', rpcAdminRemoveCompetition);
+  initializer.registerRpc('admin_get_competition_removal_receipt', rpcAdminGetCompetitionRemovalReceipt);
+
   // Register RPCs - Audit Log
   initializer.registerRpc('admin_list_audit_logs', rpcAdminListAuditLogs);
   initializer.registerRpc('admin_get_audit_log', rpcAdminGetAuditLog);
@@ -743,6 +757,10 @@ export const InitModule: nkruntime.InitModule = function(
   initializer.registerRpc('admin_repair_tournament_best_of', rpcAdminRepairTournamentBestOf);
   initializer.registerRpc('admin_get_tournament_progress_snapshot', rpcAdminGetTournamentProgressSnapshot);
   initializer.registerRpc('admin_recover_tournament_progress', rpcAdminRecoverTournamentProgress);
+  initializer.registerRpc('admin_tournament_qualification', rpcAdminTournamentQualification);
+  initializer.registerRpc('admin_replay_tournament_tiebreak', rpcAdminReplayTournamentTiebreak);
+  initializer.registerRpc('admin_tournament_invitations', rpcAdminTournamentInvitations);
+  initializer.registerRpc('respond_tournament_invitation', rpcRespondTournamentInvitation);
 
   // Register RPCs - Spectator
   initializer.registerRpc('get_spectator_matches', rpcGetSpectatorMatches);

@@ -13,6 +13,8 @@ import {
   useGameStore,
   DISCONNECT_GRACE_MS,
   clearStoredMatch,
+  checkStoredMatchRecovery,
+  type StoredMatchRecovery,
   loadStoredMatch,
   shouldSuppressTournamentRejoinPrompt,
   suppressTournamentRejoinPrompt,
@@ -20,8 +22,11 @@ import {
 import { useNotificationStore } from '../stores/notificationStore';
 import { useTournamentStore } from '../stores/tournamentStore';
 import { useSettingsStore } from '../stores/settingsStore';
+import { useAuthStore } from '../stores/authStore';
 import nakama from '../shared/lib/nakama';
 import { notificationDestination, type NotificationDestination } from '../components/activity/notificationDestination';
+import { announcementLanguage } from '../../../lib/announcements';
+import { announcementCopy } from '../components/announcements/copy';
 
 export function ReconnectLeaveOverlay() {
   const open = useGameStore(state => ['matched', 'countdown', 'round_intro', 'question', 'reveal'].includes(state.phase)
@@ -93,9 +98,15 @@ export { ReadyCheckOverlay } from './TournamentReadyOverlay';
 
 // Saved match recovery owns the prompt when both local and server state exist.
 export function ActiveMatchPopup() {
+  const owner = useAuthStore(state => state.user?.userId || null);
+  return owner ? <OwnedActiveMatchPopup key={owner} owner={owner}/> : null;
+}
+
+function OwnedActiveMatchPopup({ owner }: { owner: string }) {
   const readyCheckOpen = useTournamentStore((state) => Boolean(state.readyCheck));
   const { t } = useTranslation();
-  const [preferStoredMatch] = useState(() => Boolean(loadStoredMatch()?.matchId));
+  useGameStore(state => state.lastMatchId);
+  const preferStoredMatch = Boolean(loadStoredMatch(owner)?.matchId);
   const [activeMatch, setActiveMatch] = useState<{
     tournamentId: string;
     tournamentName: string;
@@ -110,7 +121,8 @@ export function ActiveMatchPopup() {
   const gameError = useGameStore(state => state.phase === 'error' && state.lastMatchId === activeMatch?.nakamaMatchId ? state.error : null);
 
   useEffect(() => {
-    // Keep ownership stable after ResumeMatchPopup clears local storage on dismissal.
+    // Local recovery verifies its saved runtime first. Once a dead record is
+    // cleared, a genuinely active tournament can still be discovered here.
     if (preferStoredMatch) return;
     let disposed = false;
     const checkActiveMatch = async () => {
@@ -122,7 +134,7 @@ export function ActiveMatchPopup() {
           matchId?: string;
           nakamaMatchId?: string;
         }>('check_active_tournament_match', {});
-        if (disposed || loadStoredMatch()?.matchId) return;
+        if (disposed || nakama.getSession()?.user_id !== owner || loadStoredMatch(owner)?.matchId) return;
         if (
           data.hasActiveMatch && data.nakamaMatchId && data.matchId && data.tournamentId
           && !data.nakamaMatchId.startsWith('__starting__:')
@@ -138,7 +150,7 @@ export function ActiveMatchPopup() {
     };
     void checkActiveMatch();
     return () => { disposed = true; };
-  }, [preferStoredMatch]);
+  }, [preferStoredMatch, owner]);
 
   const handleRejoin = async () => {
     if (!activeMatch || isRejoining || useGameStore.getState().matchJoinInProgress) return;
@@ -168,13 +180,22 @@ export function ActiveMatchPopup() {
 
 // Resume Match Popup - shows when app starts and a prior match is still stored
 export function ResumeMatchPopup() {
+  const owner = useAuthStore(state => state.user?.userId || null);
+  return owner ? <OwnedResumeMatchPopup key={owner} owner={owner}/> : null;
+}
+
+function OwnedResumeMatchPopup({ owner }: { owner: string }) {
   const readyCheckOpen = useTournamentStore((state) => Boolean(state.readyCheck));
   const { t } = useTranslation();
   const [isRejoining, setIsRejoining] = useState(false);
-  const [storedMatch, setStoredMatch] = useState(() => loadStoredMatch());
+  const [recovery, setRecovery] = useState<StoredMatchRecovery>({ match: null, status: 'none' });
+  const [checking, setChecking] = useState(true);
+  const request = useRef(0);
+  const mounted = useRef(true);
   const [dismissed, setDismissed] = useState(false);
   const joinDirectMatch = useGameStore(state => state.joinDirectMatch);
   const canShow = useGameStore(state => state.phase === 'idle' || state.phase === 'selecting');
+  const storedMatch = recovery.match;
   const isSpectatorResume = (() => {
     const metadata = storedMatch?.metadata;
     if (!metadata || typeof metadata !== 'object') return false;
@@ -189,15 +210,33 @@ export function ResumeMatchPopup() {
     );
   })();
 
-  // Dismiss when entering a match
   useEffect(() => {
-    if (canShow) return;
-    const dismissTimer = setTimeout(() => setDismissed(true), 0);
-    return () => clearTimeout(dismissTimer);
-  }, [canShow]);
+    mounted.current = true;
+    const id = ++request.current;
+    if (canShow) void checkStoredMatchRecovery(owner).then(result => {
+      if (!mounted.current || id !== request.current) return;
+      setRecovery(result); setChecking(false);
+    });
+    return () => { mounted.current = false; };
+  }, [canShow, owner]);
+
+  const checkAgain = async () => {
+    if (checking) return;
+    const id = ++request.current, matchId = storedMatch?.matchId;
+    setChecking(true);
+    const result = await checkStoredMatchRecovery(owner);
+    if (!mounted.current || id !== request.current || nakama.getSession()?.user_id !== owner) return;
+    setRecovery(result); setChecking(false);
+    // Only an explicit result check opens Results; sign-in never resurrects an
+    // already finished game just because a local recovery record survived.
+    if (recovery.status === 'pending' && result.result && matchId) {
+      useGameStore.setState({ matchId, lastMatchMetadata: storedMatch?.metadata || null });
+      useGameStore.getState().handleMatchEnd(result.result);
+    }
+  };
 
   const handleRejoin = async () => {
-    if (!storedMatch?.matchId || isRejoining) return;
+    if (!storedMatch?.matchId || isRejoining || recovery.status !== 'active' || nakama.getSession()?.user_id !== owner) return;
     setIsRejoining(true);
     try {
       await joinDirectMatch(
@@ -216,13 +255,23 @@ export function ResumeMatchPopup() {
   };
 
   const handleDismiss = () => {
-    if (storedMatch?.matchId) suppressTournamentRejoinPrompt(storedMatch.matchId);
-    clearStoredMatch();
-    setStoredMatch(null);
+    const current = loadStoredMatch(owner);
+    if (storedMatch && current?.matchId === storedMatch.matchId && current.savedAt === storedMatch.savedAt) {
+      suppressTournamentRejoinPrompt(storedMatch.matchId);
+      clearStoredMatch();
+    }
+    setRecovery({ match: null, status: 'none' });
     setDismissed(true);
   };
 
-  if (!storedMatch?.matchId || dismissed || readyCheckOpen || !canShow) return null;
+  const latest = loadStoredMatch(owner);
+  if (!storedMatch?.matchId || latest?.matchId !== storedMatch.matchId || latest.savedAt !== storedMatch.savedAt || dismissed || readyCheckOpen || !canShow) return null;
+
+  if (recovery.status === 'unknown' || recovery.status === 'pending') return <MatchResumeDialog
+    title={t(recovery.status === 'pending' ? 'overlay.pendingResultTitle' : 'overlay.recoveryCheckTitle')}
+    message={t(recovery.status === 'pending' ? 'overlay.pendingResultMessage' : 'overlay.recoveryCheckMessage')}
+    action={t(checking ? 'overlay.recoveryChecking' : recovery.status === 'pending' ? 'overlay.checkResult' : 'overlay.checkAgain')}
+    loading={checking} onResume={() => void checkAgain()} onDismiss={handleDismiss}/>;
 
   return <MatchResumeDialog title={t(isSpectatorResume ? 'overlay.resumeSpectatingTitle' : 'overlay.resumeMatchTitle')}
     message={t(isSpectatorResume ? 'overlay.resumeSpectatingMessage' : 'overlay.resumeMatchMessage')}
@@ -258,7 +307,7 @@ function MatchResumeDialog({ title, message, detail, error, action, loading, onR
 // Toast notification container - shows real-time notifications
 export function ToastContainer({ onNavigate }: { onNavigate: (destination: NotificationDestination) => void }) {
   const { toasts, removeToast } = useNotificationStore();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const systemReducedMotion = useReducedMotion();
   const configuredReducedMotion = useSettingsStore(state => state.settings.reducedMotion);
   const reducedMotion = systemReducedMotion || configuredReducedMotion;
@@ -276,6 +325,7 @@ export function ToastContainer({ onNavigate }: { onNavigate: (destination: Notif
                     const displayTitle = operationsCopy ? operationsCopy.title : championship ? t(championshipReminder ? 'championship.reminderNotificationTitle' : toast.data?.titleKey === 'championship.promotionNotificationTitle' ? 'championship.promotionNotificationTitle' : 'championship.invitationNotificationTitle') : saved ? t('savedChallenge.' + variant + 'Title', copy) : toast.title;
           const displayBody = operationsCopy ? operationsCopy.body : championship ? t(championshipReminder ? 'championship.reminderNotificationBody' : toast.data?.bodyKey === 'championship.promotionNotificationBody' ? 'championship.promotionNotificationBody' : 'championship.invitationNotificationBody') : saved ? t('savedChallenge.' + variant + 'Body', copy) : toast.body;
           const target = notificationDestination({ type: toast.type, data: toast.data || null, actionUrl: null });
+          const destinationLabel = target?.kind === 'announcement' ? announcementCopy[announcementLanguage(i18n.language)].read : target ? t('activity.open.' + target.kind) : '';
           return (
           <motion.div
             key={toast.id}
@@ -289,13 +339,13 @@ export function ToastContainer({ onNavigate }: { onNavigate: (destination: Notif
             <div className="flex items-start gap-3">
               <span className="text-2xl shrink-0" aria-hidden="true">{toast.type === 'direct_message' ? <MessageIcon className="w-6 h-6" /> : ['tournament_victory', 'tournament_match_forfeit_win'].includes(toast.type) ? <VectorMotion kind="trophy" size={28} /> : saved || ['tournament_match_ready', 'friend_challenge', 'tournament_ready_check'].includes(toast.type) ? <VectorMotion kind="connect" size={28} animateOnMount={false} /> : toast.icon}</span>
               <button className="notification-toast__open" disabled={!target}
-                aria-label={target ? t('activity.open.' + target.kind) + ': ' + displayTitle : undefined}
+                aria-label={target ? destinationLabel + ': ' + displayTitle : undefined}
                 onClick={() => { if (target) { removeToast(toast.id); onNavigate(target); } }}>
                 <span className="notification-toast__title">{displayTitle}</span>
                 {displayBody && (
                   <span className="notification-toast__body">{displayBody}</span>
                 )}
-                {target && <span className="notification-toast__action">{t('activity.open.' + target.kind)}</span>}
+                {target && <span className="notification-toast__action">{destinationLabel}</span>}
               </button>
               <button
                 onClick={() => removeToast(toast.id)}

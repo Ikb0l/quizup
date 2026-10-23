@@ -14,6 +14,13 @@ test('untrusted URLs and malformed ids never become executable navigation',()=>{
  assert.equal(resolve({type:'system',data:{tournamentId:'not-an-id'}}),null);
 });
 
+test('announcement links preserve exact IDs and reject malformed or external destinations',()=>{
+ assert.deepEqual(resolve({type:'announcement',data:{announcementId:id}}),{kind:'announcement',id});
+ assert.deepEqual(resolve({type:'system',actionUrl:'/announcements/'+id}),{kind:'announcement',id});
+ assert.deepEqual(resolve({type:'system',actionUrl:'#/announcements'}),{kind:'announcement'});
+ for(const actionUrl of ['/announcements/invalid','/announcements/'+id+'/extra','//elsewhere.test/announcements','https://elsewhere.test/announcements/'+id])assert.equal(resolve({type:'system',actionUrl}),null);
+});
+
 test('community events route only validated post IDs and optional comment anchors',()=>{
  const commentId='11111111-1111-4111-8111-111111111111';
  assert.deepEqual(resolve({type:'community',data:{postId:id,commentId}}),{kind:'community',id,commentId});

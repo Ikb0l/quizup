@@ -1,5 +1,6 @@
 import '../domains/questions/content-workspace.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   HOME_CONTROL_SNAPSHOT_QUERY_KEY,
@@ -223,8 +224,8 @@ export default function HomeControlPage() {
     return (
       <div className="page-shell home-composer">
         <PageHeader
-          title="Home composer"
-          subtitle="Visual composer for banners, sections, and featured content"
+          title="Home layout"
+          subtitle="Arrange Home sections, banners, and featured content."
         />
         <EmptyState
           title="Home control snapshot unavailable"
@@ -249,10 +250,11 @@ export default function HomeControlPage() {
   return (
     <div className="page-shell home-composer">
       <PageHeader
-        title="Home composer"
-        subtitle="Shape what players see when they open the app."
+        title="Home layout"
+        subtitle="Arrange Home sections, banners, and featured content."
         actions={(
           <div className="flex flex-wrap gap-2">
+            <Link to="/announcements" className="inline-flex min-h-10 items-center px-3 text-sm font-semibold text-primary-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600">Announcements →</Link>
             <Button variant="secondary" onClick={() => void refreshSnapshot()} loading={isFetching} disabled={isPublishing}>
               Refresh Snapshot
             </Button>

@@ -27,6 +27,7 @@ import { useSettingsStore } from './settingsStore';
 import { useProfileStore } from './profileStore';
 import { useLeaderboardStore } from './leaderboardStore';
 import { useCategoryStore } from './categoryStore';
+import { useAuthStore } from './authStore';
 
 export const DISCONNECT_GRACE_MS = 60000;
 const MANUAL_RECONNECT_COOLDOWN_MS = 2000;
@@ -191,6 +192,8 @@ export const loadStoredMatch = (expectedUserId?: string | null): StoredMatchInfo
       !!parsed
       && typeof parsed.matchId === 'string'
       && parsed.matchId.length > 0
+      && parsed.matchId.length <= 200
+      && parsed.matchId === parsed.matchId.trim()
       && typeof parsed.savedAt === 'number'
       && Number.isFinite(parsed.savedAt);
 
@@ -317,12 +320,20 @@ export const shouldSuppressTournamentRejoinPrompt = (matchId?: string | null): b
 
 const storedMatch = loadStoredMatch(getSessionUserId());
 
+const matchErrorMessage = (error: unknown): string => {
+  if (error instanceof Error) return error.message;
+  if (isPlainObject(error) && typeof error.message === 'string') return error.message;
+  if (isPlainObject(error) && isPlainObject(error.error) && typeof error.error.message === 'string') return error.error.message;
+  return String(error);
+};
+
 const inactiveMatchMessage = (message: string): boolean =>
-  /match (?:is )?(?:not found|does not exist|no longer active|already ended|has ended)/.test(message)
+  /match (?:is )?(?:not found|does not exist|no longer (?:active|exists)|already ended|has ended)/.test(message)
+  || /(?:invalid match (?:id|identity)|match (?:id|identity) (?:is )?invalid)/.test(message)
   || message.includes('reconnect allowance has expired');
 
 const getReconnectErrorMessage = (error: unknown): string => {
-  const message = error instanceof Error ? error.message : String(error);
+  const message = matchErrorMessage(error);
   const normalized = message.toLowerCase();
   if (inactiveMatchMessage(normalized)) {
     return 'Match is no longer active.';
@@ -337,16 +348,50 @@ const getReconnectErrorMessage = (error: unknown): string => {
 };
 
 const isTerminalReconnectError = (error: unknown): boolean => {
-  const message = error instanceof Error ? error.message : String(error);
+  const message = matchErrorMessage(error);
   const normalized = message.toLowerCase();
   return (
     inactiveMatchMessage(normalized)
-    || normalized.includes('forbidden')
-    || normalized.includes('unauthorized')
-    || normalized.includes('permission denied')
-    || normalized.includes('not authorized')
+    || normalized.includes('this match is not owned by your account')
   );
 };
+
+export type StoredMatchRecovery = { match: StoredMatchInfo | null; status: 'active' | 'pending' | 'unknown' | 'none'; result?: MatchEndData };
+
+export async function checkStoredMatchRecovery(owner: string): Promise<StoredMatchRecovery> {
+  if (!owner || owner !== getSessionUserId()) return { match: null, status: 'none' };
+  const match = loadStoredMatch(owner), generation = searchGeneration;
+  if (!match) return { match: null, status: 'none' };
+  const current = () => {
+    const latest = loadStoredMatch();
+    return owner === getSessionUserId() && generation === searchGeneration
+      && ['idle', 'selecting'].includes(useGameStore.getState().phase)
+      && latest?.matchId === match.matchId && latest.userId === owner && latest.savedAt === match.savedAt;
+  };
+  try {
+    const result = await nakama.rpc<{ accepted?: boolean; pending?: boolean; active?: boolean; result?: MatchEndData | null }>('get_match_result', { matchId: match.matchId });
+    if (!current()) return { match: null, status: 'none' };
+    if (result.accepted === true && result.pending === true) return { match, status: 'pending' };
+    const finished = result.accepted === true && result.pending === false;
+    if (finished || (result.active === false && result.accepted === false)) {
+      clearStoredMatch();
+      const state = useGameStore.getState();
+      if (!state.matchId && (!state.lastMatchId || state.lastMatchId === match.matchId)) {
+        useGameStore.setState({ lastMatchId: null, lastMatchToken: null, lastMatchMetadata: null,
+          lastMatchUserId: null, leftIntentionally: true });
+      }
+      return { match: null, status: 'none', ...(finished && result.result ? { result: result.result } : {}) };
+    }
+    return { match, status: result.active === true ? 'active' : 'unknown' };
+  } catch {
+    return current() ? { match, status: 'unknown' } : { match: null, status: 'none' };
+  }
+}
+
+const rematchWindowOpen = (state: GameState): boolean => state.phase === 'ended' && !!state.matchId && !state.isSpectator
+  && state.matchMode !== 'practice' && !state.matchResult?.tournamentId && !!state.matchResult?.rematchAvailable
+  && Number.isFinite(state.matchResult.rematchExpiresAt)
+  && Date.now() - (state.serverTimeOffsetMs || 0) < state.matchResult.rematchExpiresAt!;
 
 
 
@@ -1158,7 +1203,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       try {
         const completed = await nakama.rpc<{ accepted?: boolean; pending?: boolean; result: MatchEndData | null }>('get_match_result', { matchId });
         if (!isCurrent()) return;
-        resultChecked = !completed.accepted;
+        resultChecked = completed.accepted === false;
         if (completed.result) {
           set({ matchId, matchJoinInProgress: false });
           get().handleMatchEnd(completed.result);
@@ -1178,7 +1223,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       if (terminal) clearStoredMatch();
       set({
         phase: 'error',
-        error: error instanceof Error ? error.message : 'Failed to join match',
+        error: matchErrorMessage(error),
         matchJoinInProgress: false,
         lastDisconnectAt: Date.now(),
         ...(terminal ? { lastMatchId: null, lastMatchToken: null, lastMatchMetadata: null,
@@ -1556,9 +1601,11 @@ export const useGameStore = create<GameState>((set, get) => ({
       requestTimeSyncSafe();
     } catch (error) {
       if (!isCurrent()) return;
+      let resultChecked = false;
       try {
         const completed = await nakama.rpc<{ accepted?: boolean; pending?: boolean; result: MatchEndData | null }>('get_match_result', { matchId });
         if (!isCurrent()) return;
+        resultChecked = completed.accepted === false;
         if (completed.result && state.lastMatchUserId === getSessionUserId()) {
           set({ matchId, manualReconnectInProgress: false });
           get().handleMatchEnd(completed.result);
@@ -1575,7 +1622,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       } catch { /* Continue the normal reconnect error flow. */ }
       if (!isCurrent()) return;
       const reconnectError = getReconnectErrorMessage(error);
-      const terminal = isTerminalReconnectError(error);
+      const terminal = resultChecked && isTerminalReconnectError(error);
       if (terminal) {
         clearStoredMatch();
       }
@@ -1584,6 +1631,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         manualReconnectError: reconnectError,
         connectionState: nakama.getConnectionState() === 'connected' ? 'connected' : 'disconnected',
         ...(terminal ? {
+          phase: 'error', error: reconnectError, matchId: null,
           lastMatchId: null,
           lastMatchToken: null,
           lastMatchMetadata: null,
@@ -1714,9 +1762,11 @@ export const useGameStore = create<GameState>((set, get) => ({
       requestTimeSyncSafe();
     } catch (error) {
       if (!isCurrent()) return;
+      let resultChecked = false;
       try {
         const completed = await nakama.rpc<{ accepted?: boolean; pending?: boolean; result: MatchEndData | null }>('get_match_result', { matchId });
         if (!isCurrent()) return;
+        resultChecked = completed.accepted === false;
         if (completed.result && state.lastMatchUserId === getSessionUserId()) {
           set({ matchId, manualReconnectInProgress: false });
           get().handleMatchEnd(completed.result);
@@ -1733,7 +1783,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       } catch { /* Continue the normal reconnect error flow. */ }
       if (!isCurrent()) return;
       const reconnectError = getReconnectErrorMessage(error);
-      const terminal = isTerminalReconnectError(error);
+      const terminal = resultChecked && isTerminalReconnectError(error);
       if (terminal) {
         clearStoredMatch();
       }
@@ -1743,6 +1793,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         manualReconnectError: reconnectError,
         connectionState: nakama.getConnectionState() === 'connected' ? 'connected' : 'disconnected',
         ...(terminal ? {
+          phase: 'error', error: reconnectError, matchId: null,
           lastMatchId: null,
           lastMatchToken: null,
           lastMatchMetadata: null,
@@ -1756,22 +1807,28 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   requestRematch: async () => {
-    const { phase, rematchRequested } = get();
-    if (phase !== 'ended' || rematchRequested) return;
+    const state = get();
+    if (!rematchWindowOpen(state) || state.rematchRequested) return;
+    const generation = searchGeneration, owner = getSessionUserId(), matchId = state.matchId;
+    const current = () => generation === searchGeneration && owner === getSessionUserId()
+      && get().phase === 'ended' && get().matchId === matchId;
 
     set({ rematchRequested: true, rematchFailed: false });
     try {
       await nakama.requestRematch();
+      if (!current()) return;
       gameSounds.onClick();
     } catch (error) {
+      if (!current()) return;
       console.error('Error requesting rematch:', error);
       set({ rematchFailed: true, rematchRequested: false });
     }
   },
 
   joinRematch: async () => {
-    const { rematchMatchId, matchJoinInProgress } = get();
-    if (!rematchMatchId || matchJoinInProgress) return;
+    const state = get();
+    const { rematchMatchId, matchJoinInProgress } = state;
+    if (!rematchMatchId || matchJoinInProgress || state.phase !== 'ended' || state.isSpectator || !state.rematchRequested) return;
 
     const generation = ++searchGeneration;
     const owner = getSessionUserId();
@@ -1831,7 +1888,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     } catch (error) {
       if (!isCurrent()) return;
       console.error('Error joining rematch:', error);
-      set({ rematchFailed: true, matchJoinInProgress: false });
+      set({ rematchFailed: true, rematchRequested: false, opponentRematchRequested: false, rematchMatchId: null, matchJoinInProgress: false });
     }
   },
 
@@ -2671,13 +2728,17 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   handleRematchRequested: (data: { requesterId: string; requesterUsername: string }) => {
-    if (get().phase !== 'ended' || data.requesterId === nakama.getSession()?.user_id) return;
+    if (!rematchWindowOpen(get()) || data.requesterId === nakama.getSession()?.user_id) return;
     set({ opponentRematchRequested: true });
     gameSounds.onMatchFound();
   },
 
   handleRematchMatchCreated: (data: { matchId: string; category: string }) => {
     const state = get();
+    // Only a confirmed negotiation may deliver a new assignment. The server
+    // may create it just before the old result's offer deadline, so an already
+    // accepted assignment remains joinable after that deadline.
+    if (state.phase !== 'ended' || state.isSpectator || !state.rematchRequested || state.rematchFailed) return;
     set({
       rematchMatchId: data.matchId,
       matchCategory: data.category || state.matchCategory,
@@ -2689,7 +2750,27 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   handleRematchFailed: (data: { error?: string; reason?: string }) => {
+    if (get().phase !== 'ended' || !get().rematchRequested) return;
     console.error('Rematch failed:', data.error || data.reason);
-    set({ rematchFailed: true, rematchRequested: false });
+    set({ rematchFailed: true, rematchRequested: false, opponentRematchRequested: false, rematchMatchId: null });
   },
 }));
+
+// Loaded lazily with gameplay: account changes must clear local Results and
+// rematch negotiations without cancelling a real game on the server.
+export function resetGameSession(owner: string | null): void {
+  ++searchGeneration;
+  leaveOperation = null;
+  clearMatchmakingTimers();
+  nakama.clearMatchEventCallbacks();
+  const saved = owner ? loadStoredMatch(owner) : null;
+  useGameStore.setState({ ...useGameStore.getInitialState(), connectionState: nakama.getConnectionState(),
+    lastMatchId: saved?.matchId || null, lastMatchToken: saved?.token || null,
+    lastMatchMetadata: saved?.metadata || null, lastMatchUserId: saved?.userId || null });
+}
+
+useAuthStore.subscribe((state, previous) => {
+  if (state.user?.userId !== previous.user?.userId || state.isAuthenticated !== previous.isAuthenticated) {
+    resetGameSession(state.isAuthenticated ? state.user?.userId || null : null);
+  }
+});

@@ -1,4 +1,5 @@
 import { screens, prefetchScreen } from './lib/screen-loaders';
+import type { AnnouncementAction } from '../../lib/announcements';
 import './styles/app-styles.css';
 import { openSeasonRoute, seasonStartParam } from './lib/seasons/presentation';
 import { useCommunitySync } from './hooks/useCommunity';
@@ -43,7 +44,7 @@ import { ScreenLoading as AppLoadingScreen } from './components/ui/ScreenLoading
 import { useSavedChallengeStore } from './stores/savedChallengeStore';
 import { savedChallengeStartParam } from './lib/saved-challenges';
 
-type FeatureScreen = 'profile-edit' | 'none' | 'settings' | 'season' | 'reports' | 'messages' | 'notifications' | 'donate' | 'progression' | 'community' | 'challenges';
+type FeatureScreen = 'profile-edit' | 'none' | 'settings' | 'season' | 'reports' | 'messages' | 'notifications' | 'donate' | 'progression' | 'community' | 'challenges' | 'announcements';
 
 const CommunityScreen = lazy(screens.activity.load);
 const ProgressionScreen = lazy(() => import('./components/progression/ProgressionScreen').then(module => ({ default: module.ProgressionScreen })));
@@ -51,6 +52,7 @@ const DonateScreen = lazy(() => import('./components/DonateScreen'));
 const FriendsScreen = lazy(screens.friends.load);
 const LeaderboardScreen = lazy(screens.leaderboard.load);
 const NotificationsScreen = lazy(() => import('./components/NotificationsScreen'));
+const AnnouncementScreen = lazy(() => import('./screens/AnnouncementScreen').then(module => ({ default: module.AnnouncementScreen })));
 const PlayerProfileScreen = lazy(() =>
   import('./components/PlayerProfileScreen').then((module) => ({ default: module.PlayerProfileScreen }))
 );
@@ -136,6 +138,7 @@ const AppContent = memo(function AppContent() {
     cleanup: state.cleanup,
   })));
   const {
+    selectedAnnouncementId, openAnnouncement,
     selectedChallengeId, openChallenge,
     progressionSection, progressionSourceId, openProgression,
     activeTab,
@@ -154,7 +157,7 @@ const AppContent = memo(function AppContent() {
   const activeFeatureScreen = feature || localFeatureScreen;
   const setActiveFeatureScreen = useCallback(
     (screen: FeatureScreen) => {
-      if (screen === 'profile-edit' || screen === 'settings' || screen === 'season' || screen === 'reports' || screen === 'messages' || screen === 'notifications' || screen === 'progression' || screen === 'community' || screen === 'challenges') {
+      if (screen === 'profile-edit' || screen === 'settings' || screen === 'season' || screen === 'reports' || screen === 'messages' || screen === 'notifications' || screen === 'progression' || screen === 'community' || screen === 'challenges' || screen === 'announcements') {
         setLocalFeatureScreen('none');
         openFeature(screen);
       } else {
@@ -444,6 +447,7 @@ const AppContent = memo(function AppContent() {
     else if (destination.kind === 'challenge') openChallenge(destination.id);
     else if (destination.kind === 'progression') openProgression(destination.id ? 'receipt' : 'journey', destination.id);
     else if (destination.kind === 'tournament') openTournament(destination.id, destination.tab);
+    else if (destination.kind === 'announcement') openAnnouncement(destination.id);
     else if (destination.kind === 'player') openPlayer(destination.id);
     else if (destination.kind === 'topic') openTopic(destination.id);
     else if (destination.kind === 'season') { if (destination.id || destination.tab) openSeasonRoute(destination.id, false, destination.tab); else openFeature('season'); }
@@ -470,12 +474,35 @@ const AppContent = memo(function AppContent() {
     if (fromInbox) window.history.replaceState({ ...window.history.state, notificationOrigin: '#/notifications' }, '');
   };
 
+  const handleAnnouncementAction = (action: AnnouncementAction) => {
+    setLocalFeatureScreen('none');
+    if (action.kind === 'tournament') openTournament(action.target);
+    else if (action.kind === 'season') openSeasonRoute(action.target);
+    else if (action.kind === 'topic') openTopic(action.target);
+    else if (action.kind === 'screen') {
+      switch (action.target) {
+        case 'play': setActiveTab('play'); void openPlayModal(); break;
+        case 'topics': setActiveTab('topics'); break;
+        case 'tournaments': setActiveTab('tournaments'); break;
+        case 'leaderboard': setActiveTab('leaderboard'); break;
+        case 'friends': setActiveTab('friends'); break;
+        case 'profile': setActiveTab('profile'); break;
+        case 'season': openFeature('season'); break;
+        case 'notifications': openFeature('notifications'); break;
+        case 'challenges': openChallenge(); break;
+      }
+    }
+  };
+
   const renderFeatureScreen = () => {
     switch (activeFeatureScreen) {
+      case 'announcements':
+        return <Suspense fallback={<AppLoadingScreen label={t('common.loading')} />}><AnnouncementScreen
+          initialId={selectedAnnouncementId || undefined} onBack={navigateBack} onOpen={openAnnouncement} onAction={handleAnnouncementAction} /></Suspense>;
       case 'challenges':
         return <Suspense fallback={<AppLoadingScreen label={t('common.loading')} />}><SavedChallengesScreen key={selectedChallengeId || 'hub'} challengeId={selectedChallengeId} onBack={navigateBack} onOpen={openChallenge} onFindFriends={() => setActiveTab('friends')} /></Suspense>;
       case 'community':
-        return <Suspense fallback={<AppLoadingScreen label={t('common.loading')} />}><CommunityScreen onBack={navigateBack} onOpenPlayer={openPlayer} onOpenTopic={openTopic} onOpenNotifications={() => openFeature('notifications')} /></Suspense>;
+        return <Suspense fallback={<AppLoadingScreen label={t('common.loading')} />}><CommunityScreen onBack={navigateBack} onOpenPlayer={openPlayer} onOpenTopic={openTopic} onOpenNotifications={() => openFeature('notifications')} onOpenAnnouncements={() => openAnnouncement()} /></Suspense>;
       case 'profile-edit':
         return <Suspense fallback={<AppLoadingScreen label={t('common.loading')} />}><ProfileEditor onClose={navigateBack} onOpenProgression={openProgression} /></Suspense>;
       case 'progression':
@@ -520,6 +547,7 @@ const AppContent = memo(function AppContent() {
               onBack={navigateBack}
               onNavigate={handleNotificationDestination}
               onOpenSettings={() => setActiveFeatureScreen('settings')}
+              onOpenAnnouncements={() => openAnnouncement()}
             />
           </Suspense>
         );
@@ -597,6 +625,9 @@ const AppContent = memo(function AppContent() {
         return (
           <HomeScreen
             key="home"
+            allowAnnouncementPopup={phase === 'idle' && !playModalOpen && !pendingChallenge}
+            onOpenAnnouncements={() => openAnnouncement()}
+            onAnnouncementAction={handleAnnouncementAction}
             onOpenSettings={() => setActiveFeatureScreen('settings')}
             onOpenTournaments={() => setActiveTab('tournaments')}
             onOpenTournamentDetail={handleOpenTournamentDetail}
@@ -692,7 +723,7 @@ const AppContent = memo(function AppContent() {
       case 'activity':
         return (
           <Suspense fallback={<AppLoadingScreen label={t('common.loading')} />}>
-            <CommunityScreen onBack={navigateBack} onOpenPlayer={openPlayer} onOpenTopic={openTopic} onOpenNotifications={() => openFeature('notifications')} />
+            <CommunityScreen onBack={navigateBack} onOpenPlayer={openPlayer} onOpenTopic={openTopic} onOpenNotifications={() => openFeature('notifications')} onOpenAnnouncements={() => openAnnouncement()} />
           </Suspense>
         );
       case 'friends':
@@ -715,6 +746,9 @@ const AppContent = memo(function AppContent() {
         return (
           <HomeScreen
             key="home"
+            allowAnnouncementPopup={phase === 'idle' && !playModalOpen && !pendingChallenge}
+            onOpenAnnouncements={() => openAnnouncement()}
+            onAnnouncementAction={handleAnnouncementAction}
             onOpenSettings={() => setActiveFeatureScreen('settings')}
             onOpenTournaments={() => setActiveTab('tournaments')}
             onOpenTournamentDetail={handleOpenTournamentDetail}

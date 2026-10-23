@@ -38,7 +38,7 @@ export function seasonOutcome(nk:nkruntime.Nakama,sid:string,user:string):any {
         'distinctOpponents',o.distinct_opponents,'eligibility',o.eligibility,'qualified',o.qualified,'revision',f.revision) END)::text AS result
     FROM seasons s JOIN season_finalizations f ON f.season_id=s.id AND f.revision=s.outcome_revision
     LEFT JOIN season_outcomes o ON o.season_id=s.id AND o.revision=f.revision AND o.user_id=$2::uuid
-    WHERE s.id=$1::uuid AND s.lifecycle IN('finalized','archived')`,[sid,user]);
+    WHERE s.id=$1::uuid AND s.removed_from_app_at IS NULL AND s.lifecycle IN('finalized','archived')`,[sid,user]);
   if(result.ownStanding)result.ownStanding=enrichSeasonRows(nk,user,[result.ownStanding])[0];return result;
 }
 export function rpcGetSeasonOverviewV2(ctx:nkruntime.Context,logger:nkruntime.Logger,nk:nkruntime.Nakama,payload:string):string {
@@ -48,7 +48,7 @@ export function rpcGetSeasonOverviewV2(ctx:nkruntime.Context,logger:nkruntime.Lo
     state:'unavailable',admissionsPaused:false,scheduledStartsAtMs:null,actualStartsAtMs:null,endsAtMs:null,settlesByMs:null,qualification:null,ownStanding:null,
     boardSnapshotId:null,boardExpiresAtMs:null,placePending:false,nextGoal:null,delivery:null,notices:[],capabilities:{standings:false,history:true,rewards:false,play:false}};
   if(!ctl||!ctl.ui_enabled)return respond(base);base.available=true;
-  var rows=seasonRows(nk.sqlQuery(`SELECT id FROM seasons WHERE schema_version=1 AND lifecycle<>'draft' AND ($1::uuid IS NULL OR id=$1::uuid)
+  var rows=seasonRows(nk.sqlQuery(`SELECT id FROM seasons WHERE schema_version=1 AND removed_from_app_at IS NULL AND lifecycle<>'draft' AND ($1::uuid IS NULL OR id=$1::uuid)
     ORDER BY CASE lifecycle WHEN 'active' THEN 0 WHEN 'settling' THEN 1 WHEN 'scheduled' THEN 2 WHEN 'finalized' THEN 3 WHEN 'archived' THEN 4 ELSE 5 END,season_number DESC LIMIT 1`,[request.seasonId?seasonId(request.seasonId):null]));
   if(!rows.length)return respond(base);var sid=rows[0].id;
   var summary=seasonSql(nk,'SELECT season_summary($1::uuid)::text AS result',[sid]);
@@ -77,7 +77,7 @@ export function rpcGetSeasonOverviewV2(ctx:nkruntime.Context,logger:nkruntime.Lo
 }
 export function rpcGetSeasonRulesV2(ctx:nkruntime.Context,logger:nkruntime.Logger,nk:nkruntime.Nakama,payload:string):string {
   requireSeasonUser(ctx);var request=seasonRequest(payload,['seasonId']);return respond(seasonSql(nk,`SELECT jsonb_build_object('schemaVersion',1,'seasonId',s.id,'rulesRevision',s.rules_revision,'rulesHash',r.rules_hash,'rules',r.rules)::text AS result
-    FROM seasons s JOIN season_rule_revisions r ON r.season_id=s.id AND r.revision=s.rules_revision WHERE s.id=$1::uuid AND s.schema_version=1 AND s.lifecycle<>'draft'`,[seasonId(request.seasonId)]));
+    FROM seasons s JOIN season_rule_revisions r ON r.season_id=s.id AND r.revision=s.rules_revision WHERE s.id=$1::uuid AND s.schema_version=1 AND s.removed_from_app_at IS NULL AND s.lifecycle<>'draft'`,[seasonId(request.seasonId)]));
 }
 export function rpcListSeasonStandingsV2(ctx:nkruntime.Context,logger:nkruntime.Logger,nk:nkruntime.Nakama,payload:string):string {
   var user=requireSeasonUser(ctx),request=seasonRequest(payload,['seasonId','view','cursor','limit']);
@@ -91,7 +91,7 @@ export function rpcListMySeasonResultsV2(ctx:nkruntime.Context,logger:nkruntime.
   var user=requireSeasonUser(ctx),request=seasonRequest(payload,['cursor','limit']);var limit=seasonLimit(request.limit);
   var cursor=request.cursor?Number(request.cursor):2147483647;if(!Number.isSafeInteger(cursor)||cursor<1)throw new Error('Invalid history cursor');
   var rows=seasonRows(nk.sqlQuery(`SELECT s.id,s.season_number FROM seasons s JOIN season_outcomes o ON o.season_id=s.id AND o.revision=s.outcome_revision
-    WHERE o.user_id=$1::uuid AND s.season_number<$2 AND s.lifecycle IN('finalized','archived') ORDER BY s.season_number DESC LIMIT $3`,[user,cursor,limit+1]));
+    WHERE o.user_id=$1::uuid AND s.removed_from_app_at IS NULL AND s.season_number<$2 AND s.lifecycle IN('finalized','archived') ORDER BY s.season_number DESC LIMIT $3`,[user,cursor,limit+1]));
   return respond({schemaVersion:1,results:rows.slice(0,limit).map(function(row){return seasonOutcome(nk,row.id,user);}),nextCursor:rows.length>limit?String(rows[limit-1].season_number):null,serverNowMs:Date.now()});
 }
 export function rpcGetSeasonOutcomeV2(ctx:nkruntime.Context,logger:nkruntime.Logger,nk:nkruntime.Nakama,payload:string):string {
@@ -99,7 +99,7 @@ export function rpcGetSeasonOutcomeV2(ctx:nkruntime.Context,logger:nkruntime.Log
 }
 export function rpcListSeasonRewardsV2(ctx:nkruntime.Context,logger:nkruntime.Logger,nk:nkruntime.Nakama,payload:string):string {
   var user=requireSeasonUser(ctx),request=seasonRequest(payload,['seasonId']),sid=seasonId(request.seasonId);
-  var visible=seasonRows(nk.sqlQuery("SELECT id FROM seasons WHERE id=$1::uuid AND schema_version=1 AND lifecycle<>'draft'",[sid]));if(!visible.length)throw new Error('Season not found');
+  var visible=seasonRows(nk.sqlQuery("SELECT id FROM seasons WHERE id=$1::uuid AND schema_version=1 AND removed_from_app_at IS NULL AND lifecycle<>'draft'",[sid]));if(!visible.length)throw new Error('Season not found');
   return respond({schemaVersion:1,seasonId:sid,serverNowMs:Date.now(),rewards:seasonRewardRows(nk,sid,user)});
 }
 export function rpcAckSeasonReceiptV2(ctx:nkruntime.Context,logger:nkruntime.Logger,nk:nkruntime.Nakama,payload:string):string {
@@ -117,7 +117,7 @@ export function rpcListUnseenSeasonRewardsV1(ctx:nkruntime.Context,logger:nkrunt
     FROM season_cosmetic_grants g JOIN season_reward_entitlements e ON e.id=g.entitlement_id AND e.user_id=g.user_id
     JOIN seasons s ON s.id=g.season_id
     WHERE g.user_id=$1::uuid AND g.valid AND e.state='granted' AND e.acknowledged_at IS NULL
-      AND s.schema_version=1 AND s.lifecycle IN('finalized','archived')
+      AND s.schema_version=1 AND s.removed_from_app_at IS NULL AND s.lifecycle IN('finalized','archived')
     ORDER BY g.granted_at,g.receipt_id LIMIT $2`,[user,limit+1]));
   return respond({schemaVersion:1,serverNowMs:Date.now(),hasMore:rows.length>limit,items:rows.slice(0,limit).map(function(row){
     return {receiptId:row.receipt_id,instanceId:row.instance_id,seasonId:row.season_id,seasonNumber:Number(row.season_number),

@@ -5,6 +5,7 @@ import { useScreenScroll } from '../../hooks/useScreenScroll';
 import { useAuthStore } from '../../stores/authStore';
 import { DiscoveryHeader } from '../discovery/DiscoveryUI';
 import { NotificationsButton } from '../activity/NotificationsButton';
+import { AnnouncementActivityLink } from '../activity/AnnouncementActivityLink';
 import { openCommunity } from '../../lib/community-navigation';
 import { CommunityError } from './CommunityUI';
 import { CommunityMenu } from './CommunityMenu';
@@ -16,7 +17,7 @@ import { CommunityPreferences } from './CommunityPreferences';
 import type { CommunityConfig } from '../../shared/types/community';
 import '../../styles/community.css';
 
-export function CommunityScreen({ onBack, onOpenPlayer, onOpenTopic, onOpenNotifications }: { onBack: () => void; onOpenPlayer: (id: string) => void; onOpenTopic: (id: string) => void; onOpenNotifications: () => void }) {
+export function CommunityScreen({ onBack, onOpenPlayer, onOpenTopic, onOpenNotifications, onOpenAnnouncements }: { onBack: () => void; onOpenPlayer: (id: string) => void; onOpenTopic: (id: string) => void; onOpenNotifications: () => void; onOpenAnnouncements?: () => void }) {
   const { t } = useTranslation();
   const config = useCommunityRead<CommunityConfig>({ view: 'config' });
   const owner = useAuthStore(s => s.user?.userId || '');
@@ -30,6 +31,7 @@ export function CommunityScreen({ onBack, onOpenPlayer, onOpenTopic, onOpenNotif
   return <main ref={scroll} className="discovery arena reference-paper community-page content-scrollable"><div className="discovery-wrap community-wrap"><DiscoveryHeader title={t('community.title')} onBack={['following', 'discover', 'saved', 'search'].includes(section) ? undefined : onBack}>
     <NotificationsButton onClick={onOpenNotifications} />
   </DiscoveryHeader>
+    {feed && onOpenAnnouncements && <AnnouncementActivityLink onOpen={onOpenAnnouncements} />}
     {!config.data ? <><CommunityError code={config.error} retry={() => void config.refresh()} />{config.loading && <p role="status">{t('common.loading')}</p>}</> : !config.data.enabled ? <div className="community-empty"><h1>{t('community.title')}</h1><p>{t('community.disabled')}</p><button onClick={() => void config.refresh()}>{t('common.retry')}</button></div> : <>
       {!config.data.writeEnabled || !config.data.actor.canWrite ? <p className="community-notice">{t(config.data.actor.restriction ? 'community.restricted' : 'community.readOnly')}</p> : null}
       {feed && <><div className="community-feed-header">

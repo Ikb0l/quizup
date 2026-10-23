@@ -63,11 +63,13 @@ export interface Tournament {
   finalPlacement?: number | null;
   ratingSource?: 'global' | 'topic';
   ratingTopic?: string | null;
-  eligibilityMode?: 'open' | 'mmr_range' | 'top_n';
+  eligibilityMode?: 'open' | 'mmr_range' | 'top_n' | 'selected' | 'mixed';
+  entryCapacity?: {reservedSlots:number;reservedCount:number;publicSlots:number;publicCount:number};
+  invitation?: {canAccept?:boolean;canCheckIn?:boolean;canDecline?:boolean;status:'invited'|'accepted'|'checked_in'|'waitlisted'|'declined'|'revoked'|'expired';invitedAt?:string;acceptedAt?:string|null;checkedInAt?:string|null}|null;
   matchRatingMode?: 'topic_policy' | 'unrated';
   placementRewardPolicy?: 'legacy_mmr' | 'progression';
   overtimeEnabled?: boolean;
-  qualificationRules?: {source?:string;seasonName?:{en:string;uz:string};seasonId?:string;topN?:number;reserveCount?:number;minGames?:number;minOpponents?:number;activityDays?:number;minParticipants?:number;cutoffAt?:string;checkInDeadline?:string};
+  qualificationRules?: {reservedSlots?:number;acceptBy?:string;source?:string;seasonName?:{en:string;uz:string};seasonId?:string;topN?:number;reserveCount?:number;minGames?:number;minOpponents?:number;activityDays?:number;minParticipants?:number;cutoffAt?:string;checkInDeadline?:string};
   qualificationVersion?:number;
   qualification?: {rank:number;rating:number;status:string;checkedInAt?:string|null}|null;
   qualificationSnapshot?:{capturedAt:string;scheduledAt:string;candidateCount:number;finalizedAt:string|null;timingSkewMs:number}|null;

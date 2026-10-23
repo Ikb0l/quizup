@@ -1,3 +1,4 @@
+import { rpcAdminTournamentInvitations, rpcRespondTournamentInvitation } from './features/tournament-invitations';
 import { rpcAdminTournamentQualification, rpcAdminReplayTournamentTiebreak } from './features/tournaments';
 import { rpcGetCurrentSeason, rpcGetSeasonLeaderboard, rpcAdminListSeasons, rpcAdminCreateSeason, rpcAdminEndSeason } from './features/seasons';
 import { rpcGetTournaments, rpcGetTournamentDetails, rpcRegisterForTournament, rpcWithdrawFromTournament, rpcWithdrawFromWaitlist, rpcGetMyTournaments, rpcAdminCreateTournament, rpcAdminUpdateTournament, rpcAdminStartTournament, rpcAdminCancelTournament, rpcAdminDeleteTournament, rpcAdminPauseTournament, rpcAdminResumeTournament, rpcAdminDisqualifyParticipant, rpcAdminForfeitParticipant, rpcAdminUpdateParticipantSeed, rpcAdminShuffleTournamentSeeds, rpcAdminGetTournamentProgressSnapshot, rpcAdminRecoverTournamentProgress } from './features/tournaments';
@@ -24,6 +25,8 @@ export var FeatureRPCs = {
   admin_end_season: rpcAdminEndSeason,
 
   // Tournaments
+  admin_tournament_invitations: rpcAdminTournamentInvitations,
+  respond_tournament_invitation: rpcRespondTournamentInvitation,
   get_tournaments: rpcGetTournaments,
   get_tournament_details: rpcGetTournamentDetails,
   register_for_tournament: rpcRegisterForTournament,

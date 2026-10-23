@@ -19,6 +19,7 @@ function fixture(options={}) {
    if(id.includes('/questionImageCache')) return {preloadQuestionImage:options.preload || (async()=> 'data:image/jpeg;base64,AA==')};
    if(id.includes('/audio')) return {gameSounds:new Proxy({},{get:(_,key)=>(...args)=>{audio.push(key);audioCalls.push({name:key,args});}})};
    if(id.includes('/notifications')) return {notifyIfAllowed(){}};
+   if(id.endsWith('/authStore')) return {useAuthStore:{subscribe(){}}};
    if(id.endsWith('Store')) {const name=id.split('/').at(-1);return {['use'+name[0].toUpperCase()+name.slice(1)]:{getState:()=>({})}};}
    throw new Error(id);
   }

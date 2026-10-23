@@ -1,3 +1,4 @@
+import { attachTournamentInvitationCapacity, getTournamentInvitations, isInvitationTournament, registerInvitationTournament } from './tournament-invitations';
 import { requireLegacyTournamentOperations } from './tournament-operations';
 import { tournamentCompetitionFields, loadTournamentRatings, resolveTournamentEligibility, getTournamentQualification, validateTournamentCompetitionSettings, requireTournamentCompetitionAdmissions } from '../main/tournament-qualification';
 import { expectedContentRevision } from '../main/content-revision';
@@ -335,7 +336,7 @@ export function rpcGetTournaments(
                         (SELECT archived_at FROM tournament_operations o WHERE o.tournament_id=t.id) archived_at,
                         EXISTS(SELECT 1 FROM tournament_operations o WHERE o.tournament_id=t.id AND o.enabled) operations_enabled,
                         (t.status = 'registration' AND NOW() BETWEEN t.registration_start AND t.registration_end
-                          AND (t.eligibility_mode<>'top_n' OR NOW()<=(t.qualification_rules->>'checkInDeadline')::timestamptz)) AS registration_available,
+                          AND (t.eligibility_mode NOT IN ('top_n','selected') OR NOW()<=(t.qualification_rules->>'checkInDeadline')::timestamptz)) AS registration_available,
                         (SELECT COUNT(*) FROM tournament_participants tp WHERE tp.tournament_id = t.id AND tp.status IN ('registered', 'checked_in', 'active', 'eliminated', 'winner')) as participant_count,
                         (t.status IN ('upcoming', 'registration', 'cancelled')
                          AND NOT EXISTS (SELECT 1 FROM tournament_operations o WHERE o.tournament_id=t.id)
@@ -351,7 +352,9 @@ export function rpcGetTournaments(
     if (ctx.userId) {
       query += `, tpu.id as user_participant_id,
                  (SELECT COUNT(*)::int FROM tournament_waitlist q
-                  WHERE q.tournament_id = tw.tournament_id AND q.status = 'waiting' AND q.position <= tw.position) AS waitlist_position`;
+                  WHERE q.tournament_id = tw.tournament_id AND q.status = 'waiting' AND q.position <= tw.position AND (t.eligibility_mode NOT IN('selected','mixed') OR
+                    EXISTS(SELECT 1 FROM tournament_invitations qi WHERE qi.tournament_id=t.id AND qi.user_id=q.user_id AND qi.status='waitlisted') =
+                    EXISTS(SELECT 1 FROM tournament_invitations wi WHERE wi.tournament_id=t.id AND wi.user_id=tw.user_id AND wi.status='waitlisted'))) AS waitlist_position`;
     }
 
     query += ` FROM tournaments t`;
@@ -359,7 +362,7 @@ export function rpcGetTournaments(
     if (ctx.userId) {
       params.push(ctx.userId);
       query += ` LEFT JOIN tournament_participants tpu
-                 ON tpu.tournament_id = t.id AND tpu.user_id = $` + params.length + `
+                 ON tpu.tournament_id = t.id AND tpu.user_id = $` + params.length + ` AND (t.eligibility_mode NOT IN ('selected','mixed') OR tpu.status NOT IN ('forfeited','disqualified'))
                  LEFT JOIN tournament_waitlist tw
                  ON tw.tournament_id = t.id AND tw.user_id = $` + params.length + ` AND tw.status = 'waiting'`;
     }
@@ -405,9 +408,11 @@ export function rpcGetTournaments(
       }
     }
 
+    attachTournamentInvitationCapacity(nk,rows);
+    var invitations=ctx.userId?getTournamentInvitations(nk,rows.filter(isInvitationTournament).map(function(row:any){return row.id;}),ctx.userId):{};
     var hasMore = rows.length > limit;
     var tournaments = rows.slice(0, limit).map(function(row: any) {
-      var eligibility=resolveTournamentEligibility(row,ratings,qualifications[row.id]);
+      var eligibility=resolveTournamentEligibility(row,ratings,qualifications[row.id],invitations[row.id]);
       var minMmr = parseInt(row.min_mmr);
       var maxMmr = parseInt(row.max_mmr);
       var isEligible = ctx.userId ? eligibility.eligible : null;
@@ -442,6 +447,7 @@ export function rpcGetTournaments(
         eligibilityMmr: ctx.userId && eligibility.mmr !== null ? eligibility.mmr : undefined,
         eligibilityReason: eligibility.reason,
         qualification: eligibility.qualification,
+        invitation: invitations[row.id] || null,
         eligibilityMmrBasis: ctx.userId ? eligibility.basis : undefined,
         isEligible: ctx.userId ? isEligible : undefined,
         canDelete: row.can_delete === true,
@@ -488,7 +494,7 @@ export function rpcGetTournamentDetails(
 
     // Get tournament
     var tourResult = nk.sqlQuery(
-      `SELECT *, (status = 'registration' AND NOW() BETWEEN registration_start AND registration_end) AS registration_available,
+      `SELECT *, (status = 'registration' AND NOW() BETWEEN registration_start AND registration_end AND (eligibility_mode NOT IN('selected','top_n') OR NOW()<=(qualification_rules->>'checkInDeadline')::timestamptz)) AS registration_available,
          EXISTS(SELECT 1 FROM tournament_operations o WHERE o.tournament_id=tournaments.id AND o.enabled) operations_enabled,
          (SELECT policy::text FROM tournament_operations o WHERE o.tournament_id=tournaments.id AND o.enabled) active_operations_policy,
          (SELECT archived_at FROM tournament_operations o WHERE o.tournament_id=tournaments.id) archived_at
@@ -502,6 +508,7 @@ export function rpcGetTournamentDetails(
     }
 
     var tour = tourRows[0];
+    attachTournamentInvitationCapacity(nk,[tour]);
 
     // Get participants
     var partResult = nk.sqlQuery(
@@ -616,17 +623,20 @@ export function rpcGetTournamentDetails(
         [request.tournamentId, ctx.userId]
       );
       var regRows = Array.isArray(regCheck) ? regCheck : [];
-      if (regRows.length > 0) {
+      if (regRows.length > 0 && (!isInvitationTournament(tour) || ['forfeited','disqualified'].indexOf(regRows[0].status)<0)) {
         isRegistered = true;
         userParticipant = { id: regRows[0].id, status: regRows[0].status };
       } else {
         // Check waitlist position
         var wlCheck = nk.sqlQuery(
           `SELECT (SELECT COUNT(*)::int FROM tournament_waitlist q
-             WHERE q.tournament_id = w.tournament_id AND q.status = 'waiting' AND q.position <= w.position) AS position
+             WHERE q.tournament_id = w.tournament_id AND q.status = 'waiting' AND q.position <= w.position AND ($3::boolean=false OR
+              EXISTS(SELECT 1 FROM tournament_invitations qi WHERE qi.tournament_id=w.tournament_id AND qi.user_id=q.user_id AND qi.status='waitlisted') =
+              EXISTS(SELECT 1 FROM tournament_invitations wi WHERE wi.tournament_id=w.tournament_id AND wi.user_id=w.user_id AND wi.status='waitlisted')))
+ AS position
            FROM tournament_waitlist w
            WHERE tournament_id = $1 AND user_id = $2 AND status = 'waiting'`,
-          [request.tournamentId, ctx.userId]
+          [request.tournamentId, ctx.userId,isInvitationTournament(tour)]
         );
         var wlRows = Array.isArray(wlCheck) ? wlCheck : [];
         if (wlRows.length > 0) {
@@ -639,7 +649,8 @@ export function rpcGetTournamentDetails(
     if(ctx.userId) { try {eligibilityRatings=loadTournamentRatings(nk,ctx.userId);} catch(error){logger.warn('Tournament rating unavailable: '+error);} }
     var qualification=ctx.userId?getTournamentQualification(nk,tour,ctx.userId):undefined;
     if(qualification && qualification.status==='reserve' && qualification.checkedInAt) waitlistPosition=Math.max(1,Number(qualification.rank)-Number(parseJsonb<any>(tour.qualification_rules,{}).topN));
-    var eligibility=resolveTournamentEligibility(tour,eligibilityRatings,qualification);
+    var invitation=ctx.userId && isInvitationTournament(tour)?getTournamentInvitations(nk,[tour.id],ctx.userId)[tour.id]:null;
+    var eligibility=resolveTournamentEligibility(tour,eligibilityRatings,qualification,invitation);
     var qualificationSnapshot:any=null;
     if(tour.eligibility_mode==='top_n') {
       var snapshots=nk.sqlQuery(`SELECT scheduled_at AS "scheduledAt",captured_at AS "capturedAt",candidate_count AS "candidateCount",
@@ -690,7 +701,7 @@ export function rpcGetTournamentDetails(
         ...tournamentCompetitionFields(tour),
         eligibilityMmr: ctx.userId && eligibility.mmr !== null ? eligibility.mmr : undefined,
         eligibilityMmrBasis: eligibility.basis, isEligible:ctx.userId?eligibility.eligible:undefined,
-        eligibilityReason:eligibility.reason, qualification:qualification, qualificationSnapshot:qualificationSnapshot,
+        eligibilityReason:eligibility.reason, invitation:invitation || null, qualification:qualification, qualificationSnapshot:qualificationSnapshot,
         questionPoolIds: includePoolIds ? (parseQuestionPoolIds(tour.question_pool_ids) || []) : undefined,
       },
       participants: participants,
@@ -750,6 +761,10 @@ export function rpcRegisterForTournament(
       throw new Error('Registration is not open');
     }
 
+    if(isInvitationTournament(tour)) {
+      requireTournamentCompetitionAdmissions(nk,logger);
+      return JSON.stringify({...registerInvitationTournament(nk,tour,ctx.userId),tournamentId:tour.id});
+    }
     if(tour.eligibility_mode==='top_n') {
       var qualified=nk.sqlQuery('SELECT register_qualified_tournament_player($1,$2)::text AS data',[request.tournamentId,ctx.userId]);
       var qualifiedRows=Array.isArray(qualified)?qualified:[];
@@ -928,6 +943,10 @@ export function rpcWithdrawFromTournament(
       throw new Error('Cannot withdraw after tournament has started');
     }
 
+    if(isInvitationTournament(tourRows[0])) {
+      nk.sqlQuery('SELECT withdraw_tournament_invitation_entry($1,$2)',[request.tournamentId,ctx.userId]);
+      return JSON.stringify({success:true,tournamentId:request.tournamentId});
+    }
     if(tourRows[0].eligibility_mode==='top_n') {
       nk.sqlQuery('SELECT decline_tournament_qualification($1,$2)',[request.tournamentId,ctx.userId]);
       return JSON.stringify({success:true,tournamentId:request.tournamentId});
@@ -980,6 +999,11 @@ export function rpcWithdrawFromWaitlist(
       throw new Error('tournamentId is required');
     }
 
+    var eventRows=nk.sqlQuery('SELECT eligibility_mode FROM tournaments WHERE id=$1',[request.tournamentId]);
+    if(Array.isArray(eventRows) && eventRows.length && isInvitationTournament(eventRows[0])) {
+      nk.sqlQuery('SELECT withdraw_tournament_invitation_entry($1,$2)',[request.tournamentId,ctx.userId]);
+      return JSON.stringify({success:true,withdrawn:true,tournamentId:request.tournamentId});
+    }
     var deleteResult = nk.sqlQuery(
       `UPDATE tournament_waitlist
        SET status = 'withdrawn'
@@ -1034,22 +1058,31 @@ export function rpcGetMyTournaments(
               COALESCE(t.frozen_bot_policy,t.bot_policy) AS bot_policy,
               t.registered_count,
               (t.status = 'registration' AND NOW() BETWEEN t.registration_start AND t.registration_end
-                          AND (t.eligibility_mode<>'top_n' OR NOW()<=(t.qualification_rules->>'checkInDeadline')::timestamptz)) AS registration_available,
+                          AND (t.eligibility_mode NOT IN ('top_n','selected') OR NOW()<=(t.qualification_rules->>'checkInDeadline')::timestamptz)) AS registration_available,
               (SELECT COUNT(*) FROM tournament_participants tp2 WHERE tp2.tournament_id = t.id AND tp2.status IN ('registered', 'checked_in', 'active', 'eliminated', 'winner')) as participant_count,
               COALESCE(tp.status, CASE WHEN tw.id IS NOT NULL THEN 'waiting' END) as participant_status, tp.final_placement,
               (SELECT COUNT(*)::int FROM tournament_waitlist q
-               WHERE q.tournament_id = tw.tournament_id AND q.status = 'waiting' AND q.position <= tw.position) AS waitlist_position,
-              tp.id AS user_participant_id,tq.rank AS qualification_rank,tq.rating AS qualification_rating,tq.status AS qualification_status,tq.checked_in_at AS qualification_checked_in
+               WHERE q.tournament_id = tw.tournament_id AND q.status = 'waiting' AND q.position <= tw.position AND (t.eligibility_mode NOT IN('selected','mixed') OR
+                    EXISTS(SELECT 1 FROM tournament_invitations qi WHERE qi.tournament_id=t.id AND qi.user_id=q.user_id AND qi.status='waitlisted') =
+                    EXISTS(SELECT 1 FROM tournament_invitations wi WHERE wi.tournament_id=t.id AND wi.user_id=tw.user_id AND wi.status='waitlisted'))) AS waitlist_position,
+              tp.id AS user_participant_id,
+              CASE WHEN t.status='cancelled' AND ti.status IN('invited','accepted','waitlisted','checked_in') THEN 'revoked'
+                WHEN t.status NOT IN('upcoming','registration') AND ti.status IN('invited','accepted','waitlisted') THEN 'expired'
+                WHEN ti.status='invited' AND now()>(t.qualification_rules->>'acceptBy')::timestamptz
+                  OR ti.status IN('accepted','waitlisted') AND now()>(t.qualification_rules->>'checkInDeadline')::timestamptz THEN 'expired'
+                ELSE ti.status END AS invitation_status,ti.accepted_at AS invitation_accepted_at,ti.checked_in_at AS invitation_checked_in_at,tq.rank AS qualification_rank,tq.rating AS qualification_rating,tq.status AS qualification_status,tq.checked_in_at AS qualification_checked_in
        FROM tournaments t
-       LEFT JOIN tournament_participants tp ON tp.tournament_id = t.id AND tp.user_id = $1
+       LEFT JOIN tournament_participants tp ON tp.tournament_id = t.id AND tp.user_id = $1 AND (t.eligibility_mode NOT IN ('selected','mixed') OR tp.status NOT IN ('forfeited','disqualified'))
        LEFT JOIN tournament_waitlist tw ON tw.tournament_id = t.id AND tw.user_id = $1 AND tw.status = 'waiting' AND tp.id IS NULL
+       LEFT JOIN tournament_invitations ti ON ti.tournament_id=t.id AND ti.user_id=$1 AND ti.status IN ('invited','accepted','checked_in','waitlisted')
        LEFT JOIN tournament_qualifiers tq ON tq.tournament_id=t.id AND tq.version=t.qualification_version AND tq.user_id=$1 AND tq.checked_in_at IS NOT NULL AND tq.status IN ('qualified','reserve','promoted')
-       WHERE (tp.id IS NOT NULL OR tw.id IS NOT NULL OR tq.checked_in_at IS NOT NULL)${filterSql}
+       WHERE (tp.id IS NOT NULL OR tw.id IS NOT NULL OR tq.checked_in_at IS NOT NULL OR ti.user_id IS NOT NULL)${filterSql}
        ORDER BY t.tournament_start DESC, t.id DESC
        LIMIT $2 OFFSET $3`,
       [ctx.userId, limit + 1, offset]
     );
     var rows = Array.isArray(result) ? result : [];
+    attachTournamentInvitationCapacity(nk,rows);
     var hasMore = rows.length > limit;
 
     var tournaments = rows.slice(0, limit).map(function(row: any) {
@@ -1072,6 +1105,7 @@ export function rpcGetMyTournaments(
         rewards: sanitizeTournamentRewards(parseJsonb(row.rewards, {})),
         allowSpectators: row.allow_spectators,
         ...tournamentCompetitionFields(row),
+        invitation:row.invitation_status?{status:row.invitation_status,acceptedAt:row.invitation_accepted_at,checkedInAt:row.invitation_checked_in_at}:null,
         qualification:row.qualification_rank?{rank:Number(row.qualification_rank),rating:Number(row.qualification_rating),status:row.qualification_status,checkedInAt:row.qualification_checked_in}:undefined,
         progressionEligible: row.progression_eligible === true,
         seedingMode: row.seeding_mode || 'mmr',
@@ -1228,10 +1262,11 @@ export function rpcAdminCreateTournament(
     );
     var rows = Array.isArray(result) ? result : [];
 
-    if (rows.length > 0) {
+    if (rows.length > 0 && competition.eligibilityMode!=='selected') {
       enqueueTournamentCreatedCampaign(nk, logger, {
         id: String(rows[0].id),
         name: String(rows[0].name || request.name || 'Tournament'),
+        eligibilityMode:competition.eligibilityMode,publicSlots:competition.eligibilityMode==='mixed'?request.bracketSize-competition.qualificationRules.reservedSlots:undefined,
         registrationStart: rows[0].registration_start ? String(rows[0].registration_start) : undefined,
         registrationEnd: rows[0].registration_end ? String(rows[0].registration_end) : undefined,
         tournamentStart: rows[0].tournament_start ? String(rows[0].tournament_start) : undefined,
@@ -1913,49 +1948,11 @@ export function rpcAdminCancelTournament(
 }
 
 export function rpcAdminDeleteTournament(
-  ctx: nkruntime.Context,
-  logger: nkruntime.Logger,
-  nk: nkruntime.Nakama,
-  payload: string
+  ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string
 ): string {
-  try {
-    requireSuperAdminForFeatures(ctx, nk, logger);
-    var request = JSON.parse(payload || '{}');
-    nk = withAdminMutationAudit(nk, ctx.userId || '', getAdminInfoForFeatures(ctx, nk, logger).telegramId, 'delete_tournament', request);
-
-    if (!request.tournamentId) {
-      throw new Error('tournamentId is required');
-    }
-
-    var adminInfo = getAdminInfoForFeatures(ctx, nk, logger);
-    // The function locks and rechecks the event, then deletes every dependent
-    // row in one transaction. Linked or played history is retained by refusing
-    // deletion, including a paused event with a live runtime.
-    var deletedResult = nk.sqlQuery(
-      `SELECT name, status FROM delete_unplayed_tournament($1::uuid)`,
-      [request.tournamentId]
-    );
-    var deletedRows = Array.isArray(deletedResult) ? deletedResult : [];
-    if (deletedRows.length === 0) throw new Error('Tournament not found');
-    var tournamentName = deletedRows[0].name;
-
-    // Log the admin action
-    logAdminActionFeatures(
-      nk, logger, adminInfo.adminId, adminInfo.telegramId,
-      'delete_tournament', 'tournament', request.tournamentId,
-      { name: tournamentName, status: deletedRows[0].status }, null, null
-    );
-
-    logger.info('Tournament deleted: ' + request.tournamentId + ' (' + tournamentName + ')');
-
-    return JSON.stringify({
-      success: true,
-      tournamentId: request.tournamentId,
-    });
-  } catch (error) {
-    logger.error('Error deleting tournament: ' + error);
-    throw error;
-  }
+  // Old consoles cannot bypass the reviewed deletion contract.
+  requireSuperAdminForFeatures(ctx, nk, logger);
+  throw new Error('Review the current removal impact from the tournament management actions before deleting.');
 }
 
 export function rpcAdminPauseTournament(

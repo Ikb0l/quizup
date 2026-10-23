@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useRBAC } from '../hooks/useRBAC';
 import { useCategories } from '../hooks/useCategories';
@@ -8,12 +8,11 @@ import { confirmAction } from '../lib/confirm';
 import { toastError, toastSuccess } from '../lib/toast';
 import {
   useCancelTournamentMutation,
-  useDeleteTournamentMutation,
   useStartTournamentMutation,
   useTournamentsQuery,
 } from '../domains/tournaments/api';
 import type { TournamentSummary } from '../domains/tournaments/contracts';
-import Modal from '../components/Modal';
+import CompetitionRemoval from '../components/CompetitionRemoval';
 import SavedViewsToolbar from '../components/SavedViewsToolbar';
 import { Button, Input, Select, PageHeader } from '../components/ui';
 
@@ -29,7 +28,6 @@ export default function TournamentsPage() {
   const categoryFilter = searchParams.get('category') || '';
   const search = searchParams.get('search') || '';
   const page = Math.max(1, Number.parseInt(searchParams.get('page') || '1', 10) || 1);
-  const [deleteConfirm, setDeleteConfirm] = useState<{ tournament: Tournament; confirmName: string } | null>(null);
   const tournamentsQuery = useTournamentsQuery({
     archivedOnly: searchParams.get('archive') === 'archived',
     status: statusFilter || undefined,
@@ -40,7 +38,6 @@ export default function TournamentsPage() {
   const startTournamentMutation = useStartTournamentMutation();
   const startRequested = useRef(false);
   const cancelTournamentMutation = useCancelTournamentMutation();
-  const deleteTournamentMutation = useDeleteTournamentMutation();
 
   const tournaments = (tournamentsQuery.data?.tournaments || []) as Tournament[];
   const isLoading = tournamentsQuery.isLoading;
@@ -88,23 +85,6 @@ export default function TournamentsPage() {
     } catch (error) {
       console.error('Error cancelling tournament:', error);
       toastError('Failed to cancel tournament: ' + getErrorMessage(error));
-    }
-  }
-
-  async function handleDeleteTournament() {
-    if (!deleteConfirm) return;
-    if (deleteConfirm.confirmName !== deleteConfirm.tournament.name) {
-      toastError('Tournament name does not match');
-      return;
-    }
-
-    try {
-      await deleteTournamentMutation.mutateAsync(deleteConfirm.tournament.id);
-      setDeleteConfirm(null);
-      toastSuccess('Tournament deleted');
-    } catch (error) {
-      console.error('Error deleting tournament:', error);
-      toastError('Failed to delete tournament: ' + getErrorMessage(error));
     }
   }
 
@@ -245,15 +225,7 @@ export default function TournamentsPage() {
                           Cancel
                         </button>
                       )}
-                      {tournament.canDelete && canPerform('delete_tournament') && (
-                        <button
-                          onClick={() => setDeleteConfirm({ tournament, confirmName: '' })}
-                          disabled={startTournamentMutation.isPending && startTournamentMutation.variables === tournament.id}
-                          className="text-red-600 hover:text-red-800 disabled:opacity-50 disabled:cursor-wait"
-                        >
-                          Delete
-                        </button>
-                      )}
+                      <CompetitionRemoval compact kind="tournament" entityId={tournament.id} onRemoved={() => { void tournamentsQuery.refetch(); }}/>
                     </div>
                   </td>
                 </tr>
@@ -265,44 +237,7 @@ export default function TournamentsPage() {
 
       <div className="workspace-actions"><Button variant="secondary" disabled={page===1||tournamentsQuery.isFetching} onClick={()=>updateParams({page:String(page-1)})}>Previous</Button><span className="text-sm">Page {page}</span><Button variant="secondary" disabled={!tournamentsQuery.data?.hasMore||tournamentsQuery.isFetching} onClick={()=>updateParams({page:String(page+1)})}>Next</Button></div>
 
-      {/* Delete Confirmation Modal */}
-      {deleteConfirm && (
-        <Modal open onClose={() => setDeleteConfirm(null)} ariaLabel="Delete tournament">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md">
-            <h2 className="text-xl font-bold text-red-600 mb-4">Delete Tournament</h2>
-            <p className="text-slate-600 mb-4">
-              This permanently deletes an unplayed tournament and its registration data. Played matches and reward history are preserved; deletion will be refused if the tournament has gained history since this page loaded.
-            </p>
-            <p className="text-sm text-slate-700 mb-2">
-              To confirm, type the tournament name: <strong>{deleteConfirm.tournament.name}</strong>
-            </p>
-            <input
-              type="text"
-              value={deleteConfirm.confirmName}
-              onChange={(e) => setDeleteConfirm({ ...deleteConfirm, confirmName: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 mb-4"
-              placeholder="Type tournament name to confirm"
-            />
-            <div className="flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setDeleteConfirm(null)}
-                className="px-4 py-2 border border-slate-300 rounded-lg hover:bg-slate-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleDeleteTournament}
-                disabled={deleteTournamentMutation.isPending || deleteConfirm.confirmName !== deleteConfirm.tournament.name}
-                className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50"
-              >
-                {deleteTournamentMutation.isPending ? 'Deleting...' : 'Delete Tournament'}
-              </button>
-            </div>
-          </div>
-        </Modal>
-      )}
+
     </div>
   );
 }

@@ -41,7 +41,7 @@ export function rpcAdminListSeasons(
     var request = JSON.parse(payload || '{}');
     var includeInactive = request.includeInactive !== false;
 
-    var whereClause = includeInactive ? '' : 'WHERE is_active = true';
+    var whereClause = includeInactive ? 'WHERE removed_from_app_at IS NULL' : 'WHERE removed_from_app_at IS NULL AND is_active = true';
     var result = nk.sqlQuery(
       `SELECT id, season_number, name, start_date, end_date, is_active, rewards_distributed
        FROM seasons

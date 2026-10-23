@@ -16,7 +16,7 @@ export function rpcAdminListSeasonsV2(ctx:nkruntime.Context,logger:nkruntime.Log
   if(!Number.isSafeInteger(cursor)||cursor<1)throw new Error('Invalid season cursor');
   if(r.states!==undefined&&(!Array.isArray(r.states)||r.states.some(function(s:any){return ['draft','scheduled','active','settling','finalized','archived','cancelled'].indexOf(s)<0;})))throw new Error('Invalid lifecycle filter');
   if(r.search!==undefined&&(typeof r.search!=='string'||r.search.length>100))throw new Error('Invalid season search');
-  var rows=seasonRows(nk.sqlQuery(`SELECT season_number,season_summary(id)::text AS summary FROM seasons s WHERE schema_version=1 AND season_number<$1
+  var rows=seasonRows(nk.sqlQuery(`SELECT season_number,season_summary(id)::text AS summary FROM seasons s WHERE schema_version=1 AND removed_from_app_at IS NULL AND season_number<$1
     AND ($2::text[] IS NULL OR lifecycle=ANY($2::text[])) AND($4='' OR name ILIKE '%'||$4||'%' OR season_rules(id)#>>'{name,uz}' ILIKE '%'||$4||'%' OR season_number::text=$4 OR lifecycle ILIKE '%'||$4||'%')
     ORDER BY season_number DESC LIMIT $3`,[cursor,r.states||null,limit+1,r.search||'']));
   return JSON.stringify({schemaVersion:1,seasons:rows.slice(0,limit).map(function(row){return seasonJson(row.summary);}),nextCursor:rows.length>limit?String(rows[limit-1].season_number):null,serverNowMs:Date.now()});

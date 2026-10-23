@@ -3,7 +3,7 @@ import type { ProgressionSection } from '../shared/types/progression';
 import type { TabId } from '../components/ui/TabBar';
 import { openSavedChallenge } from '../lib/saved-challenges';
 
-type Feature = 'profile-edit' | 'settings' | 'season' | 'reports' | 'messages' | 'notifications' | 'progression' | 'community' | 'challenges';
+type Feature = 'profile-edit' | 'settings' | 'season' | 'reports' | 'messages' | 'notifications' | 'progression' | 'community' | 'challenges' | 'announcements';
 type Location = {
   tab: TabId;
   topicId: string | null;
@@ -11,6 +11,7 @@ type Location = {
   tournamentId: string | null;
   feature: Feature | null;
   challengeId?: string | null;
+  announcementId?: string | null;
 };
 const paths: Record<TabId, string> = {
   play: 'home',
@@ -25,14 +26,14 @@ const isProgressionHash = (hash: string) => /^#\/progression(?:\/|$)/.test(hash)
 function progressionOrigin() {
   const state = window.history.state;
   const origin = state?.progressionOrigin;
-  return typeof origin === 'string' && /^#\/(home|topics|players|profile|people|activity|community|notifications|rankings|tournaments|settings)(?:[/?]|$)/.test(origin)
+  return typeof origin === 'string' && /^#\/(home|topics|players|profile|people|activity|community|notifications|announcements|rankings|tournaments|settings)(?:[/?]|$)/.test(origin)
     ? origin : '#/profile';
 }
 function readLocation(): Location {
   const parts = window.location.hash.replace(/^#\/?/, '').split('?')[0].split('/');
   const feature = parts[0] === 'activity' || parts[0] === 'community' ? 'community'
     : parts[0] === 'profile' && parts[1] === 'edit' ? 'profile-edit'
-    : parts[0] === 'settings' || parts[0] === 'season' || parts[0] === 'reports' || parts[0] === 'messages' || parts[0] === 'notifications' || parts[0] === 'progression' || parts[0] === 'challenges' ? parts[0] : null;
+    : parts[0] === 'settings' || parts[0] === 'season' || parts[0] === 'reports' || parts[0] === 'messages' || parts[0] === 'notifications' || parts[0] === 'progression' || parts[0] === 'challenges' || parts[0] === 'announcements' ? parts[0] : null;
   const parentTab = window.history.state?.parentTab;
   const tab =
     parts[0] === 'players'
@@ -43,12 +44,13 @@ function readLocation(): Location {
       tab: feature === 'community' ? 'activity' : feature
         ? (Object.keys(paths) as string[]).includes(parentTab)
           ? parentTab
-          : feature === 'challenges' ? 'play' : feature === 'notifications' ? 'activity' : feature === 'messages' ? 'friends' : feature === 'profile-edit' || feature === 'settings' || feature === 'reports' || feature === 'progression'
+          : feature === 'challenges' ? 'play' : feature === 'notifications' || feature === 'announcements' ? 'activity' : feature === 'messages' ? 'friends' : feature === 'profile-edit' || feature === 'settings' || feature === 'reports' || feature === 'progression'
             ? 'profile'
             : 'leaderboard'
         : tab,
       feature,
       challengeId: feature === 'challenges' && parts[1] ? decodeURIComponent(parts.slice(1).join('/')) : null,
+      announcementId: feature === 'announcements' && parts[1] ? decodeURIComponent(parts.slice(1).join('/')) : null,
       tournamentId: tab === 'tournaments' && parts[1] ? decodeURIComponent(parts.slice(1).join('/')) : null,
       playerId: parts[0] === 'players' && parts[1] ? decodeURIComponent(parts.slice(1).join('/')) : null,
       topicId: tab === 'topics' && parts[1] ? decodeURIComponent(parts[1]) : null,
@@ -106,6 +108,10 @@ export function useAppNavigation() {
       }
     }
     else if (window.history.state?.discoveryNavigation) window.history.back();
+    else if (location.feature === 'announcements') {
+      window.history.replaceState(null, '', location.announcementId ? '#/announcements' : '#/activity');
+      setLocation(readLocation());
+    }
     else if (location.feature === 'community') {
       const inside = /^#\/(?:activity|community)\/[^/?]+/.test(window.location.hash);
       window.history.replaceState(null, '', inside ? '#/activity' : '#/home');
@@ -135,7 +141,7 @@ export function useAppNavigation() {
       window.history.replaceState(null, '', '#/' + paths[fallback]);
       setLocation({ tab: fallback, topicId: null, playerId: null, tournamentId: null, feature: null });
     }
-  }, [location.playerId, location.topicId, location.tournamentId, location.feature, location.challengeId]);
+  }, [location.playerId, location.topicId, location.tournamentId, location.feature, location.challengeId, location.announcementId]);
   const openProgression = useCallback((section: ProgressionSection = 'journey', sourceId?: string) => {
     const suffix = section === 'journey' ? '' : section === 'receipt' ? '/receipts/' + encodeURIComponent(sourceId || '') : '/' + section;
     const hash = '#/progression' + suffix;
@@ -181,11 +187,19 @@ export function useAppNavigation() {
     openSavedChallenge(id, location.tab);
     setLocation(readLocation());
   }, [location.tab]);
+  const openAnnouncement = useCallback((id?: string) => {
+    const hash = '#/announcements' + (id ? '/' + encodeURIComponent(id) : '');
+    if (window.location.hash !== hash) {
+      window.history.pushState({ discoveryNavigation: true, parentTab: location.tab }, '', hash);
+    }
+    setLocation(readLocation());
+  }, [location.tab]);
   const progressionParts = window.location.hash.replace(/^#\/?/, '').split('?')[0].split('/');
   const progressionSection: ProgressionSection = progressionParts[1] === 'receipts' ? 'receipt' : ['achievements', 'rewards', 'history'].includes(progressionParts[1]) ? progressionParts[1] as ProgressionSection : 'journey';
   let progressionSourceId: string | undefined;
   try { progressionSourceId = progressionParts[1] === 'receipts' && progressionParts[2] ? decodeURIComponent(progressionParts.slice(2).join('/')) : undefined; } catch { /* Invalid receipt links render the unavailable state. */ }
   return {
+    selectedAnnouncementId: location.announcementId || null, openAnnouncement,
     selectedChallengeId: location.challengeId || null, openChallenge,
     progressionSection, progressionSourceId, openProgression,
     selectedTournamentId: location.tournamentId,

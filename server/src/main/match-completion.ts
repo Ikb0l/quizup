@@ -114,9 +114,17 @@ export function rpcGetMatchResult(ctx: nkruntime.Context, logger: nkruntime.Logg
   if (!ctx.userId) throw new Error('Authentication required');
   var request = JSON.parse(payload || '{}');
   if (typeof request.matchId !== 'string' || !request.matchId || request.matchId.length > 200) throw new Error('Invalid match identity');
+  // Reading recovery state must not join, acknowledge, surrender or restart a
+  // match. A transport failure remains an error, never proof of its absence.
+  // Check runtime first: it can finish between reads, but its durable intent
+  // must be visible before we conclude that both runtime and result are absent.
+  // Nakama requires UUID.node (an empty node is a relayed match). Invalid
+  // legacy cache values are definitively not live, rather than lookup outages.
+  var runtimeIdValid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\./i.test(request.matchId);
+  var active = runtimeIdValid ? !!nk.matchGet(request.matchId) : false;
   var rows = nk.sqlQuery(`SELECT result::text AS result,completed FROM accepted_match_results
     WHERE match_id=$1 AND input->'state'->'players' ? $2`, [request.matchId,ctx.userId]);
-  if (!Array.isArray(rows) || !rows.length) return JSON.stringify({ accepted: false, pending: false, result: null });
-  return JSON.stringify({ accepted: true, pending: !rows[0].completed,
+  if (!Array.isArray(rows) || !rows.length) return JSON.stringify({ accepted: false, pending: false, active: active, result: null });
+  return JSON.stringify({ accepted: true, pending: !rows[0].completed, active: active,
     result: rows[0].result ? JSON.parse(rows[0].result) : null });
 }

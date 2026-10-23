@@ -1,3 +1,4 @@
+import TournamentInvitationRoster from '../components/tournaments/TournamentInvitationRoster';
 import '../components/tournaments/tournaments.css';
 import TournamentOperations from '../components/tournaments/TournamentOperations';
 import TournamentQualification from '../components/tournaments/TournamentQualification';
@@ -471,6 +472,7 @@ export default function TournamentDetailPage() {
       </div>
 
       {tournament.eligibilityMode==='top_n' && <TournamentQualification tournamentId={tournament.id} canManage={canPerform('start_tournament')}/>}
+      {(tournament.eligibilityMode==='selected' || tournament.eligibilityMode==='mixed') && <TournamentInvitationRoster key={tournament.id} tournamentId={tournament.id} canManage={canPerform('disqualify_participant')}/>}
       <TournamentOperations key={tournament.id} detail={data} />
       <TournamentDiagnostics
         key={tournament.id}

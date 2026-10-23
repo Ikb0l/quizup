@@ -16,7 +16,7 @@ describe('admin mutation retry identity', () => {
   });
 });
 
-it.each(['admin_tournament_qualification','admin_replay_tournament_tiebreak'])('%s keeps the operation on an ambiguous retry',rpc=>{
+it.each(['admin_tournament_qualification','admin_replay_tournament_tiebreak','admin_tournament_invitations'])('%s keeps the operation on an ambiguous retry',rpc=>{
   const identity=new AdminMutationIdentity();
   const first=identity.prepare('admin',rpc,{tournamentId:'event',action:'snapshot'});
   expect(first.payload).toHaveProperty('operationId');

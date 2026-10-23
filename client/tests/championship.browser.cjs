@@ -22,7 +22,7 @@ test('monthly navigation is visible early and progress gives non-placement rewar
   await expect(page.locator('.season-reward__progress').first()).toContainText('15 / 10');
   await page.getByRole('tab', { name: 'Finals', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Build your season record', exact: true })).toBeVisible(); await expect(page.getByText('Provisional', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Accept invitation', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Accept', exact: true })).toHaveCount(0);
   await page.locator('.championship-details').first().getByText('How cutoff ties are resolved', { exact: true }).click(); await expect(page.getByText('Season standings keep their shared places.', { exact: false })).toBeVisible();
   await shot(page, 'championship-provisional-390'); assert.equal(await overflow(page), false);
 });
@@ -30,8 +30,8 @@ test('an invited player accepts once using their exact candidate revision and re
   const page = await fixture(t, '?state=finalized&invitation=invited');
   await expect(page.getByRole('heading', { name: 'You’re invited to the finals', exact: true })).toBeVisible(); await shot(page, 'championship-invited-390');
   await page.evaluate(() => { window.seasonFixture.delay = 150; });
-  const accept = page.getByRole('button', { name: 'Accept invitation', exact: true }); await accept.click();
-  await expect(page.getByRole('button', { name: 'Saving response…', exact: true })).toBeDisabled();
+  const accept = page.getByRole('button', { name: 'Accept', exact: true }); await accept.click();
+  await expect(page.getByRole('button', { name: 'Saving…', exact: true })).toBeDisabled();
   await expect(page.getByRole('heading', { name: 'Your place is confirmed', exact: true })).toBeVisible();
   const writes = await page.evaluate(() => window.seasonFixture.calls.filter(call => call.id === 'respond_season_championship_v1'));
   assert.equal(writes.length, 1); assert.equal(writes[0].payload.expectedRevision, 1); assert.equal(writes[0].payload.response, 'accept'); assert.match(writes[0].payload.operationId, /^[0-9a-f-]{36}$/); assert.equal(writes[0].payload.userId, undefined);
@@ -42,12 +42,12 @@ test('decline explains irreversible seat release and focus returns when dismisse
   await expect(page.getByRole('dialog')).toContainText('Your reserved place will be offered to the next eligible player.');
   await page.getByRole('button', { name: 'Keep invitation', exact: true }).click(); await expect(decline).toBeFocused();
   assert.equal(await page.evaluate(() => window.seasonFixture.calls.filter(call => call.id === 'respond_season_championship_v1').length), 0);
-  await decline.click(); await page.getByRole('button', { name: 'Decline invitation', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Invitation declined', exact: true })).toBeVisible(); await expect(page.getByRole('button', { name: 'Accept invitation', exact: true })).toHaveCount(0);
+  await decline.click(); await page.getByRole('dialog').getByRole('button', { name: 'Decline', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Invitation declined', exact: true })).toBeVisible(); await expect(page.getByRole('button', { name: 'Accept', exact: true })).toHaveCount(0);
 });
 test('an uncertain response keeps one retry choice and reuses the exact operation', async t => {
   const page = await fixture(t, '?state=finalized&invitation=invited'); await page.evaluate(() => { window.seasonFixture.responseFail = true; });
-  await page.getByRole('button', { name: 'Accept invitation', exact: true }).click(); await expect(page.getByRole('alert')).toContainText('We could not confirm your response');
+  await page.getByRole('button', { name: 'Accept', exact: true }).click(); await expect(page.getByRole('alert')).toContainText('We could not confirm your response');
   await expect(page.getByRole('button', { name: 'Decline', exact: true })).toHaveCount(0);
   await page.evaluate(() => { window.seasonFixture.responseFail = false; }); await page.getByRole('button', { name: 'Retry response', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Your place is confirmed', exact: true })).toBeVisible();
@@ -56,7 +56,7 @@ test('an uncertain response keeps one retry choice and reuses the exact operatio
 test('review, waitlist, expiry, attendance, disqualification and cancellation never fabricate a seat', async t => {
   const page = await fixture(t, '?invitation=review_pending');
   for (const [query, title] of [['?invitation=review_pending', 'Qualification being verified'], ['?invitation=waitlisted', 'On the waitlist'], ['?invitation=expired', 'Invitation expired'], ['?invitation=checked_in&check-in', 'Attendance confirmed'], ['?invitation=disqualified', 'Not eligible for this event'], ['?invitation=invited&event-cancelled', 'Event cancelled']]) {
-    await page.goto(base + '/tests/seasons-harness.html' + query + '#/season?tab=championship'); await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible(); await expect(page.getByRole('button', { name: 'Accept invitation', exact: true })).toHaveCount(0);
+    await page.goto(base + '/tests/seasons-harness.html' + query + '#/season?tab=championship'); await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible(); await expect(page.getByRole('button', { name: 'Accept', exact: true })).toHaveCount(0);
     if (query.includes('waitlisted')) { await expect(page.getByText('Waitlist position #5', { exact: true })).toBeVisible(); await shot(page, 'championship-waitlist-390'); }
   }
 });
@@ -69,8 +69,19 @@ test('published final results paginate separately from season standings and earn
   await expect(page.locator('.championship-result-medal')).toHaveCount(1); await page.locator('.championship-view .season-standing').first().click(); assert.equal((await page.evaluate(() => window.seasonFixture.opened)).length, 1);
 });
 test('offline responses are disabled, missing events stay distinct from failures, and cached status survives refresh failure', async t => {
-  const page = await fixture(t, '?invitation=invited'); await page.evaluate(() => window.dispatchEvent(new Event('offline'))); await expect(page.getByRole('button', { name: 'Accept invitation', exact: true })).toBeDisabled();
-  await page.evaluate(() => { window.dispatchEvent(new Event('online')); window.seasonFixture.eventFail = true; }); await page.locator('.championship-view .season-section-heading').first().getByRole('button', { name: 'Refresh', exact: true }).click(); await expect(page.getByRole('alert')).toContainText('Could not refresh'); await expect(page.getByRole('heading', { name: 'You’re invited to the finals', exact: true })).toBeVisible();
+  const page = await fixture(t, '?invitation=invited');
+  const accept = page.getByRole('button', { name: 'Accept', exact: true });
+  // The fixture object exists before React mounts. A synthetic early event
+  // neither changes navigator.onLine nor represents a persistent network loss.
+  await expect(accept).toBeVisible();
+  await page.context().setOffline(true);
+  assert.equal(await page.evaluate(() => navigator.onLine), false);
+  await expect(accept).toBeDisabled();
+  assert.equal(await page.evaluate(() => window.seasonFixture.calls.filter(call => call.id === 'respond_season_championship_v1').length), 0);
+  await page.evaluate(() => { window.seasonFixture.eventFail = true; });
+  await page.context().setOffline(false);
+  await expect(accept).toBeEnabled();
+  await page.locator('.championship-view .season-section-heading').first().getByRole('button', { name: 'Refresh', exact: true }).click(); await expect(page.getByRole('alert')).toContainText('Could not refresh'); await expect(page.getByRole('heading', { name: 'You’re invited to the finals', exact: true })).toBeVisible();
   await page.goto(base + '/tests/seasons-harness.html?no-event#/season?tab=championship'); await expect(page.getByRole('heading', { name: 'Finals details are not published yet', exact: true })).toBeVisible(); await shot(page, 'championship-not-published-390');
 });
 test('earned profile honors survive monthly rollover and open their archived season finals', async t => {
@@ -84,14 +95,14 @@ test('finals support 320px Uzbek, landscape, desktop, large text and reduced mot
   await expect(page.getByRole('heading', { name: 'Siz finalga taklif qilindingiz', exact: true })).toBeVisible();
   for (const [width, height] of [[320, 844], [390, 844], [430, 844], [844, 390], [1280, 900]]) { await page.setViewportSize({ width, height }); assert.equal(await overflow(page), false, width + 'px finals fit'); }
   await shot(page, 'championship-uz-desktop'); await page.setViewportSize({ width: 320, height: 844 }); await page.addStyleTag({ content: 'html { font-size: 20px !important; }' }); assert.equal(await overflow(page), false, 'Large text fits'); await shot(page, 'championship-uz-large-320');
-  await expect(page.getByRole('button', { name: 'Ishtirokni tasdiqlash', exact: true })).toBeVisible(); await page.getByRole('tab', { name: 'Final', exact: true }).focus(); await page.keyboard.press('Home'); await expect(page.getByRole('tab', { name: 'Asosiy', exact: true })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Qabul qilish', exact: true })).toBeVisible(); await page.getByRole('tab', { name: 'Final', exact: true }).focus(); await page.keyboard.press('Home'); await expect(page.getByRole('tab', { name: 'Asosiy', exact: true })).toBeFocused();
 });
 
 test('corrected source visibly pauses responses and definitive stale revisions refresh instead of retrying forever', async t => {
   const page = await fixture(t, '?state=finalized&invitation=invited&source-changed');
-  await expect(page.getByText('Season results were corrected after event qualification.', {exact:false})).toBeVisible(); await expect(page.getByRole('button', { name: 'Accept invitation', exact:true })).toHaveCount(0);
-  await page.goto(base + '/tests/seasons-harness.html?state=finalized&invitation=invited#/season?tab=championship'); await expect(page.getByRole('button', { name: 'Accept invitation', exact:true })).toBeVisible();
-  await page.evaluate(() => { window.seasonFixture.responseConflict = true; }); await page.getByRole('button', { name: 'Accept invitation', exact:true }).click(); await expect(page.getByRole('alert')).toContainText('Your invitation changed'); await expect(page.getByRole('button', { name: 'Retry response', exact:true })).toHaveCount(0);
+  await expect(page.getByText('Season results were corrected after event qualification.', {exact:false})).toBeVisible(); await expect(page.getByRole('button', { name: 'Accept', exact:true })).toHaveCount(0);
+  await page.goto(base + '/tests/seasons-harness.html?state=finalized&invitation=invited#/season?tab=championship'); await expect(page.getByRole('button', { name: 'Accept', exact:true })).toBeVisible();
+  await page.evaluate(() => { window.seasonFixture.responseConflict = true; }); await page.getByRole('button', { name: 'Accept', exact:true }).click(); await expect(page.getByRole('alert')).toContainText('Your invitation changed'); await expect(page.getByRole('button', { name: 'Retry response', exact:true })).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => window.seasonFixture.calls.filter(call => call.id === 'get_season_championship_v1').length)).toBeGreaterThan(1);
 });
 test('championship first-load failure is distinct from no published event and recovers without losing season progress', async t => {

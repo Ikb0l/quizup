@@ -9,11 +9,15 @@ import { useSettingsStore } from '../stores/settingsStore';
 import { DiscoveryHeader, DiscoveryState } from './discovery/DiscoveryUI';
 import { BellIcon, CheckIcon, TrophyIcon, UsersIcon, ChallengeIcon, BoltIcon, BookIcon, RefreshIcon, SettingsIcon } from './ui/Icons';
 import { notificationDestination, type NotificationDestination } from './activity/notificationDestination';
+import { AnnouncementActivityLink } from './activity/AnnouncementActivityLink';
+import { announcementLanguage } from '../../../lib/announcements';
+import { announcementCopy } from './announcements/copy';
 
 interface NotificationsScreenProps {
   onBack: () => void;
   onNavigate: (destination: NotificationDestination) => void;
   onOpenSettings: () => void;
+  onOpenAnnouncements?: () => void;
 }
 function ActivityIcon({ type }: { type: string }) {
   if (type.startsWith('tournament') || type.startsWith('season') || type.startsWith('rank')) return <TrophyIcon size={22} />;
@@ -27,7 +31,7 @@ function dayKey(value: string) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? 'unknown' : `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
 }
-export function NotificationsScreen({ onBack, onNavigate, onOpenSettings }: NotificationsScreenProps) {
+export function NotificationsScreen({ onBack, onNavigate, onOpenSettings, onOpenAnnouncements }: NotificationsScreenProps) {
   const { t, i18n } = useTranslation();
   const { notifications, unreadCount, unreadOnly, isLoading, isLoadingMore, nextCursor, pendingRead,
     pageIndex, latestAvailable, error, failedAction, fetchNotifications, nextPage, previousPage, markAsRead, retry } = useNotificationStore();
@@ -66,6 +70,7 @@ export function NotificationsScreen({ onBack, onNavigate, onOpenSettings }: Noti
             onClick={() => void mark('all')}><CheckIcon size={23} /></button>
         </DiscoveryHeader>
         <h1 className="sr-only">{t('notifications.title')}</h1>
+        {onOpenAnnouncements && <AnnouncementActivityLink onOpen={onOpenAnnouncements} />}
         <div className="activity-tabs" role="group" aria-label={t('reference.activityFilter')}>
           <button aria-pressed={!unreadOnly} onClick={() => void fetchNotifications(false)}>{t('reference.allActivity')}</button>
           <button ref={filterRef} aria-pressed={unreadOnly} onClick={() => void fetchNotifications(true)}>
@@ -87,6 +92,7 @@ export function NotificationsScreen({ onBack, onNavigate, onOpenSettings }: Noti
                 <AnimatePresence initial={false}>
                   {items.map(notification => {
                     const target = notificationDestination(notification);
+                    const destinationLabel = target?.kind === 'announcement' ? announcementCopy[announcementLanguage(i18n.language)].read : target ? t('activity.open.' + target.kind) : '';
                     const date = new Date(notification.createdAt);
                     const progressionEvent = notification.type === 'progression_reward';
                     const savedEvent = notification.type.startsWith('saved_challenge_');
@@ -104,7 +110,7 @@ export function NotificationsScreen({ onBack, onNavigate, onOpenSettings }: Noti
                       initial={{ opacity: 0, y: reduceMotion ? 0 : 6 }} animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, x: reduceMotion ? 0 : 8 }} transition={{ duration: reduceMotion ? 0 : .18 }}>
                       <button className="activity-item__open" disabled={!target}
-                        aria-label={target ? t('activity.open.' + target.kind) + ': ' + displayTitle : undefined}
+                        aria-label={target ? destinationLabel + ': ' + displayTitle : undefined}
                         onClick={() => {
                           if (!target) return;
                           if (!notification.isRead) void markAsRead(notification.id);
@@ -118,7 +124,7 @@ export function NotificationsScreen({ onBack, onNavigate, onOpenSettings }: Noti
                             {!Number.isNaN(date.getTime()) && <time dateTime={date.toISOString()} title={date.toLocaleString(i18n.language)}>
                               {date.toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' })}
                             </time>}
-                            {target && <span className="activity-item__destination">{t('activity.open.' + target.kind)}</span>}
+                            {target && <span className="activity-item__destination">{destinationLabel}</span>}
                           </span>
                         </span>
                       </button>

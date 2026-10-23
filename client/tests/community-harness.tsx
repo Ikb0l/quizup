@@ -22,6 +22,8 @@ import '../src/styles/activity.css';
 import { CommunityScreen } from '../src/components/community/CommunityScreen';
 import { ReportDialog } from '../src/components/reports/ReportDialog';
 import { useAppNavigation } from '../src/hooks/useAppNavigation';
+import { AnnouncementScreen } from '../src/screens/AnnouncementScreen';
+import type { PlayerAnnouncement } from '../../lib/announcements';
 import { useCommunitySync } from '../src/hooks/useCommunity';
 import { useCommunityStore } from '../src/stores/communityStore';
 import { useAuthStore } from '../src/stores/authStore';
@@ -51,6 +53,12 @@ const uploadReceipts = new Map<string, string>();
 if (params.has('photos')) { posts[0].images = [{ id: 'photo-moon', width: 900, height: 900, alt: 'The Moon rising above a mountain ridge' }, { id: 'photo-moon-2', width: 900, height: 900, alt: 'Another view of the Moon' }]; images.set('photo-moon', { dataUrl: demoPhoto, width: 900, height: 900 }); images.set('photo-moon-2', { dataUrl: demoPhoto, width: 900, height: 900 }); }
 if (params.has('photos-many')) { posts[1].images = [{ id: 'photo-other', width: 900, height: 900, alt: 'Another post photo' }]; images.set('photo-other', { dataUrl: demoPhoto, width: 900, height: 900 }); }
 const notificationPostId = '44444444-4444-4444-8444-444444444444';
+const announcement: PlayerAnnouncement = { id: '55555555-5555-4555-8555-555555555555', revision: 1,
+  publishedAt: '2026-10-24T00:00:00Z', viewedAt: null, dismissedAt: null, popupAt: null, expired: false,
+  document: { purpose: 'tip', title: { en: 'Explore a new topic', uz: 'Yangi mavzuni o‘rganing' },
+    body: { en: 'Try **Science** today.\n\n- Read each question carefully.\n- Keep learning.', uz: 'Bugun **Science** mavzusini sinab ko‘ring.' },
+    images: [], actions: [{ kind: 'topic', target: 'science', label: { en: 'Explore Science', uz: 'Science mavzusini ochish' } }],
+    startsAt: null, endsAt: null, popup: false } };
 if (params.has('navigation')) { posts[0].id = notificationPostId; comments.forEach(comment => { comment.postId = notificationPostId; }); }
 const notifications = [
   { id: 'notification-1', type: 'community_comment', title: 'A new comment', body: 'Join the discussion', data: { postId: notificationPostId }, actionUrl: null, isRead: false, createdAt: new Date().toISOString() },
@@ -66,6 +74,14 @@ const fixture = { writeDelayMs: 80, imageDelayMs: 0, feedDelayMs: 0, failFeedOnc
 Object.assign(window, { communityFixture: fixture });
 const rpc = async (name: string, raw: Record<string, unknown>) => {
   fixture.calls.push({ name, payload: structuredClone(raw) });
+  if (name === 'announcements_read') {
+    if (raw.view === 'detail' && raw.id !== announcement.id) throw new Error('ANNOUNCEMENT_UNAVAILABLE');
+    return structuredClone({ items: [announcement], hasMore: false });
+  }
+  if (name === 'announcements_interact') {
+    if (raw.operation === 'view' || raw.operation === 'click') announcement.viewedAt = new Date().toISOString();
+    return { ok: true, action: raw.operation === 'click' ? announcement.document.actions[0] : undefined };
+  }
   const r = raw as unknown as CommunityReadRequest, w = raw as unknown as CommunityWriteRequest;
   if (name === 'community_media') {
     if (raw.operation === 'read') { if (fixture.imageDelayMs) await new Promise(resolve => setTimeout(resolve, fixture.imageDelayMs)); if (fixture.failImageRead) throw new Error('COMMUNITY_IMAGE_UNAVAILABLE'); return { dataUrl: images.get(String(raw.imageId))?.dataUrl || demoPhoto }; }
@@ -124,8 +140,9 @@ useCommunityStore.getState().setOwner(owner); useReportStore.getState().setOwner
 export function Harness() {
   useCommunitySync(); const navigation = useAppNavigation();
   if (params.has('navigation')) return <>
-    {navigation.feature === 'notifications' ? <NotificationsScreen onBack={navigation.back} onOpenSettings={() => navigation.openFeature('settings')} onNavigate={destination => { if (destination.kind === 'community') openCommunity(communityPostPath(destination.id, destination.commentId)); }} />
-      : navigation.feature === 'community' ? <CommunityScreen onBack={navigation.back} onOpenPlayer={navigation.openPlayer} onOpenTopic={navigation.openTopic} onOpenNotifications={() => navigation.openFeature('notifications')} />
+    {navigation.feature === 'notifications' ? <NotificationsScreen onBack={navigation.back} onOpenSettings={() => navigation.openFeature('settings')} onOpenAnnouncements={() => navigation.openAnnouncement()} onNavigate={destination => { if (destination.kind === 'community') openCommunity(communityPostPath(destination.id, destination.commentId)); }} />
+      : navigation.feature === 'announcements' ? <AnnouncementScreen initialId={navigation.selectedAnnouncementId || undefined} onBack={navigation.back} onOpen={navigation.openAnnouncement} onAction={action => { if (action.kind === 'topic') navigation.openTopic(action.target); }} />
+      : navigation.feature === 'community' ? <CommunityScreen onBack={navigation.back} onOpenPlayer={navigation.openPlayer} onOpenTopic={navigation.openTopic} onOpenNotifications={() => navigation.openFeature('notifications')} onOpenAnnouncements={() => navigation.openAnnouncement()} />
       : <main data-testid="navigation-destination"><h1>{navigation.feature || navigation.activeTab}</h1><button onClick={navigation.back}>Back</button><NotificationsButton onClick={() => navigation.openFeature('notifications')} /></main>}
     {!navigation.feature || navigation.feature === 'community' ? <TabBar activeTab={navigation.activeTab} onTabChange={navigation.setActiveTab} /> : null}
   </>;

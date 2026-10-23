@@ -1,3 +1,4 @@
+import { TournamentInvitationPanel } from './tournament/TournamentInvitationPanel';
 import { TournamentOperationsPanel } from './tournament/TournamentOperationsPanel';
 import { TournamentQualificationSummary } from './tournament/TournamentQualificationSummary';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -27,6 +28,7 @@ import {
   getTournamentFormatLabel,
   getTournamentFormatLabelKey,
   getTournamentStatusPresentation,
+  getTournamentInvitationNotice,
   isTournamentEligibleForMmr,
   isTournamentFull,
 } from './tournament/viewModels';
@@ -339,7 +341,11 @@ export function TournamentDetailScreen({
       : (myMatch.bracketType === 'losers' ? t('tournaments.bracket.losers', 'Losers bracket') + ' · ' : '') +
         t('tournaments.bracket.round', { round: myMatch.roundNumber, defaultValue: 'Round {{round}}' })
     : '';
-  const joinHint = tournament.eligibilityMode==='top_n' ? t('tournaments.qualification.notSelected','Awaiting the snapshot, or not selected for this event.') : tournament.eligibilityReason==='rating_unavailable' ? t('tournaments.qualification.unavailable','The required rating is unavailable.') : tournament.registrationAvailable === false
+  const invitationNotice = getTournamentInvitationNotice(tournament);
+  const invitationIsPrimary = (tournament.eligibilityMode === 'selected'
+    || tournament.eligibilityMode === 'mixed' && ['invited', 'accepted'].includes(tournament.invitation?.status || ''))
+    && ['registration', 'upcoming'].includes(tournament.status) && !isRegistered && !myParticipant && !waitlistPosition;
+  const joinHint = invitationNotice ? t(invitationNotice.messageKey) : tournament.eligibilityMode==='top_n' ? t('tournaments.qualification.notSelected','Awaiting the snapshot, or not selected for this event.') : tournament.eligibilityReason==='rating_unavailable' ? t('tournaments.qualification.unavailable','The required rating is unavailable.') : tournament.registrationAvailable === false
     ? t('tournament2026.registrationClosed', 'Registration is not open. Follow the schedule below.')
     : !eligible
       ? t('tournament2026.ratingRequired', {
@@ -379,6 +385,10 @@ export function TournamentDetailScreen({
   const eventDetails = (
     <div className="tdetail-overview">
       <section className="tdetail-about">
+        <details className="tdetail-rules">
+        <summary>{t('tournamentInvitations.rulesDetails')}<span aria-hidden="true">⌄</span></summary>
+        <div className="tdetail-rules__body">
+        {!invitationIsPrimary && <TournamentInvitationPanel key={tournament.id} tournament={tournament} onChanged={async()=>{await fetchTournamentDetails(tournamentId,true);}}/>}
         <TournamentQualificationSummary tournament={tournament} />
         <h2 className="sr-only">{t('tournaments.detail.overviewTitle', 'Overview')}</h2>
         {tournament.description && <p>{tournament.description}</p>}
@@ -409,6 +419,8 @@ export function TournamentDetailScreen({
             </dd>
           </div>
         </dl>
+        </div>
+        </details>
         <div className="tdetail-capacity">
           <div>
             <span>{t('tournament2026.drawPlaces', 'Places in the draw')}</span>
@@ -568,7 +580,9 @@ export function TournamentDetailScreen({
                 : t('tournaments.alerts.cancelled', 'Tournament has been cancelled.')}
             </p>
           )}
-          {completed && champion ? (
+          {invitationIsPrimary ? (
+            <TournamentInvitationPanel key={tournament.id} tournament={tournament} onChanged={async()=>{await fetchTournamentDetails(tournamentId,true);}}/>
+          ) : completed && champion ? (
             <section className="tdetail-champion">
               {moment?.kind === 'champion' && <TournamentMomentEffect key={moment.key} moment={moment} />}
               <span className="tdetail-champion__medal">
@@ -609,6 +623,8 @@ export function TournamentDetailScreen({
                         ? participantStatus(myParticipant.status)
                         : waitlistPosition
                           ? t('tournaments.waitlist.position', { position: waitlistPosition, defaultValue: 'Waitlist position #{{position}}' })
+                        : invitationNotice && !completed
+                          ? t(invitationNotice.titleKey)
                         : canRegister || canWaitlist
                           ? t('tournament2026.registrationCloses', 'Registration closes')
                           : completed
@@ -646,7 +662,7 @@ export function TournamentDetailScreen({
                             : waitlistPosition
                               ? t('tournaments.waitlist.promotionHint', 'You will be registered if a place opens.')
                             : canRegister || canWaitlist
-                              ? <time dateTime={tournament.registrationEnd}>{date(tournament.registrationEnd)}</time>
+                              ? <time dateTime={tournament.invitation?.status==='accepted'?tournament.qualificationRules?.checkInDeadline || tournament.registrationEnd:tournament.registrationEnd}>{date(tournament.invitation?.status==='accepted'?tournament.qualificationRules?.checkInDeadline || tournament.registrationEnd:tournament.registrationEnd)}</time>
                               : joinHint}
                   </p>
                   {moment && moment.kind !== 'champion' && <span className="tournament-moment-label" role="status">{t('tournamentMotion.' + moment.kind)}</span>}
@@ -667,6 +683,8 @@ export function TournamentDetailScreen({
                   >
                     {state.isActionLoading
                       ? t('tournaments.actions.joining', 'Joining…')
+                      : tournament.invitation?.status==='accepted'
+                        ? t(canWaitlist?'tournamentInvitations.checkInWaitlist':'tournamentInvitations.checkIn')
                       : tournament.eligibilityMode==='top_n'
                         ? t('tournaments.qualification.checkIn','Confirm check-in')
                       : canWaitlist
