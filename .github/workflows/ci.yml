@@ -33,7 +33,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 24
+          node-version: 26.13.1
           cache: npm
           cache-dependency-path: ${{ matrix.package }}/package-lock.json
       - name: Install locked dependencies
@@ -89,13 +89,13 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 24
+          node-version: 26.13.1
           cache: npm
           cache-dependency-path: server/package-lock.json
       - run: npm ci --prefix server --no-audit --no-fund
       - name: Extract pinned runtime and initialize core schema
         run: |
-          docker create --name nakama-extract registry.heroiclabs.com/heroiclabs/nakama:3.21.1
+          docker create --name nakama-extract registry.heroiclabs.com/heroiclabs/nakama:3.42.0
           docker cp nakama-extract:/nakama/nakama /tmp/nakama
           docker rm nakama-extract
           chmod +x /tmp/nakama

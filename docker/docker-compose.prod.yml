@@ -26,7 +26,7 @@ services:
 
   # One-shot Nakama core schema migration
   nakama-db-migrate:
-    image: registry.heroiclabs.com/heroiclabs/nakama:3.21.1
+    image: registry.heroiclabs.com/heroiclabs/nakama:3.42.0
     container_name: beneficial-knowledge-nakama-db-migrate-prod
     restart: "no"
     depends_on:
@@ -94,7 +94,7 @@ services:
 
   # Nakama Game Server
   nakama:
-    image: registry.heroiclabs.com/heroiclabs/nakama:3.21.1
+    image: registry.heroiclabs.com/heroiclabs/nakama:3.42.0
     container_name: beneficial-knowledge-nakama-prod
     restart: unless-stopped
     entrypoint:

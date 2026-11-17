@@ -13,6 +13,8 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    // Let jsdom provide per-test browser storage instead of Node 26's globals.
+    execArgv: ['--no-webstorage'],
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     css: true,

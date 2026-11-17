@@ -179,12 +179,16 @@ test('selected and mixed invitation SQL admission',{skip:!enabled},async t=>{
     assert.equal(results.filter(r=>r.participantId).length,8);assert.equal(results.filter(r=>r.waitlisted).length,8);
     const counts=(await c.query("SELECT admission_source,count(*)::int n FROM tournament_participants WHERE tournament_id=$1 GROUP BY admission_source",[f.event])).rows;
     assert.equal(counts.find(r=>r.admission_source==='invitation').n,2);assert.equal(counts.find(r=>r.admission_source==='public').n,6);
-    await invite(c,f,[f.users[15]]);
-    await Promise.allSettled([respond(pool,f,f.users[15]),pool.query("SELECT admin_tournament_revoke($1,$2,$3,1,'Race verification')",[f.event,f.users[0],f.users[15]])]);
-    assert.equal((await c.query('SELECT status FROM tournament_invitations WHERE tournament_id=$1 AND user_id=$2',[f.event,f.users[15]])).rows[0].status,'revoked');
+    // Concurrent admission order is unspecified; choose actual public reserves.
+    const publicReserves=f.users.filter((_,i)=>i>=4&&results[i].waitlisted);
+    assert.equal(publicReserves.length,6);
+    const [raceUser,blockedUser]=publicReserves;
+    await invite(c,f,[raceUser]);
+    await Promise.allSettled([respond(pool,f,raceUser),pool.query("SELECT admin_tournament_revoke($1,$2,$3,1,'Race verification')",[f.event,f.users[0],raceUser])]);
+    assert.equal((await c.query('SELECT status FROM tournament_invitations WHERE tournament_id=$1 AND user_id=$2',[f.event,raceUser])).rows[0].status,'revoked');
     const winner=f.users[results.findIndex(r=>r.participantId)],retries=await Promise.all([join(pool,f,winner),join(pool,f,winner)]);assert.equal(retries[0].participantId,retries[1].participantId);
-    await invite(c,f,[f.users[14]]);await c.query('BEGIN');await c.query('SELECT id FROM tournaments WHERE id=$1 FOR UPDATE',[f.event]);
-    const blocked=respond(pool,f,f.users[14]);const rejectedAtStart=assert.rejects(blocked,/roster is closed/);
+    await invite(c,f,[blockedUser]);await c.query('BEGIN');await c.query('SELECT id FROM tournaments WHERE id=$1 FOR UPDATE',[f.event]);
+    const blocked=respond(pool,f,blockedUser);const rejectedAtStart=assert.rejects(blocked,/roster is closed/);
     await c.query("UPDATE tournaments SET status='in_progress' WHERE id=$1",[f.event]);await c.query('COMMIT');await rejectedAtStart;
 
    }finally{

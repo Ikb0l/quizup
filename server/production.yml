@@ -58,9 +58,6 @@ leaderboard:
   callback_queue_size: 256
   callback_queue_workers: 16
 
-limit:
-  max_message_size_bytes: 32768
-
 metrics:
   reporting_freq_sec: 60
   namespace: "islamicquiz"

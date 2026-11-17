@@ -17,7 +17,7 @@ and Uzbek and runs in a browser or as a Telegram Mini App.
 
 ## Install, build and test
 
-Use **Node.js 24** and npm. Dependencies are locked separately for the root,
+Use **Node.js 26.13.1** and npm. Dependencies are locked separately for the root,
 server, client and admin packages.
 
 ```bash
@@ -45,8 +45,13 @@ branches and on pull requests.
 
 ## Run locally
 
+For the recovered installation, use `LOCAL-UPGRADES.txt` in the
+`vpsgetingdata` workspace. It starts the verified local previews with the
+recovered learning content and media. The legacy WSL launcher below requires
+files from the original development machine and is not a fresh-install path.
+
 The existing Ubuntu/WSL workspace uses Docker Compose, PostgreSQL 15, Redis and
-Nakama 3.21.1. Follow [LOCAL_WSL.md](LOCAL_WSL.md) for its configuration and local
+Nakama 3.42.0. Follow [LOCAL_WSL.md](LOCAL_WSL.md) for its configuration and local
 development accounts.
 
 ```bash
@@ -61,8 +66,8 @@ The player app opens at `http://localhost:5200`, the admin dashboard at
 **The WSL launcher expects an existing local database or the private database
 backup described in LOCAL_WSL.md. A fresh Git clone does not include that backup,
 player data or configured accounts.** The build and test commands above work
-independently of it. `.env.wsl.example` contains development placeholders; real
-environment files stay outside version control.
+independently of it. A local WSL environment file must be supplied separately;
+real environment files stay outside version control.
 
 ## Current functionality
 

@@ -33,7 +33,7 @@ services:
     mem_limit: ${CAPACITY_POSTGRES_MEMORY:-2g}
     cpus: ${CAPACITY_POSTGRES_CPUS:-4}
   nakama:
-    image: registry.heroiclabs.com/heroiclabs/nakama:3.21.1
+    image: registry.heroiclabs.com/heroiclabs/nakama:3.42.0
     container_name: beneficial-knowledge-capacity-nakama
     network_mode: service:network
     depends_on:
