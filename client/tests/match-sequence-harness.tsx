@@ -27,6 +27,8 @@ import { gameSounds } from '../src/lib/audio/useSoundEffects';
 import { useAppAudio } from '../src/lib/audio/useAppAudio';
 import { soundManager } from '../src/lib/audio/SoundManager';
 import { ReconnectLeaveOverlay } from '../src/overlays/GameOverlays';
+import { EXTRA_FRAME_IDS } from '../src/components/progression/cosmeticAssets';
+import { SEASON_COSMETICS } from '../../server/src/shared/season-cosmetics';
 
 const params = new URLSearchParams(location.search);
 // Preview fixtures must not overwrite the user's app account/preferences.
@@ -37,6 +39,7 @@ const userId = '11111111-1111-4111-8111-111111111111', opponentId = '22222222-22
 nakama.getSession = () => ({ user_id: userId } as NonNullable<ReturnType<typeof nakama.getSession>>);
 const avatar = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="#72848a"/><circle cx="50" cy="38" r="18" fill="#ebdfc5"/><path d="M15 100V90a35 35 0 0 1 70 0v10" fill="#ebdfc5"/></svg>');
 useAuthStore.setState({ user: { userId, username: 'learner', displayName: 'A learner with a long display name', telegramId: 0, photoUrl: avatar, profile: { mmr: 1200, peakMmr: 1200, gamesPlayed: 5, wins: 3, losses: 2, draws: 0, rankTier: 'silver' } } });
+const refreshAccountProfile = useAuthStore.getState().refreshProfile;
 useAuthStore.setState({ refreshProfile: async () => {} });
 // Authenticate before installing the synthetic match, just as the live app
 // does. A sign-in transition intentionally clears a previous account's game.
@@ -60,7 +63,10 @@ let pending: QuestionData | null = null;
 let imageRequests = 0;
 const originalRpc = nakama.rpc.bind(nakama);
 const fixture = {
+  frames: ['coral_outline', 'laurel', 'scholar', 'centennial', ...EXTRA_FRAME_IDS, ...SEASON_COSMETICS.filter(item => item.kind === 'frame').map(item => item.id)],
   auth: useAuthStore,
+  restoreAccountRefresh() { useAuthStore.setState({ refreshProfile: refreshAccountProfile }); },
+  mediaDelay: 0,
   identityReads: [] as string[],
   progression: useProgressionStore,
   soundEvents,
@@ -134,12 +140,23 @@ const fixture = {
   },
   reducedMotion(value = true) { useSettingsStore.setState(state => ({ settings: { ...state.settings, reducedMotion: value } })); },
   hideIdentity() { useProgressionStore.setState(state => ({ publicPlayers: Object.fromEntries(Object.entries(state.publicPlayers).map(([key, value]) => [key, { ...value, visible: false }])) })); },
-  cosmetics(frameId: string, coverId: string) { useProgressionStore.setState(state => ({ publicPlayers: Object.fromEntries(Object.entries(state.publicPlayers).map(([key, value]) => [key, { ...value, frame: { ...value.frame!, id: frameId, instanceId: frameId }, cover: { ...value.cover!, id: coverId, instanceId: coverId } }])) })); },
-  media() {
+  cosmetics(frameId: string, coverId: string) {
+    // The real app establishes its account after fixture initialization and can
+    // clear the identity cache. Seed both players after that lifecycle as well.
+    useProgressionStore.setState(state => ({ publicPlayers: Object.fromEntries([userId, opponentId].map(id => {
+      const value = state.publicPlayers[id + ':identity'] || identity(id, coverId);
+      return [id + ':identity', { ...value, frame: { ...value.frame!, id: frameId, instanceId: frameId }, cover: { ...value.cover!, id: coverId, instanceId: coverId } }];
+    })) }));
+  },
+  media(delay = 0) {
+    fixture.mediaDelay = delay;
     const canvas = document.createElement('canvas'); canvas.width = 8; canvas.height = 8;
     const context = canvas.getContext('2d')!; context.fillStyle = '#587b94'; context.fillRect(0, 0, 8, 8);
     const dataUrl = canvas.toDataURL('image/jpeg');
-    nakama.rpc = async <T,>(_id: string, payload?: object) => ({ ref: (payload as { ref: string }).ref, dataUrl, width: 8, height: 8 }) as T;
+    nakama.rpc = async <T,>(_id: string, payload?: object) => {
+      if (fixture.mediaDelay) await new Promise(resolve => setTimeout(resolve, fixture.mediaDelay));
+      return { ref: (payload as { ref: string }).ref, dataUrl, width: 8, height: 8 } as T;
+    };
     useProgressionStore.setState(state => ({ publicPlayers: Object.fromEntries(Object.entries(state.publicPlayers).map(([key, value]) => [key, { ...value, cover: null }])) }));
     useGameStore.setState(state => ({ players: state.players.map(player => ({ ...player, avatarUrl: 'profile-media:' + player.userId + ':avatar:33333333-3333-4333-8333-333333333333', customCoverUrl: 'profile-media:' + player.userId + ':cover:44444444-4444-4444-8444-444444444444' })) }));
   },
@@ -149,12 +166,14 @@ const fixture = {
 Object.assign(window, { matchSequenceFixture: fixture });
 if (params.has('identityReads')) {
   useProgressionStore.setState({ publicPlayer, publicPlayers: {}, publicErrors: {} });
+  const identityDelay = Math.max(0, Number(params.get('identityDelay')) || 0);
   nakama.rpc = async <T,>(id: string, payload?: object) => {
     if (id !== 'get_player_progression') throw new Error('Unexpected identity fixture RPC: ' + id);
     const target = (payload as { userId: string }).userId;
     fixture.identityReads.push(target);
     if (params.has('identityError')) throw new Error('Identity temporarily unavailable');
-    await Promise.resolve();
+    if (identityDelay) await new Promise(resolve => setTimeout(resolve, identityDelay));
+    else await Promise.resolve();
     return identity(target, target === userId ? 'open_library' : 'constellation') as T;
   };
 }

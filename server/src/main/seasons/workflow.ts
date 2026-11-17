@@ -21,7 +21,7 @@ function hash(nk: nkruntime.Nakama, request: any): string { return nk.sha256Hash
 export function rpcAdminSeasonSetupOptionsV1(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   auth(ctx, logger, nk, 'seasons.view'); seasonRequest(payload, []);
   return JSON.stringify(seasonSql(nk, `WITH public_counts AS MATERIALIZED (
-    SELECT category,count(*) playable FROM public_question_catalogue() GROUP BY category
+    SELECT category,total_count AS playable FROM public_question_catalogue_counts()
   ), bank_counts AS MATERIALIZED (
     SELECT category,count(DISTINCT selection_key) playable FROM private_question_catalogue() GROUP BY category
   ), topics AS (

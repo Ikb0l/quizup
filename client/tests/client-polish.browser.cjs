@@ -81,7 +81,7 @@ test('phone topic, people and rankings controls remain readable and touchable', 
   const page = await browser.newPage({ viewport: { width: 320, height: 568 }, hasTouch: true });
 
   await open(page, 'topics');
-  await page.locator('.topics-toolbar .discovery-chip').nth(1).click();
+  await page.getByRole('button', { name: 'All topics', exact: true }).click();
   await expect(page.locator('.topics-catalog .topic-card')).toHaveCount(13);
   const cardWidth = await page.locator('.topics-catalog .topic-card').first().evaluate((el) => el.getBoundingClientRect().width);
   assert.ok(cardWidth >= 80 && cardWidth <= 100, `compact topic card is ${cardWidth}px wide`);

@@ -1,0 +1,8 @@
+services:
+  nakama:
+    volumes:
+      - ${RUNTIME_BUNDLE_PATH:?RUNTIME_BUNDLE_PATH is required}:/nakama/data/modules/build:ro
+      - ${RUNTIME_CONFIG_PATH:?RUNTIME_CONFIG_PATH is required}:/nakama/data/production.yml:ro
+
+  client:
+    image: ${RUNTIME_CLIENT_IMAGE:?RUNTIME_CLIENT_IMAGE is required}

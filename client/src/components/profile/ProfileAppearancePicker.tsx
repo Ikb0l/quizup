@@ -39,16 +39,18 @@ export function ProfileCoverPicker({ customCover, earnedCoverId, pending, busy, 
   const { t, i18n } = useTranslation();
   const ownerId = useAuthStore(state => state.user?.userId);
   const catalogue = useProgressionStore(state => state.ownerId === ownerId ? state.catalogue : null);
-  const { src, loading, error: mediaError } = useProfileImage(customCover);
+  const { src, status, loading, error: mediaError } = useProfileImage(customCover);
   const definition = catalogue?.rewards.find(reward => reward.id === earnedCoverId);
   const coverName = earnedCoverId ? localized(definition?.name, i18n.language) || t('profileEditor.design.rewardCover') : t('profileEditor.design.' + (customCover ? 'customCover' : 'defaultCover'));
+  const customPending = !earnedCoverId && !!customCover && (status === 'idle' || status === 'loading');
+  const coverSource = earnedCoverId ? progressionCoverSource(earnedCoverId) : src || (customPending ? undefined : '/art/library-cover.webp');
   return <SocialDialog title={t('profileEditor.design.changeCover')} onClose={onClose} busy={busy} variant="profile">
     <div className="profile-cover-picker">
-      <div className="profile-cover-picker__current"><img key={earnedCoverId || src || 'default'} src={earnedCoverId ? progressionCoverSource(earnedCoverId) : src || '/art/library-cover.webp'} srcSet={progressionCoverSrcSet(earnedCoverId)} sizes="(max-width: 540px) 90vw, 440px" alt="" onError={event => {
+      <div className="profile-cover-picker__current" data-cover-state={customPending ? 'loading' : coverSource ? 'ready' : 'fallback'}>{coverSource && <img src={coverSource} srcSet={progressionCoverSrcSet(earnedCoverId)} sizes="(max-width: 540px) 90vw, 440px" alt="" onError={event => {
         if (earnedCoverId) handleProgressionCoverError(event, earnedCoverId);
         else if (!event.currentTarget.src.endsWith('/art/library-cover.webp')) event.currentTarget.src = '/art/library-cover.webp';
         else event.currentTarget.hidden = true;
-      }} /><div><span>{t('profileEditor.design.activeCover')}</span><strong><bdi dir="auto">{coverName}</bdi></strong></div><CheckIcon size={21} /></div>
+      }} />}<div><span>{t('profileEditor.design.activeCover')}</span><strong><bdi dir="auto">{coverName}</bdi></strong></div><CheckIcon size={21} /></div>
       {earnedCoverId && <div className="profile-cover-picker__notice"><p>{t('profileEditor.design.rewardCoverHint')}</p>{onRewards && <button type="button" className="profile-editor-text" disabled={busy} onClick={onRewards}>{t('profileEditor.design.manageStyle')}<ChevronRightIcon size={17} /></button>}</div>}
       <button type="button" className="profile-editor-upload" disabled={busy} onClick={onUpload}><UploadIcon size={22} /><span><strong>{t('profileEditor.uploadCover')}</strong><small>{t('profileEditor.imageHint')}</small></span><ChevronRightIcon size={19} /></button>
       {!!customCover && <div className="profile-cover-picker__upload">{src ? <img src={src} alt="" /> : <PictureIcon size={28} />}<div><strong>{t('profileEditor.design.customCover')}</strong><span>{t(loading ? 'common.loading' : mediaError ? 'profileEditor.design.imageUnavailable' : pending ? 'profileEditor.design.unsaved' : earnedCoverId ? 'profileEditor.design.savedForLater' : 'profileEditor.design.activeCover')}</span></div><button type="button" className="profile-editor-text profile-editor-text--muted" disabled={busy} onClick={onRemove}>{t('profileEditor.removePhoto')}</button></div>}

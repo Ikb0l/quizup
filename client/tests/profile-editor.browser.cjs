@@ -77,7 +77,7 @@ test('the editor previews real equipped identity and saves personal fields witho
   const page = await open(t, { width: 1440, height: 1000 });
   const selections = await page.evaluate(() => structuredClone(window.progressionFixture.profile.selections));
   await expect(save(page)).toBeDisabled();
-  await expect(preview(page).locator('.progression-portrait__frame')).toHaveAttribute('src', '/assets/progression/solar_halo.svg');
+  await expect(preview(page).locator('.progression-portrait__frame img')).toHaveAttribute('src', '/assets/progression/solar_halo.svg');
   await expect(preview(page).locator('.profile-hero__cover img')).toHaveAttribute('src', '/assets/progression/cover-observatory-1536.webp');
   await page.getByLabel('Game name', { exact: true }).fill('Curious Ikboljon');
   await page.getByLabel('About you', { exact: false }).fill('Learning through play.');
@@ -286,7 +286,7 @@ test('an editor read failure offers recovery without replacing the saved profile
 test('personal editing works with progression disabled and does not display inactive equipment', async t => {
   const page = await open(t, { query: 'disabled&frame=solar_halo&cover=observatory' });
   await expect(page.locator('.profile-editor-earned')).toHaveCount(0);
-  await expect(preview(page).locator('.progression-portrait__frame')).toHaveCount(0);
+  await expect(preview(page).locator('.progression-portrait__frame img')).toHaveCount(0);
   await expect(preview(page).locator('.profile-hero__cover img')).toHaveAttribute('src', '/art/library-cover.webp');
   await page.locator('#profile-game-name').fill('My personal name'); await save(page).click();
   await expect(page.locator('#my-profile-screen .profile-hero__name')).toHaveText('My personal name');

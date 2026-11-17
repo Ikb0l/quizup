@@ -14,6 +14,7 @@ function deploy(t, unhealthy) {
   for (const sub of ['scripts', 'bin', 'server/build']) fs.mkdirSync(path.join(dir, sub), { recursive: true });
   fs.copyFileSync(path.join(root, 'scripts/deploy-production.sh'), path.join(dir, 'scripts/deploy-production.sh'));
   fs.writeFileSync(path.join(dir, 'server/build/index.js'), '// isolated fixture');
+  fs.copyFileSync(path.join(root, 'server/production.yml'), path.join(dir, 'server/production.yml'));
   fs.writeFileSync(path.join(dir, '.env.production.ready'), 'NAKAMA_HTTP_KEY=fixture-key\nNAKAMA_API_PORT=17350\nCLIENT_WEB_PORT=18080\nADMIN_WEB_PORT=18081\nCLOUDFLARE_TUNNEL_ENABLED=false\n');
   const commands = {
     node: '#!/bin/sh\nprintf "node %s\\n" "$*" >> "$DEPLOY_TEST_LOG"\ncase "$1" in *runtime-release-id.cjs) echo 0123456789abcdef;; esac\n',

@@ -108,11 +108,11 @@ class TournamentBotsMockNakama {
     }
     if (sql.includes('SELECT COUNT(*) as total_count') && sql.includes('FROM tournament_participants')) {
       const tournamentId = params[0];
-      const onlyRegistered = sql.includes("status = 'registered'");
+      const onlyRegistered = sql.includes("status IN ('registered', 'checked_in')");
       const count = this.participants.filter((p) => {
         if (p.tournament_id !== tournamentId) return false;
         if (!onlyRegistered) return true;
-        return p.status === 'registered';
+        return ['registered','checked_in'].includes(p.status);
       }).length;
       return [{ total_count: String(count) }];
     }
@@ -332,7 +332,7 @@ test('fillTournamentWithBots ignores non-registered stale participants when calc
   const inserted = fillTournamentWithBots(nk, logger, 't1', 4, policy);
 
   assert.equal(inserted, 2);
-  const registeredBots = nk.participants.filter((p) => p.is_bot && p.status === 'registered');
+  const registeredBots = nk.participants.filter((p) => p.is_bot && ['registered','checked_in'].includes(p.status));
   assert.equal(registeredBots.length, 2);
 });
 

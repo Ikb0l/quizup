@@ -2,7 +2,8 @@ import { useId, type CSSProperties } from 'react';
 import { validScoreBreakdown, type FeedbackProfile, type ScoreBreakdown } from '../../lib/gameplay/matchFeedback';
 import type { FeedbackEvent } from '../../lib/gameplay/feedbackEvents';
 import '../../styles/match-feedback.css';
-import leaderFireUrl from '../../../public/art/effects/leader-fire.webp?url';
+
+const leaderFireUrl = '/art/effects/leader-fire.webp';
 
 export type FeedbackText = (key: string, values?: { count?: number; target?: number; time?: string }) => string;
 function feedbackSeconds(timeMs: number) { return (timeMs / 1000).toFixed(1); }

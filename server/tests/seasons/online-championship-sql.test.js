@@ -124,6 +124,61 @@ test('online final uses the actual migrated PostgreSQL lifecycle',{skip:!process
       await assert.rejects(f.mutate('publish_results',{reason:'Cannot replace recorded game results',results:[{userId:f.ids[2],place:1}]}),/ONLINE_AUTOMATED/);
       const result=await f.mutate('sync_online_results',{reason:'Reviewed recorded tournament finishes'});assert.equal(result.state,'completed');
     });
+    async function correctSource(f) {
+      await p.query('SELECT season_finalize($1,$2)',[f.sid,'Reviewed late correction of the season source']);
+      return Number((await p.query('SELECT outcome_revision FROM seasons WHERE id=$1',[f.sid])).rows[0].outcome_revision);
+    }
+    await t.test('a completed final with a corrected source requires explicit revision-bound review and imports recorded results once',async()=>{
+      const f=await completedFixture('review'),champ=(await f.event()).id;
+      const frozen=(await f.event()).outcome_revision;
+      const sourceRevision=await correctSource(f);await f.tick();
+      const view=await f.overview(f.users[0],true);
+      assert.equal(view.cutoff.sourceChanged,true);assert.equal(view.sourceReview.canPublishFrozenResults,true);
+      assert.equal(view.sourceReview.currentOutcomeRevision,sourceRevision);
+      assert.equal((await f.overview()).sourceReview,undefined,'review controls stay private');
+      await assert.rejects(f.mutate('sync_online_results',{reason:'Ordinary import must remain blocked'}),/SOURCE_CHANGED/);
+      await assert.rejects(f.mutate('publish_frozen_results',{reason:'Missing reviewed source revision'}),/SOURCE_REVISION_CONFLICT/);
+      const stale=sourceRevision;const current=await correctSource(f);
+      await assert.rejects(f.mutate('publish_frozen_results',{reason:'Correction changed after review',expectedSourceRevision:stale}),/SOURCE_REVISION_CONFLICT/);
+      assert.equal((await f.event()).reviewed_source_revision,null);
+      const op=randomUUID(),revision=Number((await f.event()).revision),body={reason:'Approve recorded final using its original qualification after reviewing corrected standings',expectedSourceRevision:current};
+      const results=await Promise.all([f.mutate('publish_frozen_results',body,revision,f.users[0],op),f.mutate('publish_frozen_results',body,revision,f.users[0],op)]);
+      assert.deepEqual(results[0],results[1]);assert.equal(results[0].state,'completed');assert.equal(results[0].cutoff.sourceChanged,false);
+      await assert.rejects(f.mutate('publish_frozen_results',{...body,reason:'Changed retry must not be accepted'},revision,f.users[0],op),/OPERATION_CONFLICT/);
+      assert.equal((await f.event()).outcome_revision,frozen,'original qualification revision is permanent');
+      assert.equal(Number((await f.event()).reviewed_source_revision),current);
+      const count=async(table)=>Number((await p.query('SELECT count(*) n FROM '+table+' WHERE championship_id=$1',[champ])).rows[0].n);
+      assert.equal(await count('season_championship_results'),2);assert.equal(await count('season_championship_fulfillments'),1);
+      const audit=(await p.query('SELECT after_data FROM season_championship_audit WHERE operation_id=$1',[op])).rows;
+      assert.equal(audit.length,1);assert.equal(audit[0].after_data.frozenOutcomeRevision,Number(frozen));assert.equal(audit[0].after_data.reviewedOutcomeRevision,current);
+      await correctSource(f);await f.tick();
+      const publicView=await f.overview();assert.equal(publicView.cutoff.sourceChanged,false);assert.ok(publicView.own.honors.some(h=>h.kind==='champion'));
+      assert.equal(await count('season_championship_results'),2);assert.equal(await count('season_championship_fulfillments'),1);
+    });
+    await t.test('reviewing a corrected source cannot manufacture a champion from an unplayed final',async()=>{
+      const f=await completedFixture('review',false),sourceRevision=await correctSource(f);
+      const result=await f.mutate('publish_frozen_results',{reason:'Review empty completed bracket after source correction',expectedSourceRevision:sourceRevision});
+      assert.equal(result.state,'cancelled');assert.equal(result.online.reason,'no_winner');
+      assert.equal((await p.query('SELECT count(*)::int n FROM season_championship_results WHERE championship_id=$1',[(await f.event()).id])).rows[0].n,0);
+    });
+    await t.test('review cannot bypass finalization readiness and failed review leaves no acknowledgment or awards',async()=>{
+      const f=await completedFixture('review'),sourceRevision=await correctSource(f);
+      await p.query('UPDATE tournaments SET finalization_completed_at=NULL WHERE id=$1',[f.tid]);
+      assert.equal((await f.overview(f.users[0],true)).sourceReview.canPublishFrozenResults,false);
+      await assert.rejects(f.mutate('publish_frozen_results',{reason:'Settlement must finish before review can publish',expectedSourceRevision:sourceRevision}),/ONLINE_RESULTS_NOT_READY/);
+      assert.equal((await f.event()).reviewed_source_revision,null);
+      assert.equal((await p.query('SELECT count(*)::int n FROM season_championship_results WHERE championship_id=$1',[(await f.event()).id])).rows[0].n,0);
+      await f.mutate('cancel',{reason:'Close corrected championship without importing awards'});
+    });
+    await t.test('corrected-source cancellation preserves the completed tournament and closes unpublished championship awards',async()=>{
+      const f=await completedFixture('automatic');await correctSource(f);await f.tick();
+      const before=(await p.query('SELECT to_jsonb(t) doc FROM tournaments t WHERE id=$1',[f.tid])).rows[0].doc;
+      const op=randomUUID(),revision=Number((await f.event()).revision),body={reason:'Correction invalidated the final qualification; close without championship awards'};
+      const result=await f.mutate('cancel',body,revision,f.users[0],op);assert.equal(result.state,'cancelled');assert.equal(result.cutoff.sourceChanged,false);
+      assert.deepEqual(await f.mutate('cancel',body,revision,f.users[0],op),result);
+      assert.deepEqual((await p.query('SELECT to_jsonb(t) doc FROM tournaments t WHERE id=$1',[f.tid])).rows[0].doc,before);
+      assert.equal((await p.query('SELECT count(*)::int n FROM season_championship_fulfillments WHERE championship_id=$1',[(await f.event()).id])).rows[0].n,0);
+    });
     const {operationsPreset}=require('../../build/shared/tournament-operations.js');
     async function pacingFixture(run) {
       const db=await p.connect();
@@ -241,6 +296,21 @@ test('online final uses the actual migrated PostgreSQL lifecycle',{skip:!process
       assert.equal((await p.query("SELECT count(*)::int n FROM season_championship_honors WHERE championship_id=$1 AND kind='champion'",[champ])).rows[0].n,1);
       assert.equal((await p.query('SELECT count(*)::int n FROM season_championship_fulfillments WHERE championship_id=$1',[champ])).rows[0].n,1);
       assert.equal((await p.query('SELECT count(*)::int n FROM tournament_publications WHERE tournament_id=$1',[f.tid])).rows[0].n,1);
+    });
+    await t.test('source review waits for the managed publication snapshot before importing permanent medals',async()=>{
+      const f=await managedFixture('review');await recordedBracket(f);
+      await p.query('SELECT * FROM begin_tournament_finalization($1,$2)',[f.tid,f.entrants[0].id]);
+      await f.ops('publish');await p.query('SELECT * FROM begin_tournament_finalization($1,$2)',[f.tid,f.entrants[0].id]);
+      await p.query('UPDATE tournaments SET finalization_completed_at=now() WHERE id=$1',[f.tid]);
+      const revision=await correctSource(f),body={reason:'Review corrected source against recorded managed final',expectedSourceRevision:revision};
+      assert.equal((await f.overview(f.users[0],true)).sourceReview.canPublishFrozenResults,false);
+      await assert.rejects(f.mutate('publish_frozen_results',body),/ONLINE_RESULTS_NOT_READY/);
+      assert.equal((await f.event()).reviewed_source_revision,null);
+      await p.query('SELECT tournament_operations_publish_snapshot($1)',[f.tid]);
+      assert.equal((await f.overview(f.users[0],true)).sourceReview.canPublishFrozenResults,true);
+      const result=await f.mutate('publish_frozen_results',body);assert.equal(result.state,'completed');
+      assert.ok(result.own===null,'operator does not receive a fabricated player honor');
+      assert.equal((await p.query("SELECT count(*)::int n FROM season_championship_honors WHERE championship_id=$1 AND kind='champion'",[(await f.event()).id])).rows[0].n,1);
     });
     await t.test('a reviewed replay before publication changes the champion without rewriting season standings',async()=>{
       const f=await managedFixture('automatic'),match=await recordedBracket(f),champ=(await f.event()).id;

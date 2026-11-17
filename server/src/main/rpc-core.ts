@@ -443,6 +443,7 @@ export function rpcGetCategories(
   nk: nkruntime.Nakama,
   payload: string
 ): string {
+  var startedAt = Date.now();
   try {
     // Use database categories - no hardcoded fallback
     var dbCategories = getCategoriesFromDb(nk, logger);
@@ -477,7 +478,7 @@ export function rpcGetCategories(
     var questionCounts: {[key: string]: number} = {};
     var uniqueQuestionCounts: {[key: string]: number} = {};
     var countRows = nk.sqlQuery(
-      'SELECT category, COUNT(*) AS count, COUNT(DISTINCT selection_key) AS unique_count FROM public_question_catalogue() GROUP BY category', []
+      'SELECT category, total_count AS count, unique_count FROM public_question_catalogue_counts()', []
     ) as any;
     countRows.forEach(function(row: any) {
       questionCounts[row.category] = Number(row.count);
@@ -537,6 +538,8 @@ export function rpcGetCategories(
       return a.displayOrder - b.displayOrder;
     });
 
+    logger.debug('get_categories completed categories=' + categoryList.length
+      + ' durationMs=' + (Date.now() - startedAt));
     return JSON.stringify({ categories: categoryList });
   } catch (error) {
     logger.error('Error fetching categories from database: ' + error);
@@ -906,17 +909,11 @@ export function rpcGetQuestionStats(
   try {
     // Use CASE WHEN for broader SQL compatibility
     var result = nk.sqlQuery(
-      `SELECT category,
-              COUNT(*) as total,
-              SUM(CASE WHEN difficulty = 'easy' THEN 1 ELSE 0 END) as easy,
-              SUM(CASE WHEN difficulty = 'medium' THEN 1 ELSE 0 END) as medium,
-              SUM(CASE WHEN difficulty = 'hard' THEN 1 ELSE 0 END) as hard
-       FROM public_question_catalogue()
-       GROUP BY category
+      `SELECT category,total_count AS total,easy_count AS easy,
+              medium_count AS medium,hard_count AS hard
+       FROM public_question_catalogue_counts()
        ORDER BY category`
     );
-
-    logger.info('Question stats query result: ' + JSON.stringify(result));
 
     var stats: {[key: string]: any} = {};
 
@@ -926,7 +923,6 @@ export function rpcGetQuestionStats(
     if (rows && rows.length > 0) {
       for (var i = 0; i < rows.length; i++) {
         var row = rows[i];
-        logger.info('Processing row: ' + JSON.stringify(row));
         stats[row.category] = {
           total: parseInt(row.total) || 0,
           easy: parseInt(row.easy) || 0,
@@ -936,7 +932,7 @@ export function rpcGetQuestionStats(
       }
     }
 
-    logger.info('Final stats: ' + JSON.stringify(stats));
+    logger.debug('Question stats loaded for ' + Object.keys(stats).length + ' categories');
     return JSON.stringify({ categories: stats });
   } catch (error) {
     logger.error('Error getting question stats: ' + error);

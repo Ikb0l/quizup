@@ -1,5 +1,6 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),ts=require('typescript'),vm=require('node:vm');
-function load(file){const exports={};vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname,'../src/lib/ranks/',file),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports});return exports;}
+const {loadTs}=require('./load-ts.cjs');
+const load=file=>loadTs(path.join(__dirname,'../src/lib/ranks/',file));
 const art=load('artwork.ts'),{confirmedRankPromotion}=load('promotion.ts');
 const tiers=[{tierKey:'bronze',minMmr:0,maxMmr:1099},{tierKey:'silver',minMmr:1100,maxMmr:1299},{tierKey:'gold',minMmr:1300,maxMmr:1499}];
 const change={oldMmr:1250,newMmr:1310,change:60,globalOldMmr:1290,globalNewMmr:1310,globalChange:20,newRankTier:'gold'};

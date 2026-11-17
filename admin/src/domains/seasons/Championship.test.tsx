@@ -164,3 +164,21 @@ it('keeps invalidated calendar drafts editable and blocks publication until repa
   fireEvent.change(screen.getByLabelText('Event setup reason'), { target: { value: 'Extend round windows for current pacing' } });
   expect((screen.getByRole('button', { name: 'Save event draft' }) as HTMLButtonElement).disabled).toBe(false);
 });
+
+it('reviews a corrected source with the exact revision shown before publishing frozen final results', async () => {
+  event = fixtureChampionship('check_in'); event.cutoff!.sourceChanged = true;
+  event.config = { ...event.config!, delivery: 'online', online: createDefaultOnlineChampionshipSettings(8) };
+  event.online = { tournamentId: 'completed-final', status: 'attention', tournamentStatus: 'completed', entrants: 8, minimumEntrants: 2, reason: 'source_changed' };
+  event.sourceReview = { currentOutcomeRevision: 4, canPublishFrozenResults: true };
+  open(); fireEvent.click(await screen.findByRole('button', { name: 'Review correction and publish final' }));
+  expect(screen.getByRole('dialog').textContent).toContain('Corrected standings reviewed: revision 4');
+  fireEvent.change(screen.getByLabelText('Decision reason'), { target: { value: 'Reviewed correction and approved original qualification' } });
+  fireEvent.click(screen.getAllByRole('button', { name: 'Review correction and publish final' }).at(-1)!);
+  await waitFor(() => expect(rpc).toHaveBeenCalledWith('admin_operate_season_championship_v1', expect.objectContaining({ operation: 'publish_frozen_results', expectedSourceRevision: 4, expectedRevision: event.revision }), expect.anything(), 30000));
+});
+it('requires review permission for publishing a completed final after source correction', async () => {
+  event = fixtureChampionship('check_in'); event.cutoff!.sourceChanged = true;
+  event.sourceReview = { currentOutcomeRevision: 2, canPublishFrozenResults: true };
+  can.mockImplementation(capability => capability !== 'seasons.review'); open();
+  expect((await screen.findByRole('button', { name: 'Review correction and publish final' }) as HTMLButtonElement).disabled).toBe(true);
+});

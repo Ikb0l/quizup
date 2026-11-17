@@ -13,6 +13,8 @@ async function arena(t) {
     window.arenaSettings = (await import(moduleUrl('/src/stores/settingsStore.ts'))).useSettingsStore;
     window.arenaSettings.getState().updateSetting('showOpponentProgress', true);
   });
+  await page.waitForFunction(() => window.arenaGame.getState().players.length === 2);
+  await expect(page.locator('.duel-live')).toBeVisible();
   return page;
 }
 

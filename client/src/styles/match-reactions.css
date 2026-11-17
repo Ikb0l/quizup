@@ -4,9 +4,6 @@
 .duel-portrait__body, .duel-portrait__leader { position: absolute; inset: 0; }
 .duel-portrait__body { z-index: 1; }
 .duel-live .duel-scoreboard .duel-portrait .duel-avatar { width: 100%; height: 100%; grid-area: auto; }
-.duel-portrait__frame { position: absolute; inset: -7px; width: calc(100% + 14px); height: calc(100% + 14px); max-width: none; pointer-events: none; }
-/* Keep the full-size aperture; compact scoreboards only show the inner ornament. */
-.duel-portrait__frame[data-sculpted] { width: 180%; height: 180%; inset: -40%; clip-path: circle(36% at 50% 50%); }
 .duel-live .duel-scoreboard .duel-portrait :is(.duel-scoreboard__leader-glow, .duel-scoreboard__halo) { left: 0; right: auto; top: 0; }
 .duel-live .duel-scoreboard .duel-portrait .duel-scoreboard__leader-crown { left: calc(50% - 12px); right: auto; }
 .duel-portrait__leader { z-index: 2; pointer-events: none; }
@@ -51,3 +48,24 @@
 .duel-score-rail__milestones > i { position: absolute; left: 0; right: 0; height: 2px; }
 .duel-score-rail__milestones b { position: absolute; left: calc(50% - 3px); width: 6px; height: 2px; border-radius: 1px; background: #fff7cd; opacity: 0; }
 .duel-live[data-motion='reduced'] :is(.duel-portrait__receipt, .duel-portrait__result, .duel-portrait__streak, .duel-portrait__flare, .duel-answer__press) { display: none; }
+
+.duel-live .duel-scoreboard__player:has(.profile-frame-artwork) { --match-portrait-size: clamp(64px, 17vw, 80px); }
+@media (min-width: 361px) {
+  .duel-live .duel-scoreboard .duel-scoreboard__player:has(.profile-frame-artwork) { column-gap: 20px; }
+}
+@media (max-width: 379px) {
+  /* Keep long totals inside the remaining score column beside the ornament. */
+  .duel.duel-live .duel-scoreboard .duel-scoreboard__player:has(.profile-frame-artwork) > strong { font-size: min(20px, calc(3.7rem / var(--score-digits, 3))); }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .duel-live .duel-scoreboard__player:has(.profile-frame-artwork) { --match-portrait-size: 60px; }
+}
+/* The artwork's 170/320 aperture must retain the unframed photo size.
+   Reserve a compact scoreboard anchor; center the decoration around its face. */
+.duel-portrait > .duel-portrait__body.progression-portrait--ornate {
+  --match-frame-size: calc(var(--match-avatar-size) * 320 / 170);
+  position: absolute;
+  inset: calc((100% - var(--match-frame-size)) / 2);
+  width: var(--match-frame-size);
+  height: var(--match-frame-size);
+}

@@ -1,9 +1,0 @@
-PASS: real admin and nine player sessions provisioned
-PASS T01/T17: unplayed deletion and explicit zero maximum through real RPCs
-PASS T04: full event, waitlist withdrawal/rejoin, and automatic promotion
-PASS T03/T09/T14: sparse draw, paused action/deletion protection, visible legacy rewards
-PASS T10: ready/cancel/re-ready delivered over a real WebSocket
-PASS: two real sockets answered a quiz, bracket completed, and preserved legacy reward paid
-PASS T02: explicit bot slot wins a 0-0 manual result through the real admin RPC
-PASS: seven bot inserts retain distinct audit receipts and automatic bot games finish the bracket
-Tournament fix integration smoke completed. All data belongs to the disposable database.

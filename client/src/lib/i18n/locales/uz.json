@@ -697,6 +697,7 @@
       "matchUnavailable": "Bu o'yin hali mavjud emas. Turnirni yangilab, qayta urinib ko'ring.",
       "matchEnded": "Bu o'yin endi jonli emas. Eng so'nggi natijani turnir jadvalidan ko'ring.",
       "matchClosed": "Bu o'yin allaqachon yakunlangan. Keyingi qadam jadvalda ko'rinadi.",
+      "matchRecoveryRequired": "Bu o'yin davom etishidan oldin to'xtatildi. Tashkilotchi uni tiklab, qayta rejalashtirishi kerak. Qayta urinish yordam bermaydi.",
       "watchUnavailable": "Bu o'yinni hozir tomosha qilib bo'lmaydi.",
       "playerJoinUnavailable": "Bu o'yin hozir o'yinchi qo'shilishini qabul qilmayapti.",
       "watchPermission": "Faqat ommaviy jonli turnir o'yinlarini tomosha qilishingiz mumkin.",
@@ -732,13 +733,13 @@
     },
     "participantStatus": {
       "bot": "BOT",
-      "registered": "ro'yxatdan o'tgan",
-      "checked_in": "tasdiqlangan",
-      "active": "faol",
-      "eliminated": "chiqarilgan",
-      "winner": "g'olib",
-      "forfeited": "texnik mag'lub",
-      "disqualified": "diskvalifikatsiya"
+      "registered": "Ro‘yxatdan o‘tgan",
+      "checked_in": "Tasdiqlangan",
+      "active": "O‘ynamoqda",
+      "eliminated": "Chiqarilgan",
+      "winner": "G‘olib",
+      "forfeited": "Texnik mag‘lub",
+      "disqualified": "Diskvalifikatsiya"
     },
     "matchStatus": {
       "tiebreak_pending": "Hal qiluvchi o‘yin kutilmoqda",
@@ -1152,7 +1153,9 @@
       "requests": "So‘rovlar",
       "blocked": "Bloklangan"
     },
+    "profileLinks": "Profil bo‘limlari",
     "profileTab": {
+      "progress": "Natijalar",
       "overview": "Umumiy",
       "topics": "Mavzular",
       "history": "Tarix"
@@ -1343,6 +1346,7 @@
     "readySyncFailed": "Jonli yangilanishlar uzildi. Qayta ulanmoqda…",
     "readyConfirming": "Tasdiqlanmoqda…",
     "readyConfirm": "Men tayyorman",
+    "readyRecoveryRequired": "Tashkilotchi bu to'xtatilgan o'yinni tiklashi kerak.",
     "readyRetry": "Qayta ulanish",
     "readyCancelling": "Bekor qilinmoqda…",
     "readyBack": "Tayyorlik oynasini yopish",
@@ -2235,6 +2239,7 @@
       "tournament_champion": "{{count}} ta munosib turnirda g‘alaba qozoning."
     },
     "profileJourney": "Rivojlanish yo‘li",
+    "profileVisibility": "Profil ko‘rinishi",
     "profileCustomize": "Profilni bezash",
     "profileCollection": "To‘plamni ko‘rish",
     "profileShowcase": "Profilingizda",

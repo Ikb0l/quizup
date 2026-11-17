@@ -1,3 +1,4 @@
+import { frameArtworkSource } from '../../../../client/src/components/progression/frameArtworkAssets';
 import { SEASON_COSMETICS, seasonCosmeticByAsset } from '../../../../server/src/shared/season-cosmetics';
 import { SeasonCosmeticImage as SeasonCosmeticArtwork } from '../../../../client/src/components/seasons/SeasonCosmeticImage';
 import { CosmeticLibrary } from './CosmeticLibrary';
@@ -115,7 +116,7 @@ export function RewardPreview({ reward, locale = 'en' }: { reward: SeasonRewardD
   const installed = seasonCosmeticByAsset(reward.asset);
   return <div className="season-reward">
     {installed ? <div className={'season-installed-preview is-' + reward.kind}>{reward.kind === 'frame' && <img src="/art/avatars/owl.svg" alt=""/>}<SeasonCosmeticArtwork id={installed.id} motion="hover" /></div>
-      : reward.kind === 'frame' ? <div className="season-frame-preview"><img src="/art/avatars/owl.svg" alt="Fixture player portrait"/>{reward.asset && <img className="season-frame-preview__frame" src={reward.asset} alt={reward.name[locale]}/>}</div>
+      : reward.kind === 'frame' ? <div className="season-frame-preview"><img src="/art/avatars/owl.svg" alt="Fixture player portrait"/>{reward.asset && <img className="season-frame-preview__frame" src={frameArtworkSource(reward.asset)} alt={reward.name[locale]}/>}</div>
         : reward.kind === 'cover' && reward.asset ? <div className="season-cover-preview" role="img" aria-label={reward.name[locale]} style={{ backgroundImage: `url(${reward.asset})` }}><span>Fixture Player</span></div> : null}
     <div>{reward.kind === 'title' && <small>Fixture Player · {reward.name[locale]}</small>}<strong>{reward.name[locale]}</strong><small>{reward.kind} · {reward.id} v{reward.version}</small><small>{reward.description[locale]}</small></div>
   </div>;

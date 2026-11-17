@@ -9,8 +9,8 @@ import { gameSounds } from '../../lib/audio';
 import { normalizeFeedbackSnapshot, closeFinishMargin, feedbackRevealWindow } from '../../lib/gameplay/matchFeedback';
 import { isStreakMilestone, streakTier } from '../../lib/gameplay/streakMilestones';
 import { MatchSessionProvider } from '../game/MatchSession';
-import { MatchShell, MatchScoreboard } from '../game/MatchUI';
-import { CountdownScreen, RoundIntroScreen, QuestionScreen, RevealScreen } from '../../screens/game/GameScreens';
+import { MatchShell } from '../game/MatchUI';
+import { MatchPlayScreen } from '../../screens/game/GameScreens';
 import { MatchResultStage } from '../game/MatchResultStage';
 import { MatchCelebration } from '../game/MatchCelebration';
 import { ReviewAnswersModal } from '../ui/ReviewAnswersModal';
@@ -142,9 +142,8 @@ export function SavedChallengeMatch({ challenge, now, onLeave, onOpenHub, onRetr
           <button className="duel-button duel-button--secondary duel-button--wide" onClick={onOpenHub}>{t('savedChallenges.title')}</button>
         </div></div>
       </div>
-    </MatchShell> : attempt.phase === 'media_ready' ? <MatchShell title={challenge.topicName} onBack={onLeave} className="duel-live duel--round-intro"><MatchScoreboard />{media}</MatchShell>
-      : session.phase === 'countdown' ? <CountdownScreen /> : session.phase === 'round_intro' ? <RoundIntroScreen />
-      : session.phase === 'reveal' ? <RevealScreen /> : <QuestionScreen />}
+    </MatchShell> : <MatchPlayScreen />}
+    {attempt.phase === 'media_ready' && media}
     <ReviewAnswersModal isOpen={reviewOpen} onClose={() => setReviewOpen(false)} questionHistory={savedMatchReview(challenge)}
       matchId={'saved-challenge:' + challenge.id} showOpponentAnswers={final} />
   </MatchSessionProvider>;

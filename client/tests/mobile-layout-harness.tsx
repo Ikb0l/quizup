@@ -74,7 +74,7 @@ if (scenario) {
 if (scenario === 'results') {
   useSettingsStore.setState({ settings: { ...useSettingsStore.getState().settings, autoQueue: false } });
   useAuthStore.setState({ user: { userId: 'player-0', displayName: 'Learner', username: 'learner', telegramId: 0, photoUrl: '', profile: { mmr: 1000, peakMmr: 1000, gamesPlayed: 1, wins: 1, losses: 0, draws: 0, rankTier: 'bronze' } }, refreshProfile: async () => {} });
-  useGameStore.setState({ phase: 'finished', matchResult: {
+  useGameStore.setState({ phase: 'finished', connectionState: 'connected', matchResult: {
     winnerId: 'player-0', isDraw: false, finalScores: { 'player-0': 111, 'player-1': 70 },
     mmrChanges: {}, playerStats: {}, rematchAvailable: true, rematchExpiresAt: Date.now() + 600000,
   }, questionHistory: [{ questionNumber: 1, questionText: 'Choose the matching word.', options: ['First', 'Second', 'Third', 'Fourth'], correctIndex: 0, myAnswerIndex: 0, myCorrect: true, myTimeMs: 1200 }] });

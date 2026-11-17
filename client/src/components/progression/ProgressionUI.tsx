@@ -8,11 +8,13 @@ import type { AchievementItem, LevelProgress, RewardDefinition, RewardItem } fro
 import { PlayerPortrait } from '../social/SocialUI';
 import { ProgressFill } from '../ui/ProgressFill';
 import { handleProgressionCoverError, progressionCoverSource, progressionCoverSrcSet } from './assets';
-import { FrameEffects, type FrameMotion } from './FrameEffects';
-import { EXTRA_FRAME_IDS } from './cosmeticAssets';
+import { FrameArtwork, type FrameMotion } from './FrameArtwork';
 import { AwardArtwork } from './AwardArtwork';
 import { useProgressionStore } from '../../stores/progressionStore';
 import '../../styles/progression-identity.css';
+
+type ArtworkSize = number | 'browse' | 'detail';
+const artworkCssSize = (size: ArtworkSize) => typeof size === 'number' ? size + 'px' : 'var(--reward-' + size + '-size)';
 
 const icons: Record<string, ReactNode> = {
   first_completion: <><path d="M9 24h16v8H9zM15 17h16v7M21 10h13v7"/><path d="m29 8 4-4 4 4M33 4v9"/></>,
@@ -31,10 +33,10 @@ export function ProgressionIcon({ family = 'level', tier = 1, size = 40 }: { fam
     {icons[family] || <><path d="m20 3 15 9v17l-15 8-15-8V12z"/><path d="m13 22 7-10 7 10m-7-10v17"/></>}
   </svg>;
 }
-export function AchievementMedal({ family = 'level', tier = 1, earned = true, size = 88, compact = false, className = '' }: { family?: string; tier?: number; earned?: boolean; size?: number; compact?: boolean; className?: string }) {
+export function AchievementMedal({ family = 'level', tier = 1, earned = true, size = 88, compact = false, className = '' }: { family?: string; tier?: number; earned?: boolean; size?: ArtworkSize; compact?: boolean; className?: string }) {
   const safeTier = Math.min(4, Math.max(1, Math.trunc(tier) || 1));
-  return <span className={'progression-medal progression-medal--object progression-medal--tier-' + safeTier + (earned ? ' is-earned' : ' is-locked') + (compact ? ' progression-medal--compact' : '') + (className ? ' ' + className : '')} style={{ '--medal-size': size + 'px' } as CSSProperties} aria-hidden="true">
-    <AwardArtwork family={family} tier={safeTier} compact={compact || size < 56} />
+  return <span className={'progression-medal progression-medal--object progression-medal--tier-' + safeTier + (earned ? ' is-earned' : ' is-locked') + (compact ? ' progression-medal--compact' : '') + (className ? ' ' + className : '')} data-artwork-size={typeof size === 'string' ? size : undefined} style={{ '--medal-size': artworkCssSize(size) } as CSSProperties} aria-hidden="true">
+    <AwardArtwork family={family} tier={safeTier} compact={compact || (typeof size === 'number' && size < 56)} moving={earned} />
   </span>;
 }
 export function LevelBar({ progress, topic = false, compact = false }: { progress: LevelProgress; topic?: boolean; compact?: boolean }) {
@@ -49,19 +51,24 @@ export function LevelBar({ progress, topic = false, compact = false }: { progres
     <div className="progression-level__labels"><small>{t('progression.totalXp', { xp: number(progress.xp, i18n.language) })}</small><small>{t(max ? 'progression.keepLearning' : 'progression.remaining', { xp: number(progress.xpRemaining, i18n.language) })}</small></div>
   </div>;
 }
-export function RewardArtwork({ reward, size = 48, name = 'BK', avatar, frameMotion = 'hover' }: { reward?: Pick<RewardDefinition, 'id' | 'kind'> & Partial<Pick<RewardDefinition, 'name'>> | null; size?: number; name?: string; avatar?: string; frameMotion?: FrameMotion }) {
+export function RewardArtwork({ reward, size = 48, name = 'BK', avatar, frameMotion = 'hover' }: { reward?: Pick<RewardDefinition, 'id' | 'kind'> & Partial<Pick<RewardDefinition, 'name'>> | null; size?: ArtworkSize; name?: string; avatar?: string; frameMotion?: FrameMotion }) {
   const seasonal = seasonCosmeticById(reward?.id);
-  if (seasonal && seasonal.kind === reward?.kind && seasonal.kind !== 'frame') return <SeasonCosmeticArtwork id={seasonal.id} motion={size < 40 ? 'off' : frameMotion} size={seasonal.kind === 'title' ? size : undefined} className={seasonal.kind === 'cover' ? 'progression-cover-art' : 'progression-title-art'} />;
-  if (reward?.kind === 'frame' && safeFrameId(reward.id)) return <span className="progression-frame-art" style={{ '--reward-size': size + 'px' } as CSSProperties} aria-hidden="true"><ProgressionPortrait name={name} src={avatar} frameId={reward.id} effect={size < 60 ? 'off' : frameMotion} /></span>;
-  if (reward?.kind === 'cover' && safeCoverId(reward.id)) return <img key={reward.id} className="progression-cover-art" src={progressionCoverSource(reward.id)} srcSet={progressionCoverSrcSet(reward.id)} sizes="(max-width: 700px) 90vw, 480px" decoding="async" width={600} height={280} alt="" loading="lazy" onError={event => handleProgressionCoverError(event, reward.id)} />;
-  if (reward?.kind === 'title') return <span className={'progression-title-art' + (size < 40 ? ' progression-title-art--compact' : '')} style={{ '--reward-size': size + 'px' } as CSSProperties} aria-hidden="true"><span>Aa</span><svg viewBox="0 0 64 10" fill="none"><path d="M2 5h22m16 0h22" stroke="currentColor" strokeWidth=".6" /><path d="m32 1 2 4-2 4-2-4z" fill="currentColor" /></svg></span>;
+  const small = typeof size === 'number' && size < 60;
+  const tiny = typeof size === 'number' && size < 40;
+  const sizeClass = typeof size === 'string' ? ' reward-artwork--' + size : '';
+  const cssSize = artworkCssSize(size);
+  if (seasonal && seasonal.kind === reward?.kind && seasonal.kind !== 'frame') return <SeasonCosmeticArtwork id={seasonal.id} motion={tiny ? 'off' : frameMotion} size={seasonal.kind === 'title' ? (typeof size === 'number' ? size : cssSize) : undefined} className={(seasonal.kind === 'cover' ? 'progression-cover-art' : 'progression-title-art') + sizeClass} />;
+  if (reward?.kind === 'frame' && safeFrameId(reward.id)) return <span className={'progression-frame-art' + sizeClass} style={{ '--reward-size': cssSize } as CSSProperties} aria-hidden="true"><ProgressionPortrait name={name} src={avatar} frameId={reward.id} effect={small ? 'off' : frameMotion} /></span>;
+  if (reward?.kind === 'cover' && safeCoverId(reward.id)) return <img key={reward.id} className={'progression-cover-art' + sizeClass} src={progressionCoverSource(reward.id)} srcSet={progressionCoverSrcSet(reward.id)} sizes="(max-width: 700px) 90vw, 480px" decoding="async" width={1500} height={600} alt="" loading="lazy" onError={event => handleProgressionCoverError(event, reward.id)} />;
+  if (reward?.kind === 'title') return <span className={'progression-title-art' + sizeClass + (tiny ? ' progression-title-art--compact' : '')} style={{ '--reward-size': cssSize } as CSSProperties} aria-hidden="true"><span>Aa</span><svg viewBox="0 0 64 10" fill="none"><path d="M2 5h22m16 0h22" stroke="currentColor" strokeWidth=".6" /><path d="m32 1 2 4-2 4-2-4z" fill="currentColor" /></svg></span>;
   return <AchievementMedal size={size} compact />;
 }
 export function ProgressionPortrait({ name, src, frameId, effect = 'ambient' }: { name: string; src?: string; frameId?: string | null; effect?: FrameMotion }) {
   const frame = useRewardRenderer(frameId, 'frame');
-  const seasonal = seasonCosmeticById(frame);
-  const sculpted = frame && (EXTRA_FRAME_IDS as readonly string[]).includes(frame);
-  return <span className={'progression-portrait' + (sculpted ? ' progression-portrait--sculpted' : seasonal ? ' progression-portrait--season' : '')} data-frame={frame}><PlayerPortrait name={name} src={src} />{seasonal ? <SeasonCosmeticArtwork key={seasonal.id} id={seasonal.id} className="progression-portrait__frame" motion={effect} /> : frame && <img key={frame} className="progression-portrait__frame" src={'/assets/progression/' + frame + '.svg'} alt="" aria-hidden="true" onError={event => { event.currentTarget.hidden = true; }} />}{sculpted && <FrameEffects key={'fx-' + frame} frame={frame} mode={effect} />}</span>;
+  return <span className={'progression-portrait' + (frame ? ' progression-portrait--ornate' : '')} data-frame={frame}>
+    {frame ? <span className="progression-portrait__aperture"><PlayerPortrait name={name} src={src} /></span> : <PlayerPortrait name={name} src={src} />}
+    {frame && <FrameArtwork key={frame} frame={frame} mode={effect} />}
+  </span>;
 }
 export function IdentityPreview({ name, avatar, title, frameId, coverId, dark = false, level, achievements = [] }: { name: string; avatar?: string; title?: RewardItem | null; frameId?: string | null; coverId?: string | null; dark?: boolean; level?: number; achievements?: AchievementItem[] }) {
   const { t, i18n } = useTranslation();

@@ -153,8 +153,6 @@
   #progression-screen .progression-journey--open .progression-next-unlock { flex-wrap: wrap; }
   #progression-screen .progression-journey--open .progression-next-art { flex: none; width: 100%; justify-content: flex-start; }
   #progression-screen .progression-journey--open .progression-next-art .progression-cover-art { width: 100%; max-width: none; height: 140px; }
-  #progression-screen .progression-identity-editor--open .progression-reward-grid--frame .progression-frame-art { width: 92px; height: 92px; }
-  #progression-screen .progression-identity-editor--open .progression-reward-grid--frame .progression-frame-art .social-portrait { width: 86px; height: 86px; }
   #progression-screen .progression-identity-editor--open .progression-reward-tabs { gap: 23px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -163,14 +161,37 @@
 :is(.reduced-motion, [data-reduced-motion=true]) #progression-screen .progression-identity-editor--open .progression-reward-card:hover .progression-frame-art { transform: none; }
 
 /* Large collectible ornaments get their own space in the live identity preview. */
-#progression-screen .progression-identity-editor--open .progression-identity-preview__body:has(.progression-portrait--sculpted) { grid-template-columns: 180px minmax(0, 1fr) auto; }
-#progression-screen .progression-identity-editor--open .progression-identity-preview__portrait:has(.progression-portrait--sculpted) { margin-left: 44px; margin-bottom: 25px; }
-@media (max-width: 900px) and (min-width: 701px) {
-  #progression-screen .progression-identity-editor--open .progression-identity-preview__body:has(.progression-portrait--sculpted) { grid-template-columns: 180px minmax(0, 1fr); }
-}
+/* Framed previews reserve the complete canvas, keeping ornaments clear of text. */
+#progression-screen .progression-identity-editor--open .progression-reward-grid--frame { grid-template-columns: repeat(auto-fit, minmax(164px, 1fr)); gap: 20px 28px; }
+#progression-screen .progression-identity-editor--open .progression-reward-grid--frame .progression-reward-card { gap: 12px; }
+#progression-screen .progression-identity-editor--open .progression-identity-preview__body:has(.progression-portrait--ornate) { grid-template-columns: 216px minmax(0, 1fr) auto; align-items: center; }
+#progression-screen .progression-identity-editor--open .progression-identity-preview__portrait:has(.progression-portrait--ornate) { margin: -65px 0 0; }
+#progression-screen .progression-identity-editor--open .progression-portrait__aperture > .social-portrait { width: 100%; height: 100%; border: 0; }
 @media (max-width: 700px) {
-  #progression-screen .progression-identity-editor--open .progression-identity-preview__body:has(.progression-portrait--sculpted) { grid-template-columns: minmax(0, 1fr); text-align: center; row-gap: 8px; }
-  #progression-screen .progression-identity-editor--open .progression-identity-preview__body:has(.progression-portrait--sculpted) > * { grid-column: 1; grid-row: auto; justify-self: center; }
-  #progression-screen .progression-identity-editor--open .progression-identity-preview__portrait:has(.progression-portrait--sculpted) { margin: -43px 0 28px; }
-  #progression-screen .progression-identity-editor--open .progression-preview:has(.progression-identity-preview__banner.is-empty) .progression-identity-preview__portrait:has(.progression-portrait--sculpted) { margin-top: 28px; }
+  #progression-screen .progression-identity-editor--open .progression-identity-preview__body:has(.progression-portrait--ornate) { grid-template-columns: minmax(0, 1fr); text-align: center; row-gap: 8px; }
+  #progression-screen .progression-identity-editor--open .progression-identity-preview__body:has(.progression-portrait--ornate) > * { grid-column: 1; grid-row: auto; justify-self: center; }
+  #progression-screen .progression-identity-editor--open .progression-identity-preview__portrait:has(.progression-portrait--ornate) { margin: -80px 0 0; }
+  #progression-screen .progression-identity-editor--open .progression-reward-grid--frame { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  #progression-screen .progression-identity-editor--open .progression-reward-grid--frame .progression-frame-art { width: min(100%, var(--reward-browse-size)); height: auto; aspect-ratio: 1; }
+}
+
+/* Emblems, frames and trophies use the same browsing size. Text-only titles stay typographic. */
+#progression-screen .progression-identity-editor--open .progression-reward-grid--title .progression-title-art.reward-artwork--browse { width: var(--reward-browse-size); min-width: 0; height: auto; aspect-ratio: 1; flex: none; }
+#progression-screen .progression-identity-editor--open .progression-reward-grid--title .progression-reward-card:has(.season-cosmetic-art) { display: grid; grid-template-columns: var(--reward-browse-size) minmax(0, 1fr); align-items: center; gap: 16px; padding: 20px 0; }
+#progression-screen .progression-identity-editor--open .progression-reward-grid--title .progression-reward-card:has(.season-cosmetic-art) .progression-reward-copy > strong { font-family: inherit; font-size: 16px; }
+#progression-screen .progression-identity-editor--open .progression-reward-grid--title:has(.season-cosmetic-art) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 0 28px; }
+#progression-screen .progression-identity-editor--open .progression-reward-grid--cover .progression-cover-art { aspect-ratio: 5 / 2; object-fit: cover; }
+#progression-screen .progression-journey--open .progression-next-art { flex: 0 0 auto; flex-wrap: wrap; }
+#progression-screen .progression-journey--open .progression-next-art .progression-cover-art { width: 100%; max-width: 320px; height: auto; aspect-ratio: var(--reward-cover-ratio); object-fit: cover; }
+#progression-screen .progression-journey--open .progression-goals { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+#progression-screen .progression-journey--open .progression-goal { display: grid; grid-template-columns: var(--reward-browse-size) minmax(0, 1fr); column-gap: 16px; }
+#progression-screen .progression-journey--open .progression-milestones ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+#progression-screen .progression-journey--open .progression-milestones ul li { display: grid; grid-template-columns: var(--reward-browse-size) minmax(0, 1fr); gap: 16px; }
+#progression-screen .progression-journey--open .progression-milestones ul li > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+#progression-screen .progression-journey--open .progression-milestones ul li.progression-milestone-reward--title { grid-template-columns: minmax(0, 1fr); }
+#progression-screen .progression-journey--open .progression-milestones ul li.progression-milestone-reward--cover { grid-template-columns: minmax(0, 1fr); max-width: 400px; }
+#progression-screen .progression-journey--open .progression-milestones .progression-cover-art { width: 100%; height: auto; aspect-ratio: 5 / 2; border-radius: 0; object-fit: cover; }
+@media (max-width: 700px) {
+  #progression-screen .progression-journey--open .progression-next-unlock { flex-wrap: wrap; }
+  #progression-screen .progression-journey--open .progression-next-art { width: 100%; justify-content: flex-start; }
 }

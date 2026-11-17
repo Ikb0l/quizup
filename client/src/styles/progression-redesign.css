@@ -120,7 +120,7 @@
 #progression-screen .progression-reward-grid--title .progression-reward-default .progression-reward-copy > strong { color: #716b61; font-size: 17px; }
 #progression-screen .progression-reward-grid--cover .progression-reward-card { padding: 0 0 16px; gap: 13px; }
 #progression-screen .progression-reward-grid--cover .progression-reward-copy { padding: 0 14px; }
-#progression-screen .progression-reward-grid--cover .progression-cover-art { height: 115px; border-radius: 0; aspect-ratio: auto; }
+#progression-screen .progression-reward-grid--cover .progression-cover-art { height: auto; border-radius: 0; aspect-ratio: var(--reward-cover-ratio, 5 / 2); object-fit: cover; }
 #progression-screen .progression-reward-grid--cover .progression-selection-mark { background: #fffefa; }
 #progression-screen .progression-reward-grid--cover .is-selected .progression-selection-mark { background: #b84637; }
 .progression-default-art { height: 76px; display: grid; place-items: center; width: 76px; color: #8d806d; flex: none; font: italic 28px Georgia, serif; }

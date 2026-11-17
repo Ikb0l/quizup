@@ -23,8 +23,8 @@
   "pausedHint": "Natijalaringiz saqlangan. Boshlangan o‘yinlar yakunlanishi mumkin. Mavsum davom etguncha yangi o‘yinlar uning hisobiga kirmaydi.",
   "settlingHint": "Mavsum o‘yinlari tugadi. Natijalar tekshirilmoqda; jadval va mukofotlar hali yakuniy emas.",
   "cancelledHint": "Musobaqa bekor qilindi. Natijalaringiz va avval olgan profil bezaklaringiz saqlanadi.",
-  "noSeason": "Mavsum hali rejalashtirilmagan",
-  "noSeasonHint": "O‘tgan mavsum natijalarini ko‘ring yoki reytingli o‘yinlarda davom eting. Yangi mavsum e’lon qilingach, shu yerda ko‘rinadi.",
+  "noSeason": "Faol mavsum yo‘q",
+  "noSeasonHint": "Hozir faol yoki rejalashtirilgan mavsum yo‘q. O‘tgan natijalarni ko‘ring yoki reytingli o‘yinlarda davom eting. Yangi mavsum e’lon qilingach, shu yerda ko‘rinadi.",
   "unavailable": "Mavsum ma’lumotlari hozir ochilmayapti",
   "unavailableHint": "Reytingli o‘yinlar va odatiy reyting jadvali ishlayapti. Bu sahifani keyinroq yangilab ko‘ring.",
   "notFound": "Bu mavsumni ochib bo‘lmadi",
@@ -40,7 +40,7 @@
   "qualificationHint": "Jadvalga kirish uchun yana {{games}} va {{opponents}}.",
   "qualificationMet": "Jadval talablari bajarildi",
   "games": "O‘yinlar",
-  "opponents": "Turli raqiblar",
+  "opponents": "Raqiblar",
   "progress": "{{value}} / {{total}}",
   "place": "O‘rin",
   "finalPlace": "Yakuniy o‘rin",
@@ -206,7 +206,7 @@
   "milestonePeak": "Erishilgan eng yuqori reyting",
   "rewardForEveryone": "Mavsum mukofotlari",
   "rewardForEveryoneHint": "Qatnashish, daraja va yakuniy o‘rin uchun.",
-  "seeRewards": "Barcha mukofotlar",
+  "seeRewards": "Barchasi",
   "yourStanding": "Mavsumdagi o‘rningiz",
   "viewFinals": "Finalni ko‘rish",
   "scopeLabel": "Mavsumda hisoblanadigan mavzular",
@@ -230,5 +230,8 @@
   "viewFinalStandings": "Yakuniy reytingni ko‘rish",
   "seasonRewards": "Mavsum mukofotlaringiz",
   "rewardsSettling": "Mukofotlar natijalar tekshirilgandan keyin tasdiqlanadi.",
-  "noSeasonRewards": "Bu mavsumda mukofot olinmagan."
+  "noSeasonRewards": "Bu mavsumda mukofot olinmagan.",
+  "startSeason": "Mavsumni boshlang",
+  "standingsProgress": "Reyting jadvaliga kirish uchun",
+  "requirements": "Talablar"
 }

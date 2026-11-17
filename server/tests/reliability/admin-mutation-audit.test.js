@@ -118,11 +118,12 @@ test('PostgreSQL audit failure rolls back mutations; retries and concurrent requ
     CREATE TABLE game_config(config_key text PRIMARY KEY,config_value jsonb);
     CREATE TABLE tournaments(id uuid PRIMARY KEY,name text);
     CREATE TABLE tournament_matches(id uuid PRIMARY KEY,tournament_id uuid,status text);
-    CREATE TABLE mmr_adjustments(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id uuid,user_telegram_id bigint,adjusted_by uuid,old_mmr integer,new_mmr integer,adjustment integer,reason text);
-    CREATE TABLE admin_audit_log(id uuid DEFAULT gen_random_uuid(),admin_id uuid,admin_telegram_id bigint,action_type text,target_type text,target_id text,old_value jsonb,new_value jsonb,metadata jsonb);
+    CREATE TABLE mmr_adjustments(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id uuid,user_telegram_id bigint,adjusted_by uuid,old_mmr integer,new_mmr integer,adjustment integer,reason text,created_at timestamptz DEFAULT now());
+    CREATE TABLE admin_audit_log(id uuid DEFAULT gen_random_uuid(),admin_id uuid,admin_telegram_id bigint,action_type text,target_type text,target_id text,old_value jsonb,new_value jsonb,metadata jsonb,created_at timestamptz DEFAULT now());
     CREATE FUNCTION fail_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'audit unavailable'; END $$;
     CREATE TRIGGER injected_audit_failure BEFORE INSERT ON admin_audit_log FOR EACH ROW EXECUTE FUNCTION fail_audit();`);
   await db.query(fs.readFileSync(path.join(__dirname,'../../migrations/073_admin_mutation_audit.sql'),'utf8'));
+  await db.query(fs.readFileSync(path.join(__dirname,'../../migrations/183_admin_topic_mmr.sql'),'utf8'));
   const actor=randomUUID(), operation=randomUUID(), question=randomUUID();
   const exec='SELECT execute_admin_mutation($1,$2,$3,$4,$5,$6,$7,$8,$9) AS result';
   const text="Quote ' slash \\ token $1); DELETE FROM questions; --";
@@ -164,6 +165,25 @@ test('PostgreSQL audit failure rolls back mutations; retries and concurrent requ
   await db.query(projection,projectionArgs);await db.query(projection,projectionArgs);
   assert.equal((await db.query('SELECT count(*)::int n FROM mmr_adjustments')).rows[0].n,1);
   assert.equal((await db.query("SELECT count(*)::int n FROM admin_audit_log WHERE action_type='mmr_adjust'")).rows[0].n,1);
+  const topicOperation=randomUUID(),topicCategory=randomUUID();
+  await db.query('INSERT INTO categories(id,name) VALUES($1,$2)',[topicCategory,'English Grammar']);
+  const topicProjection='SELECT project_admin_topic_mmr_adjustment($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)';
+  const topicArgs=[actor,42,randomUUID(),43,1200,1500,'Topic correction',topicOperation,
+    topicCategory,'english_grammar','English Grammar',false,'topic','english_grammar:3:topic',Date.now()];
+  await db.query(topicProjection,topicArgs);
+  await db.query(topicProjection,topicArgs);
+  const topicRows=(await db.query(
+    "SELECT rating_scope,category_key,old_mmr,new_mmr FROM mmr_adjustments WHERE operation_id=$1",
+    [topicOperation],
+  )).rows;
+  assert.deepEqual(topicRows,[{
+    rating_scope:'topic',category_key:'english_grammar',old_mmr:1200,new_mmr:1500,
+  }]);
+  assert.equal((await db.query(
+    "SELECT count(*)::int n FROM admin_audit_log WHERE action_type='topic_mmr_adjust'",
+  )).rows[0].n,1);
+  await assert.rejects(db.query(topicProjection,[...topicArgs.slice(0,5),1600,...topicArgs.slice(6)]),
+    /different topic MMR adjustment/);
 });
 
 test('qualification, replay and event-scoped delivery use stable audited receipts',()=>{

@@ -1565,7 +1565,7 @@ export function generateTournamentBracket(
   var partResult = nk.sqlQuery(
     `SELECT id, user_id, mmr_at_registration, seed_number
      FROM tournament_participants
-     WHERE tournament_id = $1 AND status = 'registered'`,
+     WHERE tournament_id = $1 AND status IN ('registered', 'checked_in')`,
     [tournamentId]
   );
   var participants = Array.isArray(partResult) ? partResult : [];
@@ -1822,10 +1822,10 @@ export function rpcAdminStartTournament(
     );
 
     // Pre-check participant count with detailed breakdown.
-    // Keep this aligned with bracket generation which seeds `registered` participants.
+    // Bracket generation consumes both admitted pre-start states.
     var participantCountResult = nk.sqlQuery(
       `SELECT
-         COUNT(*) FILTER (WHERE status = 'registered') as registered_count,
+         COUNT(*) FILTER (WHERE status IN ('registered', 'checked_in')) as registered_count,
          COUNT(*) as total_count
        FROM tournament_participants
        WHERE tournament_id = $1`,
@@ -1843,7 +1843,7 @@ export function rpcAdminStartTournament(
     }
 
     if (registeredCount < 2) {
-      var errorMsg = 'Need at least 2 registered participants to start tournament. ';
+      var errorMsg = 'Need at least 2 admitted participants to start tournament. ';
       errorMsg += 'Found: ' + registeredCount + ' registered';
       if (totalCount !== registeredCount) {
         errorMsg += ' (' + totalCount + ' total participants with various statuses)';
@@ -2494,12 +2494,12 @@ export function rpcAdminShuffleTournamentSeeds(
 
     var partResult = nk.sqlQuery(
       `SELECT id FROM tournament_participants
-       WHERE tournament_id = $1 AND status = 'registered'`,
+       WHERE tournament_id = $1 AND status IN ('registered', 'checked_in')`,
       [request.tournamentId]
     );
     var participants = Array.isArray(partResult) ? partResult : [];
     if (participants.length < 2) {
-      throw new Error('Need at least 2 registered participants to shuffle seeds');
+      throw new Error('Need at least 2 admitted participants to shuffle seeds');
     }
 
     // Shuffle participants

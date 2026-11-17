@@ -35,7 +35,7 @@ class BracketGenerationMockNakama {
     }
     if (
       sql.includes('SELECT id, user_id, mmr_at_registration, seed_number') &&
-      sql.includes("WHERE tournament_id = $1 AND status = 'registered'")
+      sql.includes("WHERE tournament_id = $1 AND status IN ('registered', 'checked_in')")
     ) {
       return this.participants;
     }

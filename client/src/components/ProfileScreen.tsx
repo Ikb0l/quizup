@@ -12,22 +12,22 @@ import { useProfileStore } from '../stores/profileStore';
 import { useAuthStore } from '../stores/authStore';
 import { useRankStore } from '../stores/rankStore';
 import { useCategoryStore } from '../stores/categoryStore';
-import { useTopicFollowStore } from '../stores/topicFollowStore';
 import { ProfileHero } from './profile/ProfileHero';
 import { RankEmblem } from './competition/CompetitionUI';
 import { RankGuide } from './competition/RankGuide';
 import { ProfileHeroAwards } from './profile/ProfileHeroAwards';
 import { ProfileMatchStatistics } from './profile/ProfileMatchStatistics';
 const ProfileEditor = lazy(() => import('./profile/ProfileEditor').then(module => ({ default: module.ProfileEditor })));
-import { DiscoveryHeader, SectionTitle, TopicCard } from './discovery/DiscoveryUI';
+import { DiscoveryHeader, SectionTitle } from './discovery/DiscoveryUI';
 import {
   SocialEmpty,
   TopicRecords,
 } from './social/SocialUI';
-import { SearchIcon, SettingsIcon, PlayIcon } from './ui/Icons';
+import { SearchIcon, SettingsIcon, PaletteIcon, BookIcon, ChevronRightIcon } from './ui/Icons';
 import { isMatchReviewId } from './activity/notificationDestination';
 import { MatchHistoryPanel } from './social/MatchHistoryPanel';
 import { getPlayerHandle } from '../lib/player-name';
+import '../styles/profile-overview.css';
 
 function historyTarget() {
   const path = window.location.hash;
@@ -64,16 +64,15 @@ export function ProfileScreen({
   const { fetchProfile } = state;
   const user = useAuthStore((s) => s.user);
   const { fetchRankTiers, getRankByMmr, getNextRank, getMmrToNextRank, getRankProgress, tiers } = useRankStore();
-  const { categories, fetchCategories } = useCategoryStore();
-  const follows = useTopicFollowStore();
-  const fetchFollows = follows.fetch;
+  const fetchCategories = useCategoryStore(state => state.fetchCategories);
   const progressionSnapshot = useProgressionStore(state => state.snapshot);
   const progressionOwner = useProgressionStore(state => state.ownerId);
+  const progressionError = useProgressionStore(state => state.error);
   const progression = progressionOwner === user?.userId ? progressionSnapshot : null;
+  const coverSelectionPending = !!user?.userId && !progression && !(progressionOwner === user.userId && progressionError);
   const permanentIdentity = !!progression?.collectionEnabled || hasPermanentSelections(progression?.selections);
-  const [topicView, setTopicView] = useState<'followed' | 'progress'>('followed');
   const [historyLink, setHistoryLink] = useState(historyTarget);
-  const [tab, setTab] = useState<'overview' | 'topics' | 'history'>(() => historyTarget().history ? 'history' : 'topics');
+  const [tab, setTab] = useState<'overview' | 'topics' | 'history'>(() => historyTarget().history ? 'history' : 'overview');
   useEffect(() => {
     const update = () => { const target = historyTarget(); setHistoryLink(target); if (target.history) setTab('history'); };
     window.addEventListener('hashchange', update);
@@ -84,8 +83,7 @@ export function ProfileScreen({
   useEffect(() => {
     void fetchRankTiers();
     void fetchCategories();
-    void fetchFollows(true);
-  }, [fetchRankTiers, fetchCategories, fetchFollows]);
+  }, [fetchRankTiers, fetchCategories]);
   useEffect(() => {
     if (user?.userId) void fetchProfile(user.userId);
   }, [user?.userId, fetchProfile]);
@@ -96,9 +94,12 @@ export function ProfileScreen({
   const mmr = profile?.globalStats.mmr;
   const rank = mmr != null ? getRankByMmr(mmr) : null;
   const next = mmr != null ? getNextRank(mmr) : null;
-  const followed = categories.filter((c) => follows.topicIds.includes(c.id));
   const bio = profile?.bio ?? user?.bio;
   const country = profile?.countryCode !== undefined ? profile.countryCode : user?.countryCode;
+  const openProgression = (section: ProgressionSection) => {
+    if (onOpenProgression) onOpenProgression(section);
+    else window.location.hash = section === 'journey' ? '#/progression' : '#/progression/' + section;
+  };
   if (editing) return <Suspense fallback={<p role="status">{t('common.loading')}</p>}><ProfileEditor onClose={() => setEditing(false)} onOpenProgression={onOpenProgression} /></Suspense>;
   return (
     <main className="discovery arena social-page profile-layout-screen content-scrollable" id="my-profile-screen">
@@ -142,24 +143,19 @@ export function ProfileScreen({
           countryCode={country}
           bio={bio}
           stats={profile?.globalStats}
+          coverSelectionPending={coverSelectionPending}
           actions={<>
             <button className="profile-hero__action" onClick={() => onEditProfile ? onEditProfile() : setEditing(true)}>
               {t(/^Player [A-Z0-9]{5}$/.test(name) ? 'profile.chooseGameName' : 'social.editProfile')}
             </button>
-            {onOpenPlay && <button className="profile-hero__action profile-hero__action--primary" onClick={onOpenPlay}><PlayIcon size={17} />{t('social.play')}</button>}
+            <button type="button" className="profile-hero__action profile-hero__action--primary" onClick={() => openProgression('rewards')}><PaletteIcon size={18} aria-hidden="true" />{t('progression.profileCustomize')}</button>
           </>}
         />}
         <div className="reference-paper profile-content">
-          {profile && <ProfileMatchStatistics key={profile.userId} stats={profile.globalStats} />}
-          <ProfileProgression onOpen={onOpenProgression} onOpenPlay={onOpenPlay} />
-          <ChampionshipProfileHonors />
-          <SeasonProfileEntry />
-          {!progression?.enabled && progression?.collectionEnabled && (onOpenProgression ? <button type="button" className="season-profile-link" onClick={() => onOpenProgression('rewards')}><strong>{t('season.collection')}</strong><small>{t('season.permanent')}</small></button> : <a className="season-profile-link" href="#/progression/rewards"><strong>{t('season.collection')}</strong><small>{t('season.permanent')}</small></a>)}
-          <CommunityEntry path="mine" label="myPosts" />
           <div className="social-tabs" role="group" aria-label={t('social.profileSections')}>
-            {(['topics', 'overview', 'history'] as const).map((value) => (
+            {(['overview', 'topics', 'history'] as const).map((value) => (
               <button key={value} aria-pressed={tab === value} onClick={() => setTab(value)}>
-                {t('social.profileTab.' + value)}
+                {t(value === 'topics' ? 'social.profileTab.progress' : 'social.profileTab.' + value)}
               </button>
             ))}
           </div>
@@ -175,7 +171,17 @@ export function ProfileScreen({
             <SocialEmpty title={t(state.isLoading ? 'social.loading' : 'social.profileUnavailable')} />
           ) : (
             <>
-              {tab === 'overview' && (
+              {tab === 'overview' && <div className="profile-overview">
+                <ProfileMatchStatistics key={profile.userId} stats={profile.globalStats} />
+                <ProfileProgression onOpen={onOpenProgression} onOpenPlay={onOpenPlay} />
+                <ChampionshipProfileHonors />
+                <nav className="profile-shortcuts" aria-label={t('social.profileLinks')}>
+                  {progression?.enabled && <button type="button" className="profile-shortcut" onClick={() => openProgression('journey')}><BookIcon size={20} aria-hidden="true" /><span>{t('progression.profileJourney')}</span><ChevronRightIcon size={18} aria-hidden="true" /></button>}
+                  <SeasonProfileEntry compact />
+                  <CommunityEntry path="mine" label="myPosts" compact />
+                </nav>
+              </div>}
+              {tab === 'topics' && (
                 <>
                   <section className="social-section">
                     <SectionTitle title={t('social.ratingProgress')} />
@@ -236,13 +242,7 @@ export function ProfileScreen({
                       </div>
                     </div>
                   </section>
-                  <TopicRecords
-                    records={profile.categoryStats
-                      .slice()
-                      .filter((c) => c.gamesPlayed > 0)
-                      .slice(0, 3)}
-                    onOpenTopic={onOpenTopic}
-                  />
+                  {progression?.enabled ? <ProgressionTopics onOpenTopic={onOpenTopic} onExploreTopics={onOpenTopics} /> : <TopicRecords records={profile.categoryStats} onOpenTopic={onOpenTopic} />}
                   {profile.createdAt > 0 && (
                     <p className="social-member-since">
                       {t('social.memberSince', {
@@ -252,38 +252,6 @@ export function ProfileScreen({
                       })}
                     </p>
                   )}
-                </>
-              )}
-              {tab === 'topics' && (
-                <>
-                  {progression?.enabled && <div className="progression-pills progression-topic-toggle" role="group" aria-label={t('progression.topicProgress')}>{(['followed', 'progress'] as const).map(value => <button key={value} aria-pressed={topicView === value} onClick={() => setTopicView(value)}>{t(value === 'followed' ? 'progression.topicFilterFollowed' : 'progression.topicFilterProgress')}</button>)}</div>}
-                  {topicView === 'progress' && progression?.enabled ? <ProgressionTopics onOpenTopic={onOpenTopic} onExploreTopics={onOpenTopics} /> : <>
-                  <section className="social-section">
-                    <SectionTitle
-                      title={t('reference.followedTopics')}
-                      action={t('discovery.exploreTopics')}
-                      onAction={onOpenTopics}
-                    />
-                    {followed.length ? (
-                      <div className="topic-grid">
-                        {followed.map((topic) => (
-                          <TopicCard key={topic.id} topic={topic} onOpen={onOpenTopic} following />
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="profile-followed-empty"><p>{t('discovery.noFollowing')}</p><p>{t('discovery.followHint')}</p><button type="button" className="profile-progress-link" onClick={onOpenTopics}>{t('discovery.exploreTopics')}</button></div>
-                    )}
-                    {follows.error && (
-                      <p className="duel-notice" role="alert">
-                        {t('discovery.followError')}
-                        <button className="duel-text-button" onClick={() => void fetchFollows(true)}>
-                          {t('common.retry')}
-                        </button>
-                      </p>
-                    )}
-                  </section>
-                  <TopicRecords records={profile.categoryStats} onOpenTopic={onOpenTopic} />
-                  </>}
                 </>
               )}
               {tab === 'history' && (

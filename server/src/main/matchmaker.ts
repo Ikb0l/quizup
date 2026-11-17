@@ -163,7 +163,10 @@ export function onMatchmakerMatched(_ctx: nkruntime.Context, logger: nkruntime.L
       ...owner.value, phase: 'allocating', search: { ...owner.search, allocationId: allocationId, expiresAt: now + 30000 }, updatedAt: now,
     }); }));
     var configured = Number(categories[category]?.questionsPerMatch) || getQuestionsPerMatch(nk, logger);
-    var countRows = nk.sqlQuery('SELECT COUNT(*) AS count FROM (SELECT DISTINCT selection_key FROM public_question_catalogue(ARRAY[$1]::text[])) eligible', [category]) as any;
+    var countRows = nk.sqlQuery(
+      'SELECT coalesce(max(unique_count),0) AS count FROM public_question_catalogue_counts(ARRAY[$1]::text[])',
+      [category]
+    ) as any;
     var overtime = a.search.mode !== 'learning' && configured + 15 <= 1000 && Number(countRows[0]?.count) >= configured + 15;
     matchId = nk.matchCreate('quiz_match', { category: category, parentCategory: a.search.parent,
       player1: a.userId, player2: b.userId, overtimeEnabled: overtime ? 'true' : 'false',

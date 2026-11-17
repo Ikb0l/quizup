@@ -55,9 +55,26 @@ class PracticeMatchMockNakama {
   }
 
   sqlQuery(sql, params = []) {
-    if (sql.includes('public_question_catalogue(')) this.catalogueReads++;
+    if (sql.includes('public_question_catalogue(') || sql.includes('public_question_catalogue_counts(')) {
+      this.catalogueReads++;
+    }
     if (sql.includes('SELECT * FROM categories WHERE is_active = true')) {
       return this.categories;
+    }
+    if (sql.includes('public_question_catalogue_counts(')) {
+      const requested = params[0] || Object.keys(this.questionCounts);
+      return requested
+        .filter(category => this.questionCounts[category] > 0)
+        .map(category => ({
+          category,
+          total_count: this.rawQuestionCounts[category],
+          count: this.rawQuestionCounts[category],
+          unique_count: this.questionCounts[category],
+          question_count: this.questionCounts[category],
+          easy_count: this.rawQuestionCounts[category],
+          medium_count: 0,
+          hard_count: 0,
+        }));
     }
     if (sql.includes('COUNT(*)::int AS question_count')) {
       return (params[0] || [])

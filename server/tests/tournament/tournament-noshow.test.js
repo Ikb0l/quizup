@@ -96,7 +96,7 @@ class InactiveParticipantMatchMockNakama {
   }
 
   sqlQuery(sql) {
-    if (sql.includes('p1.status IN') && sql.includes("tm.status IN ('ready', 'in_progress')")) {
+    if (sql.includes('p1.status IN') && sql.includes("tm.status IN ('ready', 'in_progress', 'tiebreak_pending')")) {
       return [{
         match_id: 'm_inactive',
         tournament_id: 't_inactive',
@@ -145,7 +145,7 @@ test('resolvePlayableTournamentMatchesWithInactiveParticipants awards active opp
     winnerId: 'u_active',
     p1Score: 0,
     p2Score: 1,
-    strict: false,
+    strict: true,
     forceSeriesComplete: true,
   }]);
   const reasonUpdate = nk.execCalls.find((call) =>
@@ -271,16 +271,16 @@ test('autoForfeitNoShowMatches falls back to auto-resolve when replacement is un
 
   assert.equal(replaceCalls.length, 2);
   assert.equal(autoReports.length, 1);
-  // Fallback path awards 1-0 to the higher seed (no seeds in mock → null winner, 1-0).
+  // Both absent players leave a terminal empty branch; neither receives a win.
   assert.deepEqual(autoReports[0], {
     matchId: 'm2',
     winnerId: null,
-    p1Score: 1,
+    p1Score: 0,
     p2Score: 0,
   });
 
   const reasonUpdate = nk.execCalls.find((call) =>
-    call.sql.includes("SET forfeit_reason = 'double_no_show'")
+    call.sql.includes("SET forfeit_reason='double_no_show'")
   );
   assert.ok(reasonUpdate, 'Expected double_no_show fallback reason update');
 });

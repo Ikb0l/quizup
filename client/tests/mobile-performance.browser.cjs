@@ -28,8 +28,9 @@ test('totals animate without committing React on each frame, including interrupt
   await page.getByRole('button', { name: 'Decrease', exact: true }).click();
   await expect(accessible).toHaveText('3,000');
   await page.getByRole('button', { name: 'Change language' }).click();
-  await expect(accessible).toHaveText('3.000');
-  await expect(visual).toHaveText('3.000');
+  const uzbekTotal = await page.evaluate(() => new Intl.NumberFormat('uz').format(3000));
+  await expect(accessible).toHaveText(uzbekTotal);
+  await expect(visual).toHaveText(uzbekTotal);
 });
 test('totals settle immediately while hidden or reduced and resume from the current value', async t => {
   const page = await setup(t);

@@ -35,6 +35,20 @@ test('archived cancellation RPCs retain unqualified personal progress without in
   assert.throws(()=>queries.rpcGetSeasonOutcomeV2(ctx,logger,nk,payload),/Season result unavailable/);
  }finally{await fx.close();}
 });
+test('current season lookup skips finished history unless the season is requested explicitly',{skip:!process.env.SEASON_TEST_DATABASE_URL},async()=>{
+ const fx=await createSeasonFixture(),p=fx.pool;
+ try{
+  const f=await setup(p),nk=bridge(fx),ctx={userId:f.users[0]};
+  await p.query('ALTER TABLE seasons ADD COLUMN IF NOT EXISTS removed_from_app_at timestamptz');
+  const active=JSON.parse(queries.rpcGetSeasonOverviewV2(ctx,logger,nk,'{}'));
+  assert.equal(active.season.id,f.sid);
+  await p.query("UPDATE seasons SET lifecycle='archived' WHERE id=$1",[f.sid]);
+  const current=JSON.parse(queries.rpcGetSeasonOverviewV2(ctx,logger,nk,'{}'));
+  assert.equal(current.available,true);assert.equal(current.season,null);assert.equal(current.state,'unavailable');
+  const archived=JSON.parse(queries.rpcGetSeasonOverviewV2(ctx,logger,nk,JSON.stringify({seasonId:f.sid})));
+  assert.equal(archived.season.id,f.sid);assert.equal(archived.state,'archived');
+ }finally{await fx.close();}
+});
 test('real SQL RPC responses preserve strict public/admin contracts and correction preview shape',{skip:!process.env.SEASON_TEST_DATABASE_URL},async()=>{
  const fx=await createSeasonFixture();const p=fx.pool;const fixtures=[];
  try{

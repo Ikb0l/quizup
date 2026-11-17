@@ -40,6 +40,7 @@ import { FollowListModal } from './components/social/FollowListModal';
 import { ReportDialog } from './components/reports/ReportDialog';
 import { useProgressionSync } from './hooks/useProgressionSync';
 import { useChatSync } from './hooks/useChatSync';
+import { useBackgroundRefresh } from './hooks/useBackgroundRefresh';
 import { ScreenLoading as AppLoadingScreen } from './components/ui/ScreenLoading';
 import { useSavedChallengeStore } from './stores/savedChallengeStore';
 import { savedChallengeStartParam } from './lib/saved-challenges';
@@ -53,9 +54,7 @@ const FriendsScreen = lazy(screens.friends.load);
 const LeaderboardScreen = lazy(screens.leaderboard.load);
 const NotificationsScreen = lazy(() => import('./components/NotificationsScreen'));
 const AnnouncementScreen = lazy(() => import('./screens/AnnouncementScreen').then(module => ({ default: module.AnnouncementScreen })));
-const PlayerProfileScreen = lazy(() =>
-  import('./components/PlayerProfileScreen').then((module) => ({ default: module.PlayerProfileScreen }))
-);
+const PlayerProfileScreen = lazy(screens.player.load);
 const ProfileScreen = lazy(screens.profile.load);
 const SeasonRewardCelebration = lazy(() => import('./components/seasons/SeasonRewardCelebration').then(module => ({ default: module.SeasonRewardCelebration })));
 const SeasonScreen = lazy(() => import('./components/SeasonScreen'));
@@ -84,11 +83,12 @@ const AppContent = memo(function AppContent() {
     setChallengeOwner(user?.userId || null);
     if (!user?.userId) return;
     void fetchChallenges();
-    const refresh = () => { if (!document.hidden) void fetchChallenges({ background: true }); };
-    const timer = window.setInterval(refresh, 30000);
-    window.addEventListener('online', refresh); document.addEventListener('visibilitychange', refresh);
-    return () => { clearInterval(timer); window.removeEventListener('online', refresh); document.removeEventListener('visibilitychange', refresh); setChallengeOwner(null); };
+    return () => setChallengeOwner(null);
   }, [user?.userId, setChallengeOwner, fetchChallenges]);
+  useBackgroundRefresh(
+    () => fetchChallenges({ background: true }),
+    { intervalMs: 30_000, enabled: Boolean(user?.userId) }
+  );
   const setReportOwner = useReportStore(state => state.setOwner);
   const setFollowOwner = usePlayerFollowStore(state => state.setOwner);
   useEffect(() => {
@@ -105,6 +105,7 @@ const AppContent = memo(function AppContent() {
     queueSubcategories,
     queueAllInCategory,
     queueMode,
+    matchMode,
     startSearching,
     startPractice,
     setQueueMode,
@@ -115,6 +116,7 @@ const AppContent = memo(function AppContent() {
     queueSubcategories: state.queueSubcategories,
     queueAllInCategory: state.queueAllInCategory,
     queueMode: state.queueMode,
+    matchMode: state.matchMode,
     startSearching: state.startSearching,
     startPractice: state.startPractice,
     setQueueMode: state.setQueueMode,
@@ -215,24 +217,13 @@ const AppContent = memo(function AppContent() {
     void fetchCategories();
   }, [user, fetchCategories]);
 
-  useEffect(() => {
-    if (!user) return;
-    let cancelled = false;
-    const pingOnline = async () => {
-      if (cancelled) return;
-      try {
-        await nakama.rpc('online_ping', {});
-      } catch {
-        // Ignore ping failures
-      }
-    };
-    pingOnline();
-    const interval = setInterval(pingOnline, 30000);
-    return () => {
-      cancelled = true;
-      clearInterval(interval);
-    };
-  }, [user]);
+  useBackgroundRefresh(async () => {
+    try {
+      await nakama.rpc('online_ping', {});
+    } catch {
+      // Presence is best-effort; reconnect/foreground retries it.
+    }
+  }, { intervalMs: 30_000, immediate: true, enabled: Boolean(user) });
 
   useEffect(() => {
     if (phase !== 'idle' && phase !== 'selecting') return;
@@ -595,12 +586,13 @@ const AppContent = memo(function AppContent() {
   }
 
   const isInGame = isInGamePhase;
+  const practiceEntry = queueMode === 'practice' || matchMode === 'practice';
 
   if (isInGame) {
     return (
       <>
         <AnimatePresence mode="wait">
-          {phase === 'searching' || phase === 'matched' ? (
+          {phase === 'searching' || (phase === 'matched' && !practiceEntry) ? (
             <Suspense key="searching" fallback={<AppLoadingScreen label={t('loading.match')} />}>
               <SearchingScreen />
             </Suspense>

@@ -10,9 +10,9 @@ const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.
 function fixture(options = {}){
  const exports={};const audio=[];
  const nk={getSession:()=>({user_id:'me'}),getConnectionState:()=> 'connected',clearMatchEventCallbacks(){},beginMatchmaking:async()=>({mode:'global',startedAt:Date.now()}),cancelMatchmaking:async()=>({}), ...options.nakama};
- const auth=zustand.create(()=>({user:{userId:'me'},isAuthenticated:true}));
+ const auth=zustand.create(()=>({user:{userId:'me'},isAuthenticated:true,refreshProfile:async()=>{},...options.authStore}));
  const values=new Map();
- const localStorage={getItem:key=>values.get(key)||null,setItem:(key,value)=>values.set(key,value),removeItem:key=>values.delete(key)};
+ const localStorage=options.localStorage || {getItem:key=>values.get(key)||null,setItem:(key,value)=>values.set(key,value),removeItem:key=>values.delete(key)};
  vm.runInNewContext(compiled,{exports,window:{localStorage},console:{warn(){},error(){}},Error,Date:options.Date || Date,setTimeout:options.setTimeout || setTimeout,clearTimeout:options.clearTimeout || clearTimeout,setInterval,clearInterval,
   require(id){
    if(id.endsWith('/streakMilestones')) return milestones;
@@ -22,7 +22,8 @@ function fixture(options = {}){
    if(id.includes('/questionImageCache'))return{preloadQuestionImage:async()=> 'data:image/jpeg;base64,AA=='};
    if(id.includes('/audio'))return{gameSounds:new Proxy({},{get:(_,key)=>()=>audio.push(key)})};
    if(id.includes('/notifications'))return{notifyIfAllowed(){}};
-   if(id.endsWith('/authStore'))return{useAuthStore:auth};
+   if(id.endsWith('authStore'))return{useAuthStore:auth};
+   if(id.endsWith('leaderboardStore')){const state={invalidateMatch(){},...options.leaderboardStore};return{useLeaderboardStore:{getState:()=>state}};}
    if(id.endsWith('Store')){const name=id.split('/').at(-1);return{['use'+name[0].toUpperCase()+name.slice(1)]:{getState:()=>options[name] || ({})}};}
    throw new Error(id);
   }
@@ -160,6 +161,24 @@ test('a mutually accepted rematch can arrive just after the original offer expir
  f.store.getState().handleRematchMatchCreated({matchId:'accepted.rematch',category:'science'});
  for(let i=0;i<10;i++)await Promise.resolve();
  assert.equal(joined,'accepted.rematch');assert.equal(f.store.getState().matchId,'accepted.rematch');
+ assert.equal(f.store.getState().phase,'joining_rematch');
+ f.store.getState().handleCountdown({countdown:3,startsAtMs:now,endsAtMs:now+3000,serverTimeMs:now});
+ assert.equal(f.store.getState().phase,'countdown');
+});
+test('a rematch countdown received during join is never overwritten by its completion', async () => {
+ let finishJoin;const join=new Promise(resolve=>{finishJoin=resolve});
+ const f=fixture({nakama:{requestRematch:async()=>{},leaveMatch:async()=>{},joinMatch:()=>join,requestTimeSync:async()=>{}}});
+ f.store.setState({phase:'ended',matchResult:{rematchAvailable:true,rematchExpiresAt:Date.now()+60000},serverTimeOffsetMs:0});
+ await f.store.getState().requestRematch();
+ f.store.getState().handleRematchMatchCreated({matchId:'counted.rematch',category:'science'});
+ for(let i=0;i<4;i++)await Promise.resolve();
+ assert.equal(f.store.getState().phase,'joining_rematch');
+ const now=Date.now();
+ f.store.getState().handleCountdown({countdown:3,startsAtMs:now,endsAtMs:now+3000,serverTimeMs:now});
+ finishJoin();for(let i=0;i<10;i++)await Promise.resolve();
+ assert.equal(f.store.getState().phase,'countdown');
+ assert.equal(f.store.getState().matchId,'counted.rematch');
+ assert.equal(f.store.getState().matchJoinInProgress,false);
 });
 test('completed review restores after reload without replaying score, sound or phase',()=>{
  const {store,audio}=fixture();store.getState().handleMatchReview(review([question(1)]));
@@ -345,26 +364,50 @@ test('successful surrender clears recovery only after server acknowledgement', a
 });
 
 function leavingFixture() {
- const requests=[],timers=[],refreshes=[];
+ const requests=[],timers=[],refreshes=[],invalidations=[];
  const f=fixture({setTimeout:(fn,delay)=>{timers.push({fn,delay});return timers.length;},clearTimeout(){},
+  authStore:{refreshProfile:async()=>refreshes.push('account')},
   profileStore:{fetchProfile:async()=>refreshes.push('profile')},
-  leaderboardStore:{currentQuery:{scope:'global',timeframe:'all'},fetchCurrentLeaderboard:async()=>refreshes.push('current'),fetchLeaderboard:async query=>refreshes.push(query.categoryId || 'global')},
+  leaderboardStore:{currentQuery:{scope:'global',timeframe:'all'},invalidateMatch:category=>invalidations.push(category),fetchCurrentLeaderboard:async()=>refreshes.push('current'),fetchLeaderboard:async query=>refreshes.push(query.categoryId || 'global')},
   nakama:{surrender:()=>new Promise((resolve,reject)=>requests.push({resolve,reject})),clearMatchEventCallbacks(){},leaveMatch:async()=>{}}});
  f.store.setState({matchMode:'ranked',matchCategory:'english',lastMatchId:'match.nakama'});
  f.localStorage.setItem('iqb:active_match','saved');
- return {...f,requests,timers,refreshes};
+ return {...f,requests,timers,refreshes,invalidations};
 }
 const finalLeaveResult=(overrides={})=>({matchId:'match.nakama',winnerId:'other',finalScores:{me:0,other:100},mmrChanges:{},playerStats:{},reason:'surrender',mode:'ranked',resultRevision:1,...overrides});
+test('late confirmed ratings refresh the account and detailed profile once per accepted revision',async()=>{
+ const timers=[],invalidations=[],reads=[];
+ let serverMmr=1200,detailedMmr=1200;
+ const {store,auth}=fixture({setTimeout:(fn,delay)=>{timers.push({fn,delay});return timers.length;},clearTimeout(){},
+  profileStore:{fetchProfile:async()=>{reads.push('detailed');detailedMmr=serverMmr;}},
+  leaderboardStore:{invalidateMatch:category=>invalidations.push(category)}});
+ auth.setState({user:{userId:'me',profile:{mmr:1200}},refreshProfile:async()=>{
+  reads.push('account');auth.setState({user:{userId:'me',profile:{mmr:serverMmr}}});
+ }});
+ store.setState({matchMode:'ranked',matchCategory:'english'});
+ const runRefreshes=async()=>{for(const timer of timers.splice(0))if(timer.delay===0)timer.fn();await Promise.resolve();};
+ store.getState().handleMatchEnd(finalLeaveResult({reason:'completed',resultRevision:0,ratingPending:true}));
+ await runRefreshes();assert.deepEqual(reads,[],'provisional results must not fetch an outdated rating');
+ serverMmr=1230;
+ const final=finalLeaveResult({reason:'completed',resultRevision:1,ratingPending:false});
+ store.getState().handleMatchEnd(final);await runRefreshes();
+ assert.equal(auth.getState().user.profile.mmr,1230);assert.equal(detailedMmr,1230);
+ assert.deepEqual([...reads].sort(),['account','detailed']);assert.deepEqual(invalidations,['english']);
+ store.getState().handleMatchEnd(final);await runRefreshes();assert.equal(reads.length,2,'duplicate final packets do not refetch');
+ serverMmr=1260;store.getState().handleMatchEnd({...final,resultRevision:2});await runRefreshes();
+ assert.equal(auth.getState().user.profile.mmr,1260);assert.equal(detailedMmr,1260);assert.equal(reads.length,4);
+});
 for(const order of ['socket-first','http-first']) test(`surrender ${order} goes directly home once without Results or outcome audio`,async()=>{
- const {store,audio,requests,timers,refreshes,localStorage}=leavingFixture(),phases=[];
+ const {store,audio,requests,timers,refreshes,invalidations,localStorage}=leavingFixture(),phases=[];
  store.subscribe(state=>phases.push(state.phase));store.getState().confirmLeaveMatch();
  if(order==='socket-first') store.getState().handleMatchEnd(finalLeaveResult());
  requests[0].resolve();await flushSearch();
  store.getState().handleMatchEnd(finalLeaveResult());
  assert.equal(store.getState().phase,'idle');assert.equal(phases.includes('ended'),false);assert.deepEqual(audio,[]);
  assert.equal(store.getState().leaveInProgress,false);assert.equal(localStorage.getItem('iqb:active_match'),null);
- for(const timer of timers) if([500,1000].includes(timer.delay)) timer.fn();
- assert.deepEqual(refreshes,['profile','current','english'],'refreshes run once and retain the completed topic');
+ for(const timer of timers) if(timer.delay===0) timer.fn();
+ assert.deepEqual(refreshes,['account','profile'],'both profiles refresh once without mounting Results');
+ assert.deepEqual(invalidations,['english'],'only the played topic and global boards are marked stale');
 });
 test('provisional or unidentified results cannot acknowledge surrender; newest result remains recoverable on failure',async()=>{
  const {store,requests,localStorage}=leavingFixture();store.getState().confirmLeaveMatch();
@@ -631,4 +674,95 @@ test('a renewal failure recovers a concurrently committed authoritative match', 
  assert.equal(store.getState().phase, 'matched');
  assert.equal(store.getState().matchId, 'committed-during-renewal');
  assert.equal(clock.pending.size, 0);
+});
+
+
+function pendingResultFixture(options = {}) {
+ const timers=new Map(), reads=[], invalidations=[];
+ let sequence=0, reply={result:null};
+ const f=fixture({ ...options,
+  setTimeout:(fn,delay)=>{const id=++sequence;timers.set(id,{fn,delay});return id;},clearTimeout:id=>timers.delete(id),
+  authStore:{refreshProfile:async()=>reads.push('account'),...options.authStore},
+  profileStore:{fetchProfile:async()=>reads.push('profile')},
+  leaderboardStore:{invalidateMatch:category=>invalidations.push(category)},
+  categoryStore:{categories:[{id:'english',parentId:null}],fetchCategories:async()=>{}},
+  nakama:{leaveMatch:async()=>{},setMatchEventCallbacks(){},getSocket:()=>({}),findMatch:async()=>({ticket:'next-ticket'}),
+   rpc:async()=>reply,...options.nakama}});
+ f.store.setState({matchMode:'ranked',matchCategory:'english',queueParentCategory:'english',queueAllInCategory:true,queueMode:'ranked'});
+ const pending=finalLeaveResult({reason:'completed',resultRevision:0,ratingPending:true});
+ const final={...pending,resultRevision:1,ratingPending:false,mmrChanges:{me:{change:30}}};
+ const run=async delay=>{
+  for(const [id,timer] of [...timers])if(timer.delay===delay){timers.delete(id);timer.fn();}
+  await flushSearch();
+ };
+ return {...f,timers,reads,invalidations,pending,final,run,setReply:value=>{reply=value}};
+}
+for(const action of ['returnToHome','playAgain']) test(`a pending rating refresh survives ${action} without reopening Results`,async()=>{
+ const f=pendingResultFixture();
+ f.store.getState().handleMatchEnd(f.pending);f.setReply({result:f.pending});
+ await f.run(3000);
+ f.store.getState()[action]();await flushSearch();
+ const phase=f.store.getState().phase;
+ assert.equal(phase,action==='returnToHome'?'idle':'searching');
+ f.setReply({result:f.final});await f.run(5000);await f.run(0);
+ assert.deepEqual(f.reads,['account','profile']);assert.deepEqual(f.invalidations,['english']);
+ assert.equal(f.store.getState().phase,phase);assert.equal(f.store.getState().matchResult,null);
+ assert.equal(f.audio.includes('onVictory')||f.audio.includes('onDefeat'),false);
+ assert.equal(f.localStorage.getItem('iqb:pending_results:me'),null);
+});
+test('a late pending-game result cannot replace a new game or clear its recovery record',async()=>{
+ const f=pendingResultFixture();f.store.getState().handleMatchEnd(f.pending);
+ f.store.getState().playAgain();await flushSearch();
+ f.store.setState({phase:'question',matchId:'new.match',matchCategory:'science',players:[{userId:'me',score:40}]});
+ f.localStorage.setItem('iqb:active_match',JSON.stringify({matchId:'new.match',userId:'me',savedAt:Date.now()}));
+ f.store.getState().handleMatchEnd(f.final);await f.run(0);
+ assert.deepEqual(f.reads,['account','profile']);assert.deepEqual(f.invalidations,['english']);
+ assert.equal(f.store.getState().phase,'question');assert.equal(f.store.getState().matchId,'new.match');
+ assert.equal(f.store.getState().players[0].score,40);assert.equal(f.loadStoredMatch('me').matchId,'new.match');
+ f.store.getState().handleMatchEnd(f.final);await f.run(3000);await f.run(0);
+ assert.equal(f.reads.length,2,'duplicate late packets and the cancelled poll do not refresh again');
+});
+test('socket confirmation fences an in-flight result poll after navigation',async()=>{
+ let resolve;
+ const f=pendingResultFixture({nakama:{rpc:()=>new Promise(done=>{resolve=done;})}});
+ f.store.getState().handleMatchEnd(f.pending);await f.run(3000);
+ f.store.getState().returnToHome();f.store.getState().handleMatchEnd(f.final);await f.run(0);
+ resolve({result:f.final});await flushSearch();await f.run(0);
+ assert.deepEqual(f.reads,['account','profile']);assert.equal(f.store.getState().phase,'idle');
+ assert.equal(f.timers.size,0);
+});
+test('pending result recovery retries network failures and rejects a result for another match',async()=>{
+ let attempt=0;
+ const f=pendingResultFixture({nakama:{rpc:async()=>{
+  attempt++;if(attempt===1)throw Error('Network unavailable');
+  return {result:attempt===2?{...f.final,matchId:'unrelated.match'}:f.final};
+ }}});
+ f.store.getState().handleMatchEnd(f.pending);f.store.getState().returnToHome();
+ await f.run(3000);await f.run(5000);assert.deepEqual(f.reads,[]);
+ await f.run(10000);await f.run(0);assert.deepEqual(f.reads,['account','profile']);
+ assert.equal(attempt,3);assert.equal(f.store.getState().phase,'idle');
+});
+test('pending results survive a reload independently of the active-match record',async()=>{
+ const first=pendingResultFixture();first.store.getState().handleMatchEnd(first.pending);first.store.getState().returnToHome();
+ assert.equal(first.localStorage.getItem('iqb:active_match'),null);
+ const reloaded=pendingResultFixture({localStorage:first.localStorage});
+ reloaded.store.setState({phase:'idle',matchId:null});reloaded.setReply({result:reloaded.final});
+ await reloaded.run(3000);await reloaded.run(0);
+ assert.deepEqual(reloaded.reads,['account','profile']);assert.equal(reloaded.store.getState().phase,'idle');
+ assert.equal(reloaded.localStorage.getItem('iqb:pending_results:me'),null);
+});
+test('account changes pause result recovery and fence replies even after the same owner signs back in',async()=>{
+ let owner='me';const requests=[];
+ const f=pendingResultFixture({nakama:{getSession:()=>owner?{user_id:owner}:null,rpc:()=>new Promise(resolve=>requests.push(resolve))}});
+ f.store.getState().handleMatchEnd(f.pending);await f.run(3000);
+ owner='other';f.auth.setState({user:{userId:owner},isAuthenticated:true});
+ requests.shift()({result:f.final});await flushSearch();await f.run(0);
+ assert.deepEqual(f.reads,[]);assert.ok(f.localStorage.getItem('iqb:pending_results:me'));
+ owner='me';f.auth.setState({user:{userId:owner},isAuthenticated:true});await f.run(3000);
+ const stale=requests.shift();
+ owner=null;f.auth.setState({user:null,isAuthenticated:false});
+ owner='me';f.auth.setState({user:{userId:owner},isAuthenticated:true});
+ stale({result:f.final});await flushSearch();await f.run(0);assert.deepEqual(f.reads,[]);
+ await f.run(3000);requests.shift()({result:f.final});await flushSearch();await f.run(0);
+ assert.deepEqual(f.reads,['account','profile']);assert.equal(f.store.getState().phase,'idle');
 });

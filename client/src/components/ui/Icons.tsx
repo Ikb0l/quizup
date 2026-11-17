@@ -17,6 +17,7 @@ export const PlusIcon = (props: IconProps) => <BaseIcon {...props}><circle cx="1
 export const EditIcon = (props: IconProps) => <BaseIcon {...props}><path d="m15 5 4 4M4 20l5-1L20 8a2.8 2.8 0 0 0-4-4L5 15l-1 5ZM12 20h8" /></BaseIcon>;
 export const CameraIcon = (props: IconProps) => <BaseIcon {...props}><path d="M8 5 9.5 3h5L16 5h4a2 2 0 0 1 2 2v12H2V7a2 2 0 0 1 2-2Z" /><circle cx="12" cy="12" r="4" /></BaseIcon>;
 export const PictureIcon = (props: IconProps) => <BaseIcon {...props}><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="8" cy="8" r="1.5" /><path d="m3 17 5-5 4 4 4-6 5 7" /></BaseIcon>;
+export const PaletteIcon = (props: IconProps) => <BaseIcon {...props}><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3 1.5 1.5 0 0 1 1.1-2.5H18a3 3 0 0 0 3-3C21 7 17 3 12 3Z" /><circle cx="7.5" cy="10" r="1" /><circle cx="11" cy="7" r="1" /><circle cx="15.5" cy="8.5" r="1" /></BaseIcon>;
 export const EyeIcon = (props: IconProps) => <BaseIcon {...props}><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></BaseIcon>;
 export const UploadIcon = (props: IconProps) => <BaseIcon {...props}><path d="M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6" /></BaseIcon>;
 export const TrashIcon = (props: IconProps) => <BaseIcon {...props}><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" /></BaseIcon>;

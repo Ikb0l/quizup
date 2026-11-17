@@ -68,9 +68,9 @@ class AdminStartFillPolicyMockNakama {
 
     if (sql.includes('SELECT COUNT(*) as total_count') &&
         sql.includes('FROM tournament_participants') &&
-        sql.includes("status = 'registered'")) {
+        sql.includes("status IN ('registered', 'checked_in')")) {
       const tournamentId = params[0];
-      const count = this.participants.filter((p) => p.tournament_id === tournamentId && p.status === 'registered').length;
+      const count = this.participants.filter((p) => p.tournament_id === tournamentId && ['registered','checked_in'].includes(p.status)).length;
       return [{ total_count: String(count) }];
     }
 
@@ -78,9 +78,9 @@ class AdminStartFillPolicyMockNakama {
       return [];
     }
 
-    if (sql.includes("COUNT(*) FILTER (WHERE status = 'registered') as registered_count")) {
+    if (sql.includes("COUNT(*) FILTER (WHERE status IN ('registered', 'checked_in')) as registered_count")) {
       const tournamentId = params[0];
-      const registeredCount = this.participants.filter((p) => p.tournament_id === tournamentId && p.status === 'registered').length;
+      const registeredCount = this.participants.filter((p) => p.tournament_id === tournamentId && ['registered','checked_in'].includes(p.status)).length;
       const totalCount = this.participants.filter((p) => p.tournament_id === tournamentId).length;
       return [{
         registered_count: String(registeredCount),

@@ -13,6 +13,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          if (id.includes('/node_modules/three/')) return '3d-awards';
           if (!id.includes('node_modules')) return;
           if (id.includes('framer-motion')) return 'motion';
           if (id.includes('@sentry')) return 'sentry';

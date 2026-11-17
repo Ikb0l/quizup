@@ -200,6 +200,41 @@ test('endMatch applies fixed ranked MMR +30/-30 and returns same global/category
   assert.equal(payload.mmrChanges.u2.globalChange, -30);
 });
 
+test('ranked results publish after rating but before non-critical projections', () => {
+  const nk = new InMemoryNakamaMock();
+  const order = [];
+  let leaderboardWrites = 0;
+  const originalExec = nk.sqlExec.bind(nk);
+  nk.sqlExec = (sql, params) => {
+    if (sql.includes('question_selection_events')) order.push('selection-diagnostics');
+    return originalExec(sql, params);
+  };
+  nk.leaderboardRecordWrite = () => {
+    leaderboardWrites++;
+    order.push('leaderboard:' + leaderboardWrites);
+  };
+  const dispatcher = new DispatcherMock();
+  const originalBroadcast = dispatcher.broadcastMessage.bind(dispatcher);
+  dispatcher.broadcastMessage = (opCode, payload) => {
+    order.push('broadcast:' + opCode);
+    originalBroadcast(opCode, payload);
+  };
+  const state = buildRankedState();
+  state.selectionPolicy = { version: 2 };
+  state.questionSelectionDiagnostics = {};
+  state.questionExposures = { u1: { 0: true }, u2: { 0: true } };
+
+  endMatch(state, 150, dispatcher, nk, createLogger());
+
+  assert.ok(order.indexOf('broadcast:30') >= 0);
+  assert.equal(leaderboardWrites, 16, 'both players refresh global and topic boards');
+  assert.ok(order.findIndex(entry => entry.startsWith('leaderboard:'))
+    > order.indexOf('broadcast:30'), 'leaderboard projection must not delay the result');
+  assert.ok(order.indexOf('selection-diagnostics') > order.indexOf('broadcast:30'),
+    'selection diagnostics must not block the authoritative result');
+  assert.equal(dispatcher.messages.filter(message => message.opCode === 30).length, 1);
+});
+
 test('completion saves private reviews before results and retry never reapplies MMR', () => {
   const { matchLoop, matchLeave } = require('../../build/main/match-handlers.js');
   const nk = new InMemoryNakamaMock();

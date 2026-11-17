@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
 const {loadTs} = require('./load-ts.cjs');
 const {preloadable, assetPreload, createAssetWarmer, canPrefetch} = loadTs(path.join(__dirname,'../src/lib/preload.ts'));
@@ -69,6 +70,13 @@ test('speculative loading respects save-data and constrained connections',()=>{
  assert.equal(canPrefetch({effectiveType:'2g'}),false);
  assert.equal(canPrefetch({effectiveType:'4g'}),true);
  assert.equal(canPrefetch(),true);
+});
+test('preloaded feedback art uses the same canonical public URL as the rendered effect',()=>{
+ const feedback=fs.readFileSync(path.join(__dirname,'../src/components/game/MatchFeedbackView.tsx'),'utf8');
+ const preload=fs.readFileSync(path.join(__dirname,'../src/lib/gameplay/revealMotion.ts'),'utf8');
+ assert.match(feedback,/const leaderFireUrl = '\/art\/effects\/leader-fire\.webp'/);
+ assert.match(preload,/artwork\.src = `\/art\/effects\/\$\{name\}`/);
+ assert.doesNotMatch(feedback,/public\/art\/effects\/leader-fire\.webp/);
 });
 function keys(value,prefix='') {return Object.entries(value).flatMap(([key,v])=>v&&typeof v==='object'&&!Array.isArray(v)?keys(v,prefix+key+'.'):[prefix+key]);}
 test('one downloaded dictionary preserves every existing translation and fallback, including plurals', async()=>{

@@ -367,6 +367,13 @@ export interface MmrAdjustment {
   adjustedByName: string;
   oldMmr: number;
   newMmr: number;
+  ratingScope: 'global' | 'topic';
+  categoryId: string | null;
+  categoryKey: string | null;
+  categoryName: string | null;
+  isInitialization: boolean;
+  policyMode: 'learning' | 'topic' | 'global' | null;
+  policyVersion: string | null;
   reason: string;
   createdAt: string;
 }

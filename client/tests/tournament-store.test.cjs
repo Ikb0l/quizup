@@ -231,6 +231,32 @@ test('duplicate membership requests are blocked synchronously', async () => {
   pending.reject(new Error('capacity'));
   await a;
 });
+test('a missing start response recovers the active tournament runtime instead of reporting it unavailable', async () => {
+  const { store, calls } = fixture((id) => {
+    if (id === 'start_tournament_match') return Promise.resolve({ matchId: '' });
+    if (id === 'check_active_tournament_match') {
+      return Promise.resolve({ hasActiveMatch: true, matchId: 'match', nakamaMatchId: 'runtime' });
+    }
+    return Promise.resolve({});
+  });
+  store.setState({ currentTournament: detail('event') });
+  assert.equal(await store.getState().startTournamentMatch('event', 'match'), 'runtime');
+  assert.equal(store.getState().currentTournament.matches[0], undefined);
+  assert.equal(store.getState().isActionLoading, false);
+  assert.ok(calls.some(([id]) => id === 'check_active_tournament_match'));
+});
+test('a start that never yields a runtime throws a recoverable message', async () => {
+  const { store } = fixture((id) => {
+    if (id === 'start_tournament_match') return Promise.resolve({ matchId: '' });
+    return Promise.resolve({ hasActiveMatch: false });
+  });
+  await assert.rejects(
+    store.getState().startTournamentMatch('event', 'match'),
+    /did not start yet/
+  );
+  assert.equal(store.getState().isActionLoading, false);
+  assert.match(store.getState().actionError, /did not start yet/);
+});
 test('background action failure clears an unverified next action', async () => {
   const { store } = fixture(async () => {
     throw new Error('network');

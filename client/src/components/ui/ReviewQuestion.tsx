@@ -4,10 +4,11 @@ import type { MatchReviewItem } from '../../shared/lib/nakama';
 import { MatchAnswers } from '../game/MatchUI';
 import { CheckIcon, XIcon, FlagIcon } from './Icons';
 import { useReportStore } from '../../stores/reportStore';
+import '../../styles/review-answers.css';
 
 export function ReviewQuestion({ item, matchId, showOpponentAnswers = false }: { item: MatchReviewItem; matchId?: string | null; showOpponentAnswers?: boolean }) {
   const { t } = useTranslation();
-  return <article className="duel-review-card">
+  return <article className="duel-review-card" data-result={item.myCorrect ? 'correct' : item.myAnswerIndex == null || item.myAnswerIndex < 0 ? 'unanswered' : 'wrong'}>
     <div className="duel-review-card__header">
       <strong>{t('results.questionNumber', { number: item.questionNumber })}</strong>
       <span>{item.myCorrect ? <CheckIcon size={17} /> : <XIcon size={17} />}
@@ -17,7 +18,7 @@ export function ReviewQuestion({ item, matchId, showOpponentAnswers = false }: {
     {item.passage && <details className="duel-passage"><summary>{t('matchUi.readingPassage')}</summary><div>{item.passage}</div></details>}
     <h3>{item.questionText}</h3>
     {item.image && <QuestionImage key={item.image.id} image={item.image} />}
-    <MatchAnswers options={item.options} selected={item.myAnswerIndex} correct={item.correctIndex} opponentSelected={showOpponentAnswers ? item.opponentAnswerIndex : undefined} />
+    <MatchAnswers review options={item.options} selected={item.myAnswerIndex} correct={item.correctIndex} opponentSelected={showOpponentAnswers ? item.opponentAnswerIndex : undefined} />
     {item.myTimeMs != null && <p className="duel-result-note">{t('matchUi.answeredIn', { seconds: (item.myTimeMs / 1000).toFixed(1) })}</p>}
     {item.explanation && <details className="duel-explanation"><summary>{t('matchUi.explanation')}</summary><p>{item.explanation}</p></details>}
     {matchId && item.questionId && <button className="duel-text-button review-report" onClick={() => void useReportStore.getState().open({

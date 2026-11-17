@@ -117,6 +117,39 @@ test('all 15 saved rounds animate with real answer history, including the final 
   await page.getByRole('button', { name: 'Review Answers', exact: true }).click();
   await expect(page.locator('.duel-review-card')).toHaveCount(15);
 });
+test('server clock corrections between saved rounds never replay the profile entrance', async t => {
+  const page = await setup(t, 'state=question', { width: 390, height: 844 }, true);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+  await page.evaluate(() => {
+    window.unexpectedPortraitEntrances = [];
+    new MutationObserver(() => {
+      for (const node of document.querySelectorAll('.match-introduction, .match-handoff__portrait')) {
+        window.unexpectedPortraitEntrances.push(node.className);
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  for (const number of [1, 2]) {
+    await page.locator('.duel-answer').first().click();
+    for (let tick = 0; tick < 250 && !await page.locator('.duel--round-intro').count(); tick++) await page.clock.runFor(10);
+    await expect(page.locator('.duel--round-intro')).toBeVisible();
+    const positions = await page.locator('.duel-scoreboard .duel-avatar').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().y));
+    await page.evaluate(async () => {
+      const fixture = window.savedChallengeFixture;
+      fixture.clockSkewMs -= 150;
+      await fixture.getStore().fetchDetail(fixture.getChallenge().id, true);
+    });
+    await page.clock.runFor(32);
+    await expect(page.locator('.match-introduction, .match-handoff__portrait')).toHaveCount(0);
+    await expect(page.locator('.duel--round-intro')).toBeVisible();
+    assert.deepEqual(await page.locator('.duel-scoreboard .duel-avatar').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().y)), positions);
+    for (let tick = 0; tick < 30 && !await page.locator('.duel-answer:not([disabled])').count(); tick++) await page.clock.runFor(100);
+    await expect(page.locator('.duel-answer').first()).toBeEnabled();
+    assert.equal(await page.evaluate(() => window.savedChallengeFixture.getChallenge().myAttempt.questionNumber), number + 1);
+  }
+  assert.deepEqual(await page.evaluate(() => window.unexpectedPortraitEntrances), [], 'Even a brief remount must not replay the introduction or move either profile');
+  assert.deepEqual(await page.evaluate(() => window.savedChallengeFixture.calls.filter(call => call.payload.operation === 'next').map(call => call.payload.questionNumber)), [1, 2]);
+});
 for (const state of ['draft', 'pending']) test(`the ${state} challenge portrait transition keeps the first round visible`, async t => {
   const page = await setup(t, 'state=' + state, { width: 390, height: 844 }, true);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -127,12 +160,12 @@ for (const state of ['draft', 'pending']) test(`the ${state} challenge portrait 
   await page.locator('.saved-start-action .saved-primary').click();
   for (let tick = 0; tick < 40 && !await page.locator('.match-handoff').count(); tick++) await page.clock.runFor(50);
   await expect(page.locator('.duel--round-intro')).toBeVisible();
-  await expect(page.locator('.match-handoff__avatar')).toHaveCount(2);
+  await expect(page.locator('.match-handoff__portrait')).toHaveCount(2);
   const layers = await page.locator('.match-handoff').evaluateAll(nodes => nodes.map(node => ({
     background: getComputedStyle(node).backgroundColor,
     image: getComputedStyle(node).backgroundImage,
     interactive: getComputedStyle(node).pointerEvents,
-    moving: node.querySelector('.match-handoff__avatar').getAnimations().length > 0,
+    moving: node.querySelector('.match-handoff__portrait').getAnimations().length > 0,
   })));
   for (const layer of layers) {
     assert.equal(layer.background, 'rgba(0, 0, 0, 0)', 'Portrait flights must not paint an opaque screen over the round');
@@ -402,4 +435,78 @@ test('confirmation dialogs fit small phones, tablets and desktops and retain foc
   await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);
   await expect(page.getByRole('button', { name:'Cancel challenge',exact:true })).toBeFocused();
  }
+});
+
+test('slow saved responses never mount a stale loading screen or replace an answer during confirmation', async t => {
+  const page = await setup(t, 'state=pending', { width: 390, height: 844 }, true);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+  await page.evaluate(() => {
+    Object.assign(window.savedChallengeFixture.delays, { start: 350, answer: 550, next: 450, get: 160 });
+    window.savedLoadingFlashes = [];
+    new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => {
+      if (node instanceof Element && (node.matches('.duel-empty,.saved-media,.app-startup') || node.querySelector('.duel-empty,.saved-media,.app-startup'))) {
+        window.savedLoadingFlashes.push(node.textContent);
+      }
+    }))).observe(document.getElementById('root'), { childList: true, subtree: true });
+  });
+  await page.locator('.saved-start-action .saved-primary').click();
+  for (const index of [0, 1, 0]) {
+    for (let tick = 0; tick < 100 && !await page.locator('.duel-answer:not([disabled])').count(); tick++) await page.clock.runFor(100);
+    await expect(page.locator('.duel-answer').first()).toBeEnabled();
+    await page.evaluate(() => { window.savedQuestionNode = document.querySelector('.duel-question'); window.savedAnswerNodes = [...document.querySelectorAll('.duel-answer')]; });
+    await page.locator('.duel-answer').nth(index).click();
+    await page.clock.runFor(200);
+    await expect(page.locator('.duel-answer:not([disabled])')).toHaveCount(0);
+    await page.clock.runFor(500);
+    await expect(page.locator('.duel--reveal')).toBeVisible();
+    assert.equal(await page.evaluate(() => window.savedQuestionNode === document.querySelector('.duel-question')
+      && window.savedAnswerNodes.every((node, i) => node === document.querySelectorAll('.duel-answer')[i])), true,
+    'Keep the question, fitted typography and answer targets through every confirmation, including the last answer');
+  }
+  await page.clock.runFor(2500);
+  await expect(page.getByRole('heading', { name: 'Your attempt is complete' })).toBeVisible();
+  assert.deepEqual(await page.evaluate(() => window.savedLoadingFlashes), [], 'Even a single committed loading fallback can restart portraits and entry effects');
+  const operations = await page.evaluate(() => window.savedChallengeFixture.calls.filter(call => ['start', 'answer', 'next'].includes(call.payload.operation)).map(call => call.payload.operation));
+  assert.deepEqual(operations, ['start', 'answer', 'next', 'answer', 'next', 'answer']);
+});
+
+test('essential images keep the same shared round screen until decoding and acknowledgement complete', async t => {
+  const page = await setup(t, 'state=draft&images&imageDelay=1600&readingMs=1000', { width: 390, height: 844 }, true);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+  await page.locator('.saved-start-action .saved-primary').click();
+  await page.clock.runFor(1100);
+  await expect(page.locator('.match-round-content')).toBeVisible();
+  await page.evaluate(() => { window.savedRoundNode = document.querySelector('.match-round-content'); window.savedRoundPortrait = document.querySelector('.duel-scoreboard .duel-portrait'); });
+  await page.clock.runFor(700);
+  assert.equal(await page.evaluate(() => window.savedChallengeFixture.getChallenge().myAttempt.phase), 'media_ready');
+  assert.equal(await page.evaluate(() => window.savedChallengeFixture.getChallenge().myAttempt.question), null, 'Image preparation must not start an answer clock');
+  assert.equal(await page.evaluate(() => window.savedRoundNode === document.querySelector('.match-round-content')
+    && window.savedRoundPortrait === document.querySelector('.duel-scoreboard .duel-portrait')), true);
+  await expect(page.locator('.saved-media,.duel-empty,.duel-answer')).toHaveCount(0);
+  await page.evaluate(async () => { const f = window.savedChallengeFixture; await f.getStore().fetchDetail(f.getChallenge().id, true); });
+  assert.equal(await page.evaluate(() => window.savedRoundNode === document.querySelector('.match-round-content')), true, 'A background refresh must retain the image preparation view');
+  for (let tick = 0; tick < 30 && !await page.locator('.duel-question').count(); tick++) await page.clock.runFor(100);
+  await expect(page.locator('.match-reading-space')).toBeVisible();
+  await expect(page.locator('.duel-answer')).toHaveCount(0);
+  await expect(page.locator('.question-image img')).toBeVisible();
+  await page.clock.runFor(1250);
+  await expect(page.locator('.duel-answer').first()).toBeEnabled();
+  const calls = await page.evaluate(() => window.savedChallengeFixture.calls);
+  assert.equal(calls.filter(call => call.payload.operation === 'media_ready').length, 1);
+  assert.equal(calls.filter(call => call.name === 'question_image').length, 1, 'Question reuses the decoded image');
+});
+
+test('a waiting result updates in place when the friend finishes and unlocks the comparison', async t => {
+  const page = await setup(t, 'state=waiting');
+  await expect(page.getByRole('heading', { name: 'Your attempt is complete' })).toBeVisible();
+  await expect(page.locator('.duel-result-players .duel-player__score')).toHaveCount(1);
+  await page.evaluate(() => { window.savedResultNode = document.querySelector('.duel-result-stage'); window.savedChallengeFixture.finishFriend(); });
+  await expect(page.getByRole('heading', { name: /Defeat/i })).toBeVisible();
+  assert.equal(await page.evaluate(() => window.savedResultNode === document.querySelector('.duel-result-stage')), true);
+  await expect(page.locator('.duel-result-players .duel-player__score').first()).toHaveText('280');
+  await expect(page.locator('.duel-result-players .duel-player__score').last()).toHaveText('420');
+  await page.getByRole('button', { name: 'Review Answers', exact: true }).click();
+  await expect(page.locator('.duel-review-card').nth(1).locator('.duel-answer__opponent')).toHaveCount(1);
 });

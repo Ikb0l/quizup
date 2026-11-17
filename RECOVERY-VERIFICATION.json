@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "original_manifest_files": 2751,
+  "exact_hash_matches": 2751,
+  "missing": 0,
+  "different": 0,
+  "complete_backend_player_admin_builds": true,
+  "server_bundle_matches_original_byte_for_byte": true,
+  "original_and_rebuilt_server_bundle_sha256": "17183bcd24153d67bdcc51508889660489fd775d568d40d9b4dc3db2481dec86",
+  "tournament_tests_passed": 259,
+  "tournament_sql_tests_skipped": 31,
+  "tournament_tests_failed": 0,
+  "full_managed_backup_build_update_completed": true,
+  "existing_admin_browser_session_survived_update": true,
+  "question_count_after_update": 78318,
+  "player_preview_ready_and_fit_messages": true,
+  "fresh_admin_browser_login_before_update": true,
+  "new_origin_preview_for_both_packaged_and_source_built_ui": true,
+  "source_vps_modified": false,
+  "review_report": "bk-full-source-review.json"
+}

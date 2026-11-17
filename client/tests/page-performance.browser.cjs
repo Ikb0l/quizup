@@ -101,7 +101,7 @@ test('large topic searches reuse unchanged cards and keep parent search, follows
   assert.equal(await page.evaluate(() => window.topicNameReads), 0, 'Refining a search must reuse indexed names and unchanged cards');
   await search.fill('Subject 59');
   await expect(page.locator('.topic-card')).toHaveCount(10);
-  await page.getByRole('button', { name: 'Following', exact: true }).click();
+  await page.getByRole('button', { name: /^Following(?: · 1)?$/ }).click();
   await expect(page.locator('.topic-card')).toHaveCount(1);
   await expect(page.locator('.topic-card')).toContainText('Learning topic 0');
   await page.evaluate(() => window.pageCacheFixture.categories.setState(state => ({ categories: state.categories.map(category => category.id === 'topic-0'

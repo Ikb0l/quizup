@@ -2,8 +2,7 @@
 .match-session-notice:empty { display: none; }
 .duel-live:has(.match-session-notice:not(:empty)) .duel-wrap { grid-template-columns: minmax(0, 1fr); grid-template-rows: 86px auto minmax(0, 1fr); }
 .duel-live .match-session-notice { grid-column: 1 / -1; grid-row: 2; position: relative; z-index: 3; }
-.duel-live:has(.match-session-notice:not(:empty)) :is(.duel-question-layout, .match-round-content, .saved-media) { grid-column: 1; grid-row: 3; }
-.duel-live .saved-media { grid-column: 1; grid-row: 2; min-height: 0; overflow: auto; }
+.duel-live:has(.match-session-notice:not(:empty)) :is(.duel-question-layout, .match-round-content) { grid-column: 1; grid-row: 3; }
 .match-session-notice .saved-notice { background: #252932; border-color: #4b535f; color: #f7f8fa; margin-block: 8px; }
 .match-session-notice .duel-button { min-height: 44px; margin-block: 6px; }
 .saved-match-connection { color: #ffcbc5; font-size: .8125rem; line-height: 1.4; margin-block: 8px; }

@@ -1279,8 +1279,8 @@ export function getCategoriesFromDb(nk: nkruntime.Nakama, logger: nkruntime.Logg
     var result = nk.sqlQuery(`SELECT * FROM categories WHERE is_active = true ORDER BY display_order ASC`);
     var rows = Array.isArray(result) ? result : [];
     var categories: {[key: string]: any} = {};
-    var questionCountDefaults = getQuestionCountDefaults(nk, logger);
     var questionCountCaps = getQuestionCountCaps(nk, logger);
+    var questionCountDefaults = getQuestionCountDefaults(nk, logger, questionCountCaps);
 
     for (var i = 0; i < rows.length; i++) {
       var row = rows[i];
@@ -1372,7 +1372,8 @@ export function getPlayableCategoryKeys(
   nk: nkruntime.Nakama,
   logger: nkruntime.Logger,
   categoryKeys: string[],
-  freshQuestionCounts?: {[key: string]: number}
+  freshQuestionCounts?: {[key: string]: number},
+  logUnderfilled = true
 ): string[] {
   var categories = getCategoriesFromDb(nk, logger);
   var seen: {[key: string]: boolean} = {};
@@ -1391,9 +1392,8 @@ export function getPlayableCategoryKeys(
   var questionCounts: {[key: string]: number} = freshQuestionCounts || {};
   try {
     var result: any = freshQuestionCounts ? [] : nk.sqlQuery(
-      `SELECT category, COUNT(*)::int AS question_count FROM (
-         SELECT DISTINCT category,selection_key FROM public_question_catalogue($1::text[])
-       ) eligible GROUP BY category`,
+      `SELECT category,unique_count::int AS question_count
+       FROM public_question_catalogue_counts($1::text[])`,
       [normalizedKeys]
     );
     var rows = Array.isArray(result) ? result : [];
@@ -1421,7 +1421,7 @@ export function getPlayableCategoryKeys(
     var available = questionCounts[categoryKey] || 0;
     if (available >= required) {
       playable.push(categoryKey);
-    } else {
+    } else if (logUnderfilled) {
       logger.warn(
         'Excluding underfilled category from match selection'
         + ' (category=' + categoryKey
@@ -1531,9 +1531,13 @@ export function getQuestionsPerMatch(nk: nkruntime.Nakama, logger: nkruntime.Log
   return getQuestionsPerMatchByCategoryType(nk, logger, 'normal');
 }
 
-export function getQuestionCountDefaults(nk: nkruntime.Nakama, logger: nkruntime.Logger): QuestionCountDefaults {
+export function getQuestionCountDefaults(
+  nk: nkruntime.Nakama,
+  logger: nkruntime.Logger,
+  knownCaps?: QuestionCountCaps
+): QuestionCountDefaults {
   var counts = getDbConfig(nk, logger, 'question_counts', { default: GAME_CONFIG.QUESTIONS_PER_MATCH });
-  var caps = getQuestionCountCaps(nk, logger);
+  var caps = knownCaps || getQuestionCountCaps(nk, logger);
   var fallbackDefault = getQuestionCountConfigValue(counts, 'default', GAME_CONFIG.QUESTIONS_PER_MATCH);
   var normalDefault = getQuestionCountConfigValue(counts, 'default_normal', fallbackDefault);
   // Legacy configs might only contain "default"; keep vocabulary independent in that case.

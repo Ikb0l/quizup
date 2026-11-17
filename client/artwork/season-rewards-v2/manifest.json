@@ -1,0 +1,402 @@
+{
+  "season_solar_frame": {
+    "kind": "frame",
+    "source": "sources/season_solar_frame.png",
+    "sizes": {
+      "160": 14786,
+      "640": 132778
+    }
+  },
+  "season_solar_crest": {
+    "kind": "frame",
+    "source": "sources/season_solar_crest.png",
+    "sizes": {
+      "160": 14720,
+      "640": 134064
+    }
+  },
+  "season_solar_title": {
+    "kind": "title",
+    "source": "sources/season_solar_title.png",
+    "sizes": {
+      "160": 12742,
+      "640": 117484
+    }
+  },
+  "season_solar_scholar": {
+    "kind": "title",
+    "source": "sources/season_solar_scholar.png",
+    "sizes": {
+      "160": 13692,
+      "640": 129388
+    }
+  },
+  "season_solar_luminary": {
+    "kind": "title",
+    "source": "sources/season_solar_luminary.png",
+    "sizes": {
+      "160": 13430,
+      "640": 127720
+    }
+  },
+  "season_atlas_frame": {
+    "kind": "frame",
+    "source": "sources/season_atlas_frame.png",
+    "sizes": {
+      "160": 11040,
+      "640": 101062
+    }
+  },
+  "season_atlas_crest": {
+    "kind": "frame",
+    "source": "sources/season_atlas_crest.png",
+    "sizes": {
+      "160": 12860,
+      "640": 121024
+    }
+  },
+  "season_atlas_title": {
+    "kind": "title",
+    "source": "sources/season_atlas_title.png",
+    "sizes": {
+      "160": 10752,
+      "640": 101958
+    }
+  },
+  "season_atlas_scholar": {
+    "kind": "title",
+    "source": "sources/season_atlas_scholar.png",
+    "sizes": {
+      "160": 11486,
+      "640": 109958
+    }
+  },
+  "season_atlas_luminary": {
+    "kind": "title",
+    "source": "sources/season_atlas_luminary.png",
+    "sizes": {
+      "160": 16874,
+      "640": 175418
+    }
+  },
+  "season_tide_frame": {
+    "kind": "frame",
+    "source": "sources/season_tide_frame.png",
+    "sizes": {
+      "160": 14224,
+      "640": 137076
+    }
+  },
+  "season_tide_crest": {
+    "kind": "frame",
+    "source": "sources/season_tide_crest.png",
+    "sizes": {
+      "160": 14470,
+      "640": 127736
+    }
+  },
+  "season_tide_title": {
+    "kind": "title",
+    "source": "sources/season_tide_title.png",
+    "sizes": {
+      "160": 13224,
+      "640": 131442
+    }
+  },
+  "season_tide_scholar": {
+    "kind": "title",
+    "source": "sources/season_tide_scholar.png",
+    "sizes": {
+      "160": 12166,
+      "640": 124068
+    }
+  },
+  "season_tide_luminary": {
+    "kind": "title",
+    "source": "sources/season_tide_luminary.png",
+    "sizes": {
+      "160": 14606,
+      "640": 146098
+    }
+  },
+  "season_grove_frame": {
+    "kind": "frame",
+    "source": "sources/season_grove_frame.png",
+    "sizes": {
+      "160": 13172,
+      "640": 119780
+    }
+  },
+  "season_grove_crest": {
+    "kind": "frame",
+    "source": "sources/season_grove_crest.png",
+    "sizes": {
+      "160": 15214,
+      "640": 145226
+    }
+  },
+  "season_grove_title": {
+    "kind": "title",
+    "source": "sources/season_grove_title.png",
+    "sizes": {
+      "160": 11194,
+      "640": 110118
+    }
+  },
+  "season_grove_scholar": {
+    "kind": "title",
+    "source": "sources/season_grove_scholar.png",
+    "sizes": {
+      "160": 15710,
+      "640": 149764
+    }
+  },
+  "season_grove_luminary": {
+    "kind": "title",
+    "source": "sources/season_grove_luminary.png",
+    "sizes": {
+      "160": 16690,
+      "640": 179476
+    }
+  },
+  "season_cosmic_frame": {
+    "kind": "frame",
+    "source": "sources/season_cosmic_frame.png",
+    "sizes": {
+      "160": 12932,
+      "640": 121114
+    }
+  },
+  "season_cosmic_crest": {
+    "kind": "frame",
+    "source": "sources/season_cosmic_crest.png",
+    "sizes": {
+      "160": 14070,
+      "640": 128902
+    }
+  },
+  "season_cosmic_title": {
+    "kind": "title",
+    "source": "sources/season_cosmic_title.png",
+    "sizes": {
+      "160": 12370,
+      "640": 112004
+    }
+  },
+  "season_cosmic_scholar": {
+    "kind": "title",
+    "source": "sources/season_cosmic_scholar.png",
+    "sizes": {
+      "160": 12606,
+      "640": 126776
+    }
+  },
+  "season_cosmic_luminary": {
+    "kind": "title",
+    "source": "sources/season_cosmic_luminary.png",
+    "sizes": {
+      "160": 13584,
+      "640": 135228
+    }
+  },
+  "season_prism_frame": {
+    "kind": "frame",
+    "source": "sources/season_prism_frame.png",
+    "sizes": {
+      "160": 12124,
+      "640": 105446
+    }
+  },
+  "season_prism_crest": {
+    "kind": "frame",
+    "source": "sources/season_prism_crest.png",
+    "sizes": {
+      "160": 15594,
+      "640": 138386
+    }
+  },
+  "season_prism_title": {
+    "kind": "title",
+    "source": "sources/season_prism_title.png",
+    "sizes": {
+      "160": 8946,
+      "640": 79300
+    }
+  },
+  "season_prism_scholar": {
+    "kind": "title",
+    "source": "sources/season_prism_scholar.png",
+    "sizes": {
+      "160": 11932,
+      "640": 118714
+    }
+  },
+  "season_prism_luminary": {
+    "kind": "title",
+    "source": "sources/season_prism_luminary.png",
+    "sizes": {
+      "160": 13306,
+      "640": 133630
+    }
+  },
+  "season_ember_frame": {
+    "kind": "frame",
+    "source": "sources/season_ember_frame.png",
+    "sizes": {
+      "160": 12788,
+      "640": 106582
+    }
+  },
+  "season_ember_crest": {
+    "kind": "frame",
+    "source": "sources/season_ember_crest.png",
+    "sizes": {
+      "160": 16174,
+      "640": 148764
+    }
+  },
+  "season_ember_title": {
+    "kind": "title",
+    "source": "sources/season_ember_title.png",
+    "sizes": {
+      "160": 7906,
+      "640": 70202
+    }
+  },
+  "season_ember_scholar": {
+    "kind": "title",
+    "source": "sources/season_ember_scholar.png",
+    "sizes": {
+      "160": 12512,
+      "640": 124592
+    }
+  },
+  "season_ember_luminary": {
+    "kind": "title",
+    "source": "sources/season_ember_luminary.png",
+    "sizes": {
+      "160": 17328,
+      "640": 161764
+    }
+  },
+  "season_summit_frame": {
+    "kind": "frame",
+    "source": "sources/season_summit_frame.png",
+    "sizes": {
+      "160": 11208,
+      "640": 101250
+    }
+  },
+  "season_summit_crest": {
+    "kind": "frame",
+    "source": "sources/season_summit_crest.png",
+    "sizes": {
+      "160": 12086,
+      "640": 111602
+    }
+  },
+  "season_summit_title": {
+    "kind": "title",
+    "source": "sources/season_summit_title.png",
+    "sizes": {
+      "160": 10756,
+      "640": 106234
+    }
+  },
+  "season_summit_scholar": {
+    "kind": "title",
+    "source": "sources/season_summit_scholar.png",
+    "sizes": {
+      "160": 14554,
+      "640": 138690
+    }
+  },
+  "season_summit_luminary": {
+    "kind": "title",
+    "source": "sources/season_summit_luminary.png",
+    "sizes": {
+      "160": 17622,
+      "640": 174974
+    }
+  },
+  "season_oasis_frame": {
+    "kind": "frame",
+    "source": "sources/season_oasis_frame.png",
+    "sizes": {
+      "160": 12674,
+      "640": 115038
+    }
+  },
+  "season_oasis_crest": {
+    "kind": "frame",
+    "source": "sources/season_oasis_crest.png",
+    "sizes": {
+      "160": 13276,
+      "640": 122330
+    }
+  },
+  "season_oasis_title": {
+    "kind": "title",
+    "source": "sources/season_oasis_title.png",
+    "sizes": {
+      "160": 11178,
+      "640": 105924
+    }
+  },
+  "season_oasis_scholar": {
+    "kind": "title",
+    "source": "sources/season_oasis_scholar.png",
+    "sizes": {
+      "160": 11592,
+      "640": 116692
+    }
+  },
+  "season_oasis_luminary": {
+    "kind": "title",
+    "source": "sources/season_oasis_luminary.png",
+    "sizes": {
+      "160": 10350,
+      "640": 102316
+    }
+  },
+  "season_nocturne_frame": {
+    "kind": "frame",
+    "source": "sources/season_nocturne_frame.png",
+    "sizes": {
+      "160": 13220,
+      "640": 119686
+    }
+  },
+  "season_nocturne_crest": {
+    "kind": "frame",
+    "source": "sources/season_nocturne_crest.png",
+    "sizes": {
+      "160": 14604,
+      "640": 135620
+    }
+  },
+  "season_nocturne_title": {
+    "kind": "title",
+    "source": "sources/season_nocturne_title.png",
+    "sizes": {
+      "160": 11820,
+      "640": 111976
+    }
+  },
+  "season_nocturne_scholar": {
+    "kind": "title",
+    "source": "sources/season_nocturne_scholar.png",
+    "sizes": {
+      "160": 12004,
+      "640": 114480
+    }
+  },
+  "season_nocturne_luminary": {
+    "kind": "title",
+    "source": "sources/season_nocturne_luminary.png",
+    "sizes": {
+      "160": 13708,
+      "640": 136482
+    }
+  }
+}

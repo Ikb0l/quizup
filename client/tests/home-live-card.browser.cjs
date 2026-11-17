@@ -74,9 +74,9 @@ test('long live tournament name wraps without hiding its action on a narrow phon
   }
 });
 
-test('Challenges is a permanent row immediately after Play, using the Rankings row styling', async t => {
+test('Challenges stays immediately after configured Play, using the Rankings row styling', async t => {
   const browser = await launch(t);
-  for (const query of ['', '&quick=1']) {
+  for (const query of ['&quick=1', '&quick=1&long=1']) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
     await page.goto(base + query);
     const entry = page.locator('.home-lobby__challenges');
@@ -91,4 +91,19 @@ test('Challenges is a permanent row immediately after Play, using the Rankings r
     assert.equal(styles.length, 2); assert.deepEqual(styles[0], styles[1]);
     await page.close();
   }
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  await page.goto(base);
+  await expect(page.locator('.home-lobby__challenges')).toHaveCount(0);
+  await page.close();
+});
+
+test('a malformed announcement response cannot take down configured Home content', async t => {
+  const browser = await launch(t);
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(base + '&bad-announcements=1');
+  await expect(page.locator('#home-screen .discovery-live-card')).toContainText('Testing');
+  assert.deepEqual(errors, []);
+  await page.close();
 });

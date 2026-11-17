@@ -26,13 +26,15 @@ async function fixture(t, width = 390, legacy = false, lang = 'en') {
     let storedImage = legacyImage;
     let ref = 'profile-media:' + editor.userId + ':cover:99999999-9999-4999-8999-999999999999';
     if (storedImage) editor.customCoverUrl = ref;
-    const calls = []; window.coverTest = { calls, editor, owner };
+    let mediaDelay = 0;
+    const calls = []; window.coverTest = { calls, editor, owner, store: { useProfileStore }, set mediaDelay(value) { mediaDelay = value; }, get mediaDelay() { return mediaDelay; } };
     nakama.rpc = async (id, payload = {}) => {
       if (id === 'get_profile_editor') return structuredClone(editor);
       if (id === 'get_detailed_profile') return { ...await original(id, payload), displayName: editor.displayName, bio: editor.bio, countryCode: editor.countryCode, customCoverUrl: editor.customCoverUrl };
-      if (id === 'get_profile_media' && payload.ref === ref) {
+      if (id === 'get_profile_media' && payload.ref?.includes(':cover:') && storedImage) {
+        if (mediaDelay) await new Promise(resolve => setTimeout(resolve, mediaDelay));
         const image = new Image(); image.src = storedImage; await image.decode();
-        return { ref, dataUrl: storedImage, width: image.naturalWidth, height: image.naturalHeight };
+        return { ref: payload.ref, dataUrl: storedImage, width: image.naturalWidth, height: image.naturalHeight };
       }
       if (id === 'update_profile') {
         calls.push(structuredClone(payload));
@@ -93,6 +95,23 @@ test('cover upload preview matches the saved phone and desktop profile, without 
   assert.deepEqual(await sceneMetrics(page.locator('#my-profile-screen .profile-hero__scene')), phone);
   await page.setViewportSize({ width: 1280, height: 1000 });
   assert.deepEqual(await sceneMetrics(page.locator('#my-profile-screen .profile-hero__scene')), desktop);
+});
+
+test('a known custom cover stays neutral while loading and never substitutes the default image', async t => {
+  const page = await fixture(t, 390, true);
+  const hero = page.locator('#my-profile-screen .profile-hero');
+  const cover = hero.locator('.profile-hero__cover img');
+  await expect(cover).toHaveAttribute('src', /^blob:/);
+  await page.evaluate(() => {
+    const { useProfileStore } = window.coverTest.store;
+    window.coverTest.mediaDelay = 700;
+    useProfileStore.setState(state => ({ profile: { ...state.profile, customCoverUrl: 'profile-media:' + window.coverTest.editor.userId + ':cover:88888888-8888-4888-8888-888888888888' } }));
+  });
+  await expect(hero).toHaveAttribute('data-cover-state', 'loading');
+  assert.equal(await cover.count(), 0, 'the library fallback must not stand in for a known custom cover');
+  await expect(hero).toHaveAttribute('data-cover-state', 'ready');
+  await expect(cover).toHaveAttribute('src', /^blob:/);
+  assert.equal(await hero.locator('img[src*="library-cover"]').count(), 0);
 });
 
 test('cover framing sliders update the preview and export the same composition; cancel preserves the saved cover', async t => {

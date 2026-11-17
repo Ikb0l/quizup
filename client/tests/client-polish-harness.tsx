@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../src/lib/i18n';
-import { changeLanguage as prepareFixtureLanguage } from '../src/lib/i18n';
+import { changeLanguage as prepareFixtureLanguage, ensureLanguage } from '../src/lib/i18n';
 import '../src/index.css';
 import '../src/styles/discovery-fonts.css';
 import '../src/styles/discovery.css';
@@ -80,14 +80,17 @@ const tournament: Tournament = {
   status: 'registration', currentRound: 0, rewards: {}, allowSpectators: true, participantCount: 4, registeredCount: 4, isRegistered: false,
 };
 
-// Dictionaries are static application assets. Load the requested language
-// before the fixture blocks network reads, or its empty response masks it.
+// Dictionaries are static application assets. Load every supported language
+// before the fixture blocks network reads so switches exercise real copy.
+await ensureLanguage('en');
+await ensureLanguage('uz');
 await prepareFixtureLanguage(params.get('lang') === 'uz' ? 'uz' : 'en');
 // Disallow accidental live API requests in this fixture.
 window.fetch = async () => new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
 nakama.rpc = async <T,>(id: string): Promise<T> => {
   const responses: Record<string, unknown> = {
     get_categories: { categories }, get_topic_follows: { topicIds: ['grammar', 'science'] },
+    announcements_read: params.has('bad-announcements') ? {} : { items: [], hasMore: false, nextCursor: null },
     get_home_config: { banners: [], featuredCategories: [{ categoryKey: 'grammar', name: topicName }], featuredTournaments: [{ id: tournament.id, name: tournament.name, status: tournament.status }], sections: [{ sectionKey: 'featured_categories', name: '', displayOrder: 1 }, { sectionKey: 'featured_tournaments', name: '', displayOrder: 2 }] },
     get_current_tournament_action: { action: null }, get_category_mmr: { gamesPlayed: 8, wins: 5, losses: 3, mmr: 1040 },
     get_friends: { friends: [{ userId: 'friend-1', username: 'learning_friend', displayName: long ? 'A friend with a surprisingly long name' : 'Learning friend', online: true, mmr: 1180, rankTier: 'silver' }] },

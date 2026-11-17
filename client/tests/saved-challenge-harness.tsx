@@ -3,25 +3,10 @@ import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { changeLanguage as prepareFixtureLanguage } from '../src/lib/i18n';
 import '../src/index.css';
-import '../src/styles/discovery.css';
-import '../src/styles/arena-theme.css';
-import '../src/styles/social.css';
-import '../src/styles/discovery-presentation.css';
-import '../src/styles/reference-fonts.css';
-import '../src/styles/product-system.css';
-import '../src/styles/match.css';
-import '../src/styles/match-play.css';
-import '../src/styles/match-experience.css';
-import '../src/styles/match-live.css';
-import '../src/styles/reports.css';
-import '../src/styles/topic-presentation.css';
-// Include the actual app cascade, especially the dark challenge dialog.
-import '../src/styles/product-motion.css';
-import '../src/styles/product-clarity.css';
-import '../src/styles/client-mobile.css';
+import '../src/styles/app-styles.css';
 import '../src/styles/home-lobby.css';
 import { NotificationsScreen } from '../src/components/NotificationsScreen';
-import '../src/styles/activity.css';
+import { useViewportMetrics } from '../src/hooks/useViewportMetrics';
 import SavedChallengesScreen from '../src/components/challenges/SavedChallengesScreen';
 import { SavedChallengeEntry } from '../src/components/challenges/SavedChallengeEntry';
 import { FriendsScreen } from '../src/components/FriendsScreen';
@@ -43,10 +28,13 @@ const friend = { id: peer, displayName: params.has('long') ? 'Muhammadali Abduma
 const topic = { id: 'grammar', name: params.has('long') ? 'Ingliz tili grammatikasi va murakkab zamonlarni o‘rganish' : 'English grammar', icon: '', timePerQuestion: 15 };
 const creator = { id: me, displayName: 'Ikboljon' }, recipient = { id: peer, displayName: friend.displayName };
 const now = Date.now();
+const readingMs = Number(params.get('readingMs') || 0);
+const imageFor = (number: number) => ({ id: 'essential-image-' + number, width: 128, height: 128, alt: 'Question illustration', essential: true });
 function question(number: number): SavedChallengeQuestion { return {
   questionNumber: number, id: 'q' + number, text: number === 1 ? 'Choose the sentence that uses the present perfect correctly.' : 'Which sentence describes an action in progress?',
   options: ['I have visited Samarkand twice.', 'I has visited Samarkand twice.', 'I have visit Samarkand twice.', 'I visited Samarkand tomorrow.'], difficulty: 'easy', type: 'mcq',
-  timeLimitMs: 15000, questionShownAtMs: Date.now(), answersOpenAtMs: Date.now(), answerDeadlineMs: Date.now() + 15000, answersAvailable: true,
+  ...(params.has('images') ? { image: imageFor(number) } : {}),
+  timeLimitMs: 15000, questionShownAtMs: Date.now(), answersOpenAtMs: Date.now() + readingMs, answerDeadlineMs: Date.now() + readingMs + 15000, answersAvailable: !readingMs,
 }; }
 const review: SavedChallengeReview[] = [1, 2, 3].map(number => ({ questionNumber: number, id: 'q' + number, text: question(number).text, options: question(number).options,
   correctIndex: 0, explanation: 'The present perfect uses have or has followed by the past participle. Here “have visited” is the correct form.', answerIndex: number === 2 ? 1 : 0, correct: number !== 2, scoreGained: number === 2 ? 0 : 140, timeMs: 1800 }));
@@ -75,6 +63,7 @@ if (params.has('feedback')) {
 }
 if (params.has('persist')) { try { const saved = sessionStorage.getItem('saved-challenge-browser'); if (saved) challenge = JSON.parse(saved); } catch { /* Start fresh if fixture storage is unavailable. */ } }
 const fixture = { calls: [] as { name: string; payload: Record<string, unknown> }[], failNext: false, loseNextAnswer: false, failMediaAck: params.has('fail-media'), clockSkewMs: 0,
+  delays: { question_image: Number(params.get('imageDelay') || 0) } as Record<string, number>,
   expire: () => { challenge.status = 'expired'; challenge.myAttempt.status = 'abandoned'; void useSavedChallengeStore.getState().fetchDetail(id); },
   finishFriend: () => { challenge.status = 'completed'; challenge.opponentAttempt = { status: 'completed', score: 420, correct: 3, total: 3, answered: 3, review: review.map(row => ({ ...row, answerIndex: 0, correct: true, scoreGained: 140 })) }; challenge.result = { winnerId: peer, draw: false, creatorScore: 280, recipientScore: 420 }; void useSavedChallengeStore.getState().fetchDetail(id); },
   getReport: () => useReportStore.getState().target,
@@ -92,6 +81,8 @@ const imageContext = imageCanvas.getContext('2d')!; imageContext.fillStyle = '#e
 const imageDataUrl = imageCanvas.toDataURL('image/jpeg', .8);
 nakama.rpc = (async (name: string, payload: Record<string, unknown>) => {
   fixture.calls.push({ name, payload: structuredClone(payload) });
+  const delay = fixture.delays[name === 'saved_challenges' ? String(payload.operation) : name];
+  if (delay) await new Promise(resolve => setTimeout(resolve, delay));
   if (fixture.failNext) { fixture.failNext = false; throw new Error('offline'); }
   if (name === 'get_notifications') return { notifications: [{ id: 'notification', type: 'saved_challenge_completed', title: 'Challenge result', body: '', data: { challengeId: challenge.id, friendName: 'Friend', topicName: topic.name }, actionUrl: null, isRead: false, createdAt: new Date().toISOString() }], unreadCount: 1, nextCursor: null };
   if (name === 'mark_notification_read') return { success: true, unreadCount: 0 };
@@ -104,10 +95,17 @@ nakama.rpc = (async (name: string, payload: Record<string, unknown>) => {
   const a = challenge.myAttempt;
   if (payload.operation === 'list') return { success: true, challenges: [structuredClone(challenge)], openChallenges: challenge.status === 'pending' || challenge.status === 'draft' ? [structuredClone(challenge)] : [], nextCursor: null, serverTimeMs: Date.now() };
   if (payload.operation === 'create') { challenge = { ...challenge, id: crypto.randomUUID(), status: 'draft', creator, recipient, myRole: 'creator', result: null, opponentAttempt: { status: 'not_started' }, myAttempt: { ...a, status: 'not_started', phase: 'idle', score: 0, correct: 0, answered: 0, questionNumber: 1, question: null, reveal: null, review: undefined } }; }
-  if (payload.operation === 'start') { Object.assign(a, { status: 'in_progress', phase: 'answering', question: question(1), startedAt: new Date().toISOString() }); }
+  const beginQuestion = () => {
+    a.reveal = null;
+    if (params.has('images')) {
+      a.question = null; a.phase = 'media_ready';
+      a.media = { questionNumber: a.questionNumber, questionId: 'q' + a.questionNumber, image: imageFor(a.questionNumber), deadlineMs: Date.now() + 10000 };
+    } else { a.phase = readingMs ? 'reading' : 'answering'; a.question = question(a.questionNumber); }
+  };
+  if (payload.operation === 'start') { a.status = 'in_progress'; a.startedAt = new Date().toISOString(); beginQuestion(); }
   if (payload.operation === 'media_ready') {
     if (fixture.failMediaAck) { fixture.failMediaAck = false; throw new Error('readiness acknowledgement lost'); }
-    a.media = null; a.phase = 'answering'; a.question = question(a.questionNumber);
+    a.media = null; a.phase = readingMs ? 'reading' : 'answering'; a.question = question(a.questionNumber);
   }
   if (a.question && a.phase === 'reading' && Date.now() >= a.question.answersOpenAtMs) { a.phase = 'answering'; a.question.answersAvailable = true; }
   if (payload.operation === 'answer' && a.phase !== 'reveal') {
@@ -128,7 +126,7 @@ nakama.rpc = (async (name: string, payload: Record<string, unknown>) => {
     save();
     if (fixture.loseNextAnswer) { fixture.loseNextAnswer = false; throw new Error('response lost'); }
   }
-  if (payload.operation === 'next') { a.questionNumber++; a.question = question(a.questionNumber); a.reveal = null; a.phase = 'answering'; }
+  if (payload.operation === 'next') { a.questionNumber++; beginQuestion(); }
   if (payload.operation === 'decline' || payload.operation === 'cancel') { challenge.status = payload.operation === 'decline' ? 'declined' : 'cancelled'; }
   save(); return reply();
 }) as typeof nakama.rpc;
@@ -149,6 +147,7 @@ useGameStore.setState({ phase: 'idle' });
 useReportStore.getState().setOwner(me);
 if (!location.hash) location.hash = params.get('screen') === 'hub' ? '#/challenges' : params.get('screen') === 'people' ? '#/people' : ['home', 'navigation'].includes(params.get('screen') || '') ? '#/home' : '#/challenges/' + challenge.id;
 export function Harness() {
+  useViewportMetrics();
   const navigation = useAppNavigation();
   const [dialog, setDialog] = useState(true);
   if (['friends-list', 'people'].includes(params.get('screen') || '')) return <FriendsScreen onBack={() => {}} onOpenPlayer={() => {}} />;

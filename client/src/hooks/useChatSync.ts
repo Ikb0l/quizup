@@ -4,6 +4,7 @@ import nakama from '../shared/lib/nakama';
 import { isChatMuted, useChatStore } from '../stores/chatStore';
 import { useAuthStore } from '../stores/authStore';
 import { useNotificationStore } from '../stores/notificationStore';
+import { useBackgroundRefresh } from './useBackgroundRefresh';
 
 export function useChatSync(ownerId: string | null) {
   const { t } = useTranslation();
@@ -40,15 +41,15 @@ export function useChatSync(ownerId: string | null) {
       if (seen.size > 200) seen.delete(seen.values().next().value!);
     } });
     const unsubscribe = nakama.onConnectionStateChange(state => { if (state === 'connected') schedule(); });
-    const interval = setInterval(refresh, 15000);
-    window.addEventListener('focus', refresh);
-    document.addEventListener('visibilitychange', refresh);
     refresh();
     return () => {
-      active = false; if (timer) clearTimeout(timer); clearInterval(interval); unsubscribe();
-      window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh);
+      active = false; if (timer) clearTimeout(timer); unsubscribe();
       const auth = useAuthStore.getState();
       useChatStore.getState().setOwner(null, auth.isAuthenticated && auth.user?.userId === ownerId);
     };
   }, [ownerId]);
+  useBackgroundRefresh(() => {
+    void useChatStore.getState().refreshInbox();
+    void useChatStore.getState().sync();
+  }, { intervalMs: 15_000, enabled: Boolean(ownerId) });
 }

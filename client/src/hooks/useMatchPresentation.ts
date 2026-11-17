@@ -39,8 +39,9 @@ export function useMatchIdentity() {
 }
 
 /** Match presentation uses the same privacy-filtered identity as public profiles. */
-export function useMatchPublicIdentity(userId?: string) {
+export function useMatchPublicIdentityState(userId?: string) {
   const projection = useProgressionStore(state => userId ? state.publicPlayers[userId + ':identity'] : undefined);
+  const error = useProgressionStore(state => userId ? !!state.publicErrors[userId + ':identity'] : false);
   const ownerId = useProgressionStore(state => state.ownerId);
   const revision = useProgressionStore(state => state.publicRevision);
   const fetch = useProgressionStore(state => state.publicPlayer);
@@ -51,7 +52,14 @@ export function useMatchPublicIdentity(userId?: string) {
     // including failures; invalidation clears it and permits a fresh read.
     if (!state.publicPlayers[key] && !state.publicErrors[key]) void fetch(userId);
   }, [userId, ownerId, revision, fetch]);
-  return projection?.enabled && projection.visible && projection.userId === userId ? projection : undefined;
+  return {
+    identity: projection?.enabled && projection.visible && projection.userId === userId ? projection : undefined,
+    settled: !userId || !!projection || error,
+  };
+}
+
+export function useMatchPublicIdentity(userId?: string) {
+  return useMatchPublicIdentityState(userId).identity;
 }
 
 /**

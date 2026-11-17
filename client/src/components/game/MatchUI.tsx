@@ -1,4 +1,4 @@
-import { EXTRA_FRAME_IDS } from '../progression/cosmeticAssets';
+import { FrameArtwork } from '../progression/FrameArtwork';
 import { QuestionImage } from './QuestionImage';
 import type { QuestionImage as ImageDescriptor } from '../../shared/types/game';
 import { memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
@@ -33,16 +33,12 @@ export const MatchAvatar = memo(function MatchAvatar({
   mystery?: boolean;
 }) {
   const [failed, setFailed] = useState<string>();
-  const resolved = useProfileImage(src);
+  const resolved = useProfileImage(mystery ? undefined : src);
+  const image = resolved.status === 'ready' && resolved.src && failed !== resolved.src ? resolved.src : undefined;
   return (
-    <span className={'duel-avatar' + (mystery ? ' duel-avatar--mystery' : '')} aria-hidden="true">
-      {resolved.src && failed !== resolved.src ? (
-        <img src={resolved.src} alt="" onError={() => setFailed(resolved.src)} />
-      ) : mystery ? (
-        '?'
-      ) : (
-        getPlayerInitials(name)
-      )}
+    <span className={'duel-avatar' + (mystery ? ' duel-avatar--mystery' : '')} data-media-state={resolved.status} aria-hidden="true">
+      <span className="duel-avatar__fallback">{mystery ? '?' : getPlayerInitials(name)}</span>
+      {image && <img src={image} alt="" onError={() => setFailed(image)} />}
     </span>
   );
 });
@@ -62,8 +58,10 @@ const MatchPortrait = memo(function MatchPortrait({
   const identity = useMatchPublicIdentity(userId);
   const frameId = safeFrameId(identity?.frame?.id);
   const motion = useMotionEnabled();
+  const avatarMedia = useProfileImage(src);
+  const mediaReady = !src || avatarMedia.status === 'ready' || avatarMedia.status === 'error';
   const portrait = useRef<HTMLDivElement>(null);
-  useGameplayHandoff(portrait, userId, motion);
+  useGameplayHandoff(portrait, userId, motion && mediaReady);
   const receipt = useRef<HTMLElement>(null);
   const previous = useRef({ roundKey, answered });
   useLayoutEffect(() => {
@@ -88,9 +86,8 @@ const MatchPortrait = memo(function MatchPortrait({
       <i className="duel-scoreboard__leader-crown" role={leading ? 'img' : undefined} aria-label={leading ? t('matchMotion.leading') : undefined}><CrownIcon size={14} /></i>
     </div>}
     {leading && <VictoryFire tier={4} profile={feedback} motion={motion} />}
-    <div className="duel-portrait__body">
-      <MatchAvatar name={name} src={src} />
-      {frameId && <img key={frameId} className="duel-portrait__frame" data-sculpted={(EXTRA_FRAME_IDS as readonly string[]).includes(frameId) || undefined} src={'/assets/progression/' + frameId + '.svg'} alt="" aria-hidden="true" onError={event => { event.currentTarget.hidden = true; }} />}
+    <div className={'duel-portrait__body' + (frameId ? ' progression-portrait progression-portrait--ornate' : '')}>
+      {frameId ? <><span className="progression-portrait__aperture"><MatchAvatar name={name} src={src} /></span><FrameArtwork key={frameId} frame={frameId} mode="off" className="duel-portrait__frame" /></> : <MatchAvatar name={name} src={src} />}
     </div>
     <i className="duel-scoreboard__halo" aria-hidden="true" />
     <i ref={receipt} className="duel-portrait__receipt" aria-hidden="true" />
@@ -102,26 +99,30 @@ const MatchPortrait = memo(function MatchPortrait({
 });
 
 export function MatchShell({
+  id,
   children,
   title,
   onBack,
   backLabel,
   className = '',
   reading,
+  headerAction,
 }: {
+  id?: string;
   children: ReactNode;
   title: string;
   onBack?: () => void;
   backLabel?: string;
   className?: string;
   reading?: boolean;
+  headerAction?: ReactNode;
 }) {
   const { t } = useTranslation();
   const motionEnabled = useMotionEnabled();
   const notice = useMatchState(state => state.notice);
   const intensity = useMatchState(state => state.matchPacing.feedback?.intensity ?? 'standard');
   return (
-    <main className={'duel arena ' + className} data-motion={motionEnabled ? 'running' : 'reduced'} data-reading={reading || undefined} data-feedback-intensity={intensity}>
+    <main id={id} className={'duel arena ' + className} data-motion={motionEnabled ? 'running' : 'reduced'} data-reading={reading || undefined} data-feedback-intensity={intensity}>
       <div className="duel-wrap">
         <header className="duel-header">
           {onBack ? (
@@ -134,11 +135,11 @@ export function MatchShell({
             </span>
           )}
           <span className="duel-header__title">{title}</span>
-          <span className="duel-header__mark" aria-hidden="true">
+          {headerAction ?? <span className="duel-header__mark" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="currentColor">
               <path d="m14 2-10 12h7l-1 8 10-12h-7z" />
             </svg>
-          </span>
+          </span>}
         </header>
         {notice && <div className="match-session-notice">{notice}</div>}
         {children}
@@ -350,6 +351,7 @@ export const MatchAnswers = memo(function MatchAnswers({
   locked = false,
   waiting = false,
   showScores = false,
+  review = false,
   entering = false,
   feedback,
   onAnswer,
@@ -361,6 +363,7 @@ export const MatchAnswers = memo(function MatchAnswers({
   locked?: boolean;
   waiting?: boolean;
   showScores?: boolean;
+  review?: boolean;
   entering?: boolean;
   feedback?: ReactNode;
   onAnswer?: (index: number) => void;
@@ -433,6 +436,7 @@ export const MatchAnswers = memo(function MatchAnswers({
             </span>
             <span className="duel-answer__body">
               <span>{option}</span>
+              {review && (isSelected || isCorrect) && <small>{t(isSelected ? 'matchUi.yourAnswer' : 'matchUi.correctAnswer')}</small>}
               {label && <span className="sr-only">{label}</span>}
             </span>
             <span className="duel-answer__mark">

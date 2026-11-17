@@ -5,6 +5,11 @@
   box-shadow: none;
 }
 .award-art { display: block; width: 100%; height: 100%; overflow: visible; }
+.award-sculpture { position: relative; display: block; width: 100%; height: 100%; }
+.award-sculpture__poster, .award-sculpture__canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+.award-sculpture__canvas { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.award-sculpture[data-renderer=webgl] .award-sculpture__canvas { opacity: 1; }
+.award-sculpture[data-renderer=webgl] .award-sculpture__poster { opacity: 0; }
 .award-art__object { filter: drop-shadow(0 3px 1px #4e3b2118); }
 .award-art--compact .award-art__detail { display: none; }
 .award-art--compact .award-art__object { filter: none; }

@@ -74,9 +74,13 @@ export function rpcAdminSaveSeasonChampionshipV1(ctx:nkruntime.Context,logger:nk
   validateChampionshipConfig(r.config);r.reason=seasonReason(r.reason);return write(nk,actor,r,'save');
 }
 export function rpcAdminOperateSeasonChampionshipV1(ctx:nkruntime.Context,logger:nkruntime.Logger,nk:nkruntime.Nakama,payload:string):string {
-  var r=seasonRequest(payload,['seasonId','expectedRevision','operationId','operation','reason','results']);
-  var caps:{[key:string]:string}={publish:'seasons.publish',qualify:'seasons.operate',open_check_in:'seasons.operate',expire_invitations:'seasons.operate',publish_results:'seasons.operate',sync_online_results:'seasons.operate',cancel:'seasons.cancel'};
+  var r=seasonRequest(payload,['seasonId','expectedRevision','operationId','operation','reason','results','expectedSourceRevision']);
+  var caps:{[key:string]:string}={publish:'seasons.publish',qualify:'seasons.operate',open_check_in:'seasons.operate',expire_invitations:'seasons.operate',publish_results:'seasons.operate',sync_online_results:'seasons.operate',publish_frozen_results:'seasons.review',cancel:'seasons.cancel'};
   if(!caps[r.operation])throw new Error('Unsupported championship operation');var actor=auth(ctx,logger,nk,caps[r.operation]);r.reason=seasonReason(r.reason);
+  if(r.operation==='publish_frozen_results'){
+    auth(ctx,logger,nk,'seasons.operate');
+    if(seasonRevision(r.expectedSourceRevision)<1)throw new Error('Invalid source outcome revision');
+  }else if(r.expectedSourceRevision!==undefined)throw new Error('Source revision is only accepted when reviewing frozen results');
   if(r.operation==='publish_results'){
     if(!Array.isArray(r.results)||r.results.length<1||r.results.length>1000)throw new Error('Invalid championship results');
     var users:{[key:string]:boolean}={},places:{[key:string]:boolean}={};

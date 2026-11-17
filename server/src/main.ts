@@ -37,7 +37,7 @@ import { rpcGetPlayerProfile } from './main/player-profile';
 import { rpcGetPlayerFollows, rpcListPlayerFollows, rpcSetPlayerFollow } from './main/player-follows';
 import { rpcUpdateProfile, rpcGetProfileEditor, rpcGetProfileMedia } from './main/profile';
 import { rpcGetTopicFollows, rpcSetTopicFollow } from './main/topic-follows';
-import { rpcAdminAuthenticate, rpcAdminBanUser, rpcAdminBulkDeleteQuestions, rpcAdminBulkImportQuestions, rpcAdminContinueRankedReset, rpcAdminCreateCategory, rpcAdminCreateQuestion, rpcAdminDeleteCategory, rpcAdminDeleteQuestion, rpcAdminDeleteSavedView, rpcAdminExportQuestions, rpcAdminGetActivityChart, rpcAdminGetDashboardSnapshot, rpcAdminGetDashboardStats, rpcAdminGetJobsSnapshot, rpcAdminGetMatch, rpcAdminGetPreferences, rpcAdminGetQuestion, rpcAdminGetRankedResetStatus, rpcAdminGetUser, rpcAdminListCategories, rpcAdminListMatches, rpcAdminListQuestions, rpcAdminListUsers, rpcAdminRefreshQuestionCache, rpcAdminRepairUserMmrProjection, rpcAdminReorderCategories, rpcAdminStartRankedReset, rpcAdminToggleQuestion, rpcAdminUnbanUser, rpcAdminUpdateCategory, rpcAdminUpdatePreferences, rpcAdminUpdateQuestion, rpcAdminUpdateUserMmr, rpcAdminUpsertSavedView, rpcAdminVerifySession } from './main/admin';
+import { rpcAdminAuthenticate, rpcAdminBanUser, rpcAdminBulkDeleteQuestions, rpcAdminBulkImportQuestions, rpcAdminContinueRankedReset, rpcAdminCreateCategory, rpcAdminCreateQuestion, rpcAdminDeleteCategory, rpcAdminDeleteQuestion, rpcAdminDeleteSavedView, rpcAdminExportQuestions, rpcAdminGetActivityChart, rpcAdminGetDashboardSnapshot, rpcAdminGetDashboardStats, rpcAdminGetJobsSnapshot, rpcAdminGetMatch, rpcAdminGetPreferences, rpcAdminGetQuestion, rpcAdminGetRankedResetStatus, rpcAdminGetUser, rpcAdminListCategories, rpcAdminListMatches, rpcAdminListQuestions, rpcAdminListUsers, rpcAdminRefreshQuestionCache, rpcAdminRepairUserMmrProjection, rpcAdminRepairUserTopicMmrProjection, rpcAdminReorderCategories, rpcAdminStartRankedReset, rpcAdminToggleQuestion, rpcAdminUnbanUser, rpcAdminUpdateCategory, rpcAdminUpdatePreferences, rpcAdminUpdateQuestion, rpcAdminUpdateUserMmr, rpcAdminUpdateUserTopicMmr, rpcAdminUpsertSavedView, rpcAdminVerifySession } from './main/admin';
 import { rpcAdminApproveAiQuestion, rpcAdminControlAiSchedule, rpcAdminCreateAiProviderProfile, rpcAdminCreateAiSourcePack, rpcAdminDeleteAiCategoryOverride, rpcAdminDeleteAiProviderProfile, rpcAdminDeleteAiSourcePack, rpcAdminGenerateAiQuestions, rpcAdminGetAiGenerationJob, rpcAdminGetAiSettings, rpcAdminListAiGenerationJobs, rpcAdminListAiProviderProfiles, rpcAdminListAiReviewQueue, rpcAdminListAiSourcePacks, rpcAdminRejectAiQuestion, rpcAdminRetryAiQuestion, rpcAdminSetAiProviderCredential, rpcAdminToggleAiKillSwitch, rpcAdminUpdateAiProviderProfile, rpcAdminUpdateAiSettings, rpcAdminUpdateAiSourcePack, rpcAdminUpsertAiCategoryOverride, rpcCronAiGenerationJobs } from './main/ai-questions';
 import { rpcAdminCreateRankTier, rpcAdminDeleteRankTier, rpcAdminListRankTiers, rpcAdminUpdateRankTier, rpcGetRankTiers } from './main/rank-tiers';
 import { rpcAdminPublishHome, rpcAdminCreateBanner, rpcAdminDeleteBanner, rpcAdminGetHomeControlSnapshot, rpcAdminListBanners, rpcAdminListFeaturedItems, rpcAdminListHomeSections, rpcAdminSetFeaturedItems, rpcAdminUpdateBanner, rpcAdminUpdateHomeSections, rpcGetHomeConfig } from './main/home-page';
@@ -347,7 +347,9 @@ export const InitModule: nkruntime.InitModule = function(
     rpcAdminUpdateRankTier: rpcAdminUpdateRankTier,
     rpcAdminUpdateTournament: rpcAdminUpdateTournament,
     rpcAdminUpdateUserMmr: rpcAdminUpdateUserMmr,
+    rpcAdminUpdateUserTopicMmr: rpcAdminUpdateUserTopicMmr,
     rpcAdminRepairUserMmrProjection: rpcAdminRepairUserMmrProjection,
+    rpcAdminRepairUserTopicMmrProjection: rpcAdminRepairUserTopicMmrProjection,
     rpcAdminVerifySession: rpcAdminVerifySession,
     rpcAdminRejectAiQuestion: rpcAdminRejectAiQuestion,
     rpcAdminRetryAiQuestion: rpcAdminRetryAiQuestion,
@@ -600,6 +602,8 @@ export const InitModule: nkruntime.InitModule = function(
   initializer.registerRpc('admin_get_user', rpcAdminGetUser);
   initializer.registerRpc('admin_update_user_mmr', rpcAdminUpdateUserMmr);
   initializer.registerRpc('admin_repair_user_mmr_projection', rpcAdminRepairUserMmrProjection);
+  initializer.registerRpc('admin_update_user_topic_mmr', rpcAdminUpdateUserTopicMmr);
+  initializer.registerRpc('admin_repair_user_topic_mmr_projection', rpcAdminRepairUserTopicMmrProjection);
   initializer.registerRpc('admin_start_ranked_reset', rpcAdminStartRankedReset);
   initializer.registerRpc('admin_continue_ranked_reset', rpcAdminContinueRankedReset);
   initializer.registerRpc('admin_get_ranked_reset_status', rpcAdminGetRankedResetStatus);

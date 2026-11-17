@@ -1340,14 +1340,30 @@ export function endMatch(
         }), ratingPolicy);
         Object.keys(changes).forEach(function(id) { mmrChanges[id] = changes[id]; });
       });
-      humans.forEach(function(player) {
-        completionEffect(state, logger, 'leaderboards', function() {
-          refreshPlayerRatingLeaderboards(nk, logger, player.oderId, state.category, ratingPolicy);
-        });
-      });
-
     }
     var ratingPending = humans.some(function(player) { return mmrChanges[player.oderId].updateFailed; });
+    var resultPublished = false;
+    var matchEndPayload: any = null;
+    // Ordinary ranked results only need conduct and ratings before they can be
+    // shown. Publish after those critical commits, then finish history,
+    // analytics, leaderboard projection and archival behind the result screen.
+    if (!state.practiceMode && !state.isTournament) {
+      matchEndPayload = Object.assign({}, outcome, { mmrChanges: mmrChanges,
+        season: pendingSeasonMatchResult(state), ratingPending: ratingPending,
+        matchId: state.matchId, resultRevision: ratingPending ? 0 : 1,
+        rematchAvailable: !cancelled && canOfferRematch(state),
+        rematchExpiresAt: !cancelled && canOfferRematch(state)
+          ? state.completedAtMs + GAME_CONFIG.MATCH_END_GRACE_MS : undefined });
+      state.lastMatchEnd = matchEndPayload;
+      // Persist the durable result projection before exposing it to clients.
+      saveMatchCompletion(state, nk);
+      if (conductCommitted && releaseCompletedMatchPlayers(state, nk)) {
+        try {
+          dispatcher.broadcastMessage(30, JSON.stringify(matchEndPayload));
+          resultPublished = true;
+        } catch (_) { /* The accepted result remains recoverable. */ }
+      }
+    }
     var practiceSummary: any = null;
     // Do not freeze a history projection with guessed ratings while its commit
     // is still pending. A replay uses the immutable committed rating receipt.
@@ -1400,7 +1416,7 @@ export function endMatch(
         durationSeconds: Math.max(0, Math.round((tick - (state.matchStartTick || 0)) / (state.tickRate || 10))) });
     });
     completionEffect(state, logger, 'question-analytics', function() { updateQuestionAnalytics(nk, logger, state); });
-    var matchEndPayload: any = Object.assign({}, outcome, { mmrChanges: mmrChanges,
+    matchEndPayload = matchEndPayload || Object.assign({}, outcome, { mmrChanges: mmrChanges,
       season: pendingSeasonMatchResult(state),
       ratingPending: ratingPending, matchId: state.matchId, resultRevision: ratingPending || (state.practiceMode && state.completionPending) ? 0 : 1, rematchAvailable: !cancelled && canOfferRematch(state),
       rematchExpiresAt: !cancelled && canOfferRematch(state) ? state.completedAtMs + GAME_CONFIG.MATCH_END_GRACE_MS : undefined });
@@ -1413,14 +1429,19 @@ export function endMatch(
     }
     // The final socket result and tournament report can both start another
     // game immediately. Release ownership before publishing either one.
-    if (conductCommitted && releaseCompletedMatchPlayers(state, nk)) {
+    if (!resultPublished && conductCommitted && releaseCompletedMatchPlayers(state, nk)) {
       try { dispatcher.broadcastMessage(30, JSON.stringify(matchEndPayload)); }
       catch (_) { /* Accepted results remain available after socket loss. */ }
-    } else {
+    } else if (!resultPublished) {
       state.completionPending = true;
       state.progressionReportRetryAt = Date.now() + 1000;
       logger.warn('Completed match ownership will retry before result publication: ' + state.matchId);
     }
+    if (rated) humans.forEach(function(player) {
+      completionEffect(state, logger, 'leaderboards', function() {
+        refreshPlayerRatingLeaderboards(nk, logger, player.oderId, state.category, ratingPolicy);
+      });
+    });
   // Auto-report tournament match result if this is a tournament match
   if (state.isTournament && state.tournamentMatchId && !cancelled) {
     var tournamentPlayer1UserId = state.tournamentPlayer1UserId || null;

@@ -6,6 +6,7 @@ const ts = require('typescript');
 /** Load pure TypeScript modules, following their actual relative dependencies. */
 function loadTs(file, cache = new Map()) {
   file = path.resolve(file);
+  if (file.endsWith('.json')) return { default: JSON.parse(fs.readFileSync(file, 'utf8')) };
   if (cache.has(file)) return cache.get(file);
   const exports = {}; cache.set(file,exports);
   const compiled = ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;

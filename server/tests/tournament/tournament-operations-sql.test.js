@@ -53,6 +53,21 @@ async function rejected(db,fn,pattern) {
   await assert.rejects(fn,pattern);
   await db.query('ROLLBACK TO SAVEPOINT expected_error');
 }
+
+test('admission gate returns null for null or missing matches', { skip: !enabled }, async () => {
+  const db = new Client({ connectionString: url });
+  await db.connect();
+  try {
+    const result = await db.query(
+      'SELECT tournament_match_admission(NULL::uuid) AS null_match, tournament_match_admission($1::uuid) AS missing_match',
+      [randomUUID()]
+    );
+    assert.equal(result.rows[0].null_match, null);
+    assert.equal(result.rows[0].missing_match, null);
+  } finally {
+    await db.end();
+  }
+});
 async function openWindow(db,event) {
   await db.query("UPDATE tournament_round_windows SET opens_at=now()-interval '5 minutes',closes_at=now()+interval '2 hours',checkin_at=now()-interval '35 minutes' WHERE tournament_id=$1 AND wave=1",[event]);
   await db.query("UPDATE tournament_matches SET window_opens_at=now()-interval '5 minutes',window_closes_at=now()+interval '2 hours',ready_at=now()-interval '5 minutes' WHERE tournament_id=$1 AND round_number=1 AND bracket_type='winners'",[event]);
@@ -648,6 +663,7 @@ test('advancement SQL cannot overwrite a game or correction committed after its 
      const values=name==='advanceWinnersToNextRound'
        ? [...f.participants,'ready',null,f.event,before.round_number,before.match_number,before.bracket_type,before.status,before.operations_revision]
        :name==='populateLosersRound'?[...f.participants,'ready',null,id,before.status,before.operations_revision]
+       :name==='tryCreateGrandFinal'?[...f.participants,id,before.status,before.operations_revision,'ready',null]
        :[...f.participants,id,before.status,before.operations_revision];
      if(change==='game_started'){
       await db.query('UPDATE tournament_matches SET ready_player1=true,ready_player2=true WHERE id=$1',[id]);

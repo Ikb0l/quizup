@@ -23,8 +23,8 @@
   "pausedHint": "Your progress is saved. Games already started can finish; new games won’t count toward this season until it resumes.",
   "settlingHint": "Play has ended. Results are being checked. Progress and reward previews remain provisional.",
   "cancelledHint": "This competition was cancelled. Your records and previously owned items are retained.",
-  "noSeason": "No season is scheduled",
-  "noSeasonHint": "Explore past results or keep playing ranked. A published season will appear here.",
+  "noSeason": "No active season",
+  "noSeasonHint": "There is no active or scheduled season right now. Explore past results or keep playing ranked. A published season will appear here.",
   "unavailable": "Seasons are unavailable",
   "unavailableHint": "Ranked play and regular rankings are still available. Try refreshing later.",
   "notFound": "This season is unavailable",
@@ -40,7 +40,7 @@
   "qualificationHint": "{{games}} and {{opponents}} to enter the standings.",
   "qualificationMet": "Leaderboard requirements met",
   "games": "Games",
-  "opponents": "Distinct opponents",
+  "opponents": "Opponents",
   "progress": "{{value}} / {{total}}",
   "place": "Place",
   "finalPlace": "Final place",
@@ -206,7 +206,7 @@
   "milestonePeak": "Best earned rating",
   "rewardForEveryone": "Season rewards",
   "rewardForEveryoneHint": "Participation, rank and placement milestones.",
-  "seeRewards": "View all rewards",
+  "seeRewards": "View all",
   "yourStanding": "Your season standing",
   "viewFinals": "View finals",
   "scopeLabel": "Published competition topics",
@@ -230,5 +230,8 @@
   "viewFinalStandings": "View final standings",
   "seasonRewards": "Your season rewards",
   "rewardsSettling": "Rewards will be confirmed after results are checked.",
-  "noSeasonRewards": "No rewards were earned this season."
+  "noSeasonRewards": "No rewards were earned this season.",
+  "startSeason": "Start your season",
+  "standingsProgress": "To enter the standings",
+  "requirements": "Requirements"
 }

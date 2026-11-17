@@ -148,6 +148,30 @@ export function refreshPlayerRatingLeaderboards(nk: nkruntime.Nakama, logger: nk
   throw new Error('Concurrent rating changes require projection retry');
 }
 
+// Manual topic corrections are not match results. Project only the selected
+// topic boards and leave every global/time-global board untouched.
+export function refreshTopicRatingLeaderboards(nk: nkruntime.Nakama, logger: nkruntime.Logger,
+  userId: string, category: string): void {
+  if (!userId || !category) throw new Error('Topic leaderboard identity unavailable');
+  var read = { collection: 'player_data', key: 'category_mmr', userId: userId };
+  for (var attempt = 0; attempt < 4; attempt++) {
+    var before = nk.storageRead([read])[0];
+    var topics = before?.value;
+    if (!topics || typeof topics !== 'object' || Array.isArray(topics) || !topics[category]
+      || !Number.isFinite(topics[category].mmr)) {
+      throw new Error('Topic rating unavailable for leaderboard projection');
+    }
+    var name = getLeaderboardDisplayName(nk, logger, userId, '');
+    ['', '_daily', '_weekly', '_monthly'].forEach(function(suffix) {
+      nk.leaderboardRecordWrite('category_' + category + suffix, userId, name,
+        Math.round(topics[category].mmr));
+    });
+    var after = nk.storageRead([read])[0];
+    if ((before?.version || null) === (after?.version || null)) return;
+  }
+  throw new Error('Concurrent topic rating changes require projection retry');
+}
+
 export function applyMmrBonusDelta(nk: nkruntime.Nakama, logger: nkruntime.Logger,
   userId: string, bonus: number, receiptKey: string): boolean {
   if (!Number.isFinite(bonus) || bonus < 0 || !receiptKey) throw new Error('Invalid rating bonus');

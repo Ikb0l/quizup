@@ -31,8 +31,6 @@ body:has(#my-profile-screen) { background: #fff; }
 .profile-hero__portrait .progression-portrait { width: 100%; height: 100%; display: block; }
 .profile-hero__portrait .social-portrait { width: 100%; height: 100%; min-width: 0; border: 5px solid #fff; box-shadow: none; outline: none; background: #e5e7ea; color: #58616b; }
 .profile-hero__portrait .social-portrait > span { font: 600 42px/1 Montserrat, system-ui, sans-serif; }
-.profile-hero__portrait .progression-portrait__frame { width: 127%; height: 127%; max-width: none; inset: -13.5%; }
-.profile-hero__portrait:has(.progression-portrait__frame) { margin-block: 9px 21px; }
 .discovery.profile-layout-screen .profile-hero__name { max-width: 100%; margin: 0; color: #fff; font-size: clamp(28px, 4cqw, 36px); font-weight: 750; letter-spacing: -.035em; line-height: 1.2; overflow-wrap: anywhere; text-wrap: balance; }
 .profile-hero__identity { max-width: 100%; margin-top: 4px; }
 .profile-hero__identity .progression-identity { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px 10px; margin: 0; }
@@ -116,3 +114,5 @@ body:has(#my-profile-screen) { background: #fff; }
   .profile-hero__action--primary:hover { background: #e74350; }
   .profile-hero-awards__navigation > button:hover { color: #8bdaeb; }
 }
+
+.profile-hero__portrait:has(.progression-portrait--ornate) { width: clamp(208px, 24vw, 256px); height: auto; aspect-ratio: 1; margin: -12px 0 0; background: transparent; }

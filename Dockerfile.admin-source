@@ -1,0 +1,22 @@
+FROM node:24-alpine AS build
+WORKDIR /build/admin
+ARG VITE_NAKAMA_KEY=recovered-public-client-key
+ARG VITE_USE_PROXY=true
+ARG VITE_PLAYER_URL=__PORTABLE_PLAYER_ORIGIN__
+ENV VITE_NAKAMA_KEY=$VITE_NAKAMA_KEY VITE_USE_PROXY=$VITE_USE_PROXY VITE_PLAYER_URL=$VITE_PLAYER_URL
+COPY admin/package.json admin/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+RUN ln -s /build/admin/node_modules /build/node_modules
+COPY admin/ ./
+COPY client/src/ /build/client/src/
+COPY client/public/ /build/client/public/
+COPY lib/ /build/lib/
+COPY server/src/shared/ /build/server/src/shared/
+RUN npm run build
+FROM nginx:alpine
+COPY static.nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /build/admin/dist/ /usr/share/nginx/html/
+RUN chmod -R a+rX /usr/share/nginx/html
+
+COPY configure-player-origin.sh /docker-entrypoint.d/25-player-origin.sh
+RUN chmod 755 /docker-entrypoint.d/25-player-origin.sh

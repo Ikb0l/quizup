@@ -17,17 +17,18 @@ async function fixture(t, query = 'result&award=correct_answers_250', hash = '#/
 const selections = page => page.evaluate(() => structuredClone(window.progressionFixture.profile.selections));
 const mutations = page => page.evaluate(() => window.progressionFixture.calls.filter(call => call.id === 'update_progression_profile').length);
 
-test('all thirty real artwork tiers render with isolated SVG definitions and valid compact instances', async t => {
+test('all thirty real artwork tiers use the same sculpture in full and compact instances', async t => {
   const page = await fixture(t);
   await page.goto(base + '/tests/award-artwork-harness.html');
   await expect(page.locator('.study-award')).toHaveCount(30);
   await expect(page.locator('.study-award .award-art')).toHaveCount(120);
-  const result = await page.evaluate(() => {
-    const ids = [...document.querySelectorAll('svg [id]')].map(node => node.id);
-    const references = [...document.querySelectorAll('svg [fill]')].map(node => node.getAttribute('fill')).filter(value => value.startsWith('url(#')).map(value => value.slice(5, -1));
-    return { unique: new Set(ids).size === ids.length, valid: references.every(id => !!document.getElementById(id)), overflow: document.documentElement.scrollWidth > innerWidth };
+  const result = await page.locator('.study-award').evaluateAll(async nodes => {
+    const images = nodes.flatMap(node => [...node.querySelectorAll('.award-sculpture__poster')]);
+    images.forEach(image => { image.loading = 'eager'; });
+    await Promise.all(images.map(image => image.decode()));
+    return { matching: nodes.every(node => new Set([...node.querySelectorAll('img')].map(image => image.getAttribute('src'))).size === 1), valid: images.every(image => image.naturalWidth === 512), overflow: document.documentElement.scrollWidth > innerWidth };
   });
-  assert.deepEqual(result, { unique: true, valid: true, overflow: false });
+  assert.deepEqual(result, { matching: true, valid: true, overflow: false });
 });
 
 test('tier two remains tier two in the editor and preview, and the next journey goal uses tier three', async t => {
@@ -182,7 +183,7 @@ test('each family finishes its reveal with the same artwork geometry it started 
   const stages = page.locator('.animated .award-stage');
   const boxes = () => stages.evaluateAll(nodes => nodes.map(node => {
     const art = node.querySelector('.award-art');
-    return { family: art.dataset.family, bounds: [...art.querySelectorAll('.award-art__pages,.award-art__leaf,.award-art__needle,.award-art__door,.award-art__flame,.award-art__facets,.award-art__banner,.award-art__jewel')].map(element => { const b = element.getBoundingClientRect(); const parent = art.getBoundingClientRect(); return [b.x - parent.x, b.y - parent.y, b.width, b.height].map(value => Math.round(value)); }) };
+    return { family: art.dataset.family, bounds: [...art.querySelectorAll('.award-sculpture__poster,.award-sculpture__canvas')].map(element => { const b = element.getBoundingClientRect(); const parent = art.getBoundingClientRect(); return [b.x - parent.x, b.y - parent.y, b.width, b.height].map(value => Math.round(value)); }) };
   }));
   const before = await boxes();
   await page.emulateMedia({ reducedMotion: 'no-preference' });

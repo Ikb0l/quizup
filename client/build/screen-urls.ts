@@ -4,6 +4,7 @@ import type { OutputBundle, OutputChunk } from 'rollup';
 import type { Plugin } from 'vite';
 
 const components = {
+  player: 'PlayerProfileScreen',
   friends: 'FriendsScreen',
   leaderboard: 'LeaderboardScreen',
   settings: 'SettingsScreen',

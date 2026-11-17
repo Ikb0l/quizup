@@ -396,9 +396,12 @@
   color: var(--reference-muted);
 }
 .tournament-list-button--watch {
-  background: var(--reference-ink);
-  border-color: var(--reference-ink);
+  background: var(--ui-brand);
+  border-color: var(--ui-brand);
+  color: #fff;
 }
+.tournament-list-button--watch:hover { background: var(--ui-brand-strong); border-color: var(--ui-brand-strong); }
+.tournament-list-button--watch:focus-visible { outline: 2px solid var(--ui-brand); outline-offset: 3px; }
 .tournament-list-link {
   min-height: 44px;
   font-size: 0.7rem;
@@ -409,8 +412,8 @@
 .tournament-list-live {
   min-width: 0;
   align-self: start;
-  border: 1px solid var(--reference-line);
-  border-radius: 12px;
+  border-block: 1px solid var(--reference-line);
+  border-radius: 0;
   overflow: clip;
   background: var(--reference-paper);
 }

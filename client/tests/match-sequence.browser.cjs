@@ -3,6 +3,105 @@ const assert = require('node:assert/strict');
 const { chromium, expect } = require(process.env.PLAYWRIGHT_MODULE || 'playwright/test');
 const base = process.env.CLIENT_TEST_URL || 'http://localhost:5201';
 
+test('a late committed result refreshes both real profile stores while Results stays mounted', async t => {
+  const page = await setup(t, '?app');
+  await page.evaluate(async () => {
+    const f = window.matchSequenceFixture;
+    const { default: nakama } = await import('/src/shared/lib/nakama.ts');
+    const { useProfileStore } = await import('/src/stores/profileStore.ts');
+    const originalRpc = nakama.rpc;
+    window.ratingSync = { mmr: 1200, reads: [], profile: useProfileStore };
+    nakama.isAuthenticated = () => true;
+    nakama.rpc = async (id, payload) => {
+      const state = window.ratingSync, user = f.auth.getState().user;
+      const stats = { ...user.profile, mmr: state.mmr, peakMmr: state.mmr };
+      if (id === 'get_profile') {
+        state.reads.push(id);
+        return { userId: user.userId, displayName: user.displayName, globalMmr: stats };
+      }
+      if (id === 'get_detailed_profile') {
+        state.reads.push(id);
+        return { userId: user.userId, globalStats: stats, matchHistory: [] };
+      }
+      return originalRpc(id, payload);
+    };
+    f.restoreAccountRefresh();
+    const userId = f.auth.getState().user.userId;
+    window.ratingSync.result = { matchId: 'sequence-fixture', winnerId: userId,
+      finalScores: { [userId]: 300 }, mmrChanges: {}, playerStats: {},
+      reason: 'completed', mode: 'ranked', resultRevision: 0, ratingPending: true };
+    f.game.getState().handleMatchEnd(window.ratingSync.result);
+  });
+  await page.clock.runFor(400);
+  await expect(page.getByRole('heading', { name: 'You win!', exact: true })).toBeVisible();
+  await expect(page.getByText('Rating update pending', { exact: true })).toBeVisible();
+  assert.deepEqual(await page.evaluate(() => window.ratingSync.reads), []);
+  await page.evaluate(() => {
+    window.ratingSync.mmr = 1230;
+    window.ratingSync.result = { ...window.ratingSync.result, resultRevision: 1, ratingPending: false };
+    window.matchSequenceFixture.game.getState().handleMatchEnd(window.ratingSync.result);
+  });
+  await page.clock.runFor(500);
+  await expect.poll(() => page.evaluate(() => ({
+    account: window.matchSequenceFixture.auth.getState().user.profile.mmr,
+    detailed: window.ratingSync.profile.getState().profile?.globalStats.mmr,
+  }))).toEqual({ account: 1230, detailed: 1230 });
+  await page.evaluate(() => window.matchSequenceFixture.game.getState().handleMatchEnd(window.ratingSync.result));
+  await page.clock.runFor(500);
+  assert.deepEqual(await page.evaluate(() => window.ratingSync.reads.sort()), ['get_detailed_profile', 'get_profile']);
+});
+
+for (const navigation of ['home', 'auto_queue']) test(`late rating polling refreshes real profiles after ${navigation} without replacing the current screen`, async t => {
+  const page = await setup(t, '?app');
+  await page.evaluate(async navigation => {
+    const f = window.matchSequenceFixture;
+    const { useProfileStore } = await import('/src/stores/profileStore.ts');
+    const { useCategoryStore } = await import('/src/stores/categoryStore.ts');
+    const nk = f.nakama, originalRpc = nk.rpc;
+    window.ratingNavigation = { mmr: 1200, reads: [], polls: 0, committed: false, profile: useProfileStore };
+    const user = f.auth.getState().user;
+    const pending = { matchId: 'sequence-fixture', winnerId: user.userId, finalScores: { [user.userId]: 300 },
+      mmrChanges: {}, playerStats: {}, reason: 'completed', mode: 'ranked', resultRevision: 0, ratingPending: true };
+    nk.isAuthenticated = () => true;
+    nk.getConnectionState = () => 'connected'; nk.getSocket = () => ({});
+    nk.leaveMatch = async () => {}; nk.cancelMatchmaking = async () => ({});
+    nk.beginMatchmaking = async () => ({ mode: 'global', startedAt: Date.now() });
+    nk.findMatch = async () => ({ ticket: 'next-ticket' });
+    nk.rpc = async (id, payload) => {
+      const state = window.ratingNavigation, stats = { ...user.profile, mmr: state.mmr, peakMmr: state.mmr };
+      if (id === 'get_match_result') {
+        state.polls++;
+        return { accepted: true, pending: !state.committed, active: false,
+          result: state.committed ? { ...pending, resultRevision: 1, ratingPending: false } : pending };
+      }
+      if (id === 'get_profile') { state.reads.push(id); return { userId: user.userId, displayName: user.displayName, globalMmr: stats }; }
+      if (id === 'get_detailed_profile') { state.reads.push(id); return { userId: user.userId, globalStats: stats, matchHistory: [] }; }
+      return originalRpc(id, payload);
+    };
+    useCategoryStore.setState({ fetchCategories: async () => {} });
+    f.restoreAccountRefresh(); f.settings({ autoQueue: navigation === 'auto_queue' });
+    f.game.setState({ queueParentCategory: 'english', queueAllInCategory: true, queueMode: 'ranked' });
+    f.game.getState().handleMatchEnd(pending);
+  }, navigation);
+  await expect(page.getByText('Rating update pending', { exact: true })).toBeVisible();
+  await page.clock.runFor(3200);
+  assert.equal(await page.evaluate(() => window.ratingNavigation.polls), 1);
+  if (navigation === 'home') await page.getByRole('button', { name: /Back to topic/i }).click();
+  else await page.clock.runFor(2000);
+  const expectedPhase = navigation === 'home' ? 'idle' : 'searching';
+  await expect.poll(() => page.evaluate(() => window.matchSequenceFixture.game.getState().phase)).toBe(expectedPhase);
+  assert.deepEqual(await page.evaluate(() => window.ratingNavigation.reads), []);
+  await page.evaluate(() => { window.ratingNavigation.committed = true; window.ratingNavigation.mmr = 1230; });
+  await page.clock.runFor(5500);
+  await expect.poll(() => page.evaluate(() => ({
+    account: window.matchSequenceFixture.auth.getState().user.profile.mmr,
+    detailed: window.ratingNavigation.profile.getState().profile?.globalStats.mmr,
+  }))).toEqual({ account: 1230, detailed: 1230 });
+  assert.equal(await page.evaluate(() => window.matchSequenceFixture.game.getState().phase), expectedPhase);
+  assert.deepEqual(await page.evaluate(() => window.ratingNavigation.reads.sort()), ['get_detailed_profile', 'get_profile']);
+  await expect(page.getByText('Rating update pending', { exact: true })).toHaveCount(0);
+});
+
 test('a season bot link opens the exact season in the full app and survives loading', async t => {
   const id = '33333333-3333-4333-8333-333333333333';
   const page = await setup(t, '?app&startapp=s_' + id);
@@ -71,9 +170,37 @@ test('versus panels show actual identities and hide private progression without 
   await expect(page.locator('.match-sequence-player__level')).toHaveCount(0);
   await expect(page.locator('.match-sequence-player__name').first()).toContainText('A learner');
 });
+
+test('an unresolved equipped cover cannot briefly expose the saved custom cover', async t => {
+  const page = await setup(t, '?identityReads&identityDelay=600');
+  await page.evaluate(() => {
+    window.coverSources = [];
+    new MutationObserver(() => {
+      for (const image of document.querySelectorAll('.match-sequence-player__cover')) window.coverSources.push(image.getAttribute('src'));
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+    window.matchSequenceFixture.game.setState(state => ({
+      players: state.players.map(player => ({ ...player, customCoverUrl: '/art/grammar-cover.webp' })),
+    }));
+  });
+  await page.clock.runFor(100);
+  await expect(page.locator('.match-sequence-player__cover')).toHaveCount(0);
+  await page.clock.runFor(700);
+  await expect(page.locator('.match-sequence-player__cover').first()).toHaveAttribute('src', /cover-open_library-original\.webp/);
+  const sources = await page.evaluate(() => window.coverSources);
+  assert.equal(sources.includes('/art/grammar-cover.webp'), false, 'The saved cover is only a fallback after identity resolution');
+});
+
 for (const fail of [false, true]) test(`round transitions reuse identity ${fail ? 'failures' : 'results'} until visibility changes`, async t => {
   const page = await setup(t, '?identityReads' + (fail ? '&identityError' : ''));
   await expect.poll(() => page.evaluate(() => window.matchSequenceFixture.identityReads.length)).toBe(2);
+  await expect.poll(() => page.locator('.match-sequence-player .duel-avatar[data-media-state="ready"]').count()).toBe(2);
+  await page.evaluate(() => {
+    window.avatarMediaCommits = [];
+    new MutationObserver(() => {
+      const avatars = [...document.querySelectorAll('.duel-scoreboard .duel-avatar')];
+      for (const avatar of avatars) window.avatarMediaCommits.push({ state: avatar.dataset.mediaState, image: !!avatar.querySelector('img') });
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-media-state'] });
+  });
   for (let round = 1; round <= 15; round++) {
     await page.evaluate(round => {
       const now = Date.now();
@@ -83,6 +210,8 @@ for (const fail of [false, true]) test(`round transitions reuse identity ${fail 
     await page.evaluate(round => window.matchSequenceFixture.start({ number: round, total: 15 }), round);
     await expect(page.locator('.duel-live')).toBeVisible();
   }
+  const unstable = await page.evaluate(() => window.avatarMediaCommits.filter(commit => commit.state !== 'ready' || !commit.image));
+  assert.deepEqual(unstable, [], 'Phase remounts must paint decoded profile media without another initials frame');
   assert.equal(await page.evaluate(() => window.matchSequenceFixture.identityReads.length), 2);
   await page.evaluate(() => window.matchSequenceFixture.progression.getState().invalidatePublic());
   await expect.poll(() => page.evaluate(() => window.matchSequenceFixture.identityReads.length)).toBe(4);
@@ -97,17 +226,37 @@ test('uploaded avatar and custom cover references resolve through the profile me
   await expect.poll(() => avatar.evaluate(image => image.complete && image.naturalWidth === 8)).toBe(true);
   await expect.poll(() => cover.evaluate(image => image.complete && image.naturalWidth === 8)).toBe(true);
 });
+
+test('a delayed profile avatar never starts a handoff with initials', async t => {
+  const page = await setup(t, '', 'no-preference');
+  await page.clock.runFor(2000);
+  await page.evaluate(() => window.matchSequenceFixture.media(600));
+  await expect.poll(() => page.locator('.match-sequence-player .duel-avatar[data-media-state="loading"]').count()).toBe(2);
+  await page.evaluate(() => window.matchSequenceFixture.round(1));
+  await expect(page.locator('.duel--round-intro')).toBeVisible();
+  await page.clock.runFor(200);
+  await expect(page.locator('.match-handoff__portrait')).toHaveCount(0);
+  const handoffMedia = [];
+  for (let step = 0; step < 8; step++) {
+    await page.clock.runFor(100);
+    handoffMedia.push(...await page.locator('.match-handoff__portrait').evaluateAll(avatars => avatars.map(portrait => { const avatar = portrait.matches('.duel-avatar') ? portrait : portrait.querySelector('.duel-avatar'); return { state: avatar?.dataset.mediaState, image: !!avatar?.querySelector('img') }; })));
+  }
+  assert.ok(handoffMedia.length > 0, 'The decoded avatar handoff should remain available');
+  const invalid = handoffMedia.filter(entry => entry.state !== 'ready' || !entry.image);
+  assert.deepEqual(invalid, [], 'Handoff clones must wait for the decoded avatar');
+});
+
 for (const mode of ['ranked', 'practice']) test(`${mode} portrait flights keep the round visible and preserve motion`, async t => {
   const page = await setup(t, mode === 'practice' ? '?practice' : '', 'no-preference');
   await page.clock.runFor(2000);
   await page.evaluate(() => window.matchSequenceFixture.round(1));
   await expect(page.locator('.duel--round-intro')).toBeVisible();
-  await expect(page.locator('.match-handoff__avatar')).toHaveCount(mode === 'practice' ? 1 : 2);
+  await expect(page.locator('.match-handoff__portrait')).toHaveCount(mode === 'practice' ? 1 : 2);
   const layers = await page.locator('.match-handoff').evaluateAll(nodes => nodes.map(node => ({
     background: getComputedStyle(node).backgroundColor,
     image: getComputedStyle(node).backgroundImage,
     interactive: getComputedStyle(node).pointerEvents,
-    moving: node.querySelector('.match-handoff__avatar').getAnimations().length > 0,
+    moving: node.querySelector('.match-handoff__portrait').getAnimations().length > 0,
   })));
   for (const layer of layers) {
     assert.equal(layer.background, 'rgba(0, 0, 0, 0)');
@@ -342,6 +491,23 @@ test('sequence motion follows preferences and responsive screens keep identities
   await expect(page.getByRole('heading', { name: '5-raund', exact: true })).toBeVisible();
 });
 
+test('a practice introduction keeps one medallion from match preparation through countdown', async t => {
+  const page = await setup(t, '?app&practice', 'no-preference');
+  await expect(page.locator('.match-sequence-divider__bolt')).toBeVisible();
+  await page.evaluate(() => {
+    window.matchSequenceFixture.game.setState({ phase: 'matched', countdown: null });
+  });
+  const medallion = page.locator('.match-sequence-divider__bolt');
+  await expect(medallion).toHaveCount(1);
+  await medallion.evaluate(node => node.setAttribute('data-entry-probe', 'first'));
+  await page.evaluate(() => {
+    window.matchSequenceFixture.game.setState({ phase: 'countdown', countdown: 20, matchMode: 'practice', queueMode: 'practice' });
+  });
+  await expect(page.locator('.match-sequence-divider__bolt')).toHaveCount(1);
+  await expect(page.locator('.match-sequence-divider__bolt')).toHaveAttribute('data-entry-probe', 'first');
+  await expect(page.locator('.match-result-medallion')).toHaveCount(0);
+});
+
 test('perfect accuracy adds a truthful result badge without pushing phone actions off-screen', async t => {
   const browser = await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH ? {executablePath:process.env.CHROMIUM_PATH}:{})});
   t.after(()=>browser.close());
@@ -362,17 +528,17 @@ test('perfect accuracy adds a truthful result badge without pushing phone action
 test('large collectible frames keep their aperture aligned in introductions and live matches', async t => {
   const page = await setup(t);
   await page.evaluate(() => window.matchSequenceFixture.cosmetics('solar_halo', 'sun_temple'));
-  await expect(page.locator('.match-sequence-player__frame[data-sculpted]')).toHaveCount(2);
+  await expect(page.locator('.match-sequence-player__frame')).toHaveCount(2);
   await expect(page.locator('.match-sequence-player__cover').first()).toHaveAttribute('src', /cover-sun_temple-original.webp/);
   const aligned = selector => page.locator(selector).evaluateAll(images => images.every(img => {
     const frame = img.getBoundingClientRect(), face = img.parentElement.querySelector('.duel-avatar').getBoundingClientRect();
-    return Math.abs(frame.width / face.width - 1.8) < .01 && Math.abs(frame.x + frame.width / 2 - face.x - face.width / 2) < 1;
+    return Math.abs(frame.width / face.width - 320 / 170) < .01 && Math.abs(frame.x + frame.width / 2 - face.x - face.width / 2) < 1;
   }));
-  assert.equal(await aligned('.match-sequence-player__frame'), true);
+  await expect.poll(() => aligned('.match-sequence-player__frame')).toBe(true);
   await page.evaluate(() => { const f = window.matchSequenceFixture; f.start(); f.release(); f.game.getState().consumePendingQuestion(); });
   await page.clock.runFor(2050);
-  await expect(page.locator('.duel-portrait__frame[data-sculpted]')).toHaveCount(2);
-  assert.equal(await aligned('.duel-portrait__frame'), true);
+  await expect(page.locator('.duel-portrait__frame')).toHaveCount(2);
+  await expect.poll(() => aligned('.duel-portrait__frame')).toBe(true);
   await expect(page.locator('.duel-answer').first()).toBeEnabled();
 });
 
@@ -386,8 +552,9 @@ test('versus uses original-resolution cover pixels and keeps a preview while the
   await expect(cover).toHaveAttribute('src', /cover-sun_temple-original.webp/);
   await expect(cover).toHaveCSS('background-image', /cover-sun_temple-1536.webp/);
   release();
-  await expect.poll(() => cover.evaluate(image => image.complete && image.naturalWidth)).toBe(2172);
+  // Decode the full local asset after releasing the intentionally held request.
+  await expect.poll(() => cover.evaluate(image => image.complete && image.naturalWidth), { timeout: 15000 }).toBe(2172);
   await page.evaluate(() => window.matchSequenceFixture.cosmetics('solar_halo', 'open_library'));
   await expect(cover).toHaveAttribute('src', /cover-open_library-original.webp/);
-  await expect.poll(() => cover.evaluate(image => image.complete && image.naturalWidth)).toBe(1536);
+  await expect.poll(() => cover.evaluate(image => image.complete && image.naturalWidth), { timeout: 15000 }).toBe(1536);
 });

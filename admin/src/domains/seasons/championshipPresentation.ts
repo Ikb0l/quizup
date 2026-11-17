@@ -10,6 +10,7 @@ export const championshipStateLabels: Record<ChampionshipState, string> = {
 export const championshipOperationLabels: Record<ChampionshipOperation, string> = {
   publish: 'Publish event details', qualify: 'Freeze qualification list',
   open_check_in: 'Open check-in', expire_invitations: 'Close unanswered invitations',
+  publish_frozen_results: 'Review correction and publish final',
   sync_online_results: 'Publish recorded tournament results', publish_results: 'Publish final results', cancel: 'Cancel championship',
 };
 export const championshipOperationDescriptions: Record<ChampionshipOperation, string> = {
@@ -17,9 +18,10 @@ export const championshipOperationDescriptions: Record<ChampionshipOperation, st
   qualify: 'Take a permanent snapshot of the finalized season standings. The first eligible candidates reserve the available places; invitations follow identity review.',
   open_check_in: 'Close all unanswered invitations, pending reservations and waitlist places. Then record attendance for verified students who accepted their invitations.',
   expire_invitations: 'Close reservations that were not accepted before the RSVP deadline. Confirmed attendees keep their places.',
+  publish_frozen_results: 'Confirm that you reviewed the corrected season standings and approve this completed final using its original frozen qualification list. Import only recorded tournament finishes and award the associated medals and prizes. Published results are permanent.',
   sync_online_results: 'Import the completed tournament’s recorded finish places, award medals and create prize records. Finish places cannot be entered manually.',
   publish_results: 'Publish the reviewed live-event finish places, award achievement medals and create physical prize records. Published results cannot be edited.',
-  cancel: 'Cancel the live championship and close its invitations. The online season and its rating results remain recorded.',
+  cancel: 'Cancel the championship and close its invitations. No final medals or prize claims will be created. Season standings and any completed tournament remain recorded.',
 };
 export const CHAMPIONSHIP_TIE_COPY = 'Season rating, then qualifying games, distinct opponents, rated games, and finally account ID. This orders tournament places; shared positions on the season leaderboard stay the same.';
 export function defaultEventConfig(season: SeasonAdminDetail): ChampionshipConfig {

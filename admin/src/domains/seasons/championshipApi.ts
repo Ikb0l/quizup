@@ -22,7 +22,7 @@ async function write<T>(endpoint: string, payload: object, schema: ZodType<T>): 
 type Write = { seasonId: string; expectedRevision: number; reason: string };
 export const fetchChampionship = (seasonId: string) => rpcWithSchema('admin_get_season_championship_v1', { seasonId }, championshipDetailSchema);
 export const saveChampionship = (payload: Write & { config: ChampionshipConfig }) => write('admin_save_season_championship_v1', payload, championshipDetailSchema);
-export const operateChampionship = (payload: Write & { operation: ChampionshipOperation; results?: ChampionshipResultInput[] }) => write('admin_operate_season_championship_v1', payload, championshipDetailSchema);
+export const operateChampionship = (payload: Write & { operation: ChampionshipOperation; expectedSourceRevision?: number; results?: ChampionshipResultInput[] }) => write('admin_operate_season_championship_v1', payload, championshipDetailSchema);
 export const reviewChampionshipCandidate = (payload: Write & { userId: string; decision: 'verified' | 'disqualified' }) => write('admin_review_season_championship_candidate_v1', payload, championshipDetailSchema);
 export const checkInChampionshipCandidate = (payload: Write & { userId: string }) => write('admin_check_in_season_championship_v1', payload, championshipDetailSchema);
 export const recordChampionshipFulfillment = (payload: Write & { fulfillmentId: string; state: 'fulfilled' | 'unclaimed' }) => write('admin_record_season_championship_fulfillment_v1', payload, championshipDetailSchema);

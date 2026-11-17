@@ -1,0 +1,25 @@
+/* Shared by saved history and the immediate post-match review. */
+.duel .duel-review-card { padding-block: 22px; }
+.duel .duel-review-card__header { font-size: .75rem; }
+.duel .duel-review-card__header > span { border: 0; padding: 0; gap: 5px; }
+.duel .duel-review-card[data-result=correct] .duel-review-card__header > span { color: var(--ui-success, #008563); }
+.duel .duel-review-card[data-result=wrong] .duel-review-card__header > span { color: var(--ui-brand-strong, #bd213b); }
+.duel .duel-review-card h3 { margin-block: 14px 18px; font: 650 1rem/1.6 var(--ui-font-body, sans-serif); }
+.duel .duel-review-card .duel-answers { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.duel .duel-review-card .duel-answer { grid-template-columns: minmax(0, 1fr) 22px; gap: 12px; min-height: 52px; height: auto; padding: 12px 14px; border: 1px solid var(--ui-border, #dfe3e9); border-radius: 5px; box-shadow: none; text-align: start; cursor: default; opacity: 1; }
+.duel .duel-review-card .duel-answer__body { grid-column: 1; grid-row: 1; font: 500 .9375rem/1.55 var(--ui-font-body, sans-serif); text-align: start; white-space: normal; word-break: normal; overflow-wrap: anywhere; }
+.duel .duel-review-card .duel-answer__body small { font: 500 .6875rem/1.5 var(--ui-font-body, sans-serif); opacity: .85; }
+.duel .duel-review-card .duel-answer__mark { grid-column: 2; grid-row: 1; display: flex; align-items: center; justify-content: center; }
+.duel .duel-review-card .duel-answer--default { color: var(--ui-ink, #252934); background: var(--ui-surface, #fff); }
+.duel .duel-review-card .duel-answer--correct { color: #006b50; background: #eef9f4; border-color: #a9d7c6; }
+.duel .duel-review-card .duel-answer--wrong { color: #a1253d; background: #fff2f4; border-color: #eeb8c1; }
+.duel .duel-review-card .duel-answer__effects, .duel .duel-review-card .duel-answer__sparkles { display: none; }
+.duel .duel-review-card .duel-result-note { margin-block: 12px; text-align: start; font-size: .6875rem; }
+.duel .duel-review-card :is(.duel-explanation, .duel-passage) { border-radius: 0; background: transparent; }
+.duel .duel-review-card :is(.duel-explanation, .duel-passage) summary { min-height: 40px; font-size: .75rem; }
+.duel .duel-review-card .review-report { min-height: 40px; font-size: .6875rem; }
+.duel :is(.history-review, .duel-review) .review-filter { gap: 10px; margin-block: 8px 0; padding-block: 8px; font-size: .75rem; line-height: 1.5; }
+.duel :is(.history-review, .duel-review) .review-filter input { flex: 0 0 auto; }
+@media (max-width: 359px) {
+  .duel :is(.history-review, .duel-review) > :is(.duel-dialog__header, .duel-dialog__body, .duel-dialog__footer) { padding-inline: 16px; }
+}

@@ -68,9 +68,6 @@
 .profile-editor-preview .profile-hero__portrait { margin-bottom: 14px; }
 .profile-editor-preview .profile-hero__portrait .social-portrait { border-width: 3px; }
 .profile-editor-preview .profile-hero__portrait .social-portrait > span { font-size: 29px; }
-.profile-editor-preview .profile-hero__portrait:has(.progression-portrait__frame) { margin-block: 9px 21px; }
-.profile-editor-preview .profile-hero__portrait:has(.progression-portrait--sculpted) { margin-block: 25px 36px; }
-.profile-editor-preview .profile-hero__portrait .progression-portrait--sculpted .progression-portrait__frame { width: 180%; height: 180%; inset: -40%; }
 .profile-editor-preview .profile-hero__name { margin: 0; max-width: 100%; color: #fff; font: 750 25px/1.25 var(--ui-font-title, Montserrat, system-ui, sans-serif); letter-spacing: -.04em; overflow-wrap: anywhere; text-wrap: balance; }
 .profile-editor-preview .profile-hero__identity .progression-title { font-size: 12px; }
 .profile-editor-preview .profile-hero__bio { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 290px; font-size: 11px; line-height: 1.7; color: #e3e6eb; }
@@ -195,7 +192,6 @@
   .profile-editor-preview .profile-hero__scene { --hero-avatar: 76px; }
   .profile-editor-preview .profile-hero__body { padding: 20px 20px 17px; }
   .profile-editor-preview .profile-hero__name { font-size: 23px; }
-  .profile-editor-preview .profile-hero__portrait:has(.progression-portrait--sculpted) { margin-block: 21px 32px; }
   .profile-editor-preview .profile-hero__actions { margin-top: 19px; }
   .profile-editor-preview__hint { display: none; }
   .profile-editor-preview__source { font-size: 10px; padding-bottom: 0; border: 0; }
@@ -232,3 +228,7 @@
 @media (prefers-reduced-motion: reduce) { .profile-editor *, .social-dialog--profile * { transition: none !important; } .profile-editor-loading__shape { animation: none; } }
 .reduced-motion .profile-editor *, .reduced-motion .social-dialog--profile * { transition: none !important; }
 .reduced-motion .profile-editor-loading__shape { animation: none; }
+
+.profile-editor-preview .profile-hero__portrait:has(.progression-portrait--ornate) { width: 184px; height: 184px; margin: -8px 0 0; }
+.profile-editor-style__art > .progression-portrait--ornate { width: 88px; height: 88px; }
+.profile-editor-style__art:has(.progression-portrait--ornate) { width: 88px; height: 88px; flex: 0 0 88px; }

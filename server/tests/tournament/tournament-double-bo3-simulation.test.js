@@ -244,6 +244,15 @@ class FullDoubleEliminationMockNakama {
   }
 
   sqlQuery(sql, params = []) {
+    if (sql.includes('SELECT cancel_empty_legacy_tournament')) return [{ cancelled: false }];
+    if (sql.includes("AND id IN($2::uuid,$3::uuid) AND status IN('active','winner')")) {
+      return this.participants.filter(p => [params[1],params[2]].includes(p.id) && ['active','winner'].includes(p.status)).map(p => ({id:p.id}));
+    }
+    if (sql.includes('AS entered_losers')) {
+      const p=this.participant(params[0]);
+      return p ? [{status:p.status,entered_losers:this.matches.some(m=>m.bracket_type==='losers' && [m.player1_participant_id,m.player2_participant_id].includes(p.id))}] : [];
+    }
+
     if (sql.includes('SELECT status,series_game_count FROM tournament_matches')) {
       return this.matches.filter(m=>m.id===params[0]).map(m=>({ status:m.status,series_game_count:m.series_game_count }));
     }
@@ -448,18 +457,19 @@ class FullDoubleEliminationMockNakama {
     }
     if (sql.includes('SELECT winner_participant_id') &&
         sql.includes("bracket_type = 'grand_final'") &&
-        sql.includes("status = 'completed'") &&
+        sql.includes("status IN ('completed','bye','forfeit')") &&
         sql.includes('ORDER BY match_number DESC')) {
       const match = this.matches
         .filter((m) => (
           m.tournament_id === params[0] &&
           m.bracket_type === 'grand_final' &&
-          m.status === 'completed' &&
+          ['completed','bye','forfeit'].includes(m.status) &&
           m.winner_participant_id
         ))
         .sort((a, b) => (b.match_number - a.match_number) || (b.round_number - a.round_number))[0];
       return match ? [{
         winner_participant_id: match.winner_participant_id,
+        player1_continues: this.participant(match.player1_participant_id)?.status === 'active',
         match_number: match.match_number,
         player1_participant_id: match.player1_participant_id,
         player2_participant_id: match.player2_participant_id,
@@ -766,7 +776,9 @@ class FullDoubleEliminationMockNakama {
       if (match) {
         match.player1_participant_id = params[0] || null;
         match.player2_participant_id = params[1] || null;
-        match.status = 'ready';
+        match.status = params[5] || 'ready';
+        match.winner_participant_id = params[6] || null;
+        match.completed_at = match.status==='bye' ? new Date().toISOString() : null;
         match.ready_player1 = false;
         match.ready_player2 = false;
         match.ready_at = new Date().toISOString();

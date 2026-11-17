@@ -1,0 +1,20 @@
+/* The full ornament fits inside the declared box. The portrait fills its 168/320 opening. */
+.progression-portrait.progression-portrait--ornate { position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; aspect-ratio: 1; isolation: isolate; }
+.progression-portrait--ornate > .progression-portrait__aperture { position: absolute; inset: 23.4375%; display: block; border-radius: 50%; overflow: hidden; background: #e9e1d6; }
+.progression-portrait.progression-portrait--ornate > .profile-frame-artwork { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; pointer-events: none; filter: drop-shadow(0 2px 1px #241b2829); }
+.profile-frame-artwork > :is(img, svg) { display: block; width: 100%; height: 100%; max-width: none; object-fit: contain; }
+.progression-portrait--ornate > .progression-portrait__aperture > .social-portrait { display: grid; place-items: center; width: 100%; height: 100%; min-width: 0; min-height: 0; border: 0; border-radius: 50%; box-shadow: none; }
+/* The frame owns the photo opening, including in match transition copies.
+   Match layouts size the outer portrait; they must not resize this inner face. */
+.progression-portrait.progression-portrait--ornate > .progression-portrait__aperture > .duel-avatar { width: 100%; height: 100%; min-width: 0; min-height: 0; border: 0; outline: 0; box-shadow: none; }
+.progression-frame-art > .progression-portrait.progression-portrait--ornate { width: 100%; height: 100%; }
+.progression-frame-art .progression-portrait__aperture .social-portrait > span { font-size: calc(var(--reward-size, 120px) * .17); }
+.profile-frame-artwork--illustrated { mask-image: radial-gradient(circle closest-side, transparent 52%, #000 52.6%); }
+.profile-frame-artwork--illustrated > img { position: relative; z-index: 1; }
+.profile-frame-artwork--illustrated::before { content: ''; position: absolute; inset: 21%; border-radius: 50%; background: linear-gradient(145deg, #fae1a6, #8a6034 37%, #f7d99b 55%, #715039 80%, #e9c789); mask-image: radial-gradient(circle closest-side, transparent 89%, #000 90%); }
+.profile-frame-artwork--illustrated::after { content: ''; position: absolute; z-index: 2; inset: 0; pointer-events: none; mask-image: var(--season-art-mask); mask-size: contain; mask-position: center; mask-repeat: no-repeat; background: linear-gradient(115deg, transparent 35%, #ffedb455 48%, #fff9dcaa 50%, #ffedb455 52%, transparent 65%); background-size: 350% 100%; opacity: 0; }
+.profile-frame-artwork--illustrated[data-motion=active]::after { opacity: .7; animation: frame-crafted-glint 5s ease-in-out infinite; }
+.profile-frame-artwork--illustrated[data-motion-mode=reveal][data-motion=active]::after { animation-duration: 3s; animation-iteration-count: 3; }
+@keyframes frame-crafted-glint { 0%, 15% { background-position: 100% 0; opacity: 0; } 40%, 60% { opacity: .75; } 85%, 100% { background-position: 0% 0; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .profile-frame-artwork--illustrated::after { animation: none !important; opacity: 0 !important; } }
+:is(.reduced-motion, [data-reduced-motion=true]) .profile-frame-artwork--illustrated::after { animation: none !important; opacity: 0 !important; }

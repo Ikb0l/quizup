@@ -421,7 +421,7 @@ export function TournamentDetailScreen({
         </dl>
         </div>
         </details>
-        <div className="tdetail-capacity">
+        {matches.length === 0 && <div className="tdetail-capacity">
           <div>
             <span>{t('tournament2026.drawPlaces', 'Places in the draw')}</span>
             <strong>
@@ -434,7 +434,7 @@ export function TournamentDetailScreen({
             value={Math.min(filled, tournament.bracketSize)}
             aria-label={t('tournament2026.drawPlaces', 'Places in the draw')}
           />
-        </div>
+        </div>}
         {matches.length > 0 && (
           <button className="tdetail-progress-link" onClick={() => selectTab('brackets')}>
             <TrophyIcon size={22} />
@@ -452,7 +452,8 @@ export function TournamentDetailScreen({
         )}
       </section>
       <section className="tdetail-schedule">
-        <h2>{t('tournamentDetail.schedule', 'Schedule')}</h2>
+        <details className="tdetail-schedule-details">
+        <summary>{t('tournamentDetail.schedule', 'Schedule')}<span aria-hidden="true">⌄</span></summary>
         <ol>
           {[
             [
@@ -476,6 +477,7 @@ export function TournamentDetailScreen({
             </li>
           ))}
         </ol>
+        </details>
         {myParticipant && (
           <div className="tdetail-personal">
             <span className="tdetail-eyebrow">
@@ -486,13 +488,13 @@ export function TournamentDetailScreen({
                 ? `#${myParticipant.finalPlacement}`
                 : participantStatus(myParticipant.status)}
             </strong>
-            <p>
+            {myParticipant.matchesPlayed > 0 && <p>
               {t('tournament2026.record', {
                 won: myParticipant.matchesWon,
                 played: myParticipant.matchesPlayed,
                 defaultValue: '{{won}} wins · {{played}} matches played',
               })}
-            </p>
+            </p>}
           </div>
         )}
         {rewardEntries.length > 0 && (

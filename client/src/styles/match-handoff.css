@@ -1,8 +1,8 @@
 .match-handoff { position: fixed; inset: 0; z-index: 20; isolation: isolate; pointer-events: none; }
 /* Inherit arena tokens without painting its page background over the live stage. */
 .arena.match-handoff { background: transparent; }
-.match-handoff__avatar { z-index: 2; box-sizing: border-box; }
-.match-handoff__avatar--opponent { box-shadow: 0 0 0 5px #ffcb5b88, 0 0 35px #ffbc3433; }
+.match-handoff__portrait { z-index: 2; box-sizing: border-box; }
+.match-handoff__portrait--opponent:not(.progression-portrait--ornate) { box-shadow: 0 0 0 5px #ffcb5b88, 0 0 35px #ffbc3433; }
 .match-handoff__label { position: fixed; left: 50%; translate: -50% 0; max-width: 90%; text-align: center; color: #ffcf64; font-size: 18px; font-weight: 750; text-shadow: 0 2px 12px #000; }
 /* The handoff already supplies the entrance. Keep final layouts visible under it. */
 .match-sequence-intro[data-discovery] :is(.match-sequence-player, .match-sequence-player__identity, .match-sequence-player__cover) { animation: none !important; }

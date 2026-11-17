@@ -51,6 +51,20 @@ test('saved countdown and round introductions do not manufacture a question or a
   const round = savedMatchSession(c, { ...controls, now: 13500, prelude });
   assert.equal(round.phase, 'round_intro'); assert.equal(round.roundIntro.endsAtMs, 14200); assert.equal(round.currentQuestion, null);
 });
+test('clock corrections cannot create a countdown between saved rounds or when countdown is disabled', () => {
+  const c = fixture();
+  for (const number of [1, 2, 3]) {
+    const prelude = { countdownStart: 10000, countdownEnd: 10000, roundEnd: 11200, number };
+    for (const now of [9850, 10000, 10150]) {
+      const s = savedMatchSession(c, { ...controls, now, prelude });
+      assert.equal(s.phase, 'round_intro', `Round ${number} at corrected time ${now} must keep the scoreboard visible`);
+      assert.equal(s.countdown, 0);
+      assert.equal(s.roundIntro.questionNumber, number);
+      assert.equal(s.currentQuestion.answersOpenAtMs, c.myAttempt.question.answersOpenAtMs);
+      assert.equal(s.currentQuestion.answerDeadlineMs, c.myAttempt.question.answerDeadlineMs);
+    }
+  }
+});
 test('final reveal uses the accepted last answer and review only unlocks peer answers at completion', () => {
   const c = fixture(); c.myAttempt.status = 'completed'; c.myAttempt.question = null;
   c.myAttempt.review = [{ id: 'q2', questionNumber: 2, text: 'Last question', options: ['A', 'B'], correctIndex: 0, answerIndex: 0,

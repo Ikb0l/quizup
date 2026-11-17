@@ -1,4 +1,7 @@
 /* Collectible identity materials. All artwork remains decorative; ownership is server controlled. */
+:root { --reward-cover-ratio: 5 / 2; }
+.progression-cover-art { display: block; aspect-ratio: var(--reward-cover-ratio); object-fit: cover; object-position: center; overflow: hidden; }
+.progression-cover-art > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
 /* Size and hover behavior are shared by full and compact vector awards. */
 .progression-medal {
   display: inline-grid;
@@ -20,11 +23,8 @@
   flex: none;
   isolation: isolate;
 }
-.progression-frame-art .progression-portrait { width: 80%; height: 80%; }
 .progression-frame-art .progression-portrait > .social-portrait { width: 100%; height: 100%; border: 0; background: #e9e1d6; color: #645343; box-shadow: inset 0 0 0 1px #c5b8a640; }
 .progression-frame-art .social-portrait > span { font: 500 calc(var(--reward-size) * .27)/1 Georgia, serif; }
-.progression-frame-art .progression-portrait > .progression-portrait__frame { width: 125%; height: 125%; left: -12.5%; top: -12.5%; }
-.progression-portrait > .progression-portrait__frame { width: calc(100% + 24px); height: calc(100% + 24px); left: -12px; top: -12px; filter: drop-shadow(0 2px 1px #33271520); }
 .progression-title-art {
   display: inline-flex;
   flex-direction: column;
@@ -60,7 +60,6 @@
 .progression-identity-preview__portrait { margin-top: -42px; position: relative; margin-bottom: 15px; }
 .progression-identity-preview__portrait .social-portrait { width: 80px; height: 80px; border: 4px solid #fffcf7; background: #ebe3d5; color: #4f5148; box-shadow: 0 1px 4px #302b2420; }
 .progression-identity-preview__portrait .social-portrait > span { font: 500 30px/1 Georgia, serif; }
-.progression-identity-preview__portrait .progression-portrait__frame { width: calc(100% + 22px); height: calc(100% + 22px); top: -11px; left: -11px; }
 .progression-identity-preview__level { display: inline-flex; align-items: center; justify-content: center; margin-bottom: 9px; border: 1px solid #d5cebc; border-radius: 4px; padding: 3px 7px; color: #71603e; background: #f6efde; font-size: 9px; line-height: 1.4; font-weight: 750; text-transform: uppercase; letter-spacing: .08em; }
 .progression-identity-preview__name { display: block; max-width: 100%; font-family: inherit; font-size: 18px; font-weight: 750; line-height: 1.45; letter-spacing: -.025em; overflow-wrap: anywhere; }
 .progression-identity-preview__title { max-width: 100%; margin-top: 5px; color: #896846; font: italic 500 16px/1.45 Georgia, 'Times New Roman', serif; overflow-wrap: anywhere; animation: progression-title-reveal .3s ease both; }
@@ -199,3 +198,16 @@
 :is(.reduced-motion, [data-reduced-motion=true]) .progression-medal,
 :is(.reduced-motion, [data-reduced-motion=true]) .progression-identity-preview__cover,
 :is(.reduced-motion, [data-reduced-motion=true]) .progression-identity-preview__title { transition: none !important; animation: none !important; transform: none !important; }
+
+.progression-identity-preview__portrait > .progression-portrait--ornate { width: 208px; height: 208px; }
+.progression-identity-preview__portrait:has(.progression-portrait--ornate) { margin-top: -80px; margin-bottom: 4px; }
+
+/* One browsing scale for reward rows, cosmetic collections and achievement galleries. */
+:root {
+  --reward-browse-size: clamp(128px, calc((100vw - 48px) / 2), 168px);
+  --reward-detail-size: clamp(208px, 60vw, 268px);
+}
+.reward-artwork--browse:not(.progression-cover-art),
+.progression-medal[data-artwork-size=browse] { width: var(--reward-browse-size); max-width: 100%; min-width: 0; height: auto; aspect-ratio: 1; }
+.progression-medal[data-artwork-size=detail] { width: var(--reward-detail-size); max-width: 100%; height: auto; aspect-ratio: 1; }
+.progression-medal:is([data-artwork-size=browse], [data-artwork-size=detail]) > .award-art { position: absolute; inset: 0; width: 100%; height: 100%; }

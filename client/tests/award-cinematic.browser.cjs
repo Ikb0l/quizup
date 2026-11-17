@@ -52,7 +52,7 @@ test('new frames and covers all load, preview on an avatar, and persist together
     for (const definition of IDENTITY_EXPANSION.filter(item => item.kind === kind)) {
       const item = items.filter({ has: page.getByText(definition.name.en, { exact: true }) });
       await item.click();
-      const preview = page.locator(kind === 'frame' ? '.progression-identity-preview__portrait .progression-portrait__frame' : '.progression-identity-preview__cover');
+      const preview = page.locator(kind === 'frame' ? '.progression-identity-preview__portrait .progression-portrait__frame img' : '.progression-identity-preview__cover');
       await expect(preview).toHaveAttribute('src', kind === 'frame' ? definition.asset : `/assets/progression/cover-${definition.id}-1536.webp`);
       await preview.scrollIntoViewIfNeeded();
       await expect.poll(() => preview.evaluate(i => i.complete && i.naturalWidth > 0)).toBe(true);
@@ -127,53 +127,47 @@ test('title reveals avoid a duplicated visible title and reward queues advance i
   await expect(page.getByRole('button', { name: 'View XP breakdown', exact: true })).toBeFocused();
 });
 
-test('sculpted profile frames leave the face and name clear on phones and desktop', async t => {
+test('all profile frames reserve their full canvas and leave the face and name clear', async t => {
   const page = await open(t, 'profile&frame=solar_halo&cover=sun_temple#/profile', { width: 320, height: 700 }, true);
-  await expect(page.locator('.profile-hero__portrait .progression-frame-fx')).toHaveAttribute('data-motion', 'allowed');
+  const art = page.locator('.profile-hero__portrait .profile-frame-artwork');
+  await expect(art).toHaveAttribute('data-motion', 'active');
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     const dimensions = await page.locator('.profile-hero').evaluate(el => {
       const rect = selector => el.querySelector(selector).getBoundingClientRect();
-      const frame = rect('.progression-portrait__frame'), face = rect('.social-portrait'), name = rect('h1'), scene = rect('.profile-hero__scene');
-      return { scale: frame.width / face.width, nameGap: name.top - frame.bottom, topGap: frame.top - scene.top, horizontal: document.documentElement.scrollWidth > innerWidth };
+      const frame = rect('.profile-frame-artwork'), face = rect('.social-portrait'), name = rect('h1'), scene = rect('.profile-hero__scene');
+      return { scale: frame.width / face.width, width: frame.width, nameGap: name.top - frame.bottom, topGap: frame.top - scene.top, horizontal: document.documentElement.scrollWidth > innerWidth };
     });
-    assert.ok(Math.abs(dimensions.scale - 1.8) < .01);
+    assert.ok(Math.abs(dimensions.scale - 320 / 170) < .01);
+    assert.ok(dimensions.width >= 208, JSON.stringify(dimensions));
     assert.ok(dimensions.nameGap >= 0, JSON.stringify(dimensions));
     assert.ok(dimensions.topGap >= 0, JSON.stringify(dimensions));
     assert.equal(dimensions.horizontal, false);
   }
-  const fx = page.locator('.profile-hero__portrait .progression-frame-fx');
-  const running = () => fx.evaluate(el => el.parentElement.getAnimations({ subtree: true }).filter(a => a.playState === 'running').length);
-  await expect.poll(running).toBeGreaterThan(0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect.poll(running).toBe(0);
+  await expect(art).toHaveAttribute('data-motion', 'still');
+  await expect(art.locator('img')).not.toHaveAttribute('src', /#motion$/);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await expect.poll(running).toBeGreaterThan(0);
+  await expect(art).toHaveAttribute('data-motion', 'active');
   await page.evaluate(async () => {
     const resource = performance.getEntriesByType('resource').map(item => item.name).find(url => new URL(url).pathname === '/src/stores/settingsStore.ts');
     const { useSettingsStore } = await import(resource);
     useSettingsStore.setState(state => ({ settings: { ...state.settings, reducedMotion: true } }));
   });
-  await expect.poll(running).toBe(0);
+  await expect(art).toHaveAttribute('data-motion', 'still');
 });
 
-test('profile effects pause offscreen and while the tab is hidden', async t => {
+test('profile frame motion pauses offscreen and while the tab is hidden', async t => {
   const page = await open(t, 'profile&frame=eclipse_crown&cover=eclipse_citadel#/profile', { width: 390, height: 700 }, true);
-  const fx = page.locator('.profile-hero__portrait .progression-frame-fx');
-  const ribbon = page.locator('.profile-hero__portrait .progression-frame-ribbons');
-  await expect(fx).toHaveAttribute('data-motion', 'allowed');
-  await expect(ribbon).toHaveAttribute('data-motion', 'allowed');
-  await expect.poll(() => ribbon.evaluate(el => el.getAnimations({ subtree: true }).filter(a => a.playState === 'running').length)).toBeGreaterThan(0);
+  const art = page.locator('.profile-hero__portrait .profile-frame-artwork');
+  await expect(art).toHaveAttribute('data-motion', 'active');
   await page.locator('.profile-achievements').scrollIntoViewIfNeeded();
-  await expect(fx).toHaveAttribute('data-motion', 'paused');
-  await expect(ribbon).toHaveAttribute('data-motion', 'paused');
-  assert.equal(await ribbon.evaluate(el => el.getAnimations({ subtree: true }).filter(a => a.playState === 'running').length), 0);
-  await fx.scrollIntoViewIfNeeded();
-  await expect(fx).toHaveAttribute('data-motion', 'allowed');
+  await expect(art).toHaveAttribute('data-motion', 'still');
+  await art.scrollIntoViewIfNeeded();
+  await expect(art).toHaveAttribute('data-motion', 'active');
   await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: true }); document.dispatchEvent(new Event('visibilitychange')); });
-  await expect(fx).toHaveAttribute('data-motion', 'paused');
-  await expect(ribbon).toHaveAttribute('data-motion', 'paused');
-  assert.equal(await fx.evaluate(el => el.parentElement.getAnimations({ subtree: true }).filter(a => a.playState === 'running').length), 0);
+  await expect(art).toHaveAttribute('data-motion', 'still');
+  await expect(art.locator('img')).not.toHaveAttribute('src', /#motion$/);
 });
 
 test('missing responsive covers fall back once to bundled SVG artwork', async t => {
@@ -188,17 +182,18 @@ test('missing responsive covers fall back once to bundled SVG artwork', async t 
   await expect.poll(() => preview.evaluate(i => i.complete && i.naturalWidth > 0 && !i.hidden)).toBe(true);
 });
 
-test('frame ceremonies use finite effects and replay without accumulating old layers', async t => {
+test('frame ceremonies stop decorative motion and replay with one artwork layer', async t => {
   const page = await open(t, 'result&cosmetic=eclipse_crown', { width: 390, height: 844 }, true);
-  const fx = page.locator('.award-stage .progression-frame-fx');
-  await expect(fx).toHaveAttribute('data-motion', 'allowed');
-  await expect.poll(() => fx.evaluate(el => el.parentElement.getAnimations({ subtree: true }).length)).toBeGreaterThan(0);
-  assert.equal(await fx.evaluate(el => el.parentElement.getAnimations({ subtree: true }).every(a => Number.isFinite(a.effect.getTiming().iterations))), true);
+  const art = page.locator('.award-stage .profile-frame-artwork');
+  await expect(art).toHaveAttribute('data-motion', 'active');
+  await expect(art.locator('img')).toHaveAttribute('src', /#motion$/);
+  await expect(art).toHaveAttribute('data-motion', 'still', {timeout: 11000});
   await page.getByRole('button', { name: 'Replay the moment', exact: true }).click();
-  await expect(fx).toHaveCount(1);
+  await expect(art).toHaveCount(1);
+  await expect(art).toHaveAttribute('data-motion', 'active');
   await expect(page.locator('.award-stage .progression-portrait__frame')).toHaveCount(1);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect.poll(() => fx.evaluate(el => el.parentElement.getAnimations({ subtree: true }).filter(a => a.playState === 'running').length)).toBe(0);
+  await expect(art).toHaveAttribute('data-motion', 'still');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });

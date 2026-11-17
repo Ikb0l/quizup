@@ -21,17 +21,13 @@ export function PlayerPortrait({
   framed?: boolean;
 }) {
   const [failed, setFailed] = useState<string>();
-  const { src: imageSrc } = useProfileImage(src);
+  const media = useProfileImage(src);
+  const imageSrc = media.status === 'ready' ? media.src : undefined;
   const tone = [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 5;
   return (
-    <span data-fallback={!imageSrc || imageSrc === failed ? 'true' : undefined} data-tone={tone} className={'social-portrait' + (framed ? ' social-portrait--framed' : '')} aria-hidden="true">
-      {imageSrc && imageSrc !== failed ? (
-        <img src={imageSrc} alt="" onError={() => setFailed(imageSrc)} />
-      ) : (
-        <span>
-          {getPlayerInitials(name)}
-        </span>
-      )}
+    <span data-fallback={!imageSrc || imageSrc === failed ? 'true' : undefined} data-tone={tone} data-media-state={media.status} className={'social-portrait' + (framed ? ' social-portrait--framed' : '')} aria-hidden="true">
+      <span className="social-portrait__fallback">{getPlayerInitials(name)}</span>
+      {imageSrc && imageSrc !== failed && <img src={imageSrc} alt="" onError={() => setFailed(imageSrc)} />}
     </span>
   );
 }

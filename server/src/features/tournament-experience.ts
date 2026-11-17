@@ -504,7 +504,7 @@ export function resolvePlayableTournamentMatchesWithInactiveParticipants(
      LEFT JOIN tournament_participants p2 ON p2.id = tm.player2_participant_id
      WHERE t.status = 'in_progress'
        AND NOT EXISTS(SELECT 1 FROM tournament_operations o WHERE o.tournament_id=t.id AND o.enabled)
-       AND tm.status IN ('ready', 'in_progress')
+       AND tm.status IN ('ready', 'in_progress', 'tiebreak_pending')
        AND tm.player1_participant_id IS NOT NULL
        AND tm.player2_participant_id IS NOT NULL
        AND (
@@ -535,16 +535,13 @@ export function resolvePlayableTournamentMatchesWithInactiveParticipants(
       winnerIsP1 = true;
     } else {
       reason = 'inactive_participants';
-      var p1Seed = Number(row.p1_seed);
-      var p2Seed = Number(row.p2_seed);
-      if (!Number.isFinite(p1Seed)) p1Seed = Number.MAX_SAFE_INTEGER;
-      if (!Number.isFinite(p2Seed)) p2Seed = Number.MAX_SAFE_INTEGER;
-      winnerIsP1 = p1Seed <= p2Seed;
+
     }
 
-    var winnerUserId = winnerIsP1 ? row.p1_user_id : row.p2_user_id;
-    var player1Score = winnerIsP1 ? 1 : 0;
-    var player2Score = winnerIsP1 ? 0 : 1;
+    var bothInactive = p1Inactive && p2Inactive;
+    var winnerUserId = bothInactive ? null : winnerIsP1 ? row.p1_user_id : row.p2_user_id;
+    var player1Score = !bothInactive && winnerIsP1 ? 1 : 0;
+    var player2Score = !bothInactive && !winnerIsP1 ? 1 : 0;
 
     try {
       autoReportTournamentResult(
@@ -554,8 +551,11 @@ export function resolvePlayableTournamentMatchesWithInactiveParticipants(
         winnerUserId || null,
         player1Score,
         player2Score,
+        true,
+        true,
         false,
-        true
+        undefined,
+        bothInactive ? null : winnerIsP1 ? 1 : 2
       );
       nk.sqlExec(
         `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$2) FOR UPDATE)
@@ -565,7 +565,7 @@ export function resolvePlayableTournamentMatchesWithInactiveParticipants(
              spectator_count = 0,
              last_activity_at = NOW()
          WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $2
-           AND status = 'completed'`,
+           AND status IN ('completed', 'forfeit')`,
         [reason, row.match_id]
       );
       resolvedCount++;
@@ -724,7 +724,7 @@ export function rpcGetCurrentTournamentAction(
     var result = nk.sqlQuery(
       `SELECT t.id as tournament_id, t.name as tournament_name, t.status as tournament_status,
               t.tournament_start, t.total_rounds,
-              CASE WHEN tm.id IS NOT NULL THEN tournament_match_admission(tm.id,$1::uuid)::text ELSE NULL END operations_admission,
+              gate.admission::text operations_admission,
               tp.id as participant_id, tp.status as participant_status, tp.final_placement,
               tm.id as match_id, tm.status as match_status, tm.nakama_match_id, tm.last_activity_at,
               CASE
@@ -754,6 +754,11 @@ export function rpcGetCurrentTournamentAction(
        LEFT JOIN tournament_matches tm ON tm.tournament_id = t.id
         AND (tm.player1_participant_id = tp.id OR tm.player2_participant_id = tp.id)
         AND tm.status IN ('ready', 'in_progress', 'tiebreak_pending')
+       LEFT JOIN LATERAL (
+         SELECT CASE WHEN tm.id IS NULL THEN NULL::jsonb
+                     ELSE tournament_match_admission(tm.id,$1::uuid)
+                END AS admission
+       ) gate ON true
        LEFT JOIN tournament_participants p1 ON p1.id = tm.player1_participant_id
        LEFT JOIN tournament_participants p2 ON p2.id = tm.player2_participant_id
        LEFT JOIN users u1 ON u1.id = p1.user_id
@@ -774,7 +779,7 @@ export function rpcGetCurrentTournamentAction(
              AND tm.nakama_match_id IS NOT NULL
              AND tm.nakama_match_id NOT LIKE '__starting__:%'
              AND (tm.last_activity_at IS NULL OR tm.last_activity_at <= NOW() - INTERVAL '180 seconds') THEN 9
-           WHEN tm.status = 'ready' AND t.status = 'in_progress' AND tournament_match_admission(tm.id,$1::uuid)->>'state' IN('ready','legacy','checkin_required') THEN 1
+           WHEN tm.status = 'ready' AND t.status = 'in_progress' AND gate.admission->>'state' IN('ready','legacy','checkin_required') THEN 1
            WHEN t.status = 'in_progress' AND tp.status = 'active' THEN 2
            WHEN t.status = 'paused' AND tp.status = 'active' THEN 3
            WHEN t.status = 'registration' THEN 4
@@ -1078,26 +1083,16 @@ export function autoForfeitNoShowMatches(
             continue;
           }
 
-          // When bots are disabled and both humans no-show, advance the higher seed
-          // (lower seed number) so the bracket doesn't get an empty slot.
-          var dnsWinnerUserId: string | null = null;
-          var dnsWinnerSeed = Number.MAX_SAFE_INTEGER;
-          if (match.player1_user_id && typeof match.player1_seed === 'number') {
-            dnsWinnerUserId = match.player1_user_id;
-            dnsWinnerSeed = Number(match.player1_seed);
-          }
-          if (match.player2_user_id && typeof match.player2_seed === 'number' && Number(match.player2_seed) < dnsWinnerSeed) {
-            dnsWinnerUserId = match.player2_user_id;
-          }
-          autoReportTournamentResult(nk, logger, match.match_id, dnsWinnerUserId, 1, 0, false, true);
+          // No eligible winner remains in this pairing. Preserve the empty
+          // slot so later rounds can award a bye only to a present opponent.
+          autoReportTournamentResult(nk, logger, match.match_id, null, 0, 0, true, true);
           nk.sqlExec(
-            `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$1) FOR UPDATE)
-      UPDATE tournament_matches
-             SET forfeit_reason = 'double_no_show'
-             WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $1 AND status = 'completed'`,
-            [match.match_id]
+            `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=$2 FOR UPDATE)
+             UPDATE tournament_matches SET forfeit_reason='double_no_show'
+             WHERE tournament_id IN(SELECT id FROM ops_event_lock) AND id=$1 AND status='forfeit'`,
+            [match.match_id, match.tournament_id]
           );
-          logger.info('Fallback double no-show resolved by seed for match ' + match.match_id);
+          logger.info('Double no-show settled without a winner for match ' + match.match_id);
           continue;
         }
 

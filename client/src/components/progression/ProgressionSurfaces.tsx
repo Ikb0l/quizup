@@ -92,8 +92,15 @@ export function PublicProgressionPanel({ userId, onOpenTopic }: { userId: string
   const detailItems = [...featured, ...(allowedCollection ? collection.achievements || [] : [])];
   const detail = detailState?.revision === store.publicRevision && detailState?.userId === userId && detailState.viewerId === store.ownerId ? detailItems.find(item => item.id === detailState.item.id) : null;
   const setDetail = (item: AchievementItem | null) => setDetailState(item ? { item, revision: store.publicRevision, userId, viewerId: store.ownerId } : null);
-  useEffect(() => { void publicPlayer(userId); if (section) void publicPlayer(userId, section); }, [userId, section, store.publicRevision, publicPlayer]);
-  useEffect(() => { if (identity?.visible && identity.canViewAchievements) void publicPlayer(userId, 'achievements'); }, [userId, identity?.visible, identity?.canViewAchievements, store.publicRevision, publicPlayer]);
+  useEffect(() => {
+    const state = useProgressionStore.getState();
+    if (!state.publicPlayers[userId + ':identity'] && !state.publicErrors[userId + ':identity']) void publicPlayer(userId);
+    if (section && !state.publicPlayers[userId + ':' + section] && !state.publicErrors[userId + ':' + section]) void publicPlayer(userId, section);
+  }, [userId, section, store.publicRevision, publicPlayer]);
+  useEffect(() => {
+    const state = useProgressionStore.getState();
+    if (identity?.visible && identity.canViewAchievements && !state.publicPlayers[userId + ':achievements'] && !state.publicErrors[userId + ':achievements']) void publicPlayer(userId, 'achievements');
+  }, [userId, identity?.visible, identity?.canViewAchievements, store.publicRevision, publicPlayer]);
   const data = section ? store.publicPlayers[userId + ':' + section] : identity;
   if (!identity || !identity.enabled) return store.publicErrors[userId + ':identity'] ? <p className="progression-muted">{t('progression.publicUnavailable')} <button className="duel-text-button" onClick={() => void publicPlayer(userId)}>{t('common.retry')}</button></p> : null;
   if (!identity.visible) return <p className="progression-muted">{t('progression.privateProgression')}</p>;
@@ -110,7 +117,7 @@ export function PublicProgressionPanel({ userId, onOpenTopic }: { userId: string
     {!!preview.length && !identity.canViewAchievements && <p className="profile-awards-private-note">{t('progression.privateAchievements')}</p>}
     {identity.canViewTopics && <div className="progression-public-links"><button className="duel-text-button" onClick={() => setSection('topics')}>{t('progression.topicProgress')}</button></div>}
     {section && <SocialDialog title={t(section === 'topics' ? 'progression.topicProgress' : 'progression.achievements')} onClose={() => setSection(null)}>
-      {store.publicErrors[userId + ':' + section] ? <p className="progression-notice" role="alert">{t('progression.publicUnavailable')} <button className="duel-text-button" onClick={() => void publicPlayer(userId, section)}>{t('common.retry')}</button></p> : !data ? <p role="status">{t('common.loading')}</p> : !data.visible || (section === 'topics' ? !identity.canViewTopics || !data.canViewTopics : !identity.canViewAchievements || !data.canViewAchievements) ? <p>{t('progression.privateProgression')}</p> : section === 'topics' ? <ProgressionTopics items={data.topics || []} onOpenTopic={id => { setSection(null); onOpenTopic(id); }} /> : <><p>{t('progression.publicAwardCount', { count: data.achievements?.filter(item => item.earned).length || 0 })}</p><div className="progression-public-collection">{data.achievements?.map(item => <button className="progression-achievement-card" key={item.id} onClick={() => setDetail(item)}><AchievementMedal family={item.family} tier={tier(item)} earned={item.earned} size={68} /><strong>{achievementLabel(item, i18n.language)}</strong><span>{t(item.earned ? 'progression.earned' : 'progression.locked')}</span></button>)}</div></>}
+      {store.publicErrors[userId + ':' + section] ? <p className="progression-notice" role="alert">{t('progression.publicUnavailable')} <button className="duel-text-button" onClick={() => void publicPlayer(userId, section)}>{t('common.retry')}</button></p> : !data ? <p role="status">{t('common.loading')}</p> : !data.visible || (section === 'topics' ? !identity.canViewTopics || !data.canViewTopics : !identity.canViewAchievements || !data.canViewAchievements) ? <p>{t('progression.privateProgression')}</p> : section === 'topics' ? <ProgressionTopics items={data.topics || []} onOpenTopic={id => { setSection(null); onOpenTopic(id); }} /> : <><p>{t('progression.publicAwardCount', { count: data.achievements?.filter(item => item.earned).length || 0 })}</p><div className="progression-public-collection">{data.achievements?.map(item => <button className="progression-achievement-card" key={item.id} onClick={() => setDetail(item)}><AchievementMedal family={item.family} tier={tier(item)} earned={item.earned} size="browse" /><strong>{achievementLabel(item, i18n.language)}</strong><span>{t(item.earned ? 'progression.earned' : 'progression.locked')}</span></button>)}</div></>}
     </SocialDialog>}
     {detail && <AchievementDetail item={detail} onClose={() => setDetail(null)} />}
   </section>;
@@ -133,7 +140,7 @@ export function ProgressionPreferencesPanel() {
       document.body.appendChild(anchor); anchor.click(); anchor.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch { setExportError(true); } finally { setExporting(false); }
   };
-  if (!snapshot?.enabled) return null;
+  if (!snapshot || (!snapshot.enabled && !snapshot.collectionEnabled)) return null;
   const preferences = snapshot.preferences;
   const update = (preferences: Partial<ProgressionPreferences>) => void store.save({ preferences });
   return <section className="settings-section progression-settings"><h2>{t('progression.privacyAndPresentation')}</h2><div className="settings-section__body">

@@ -247,7 +247,7 @@ test('real opponent reveal hands avatars to the intro and gameplay without holdi
   await page.evaluate(() => window.matchmakingSearchFixture.countdown());
   await expect(page.locator('.match-sequence-intro')).toBeVisible();
   await expect(page.locator('.match-handoff[data-stage="discovery"]')).toHaveCount(1);
-  await expect(page.locator('.match-handoff__avatar--opponent img')).toHaveAttribute('src', /fox/);
+  await expect(page.locator('.match-handoff__portrait--opponent img')).toHaveAttribute('src', /fox/);
   await expect(page.locator('.match-sequence-player--lower')).toContainText('Real opponent');
   await expect(page.locator('.match-handoff')).toHaveCount(0, {timeout:2000});
   await page.evaluate(() => window.matchmakingSearchFixture.round());

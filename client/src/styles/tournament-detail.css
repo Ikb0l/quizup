@@ -421,23 +421,40 @@
   margin-top: 5px;
 }
 .tdetail-personal {
-  padding: 16px;
-  border: 1px solid var(--tdetail-line);
-  border-radius: 8px;
-  background: var(--tdetail-paper);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 16px;
+  align-items: center;
+  padding: 16px 0;
+  border-block: 1px solid var(--tdetail-line);
+  border-radius: 0;
+  background: transparent;
 }
 .tdetail-personal > strong {
   display: block;
   font-family: var(--font-display);
-  font-size: 1.3rem;
-  margin-top: 5px;
+  font-size: 1rem;
+  margin-top: 0;
   overflow-wrap: anywhere;
 }
 .tdetail-personal p {
+  grid-column: 1/-1;
   font-size: 0.75rem;
   color: var(--tdetail-muted);
   margin-top: 6px;
 }
+.tdetail-schedule-details { border-bottom: 1px solid var(--tdetail-line); }
+.tdetail-schedule-details > summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; font-size: .875rem; font-weight: 650; cursor: pointer; list-style: none; }
+.tdetail-schedule-details > summary:focus-visible { outline: 2px solid var(--tdetail-coral); outline-offset: 3px; }
+.tdetail-schedule-details[open] > summary > span { transform: rotate(180deg); }
+.tdetail-schedule-details ol { margin-top: 10px; }
+.tdetail-schedule-details li { padding-bottom: 14px; }
+.tdetail-schedule-details .tdetail-schedule__step, .tdetail-schedule-details li::before { display: none; }
+.tdetail-schedule-details li > div { width: 100%; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+.tdetail-schedule-details li strong { font-size: .75rem; }
+.tdetail-schedule-details li time { margin: 0; font-size: .75rem; }
+.tdetail-button--watch { background: var(--ui-brand); border-color: var(--ui-brand); color: #fff; }
+.tdetail-button--watch:hover { background: var(--ui-brand-strong); border-color: var(--ui-brand-strong); }
 .tdetail-rewards {
   margin-top: 24px;
 }

@@ -50,6 +50,10 @@ if ($PrepareOnly) {
 }
 
 Write-Host 'Building Nakama runtime bundle...'
+node scripts/verify-runtime-config.mjs server/production.yml
+if ($LASTEXITCODE -ne 0) {
+  throw 'Production runtime config does not retain empty matches long enough.'
+}
 $env:BUILD_REVISION = (node server/scripts/runtime-release-id.cjs).Trim()
 if ($LASTEXITCODE -ne 0 -or $env:BUILD_REVISION -notmatch '^[0-9a-f]{16}$') {
   throw 'Failed to calculate runtime release ID.'
@@ -78,7 +82,8 @@ if ($tunnelEnabled) {
   Write-Host 'Cloudflare named tunnel profile enabled.'
   $composeArgs += @('--profile', 'tunnel')
 }
-$env:RUNTIME_BUNDLE_PATH = "../server/releases/$($env:BUILD_REVISION)"
+$env:RUNTIME_BUNDLE_PATH = "../server/releases/$($env:BUILD_REVISION)/build"
+$env:RUNTIME_CONFIG_PATH = "../server/releases/$($env:BUILD_REVISION)/production.yml"
 $env:VITE_APP_VERSION = $env:BUILD_REVISION
 if ([string]::IsNullOrWhiteSpace($env:NAKAMA_API_PORT)) { $env:NAKAMA_API_PORT = '7350' }
 
@@ -90,15 +95,23 @@ if (-not [string]::IsNullOrWhiteSpace($runningNakama)) {
 }
 
 $releaseDir = Join-Path 'server/releases' $env:BUILD_REVISION
+$releaseBuildDir = Join-Path $releaseDir 'build'
+$releaseConfig = Join-Path $releaseDir 'production.yml'
 if (Test-Path $releaseDir) {
   $builtHash = (Get-FileHash 'server/build/index.js' -Algorithm SHA256).Hash
-  $releaseHash = (Get-FileHash (Join-Path $releaseDir 'index.js') -Algorithm SHA256).Hash
-  if ($builtHash -ne $releaseHash) { throw 'Existing release ID has different contents.' }
+  $releaseHash = (Get-FileHash (Join-Path $releaseBuildDir 'index.js') -Algorithm SHA256).Hash
+  if ($builtHash -ne $releaseHash) { throw 'Existing release ID has different bundle contents.' }
+  $configHash = (Get-FileHash 'server/production.yml' -Algorithm SHA256).Hash
+  $releaseConfigHash = (Get-FileHash $releaseConfig -Algorithm SHA256).Hash
+  if ($configHash -ne $releaseConfigHash) { throw 'Existing release ID has different runtime config.' }
 } else {
   New-Item -ItemType Directory -Force -Path 'server/releases' | Out-Null
   $stagingDir = Join-Path 'server/releases' ('.staging.' + [guid]::NewGuid().ToString('N'))
   New-Item -ItemType Directory -Path $stagingDir | Out-Null
-  Copy-Item -Path 'server/build/*' -Destination $stagingDir -Recurse
+  $stagingBuildDir = Join-Path $stagingDir 'build'
+  New-Item -ItemType Directory -Path $stagingBuildDir | Out-Null
+  Copy-Item -Path 'server/build/*' -Destination $stagingBuildDir -Recurse
+  Copy-Item -Path 'server/production.yml' -Destination (Join-Path $stagingDir 'production.yml')
   Move-Item -Path $stagingDir -Destination $releaseDir
 }
 
@@ -115,6 +128,10 @@ if ($LASTEXITCODE -ne 0) { throw 'App migration failed.' }
 Write-Host "Replacing Nakama with release $($env:BUILD_REVISION)..."
 docker compose @composeArgs up -d --no-deps --force-recreate nakama
 if ($LASTEXITCODE -ne 0) { throw 'Nakama replacement failed.' }
+$mountedConfig = docker compose @composeArgs exec -T nakama cat /nakama/data/production.yml
+if ($LASTEXITCODE -ne 0) { throw 'Mounted runtime config could not be read.' }
+$mountedConfig | node scripts/verify-runtime-config.mjs -
+if ($LASTEXITCODE -ne 0) { throw 'Mounted runtime config failed validation.' }
 node scripts/verify-runtime-release.mjs release $env:BUILD_REVISION
 if ($LASTEXITCODE -ne 0) { throw 'Runtime release verification failed.' }
 

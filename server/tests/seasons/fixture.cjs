@@ -22,6 +22,13 @@ async function createSeasonFixture(url=process.env.SEASON_TEST_DATABASE_URL,{thr
  // Current RPC previews use the set-based account reader from migration 165.
  // Keep the rest of this minimal fixture on its intentional legacy domain schema.
  if(through>=165){const population=fs.readFileSync(path.resolve(__dirname,'../../migrations/165_season_population_reads.sql'),'utf8').split('CREATE OR REPLACE FUNCTION season_validation')[0];await pool.query(population);}
+ // Current RPCs exclude reviewed removals (migration 178). The full removal
+ // workflow is exercised separately against the fully migrated database.
+ if(through>=178)await pool.query('ALTER TABLE seasons ADD COLUMN removed_from_app_at timestamptz');
+ // Exercise the current correction diff with the isolated domain tables.
+ if(through>=189){const source=fs.readFileSync(path.resolve(__dirname,'../../migrations/189_season_correction_followup.sql'),'utf8');
+  const preview=source.match(/CREATE OR REPLACE FUNCTION season_correction_preview_before_removal\([\s\S]*?END \$\$;/)[0];
+  await pool.query(preview.replace('season_correction_preview_before_removal(', 'season_correction_preview('));}
  return {pool,schema,async close(){await pool.end();await admin.query('DROP SCHEMA '+schema+' CASCADE');await admin.end();}};
 }
 module.exports={createSeasonFixture};

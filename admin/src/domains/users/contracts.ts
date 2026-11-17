@@ -58,6 +58,13 @@ export const mmrAdjustmentSchema = z.object({
   adjustedByName: stringValueSchema,
   oldMmr: z.coerce.number().optional().default(0),
   newMmr: z.coerce.number().optional().default(0),
+  ratingScope: z.enum(['global', 'topic']).optional().default('global'),
+  categoryId: z.string().nullable().optional().default(null),
+  categoryKey: z.string().nullable().optional().default(null),
+  categoryName: z.string().nullable().optional().default(null),
+  isInitialization: z.boolean().optional().default(false),
+  policyMode: z.enum(['learning', 'topic', 'global']).nullable().optional().default(null),
+  policyVersion: z.string().nullable().optional().default(null),
   reason: stringValueSchema,
   createdAt: stringValueSchema,
 });
@@ -105,6 +112,13 @@ export const mutationSuccessSchema = z.object({
 
 export const mmrProjectionSchema = mutationSuccessSchema.extend({
   operationId: z.string().optional(),
+  ratingScope: z.enum(['global', 'topic']).optional().default('global'),
+  categoryId: z.string().optional(),
+  categoryKey: z.string().optional(),
+  categoryName: z.string().optional(),
+  initialized: z.boolean().optional().default(false),
+  oldMmr: z.coerce.number().optional(),
+  newMmr: z.coerce.number().optional(),
   projectionPending: z.boolean().optional().default(false),
   reportingPending: z.boolean().optional().default(false),
   leaderboardPending: z.boolean().optional().default(false),

@@ -1,3 +1,4 @@
+import { frameArtworkSource } from '../../components/progression/frameArtworkAssets';
 const artwork = {
   bronze: { accent: '#995424', glow: '#e8aa65', prestige: 1 },
   silver: { accent: '#526985', glow: '#acc7e5', prestige: 2 },
@@ -18,6 +19,6 @@ export function rankArtworkSource(tier: string, asset?: string | null, small = f
   if (legacy && isBuiltInRank(legacy[1])) return '/assets/ranks/' + legacy[1] + (small ? '-small' : '') + '.webp';
   const installed = /^\/assets\/ranks\/([a-z]+)\.webp$/.exec(asset || '');
   if (small && installed && isBuiltInRank(installed[1])) return '/assets/ranks/' + installed[1] + '-small.webp';
-  if (asset) return asset;
+  if (asset) return frameArtworkSource(asset);
   return isBuiltInRank(tier) ? '/assets/ranks/' + tier + (small ? '-small' : '') + '.webp' : null;
 }

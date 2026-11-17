@@ -57,6 +57,7 @@ class AdminControlNakama {
   }
 
   sqlQuery(sql, params = []) {
+    if (sql.includes('SELECT cancel_empty_legacy_tournament')) return [{ cancelled: false }];
     if (sql.includes('SELECT 1 FROM tournament_operations WHERE')) return [];
     if (sql.includes('SELECT publication_version,publication_state FROM tournament_operations')) return [];
     if (sql.includes('SELECT tournament_operations_publish_snapshot(')) return [];

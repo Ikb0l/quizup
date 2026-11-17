@@ -236,10 +236,10 @@ export function BracketMatch({
             <motion.button
               onClick={() => match.nakamaMatchId && onWatch(match.nakamaMatchId)}
               className={cn(
-                'flex-1 font-semibold rounded bg-white/8 text-white/75 flex items-center justify-center gap-1 min-h-[44px]',
+                'flex-1 font-semibold rounded bg-[var(--ui-brand)] hover:bg-[var(--ui-brand-strong)] text-white flex items-center justify-center gap-1 min-h-[44px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ui-brand)]',
                 isMobile ? 'text-xs py-2 px-3' : 'text-sm py-2.5 px-4',
               )}
-              whileHover={{ scale: 1.02, backgroundColor: 'rgba(255,255,255,0.14)' }}
+              whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.95 }}
             >
               <svg className={isMobile ? 'w-4 h-4' : 'w-5 h-5'} fill="none" viewBox="0 0 24 24" stroke="currentColor">

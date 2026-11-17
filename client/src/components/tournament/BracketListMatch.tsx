@@ -203,8 +203,8 @@ export function BracketListMatch({ match, participants, currentUserId, isUserMat
           {canWatch && !canPlay && (
             <motion.button
               onClick={() => match.nakamaMatchId && onWatch(match.nakamaMatchId)}
-              className="flex-1 font-semibold rounded-lg bg-white/8 text-white/75 flex items-center justify-center gap-2 min-h-[48px] text-sm py-3 px-4"
-              whileHover={{ scale: 1.02, backgroundColor: 'rgba(255,255,255,0.14)' }}
+              className="flex-1 font-semibold rounded-lg bg-[var(--ui-brand)] hover:bg-[var(--ui-brand-strong)] text-white flex items-center justify-center gap-2 min-h-[48px] text-sm py-3 px-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ui-brand)]"
+              whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.96 }}
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

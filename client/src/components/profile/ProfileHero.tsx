@@ -1,6 +1,6 @@
 import { seasonCosmeticById } from '../../../../server/src/shared/season-cosmetics';
 import { SeasonCosmeticArtwork } from '../seasons/SeasonCosmeticArtwork';
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useProfileImage } from '../../hooks/useProfileImage';
 import type { RankTierInfo } from '../../shared/types/game';
@@ -33,19 +33,26 @@ interface ProfileHeroProps {
   actions: ReactNode;
   stats?: DetailedProfile['globalStats'];
   preview?: boolean;
+  coverSelectionPending?: boolean;
 }
 
-export function ProfileHero({ userId, name, avatar, frameId, earnedCoverId, customCoverUrl, identity, progress, awards, rank, mmr, handle, countryCode, bio, actions, stats, preview = false }: ProfileHeroProps) {
+export function ProfileHero({ userId, name, avatar, frameId, earnedCoverId, customCoverUrl, identity, progress, awards, rank, mmr, handle, countryCode, bio, actions, stats, preview = false, coverSelectionPending = false }: ProfileHeroProps) {
   const { t, i18n } = useTranslation();
   const headingId = useId();
   const earnedCover = useRewardRenderer(earnedCoverId, 'cover');
-  const { src: customCover } = useProfileImage(earnedCover ? undefined : customCoverUrl);
-  return <section className="profile-hero" aria-labelledby={headingId}>
+  const [failedCover, setFailedCover] = useState<string>();
+  const custom = useProfileImage(earnedCover ? undefined : customCoverUrl);
+  const customPending = !earnedCover && !!customCoverUrl && (custom.status === 'idle' || custom.status === 'loading');
+  const pending = !earnedCover && (coverSelectionPending || customPending);
+  const fallback = '/art/library-cover.webp';
+  const requested = earnedCover ? progressionCoverSource(earnedCover) : custom.status === 'ready' && custom.src !== failedCover ? custom.src : undefined;
+  const coverSource = requested || (pending ? undefined : fallback);
+  return <section className="profile-hero" data-cover-state={pending ? 'loading' : requested ? 'ready' : 'fallback'} aria-labelledby={headingId}>
     <div className="profile-hero__scene">
       <div className="profile-hero__cover">
-        {seasonCosmeticById(earnedCover) ? <SeasonCosmeticArtwork key={earnedCover} id={earnedCover!} motion="reveal" /> : <img key={earnedCover || customCover || 'default'} srcSet={progressionCoverSrcSet(earnedCover)} sizes="(max-width: 700px) 100vw, 900px" decoding="async" src={earnedCover ? progressionCoverSource(earnedCover) : customCover || '/art/library-cover.webp'} alt="" onError={event => {
+        {seasonCosmeticById(earnedCover) ? <SeasonCosmeticArtwork key={earnedCover} id={earnedCover!} motion="reveal" originalCover loading="eager" /> : coverSource && <img srcSet={progressionCoverSrcSet(earnedCover)} sizes="(max-width: 700px) 100vw, 900px" decoding="async" src={coverSource} alt="" onError={event => {
           if (earnedCover) handleProgressionCoverError(event, earnedCover);
-          else if (event.currentTarget.src !== new URL('/art/library-cover.webp', location.origin).href) event.currentTarget.src = '/art/library-cover.webp';
+          else if (coverSource !== fallback) setFailedCover(coverSource);
           else event.currentTarget.hidden = true;
         }} />}
       </div>

@@ -3,6 +3,12 @@ import nakama from '../shared/lib/nakama';
 import { useFriendsStore } from '../stores/friendsStore';
 import { useProgressionStore } from '../stores/progressionStore';
 
+function sameMembership(before: readonly { id: string }[], after: readonly { id: string }[]) {
+  if (before === after) return true;
+  const prior = new Set(before.map(player => player.id)), next = new Set(after.map(player => player.id));
+  return prior.size === next.size && [...next].every(id => prior.has(id));
+}
+
 export function useProgressionSync(ownerId: string | null) {
   const resetAt = useProgressionStore(state => state.snapshot?.enabled ? state.snapshot.daily.resetsAt : null);
   useEffect(() => {
@@ -38,7 +44,8 @@ export function useProgressionSync(ownerId: string | null) {
     };
     const unsubscribe = nakama.onConnectionStateChange(state => { if (state === 'connected') refresh(); });
     const unsubscribeFriends = useFriendsStore.subscribe((state, previous) => {
-      if (state.friends !== previous.friends || state.blockedUsers !== previous.blockedUsers) store.getState().invalidatePublic();
+      // Presence, ordering and unchanged polling results do not alter profile access.
+      if (!sameMembership(previous.friends, state.friends) || !sameMembership(previous.blockedUsers, state.blockedUsers)) store.getState().invalidatePublic();
     });
     window.addEventListener('progression:changed', changed);
     window.addEventListener('season:changed', seasonChanged);

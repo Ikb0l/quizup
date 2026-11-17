@@ -81,6 +81,7 @@ interface LeaderboardState {
   fetchLeaderboard: (query: LeaderboardQuery, options?: FetchLeaderboardOptions) => Promise<void>;
   fetchNextPage: (query?: LeaderboardQuery) => Promise<void>;
   fetchCurrentLeaderboard: () => Promise<void>;
+  invalidateMatch: (category: string | null) => void;
   clearError: (query?: LeaderboardQuery) => void;
 }
 
@@ -370,6 +371,24 @@ export const useLeaderboardStore = create<LeaderboardState>((set, get) => ({
   fetchCurrentLeaderboard: async () => {
     const { currentQuery } = get();
     await get().fetchLeaderboard(currentQuery);
+  },
+
+  invalidateMatch: (category: string | null) => {
+    set((state) => {
+      const stale = (key: string) => key.startsWith('global:')
+        || (!!category && key.endsWith(':' + category));
+      const withoutStale = <T,>(values: Record<string, T>) => Object.fromEntries(
+        Object.entries(values).filter(([key]) => !stale(key))
+      ) as Record<string, T>;
+      const errorByKey = withoutStale(state.errorByKey);
+      const currentKey = getLeaderboardKey(state.currentQuery);
+      return {
+        leaderboardsByKey: withoutStale(state.leaderboardsByKey),
+        errorByKey,
+        isLoading: !!state.loadingByKey[currentKey],
+        error: errorByKey[currentKey] ?? null,
+      };
+    });
   },
 
   clearError: (query?: LeaderboardQuery) => {

@@ -1,0 +1,32 @@
+RECOVERED VPS SOURCE — 17 NOVEMBER 2026
+
+This commit updates the app from the verified running VPS recovery. The previous
+GitHub revision remains in Git history. It does not deploy or restart production.
+
+The complete clean installation kit, including database schemas, reusable content,
+audio/media, packaged images and restore/update tooling, is stored separately:
+https://github.com/Ikb0l/vps-recovery-kit/releases/tag/vps-2026-11-17
+Download all release assets, verify SHA256SUMS, and run restore-archive.py.
+Read deployment-kit/START-HERE.txt after extracting the verified archive.
+Original accounts, activity and production secrets are excluded from that kit.
+
+DEVELOPMENT AND DEPLOYMENT
+
+This repository is the editable source. The recovery kit supplies the tested
+portable deployment configuration. Historical README/Compose examples may still
+refer to the previous host; use the kit guide for a new installation.
+
+To deploy future edits through the kit, copy this repository's application files
+(excluding .git and repository-only recovery notes) to the matching kit app folder,
+then run the kit's manage.py update --app APP --build for the existing instance.
+That workflow backs up the running installation and preserves new users/data.
+Keep an untouched original kit and store future code changes in Git.
+
+APP identifier: beneficial-knowledge
+Source destination inside kit: apps/beneficial-knowledge/source
+
+All 2,751 original standalone manifest files match their expected SHA-256 values.
+The TypeScript server rebuild matches the active backend bundle byte for byte.
+Repo-local Dockerfile.typescript, Dockerfile.client-source and Dockerfile.admin-source
+build these source trees. Admin containers require PLAYER_PUBLIC_ORIGIN set to
+the new player origin; the portable kit provides it automatically.

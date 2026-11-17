@@ -69,7 +69,6 @@
 .duel-live .duel-answer--wrong .duel-answer__mark { background: #a42b43; }
 .duel-live .duel-answer__body, .duel-live .duel-answer__mark { position: relative; z-index: 1; }
 .duel-live .duel-answer__mark { position: absolute; }
-.duel-answer__effects { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
 .duel-answer__sheen, .duel-answer__impact { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
 .duel-answer__sheen { background: linear-gradient(105deg, transparent 22%, #ffffff12 35%, #ffffff85 50%, #ffffff12 65%, transparent 78%); }
 .duel-answer__impact { border-radius: inherit; box-shadow: inset 0 0 0 2px #fff8, inset 0 0 22px #ffffff60; }

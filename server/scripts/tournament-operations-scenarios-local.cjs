@@ -8,6 +8,7 @@ const path = require('node:path');
 const { randomUUID, createHash } = require('node:crypto');
 const { spawn } = require('node:child_process');
 const { Pool } = require('pg');
+const { secret: bridgeSecret, bridgeCredential } = require('../tests/helpers/local-bridge-credential.cjs');
 globalThis.window ||= globalThis;
 const { Client, Session, WebSocketAdapterText } = require('../../client/node_modules/@heroiclabs/nakama-js');
 // Node's native WebSocket can deliver an error after its close notification.
@@ -24,7 +25,7 @@ assert.ok(process.argv.includes('--run'), 'Pass --run to create disposable local
 const databaseUrl = process.env.TOURNAMENT_OPERATIONS_TEST_DATABASE_URL;
 assert.equal(databaseUrl, 'postgresql://ikbol@127.0.0.1:55418/tournament_operations_scenarios_test');
 const root = path.resolve(__dirname, '../..');
-const output = path.join(root, 'logs/tournament-operations-review-20261010');
+const output = path.resolve(root, process.env.TOURNAMENT_OPERATIONS_REPORT_DIR || 'logs/tournament-operations-review-20261010');
 const dataDir = '/tmp/bk-operations-scenarios';
 const base = 'http://127.0.0.1:18660';
 const db = new Pool({ connectionString: databaseUrl, max: 12 });
@@ -51,6 +52,7 @@ async function post(route, data, authorization = '') {
   return result;
 }
 async function authenticate(id, vars = {}) {
+  if (id.startsWith('quizzy_')) vars = { ...vars, bridgeToken: bridgeCredential(id) };
   const session = await post('/v2/account/authenticate/custom?create=true', { id, vars }, 'Basic ' + Buffer.from('operations-test-key:').toString('base64'));
   return { ...session, id: Session.restore(session.token).user_id, seen: new Set() };
 }
@@ -107,7 +109,8 @@ async function bootRuntime() {
     '--database.address', 'ikbol@127.0.0.1:55418/tournament_operations_scenarios_test?sslmode=disable',
     '--socket.address', '127.0.0.1', '--socket.port', '18660', '--socket.server_key', 'operations-test-key',
     '--console.address', '127.0.0.1', '--console.port', '18661', '--runtime.http_key', 'operations-test-http',
-    '--runtime.env', 'TELEGRAM_BOT_TOKEN=', '--runtime.env', 'ALLOW_INSECURE_TELEGRAM_AUTH=true',
+    '--runtime.env', 'TELEGRAM_BOT_TOKEN=', '--runtime.env', 'ALLOW_INSECURE_TELEGRAM_AUTH=false',
+    '--runtime.env', 'BRIDGE_AUTH_SECRET=' + bridgeSecret,
     '--runtime.env', 'ADMIN_TELEGRAM_IDS=999000399', '--runtime.env', 'ADMIN_LOGIN_TOKEN=operations-test-admin',
     '--runtime.env', 'WEB_AUTH_PEPPER=operations-test-pepper', '--runtime.env', 'AI_SECRETS_ENCRYPTION_KEY=operations-test-ai-key',
     '--session.encryption_key', 'operations-test-session-key', '--session.refresh_encryption_key', 'operations-test-refresh-key'], { cwd: root, stdio: ['ignore', runtimeLog, runtimeLog] });
@@ -340,7 +343,12 @@ async function coordinationScenarios() {
   await assert.rejects(() => rpc(pair[1], 'tournament_ready_check', { tournamentId: id, matchId: row.id, ready: true }), /case|review|held|disputed/i);
   await db.query("UPDATE tournament_matches SET window_closes_at=now()+interval '10 seconds' WHERE id=$1", [row.id]);
   await assert.rejects(() => action(id, 'resolve_case', { caseId: incident.caseId, status: 'resolved' }), /reschedul|attendance|window/i);
-  await action(id, 'reschedule_match', { matchId: row.id, opensAt: iso(2 * 86400000), closesAt: iso(2 * 86400000 + 14400000) });
+  // A fixed local morning stays within the published playing hours even when
+  // this rehearsal starts late at night. Relative +48h can cross midnight.
+  const rescheduled = (await db.query(`SELECT
+    (((now() AT TIME ZONE 'Asia/Tashkent')::date + 2) + time '09:00') AT TIME ZONE 'Asia/Tashkent' AS opens_at,
+    (((now() AT TIME ZONE 'Asia/Tashkent')::date + 2) + time '13:00') AT TIME ZONE 'Asia/Tashkent' AS closes_at`)).rows[0];
+  await action(id, 'reschedule_match', { matchId: row.id, opensAt: rescheduled.opens_at.toISOString(), closesAt: rescheduled.closes_at.toISOString() });
   await action(id, 'resolve_case', { caseId: incident.caseId, status: 'resolved' });
   await openReady(id);
   const state = await operations(id);

@@ -84,6 +84,18 @@ function getInactiveTournamentMessage(
   return t('tournaments.errors.eliminatedJoin', 'You were eliminated from this tournament. Open results for the bracket.');
 }
 
+export function isTournamentJoinRecoveryRequired(error: unknown): boolean {
+  const raw = error instanceof Error ? error.message : String(error || '');
+  const normalized = raw.toLowerCase();
+  return (
+    normalized.includes('game interrupted') ||
+    normalized.includes('organizer must review') ||
+    normalized.includes('organizer must recover') ||
+    normalized.includes('tournament match unavailable: held') ||
+    normalized.includes('tournament match unavailable: disputed')
+  );
+}
+
 export function getTournamentJoinErrorMessage(
   error: unknown,
   t: TFunction,
@@ -110,6 +122,13 @@ export function getTournamentJoinErrorMessage(
     return getInactiveTournamentMessage('disqualified', t, context);
   }
 
+  if (isTournamentJoinRecoveryRequired(error)) {
+    return t(
+      'tournaments.errors.matchRecoveryRequired',
+      'This match was interrupted before play could continue. The organizer must recover it. Retrying will not help.'
+    );
+  }
+
   if (normalized.includes('not found') || normalized.includes('match not found')) {
     return t(
       'tournaments.errors.matchEnded',
@@ -126,6 +145,45 @@ export function getTournamentJoinErrorMessage(
     return t(
       'tournaments.errors.matchClosed',
       'This match has already ended. The bracket will show the next available step.'
+    );
+  }
+
+  if (
+    normalized.includes('currently being started') ||
+    normalized.includes('currently being initialized') ||
+    normalized.includes('did not start yet')
+  ) {
+    return t(
+      'tournaments.errors.matchStarting',
+      'Your match is starting. Wait a few seconds, then try again.'
+    );
+  }
+
+  if (normalized.includes('another tournament action is still in progress')) {
+    return t(
+      'tournaments.errors.actionInProgress',
+      'Another tournament action is still finishing. Wait a moment and try again.'
+    );
+  }
+
+  if (normalized.includes('tournament match unavailable: scheduled')) {
+    return t(
+      'tournaments.errors.matchScheduled',
+      'This match is scheduled for later. Open the tournament for its start time.'
+    );
+  }
+
+  if (normalized.includes('tournament match unavailable: rest')) {
+    return t(
+      'tournaments.errors.matchRest',
+      'This match is in a short rest period. Try again when the next window opens.'
+    );
+  }
+
+  if (normalized.includes('tournament match unavailable: checkin_required')) {
+    return t(
+      'tournaments.errors.matchCheckin',
+      'Check in for this tournament before starting the match.'
     );
   }
 

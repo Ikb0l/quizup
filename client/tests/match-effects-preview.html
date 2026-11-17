@@ -69,9 +69,12 @@
       if (streak > 0) mine += points;
       theirs += opponentPoints;
     };
-    arena.addEventListener('load', () => {
-      fixture = arena.contentWindow.matchSequenceFixture;
-      if (!fixture) return;
+    let arenaConnected = false;
+    const connectArena = () => {
+      if (arenaConnected) return true;
+      fixture = arena.contentWindow?.matchSequenceFixture;
+      if (!fixture) return false;
+      arenaConnected = true;
       // This page only uses the existing isolated test fixture, never a server.
       round = fixture.game.getState().roundIntro?.questionNumber || 0;
       begin();
@@ -85,7 +88,13 @@
       document.querySelectorAll('button').forEach(button => { button.disabled = false; });
       const demo = Number(new URLSearchParams(location.search).get('streak'));
       if (demo > 0 && demo <= Number(length.value)) setTimeout(() => show(demo), 800);
-    });
+      return true;
+    };
+    const waitForArena = () => {
+      if (!connectArena()) requestAnimationFrame(waitForArena);
+    };
+    arena.addEventListener('load', waitForArena);
+    waitForArena();
     document.querySelector('nav').addEventListener('click', event => { const button = event.target.closest('[data-streak]'); if (button && !button.disabled) show(Number(button.dataset.streak)); });
     document.querySelectorAll('[data-scenario]').forEach(button => button.addEventListener('click', () => {
       const scenario = button.dataset.scenario;

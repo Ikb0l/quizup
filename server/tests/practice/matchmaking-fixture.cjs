@@ -37,6 +37,10 @@ function fixture({mode='global', ratings=[1000,1000], topics=[1000,1000], games=
     return (p[0]||[]).map(user_id=>({user_id,eligible:eligibility.get(user_id)===true}));
    }
    if(sql.includes('FROM categories'))return categories;
+   if(sql.includes('public_question_catalogue_counts')){
+    const requested=Array.isArray(p[0])?p[0]:[p[0]];
+    return requested.filter(c=>counts[c]).map(c=>({category:c,question_count:counts[c],count:counts[c],unique_count:counts[c]}));
+   }
    if(sql.includes('COUNT(*)::int AS question_count'))return (p[0]||[]).filter(c=>counts[c]).map(c=>({category:c,question_count:counts[c]}));
    if(sql.includes('COUNT(*) AS count'))return [{count:counts[p[0]]||0}];
    return [];

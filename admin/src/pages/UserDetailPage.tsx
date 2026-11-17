@@ -8,8 +8,10 @@ import {
   useBanUserMutation,
   useUnbanUserMutation,
   useUpdateUserMmrMutation,
+  useUpdateUserTopicMmrMutation,
   useUserDetailQuery,
   repairUserMmrProjection,
+  repairUserTopicMmrProjection,
 } from '../domains/users/api';
 import { useAdminAuthStore } from '../stores/authStore';
 import { getErrorMessage } from '../lib/errors';
@@ -25,6 +27,22 @@ function formatDate(value: string | null | undefined) {
   return value ? new Date(value).toLocaleDateString() : 'Unknown';
 }
 
+type PendingMmrProjection = {
+  key: string;
+  id: string;
+  scope: 'global' | 'topic';
+  newMmr?: number;
+  reason?: string;
+  categoryId?: string;
+  categoryKey?: string;
+  categoryName?: string;
+  mode?: 'adjust' | 'initialize';
+};
+
+type TopicMmrAdjustment = Omit<PendingMmrProjection, 'key' | 'id' | 'scope'> & {
+  scope: 'topic';
+};
+
 export default function UserDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { canPerform } = useRBAC();
@@ -32,15 +50,22 @@ export default function UserDetailPage() {
   const { categories } = useCategories();
   const userQuery = useUserDetailQuery(id);
   const updateUserMmrMutation = useUpdateUserMmrMutation();
+  const updateUserTopicMmrMutation = useUpdateUserTopicMmrMutation();
   const banUserMutation = useBanUserMutation();
   const unbanUserMutation = useUnbanUserMutation();
   const [showMmrModal, setShowMmrModal] = useState(false);
+  const [showTopicMmrModal, setShowTopicMmrModal] = useState(false);
   const [showBanModal, setShowBanModal] = useState(false);
   const [newMmr, setNewMmr] = useState('');
+  const [topicNewMmr, setTopicNewMmr] = useState('');
+  const [topicCategoryId, setTopicCategoryId] = useState('');
+  const [topicSearch, setTopicSearch] = useState('');
   const adjustmentAttempt = useRef<{ signature: string; id: string } | null>(null);
-  const [pendingProjection, setPendingProjection] = useState<{ key: string; id: string; newMmr?: number; reason?: string } | null>(null);
+  const topicAdjustmentAttempt = useRef<{ signature: string; id: string } | null>(null);
+  const [pendingProjection, setPendingProjection] = useState<PendingMmrProjection | null>(null);
   const [repairingProjection, setRepairingProjection] = useState(false);
   const [mmrReason, setMmrReason] = useState('');
+  const [topicMmrReason, setTopicMmrReason] = useState('');
   const [banReason, setBanReason] = useState('');
   const [banDuration, setBanDuration] = useState('permanent');
 
@@ -56,26 +81,51 @@ export default function UserDetailPage() {
       const parsed = saved.startsWith('{') ? JSON.parse(saved) : { id: saved };
       setPendingProjection(typeof parsed.id === 'string' && parsed.id
         ? { key: pendingKey, id: parsed.id,
+          scope: parsed.scope === 'topic' ? 'topic' : 'global',
           newMmr: typeof parsed.newMmr === 'number' ? parsed.newMmr : undefined,
-          reason: typeof parsed.reason === 'string' ? parsed.reason : undefined }
+          reason: typeof parsed.reason === 'string' ? parsed.reason : undefined,
+          categoryId: typeof parsed.categoryId === 'string' ? parsed.categoryId : undefined,
+          categoryKey: typeof parsed.categoryKey === 'string' ? parsed.categoryKey : undefined,
+          categoryName: typeof parsed.categoryName === 'string' ? parsed.categoryName : undefined,
+          mode: parsed.mode === 'initialize' ? 'initialize' : parsed.mode === 'adjust' ? 'adjust' : undefined }
         : null);
     } catch { setPendingProjection(null); }
   }, [pendingKey]);
 
-  function rememberPendingProjection(operationId: string | null, adjustment?: { newMmr: number; reason: string }) {
+  function rememberPendingProjection(operationId: string | null, adjustment?: TopicMmrAdjustment | {
+    scope: 'global';
+    newMmr: number;
+    reason: string;
+  }) {
     if (!pendingKey) return;
-    setPendingProjection(operationId ? { key: pendingKey, id: operationId, ...adjustment } : null);
+    setPendingProjection(operationId && adjustment ? { key: pendingKey, id: operationId, ...adjustment } : null);
     try {
-      if (operationId) localStorage.setItem(pendingKey, JSON.stringify({ id: operationId, ...adjustment }));
+      if (operationId && adjustment) localStorage.setItem(pendingKey, JSON.stringify({ id: operationId, ...adjustment }));
       else localStorage.removeItem(pendingKey);
     } catch { /* The current screen still retains the repair identity. */ }
+  }
+
+  function clearDefinitiveMmrError(error: unknown, scope: 'global' | 'topic'): boolean {
+    const message = getErrorMessage(error);
+    const prefixes = scope === 'topic'
+      ? ['ADMIN_TOPIC_MMR_REJECTED: ', 'ADMIN_TOPIC_MMR_BUSY: ']
+      : ['ADMIN_MMR_REJECTED: '];
+    const prefix = prefixes.find((candidate) => message.includes(candidate));
+    if (!prefix) return false;
+    rememberPendingProjection(null);
+    if (scope === 'topic') topicAdjustmentAttempt.current = null;
+    else adjustmentAttempt.current = null;
+    toastError(message.replace(prefix, ''));
+    return true;
   }
 
   async function handleRepairProjection() {
     if (!id || !pendingOperationId || repairingProjection) return;
     setRepairingProjection(true);
     try {
-      const result = await repairUserMmrProjection(id, pendingOperationId);
+      const result = pendingAdjustment?.scope === 'topic'
+        ? await repairUserTopicMmrProjection(id, pendingOperationId)
+        : await repairUserMmrProjection(id, pendingOperationId);
       if (!result.success || result.projectionPending) {
         toastError('MMR reporting is still pending. Retry when the service recovers.');
         return;
@@ -91,26 +141,61 @@ export default function UserDetailPage() {
   async function retryPendingAdjustment() {
     if (!id || !pendingAdjustment || pendingAdjustment.newMmr === undefined || !pendingAdjustment.reason) return;
     try {
-      const result = await updateUserMmrMutation.mutateAsync({ userId: id,
-        operationId: pendingAdjustment.id, newMmr: pendingAdjustment.newMmr, reason: pendingAdjustment.reason });
+      const result = pendingAdjustment.scope === 'topic'
+        ? await updateUserTopicMmrMutation.mutateAsync({
+          userId: id,
+          operationId: pendingAdjustment.id,
+          categoryId: pendingAdjustment.categoryId || '',
+          newMmr: pendingAdjustment.newMmr,
+          reason: pendingAdjustment.reason,
+          mode: pendingAdjustment.mode || 'adjust',
+        })
+        : await updateUserMmrMutation.mutateAsync({ userId: id,
+          operationId: pendingAdjustment.id, newMmr: pendingAdjustment.newMmr, reason: pendingAdjustment.reason });
       if (!result.projectionPending) {
         rememberPendingProjection(null);
         toastSuccess('MMR adjustment and reporting verified');
       } else toastError('MMR applied. Reporting is still pending; use Repair reporting.');
       await userQuery.refetch();
     } catch (retryError) {
-      if (getErrorMessage(retryError).includes('ADMIN_MMR_REJECTED:')) {
-        rememberPendingProjection(null);
-        adjustmentAttempt.current = null;
-        toastError(getErrorMessage(retryError).replace('ADMIN_MMR_REJECTED: ', ''));
-      } else toastError('Adjustment outcome is still unknown: ' + getErrorMessage(retryError));
+      if (!clearDefinitiveMmrError(retryError, pendingAdjustment.scope)) {
+        toastError('Adjustment outcome is still unknown: ' + getErrorMessage(retryError));
+      }
     }
   }
   const error = userQuery.error?.message || null;
+  const categoryByKey = new Map(categories.map((category) => [category.categoryKey, category]));
+  const categoryById = new Map(categories.map((category) => [category.id, category]));
   const categoryNameByKey = new Map(categories.map((category) => [category.categoryKey, category.name]));
   const categoryStatsEntries = Object.entries(user?.categoryStats || {}).sort(
     (left, right) => right[1].gamesPlayed - left[1].gamesPlayed,
   );
+  const topicCategoryOptions = categories.filter((category) => category.isActive
+    && (category.selectableAsTopic || Boolean(user?.categoryStats[category.categoryKey])))
+    .sort((left, right) => left.name.localeCompare(right.name));
+  const topicSearchValue = topicSearch.trim().toLowerCase();
+  const filteredTopicCategoryOptions = topicCategoryOptions.filter((category) =>
+    !topicSearchValue || category.name.toLowerCase().includes(topicSearchValue)
+    || category.categoryKey.toLowerCase().includes(topicSearchValue));
+  const selectedTopicNotInFilter = topicCategoryOptions.find((category) => category.id === topicCategoryId)
+    && !filteredTopicCategoryOptions.some((category) => category.id === topicCategoryId)
+    ? topicCategoryOptions.filter((category) => category.id === topicCategoryId)
+    : [];
+  const visibleTopicCategoryOptions = [...selectedTopicNotInFilter, ...filteredTopicCategoryOptions];
+  const topicGroups = new Map<string, typeof visibleTopicCategoryOptions>();
+  visibleTopicCategoryOptions.forEach((category) => {
+    const groupName = category.parentId
+      ? (categoryById.get(category.parentId)?.name || 'Subtopics')
+      : 'Top-level topics';
+    const group = topicGroups.get(groupName) || [];
+    group.push(category);
+    topicGroups.set(groupName, group);
+  });
+  const selectedTopicCategory = categoryById.get(topicCategoryId) || null;
+  const selectedTopicRating = selectedTopicCategory
+    ? user?.categoryStats[selectedTopicCategory.categoryKey] || null
+    : null;
+  const selectedTopicMode: 'adjust' | 'initialize' = selectedTopicRating ? 'adjust' : 'initialize';
   const activeBan = (user?.banHistory || []).find((entry) => entry.isActive) || null;
 
   async function handleMmrAdjust() {
@@ -138,7 +223,7 @@ export default function UserDetailPage() {
       const signature = JSON.stringify([id, mmrValue, reason]);
       if (adjustmentAttempt.current?.signature !== signature) adjustmentAttempt.current = { signature, id: crypto.randomUUID() };
       const operationId = adjustmentAttempt.current.id;
-      rememberPendingProjection(operationId, { newMmr: mmrValue, reason });
+      rememberPendingProjection(operationId, { scope: 'global', newMmr: mmrValue, reason });
       const result = await updateUserMmrMutation.mutateAsync({
         userId: id,
         operationId,
@@ -150,20 +235,93 @@ export default function UserDetailPage() {
       setNewMmr('');
       setMmrReason('');
       if (result.projectionPending) {
-        rememberPendingProjection(operationId, { newMmr: mmrValue, reason });
+        rememberPendingProjection(operationId, { scope: 'global', newMmr: mmrValue, reason });
         toastError('MMR applied, but reporting is pending. Use Repair reporting when the service recovers.');
       } else {
         rememberPendingProjection(null);
         toastSuccess('MMR updated');
       }
     } catch (mutationError) {
-      if (getErrorMessage(mutationError).includes('ADMIN_MMR_REJECTED:')) {
-        rememberPendingProjection(null);
-        adjustmentAttempt.current = null;
-        toastError(getErrorMessage(mutationError).replace('ADMIN_MMR_REJECTED: ', ''));
-      } else {
+      if (!clearDefinitiveMmrError(mutationError, 'global')) {
         setShowMmrModal(false);
         toastError('Adjustment outcome is unknown. Retry the same operation or repair reporting: ' + getErrorMessage(mutationError));
+      }
+    }
+  }
+
+  function openTopicMmrModal(categoryId?: string) {
+    const initialId = categoryId
+      || (topicCategoryOptions.length === 1 ? topicCategoryOptions[0].id : '');
+    setTopicCategoryId(initialId);
+    const category = categoryById.get(initialId);
+    const rating = category ? user?.categoryStats[category.categoryKey] : null;
+    setTopicNewMmr(String(rating?.mmr ?? 1000));
+    setTopicMmrReason('');
+    setTopicSearch('');
+    setShowTopicMmrModal(true);
+  }
+
+  async function handleTopicMmrAdjust() {
+    if (!id || !user || !selectedTopicCategory) {
+      toastError('Select a topic to adjust');
+      return;
+    }
+    const mmrValue = Number(topicNewMmr);
+    if (!Number.isSafeInteger(mmrValue)) {
+      toastError('Topic MMR must be a whole number');
+      return;
+    }
+    const reason = topicMmrReason.trim();
+    if (reason.length < 5) {
+      toastError('Reason must be at least 5 characters');
+      return;
+    }
+    if (reason.length > 500) {
+      toastError('Reason must be less than 500 characters');
+      return;
+    }
+    const mode = selectedTopicRating ? 'adjust' : 'initialize';
+    const adjustment: TopicMmrAdjustment = {
+      scope: 'topic',
+      categoryId: selectedTopicCategory.id,
+      categoryKey: selectedTopicCategory.categoryKey,
+      categoryName: selectedTopicCategory.name,
+      newMmr: mmrValue,
+      reason,
+      mode,
+    };
+    try {
+      const signature = JSON.stringify([id, selectedTopicCategory.id, mmrValue, reason, mode]);
+      if (topicAdjustmentAttempt.current?.signature !== signature) {
+        topicAdjustmentAttempt.current = { signature, id: crypto.randomUUID() };
+      }
+      const operationId = topicAdjustmentAttempt.current.id;
+      rememberPendingProjection(operationId, adjustment);
+      const result = await updateUserTopicMmrMutation.mutateAsync({
+        userId: id,
+        operationId,
+        categoryId: selectedTopicCategory.id,
+        newMmr: mmrValue,
+        reason,
+        mode,
+      });
+      topicAdjustmentAttempt.current = null;
+      setShowTopicMmrModal(false);
+      setTopicCategoryId('');
+      setTopicNewMmr('');
+      setTopicMmrReason('');
+      if (result.projectionPending) {
+        rememberPendingProjection(operationId, adjustment);
+        toastError('Topic MMR applied, but reporting is pending. Use Repair reporting when the service recovers.');
+      } else {
+        rememberPendingProjection(null);
+        toastSuccess(mode === 'initialize' ? 'Topic MMR initialized' : 'Topic MMR updated');
+      }
+    } catch (mutationError) {
+      if (!clearDefinitiveMmrError(mutationError, 'topic')) {
+        setShowTopicMmrModal(false);
+        toastError('Topic adjustment outcome is unknown. Retry the same operation or repair reporting: '
+          + getErrorMessage(mutationError));
       }
     }
   }
@@ -262,7 +420,16 @@ export default function UserDetailPage() {
               }}
               className="px-4 py-2 text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50"
             >
-              Adjust MMR
+              Adjust global MMR
+            </button>
+          )}
+          {canPerform('adjust_mmr') && (
+            <button
+              disabled={!!pendingOperationId || topicCategoryOptions.length === 0}
+              onClick={() => openTopicMmrModal()}
+              className="px-4 py-2 text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50"
+            >
+              Adjust topic MMR
             </button>
           )}
           {user.isBanned ? (
@@ -298,14 +465,19 @@ export default function UserDetailPage() {
 
       {pendingOperationId && (
         <div role="status" className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-          <span>The MMR adjustment outcome or reporting needs verification.</span>
+          <span>
+            The {pendingAdjustment?.scope === 'topic'
+              ? `${pendingAdjustment.categoryName || pendingAdjustment.categoryKey || 'topic'} MMR`
+              : 'global MMR'} adjustment outcome or reporting needs verification.
+          </span>
           <div className="flex flex-wrap gap-2">
             {pendingAdjustment?.reason && <button type="button" onClick={() => void retryPendingAdjustment()}
-              disabled={updateUserMmrMutation.isPending || repairingProjection}
+              disabled={updateUserMmrMutation.isPending || updateUserTopicMmrMutation.isPending || repairingProjection}
               className="rounded-md border border-amber-500 px-3 py-2 font-medium disabled:opacity-50">
               Retry same adjustment
             </button>}
-            <button type="button" onClick={() => void handleRepairProjection()} disabled={repairingProjection || updateUserMmrMutation.isPending}
+            <button type="button" onClick={() => void handleRepairProjection()}
+              disabled={repairingProjection || updateUserMmrMutation.isPending || updateUserTopicMmrMutation.isPending}
               className="rounded-md border border-amber-500 px-3 py-2 font-medium disabled:opacity-50">
               {repairingProjection ? 'Repairing...' : 'Repair reporting'}
             </button>
@@ -357,24 +529,42 @@ export default function UserDetailPage() {
               <thead className="bg-slate-50">
                 <tr>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase text-slate-500">Category</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium uppercase text-slate-500">Policy</th>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase text-slate-500">MMR</th>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase text-slate-500">Games</th>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase text-slate-500">Wins</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium uppercase text-slate-500">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
-                {categoryStatsEntries.map(([categoryKey, stats]) => (
-                  <tr key={categoryKey}>
-                    <td className="px-4 py-3 text-sm text-slate-800">
-                      {categoryNameByKey.get(categoryKey) || categoryKey}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-slate-600">{stats.mmr}</td>
-                    <td className="px-4 py-3 text-sm text-slate-600">{stats.gamesPlayed}</td>
-                    <td className="px-4 py-3 text-sm text-slate-600">
-                      {stats.wins} ({stats.gamesPlayed > 0 ? `${Math.round((stats.wins / stats.gamesPlayed) * 100)}%` : '0%'})
-                    </td>
-                  </tr>
-                ))}
+                {categoryStatsEntries.map(([categoryKey, stats]) => {
+                  const category = categoryByKey.get(categoryKey);
+                  return (
+                    <tr key={categoryKey}>
+                      <td className="px-4 py-3 text-sm text-slate-800">
+                        {categoryNameByKey.get(categoryKey) || categoryKey}
+                        {!category && <span className="ml-2 text-xs text-slate-500">Archived</span>}
+                      </td>
+                      <td className="px-4 py-3 text-sm capitalize text-slate-600">
+                        {category?.effectiveRatingPolicy || category?.ratingPolicy || 'Unavailable'}
+                      </td>
+                      <td className="px-4 py-3 text-sm text-slate-600">{stats.mmr}</td>
+                      <td className="px-4 py-3 text-sm text-slate-600">{stats.gamesPlayed}</td>
+                      <td className="px-4 py-3 text-sm text-slate-600">
+                        {stats.wins} ({stats.gamesPlayed > 0 ? `${Math.round((stats.wins / stats.gamesPlayed) * 100)}%` : '0%'})
+                      </td>
+                      <td className="px-4 py-3 text-sm">
+                        {canPerform('adjust_mmr') && category?.isActive ? (
+                          <button type="button" onClick={() => openTopicMmrModal(category.id)}
+                            disabled={!!pendingOperationId}
+                            className="font-medium text-primary-700 hover:text-primary-800 disabled:opacity-50">
+                            Adjust topic
+                          </button>
+                        ) : <span className="text-slate-400">Read only</span>}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table></div>
           )}
@@ -439,6 +629,7 @@ export default function UserDetailPage() {
               <thead className="bg-slate-50">
                 <tr>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase text-slate-500">When</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium uppercase text-slate-500">Scope</th>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase text-slate-500">Change</th>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase text-slate-500">Admin</th>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase text-slate-500">Reason</th>
@@ -448,6 +639,12 @@ export default function UserDetailPage() {
                 {user.mmrHistory.map((entry) => (
                   <tr key={entry.id}>
                     <td className="px-4 py-3 text-sm text-slate-600">{formatDateTime(entry.createdAt)}</td>
+                    <td className="px-4 py-3 text-sm text-slate-800">
+                      {entry.ratingScope === 'topic'
+                        ? (entry.categoryName || entry.categoryKey || 'Topic')
+                        : 'Global'}
+                      {entry.isInitialization && <span className="ml-1 text-xs text-slate-500">(initialized)</span>}
+                    </td>
                     <td className="px-4 py-3 text-sm text-slate-800">
                       {entry.oldMmr} → {entry.newMmr}
                     </td>
@@ -500,9 +697,12 @@ export default function UserDetailPage() {
         </div>
       </div>
 
-      <Modal open={showMmrModal} onClose={() => setShowMmrModal(false)} ariaLabel="Adjust MMR">
+      <Modal open={showMmrModal} onClose={() => setShowMmrModal(false)} ariaLabel="Adjust global MMR">
         <div className="bg-white rounded-[clamp(12px,2.6vw,18px)] shadow-xl p-[clamp(16px,3vw,22px)] w-full max-w-[min(92vw,32rem)] md:max-w-md mx-4">
-          <h3 className="text-lg font-semibold text-slate-800 mb-4">Adjust MMR</h3>
+          <h3 className="text-lg font-semibold text-slate-800 mb-1">Adjust global MMR</h3>
+          <p className="mb-4 text-sm text-slate-600">
+            This changes only global MMR. Topic ratings and match counters stay unchanged.
+          </p>
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Current MMR: {user.mmr}</label>
@@ -541,6 +741,130 @@ export default function UserDetailPage() {
               className="px-4 py-2 text-white bg-primary-600 rounded-lg disabled:opacity-50"
             >
               {updateUserMmrMutation.isPending ? 'Saving...' : 'Save'}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal open={showTopicMmrModal} onClose={() => {
+        if (!updateUserTopicMmrMutation.isPending) setShowTopicMmrModal(false);
+      }} ariaLabel="Adjust topic MMR">
+        <div className="bg-white rounded-[clamp(12px,2.6vw,18px)] shadow-xl p-[clamp(16px,3vw,22px)] w-full max-w-[min(92vw,34rem)] md:max-w-lg mx-4">
+          <h3 className="text-lg font-semibold text-slate-800 mb-1">
+            {selectedTopicMode === 'initialize' ? 'Initialize topic MMR' : 'Adjust topic MMR'}
+          </h3>
+          <p className="mb-4 text-sm text-slate-600">
+            This changes only the selected topic. Global MMR, match counters, and other topics stay unchanged.
+          </p>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1" htmlFor="topic-mmr-category">
+                Topic
+              </label>
+              <input
+                type="search"
+                value={topicSearch}
+                onChange={(event) => setTopicSearch(event.target.value)}
+                placeholder="Search topics"
+                aria-label="Search topics"
+                className="mb-2 w-full px-3 py-2 border border-slate-300 rounded-lg"
+              />
+              <select
+                id="topic-mmr-category"
+                value={topicCategoryId}
+                onChange={(event) => {
+                  const nextId = event.target.value;
+                  const nextCategory = categoryById.get(nextId);
+                  const nextRating = nextCategory ? user.categoryStats[nextCategory.categoryKey] : null;
+                  setTopicCategoryId(nextId);
+                  setTopicNewMmr(String(nextRating?.mmr ?? 1000));
+                  setTopicMmrReason('');
+                }}
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg"
+              >
+                <option value="">Select a topic</option>
+                {[...topicGroups.entries()].map(([groupName, groupCategories]) => (
+                  <optgroup key={groupName} label={groupName}>
+                    {groupCategories.map((category) => {
+                      const rating = user.categoryStats[category.categoryKey];
+                      return (
+                        <option key={category.id} value={category.id}>
+                          {category.name} ({category.categoryKey}) · {rating ? `MMR ${rating.mmr}` : 'Unrated'}
+                        </option>
+                      );
+                    })}
+                  </optgroup>
+                ))}
+              </select>
+            </div>
+            {selectedTopicCategory && (
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+                <p>
+                  <span className="font-medium">Current:</span>{' '}
+                  {selectedTopicRating ? selectedTopicRating.mmr : 'No stored rating'}
+                  {' · '}
+                  <span className="font-medium">Policy:</span>{' '}
+                  {selectedTopicCategory.effectiveRatingPolicy || selectedTopicCategory.ratingPolicy || 'inherited'}
+                </p>
+                <p className="mt-1 text-xs text-slate-600">
+                  {selectedTopicMode === 'initialize'
+                    ? 'Initialization creates zero-game rating state. It does not copy global MMR.'
+                    : 'A topic adjustment can change by at most 1000 MMR.'}
+                </p>
+                {selectedTopicCategory.effectiveRatingPolicy === 'learning' && (
+                  <p className="mt-1 text-xs text-amber-800">
+                    This topic currently uses learning mode, so this rating will not affect matchmaking until its policy changes.
+                  </p>
+                )}
+              </div>
+            )}
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1" htmlFor="topic-mmr-value">
+                New topic MMR
+              </label>
+              <input
+                id="topic-mmr-value"
+                type="number"
+                step="1"
+                value={topicNewMmr}
+                onChange={(event) => setTopicNewMmr(event.target.value)}
+                placeholder="New topic MMR value"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1" htmlFor="topic-mmr-reason">
+                Reason
+              </label>
+              <textarea
+                id="topic-mmr-reason"
+                value={topicMmrReason}
+                onChange={(event) => setTopicMmrReason(event.target.value)}
+                placeholder="Why are you changing this topic's MMR?"
+                rows={3}
+                maxLength={500}
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg"
+              />
+            </div>
+          </div>
+          <div className="flex justify-end gap-3 mt-6">
+            <button
+              type="button"
+              onClick={() => setShowTopicMmrModal(false)}
+              disabled={updateUserTopicMmrMutation.isPending}
+              className="px-4 py-2 text-slate-700 bg-white border border-slate-300 rounded-lg disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleTopicMmrAdjust()}
+              disabled={updateUserTopicMmrMutation.isPending || !selectedTopicCategory}
+              className="px-4 py-2 text-white bg-primary-600 rounded-lg disabled:opacity-50"
+            >
+              {updateUserTopicMmrMutation.isPending
+                ? 'Saving...'
+                : selectedTopicMode === 'initialize' ? 'Initialize topic MMR' : 'Save topic MMR'}
             </button>
           </div>
         </div>

@@ -2,10 +2,24 @@
 .season-cosmetic-art > img, .season-cosmetic-art__fallback { display: block; width: 100%; height: 100%; object-fit: contain; }
 .season-cosmetic-art--cover { display: block; width: 100%; aspect-ratio: 5 / 2; overflow: hidden; }
 .season-cosmetic-art--cover > img { object-fit: cover; }
+.season-cosmetic-art--illustrated { perspective: 700px; }
+.season-cosmetic-art--title.season-cosmetic-art--illustrated > img { filter: drop-shadow(0 5px 4px #18263820); transform-origin: 50% 60%; }
+.season-cosmetic-art--title.season-cosmetic-art--illustrated::after { content: ''; position: absolute; inset: 0; pointer-events: none; mask-image: var(--season-art-mask); mask-size: contain; mask-position: center; mask-repeat: no-repeat; background: linear-gradient(115deg, transparent 40%, #fff8db88 50%, transparent 60%); background-size: 350% 100%; opacity: 0; }
+.season-cosmetic-art--title.season-cosmetic-art--illustrated[data-motion=active] > img { animation: season-sculpture-drift 5s ease-in-out infinite; }
+.season-cosmetic-art--title.season-cosmetic-art--illustrated[data-motion=active]::after { animation: season-sculpture-drift 5s ease-in-out infinite, season-crafted-glint 5s ease-in-out infinite; }
+.season-cosmetic-art--cover.season-cosmetic-art--illustrated[data-motion=active] > img { animation: season-world-drift 18s ease-in-out infinite alternate; }
+.season-cosmetic-art--frame.season-cosmetic-art--illustrated { mask-image: radial-gradient(circle closest-side, transparent 52%, #000 52.6%); }
+.season-cosmetic-art--frame.season-cosmetic-art--illustrated[data-motion=active] > img { animation: season-frame-light 4s ease-in-out infinite; }
+.season-cosmetic-art--illustrated[data-motion-mode=reveal][data-motion=active] > img, .season-cosmetic-art--illustrated[data-motion-mode=reveal][data-motion=active]::after { animation-duration: 3s; animation-iteration-count: 3; }
+.season-cosmetic-art--cover.season-cosmetic-art--illustrated[data-motion-mode=reveal][data-motion=active] > img { animation-duration: 8s; animation-iteration-count: 1; }
+@keyframes season-sculpture-drift { 0%,100% { transform: translateY(1px) rotateY(-5deg) rotateX(2deg); } 50% { transform: translateY(-4px) rotateY(5deg) rotateX(-2deg); } }
+@keyframes season-crafted-glint { 0%,15% { background-position: 100% 0; opacity: 0; } 40%,60% { opacity: .6; } 85%,100% { background-position: 0% 0; opacity: 0; } }
+@keyframes season-world-drift { from { transform: scale(1); } to { transform: scale(1.055) translateY(-.6%); } }
+@keyframes season-frame-light { 50% { filter: brightness(1.13) drop-shadow(0 0 3px #e7be6940); } }
+@media (prefers-reduced-motion: reduce) { .season-cosmetic-art--illustrated > img, .season-cosmetic-art--illustrated::after { animation: none !important; } .season-cosmetic-art--illustrated::after { opacity: 0 !important; } }
+:is(.reduced-motion, [data-reduced-motion=true]) .season-cosmetic-art--illustrated > img, :is(.reduced-motion, [data-reduced-motion=true]) .season-cosmetic-art--illustrated::after { animation: none !important; }
 .season-title-emblem { vertical-align: middle; margin-inline-end: 5px; }
 .progression-portrait > .season-cosmetic-art.progression-portrait__frame { position: absolute; width: 140%; height: 140%; left: -20%; top: -20%; pointer-events: none; z-index: 1; }
-.progression-frame-art:has(.progression-portrait--season) .progression-portrait { width: 66%; height: 66%; }
-.progression-portrait--season > .social-portrait { width: 100%; height: 100%; }
 .progression-identity-preview__banner > .season-cosmetic-art { position: absolute; inset: 0; width: 100%; height: 100%; }
 .progression-title-art > .season-cosmetic-art { width: 100%; height: 100%; }
 .season-reward__title, .progression-identity-preview__title { display: inline-flex; align-items: center; justify-content: center; }

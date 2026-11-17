@@ -2,6 +2,7 @@ import { createAssetWarmer, canPrefetch, preloadable } from './preload';
 import screenUrls, { manifestUrl } from 'virtual:quizup-screen-urls';
 
 export const screens = {
+  player: preloadable(() => import('../components/PlayerProfileScreen').then(module => ({ default: module.PlayerProfileScreen }))),
   friends: preloadable(() => import('../components/FriendsScreen').then(module => ({ default: module.FriendsScreen }))),
   leaderboard: preloadable(() => import('../components/LeaderboardScreen')),
   settings: preloadable(() => import('../components/SettingsScreen')),

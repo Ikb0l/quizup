@@ -2,6 +2,7 @@ import { screenIntent } from '../lib/screen-loaders';
 import { useEffect, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
+import { useBackgroundRefresh } from '../hooks/useBackgroundRefresh';
 import { useAuthStore } from '../stores/authStore';
 import { useCategoryStore } from '../stores/categoryStore';
 import { useHomeStore, type HomeBanner } from '../stores/homeStore';
@@ -62,24 +63,15 @@ export function HomeScreen(props: HomeScreenProps) {
   const joinDirectMatch = useGameStore((state) => state.joinDirectMatch);
   const [actionError, setActionError] = useState<string | null>(null);
   useEffect(() => {
-    void fetchCategories();
     void fetchFollows();
     void fetchHomeConfig();
     void fetchCurrentTournamentAction({ background: true });
-    const refresh = () => {
-      if (!document.hidden) {
-        void fetchHomeConfig(true);
-        void fetchCategories();
-        void fetchCurrentTournamentAction({ background: true });
-      }
-    };
-    const timer = window.setInterval(refresh, 30_000);
-    document.addEventListener('visibilitychange', refresh);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', refresh);
-    };
-  }, [fetchCategories, fetchFollows, fetchHomeConfig, fetchCurrentTournamentAction]);
+  }, [fetchFollows, fetchHomeConfig, fetchCurrentTournamentAction]);
+  useBackgroundRefresh(() => {
+    void fetchHomeConfig(true);
+    void fetchCategories();
+    void fetchCurrentTournamentAction({ background: true });
+  }, { intervalMs: 30_000, enabled: Boolean(user) });
   if (!user) return null;
   const action =
     currentTournamentAction && !['none', 'view_results'].includes(currentTournamentAction.kind)

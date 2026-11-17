@@ -21,6 +21,7 @@ export const categorySchema = z.object({
   tournamentOnly: z.boolean().optional().default(false),
   effectiveTournamentOnly: z.boolean().optional().default(false),
   isActive: z.boolean().optional().default(true),
+  selectableAsTopic: z.boolean().optional().default(false),
   minQuestionsRequired: z.coerce.number().optional().default(10),
   questionsPerMatch: z.coerce.number().optional().default(7),
   questionsPerMatchOverride: z.coerce.number().nullable().optional().default(null),

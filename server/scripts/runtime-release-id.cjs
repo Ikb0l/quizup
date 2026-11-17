@@ -16,6 +16,7 @@ function add(relative) {
 }
 add('server/src');
 add('server/migrations');
+hash.update(fs.readFileSync(path.join(root, 'server/production.yml')));
 hash.update(fs.readFileSync(path.join(root, 'server/scripts/bundle.js')));
 hash.update(fs.readFileSync(path.join(root, 'package-lock.json')));
 process.stdout.write(hash.digest('hex').slice(0, 16) + '\n');

@@ -3,18 +3,22 @@
 const assert=require('node:assert/strict');const {randomUUID}=require('node:crypto');
 const fs=require('node:fs');const path=require('node:path');
 const {Client:PgClient}=require('pg');
+globalThis.window ||= globalThis;
 const {Client:NakamaClient,Session}=require('../../client/node_modules/@heroiclabs/nakama-js');
 const {createDefaultSeasonRules}=require('../build/shared/seasons.js');
+const {bridgeCredential}=require('../tests/helpers/local-bridge-credential.cjs');
 const root=path.resolve(__dirname,'../..'),base='http://127.0.0.1:18360';
-const db=new PgClient({connectionString:'postgres://season_test@127.0.0.1:55439/capacity_season_runtime_verify'});
+const databaseUrl=new URL(process.env.SEASON_REHEARSAL_DATABASE_URL||'postgres://season_test@127.0.0.1:55439/capacity_season_runtime_verify');
+assert.equal(databaseUrl.hostname,'127.0.0.1');assert.equal(databaseUrl.pathname,'/capacity_season_runtime_verify');
+const db=new PgClient({connectionString:databaseUrl.toString()});
 const nakama=new NakamaClient('season-test-key','127.0.0.1','18360',false),sockets=[],evidence=[];
-const report=path.join(root,'logs/season-implementation-20261007/live-season-rehearsal.json');
+const report=path.resolve(root,process.env.SEASON_REHEARSAL_REPORT||'logs/season-implementation-20261007/live-season-rehearsal.json');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function request(route,body,authorization){
  const res=await fetch(base+route,{method:'POST',headers:{'Content-Type':'application/json',...(authorization?{Authorization:authorization}:{})},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
  const data=await res.json();if(!res.ok)throw Error(route+': '+(data.message||data.error||res.status));return data;
 }
-async function auth(id,vars={}){const session=await request('/v2/account/authenticate/custom?create=true',{id,vars},'Basic '+Buffer.from('season-test-key:').toString('base64'));return {...session,userId:JSON.parse(Buffer.from(session.token.split('.')[1],'base64url')).uid};}
+async function auth(id,vars={}){if(id.startsWith('quizzy_'))vars={...vars,bridgeToken:bridgeCredential(id)};const session=await request('/v2/account/authenticate/custom?create=true',{id,vars},'Basic '+Buffer.from('season-test-key:').toString('base64'));return {...session,userId:JSON.parse(Buffer.from(session.token.split('.')[1],'base64url')).uid};}
 async function rpc(user,name,payload={}){const r=await request('/v2/rpc/'+name,JSON.stringify(payload),'Bearer '+user.token);return JSON.parse(r.payload||'{}');}
 async function cron(){const r=await request('/v2/rpc/_cron_seasons_v2?http_key=season-test-http','{}');return JSON.parse(r.payload||'{}');}
 async function until(read,predicate,label,timeout=60000){const untilAt=Date.now()+timeout;let latest;while(Date.now()<untilAt){latest=await read();if(predicate(latest))return latest;await wait(250);}throw Error('Timed out '+label+': '+JSON.stringify(latest).slice(0,500));}
@@ -38,6 +42,7 @@ async function ranked(users,category){
  assert.equal(actors[0].matched,actors[1].matched);return {id:actors[0].matched,actors};
 }
 async function main(){
+ fs.mkdirSync(path.dirname(report),{recursive:true});
  await db.connect();assert.equal((await db.query("SELECT current_database() name")).rows[0].name,'capacity_season_runtime_verify');
  assert.equal((await db.query("SELECT stack_id FROM local_season_rehearsal_guard WHERE stack_id='isolated-season-20261007'")).rowCount,1);
  const suffix=randomUUID().slice(0,8),admin=await auth('admin_token_999000199',{adminToken:'season-local-admin',adminTelegramId:'999000199'});
@@ -95,7 +100,8 @@ async function main(){
  detail=await rpc(admin,'admin_season_operation_v2',{operationId:randomUUID(),seasonId,expectedRevision:detail.season.revision,operation:'archive',reason:'Complete isolated lifecycle rehearsal'});assert.equal(detail.season.state,'archived');
  assert.equal((await rpc(users[0],'get_season_outcome_v2',{seasonId})).ownStanding.place,1);
  passed('archive preserves final result and permanent ownership');
- fs.writeFileSync(report,JSON.stringify({status:'passed',runtime:'Nakama3.21.1',database:'PostgreSQL15.13',syntheticAccounts:12,realHumans:0,evidence},null,2)+'\n');
+ const database=(await db.query('SELECT version() AS version')).rows[0].version;
+ fs.writeFileSync(report,JSON.stringify({status:'passed',runtime:'Nakama3.21.1',database,syntheticAccounts:12,realHumans:0,evidence},null,2)+'\n');
 }
 if(!process.argv.includes('--run'))console.log('No changes made. Use --run with the isolated native season rehearsal stack on127.0.0.1:18360/55439.');
 else main().catch(error=>{console.error(error);fs.writeFileSync(report,JSON.stringify({status:'failed',error:String(error),evidence},null,2)+'\n');process.exitCode=1;}).finally(async()=>{for(const socket of sockets)socket.disconnect(false);await db.end();});

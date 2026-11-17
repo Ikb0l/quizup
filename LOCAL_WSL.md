@@ -1,6 +1,21 @@
 # Running in Ubuntu / WSL
 
-## Current feature review — October 24
+## Current local session — October 26
+
+The local preview is running with the latest competition fixes and migrations
+through 189, preserving the existing `quizup_review_20261024` database and review
+accounts listed below. Player and Admin now run directly from this workspace
+using Vite; Nakama loads the current built server bundle. URLs remain
+http://localhost:5200 and http://localhost:3001, with the API on port 7350.
+
+Current process IDs and verification are in
+`logs/competition-repairs-20261026/local-pids.json` and
+`logs/competition-repairs-20261026/local-start-verification.json`.
+The native PostgreSQL cluster still uses port 18643 and the data directory below.
+A private database backup was retained before applying the local migrations.
+External Telegram and AI delivery remain disabled. Production was not changed.
+
+## Previous feature review — October 24
 
 The reviewed release was deployed with the owner’s approval as
 `bk-20261024-review`. The running local preview still serves optimized

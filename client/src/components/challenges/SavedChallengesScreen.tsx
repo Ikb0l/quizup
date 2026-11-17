@@ -11,10 +11,12 @@ import { BookIcon, ChallengeIcon, CheckIcon, ClockIcon, PlayIcon, RefreshIcon, S
 import { SavedChallengeMatch } from './SavedChallengeMatch';
 import { ReviewAnswersModal } from '../ui/ReviewAnswersModal';
 import { savedMatchReview } from '../../lib/gameplay/savedMatchReview';
-import { QuestionImage } from '../game/QuestionImage';
+import { savedMatchSession } from '../../lib/gameplay/savedMatchSession';
+import { MatchSessionProvider } from '../game/MatchSession';
+import { MatchShell, PlayerIdentity } from '../game/MatchUI';
+import { MatchMedallion } from '../game/MatchMedallion';
 import { preloadQuestionImage } from '../../shared/lib/questionImageCache';
 import { useMotionEnabled } from '../../hooks/useMotionEnabled';
-import { ChallengePortrait, ChallengeVersus } from './ChallengePortrait';
 import '../../styles/saved-challenges.css';
 import '../../styles/saved-challenge-detail.css';
 
@@ -58,28 +60,22 @@ function ChallengeStage({ challenge, canStart }: { challenge: SavedChallenge; ca
   ];
   return <section className="saved-match-stage" data-motion={motion ? 'running' : 'reduced'} aria-label={t('savedChallenges.players')}>
     <div className="saved-versus" data-scores={attempted}>
-      <svg className="saved-match-stage__trails" viewBox="0 0 600 220" fill="none" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M-50 184C110 184 80 30 215 30c82 0 110 143 230 143 80 0 114-62 205-62" />
-        <path d="M-40 194C116 194 96 40 215 40c80 0 110 144 230 144 80 0 119-63 205-63" />
-        <path d="M-30 34C130 34 92 186 215 186 330 186 308 35 445 35c88 0 114 56 200 56" />
-      </svg>
       {players.map(({ player, mine, attempt }) => {
         const visibleScore = mine && attempted;
         const ready = mine && canStart;
         const completed = attempt.status === 'completed';
         return <div className="saved-player" key={player.id}>
-          <ChallengePortrait name={player.displayName} src={player.avatarUrl} />
-          <strong>{mine ? t('savedChallenges.you') : player.displayName}</strong>
-          {attempted && <b>{visibleScore ? attempt.score : <span className="saved-score-hidden"><ShieldIcon size={22} /><small>{t('savedChallenges.scoreHidden')}</small></span>}</b>}
-          <span className="saved-player__detail">
+          <PlayerIdentity name={player.displayName} src={player.avatarUrl}
+            tone={mine ? 'you' : 'opponent'} score={visibleScore ? attempt.score : undefined} detail={<>
+            {attempted && !visibleScore && <span className="saved-score-hidden"><ShieldIcon size={22} /><small>{t('savedChallenges.scoreHidden')}</small></span>}
             {visibleScore ? <span className="saved-player__accuracy">{accuracy(attempt.correct)}</span> : <span className="saved-player__status" data-state={ready ? 'ready' : completed ? 'complete' : 'waiting'}>
               {ready ? <PlayIcon size={13} /> : completed ? <CheckIcon size={13} /> : <ClockIcon size={13} />}
               {t(ready ? 'savedChallenges.ready' : mine ? 'savedChallenges.notStarted' : 'savedChallenges.opponentStatus.' + attempt.status)}
             </span>}
-          </span>
+          </>} />
         </div>;
       })}
-      <ChallengeVersus />
+      <span className="saved-versus__middle"><MatchMedallion /></span>
     </div>
     <ChallengeTopic challenge={challenge} />
     {!isSavedChallengeTerminal(challenge) && <p className="saved-comparison-note"><ShieldIcon size={16} /><span>{t('savedChallenges.scoreHiddenHint')}</span></p>}
@@ -145,7 +141,6 @@ export default function SavedChallengesScreen({ challengeId, onBack, onOpen, onF
 
 function SavedChallengeDetail({ id, onBack, onOpen, now }: { id: string; onBack: () => void; onOpen: (id?: string) => void; now: number }) {
   const { t } = useTranslation();
-  const motion = useMotionEnabled();
   const store = useSavedChallengeStore();
   const challenge = store.details[id];
   const [confirmation, setConfirmation] = useState<'leave' | 'decline' | 'cancel' | null>(null);
@@ -205,10 +200,11 @@ function SavedChallengeDetail({ id, onBack, onOpen, now }: { id: string; onBack:
   if ((!terminal || final) && (playing || active || finished)) return <><SavedChallengeMatch challenge={challenge} now={now} onLeave={back} onOpenHub={openHub} onRetry={retry} onRematch={rematch} rematching={rematching}
     paused={!!confirmation} media={<EssentialChallengeMedia challenge={challenge} />}
     notice={store.error ? <ChallengeError code={store.error} /> : null} />{confirmationDialog}</>;
-  return <main id="saved-challenge-detail" data-motion={motion ? 'running' : 'reduced'} className="discovery content-scrollable saved-page reference-paper saved-detail"><div className="discovery-wrap saved-wrap">
-    <DiscoveryHeader title={t('savedChallenges.detailTitle')} onBack={back}>
-      <button className="discovery-icon-button" disabled={!!store.busy || !!store.detailLoading} aria-label={t('activity.refresh')} onClick={() => void store.fetchDetail(id)}><RefreshIcon size={21} /></button>
-    </DiscoveryHeader>
+  const lobbySession = savedMatchSession(challenge, { now, offset: store.clockOffsetMs, online: navigator.onLine,
+    selected: null, pending: false, error: store.error, onAnswer: async () => {}, onLeave: back });
+  return <MatchSessionProvider value={lobbySession}><MatchShell id="saved-challenge-detail" className="saved-detail duel--saved-lobby" title={t('savedChallenges.detailTitle')} onBack={back}
+    headerAction={<button className="duel-icon-button" disabled={!!store.busy || !!store.detailLoading} aria-label={t('activity.refresh')} onClick={() => void store.fetchDetail(id)}><RefreshIcon size={21} /></button>}>
+    <div className="saved-wrap">
     <div className="saved-heading saved-heading--detail"><h1>{t('savedChallenges.status.' + savedChallengeStatusKey(challenge))}</h1>
       <p>{terminal ? t('savedChallenges.terminalReason.' + challenge.terminalReason, { defaultValue: t('savedChallenges.terminalHint.' + challenge.status) }) : t(challenge.myRole === 'creator' ? 'savedChallenges.firstHint' : 'savedChallenges.inviteHint', { name: opponent.displayName })}</p>
     </div>
@@ -222,40 +218,37 @@ function SavedChallengeDetail({ id, onBack, onOpen, now }: { id: string; onBack:
           <li><UsersIcon size={16} /><span>{t('savedChallenges.rules.connection')}</span></li>
         </ul>
       </details>
-      <div className="saved-start-action"><button className="discovery-button saved-primary" disabled={!!store.busy} onClick={() => setPlaying(true)}><PlayIcon size={20} />{t(store.busy === 'start' ? 'common.loading' : challenge.myRole === 'creator' ? 'savedChallenges.playFirst' : 'savedChallenges.start')}</button>
+      <div className="saved-start-action"><button className="duel-button duel-button--wide saved-primary" disabled={!!store.busy} onClick={() => setPlaying(true)}><PlayIcon size={20} />{t(store.busy === 'start' ? 'common.loading' : challenge.myRole === 'creator' ? 'savedChallenges.playFirst' : 'savedChallenges.start')}</button>
         {challenge.myRole === 'creator' && <button className="saved-decline" disabled={!!store.busy} onClick={() => setConfirmation('cancel')}>{t('savedChallenges.cancel')}</button>}
         {challenge.myRole === 'recipient' && challenge.status === 'pending' && <button className="saved-decline" disabled={!!store.busy} onClick={() => setConfirmation('decline')}>{t('savedChallenges.decline')}</button>}
       </div>
     </>}
-    {terminal && <div className="saved-detail-actions"><button className="discovery-button saved-primary" disabled={!!store.busy || rematching} onClick={() => void rematch()}><PlayIcon size={18} />{t(rematching ? 'common.loading' : 'savedChallenges.rematch')}</button></div>}
-    {showReview && <button className="discovery-button discovery-button--secondary saved-review-action" onClick={() => setReviewOpen(true)}>{t('results.reviewAnswers')}</button>}
+    {terminal && <div className="saved-detail-actions"><button className="duel-button duel-button--wide saved-primary" disabled={!!store.busy || rematching} onClick={() => void rematch()}><PlayIcon size={18} />{t(rematching ? 'common.loading' : 'savedChallenges.rematch')}</button></div>}
+    {showReview && <button className="duel-button duel-button--secondary saved-review-action" onClick={() => setReviewOpen(true)}>{t('results.reviewAnswers')}</button>}
     {store.error && <ChallengeError code={store.error} busy={!!store.busy} onRetry={store.errorRetryable ? () => void retry() : undefined} />}
     {confirmationDialog}
     <ReviewAnswersModal isOpen={reviewOpen} onClose={() => setReviewOpen(false)} questionHistory={savedMatchReview(challenge)} matchId={'saved-challenge:' + challenge.id} />
-  </div></main>;
+  </div></MatchShell></MatchSessionProvider>;
 }
 
 function EssentialChallengeMedia({ challenge }: { challenge: SavedChallenge }) {
   const media = challenge.myAttempt.media;
   const imageId = media?.image.id;
   const questionNumber = media?.questionNumber;
-  const { t } = useTranslation();
   const act = useSavedChallengeStore(state => state.act);
-  const error = useSavedChallengeStore(state => state.error);
-  const busy = useSavedChallengeStore(state => state.busy);
-  const [prepared, setPrepared] = useState<'ready' | 'failed' | null>(null);
   useEffect(() => {
     if (!imageId || !questionNumber) return;
     let cancelled = false;
     let readiness: 'ready' | 'failed' | null = null;
     const acknowledge = () => { if (!cancelled && readiness) void act('media_ready', challenge.id, { questionNumber, mediaStatus: readiness }); };
     void preloadQuestionImage(imageId).then(() => {
-      readiness = 'ready'; if (!cancelled) { setPrepared('ready'); acknowledge(); }
+      readiness = 'ready'; acknowledge();
     }, () => {
-      readiness = 'failed'; if (!cancelled) { setPrepared('failed'); acknowledge(); }
+      readiness = 'failed'; acknowledge();
     });
     window.addEventListener('online', acknowledge);
     return () => { cancelled = true; window.removeEventListener('online', acknowledge); };
   }, [challenge.id, imageId, questionNumber, act]);
-  return <div className="saved-media"><DiscoveryState loading title={t('questionImage.loading')} description={t('savedChallenges.mediaHint')} />{media && <QuestionImage image={media.image} />}{error && prepared && media && <button className="discovery-button saved-primary" disabled={!!busy} onClick={() => void act('media_ready', challenge.id, { questionNumber: media.questionNumber, mediaStatus: prepared })}>{t('common.retry')}</button>}</div>;
+  // The shared round screen owns the loading presentation and retry notice.
+  return null;
 }

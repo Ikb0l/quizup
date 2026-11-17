@@ -152,7 +152,6 @@ function TournamentRow({
             {tournament.name}
           </button>
         </h3>
-        {tournament.description && <p className="tournament-row__description">{tournament.description}</p>}
         <div className="tournament-row__meta">
           <span>
             <CalendarIcon size={15} />
@@ -161,9 +160,9 @@ function TournamentRow({
             </time>
           </span>
           <span>{format}</span>
-          <span>
+          {(tournament.minMmr > 0 || tournament.maxMmr < 10000) && <span>
             {tournament.minMmr}–{tournament.maxMmr} {t('tournaments.meta.mmr', 'MMR')}
-          </span>
+          </span>}
         </div>
         <div className="tournament-row__capacity">
           <span>

@@ -112,6 +112,7 @@ export interface ChampionshipFulfillment {
   revision: number; reason: string | null; recordedAtMs: number | null;
 }
 export interface ChampionshipAdminDetail extends ChampionshipOverview {
+  sourceReview?: { currentOutcomeRevision: number; canPublishFrozenResults: boolean };
   counts: { pendingReview: number; verified: number; disqualified: number; invited: number; accepted: number; waitlisted: number; checkedIn: number };
 }
 export interface ChampionshipCandidatesPage { candidates: ChampionshipCandidate[]; nextCursor: string | null }
@@ -120,7 +121,7 @@ export interface ChampionshipAuditPage {
   nextCursor: string | null;
 }
 export interface ChampionshipWrite { seasonId: string; expectedRevision: number; operationId: string }
-export type ChampionshipOperation = 'publish' | 'qualify' | 'open_check_in' | 'expire_invitations' | 'publish_results' | 'sync_online_results' | 'cancel';
+export type ChampionshipOperation = 'publish' | 'qualify' | 'open_check_in' | 'expire_invitations' | 'publish_results' | 'sync_online_results' | 'publish_frozen_results' | 'cancel';
 export interface ChampionshipResultInput { userId: string; place: number; note?: string }
 export function createDefaultChampionshipConfig(nowMs: number = Date.now()): ChampionshipConfig {
   return { schemaVersion: 1, capacity: 100, title: { en: 'Monthly championship', uz: 'Oylik chempionat' },

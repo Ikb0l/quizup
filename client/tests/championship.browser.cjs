@@ -17,22 +17,23 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
 test('monthly navigation is visible early and progress gives non-placement rewards without invented earnings', async t => {
   const page = await fixture(t, '', '#/season');
   await expect(page.getByRole('tab', { name: 'Finals', exact: true })).toBeVisible(); assert.ok((await page.getByRole('tablist').boundingBox()).y < 350);
-  await expect(page.locator('.season-milestones .season-reward')).toHaveCount(2); await expect(page.locator('.season-milestones')).toContainText('Participation reward'); await expect(page.locator('.season-milestones')).toContainText('Earned rank reward');
+  await expect(page.locator('.season-milestones .season-reward')).toHaveCount(2); await expect(page.locator('.season-milestones')).toContainText('Title'); await expect(page.locator('.season-milestones')).toContainText('Profile frame');
   await expect(page.locator('.season-milestones').getByText('Owned', { exact: true })).toHaveCount(0);
   await expect(page.locator('.season-reward__progress').first()).toContainText('15 / 10');
   await page.getByRole('tab', { name: 'Finals', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Build your season record', exact: true })).toBeVisible(); await expect(page.getByText('Provisional', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Qualify for the final', exact: true })).toBeVisible(); await expect(page.getByText('Provisional', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Accept', exact: true })).toHaveCount(0);
+  await page.locator('.championship-qualification-details > summary').click();
   await page.locator('.championship-details').first().getByText('How cutoff ties are resolved', { exact: true }).click(); await expect(page.getByText('Season standings keep their shared places.', { exact: false })).toBeVisible();
   await shot(page, 'championship-provisional-390'); assert.equal(await overflow(page), false);
 });
 test('an invited player accepts once using their exact candidate revision and receives authoritative confirmation', async t => {
   const page = await fixture(t, '?state=finalized&invitation=invited');
-  await expect(page.getByRole('heading', { name: 'You’re invited to the finals', exact: true })).toBeVisible(); await shot(page, 'championship-invited-390');
+  await expect(page.getByRole('heading', { name: 'You’re invited', exact: true })).toBeVisible(); await shot(page, 'championship-invited-390');
   await page.evaluate(() => { window.seasonFixture.delay = 150; });
   const accept = page.getByRole('button', { name: 'Accept', exact: true }); await accept.click();
   await expect(page.getByRole('button', { name: 'Saving…', exact: true })).toBeDisabled();
-  await expect(page.getByRole('heading', { name: 'Your place is confirmed', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Place confirmed', exact: true })).toBeVisible();
   const writes = await page.evaluate(() => window.seasonFixture.calls.filter(call => call.id === 'respond_season_championship_v1'));
   assert.equal(writes.length, 1); assert.equal(writes[0].payload.expectedRevision, 1); assert.equal(writes[0].payload.response, 'accept'); assert.match(writes[0].payload.operationId, /^[0-9a-f-]{36}$/); assert.equal(writes[0].payload.userId, undefined);
   await expect(page.getByText('Respond by', { exact: false })).toHaveCount(0); await shot(page, 'championship-accepted-390');
@@ -50,12 +51,12 @@ test('an uncertain response keeps one retry choice and reuses the exact operatio
   await page.getByRole('button', { name: 'Accept', exact: true }).click(); await expect(page.getByRole('alert')).toContainText('We could not confirm your response');
   await expect(page.getByRole('button', { name: 'Decline', exact: true })).toHaveCount(0);
   await page.evaluate(() => { window.seasonFixture.responseFail = false; }); await page.getByRole('button', { name: 'Retry response', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Your place is confirmed', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Place confirmed', exact: true })).toBeVisible();
   const writes = await page.evaluate(() => window.seasonFixture.calls.filter(call => call.id === 'respond_season_championship_v1').map(call => call.payload)); assert.deepEqual(writes[0], writes[1]);
 });
 test('review, waitlist, expiry, attendance, disqualification and cancellation never fabricate a seat', async t => {
   const page = await fixture(t, '?invitation=review_pending');
-  for (const [query, title] of [['?invitation=review_pending', 'Qualification being verified'], ['?invitation=waitlisted', 'On the waitlist'], ['?invitation=expired', 'Invitation expired'], ['?invitation=checked_in&check-in', 'Attendance confirmed'], ['?invitation=disqualified', 'Not eligible for this event'], ['?invitation=invited&event-cancelled', 'Event cancelled']]) {
+  for (const [query, title] of [['?invitation=review_pending', 'Qualification under review'], ['?invitation=waitlisted', 'On the waitlist'], ['?invitation=expired', 'Invitation expired'], ['?invitation=checked_in&check-in', 'Attendance confirmed'], ['?invitation=disqualified', 'Not eligible for this event'], ['?invitation=invited&event-cancelled', 'Event cancelled']]) {
     await page.goto(base + '/tests/seasons-harness.html' + query + '#/season?tab=championship'); await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible(); await expect(page.getByRole('button', { name: 'Accept', exact: true })).toHaveCount(0);
     if (query.includes('waitlisted')) { await expect(page.getByText('Waitlist position #5', { exact: true })).toBeVisible(); await shot(page, 'championship-waitlist-390'); }
   }
@@ -81,7 +82,7 @@ test('offline responses are disabled, missing events stay distinct from failures
   await page.evaluate(() => { window.seasonFixture.eventFail = true; });
   await page.context().setOffline(false);
   await expect(accept).toBeEnabled();
-  await page.locator('.championship-view .season-section-heading').first().getByRole('button', { name: 'Refresh', exact: true }).click(); await expect(page.getByRole('alert')).toContainText('Could not refresh'); await expect(page.getByRole('heading', { name: 'You’re invited to the finals', exact: true })).toBeVisible();
+  await page.locator('.championship-view .season-section-heading').first().getByRole('button', { name: 'Refresh', exact: true }).click(); await expect(page.getByRole('alert')).toContainText('Could not refresh'); await expect(page.getByRole('heading', { name: 'You’re invited', exact: true })).toBeVisible();
   await page.goto(base + '/tests/seasons-harness.html?no-event#/season?tab=championship'); await expect(page.getByRole('heading', { name: 'Finals details are not published yet', exact: true })).toBeVisible(); await shot(page, 'championship-not-published-390');
 });
 test('earned profile honors survive monthly rollover and open their archived season finals', async t => {
@@ -92,7 +93,7 @@ test('earned profile honors survive monthly rollover and open their archived sea
 });
 test('finals support 320px Uzbek, landscape, desktop, large text and reduced motion without overflow', async t => {
   const page = await fixture(t, '?state=finalized&invitation=invited&lang=uz', '#/season?tab=championship', 320);
-  await expect(page.getByRole('heading', { name: 'Siz finalga taklif qilindingiz', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Siz taklif qilindingiz', exact: true })).toBeVisible();
   for (const [width, height] of [[320, 844], [390, 844], [430, 844], [844, 390], [1280, 900]]) { await page.setViewportSize({ width, height }); assert.equal(await overflow(page), false, width + 'px finals fit'); }
   await shot(page, 'championship-uz-desktop'); await page.setViewportSize({ width: 320, height: 844 }); await page.addStyleTag({ content: 'html { font-size: 20px !important; }' }); assert.equal(await overflow(page), false, 'Large text fits'); await shot(page, 'championship-uz-large-320');
   await expect(page.getByRole('button', { name: 'Qabul qilish', exact: true })).toBeVisible(); await page.getByRole('tab', { name: 'Final', exact: true }).focus(); await page.keyboard.press('Home'); await expect(page.getByRole('tab', { name: 'Asosiy', exact: true })).toBeFocused();
@@ -107,14 +108,14 @@ test('corrected source visibly pauses responses and definitive stale revisions r
 });
 test('championship first-load failure is distinct from no published event and recovers without losing season progress', async t => {
   const page = await fixture(t, '?event-error'); await expect(page.getByRole('heading', { name:'Championship could not be loaded', exact:true })).toBeVisible(); await expect(page.getByText('Finals details are not published yet', {exact:true})).toHaveCount(0);
-  await page.evaluate(() => { window.seasonFixture.eventFail = false; }); await page.getByRole('button', {name:'Retry', exact:true}).click(); await expect(page.getByRole('heading', {name:'Build your season record', exact:true})).toBeVisible();
+  await page.evaluate(() => { window.seasonFixture.eventFail = false; }); await page.getByRole('button', {name:'Retry', exact:true}).click(); await expect(page.getByRole('heading', {name:'Qualify for the final', exact:true})).toBeVisible();
   await page.getByRole('tab', {name:'Overview', exact:true}).click(); await expect(page.getByText('15 / 20', {exact:true})).toBeVisible();
 });
 
 test('online finals show the scheduled stage, rules and working tournament entry in English and Uzbek', async t => {
   const page = await fixture(t, '?online&state=finalized&invitation=accepted');
-  await expect(page.getByRole('heading', { name: 'Your bracket is scheduled', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Open my tournament', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Final scheduled', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Open tournament', exact: true }).click();
   assert.deepEqual(await page.evaluate(() => window.seasonFixture.opened), ['66666666-6666-4666-8666-666666666666']);
   await expect(page.getByText('Knowledge Hall', { exact: true })).toHaveCount(0);
   for (const lang of ['en', 'uz']) {
@@ -150,4 +151,14 @@ test('automatic publication pending is translated and never invents organizer re
     assert.doesNotMatch(await page.locator('.championship-online').innerText(),/championship\./);
     await page.setViewportSize({width:320,height:844});assert.equal(await overflow(page),false);
   }
+});
+
+test('published medals stay visible after a later source correction while unresolved finals stay paused', async t => {
+  const page = await fixture(t, '?state=archived&invitation=checked_in&completed&source-changed');
+  await expect(page.locator('.championship-status h3')).toHaveText('Champion');
+  await expect(page.locator('.championship-honors .is-earned')).toHaveCount(3);
+  await expect(page.locator('.championship-view > .season-notice')).toHaveCount(0);
+  await page.goto(base + '/tests/seasons-harness.html?state=finalized&invitation=invited&source-changed#/season?tab=championship');
+  await expect(page.locator('.championship-view > .season-notice')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Accept', exact: true })).toHaveCount(0);
 });

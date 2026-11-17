@@ -10,16 +10,35 @@
   min-height: 570px;
   border-radius: 0;
   color: #fff;
-  background: #19202a url('/art/library-cover.webp') center / cover;
+  background: #19202a;
   justify-content: center;
 }
+.discovery#player-profile-screen .profile-cover.profile-public-hero[data-cover-state='loading'] { background-image: radial-gradient(ellipse at 70% 20%, #33475a, transparent 62%); }
+.discovery#player-profile-screen .profile-public-loading {
+  position: relative;
+  display: flex;
+  min-height: 570px;
+  padding: 56px 24px 30px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 17px;
+  overflow: hidden;
+  color: #fff;
+  background: radial-gradient(ellipse at 70% 20%, #33475a, transparent 62%), #19202a;
+}
+.profile-public-loading__portrait,
+.profile-public-loading__name,
+.profile-public-loading__line { position: relative; display: block; background: #ffffff12; }
+.profile-public-loading__portrait { width: 150px; height: 150px; margin-bottom: 3px; border: 5px solid #ffffff16; border-radius: 50%; }
+.profile-public-loading__name { width: min(230px, 62vw); height: 30px; border-radius: 8px; }
+.profile-public-loading__line { width: min(170px, 48vw); height: 13px; border-radius: 5px; }
 .discovery#player-profile-screen .profile-public-hero > .profile-public-hero__background { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .profile-public-hero::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(180deg, #101a2c36 0, #151d2bbd 140px, #101720f0 100%); }
 .profile-public-hero__portrait { position: relative; width: 150px; height: 150px; flex-shrink: 0; margin: 0 25px 4px; }
-.profile-public-hero__portrait > .progression-portrait { width: 100%; height: 100%; }
+.profile-public-hero__portrait > .progression-portrait { display: block; width: 100%; height: 100%; }
 .discovery#player-profile-screen .profile-public-hero__portrait .social-portrait { width: 150px; height: 150px; border: 5px solid #fff; background: #efe4d0; color: #6c665c; box-shadow: 0 0 0 2px #1b23335c, 0 8px 24px #0004; }
 .profile-public-hero__portrait .social-portrait > span { font: 500 47px/1 Georgia, serif; }
-.profile-public-hero__portrait .progression-portrait__frame { width: 127%; height: 127%; max-width: none; inset: -13.5%; }
 .discovery#player-profile-screen .profile-public-hero h1 { color: #fff; margin: 8px 0 0; font-size: clamp(27px, 7vw, 40px); font-weight: 750; line-height: 1.2; letter-spacing: -.035em; overflow-wrap: anywhere; text-wrap: balance; text-shadow: 0 2px 9px #08132345; }
 .profile-public-hero .progression-identity { display: flex; flex-direction: column; align-items: center; max-width: 100%; gap: 8px; margin: 0; }
 .profile-public-hero .progression-title { color: #f1d4a0; font: italic 500 19px/1.4 Georgia, serif; overflow-wrap: anywhere; }
@@ -36,5 +55,9 @@
 .discovery#player-profile-screen.public-profile-screen .progression-public-panel { color: #30342f; background: #fffcf7; }
 @media (max-width: 360px) {
   .discovery#player-profile-screen .profile-cover.profile-public-hero { padding-inline: 20px; }
+  .discovery#player-profile-screen .profile-public-loading { padding-inline: 20px; }
   .discovery#player-profile-screen .profile-public-hero h1 { font-size: 26px; }
 }
+
+.profile-public-hero__portrait:has(.progression-portrait--ornate) { width: clamp(208px, 24vw, 256px); height: auto; aspect-ratio: 1; margin: 0; }
+.discovery#player-profile-screen .profile-public-hero__portrait .progression-portrait__aperture > .social-portrait { width: 100%; height: 100%; border: 0; box-shadow: none; }

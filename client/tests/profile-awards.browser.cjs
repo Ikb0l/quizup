@@ -15,13 +15,13 @@ async function fixture(t, query, width = 390) {
   return page;
 }
 
-test('owner medals precede XP and explicit visibility settings save without changing equipped awards', async t => {
+test('owner medals keep a compact preview and explicit visibility settings save without changing equipped awards', async t => {
   const page = await fixture(t, 'profile');
   await expect(page.locator('.profile-awards-gallery .profile-achievement')).toHaveCount(3);
-  assert.equal(await page.evaluate(() => !!(document.querySelector('.profile-achievements').compareDocumentPosition(document.querySelector('.profile-progress-rail')) & Node.DOCUMENT_POSITION_FOLLOWING)), true);
+  await expect(page.locator('.profile-progress-rail')).toHaveCount(0);
+  await expect(page.locator('.profile-level')).toHaveCount(1);
   const before = await page.evaluate(() => structuredClone(window.progressionFixture.profile));
-  await expect(page.locator('.profile-awards-visibility')).toContainText('Mutual friends');
-  await page.getByRole('button', { name: 'Change visibility', exact: true }).click();
+  await page.getByRole('button', { name: 'Profile visibility', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByLabel('Who can see all achievements')).toHaveValue('friends');
   assert.equal(await page.evaluate(() => window.progressionFixture.calls.filter(call => call.id === 'update_progression_profile').length), 0);
@@ -33,12 +33,13 @@ test('owner medals precede XP and explicit visibility settings save without chan
   assert.equal(after.preferences.topicProgressVisibility, before.preferences.topicProgressVisibility);
   assert.equal(after.revision, before.revision + 1);
   await page.keyboard.press('Escape');
-  await expect(page.locator('.profile-awards-visibility')).toContainText('Everyone');
+  await page.getByRole('button', { name: 'Profile visibility', exact: true }).click();
+  await expect(page.getByRole('dialog').getByLabel('Who can see all achievements')).toHaveValue('public');
 });
 
 test('a failed owner visibility save keeps the existing audience and earned showcase', async t => {
   const page = await fixture(t, 'profile');
-  await page.getByRole('button', { name: 'Change visibility', exact: true }).click();
+  await page.getByRole('button', { name: 'Profile visibility', exact: true }).click();
   await page.evaluate(() => { window.progressionFixture.failSave = true; });
   const select = page.getByRole('dialog').getByLabel('Who can see all achievements');
   await select.selectOption('public');
@@ -46,7 +47,7 @@ test('a failed owner visibility save keeps the existing audience and earned show
   await expect(select).toHaveValue('friends');
   await page.keyboard.press('Escape');
   await expect(page.locator('.profile-awards-gallery .profile-achievement')).toHaveCount(3);
-  await expect(page.locator('.profile-awards-visibility')).toContainText('Mutual friends');
+  assert.equal(await page.evaluate(() => window.progressionFixture.profile.preferences.achievementCollectionVisibility), 'friends');
 });
 
 test('strangers see selected medals but never request a friends-only or private collection', async t => {

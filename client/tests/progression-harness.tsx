@@ -1,6 +1,8 @@
 // Local-only browser fixture. All RPCs below are deterministic; no server or account is mutated.
 import React, { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { FriendsScreen } from '../src/components/FriendsScreen';
+import { useProgressionSync } from '../src/hooks/useProgressionSync';
 import '../src/lib/i18n';
 import { changeLanguage as prepareFixtureLanguage } from '../src/lib/i18n';
 import '../src/index.css';
@@ -23,6 +25,8 @@ import { INITIAL_PROGRESSION_CATALOGUE } from '../../server/src/main/progression
 import { expandIdentityCatalogue } from '../../server/src/main/progression/identityExpansion';
 import type { AchievementItem, OwnerSnapshot, ProgressionCatalogue, ProgressionSelections, Receipt, RewardItem, TopicProgress } from '../src/shared/types/progression';
 import { ProfileScreen } from '../src/components/ProfileScreen';
+import { SettingsScreen } from '../src/components/SettingsScreen';
+import { SEASON_COSMETICS } from '../../server/src/shared/season-cosmetics';
 import { PlayerProfileScreen } from '../src/components/PlayerProfileScreen';
 import { usePlayerFollowStore } from '../src/stores/playerFollowStore';
 import { FollowListModal } from '../src/components/social/FollowListModal';
@@ -60,6 +64,17 @@ if (params.has('hidden-progression')) profile.preferences.showPublicProgression 
 if (params.has('no-featured')) { profile.selections.showcaseIds = []; profile.featured = []; achievements.forEach(item => { item.featured = false; }); }
 const topics: TopicProgress[] = [{ topicId: '33333333-3333-4333-8333-333333333333', categoryKey: 'long-topic', name: 'English grammar and advanced academic vocabulary for confident conversations', archived: false, lastActivityAt: '2026-09-14T12:00:00Z', progress: { ...profile.overall, maxLevel: 50 } }, { topicId: '44444444-4444-4444-8444-444444444444', categoryKey: null, name: 'Archived topic', archived: true, progress: { ...profile.overall, xp: 240, level: 2, maxLevel: 50 } }];
 const rewards: RewardItem[] = catalogue.rewards.map(item => ({ ...item, instanceId: item.topicLevel ? item.id + ':' + topics[0].topicId : item.id, owned: ['curious_mind', 'coral_outline', 'constellation', 'topic_explorer'].includes(item.id), equipped: item.id === profile.selections.titleId, topicId: item.topicLevel ? topics[0].topicId : null, topicName: item.topicLevel ? topics[0].name : null }));
+if (params.has('permanent-collection')) {
+  const item = SEASON_COSMETICS.find(value => value.kind === 'title')!;
+  const instanceId = 'season:fixture:' + item.id + ':v1';
+  profile.collectionEnabled = true;
+  profile.selections = { titleId: instanceId, frameId: null, coverId: null, showcaseIds: [] };
+  rewards.splice(0, rewards.length, { ...item, instanceId, permanent: true, owned: true, equipped: true, topicId: null, topicName: null });
+}
+if (params.has('seasonal-profile')) {
+  rewards.push(...SEASON_COSMETICS.map(item => ({ ...item, instanceId: item.id, owned: true, equipped: true })));
+  profile.selections.titleId = 'season_nocturne_title';
+}
 if (params.has('frame')) profile.selections.frameId = params.get('frame');
 if (params.has('cover')) profile.selections.coverId = params.get('cover');
 if (params.has('later-title')) profile.selections.titleId = 'topic_explorer:' + topics[0].topicId;
@@ -89,7 +104,7 @@ if (params.has('paged-rewards')) {
 }
 if (params.has('revoked-title')) rewards.forEach(item => { if (item.id === 'topic_explorer') item.owned = false; });
 if (params.has('revoked-award') && revealAward) revealAward.earned = false;
-const fixture = { calls: [] as { id: string; payload: Record<string, unknown> }[], failSave: false, failReads: false, failRewardPage: params.has('reward-page-error'), rewardPageDelayMs: 0, failReceiptReads: params.has('receipt-error'), receiptDelayMs: 0, failAchievementReads: params.has('collection-error'), publicVisible: true, publicCollections: true, publicRelation: params.has('stranger') ? 'stranger' : 'friend', detailsOpened: 0, autoQueues: 0, saved: [] as ProgressionSelections[], profile, receipt,
+const fixture = { calls: [] as { id: string; payload: Record<string, unknown> }[], failSave: false, failReads: false, failRewardPage: params.has('reward-page-error'), rewardPageDelayMs: 0, failReceiptReads: params.has('receipt-error'), receiptDelayMs: 0, failAchievementReads: params.has('collection-error'), profileDelayMs: Number(params.get('profile-delay')) || 0, identityDelayMs: Number(params.get('identity-delay')) || 0, achievementDelayMs: Number(params.get('achievement-delay')) || 0, publicVisible: true, publicCollections: true, publicRelation: params.has('stranger') ? 'stranger' : 'friend', detailsOpened: 0, autoQueues: 0, saved: [] as ProgressionSelections[], profile, receipt,
   setReceiptStatus: (status: Receipt['status']) => { receipt.status = status; window.dispatchEvent(new CustomEvent('progression:changed', { detail: { revision: 3, sourceId } })); },
   signOut: () => useProgressionStore.getState().setOwner(null),
   revokeVisibility: () => { fixture.publicVisible = false; useProgressionStore.getState().invalidatePublic(); },
@@ -102,17 +117,23 @@ Object.assign(window, { progressionFixture: fixture });
 const rpc = async (id: string, payload: Record<string, unknown>) => {
   fixture.calls.push({ id, payload });
   if (fixture.failReads && id !== 'update_progression_profile') throw new Error('Offline');
+  if (id === 'get_match_archive') return { matches: [], total: 0, categories: [], nextCursor: null };
   if (id === 'get_topic_follows') return { topicIds: [] };
   if (id === 'get_rank_tiers') return { tiers: [] };
   if (id === 'get_categories') return { categories: [] };
-  if (id === 'get_friends') return { friends: [] };
+  if (id === 'get_friends') return { friends: params.has('friends') ? [{ userId: '55555555-5555-4555-8555-555555555555', username: 'learner', displayName: 'Ikboljon', avatarUrl: '/art/avatars/owl.svg', mmr: 1060, rankTier: 'bronze', online: true }] : [] };
+  if (id === 'get_friend_activity') return { activities: [] };
   if (id === 'get_friend_requests') return { incoming: [], outgoing: [] };
   if (id === 'get_blocked_users') return { blockedUsers: [] };
   if (id === 'get_player_follows') return { userId: payload.userId, followerCount: 0, followingCount: 0, following: false, followsYou: false };
   if (id === 'list_player_follows') return { userId: payload.userId, direction: payload.direction, players: [], total: 0, nextCursor: null };
   if (id === 'get_profile_editor') return { userId: ownerId, revision: 1, displayName: 'A learner with a thoughtfully long display name', avatarUrl: '', avatarMode: 'none', telegramAvatarUrl: '', bio: '', countryCode: null, customCoverUrl: '', presets: ['owl', 'fox', 'mountain', 'planet'] };
-  if (id === 'get_player_profile') return { userId: payload.userId, displayName: 'Ikboljon', username: 'learner', avatarUrl: '/art/avatars/owl.svg', customCoverUrl: params.has('custom') ? '/assets/progression/cover-open-library.webp' : '', bio: 'Always learning.', countryCode: 'UZ', mmr: 1060, canViewDetails: false };
-  if (id === 'get_detailed_profile') return { userId: ownerId, username: 'learner', displayName: 'A learner with a thoughtfully long display name', avatarUrl: '', createdAt: 0, lastActiveAt: 0, globalStats: { mmr: 1200, rankTier: 'silver', peakMmr: 1200, gamesPlayed: 10, wins: 6, losses: 4, draws: 0, winRate: 60 }, performance: { totalQuestions: 70, correctAnswers: 40, accuracy: 57, averageResponseTime: 3500, longestStreak: 4, perfectGames: 0 }, categoryStats: [], matchHistory: [] };
+  if (id === 'get_player_profile') {
+    if (fixture.profileDelayMs) await new Promise(resolve => setTimeout(resolve, fixture.profileDelayMs));
+    return { userId: payload.userId, displayName: 'Ikboljon', username: 'learner', avatarUrl: '/art/avatars/owl.svg', customCoverUrl: params.has('custom') ? '/assets/progression/cover-open-library.webp' : '', bio: 'Always learning.', countryCode: 'UZ', mmr: 1060, canViewDetails: params.has('friends') };
+  }
+  if (id === 'get_detailed_profile' && params.has('details-delay')) await new Promise(resolve => setTimeout(resolve, Number(params.get('details-delay'))));
+  if (id === 'get_detailed_profile') return { userId: payload.userId || ownerId, username: 'learner', displayName: 'A learner with a thoughtfully long display name', avatarUrl: '', createdAt: 0, lastActiveAt: 0, globalStats: { mmr: 1200, rankTier: 'silver', peakMmr: 1200, gamesPlayed: 10, wins: 6, losses: 4, draws: 0, winRate: 60 }, performance: { totalQuestions: 70, correctAnswers: 40, accuracy: 57, averageResponseTime: 3500, longestStreak: 4, perfectGames: 0 }, categoryStats: [], matchHistory: [] };
   if (id === 'get_my_progression') return structuredClone(profile);
   if (id === 'get_progression_catalog') return params.has('previous-catalogue') && fixture.calls.filter(call => call.id === id).length === 1
     ? { ...INITIAL_PROGRESSION_CATALOGUE, enabled: true, startsAt: catalogue.startsAt } : catalogue;
@@ -144,6 +165,9 @@ const rpc = async (id: string, payload: Record<string, unknown>) => {
     profile.revision++; return structuredClone(profile);
   }
   if (id === 'get_player_progression') {
+    const delay = payload.section === 'achievements' ? fixture.achievementDelayMs : payload.section === 'identity' ? fixture.identityDelayMs : 0;
+    if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+    if (payload.section === 'identity' && params.has('identity-error')) throw new Error('Identity unavailable');
     if (payload.section === 'achievements' && fixture.failAchievementReads) throw new Error('Collection offline');
     const own = payload.userId === ownerId;
     const friend = own || fixture.publicRelation === 'friend';
@@ -157,9 +181,9 @@ const rpc = async (id: string, payload: Record<string, unknown>) => {
   throw new Error('Unexpected fixture RPC ' + id);
 };
 nakama.rpc = async <T,>(id: string, payload: unknown = {}) => await rpc(id, payload as Record<string, unknown>) as T;
-useAuthStore.setState({ user: { userId: ownerId, displayName: 'A learner with a thoughtfully long display name', username: 'learner', photoUrl: '', telegramId: 1, profile: { mmr: 1200, gamesPlayed: 10, wins: 6, losses: 4, draws: 0, rankTier: 'silver', peakMmr: 1200 } } });
+useAuthStore.setState({ myReferralCode: 'FIXTURE', user: { userId: ownerId, displayName: 'A learner with a thoughtfully long display name', username: 'learner', photoUrl: '', telegramId: 1, profile: { mmr: 1200, gamesPlayed: 10, wins: 6, losses: 4, draws: 0, rankTier: 'silver', peakMmr: 1200 } } });
 useCategoryStore.setState({ categories: [{ id: 'long-topic', name: topics[0].name, icon: 'BOOK', parentId: null }] });
-if (params.has('player') || params.has('profile') || params.has('navigation')) usePlayerFollowStore.getState().setOwner(ownerId);
+if (params.has('friends') || params.has('player') || params.has('profile') || params.has('navigation')) usePlayerFollowStore.getState().setOwner(ownerId);
 if (params.has('game')) {
   const lost = params.get('outcome') === 'loss', draw = params.get('outcome') === 'draw';
   const myScore = lost ? 560 : 720, theirScore = lost || draw ? 720 : 560;
@@ -174,10 +198,17 @@ if (params.has('game')) {
 useProgressionStore.getState().setOwner(ownerId);
 await useProgressionStore.getState().refresh();
 await prepareFixtureLanguage(params.get('lang') || 'en');
+function FriendsJourney() {
+  const [selected, setSelected] = useState<string | null>(null);
+  useProgressionSync(ownerId);
+  return selected ? <PlayerProfileScreen userId={selected} onBack={() => setSelected(null)} onOpenTopic={() => {}} onOpenSelf={() => {}} /> : <FriendsScreen onBack={() => {}} onOpenPlayer={setSelected} />;
+}
 export function Fixture() {
   useViewportMetrics();
   const navigation = useAppNavigation();
   const phase = useGameStore(state => state.phase);
+  if (params.has('friends')) return <FriendsJourney />;
+  if (params.has('settings')) return <SettingsScreen onBack={navigation.back} onOpenProfile={() => {}} onOpenReports={() => {}} />;
   if (navigation.feature === 'profile-edit') return <ProfileEditor onClose={navigation.back} onOpenProgression={navigation.openProgression} />;
   if (params.has('game') && !['idle', 'selecting'].includes(phase)) return <ResultsScreen onOpenRewards={() => navigation.openProgression('rewards')} />;
   if (params.has('player')) return <><PlayerProfileScreen userId="55555555-5555-4555-8555-555555555555" onBack={() => navigation.setActiveTab('people')} onOpenTopic={navigation.openTopic} onOpenSelf={() => navigation.setActiveTab('profile')} /><TabBar activeTab="people" onTabChange={navigation.setActiveTab} onPlayPress={() => navigation.setActiveTab('play')} /></>;
@@ -211,4 +242,5 @@ function SoundPreview() {
     </div>
   </main>;
 }
-createRoot(document.getElementById('root')!).render(<StrictMode>{params.has('sound') ? <SoundPreview /> : <Fixture />}</StrictMode>);
+const content = params.has('sound') ? <SoundPreview /> : <Fixture />;
+createRoot(document.getElementById('root')!).render(params.has('once') ? content : <StrictMode>{content}</StrictMode>);

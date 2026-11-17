@@ -48,8 +48,13 @@ export function rpcGetSeasonOverviewV2(ctx:nkruntime.Context,logger:nkruntime.Lo
     state:'unavailable',admissionsPaused:false,scheduledStartsAtMs:null,actualStartsAtMs:null,endsAtMs:null,settlesByMs:null,qualification:null,ownStanding:null,
     boardSnapshotId:null,boardExpiresAtMs:null,placePending:false,nextGoal:null,delivery:null,notices:[],capabilities:{standings:false,history:true,rewards:false,play:false}};
   if(!ctl||!ctl.ui_enabled)return respond(base);base.available=true;
-  var rows=seasonRows(nk.sqlQuery(`SELECT id FROM seasons WHERE schema_version=1 AND removed_from_app_at IS NULL AND lifecycle<>'draft' AND ($1::uuid IS NULL OR id=$1::uuid)
-    ORDER BY CASE lifecycle WHEN 'active' THEN 0 WHEN 'settling' THEN 1 WHEN 'scheduled' THEN 2 WHEN 'finalized' THEN 3 WHEN 'archived' THEN 4 ELSE 5 END,season_number DESC LIMIT 1`,[request.seasonId?seasonId(request.seasonId):null]));
+  var requestedSeasonId=request.seasonId?seasonId(request.seasonId):null;
+  // The current view only surfaces a running, settling or scheduled season.
+  // Explicit season IDs still open finalized/archived/cancelled history.
+  var rows=seasonRows(nk.sqlQuery(`SELECT id FROM seasons WHERE schema_version=1 AND removed_from_app_at IS NULL AND lifecycle<>'draft'
+    AND ($1::uuid IS NOT NULL OR lifecycle IN ('scheduled','active','settling'))
+    AND ($1::uuid IS NULL OR id=$1::uuid)
+    ORDER BY CASE lifecycle WHEN 'active' THEN 0 WHEN 'settling' THEN 1 WHEN 'scheduled' THEN 2 ELSE 3 END,season_number DESC LIMIT 1`,[requestedSeasonId]));
   if(!rows.length)return respond(base);var sid=rows[0].id;
   var summary=seasonSql(nk,'SELECT season_summary($1::uuid)::text AS result',[sid]);
   summary.admissionsPaused=summary.state==='active'&&(summary.admissionsPaused||!ctl.admissions_enabled);

@@ -16,7 +16,8 @@ export function useDashboardSnapshot() {
   return useQuery<DashboardSnapshot, Error>({
     queryKey: DASHBOARD_SNAPSHOT_QUERY_KEY,
     queryFn: fetchDashboardSnapshot,
+    staleTime: 15_000,
     refetchInterval: 30_000,
+    refetchIntervalInBackground: false,
   });
 }
-

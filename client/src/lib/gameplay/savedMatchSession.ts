@@ -33,7 +33,10 @@ export function savedMatchSession(challenge: SavedChallenge, controls: {
   const scores = { [me.id]: mine.score - (reveal?.scoreGained || 0) };
   const number = controls.prelude?.number ?? q?.questionNumber ?? mine.questionNumber;
   const round = controls.prelude;
-  const countdown = !!round && controls.now < round.countdownEnd;
+  // Later rounds have no countdown. A server-clock correction can put `now`
+  // before their start, but must never reopen the match introduction.
+  const countdown = !!round && round.number === 1 && round.countdownEnd > round.countdownStart
+    && controls.now < round.countdownEnd;
   const phase = round ? countdown ? 'countdown' : 'round_intro' : mine.media ? 'round_intro' : reveal ? 'reveal' : 'question';
   const stage = { stage: 'regulation' as const, regulationQuestions: challenge.questionCount,
     blockLength: challenge.questionCount, blockQuestionNumber: number, lastQuestionOfStage: number === challenge.questionCount };

@@ -16,7 +16,7 @@ async function fixture(t,width=1440,query='') {
 }
 async function shot(page,name) { if(!process.env.COSMETIC_SCREENSHOT_DIR)return;fs.mkdirSync(process.env.COSMETIC_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.COSMETIC_SCREENSHOT_DIR,name+'.png'),fullPage:true}); }
 
-test('all 70 SVGs decode, remain vector, and leave every avatar aperture transparent',async t=>{
+test('all 70 fallback SVGs decode and generated artwork stays consistent in profile previews',async t=>{
   const page=await fixture(t);
   const result=await page.evaluate(async items=>{
     const failures=[];
@@ -37,17 +37,17 @@ test('all 70 SVGs decode, remain vector, and leave every avatar aperture transpa
     await expect(page.locator('.relic-profile [data-artwork="season_'+theme+'_realm"] img')).toBeVisible();
     for (const [tier,suffix] of [['apprentice','title'],['scholar','scholar'],['luminary','luminary']]) {
       await page.getByLabel('Profile emblem tier').selectOption(tier);
-      await expect(page.locator('.relic-profile .season-title-emblem img')).toHaveAttribute('src','/assets/seasons/season_'+theme+'_'+suffix+'.svg');
+      await expect(page.locator('.relic-profile .season-title-emblem img')).toHaveAttribute('src','/assets/season-rewards-v2/season_'+theme+'_'+suffix+'-640.webp');
     }
   }
 });
 
-test('effects respond to pointer and keyboard, are finite, and stop for both reduced-motion settings',async t=>{
+test('generated artwork responds to pointer and keyboard and stops for both reduced-motion settings',async t=>{
   const page=await fixture(t),tile=page.locator('[data-cosmetic="season_cosmic_vista"]');
   await tile.scrollIntoViewIfNeeded();await expect(tile.locator('[data-motion]')).toHaveAttribute('data-motion','still');
   await tile.focus();await expect(tile.locator('[data-motion]')).toHaveAttribute('data-motion','active');
-  await expect.poll(()=>tile.locator('img').evaluate(image=>image.complete && image.naturalWidth>0 && image.src.endsWith('#motion'))).toBe(true);
-  const first=await tile.screenshot();await page.waitForTimeout(700);assert.equal(first.equals(await tile.screenshot()),false,'SVG image itself animates');
+  await expect.poll(()=>tile.locator('img').evaluate(image=>image.complete && image.naturalWidth>0 && image.src.includes('/assets/worlds/'))).toBe(true);
+  const first=await tile.screenshot();await page.waitForTimeout(700);assert.equal(first.equals(await tile.screenshot()),false,'generated world image visibly animates');
   await tile.evaluate(e=>e.blur());await page.mouse.move(0,0);await expect(tile.locator('[data-motion]')).toHaveAttribute('data-motion','still');
   await tile.hover();await expect(tile.locator('[data-motion]')).toHaveAttribute('data-motion','active');
   await tile.focus();
@@ -70,7 +70,7 @@ test('mobile layouts fit 320–768 pixels and all themes remain inspectable with
     await page.setViewportSize({width,height:1000});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'no overflow at '+width);
   }
   await page.setViewportSize({width:390,height:844});await page.getByLabel('Explore a world').selectOption('nocturne');await shot(page,'midnight-mobile');
-  await page.route('**/assets/seasons/season_nocturne_title.svg',route=>route.abort());await page.reload();await page.getByLabel('Explore a world').selectOption('nocturne');
+  await page.route('**/assets/season-rewards-v2/season_nocturne_title-*.webp',route=>route.abort());await page.route('**/assets/seasons/season_nocturne_title.svg',route=>route.abort());await page.reload();await page.getByLabel('Explore a world').selectOption('nocturne');
   await expect(page.locator('[data-cosmetic="season_nocturne_title"] .season-cosmetic-art__fallback')).toBeVisible();
   await expect(page.locator('[data-cosmetic="season_nocturne_title"]')).toContainText('Midnight Scholar');
 });

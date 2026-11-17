@@ -16,6 +16,7 @@ import {
   getTimePerQuestionMs,
   getQuestionCountCaps,
   getCategoriesFromDb,
+  getPlayableCategoryKeys,
   getMmrCeiling,
   getMmrFloor,
   getTelegramBotToken,
@@ -25,11 +26,11 @@ import {
 } from './config';
 import { GAME_CONFIG, getLeaderboardDisplayName } from './constants';
 import { refreshQuestionCache } from './match-helpers';
-import { getRankTierKeyForMmr, refreshPlayerRatingLeaderboards } from './mmr';
-import { rpcGetOnlineStats, rpcHealthCheck, rpcServerStatus } from './rpc-core';
+import { getRankTierKeyForMmr, refreshPlayerRatingLeaderboards, refreshTopicRatingLeaderboards } from './mmr';
+import { rpcHealthCheck, rpcServerStatus } from './rpc-core';
 import { updateTimeBasedLeaderboards } from './tournament-advance';
 import { enqueueCategoryNotificationCampaign } from '../features/notification-campaigns';
-import { coordinatedRankedResetStatus, continueCoordinatedRankedReset, findCoordinatedRankedResetStatus, startCoordinatedRankedReset } from './ranked-reset';
+import { coordinatedRankedResetStatus, continueCoordinatedRankedReset, findCoordinatedRankedResetStatus, rankedResetEpoch, startCoordinatedRankedReset } from './ranked-reset';
 
 // ADMIN PANEL RPC FUNCTIONS
 // ============================================================================
@@ -926,6 +927,7 @@ export function rpcAdminVerifySession(
   payload: string
 ): string {
   try {
+    var startedAt = Date.now();
     var admin = requireAdmin(ctx, nk, logger);
 
     // Get display name from telegram storage
@@ -1152,6 +1154,7 @@ export function rpcAdminGetDashboardSnapshot(
   payload: string
 ): string {
   try {
+    var startedAt = Date.now();
     var admin = requireAdmin(ctx, nk, logger);
     var request = JSON.parse(payload || '{}');
     var days = Math.max(1, Math.min(parseInt(request.days || '7', 10), 30));
@@ -1160,13 +1163,31 @@ export function rpcAdminGetDashboardSnapshot(
     var recentJobsLimit = Math.max(1, Math.min(parseInt(request.recentJobsLimit || '4', 10), 10));
 
     var summary = parseRpcPayload<any>(rpcAdminGetDashboardStats(ctx, logger, nk, '{}'));
+    var summaryCompletedAt = Date.now();
     var activity = parseRpcPayload<any>(rpcAdminGetActivityChart(ctx, logger, nk, JSON.stringify({ days: days })));
     var recentMatchesResponse = parseRpcPayload<any>(
       rpcAdminListMatches(ctx, logger, nk, JSON.stringify({ limit: recentMatchesLimit, offset: 0 }))
     );
+    var coreCompletedAt = Date.now();
     var healthCheck = parseRpcPayload<any>(rpcHealthCheck(ctx, logger, nk, '{}'));
     var serverStatus = parseRpcPayload<any>(rpcServerStatus(ctx, logger, nk, '{}'));
-    var onlineStats = parseRpcPayload<any>(rpcGetOnlineStats(ctx, logger, nk, '{}'));
+    var onlineWindowSeconds = 120;
+    var onlineRows = nk.sqlQuery(`SELECT count(*)::bigint AS count FROM storage
+      WHERE collection='presence' AND key='online'
+        AND update_time>NOW()-INTERVAL '120 seconds'`);
+    if (!Array.isArray(onlineRows) || onlineRows.length !== 1) {
+      throw new Error('Online statistics are temporarily unavailable');
+    }
+    var activeMatches = Number(serverStatus?.metrics?.activeMatches) || 0;
+    var onlineStats = {
+      status: 'available',
+      playersOnline: Number(onlineRows[0].count) || 0,
+      onlineWindowSeconds: onlineWindowSeconds,
+      activeMatches: activeMatches,
+      activeMatchesSampleLimit: Number(serverStatus?.metrics?.activeMatchesSampleLimit) || 1000,
+      activeMatchesIsLowerBound: serverStatus?.metrics?.activeMatchesIsLowerBound === true,
+      timestamp: Date.now(),
+    };
 
     var recentAuditRows = nk.sqlQuery(
       `SELECT al.id, al.action_type, al.target_type, al.target_id, al.created_at,
@@ -1189,6 +1210,9 @@ export function rpcAdminGetDashboardSnapshot(
     });
     var jobsSnapshot = buildJobsSnapshot(admin.adminLevel, nk, logger, 4, recentJobsLimit);
 
+    logger.debug('Dashboard snapshot completed durationMs=' + (Date.now() - startedAt)
+      + ' summaryMs=' + (summaryCompletedAt - startedAt)
+      + ' operationalMs=' + (coreCompletedAt - summaryCompletedAt));
     return JSON.stringify({
       summary: summary,
       activity: activity.data || [],
@@ -1238,82 +1262,38 @@ export function rpcAdminGetDashboardStats(
 ): string {
   try {
     requireAdminCapability(ctx, nk, logger, 'categories.view');
-
-    // Get counts from various tables
-    var totalUsers = 0;
-    var activeUsers24h = 0;
-    var totalMatches = 0;
-    var matchesToday = 0;
-    var totalQuestions = 0;
-    var bannedUsers = 0;
-    var newUsersToday = 0;
-
-    // Total users (count storage entries)
-    try {
-      var userCountResult = nk.sqlQuery(`SELECT COUNT(DISTINCT user_id) as count FROM storage WHERE collection = 'player_data' AND key = 'global_mmr'`);
-      var rows = Array.isArray(userCountResult) ? userCountResult : [];
-      if (rows.length > 0) totalUsers = parseInt(rows[0].count) || 0;
-    } catch (e) { logger.warn('Error counting users: ' + e); }
-
-    // Total questions
-    try {
-      var questionCountResult = nk.sqlQuery(`SELECT COUNT(*) as count FROM questions WHERE is_active = true`);
-      var qRows = Array.isArray(questionCountResult) ? questionCountResult : [];
-      if (qRows.length > 0) totalQuestions = parseInt(qRows[0].count) || 0;
-    } catch (e) { logger.warn('Error counting questions: ' + e); }
-
-    // Total matches
-    try {
-      var matchCountResult = nk.sqlQuery(`SELECT COUNT(*) as count FROM match_history`);
-      var mRows = Array.isArray(matchCountResult) ? matchCountResult : [];
-      if (mRows.length > 0) totalMatches = parseInt(mRows[0].count) || 0;
-    } catch (e) { logger.warn('Error counting matches: ' + e); }
-
-    // Matches today
-    try {
-      var matchTodayResult = nk.sqlQuery(`SELECT COUNT(*) as count FROM match_history WHERE completed_at >= CURRENT_DATE`);
-      var mtRows = Array.isArray(matchTodayResult) ? matchTodayResult : [];
-      if (mtRows.length > 0) matchesToday = parseInt(mtRows[0].count) || 0;
-    } catch (e) { logger.warn('Error counting matches today: ' + e); }
-
-    // Banned users
-    try {
-      var banCountResult = nk.sqlQuery(`SELECT COUNT(*) as count FROM user_bans WHERE is_active = true`);
-      var bRows = Array.isArray(banCountResult) ? banCountResult : [];
-      if (bRows.length > 0) bannedUsers = parseInt(bRows[0].count) || 0;
-    } catch (e) { logger.warn('Error counting bans: ' + e); }
-
-    // Active users in last 24 hours (users who played at least one match)
-    try {
-      var activeResult = nk.sqlQuery(
-        `SELECT COUNT(DISTINCT user_id) as count FROM (
-           SELECT player1_id as user_id FROM match_history WHERE completed_at >= NOW() - INTERVAL '24 hours'
-           UNION
-           SELECT player2_id as user_id FROM match_history WHERE completed_at >= NOW() - INTERVAL '24 hours'
-         ) as active_users`
-      );
-      var aRows = Array.isArray(activeResult) ? activeResult : [];
-      if (aRows.length > 0) activeUsers24h = parseInt(aRows[0].count) || 0;
-    } catch (e) { logger.warn('Error counting active users: ' + e); }
-
-    // New users today (users who created their account today)
-    try {
-      var newUsersResult = nk.sqlQuery(
-        `SELECT COUNT(*) as count FROM users WHERE create_time >= CURRENT_DATE`
-      );
-      var nRows = Array.isArray(newUsersResult) ? newUsersResult : [];
-      if (nRows.length > 0) newUsersToday = parseInt(nRows[0].count) || 0;
-    } catch (e) { logger.warn('Error counting new users: ' + e); }
-
+    var rows = nk.sqlQuery(`SELECT
+      (SELECT count(DISTINCT user_id)::bigint FROM storage
+        WHERE collection='player_data' AND key='global_mmr') AS total_users,
+      (SELECT count(DISTINCT user_id)::bigint FROM (
+        SELECT player1_id AS user_id FROM match_history
+          WHERE completed_at>=NOW()-INTERVAL '24 hours'
+        UNION
+        SELECT player2_id AS user_id FROM match_history
+          WHERE completed_at>=NOW()-INTERVAL '24 hours'
+      ) active_users) AS active_users_24h,
+      (SELECT count(*)::bigint FROM match_history) AS total_matches,
+      (SELECT count(*)::bigint FROM match_history
+        WHERE completed_at>=CURRENT_DATE) AS matches_today,
+      (SELECT count(*)::bigint FROM questions WHERE is_active) AS total_questions,
+      (SELECT count(*)::bigint FROM categories WHERE is_active) AS active_categories,
+      (SELECT count(*)::bigint FROM user_bans WHERE is_active) AS banned_users,
+      (SELECT count(*)::bigint FROM users WHERE create_time>=CURRENT_DATE) AS new_users_today`);
+    if (!Array.isArray(rows) || rows.length !== 1) throw new Error('Dashboard aggregate unavailable');
+    var row = rows[0];
+    var count = function(value: any): number {
+      var parsed = Number(value);
+      return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+    };
     return JSON.stringify({
-      totalUsers: totalUsers,
-      activeUsers24h: activeUsers24h,
-      totalMatches: totalMatches,
-      matchesToday: matchesToday,
-      totalQuestions: totalQuestions,
-      activeCategories: Object.keys(getCategoriesFromDb(nk, logger)).length,
-      bannedUsers: bannedUsers,
-      newUsersToday: newUsersToday,
+      totalUsers: count(row.total_users),
+      activeUsers24h: count(row.active_users_24h),
+      totalMatches: count(row.total_matches),
+      matchesToday: count(row.matches_today),
+      totalQuestions: count(row.total_questions),
+      activeCategories: count(row.active_categories),
+      bannedUsers: count(row.banned_users),
+      newUsersToday: count(row.new_users_today),
     });
   } catch (error) {
     logger.error('Dashboard stats error: ' + error);
@@ -2700,7 +2680,7 @@ export function rpcAdminGetUser(
          LEFT JOIN users admin_user ON m.adjusted_by = admin_user.id
          WHERE m.user_id = $1
          ORDER BY m.created_at DESC
-         LIMIT 10`,
+         LIMIT 20`,
         [userId]
       );
       var mmrHistoryRows = Array.isArray(mmrHistoryResult) ? mmrHistoryResult : [];
@@ -2712,6 +2692,13 @@ export function rpcAdminGetUser(
           adjustedByName: row.adjusted_by_display_name || row.adjusted_by_username || 'Unknown',
           oldMmr: parseInt(row.old_mmr, 10) || 0,
           newMmr: parseInt(row.new_mmr, 10) || 0,
+          ratingScope: row.rating_scope === 'topic' ? 'topic' : 'global',
+          categoryId: row.category_id || null,
+          categoryKey: row.category_key || null,
+          categoryName: row.category_name || null,
+          isInitialization: row.is_initialization === true,
+          policyMode: row.policy_mode || null,
+          policyVersion: row.policy_version || null,
           reason: row.reason || '',
           createdAt: row.created_at,
         };
@@ -2796,14 +2783,19 @@ export function rpcAdminUpdateUserMmr(
           ? 'MMR must be between ' + mmrFloor + ' and ' + mmrCeiling
           : Math.abs(newMmr-before) > 1000 ? 'Maximum single adjustment is +/-1000 MMR' : null;
         if (rejection) return { values: {}, receipt: { rejected: true, rejection: rejection,
-          actorId: ctx.userId, operationId: operationId, newMmr: newMmr, reason: reason } };
+          actorId: ctx.userId, operationId: operationId, ratingScope: 'global',
+          newMmr: newMmr, reason: reason } };
         value.mmr = clampMmr(nk, logger, newMmr);
         value.rankTier = getRankTierKeyForMmr(nk, logger, value.mmr);
         value.peakMmr = Math.max(value.peakMmr || 0, value.mmr);
         return { values: { global_mmr: value }, receipt: { oldMmr: before, newMmr: value.mmr,
-          reason: reason, actorId: ctx.userId, operationId: operationId, appliedAt: Date.now(), telegramId: value.telegramId || 0 } };
+          reason: reason, actorId: ctx.userId, operationId: operationId, ratingScope: 'global',
+          appliedAt: Date.now(), telegramId: value.telegramId || 0 } };
       } }])[0];
-    if (applied.actorId !== ctx.userId || applied.newMmr !== newMmr || applied.reason !== reason) throw new Error('Operation identity was already used for a different adjustment');
+    if (applied.actorId !== ctx.userId || applied.newMmr !== newMmr || applied.reason !== reason
+        || (applied.ratingScope && applied.ratingScope !== 'global')) {
+      throw new Error('Operation identity was already used for a different adjustment');
+    }
     if (applied.rejected) throw new Error('ADMIN_MMR_REJECTED: ' + applied.rejection);
     var oldMmr = applied.oldMmr;
     var value = { telegramId: applied.telegramId };
@@ -2848,6 +2840,7 @@ export function rpcAdminRepairUserMmrProjection(
   var records = nk.storageRead([{ collection: 'effect_receipts', userId: userId, key: 'mmr_adjust:' + operationId }]);
   var receipt = records.length ? records[0].value : null;
   if (!receipt || receipt.actorId !== ctx.userId || receipt.operationId !== operationId
+      || (receipt.ratingScope && receipt.ratingScope !== 'global')
       || !Number.isFinite(receipt.oldMmr) || !Number.isFinite(receipt.newMmr)
       || typeof receipt.reason !== 'string') throw new Error('MMR adjustment receipt unavailable');
   var leaderboardPending = false, reportingPending = false;
@@ -2861,6 +2854,410 @@ export function rpcAdminRepairUserMmrProjection(
   } catch (e) { reportingPending = true; logger.warn('MMR reporting repair pending: ' + e); }
   return JSON.stringify({ success: true, projectionPending: reportingPending || leaderboardPending,
     reportingPending: reportingPending, leaderboardPending: leaderboardPending, operationId: operationId });
+}
+
+type AdminTopicMmrMode = 'adjust' | 'initialize';
+
+interface AdminTopicMmrCategory {
+  id: string;
+  key: string;
+  name: string;
+  policyMode: string;
+  policyVersion: string;
+  selectableAsTopic: boolean;
+}
+
+function normalizeAdminUuid(value: any): string {
+  var normalized = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(normalized)
+    ? normalized : '';
+}
+
+function resolveAdminTopicMmrCategory(
+  nk: nkruntime.Nakama,
+  logger: nkruntime.Logger,
+  categoryId: string
+): AdminTopicMmrCategory {
+  var result: any = nk.sqlQuery(
+    `SELECT id,category_key,name,parent_id,is_active,rating_policy,rating_policy_version
+     FROM categories WHERE id=$1`,
+    [categoryId]
+  );
+  var rows = Array.isArray(result) ? result : (result?.rows || []);
+  if (!rows.length || rows[0].is_active !== true) throw new Error('Select an active topic');
+  var categories = getCategoriesFromDb(nk, logger, true);
+  var key = String(rows[0].category_key || '');
+  var category = categories[key];
+  if (!category || String(category.id) !== categoryId) throw new Error('Topic is no longer available');
+  var policy = resolveCategoryRatingPolicy(categories, key);
+  var hasActiveChild = Object.keys(categories).some(function(candidateKey) {
+    return String(categories[candidateKey].parentId || '') === categoryId;
+  });
+  var playable = getPlayableCategoryKeys(nk, logger, [key]).indexOf(key) >= 0;
+  return {
+    id: categoryId,
+    key: key,
+    name: String(rows[0].name || category.name || key),
+    policyMode: policy.mode,
+    policyVersion: policy.version,
+    selectableAsTopic: playable && (Boolean(category.parentId) || !hasActiveChild),
+  };
+}
+
+function assertNoActiveTopicMmrActivity(
+  nk: nkruntime.Nakama,
+  userId: string,
+  categoryKey: string
+): void {
+  var records: any[];
+  try {
+    records = nk.storageRead([{ collection: 'player_state', key: 'game_state', userId: userId }]);
+  } catch (error) {
+    throw new Error('ADMIN_TOPIC_MMR_BUSY: Player activity could not be verified; retry shortly');
+  }
+  var value = records[0]?.value || {};
+  var search = value.search || {};
+  var topics = Array.isArray(search.topics) ? search.topics : [];
+  if ((value.phase === 'searching' || value.phase === 'allocating')
+      && Number(search.expiresAt) > Date.now() && search.mode !== 'learning'
+      && topics.indexOf(categoryKey) >= 0) {
+    throw new Error('ADMIN_TOPIC_MMR_BUSY: Wait for the player\'s active search to finish');
+  }
+  if (value.matchId && typeof nk.matchGet === 'function') {
+    try {
+      if (nk.matchGet(value.matchId)) {
+        throw new Error('ADMIN_TOPIC_MMR_BUSY: Wait for the player\'s active match to finish');
+      }
+    } catch (error: any) {
+      if (String(error?.message || error).indexOf('ADMIN_TOPIC_MMR_BUSY:') === 0) throw error;
+      throw new Error('ADMIN_TOPIC_MMR_BUSY: Player match state could not be verified; retry shortly');
+    }
+  }
+}
+
+function readMmrEffectReceipt(nk: nkruntime.Nakama, userId: string, operationId: string): any {
+  var records = nk.storageRead([{
+    collection: 'effect_receipts', userId: userId, key: 'mmr_adjust:' + operationId,
+  }]);
+  return records[0]?.value || null;
+}
+
+function assertTopicMmrReceipt(receipt: any, actorId: string, operationId: string,
+  categoryId: string, mode: AdminTopicMmrMode, newMmr: number, reason: string): void {
+  if (!receipt || receipt.actorId !== actorId || receipt.operationId !== operationId
+      || receipt.ratingScope !== 'topic' || receipt.categoryId !== categoryId
+      || receipt.mode !== mode || receipt.isInitialization !== (mode === 'initialize')
+      || receipt.newMmr !== newMmr || receipt.reason !== reason) {
+    throw new Error('ADMIN_TOPIC_MMR_REJECTED: Operation identity was already used for a different adjustment');
+  }
+}
+
+function projectAdminTopicMmrReceipt(
+  ctx: nkruntime.Context,
+  logger: nkruntime.Logger,
+  nk: nkruntime.Nakama,
+  admin: { telegramId: number },
+  receipt: any,
+  operationId: string
+): { reportingPending: boolean; leaderboardPending: boolean } {
+  var leaderboardPending = false, reportingPending = false;
+  try {
+    refreshTopicRatingLeaderboards(nk, logger, receipt.userId, receipt.categoryKey);
+  } catch (error) {
+    leaderboardPending = true;
+    logger.warn('Topic MMR leaderboard projection pending: ' + error);
+  }
+  try {
+    nk.sqlQuery(
+      `SELECT project_admin_topic_mmr_adjustment(
+        $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15
+      )`,
+      [
+        ctx.userId, admin.telegramId, receipt.userId, receipt.telegramId || 0,
+        receipt.oldMmr, receipt.newMmr, receipt.reason, operationId,
+        receipt.categoryId, receipt.categoryKey, receipt.categoryName,
+        receipt.isInitialization, receipt.policyMode, receipt.policyVersion,
+        receipt.appliedAt || Date.now(),
+      ]
+    );
+  } catch (error) {
+    reportingPending = true;
+    logger.warn('Topic MMR reporting projection pending: ' + error);
+  }
+  return { reportingPending: reportingPending, leaderboardPending: leaderboardPending };
+}
+
+function topicMmrResponse(receipt: any, projection: {
+  reportingPending: boolean;
+  leaderboardPending: boolean;
+}): string {
+  return JSON.stringify({
+    success: true,
+    ratingScope: 'topic',
+    operationId: receipt.operationId,
+    categoryId: receipt.categoryId,
+    categoryKey: receipt.categoryKey,
+    categoryName: receipt.categoryName,
+    initialized: receipt.isInitialization === true,
+    oldMmr: receipt.oldMmr,
+    newMmr: receipt.newMmr,
+    projectionPending: projection.reportingPending || projection.leaderboardPending,
+    reportingPending: projection.reportingPending,
+    leaderboardPending: projection.leaderboardPending,
+  });
+}
+
+export function rpcAdminUpdateUserTopicMmr(
+  ctx: nkruntime.Context,
+  logger: nkruntime.Logger,
+  nk: nkruntime.Nakama,
+  payload: string
+): string {
+  try {
+    var admin = requireAdminCapability(ctx, nk, logger, 'users.adjust_mmr');
+    var request = JSON.parse(payload || '{}');
+    var userId = normalizeAdminUuid(request.userId);
+    var categoryId = normalizeAdminUuid(request.categoryId);
+    var operationId = normalizeAdminUuid(request.operationId);
+    var mode = request.mode === 'initialize' ? 'initialize' : request.mode === 'adjust' ? 'adjust' : '';
+    var newMmr = request.newMmr;
+    var reason = typeof request.reason === 'string' ? request.reason.trim() : '';
+    if (!userId || !categoryId || !operationId || !mode) {
+      throw new Error('ADMIN_TOPIC_MMR_REJECTED: Valid player, topic, operation identity, and mode required');
+    }
+    if (!Number.isSafeInteger(newMmr)) throw new Error('ADMIN_TOPIC_MMR_REJECTED: Topic MMR must be a whole number');
+    if (reason.length < 5) throw new Error('ADMIN_TOPIC_MMR_REJECTED: Reason must be at least 5 characters');
+    if (reason.length > 500) throw new Error('ADMIN_TOPIC_MMR_REJECTED: Reason must be less than 500 characters');
+
+    var existingReceipt = readMmrEffectReceipt(nk, userId, operationId);
+    if (existingReceipt) {
+      assertTopicMmrReceipt(existingReceipt, ctx.userId, operationId, categoryId,
+        mode as AdminTopicMmrMode, newMmr, reason);
+      if (existingReceipt.rejected) {
+        throw new Error('ADMIN_TOPIC_MMR_REJECTED: ' + existingReceipt.rejection);
+      }
+      return topicMmrResponse(existingReceipt,
+        projectAdminTopicMmrReceipt(ctx, logger, nk, admin, existingReceipt, operationId));
+    }
+
+    if (rankedResetEpoch(nk).active) {
+      throw new Error('ADMIN_TOPIC_MMR_BUSY: Ranked reset maintenance is in progress');
+    }
+
+    var category: AdminTopicMmrCategory;
+    try {
+      category = resolveAdminTopicMmrCategory(nk, logger, categoryId);
+    } catch (error: any) {
+      throw new Error('ADMIN_TOPIC_MMR_REJECTED: ' + String(error?.message || error));
+    }
+    assertNoActiveTopicMmrActivity(nk, userId, category.key);
+
+    var applied = applyStorageEffects(nk, [{
+      userId: userId,
+      key: 'mmr_adjust:' + operationId,
+      reads: ['global_mmr', 'category_mmr'],
+      apply: function(values) {
+        var global = values.global_mmr;
+        if (!global || !Number.isFinite(global.mmr)) {
+          throw new Error('Current account is not provisioned');
+        }
+        var categoryMmr = values.category_mmr;
+        if (categoryMmr !== null && (typeof categoryMmr !== 'object' || Array.isArray(categoryMmr))) {
+          return {
+            values: {},
+            receipt: {
+              rejected: true,
+              rejection: 'Stored topic ratings are invalid; no data was changed',
+              actorId: ctx.userId,
+              operationId: operationId,
+              ratingScope: 'topic',
+              categoryId: category.id,
+              categoryKey: category.key,
+              categoryName: category.name,
+              mode: mode,
+              isInitialization: mode === 'initialize',
+              newMmr: newMmr,
+              reason: reason,
+            },
+          };
+        }
+        var topics: any = categoryMmr || {};
+        var hasRating = Object.prototype.hasOwnProperty.call(topics, category.key);
+        var existing = hasRating ? topics[category.key] : null;
+        if (mode === 'initialize' && hasRating) {
+          return {
+            values: {},
+            receipt: {
+              rejected: true,
+              rejection: 'This topic already has a rating; use adjust instead',
+              actorId: ctx.userId,
+              operationId: operationId,
+              ratingScope: 'topic',
+              categoryId: category.id,
+              categoryKey: category.key,
+              categoryName: category.name,
+              mode: mode,
+              isInitialization: true,
+              newMmr: newMmr,
+              reason: reason,
+            },
+          };
+        }
+        if (mode === 'adjust' && (!existing || typeof existing !== 'object' || Array.isArray(existing)
+            || !Number.isSafeInteger(existing.mmr))) {
+          return {
+            values: {},
+            receipt: {
+              rejected: true,
+              rejection: hasRating
+                ? 'Stored topic MMR is invalid; no data was changed'
+                : 'This topic has no stored rating; initialize it first',
+              actorId: ctx.userId,
+              operationId: operationId,
+              ratingScope: 'topic',
+              categoryId: category.id,
+              categoryKey: category.key,
+              categoryName: category.name,
+              mode: mode,
+              isInitialization: false,
+              newMmr: newMmr,
+              reason: reason,
+            },
+          };
+        }
+        if (mode === 'initialize' && !category.selectableAsTopic) {
+          return {
+            values: {},
+            receipt: {
+              rejected: true,
+              rejection: 'This topic cannot currently be selected for a match',
+              actorId: ctx.userId,
+              operationId: operationId,
+              ratingScope: 'topic',
+              categoryId: category.id,
+              categoryKey: category.key,
+              categoryName: category.name,
+              mode: mode,
+              isInitialization: true,
+              newMmr: newMmr,
+              reason: reason,
+            },
+          };
+        }
+        var mmrFloor = getMmrFloor(nk, logger), mmrCeiling = getMmrCeiling(nk, logger);
+        var oldMmr = mode === 'initialize' ? GAME_CONFIG.STARTING_MMR : existing.mmr;
+        var rejection = newMmr < mmrFloor || newMmr > mmrCeiling
+          ? 'MMR must be between ' + mmrFloor + ' and ' + mmrCeiling
+          : mode === 'adjust' && Math.abs(newMmr - oldMmr) > 1000
+            ? 'Maximum single adjustment is +/-1000 MMR'
+            : null;
+        if (rejection) {
+          return {
+            values: {},
+            receipt: {
+              rejected: true,
+              rejection: rejection,
+              actorId: ctx.userId,
+              operationId: operationId,
+              ratingScope: 'topic',
+              categoryId: category.id,
+              categoryKey: category.key,
+              categoryName: category.name,
+              mode: mode,
+              isInitialization: mode === 'initialize',
+              newMmr: newMmr,
+              reason: reason,
+            },
+          };
+        }
+        var next = mode === 'initialize'
+          ? {
+            mmr: newMmr,
+            rd: GAME_CONFIG.STARTING_RD,
+            volatility: GAME_CONFIG.STARTING_VOLATILITY,
+            gamesPlayed: 0,
+            wins: 0,
+            losses: 0,
+            draws: 0,
+            peakMmr: newMmr,
+          }
+          : {
+            ...existing,
+            mmr: newMmr,
+            peakMmr: Math.max(Number.isFinite(existing.peakMmr) ? existing.peakMmr : 0, newMmr),
+          };
+        topics[category.key] = next;
+        return {
+          values: { category_mmr: topics },
+          receipt: {
+            userId: userId,
+            actorId: ctx.userId,
+            operationId: operationId,
+            ratingScope: 'topic',
+            categoryId: category.id,
+            categoryKey: category.key,
+            categoryName: category.name,
+            isInitialization: mode === 'initialize',
+            mode: mode,
+            policyMode: category.policyMode,
+            policyVersion: category.policyVersion,
+            oldMmr: oldMmr,
+            newMmr: newMmr,
+            reason: reason,
+            appliedAt: Date.now(),
+            telegramId: global.telegramId || 0,
+          },
+        };
+      },
+    }])[0];
+
+    assertTopicMmrReceipt(applied, ctx.userId, operationId, categoryId,
+      mode as AdminTopicMmrMode, newMmr, reason);
+    if (applied.rejected) throw new Error('ADMIN_TOPIC_MMR_REJECTED: ' + applied.rejection);
+    logger.info('Topic MMR adjusted for user ' + userId + ' topic ' + applied.categoryKey
+      + ': ' + applied.oldMmr + ' -> ' + applied.newMmr + ' by admin: ' + admin.telegramId);
+    return topicMmrResponse(applied,
+      projectAdminTopicMmrReceipt(ctx, logger, nk, admin, applied, operationId));
+  } catch (error) {
+    logger.error('Update topic MMR error: ' + error);
+    throw error;
+  }
+}
+
+export function rpcAdminRepairUserTopicMmrProjection(
+  ctx: nkruntime.Context,
+  logger: nkruntime.Logger,
+  nk: nkruntime.Nakama,
+  payload: string
+): string {
+  var admin = requireAdminCapability(ctx, nk, logger, 'users.adjust_mmr');
+  var request = JSON.parse(payload || '{}');
+  var userId = normalizeAdminUuid(request.userId);
+  var operationId = normalizeAdminUuid(request.operationId);
+  if (!userId || !operationId) throw new Error('Valid user and operation identity required');
+  var receipt = readMmrEffectReceipt(nk, userId, operationId);
+  if (!receipt || receipt.actorId !== ctx.userId || receipt.operationId !== operationId
+      || receipt.ratingScope !== 'topic' || receipt.rejected
+      || !Number.isSafeInteger(receipt.oldMmr) || !Number.isSafeInteger(receipt.newMmr)
+      || typeof receipt.categoryKey !== 'string' || typeof receipt.categoryName !== 'string'
+      || typeof receipt.reason !== 'string') {
+    throw new Error('Topic MMR adjustment receipt unavailable');
+  }
+  var projection = projectAdminTopicMmrReceipt(ctx, logger, nk, admin, receipt, operationId);
+  return JSON.stringify({
+    success: true,
+    ratingScope: 'topic',
+    operationId: operationId,
+    categoryId: receipt.categoryId,
+    categoryKey: receipt.categoryKey,
+    categoryName: receipt.categoryName,
+    initialized: receipt.isInitialization === true,
+    oldMmr: receipt.oldMmr,
+    newMmr: receipt.newMmr,
+    projectionPending: projection.reportingPending || projection.leaderboardPending,
+    reportingPending: projection.reportingPending,
+    leaderboardPending: projection.leaderboardPending,
+  });
 }
 
 // RPC: Start full ranked reset job
@@ -3494,8 +3891,8 @@ export function rpcAdminListCategories(
       `SELECT *, tournament_category_private(category_key) AS tournament_private FROM categories ${whereClause} ORDER BY display_order ASC`
     );
     var catRows = Array.isArray(catResult) ? catResult : [];
-    var questionCountDefaults = getQuestionCountDefaults(nk, logger);
     var questionCountCaps = getQuestionCountCaps(nk, logger);
+    var questionCountDefaults = getQuestionCountDefaults(nk, logger, questionCountCaps);
 
     // Get question counts per category
     var statsResult = nk.sqlQuery(
@@ -3519,6 +3916,21 @@ export function rpcAdminListCategories(
         hard: parseInt(statsRows[i].hard) || 0,
       };
     }
+
+    var activeCategoryKeys = catRows.filter(function(row: any) {
+      return row.is_active === true;
+    }).map(function(row: any) { return String(row.category_key || ''); }).filter(Boolean);
+    var playableTopicSet: {[key: string]: boolean} = {};
+    getCategoriesFromDb(nk, logger, true);
+    getPlayableCategoryKeys(nk, logger, activeCategoryKeys, undefined, false).forEach(function(key) {
+      playableTopicSet[key] = true;
+    });
+    var activeCategoryIdsWithChildren: {[key: string]: boolean} = {};
+    catRows.forEach(function(row: any) {
+      if (row.is_active === true && row.parent_id) {
+        activeCategoryIdsWithChildren[String(row.parent_id)] = true;
+      }
+    });
 
     var ratingCategories:{[key:string]:any}={};
     catRows.forEach(function(row:any){ratingCategories[row.category_key]={id:row.id,categoryKey:row.category_key,parentId:row.parent_id,ratingPolicy:row.rating_policy || 'global',ratingPolicyVersion:Number(row.rating_policy_version || 1)};});
@@ -3554,6 +3966,8 @@ export function rpcAdminListCategories(
         effectiveRatingPolicy:effectiveRating.mode,
         ratingPolicySource:effectiveRating.source,
         isActive: cat.is_active,
+        selectableAsTopic: cat.is_active === true && playableTopicSet[cat.category_key] === true
+          && (Boolean(cat.parent_id) || !activeCategoryIdsWithChildren[String(cat.id)]),
         tournamentOnly: cat.tournament_only === true,
         effectiveTournamentOnly: cat.tournament_private === true,
         minQuestionsRequired: cat.min_questions_required || 10,

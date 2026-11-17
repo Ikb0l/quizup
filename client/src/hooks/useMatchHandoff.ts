@@ -49,14 +49,17 @@ function presentationLayer(stage: string) {
   return layer;
 }
 
-/** Animate a visual copy, leaving the actual destination layout unchanged. */
-function flyAvatar(layer: HTMLElement, target: HTMLElement, from: Box, duration: number, opponent = false) {
-  const destination = box(target);
-  if (!destination) return () => {};
-  const copy = target.cloneNode(true) as HTMLElement;
-  const style = getComputedStyle(target);
-  copy.classList.add('match-handoff__avatar');
-  if (opponent) copy.classList.add('match-handoff__avatar--opponent');
+/** Move the complete portrait while keeping its photo aligned with the captured
+ * source face. Frame dimensions can differ between search, intro and gameplay. */
+function flyPortrait(layer: HTMLElement, target: HTMLElement, from: Box, duration: number, opponent = false) {
+  const visual = target.closest<HTMLElement>('.progression-portrait--ornate') || target;
+  const destination = box(visual);
+  const face = box(target);
+  if (!destination || !face) return () => {};
+  const copy = visual.cloneNode(true) as HTMLElement;
+  const style = getComputedStyle(visual);
+  copy.classList.add('match-handoff__portrait');
+  if (opponent) copy.classList.add('match-handoff__portrait--opponent');
   Object.assign(copy.style, {
     position: 'fixed', left: `${destination.left}px`, top: `${destination.top}px`,
     width: `${destination.width}px`, height: `${destination.height}px`, margin: '0',
@@ -64,16 +67,38 @@ function flyAvatar(layer: HTMLElement, target: HTMLElement, from: Box, duration:
     border: style.border, borderRadius: style.borderRadius, outline: 'none',
     transformOrigin: '0 0', visibility: 'visible',
   });
+  // The overlay sits outside the match layout. Preserve the photo's appearance
+  // (especially fallback initials) without copying layout-dependent dimensions.
+  const photo = copy.matches('.duel-avatar') ? copy : copy.querySelector<HTMLElement>('.duel-avatar');
+  if (photo) {
+    const photoStyle = getComputedStyle(target);
+    Object.assign(photo.style, {
+      fontFamily: photoStyle.fontFamily, fontSize: photoStyle.fontSize,
+      fontWeight: photoStyle.fontWeight, lineHeight: photoStyle.lineHeight,
+      color: photoStyle.color, background: photoStyle.background,
+      border: photoStyle.border, borderRadius: photoStyle.borderRadius,
+    });
+    if (photo !== copy) photo.style.boxShadow = photoStyle.boxShadow;
+  }
   layer.append(copy);
-  const previousVisibility = target.style.visibility;
-  target.style.visibility = 'hidden';
+  const previousVisibility = visual.style.visibility;
+  visual.style.visibility = 'hidden';
+  const scaleX = from.width / face.width, scaleY = from.height / face.height;
+  const x = from.left - destination.left - (face.left - destination.left) * scaleX;
+  const y = from.top - destination.top - (face.top - destination.top) * scaleY;
   const animation = copy.animate([
-    { transform: `translate(${from.left - destination.left}px, ${from.top - destination.top}px) scale(${from.width / destination.width}, ${from.height / destination.height})`, opacity: opponent ? .35 : 1 },
+    { transform: `translate(${x}px, ${y}px) scale(${scaleX}, ${scaleY})`, opacity: opponent ? .35 : 1 },
     { transform: 'translate(0, 0) scale(1)', opacity: 1 },
   ], { duration, easing: 'cubic-bezier(.2,.75,.25,1)', fill: 'both' });
-  const finish = () => { target.style.visibility = previousVisibility; copy.remove(); };
+  const finish = () => { appearanceObserver.disconnect(); visual.style.visibility = previousVisibility; copy.remove(); };
   animation.onfinish = finish;
-  return () => { animation.cancel(); finish(); };
+  const cancel = () => { animation.cancel(); finish(); };
+  // A late identity, new photo, or artwork fallback replaces the rendered
+  // portrait. Restore that complete version before a stale copy can split it.
+  const anchor = target.closest('.duel-portrait, .match-sequence-player__portrait') || visual;
+  const appearanceObserver = new MutationObserver(cancel);
+  appearanceObserver.observe(anchor, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'src', 'srcset'] });
+  return cancel;
 }
 
 function cancelOnEnvironmentChange(cancel: () => void) {
@@ -115,7 +140,7 @@ export function useIntroHandoff(root: RefObject<HTMLElement | null>, ready: bool
     announcement.style.top = `${origin.top + 80}px`;
     layer.append(announcement);
     animations.push(announcement.animate([{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 0 }], { duration: 700, fill: 'both' }));
-    const flights = [flyAvatar(layer, own, scene.own, 620), flyAvatar(layer, opponent, origin, 760, true)];
+    const flights = [flyPortrait(layer, own, scene.own, 620), flyPortrait(layer, opponent, origin, 760, true)];
     const cancel = () => { animations.forEach(animation => animation.cancel()); flights.forEach(finish => finish()); layer.remove(); };
     const removeListeners = cancelOnEnvironmentChange(cancel);
     const timer = window.setTimeout(cancel, 900);
@@ -141,13 +166,13 @@ export function useGameplayHandoff(root: RefObject<HTMLElement | null>, userId: 
   useLayoutEffect(() => {
     const scene = introScene;
     const state = store.getState();
-    if (!userId || !scene || scene.matchId !== state.matchId || performance.now() - scene.at > 1500) return;
+    if (!userId || !enabled || !scene || scene.matchId !== state.matchId || performance.now() - scene.at > 1500) return;
     const from = scene.players.get(userId);
     scene.players.delete(userId);
     const target = root.current?.querySelector<HTMLElement>('.duel-avatar');
-    if (!from || !target || !enabled || !motionAllowed()) return;
+    if (!from || !target || !motionAllowed()) return;
     const layer = presentationLayer('gameplay');
-    const finish = flyAvatar(layer, target, from, 420);
+    const finish = flyPortrait(layer, target, from, 420);
     const cancel = () => { finish(); layer.remove(); };
     const removeListeners = cancelOnEnvironmentChange(cancel);
     const timer = window.setTimeout(cancel, 460);

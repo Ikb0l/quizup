@@ -59,6 +59,7 @@ export const championshipDetailSchema: z.ZodType<ChampionshipAdminDetail> = z.ob
     tournamentStatus: z.string().nullable(), entrants: integer, minimumEntrants: integer,
     reason: z.enum(['source_changed','season_unsettled','insufficient_entrants','content_unavailable','admissions_paused','no_winner','start_delayed','entrant_review','service_unavailable','cancelled']).nullable(),
   }).nullable().optional(),
+  sourceReview: z.object({ currentOutcomeRevision: integer, canPublishFrozenResults: z.boolean() }).optional(),
   counts: z.object({ pendingReview: integer, verified: integer, disqualified: integer, invited: integer, accepted: integer, waitlisted: integer, checkedIn: integer }),
 });
 export const championshipCandidatesSchema: z.ZodType<ChampionshipCandidatesPage> = z.object({

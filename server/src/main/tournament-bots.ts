@@ -622,13 +622,12 @@ export function fillTournamentWithBots(
     return 0;
   }
 
-  // Keep fill eligibility aligned with bracket generation, which currently seeds
-  // only participants in `registered` status.
+  // Fill only vacant places in the admitted pre-start roster.
   var countResult = nk.sqlQuery(
     `SELECT COUNT(*) as total_count
      FROM tournament_participants
      WHERE tournament_id = $1
-       AND status = 'registered'`,
+       AND status IN ('registered', 'checked_in')`,
     [tournamentId]
   );
   var countRows = Array.isArray(countResult) ? countResult : [];

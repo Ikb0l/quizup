@@ -259,7 +259,7 @@ export function TournamentRounds({
                       </button>
                     ) : (
                       <button
-                        className="tdetail-button tdetail-button--secondary"
+                        className="tdetail-button tdetail-button--watch"
                         disabled={busy}
                         onClick={() => onWatch(match.nakamaMatchId!)}
                       >

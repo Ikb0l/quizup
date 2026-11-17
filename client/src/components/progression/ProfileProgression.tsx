@@ -4,7 +4,8 @@ import { useAuthStore } from '../../stores/authStore';
 import { useProgressionStore } from '../../stores/progressionStore';
 import type { AchievementDefinition, AchievementItem, ProgressionSection } from '../../shared/types/progression';
 import { SocialDialog } from '../social/SocialUI';
-import { AchievementMedal, LevelBar } from './ProgressionUI';
+import { AchievementMedal } from './ProgressionUI';
+import { EyeIcon, ChevronRightIcon } from '../ui/Icons';
 import { achievementLabel, localized } from './presentation';
 import { ProgressionPreferencesPanel } from './ProgressionSurfaces';
 import { AwardRevealDialog } from './AwardReveal';
@@ -52,9 +53,6 @@ export function ProfileProgression({ onOpen, onOpenPlay }: { onOpen?: (section: 
   const first = firstDefinition && (byId.get(firstDefinition.id) || { ...firstDefinition, progress: 0, earned: false, earnedAt: null, featured: false });
   const detailId = detailState?.generation === store.generation ? detailState.id : null;
   const detail = detailId ? byId.get(detailId) || (first?.id === detailId ? first : undefined) : null;
-  const showcaseAudience = snapshot.preferences.showPublicProgression ? 'public' : 'friends';
-  const collectionAudience = snapshot.preferences.achievementCollectionVisibility === 'private' ? 'private'
-    : snapshot.preferences.showPublicProgression ? snapshot.preferences.achievementCollectionVisibility : 'friends';
   const openDetail = (item: AchievementItem) => setDetailState({ id: item.id, generation: store.generation });
   const renderMedal = (item: AchievementItem) => <button className="profile-achievement" data-featured={selectedIds.has(item.id) || undefined} type="button" key={item.id} onClick={() => openDetail(item)}>
     <AchievementMedal family={item.family} tier={medalTier(item, definitions)} size={94} earned />
@@ -65,8 +63,7 @@ export function ProfileProgression({ onOpen, onOpenPlay }: { onOpen?: (section: 
     <div className="profile-achievements">
       <header className="profile-achievements-heading"><div><h2 id={id}>{t('progression.achievements')}</h2>{store.loaded.achievements && !store.cursors.achievements && <span>{t('progression.profileEarnedCount', { count: earned.length })}</span>}</div><ProfileProgressionLink section="achievements" onOpen={onOpen}>{t('progression.profileCollection')}</ProfileProgressionLink></header>
 
-      {(featured.length > 0 || recent.length > 0) && <div className="profile-achievement-display profile-awards-gallery">{[...featured, ...recent].map(renderMedal)}</div>}
-      {!featured.length && earned.length > 0 && <p className="profile-showcase-hint">{t('progression.profileShowcaseHint')} <ProfileProgressionLink section="rewards" onOpen={onOpen}>{t('progression.profileManageShowcase')}</ProfileProgressionLink></p>}
+      {(featured.length > 0 || recent.length > 0) && <div className="profile-achievement-display profile-awards-gallery">{[...featured, ...recent].slice(0, 3).map(renderMedal)}</div>}
 
       {store.loaded.achievements && !store.collectionErrors.achievements && !store.cursors.achievements && !earned.length && first && <div className="profile-first-achievement">
         <button type="button" className="profile-first-achievement__medal" aria-label={achievementLabel(first, i18n.language)} onClick={() => openDetail(first)}><AchievementMedal family={first.family} tier={medalTier(first, definitions)} size={78} earned={false} /></button>
@@ -76,18 +73,10 @@ export function ProfileProgression({ onOpen, onOpenPlay }: { onOpen?: (section: 
       {store.collectionLoading.achievements && <p className="profile-progress-status" role="status">{t('common.loading')}</p>}
       {store.collectionErrors.achievements && <p className="profile-progress-status" role="alert">{t('progression.loadError')} <button type="button" className="profile-progress-link" onClick={() => void loadCollection('achievements')}>{t('common.retry')}</button></p>}
       {store.cursors.achievements && <button type="button" className="profile-progress-link" disabled={store.collectionLoading.achievements} onClick={() => void loadCollection('achievements', true)}>{t('social.loadMore')}</button>}
-      <div className="profile-awards-visibility">
-        <div><p>{t('progression.profileGallery.featured')} <span>{t('progression.visibility.' + showcaseAudience)}</span></p><p>{t('progression.profileGallery.collection')} <span>{t('progression.visibility.' + collectionAudience)}</span></p></div>
-        <button type="button" className="profile-progress-link" onClick={() => setPreferencesGeneration(store.generation)}>{t('progression.profileGallery.changeVisibility')}</button>
-      </div>
     </div>
 
-    <div className="profile-progress-rail">
-      <LevelBar progress={snapshot.overall} compact />
-      <nav className="profile-progress-actions" aria-label={t('progression.yourProgress')}>
-        <ProfileProgressionLink section="journey" onOpen={onOpen}>{t('progression.profileJourney')}</ProfileProgressionLink>
-        <ProfileProgressionLink section="rewards" onOpen={onOpen}>{t('progression.profileCustomize')}</ProfileProgressionLink>
-      </nav>
+    <button type="button" className="profile-shortcut profile-visibility-link" onClick={() => setPreferencesGeneration(store.generation)}><EyeIcon size={20} aria-hidden="true" /><span>{t('progression.profileVisibility')}</span><ChevronRightIcon size={18} aria-hidden="true" /></button>
+    <div className="profile-progression-status">
       {snapshot.status !== 'ready' && <p className="profile-progress-status" role="status">{t(snapshot.status === 'review_required' ? 'progression.receiptStates.review_required' : 'progression.pendingCount', { count: snapshot.pendingCount })}</p>}
       {store.error && <p className="profile-progress-status" role="alert">{t('progression.loadError')} <button type="button" className="profile-progress-link" onClick={() => void store.refresh()}>{t('common.retry')}</button></p>}
     </div>

@@ -11,8 +11,9 @@
 .question-image-dialog__image img { display: block; width: 100%; height: min(72dvh, 900px); object-fit: contain; }
 .question-image-dialog__close { position: absolute; right: 8px; top: 4px; width: 44px; height: 44px; font-size: 2rem; background: transparent; color: white; border: 0; }
 .question-image-dialog > p { margin: 12px 4px 0; font-size: .8rem; text-align: center; color: #b8c2cc; }
-.duel-live {
-  --match-portrait-size: clamp(48px, 14vw, 64px);
+.duel-live, .duel--saved-lobby {
+  --match-avatar-size: clamp(48px, 14vw, 64px);
+  --match-portrait-size: var(--match-avatar-size);
   --match-leading: #00d47b;
   --match-trailing: #ff575f;
   --match-you: #fff;
@@ -66,8 +67,10 @@
   display: grid; grid-template-columns: var(--match-portrait-size) minmax(0, 1fr);
   grid-template-rows: auto auto; gap: 1px 14px; text-align: start; align-items: center;
 }
-.duel-live .duel-scoreboard .duel-scoreboard__player .duel-avatar {
-  grid-column: 1; grid-row: 1 / 3; z-index: 1; width: var(--match-portrait-size); height: var(--match-portrait-size);
+/* Only the direct, unframed face uses scoreboard sizing. Framed faces belong
+   to the shared aperture, so lazy stylesheet order cannot enlarge/crop them. */
+.duel-live .duel-scoreboard .duel-portrait__body > .duel-avatar {
+  z-index: 1; width: var(--match-portrait-size); height: var(--match-portrait-size);
   border: 3px solid #fff; box-shadow: 0 0 0 2px #ffffff18, 0 4px 14px #0006; background: linear-gradient(145deg, #343434, #1c1c1c); font-size: calc(var(--match-portrait-size) * .4); white-space: nowrap;
 }
 .duel-live .duel-scoreboard .duel-scoreboard__player > span:not(.duel-avatar) {
@@ -81,11 +84,10 @@
   font-family: 'Outfit', sans-serif; font-weight: 750; line-height: 1.1; color: var(--player-tone); text-shadow: 0 0 18px color-mix(in srgb, var(--player-tone) 22%, transparent);
 }
 .duel-live .duel-scoreboard .duel-scoreboard__player--opponent { --player-tone: var(--match-opponent); grid-template-columns: minmax(0, 1fr) var(--match-portrait-size); text-align: end; }
-.duel-live .duel-scoreboard .duel-scoreboard__player--opponent .duel-avatar { grid-column: 2; }
 .duel-live .duel-scoreboard .duel-scoreboard__player--opponent > span:not(.duel-avatar),
 .duel-live .duel-scoreboard .duel-scoreboard__player--opponent > strong { grid-column: 1; }
 .duel-live .duel-scoreboard .duel-scoreboard__player--opponent > strong { color: var(--player-tone); }
-.duel-live .duel-scoreboard .duel-scoreboard__player[data-leading] .duel-avatar { border-color: #fff; box-shadow: 0 0 8px #ffe1a080, 0 0 18px #ff711a60; }
+.duel-live .duel-scoreboard .duel-scoreboard__player[data-leading] .duel-portrait__body > .duel-avatar { border-color: #fff; box-shadow: 0 0 8px #ffe1a080, 0 0 18px #ff711a60; }
 .duel-live .duel-scoreboard__leader-glow { position: absolute; top: 0; left: 0; width: var(--match-portrait-size); height: var(--match-portrait-size); opacity: .9; pointer-events: none; }
 .duel-live .duel-scoreboard__leader-glow::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; background: radial-gradient(circle, transparent 58%, #ffd77f3b 64%, #ff7a1230 72%, transparent 75%); box-shadow: 0 0 16px #ff681b4d; }
 .duel-live .duel-scoreboard__fire { position: absolute; left: 50%; top: 50%; width: 175%; height: 175%; max-width: none; overflow: visible; transform: translate(-50%, -59%); }
@@ -181,7 +183,7 @@
   .duel-live .duel-scoreboard .duel-scoreboard__player { display: flex; flex-direction: column; text-align: center; gap: 5px; }
   .duel-live .duel-scoreboard .duel-scoreboard__player > strong { align-self: center; }
   .duel-live .duel-scoreboard .duel-timer { width: 44px; height: 44px; }
-  .duel-live .duel-scoreboard__player { --match-portrait-size: 46px; }
+  .duel-live .duel-scoreboard__player { --match-avatar-size: 46px; --match-portrait-size: var(--match-avatar-size); }
   .duel-live .duel-question-layout { grid-column: 2; grid-row: 1 / 3; }
   .duel-live .duel-question { grid-template-rows: minmax(0, auto) minmax(0, min(46dvh, 152px)); gap: 12px; }
   .duel-live .duel-answers { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(min-content, 1fr)); gap: 10px; }
@@ -379,7 +381,7 @@
     position: absolute; grid-area: auto; inset: 2px 58px auto; width: auto; height: 40px; grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr);
   }
   .duel-live:has(.duel-question--image[data-layout='fixed']) .duel-scoreboard .duel-scoreboard__player {
-    --match-portrait-size: 32px; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; text-align: start; height: 40px;
+    --match-avatar-size: 32px; --match-portrait-size: var(--match-avatar-size); display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; text-align: start; height: 40px;
   }
   .duel-live:has(.duel-question--image[data-layout='fixed']) .duel-scoreboard__player > strong { font-size: 18px; grid-column: 3; grid-row: 1; }
   .duel-live:has(.duel-question--image[data-layout='fixed']) .duel-scoreboard__player .duel-portrait { grid-column: 1; grid-row: 1; }

@@ -28,7 +28,7 @@ test('Nakama empty-runtime retention covers all configured reconnect windows',()
   for(const name of ['local.yml','production.yml']) {
     const config=fs.readFileSync(path.resolve(__dirname,'../..',name),'utf8');
     const seconds=Number(config.match(/max_empty_sec:\s*(\d+)/)[1]);
-    assert.ok(seconds>180, name+' must retain empty tournament and ranked matches through reconnect grace');
+    assert.ok(seconds>=300, name+' must retain empty tournament and ranked matches beyond every no-show and reconnect window');
   }
 });
 

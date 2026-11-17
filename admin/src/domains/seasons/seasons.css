@@ -48,9 +48,9 @@
 .season-workspace :focus-visible { outline: 2px solid #246b50; outline-offset: 3px; }
 @media (max-width: 1000px) { .season-editor-layout { grid-template-columns: 1fr; } }
 @media (max-width: 600px) { .season-fields { grid-template-columns: 1fr; } .season-dialog { padding: 1rem; } .season-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } .season-metric { padding: .65rem; } }
-.season-frame-preview { position: relative; width: 64px; height: 64px; flex: 0 0 64px; }
-.season-frame-preview > img { position: absolute; width: 52px; height: 52px; left: 6px; top: 6px; border-radius: 50%; }
-.season-frame-preview > .season-frame-preview__frame { width: 64px; height: 64px; left: 0; top: 0; border-radius: 0; }
+.season-frame-preview { position: relative; width: 128px; height: 128px; flex: 0 0 128px; }
+.season-frame-preview > img { position: absolute; width: 53.125%; height: 53.125%; inset: 23.4375%; border-radius: 50%; }
+.season-frame-preview > .season-frame-preview__frame { width: 100%; height: 100%; left: 0; top: 0; border-radius: 0; }
 .season-cover-preview { flex: 0 0 100px; width: 100px; height: 56px; border-radius: 6px; background-size: cover; background-position: center; display: flex; align-items: end; padding: 4px; }
 .season-cover-preview span { color: white; text-shadow: 0 1px 3px #172033; font-size: 10px; }
 
@@ -125,12 +125,12 @@
 .season-cosmetic-library__item > button { grid-column: 2; justify-self: start; }
 .season-cosmetic-library__art { position: relative; width: 84px; height: 84px; grid-row: span 2; }
 .season-cosmetic-library__art > .season-cosmetic-art { width: 100%; height: 100%; }
-.season-cosmetic-library__avatar { position: absolute; width: 70%; height: 70%; inset: 15%; border-radius: 50%; }
+.season-cosmetic-library__avatar { position: absolute; width: 53.125%; height: 53.125%; inset: 23.4375%; border-radius: 50%; }
 .season-cosmetic-library__item.is-cover { grid-template-columns: 1fr; }
 .season-cosmetic-library__item.is-cover > button { grid-column: 1; }
 .season-cosmetic-library__item.is-cover .season-cosmetic-library__art { width: 100%; height: auto; aspect-ratio: 5 / 2; grid-row: auto; }
 .season-installed-preview { flex: 0 0 84px; width: 84px; height: 84px; position: relative; }
-.season-installed-preview > img { position: absolute; width: 70%; height: 70%; inset: 15%; border-radius: 50%; }
+.season-installed-preview > img { position: absolute; width: 53.125%; height: 53.125%; inset: 23.4375%; border-radius: 50%; }
 .season-installed-preview > .season-cosmetic-art { width: 100%; height: 100%; }
 .season-installed-preview.is-cover { flex-basis: 200px; width: 200px; height: 80px; }
 .season-workspace fieldset { min-inline-size: 0; }
@@ -293,3 +293,7 @@
   .season-feature-lifecycle li:not(:last-child)::after { margin-inline: 3px 6px; }
   .season-progress-steps { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
 }
+
+.season-cosmetic-library__item.is-frame { grid-template-columns: 128px minmax(0, 1fr); }
+.season-cosmetic-library__item.is-frame .season-cosmetic-library__art { width: 128px; height: 128px; }
+.season-installed-preview:has(.season-cosmetic-art--frame) { flex-basis: 128px; width: 128px; height: 128px; }

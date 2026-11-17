@@ -442,7 +442,7 @@ class DoubleEliminationReconcileMockNakama {
     }
     if (sql.includes('SELECT winner_participant_id') &&
         sql.includes("bracket_type = 'grand_final'") &&
-        sql.includes("status = 'completed'")) {
+        sql.includes("status IN ('completed','bye','forfeit')")) {
       return [{ winner_participant_id: 'p1' }];
     }
     if (sql.includes('SELECT status, winner_id FROM tournaments')) {
@@ -641,7 +641,7 @@ test('double-elimination losers routing omits removed entrants without shifting 
         { match_number: 1, player1_participant_id: 'winner1', player2_participant_id: 'dq', winner_participant_id: 'winner1', status: 'completed' },
         { match_number: 2, player1_participant_id: 'winner2', player2_participant_id: 'normal', winner_participant_id: 'winner2', status: 'completed' },
       ];
-      if (sql.includes('SELECT status FROM tournament_participants')) {
+      if (sql.includes('FROM tournament_participants p WHERE id = $1')) {
         return [{ status: params[0] === 'dq' ? 'disqualified' : 'active' }];
       }
       return [];

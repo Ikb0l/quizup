@@ -1,0 +1,162 @@
+{
+  "season_solar_vista": {
+    "source": "sources/season_solar_vista.png",
+    "sizes": {
+      "768": 66700,
+      "1536": 215784,
+      "2048": 515756
+    }
+  },
+  "season_solar_realm": {
+    "source": "sources/season_solar_realm.png",
+    "sizes": {
+      "768": 71800,
+      "1536": 238994,
+      "2048": 561182
+    }
+  },
+  "season_atlas_vista": {
+    "source": "sources/season_atlas_vista.png",
+    "sizes": {
+      "768": 70812,
+      "1536": 221842,
+      "2048": 525636
+    }
+  },
+  "season_atlas_realm": {
+    "source": "sources/season_atlas_realm.png",
+    "sizes": {
+      "768": 74132,
+      "1536": 239872,
+      "2048": 562428
+    }
+  },
+  "season_tide_vista": {
+    "source": "sources/season_tide_vista.png",
+    "sizes": {
+      "768": 81004,
+      "1536": 272454,
+      "2048": 651424
+    }
+  },
+  "season_tide_realm": {
+    "source": "sources/season_tide_realm.png",
+    "sizes": {
+      "768": 73196,
+      "1536": 247950,
+      "2048": 597702
+    }
+  },
+  "season_cosmic_vista": {
+    "source": "sources/season_cosmic_vista.png",
+    "sizes": {
+      "768": 67360,
+      "1536": 224142,
+      "2048": 549860
+    }
+  },
+  "season_grove_vista": {
+    "source": "sources/season_grove_vista.png",
+    "sizes": {
+      "768": 73874,
+      "1536": 252760,
+      "2048": 619818
+    }
+  },
+  "season_grove_realm": {
+    "source": "sources/season_grove_realm.png",
+    "sizes": {
+      "768": 72902,
+      "1536": 239930,
+      "2048": 585660
+    }
+  },
+  "season_cosmic_realm": {
+    "source": "sources/season_cosmic_realm.png",
+    "sizes": {
+      "768": 78518,
+      "1536": 256508,
+      "2048": 619454
+    }
+  },
+  "season_prism_vista": {
+    "source": "sources/season_prism_vista.png",
+    "sizes": {
+      "768": 68356,
+      "1536": 224250,
+      "2048": 528436
+    }
+  },
+  "season_prism_realm": {
+    "source": "sources/season_prism_realm.png",
+    "sizes": {
+      "768": 77444,
+      "1536": 263998,
+      "2048": 653136
+    }
+  },
+  "season_ember_vista": {
+    "source": "sources/season_ember_vista.png",
+    "sizes": {
+      "768": 59674,
+      "1536": 192884,
+      "2048": 477330
+    }
+  },
+  "season_ember_realm": {
+    "source": "sources/season_ember_realm.png",
+    "sizes": {
+      "768": 67214,
+      "1536": 219510,
+      "2048": 528708
+    }
+  },
+  "season_summit_vista": {
+    "source": "sources/season_summit_vista.png",
+    "sizes": {
+      "768": 64694,
+      "1536": 207980,
+      "2048": 498740
+    }
+  },
+  "season_summit_realm": {
+    "source": "sources/season_summit_realm.png",
+    "sizes": {
+      "768": 68690,
+      "1536": 231554,
+      "2048": 544750
+    }
+  },
+  "season_oasis_realm": {
+    "source": "sources/season_oasis_realm.png",
+    "sizes": {
+      "768": 65276,
+      "1536": 227014,
+      "2048": 558748
+    }
+  },
+  "season_nocturne_vista": {
+    "source": "sources/season_nocturne_vista.png",
+    "sizes": {
+      "768": 62790,
+      "1536": 204746,
+      "2048": 504714
+    }
+  },
+  "season_oasis_vista": {
+    "source": "sources/season_oasis_vista.png",
+    "sizes": {
+      "768": 59750,
+      "1536": 193996,
+      "2048": 475796
+    }
+  },
+  "season_nocturne_realm": {
+    "source": "sources/season_nocturne_realm.png",
+    "sizes": {
+      "768": 71020,
+      "1536": 232582,
+      "2048": 549922
+    }
+  }
+}

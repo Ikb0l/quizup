@@ -87,7 +87,9 @@ export NAKAMA_API_PORT="$(read_env_value "NAKAMA_API_PORT" "$ENV_OUTPUT_FILE")"
 NAKAMA_API_PORT="${NAKAMA_API_PORT:-7350}"
 export CLIENT_WEB_PORT="$(read_env_value "CLIENT_WEB_PORT" "$ENV_OUTPUT_FILE")"
 export ADMIN_WEB_PORT="$(read_env_value "ADMIN_WEB_PORT" "$ENV_OUTPUT_FILE")"
-export RUNTIME_BUNDLE_PATH="../server/releases/$BUILD_REVISION"
+node scripts/verify-runtime-config.mjs server/production.yml
+export RUNTIME_BUNDLE_PATH="../server/releases/$BUILD_REVISION/build"
+export RUNTIME_CONFIG_PATH="../server/releases/$BUILD_REVISION/production.yml"
 export VITE_APP_VERSION="$BUILD_REVISION"
 
 compose_args=(--env-file "$ENV_OUTPUT_FILE" -f docker/docker-compose.prod.yml)
@@ -106,12 +108,17 @@ if [[ -n "$(docker compose "${compose_base[@]}" ps -q nakama)" ]]; then
 fi
 
 release_dir="server/releases/$BUILD_REVISION"
+release_bundle="$release_dir/build"
+release_config="$release_dir/production.yml"
 if [[ -d "$release_dir" ]]; then
-  cmp --silent server/build/index.js "$release_dir/index.js" || { echo "Existing release ID has different contents" >&2; exit 1; }
+  cmp --silent server/build/index.js "$release_bundle/index.js" || { echo "Existing release ID has different bundle contents" >&2; exit 1; }
+  cmp --silent server/production.yml "$release_config" || { echo "Existing release ID has different runtime config" >&2; exit 1; }
 else
   mkdir -p server/releases
   staging_dir="$(mktemp -d server/releases/.staging.XXXXXX)"
-  cp -a server/build/. "$staging_dir/"
+  mkdir -p "$staging_dir/build"
+  cp -a server/build/. "$staging_dir/build/"
+  cp server/production.yml "$staging_dir/production.yml"
   mv "$staging_dir" "$release_dir"
 fi
 
@@ -123,6 +130,8 @@ docker compose "${compose_base[@]}" run --rm --no-deps app-migrations
 
 echo "Replacing Nakama with release $BUILD_REVISION..."
 docker compose "${compose_base[@]}" up -d --no-deps --force-recreate nakama
+docker compose "${compose_base[@]}" exec -T nakama cat /nakama/data/production.yml \
+  | node scripts/verify-runtime-config.mjs -
 node scripts/verify-runtime-release.mjs release "$BUILD_REVISION"
 
 echo "Starting web apps and independent workers..."

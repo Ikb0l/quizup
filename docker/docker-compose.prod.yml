@@ -151,7 +151,7 @@ services:
       # - "7351:7351" # Console (admin UI) - expose only on trusted networks if needed
     volumes:
       - ${RUNTIME_BUNDLE_PATH:-../server/build}:/nakama/data/modules/build:ro
-      - ../server/production.yml:/nakama/data/production.yml:ro
+      - ${RUNTIME_CONFIG_PATH:-../server/production.yml}:/nakama/data/production.yml:ro
     networks:
       - beneficial-knowledge-network
     healthcheck:
@@ -437,6 +437,5 @@ volumes:
     name: beneficial-knowledge-redis-prod-data
   prometheus_data:
     name: beneficial-knowledge-prometheus-prod-data
-
 
 

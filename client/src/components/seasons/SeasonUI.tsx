@@ -1,13 +1,10 @@
-import { seasonCosmeticById } from '../../../../server/src/shared/season-cosmetics';
-import { SeasonCosmeticArtwork, SeasonTitleEmblem } from './SeasonCosmeticArtwork';
 import { useTranslation } from 'react-i18next';
 import type { SeasonOverview, SeasonRank, SeasonReward, SeasonRules, SeasonStanding } from '../../shared/types/seasons';
 import { seasonCosmeticId, seasonDate, seasonNumber, seasonRank, seasonText, rewardRequirementMet } from '../../lib/seasons/presentation';
 import { ChevronRightIcon, SeasonIcon } from '../ui/Icons';
 import { RankArtwork } from '../competition/RankArtwork';
 import { PlayerPortrait } from '../social/SocialUI';
-import { ProgressionPortrait, RewardArtwork } from '../progression/ProgressionUI';
-import { progressionCoverSource, handleProgressionCoverError } from '../progression/assets';
+import { RewardArtwork } from '../progression/ProgressionUI';
 
 export function SeasonRankArt({ rank }: { rank?: SeasonRank }) {
   const known = /^\/assets\/ranks\/[a-z_-]+\.(svg|webp)$/.test(rank?.asset || '') || !!seasonCosmeticId(rank?.asset ?? null);
@@ -34,13 +31,29 @@ export function SeasonRewardPreview({ reward, overview, name, avatar, compact = 
   const terminal = ['finalized', 'archived', 'cancelled'].includes(overview.state);
   const met = rewardRequirementMet(reward.rule, overview.ownStanding, rules) && (basis !== 'placement' || (overview.season?.qualifiedPlayers ?? 0) >= rules.minimumPlacementField);
   const state = reward.state === 'granted' ? reward.equipped ? 'equipped' : 'owned' : reward.state === 'pending' ? 'pending' : reward.state === 'review' ? 'review_required' : reward.state === 'revoked' ? 'revoked' : terminal ? 'ineligible' : met ? 'eligible' : 'preview';
+  const metrics = basis === 'participation' ? [
+    { label: t('season.milestoneGames'), value: overview.ownStanding?.qualifyingGames ?? 0, total: reward.rule.minimumGames ?? 0 },
+    { label: t('season.milestoneOpponents'), value: overview.ownStanding?.distinctOpponents ?? 0, total: reward.rule.minimumOpponents ?? 0 },
+  ] : basis === 'earned_tier' ? [
+    { label: t('season.milestonePeak'), value: overview.ownStanding?.earnedPeakRating ?? 0, total: reward.rule.minimumRating ?? 0 },
+  ] : [];
+  const progress = metrics.length ? Math.min(100, ...metrics.map(metric => metric.value / Math.max(1, metric.total) * 100)) : 0;
   return <article data-reward-state={state} className={'season-reward season-reward--' + definition.kind + (compact ? ' is-compact' : '')} aria-label={seasonText(definition.name, i18n.language)}>
     <div className="season-reward__preview" role="img" aria-label={t('season.previewLabel', { name })}>
-      {definition.kind === 'title' ? <><PlayerPortrait name={name} src={avatar} /><strong><bdi dir="auto">{name}</bdi></strong><span className="season-reward__title"><SeasonTitleEmblem id={renderer || definition.id} /><bdi dir="auto">{seasonText(definition.name, i18n.language)}</bdi></span></>
-        : definition.kind === 'frame' ? <><ProgressionPortrait name={name} src={avatar} frameId={renderer} effect={compact ? "off" : "hover"} /><strong><bdi dir="auto">{name}</bdi></strong></>
-          : seasonCosmeticById(renderer) ? <SeasonCosmeticArtwork id={renderer!} motion={compact ? 'off' : 'hover'} /> : renderer ? <img src={progressionCoverSource(renderer)} alt="" onError={event => handleProgressionCoverError(event, renderer)} /> : <RewardArtwork reward={{ id: definition.id, kind: definition.kind }} size={64} />}
+      <RewardArtwork reward={{ id: renderer || definition.id, kind: definition.kind }} name={name} avatar={avatar} size="browse" frameMotion={definition.kind === 'frame' ? 'ambient' : 'hover'} />
     </div>
-    <div className="season-reward__copy"><span className="season-kicker">{t(basis === 'earned_tier' ? 'season.earnedTier' : 'season.' + basis)}</span><h3><bdi dir="auto">{seasonText(definition.name, i18n.language)}</bdi></h3>{!compact && (basis !== 'participation' || terminal) && <p>{requirement}</p>}{!terminal && reward.state !== 'granted' && <div className="season-reward__progress">{(basis === 'participation' ? [[t('season.milestoneGames'), overview.ownStanding?.qualifyingGames ?? 0, reward.rule.minimumGames ?? 0], [t('season.milestoneOpponents'), overview.ownStanding?.distinctOpponents ?? 0, reward.rule.minimumOpponents ?? 0]] : basis === 'earned_tier' ? [[t('season.milestonePeak'), overview.ownStanding?.earnedPeakRating ?? 0, reward.rule.minimumRating ?? 0]] : []).map(([label, value, total]) => <div key={label}><div><span>{label}</span><strong>{t('season.progress', { value: seasonNumber(Number(value), i18n.language), total: seasonNumber(Number(total), i18n.language) })}</strong></div><progress value={Math.min(Number(value), Number(total))} max={Number(total) || 1} aria-label={String(label)} /></div>)}</div>}{!terminal && basis === 'earned_tier' && !overview.ownStanding?.qualified && (overview.ownStanding?.earnedPeakRating ?? -1) >= (reward.rule.minimumRating ?? Infinity) && <small>{t('season.tierQualificationNeeded')}</small>}<small className={'season-reward__state is-' + state}>{t('season.rewardStates.' + state)}</small><small>{t('season.permanent')}</small>{!compact && reward.state === 'granted' && onReveal && <button type="button" className="duel-text-button" onClick={onReveal}>{t('season.viewReward')}<ChevronRightIcon size={14} aria-hidden="true" /></button>}</div>
+    <div className="season-reward__copy">
+      <span className="season-kicker">{t('progression.rewardKinds.' + definition.kind)}</span>
+      <h3><bdi dir="auto">{seasonText(definition.name, i18n.language)}</bdi></h3>
+      {!terminal && reward.state !== 'granted' && metrics.length > 0 && <div className="season-reward__progress">
+        <div className="season-reward__metrics">{metrics.map(metric => <span key={metric.label}><strong>{t('season.progress', { value: seasonNumber(metric.value, i18n.language), total: seasonNumber(metric.total, i18n.language) })}</strong> {metric.label}</span>)}</div>
+        <progress value={progress} max={100} aria-label={seasonText(definition.name, i18n.language)} />
+      </div>}
+      {!terminal && basis === 'earned_tier' && !overview.ownStanding?.qualified && (overview.ownStanding?.earnedPeakRating ?? -1) >= (reward.rule.minimumRating ?? Infinity) && <small>{t('season.tierQualificationNeeded')}</small>}
+      {state !== 'preview' && <small className={'season-reward__state is-' + state}>{t('season.rewardStates.' + state)}</small>}
+      {!compact && <details className="season-reward__details"><summary>{t('season.requirements')}</summary><p>{requirement}</p><p>{t('season.permanent')}</p></details>}
+      {!compact && reward.state === 'granted' && onReveal && <button type="button" className="duel-text-button" onClick={onReveal}>{t('season.viewReward')}<ChevronRightIcon size={14} aria-hidden="true" /></button>}
+    </div>
   </article>;
 }
 export function SeasonRulesContent({ rules, revision }: { rules: SeasonRules; revision: number }) {

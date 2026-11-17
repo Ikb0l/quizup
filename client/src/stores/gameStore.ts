@@ -58,6 +58,7 @@ const abandonStartup = (owner: string | null, operationId: string, matchId?: str
 };
 
 const MATCH_STORAGE_KEY = 'iqb:active_match';
+const PENDING_RESULTS_STORAGE_KEY = 'iqb:pending_results:';
 const TOURNAMENT_REJOIN_SUPPRESS_KEY = 'iqb:tournament_rejoin_suppress';
 const TOURNAMENT_REJOIN_SUPPRESS_MS = 10 * 60 * 1000;
 
@@ -153,23 +154,23 @@ const getSessionUserId = (): string | null => {
 function refreshMatchRatings(category: string | null, mode: MatchMode | null, spectator: boolean): void {
   if (spectator || !mode || mode === 'practice') return;
   const owner = getSessionUserId();
-  // Capture the finished topic before navigation clears it. A late refresh
-  // must never run under a different signed-in account.
-  setTimeout(() => {
-    if (owner === getSessionUserId()) void useProfileStore.getState().fetchProfile();
-  }, 500);
-  setTimeout(() => {
+  if (!owner) return;
+  // Mark only boards whose ranking may have changed. The visible leaderboard
+  // refreshes on navigation instead of issuing three speculative requests.
+  useLeaderboardStore.getState().invalidateMatch(category);
+  const refreshProfile = () => {
     if (owner !== getSessionUserId()) return;
-    const leaderboard = useLeaderboardStore.getState();
-    void leaderboard.fetchCurrentLeaderboard();
-    const current = leaderboard.currentQuery;
-    if (current.scope !== 'global' || current.timeframe !== 'all') {
-      void leaderboard.fetchLeaderboard({ scope: 'global', timeframe: 'all', categoryId: null });
-    }
-    if (category && (current.scope !== 'topic' || current.categoryId !== category)) {
-      void leaderboard.fetchLeaderboard({ scope: 'topic', timeframe: current.timeframe, categoryId: category });
-    }
-  }, 1000);
+    // Account summaries and tournament eligibility use the auth profile, while
+    // the profile page uses the detailed store. Refresh both after commitment,
+    // including a late result or surrender that never mounts Results.
+    void useAuthStore.getState().refreshProfile();
+    void useProfileStore.getState().fetchProfile();
+  };
+  if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+    window.requestIdleCallback(refreshProfile, { timeout: 1500 });
+  } else {
+    globalThis.setTimeout(refreshProfile, 0);
+  }
 }
 
 export const loadStoredMatch = (expectedUserId?: string | null): StoredMatchInfo | null => {
@@ -255,6 +256,109 @@ export const clearStoredMatch = () => {
     // Ignore persistence errors
   }
 };
+
+const isMatchEndData = (data: unknown): data is MatchEndData => {
+  const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
+  return record(data) && (data.winnerId === null || typeof data.winnerId === 'string')
+    && (data.matchId == null || (typeof data.matchId === 'string' && data.matchId.length > 0 && data.matchId.length <= 200 && data.matchId.trim() === data.matchId))
+    && (data.category == null || typeof data.category === 'string')
+    && record(data.finalScores) && Object.values(data.finalScores).every(score => typeof score === 'number' && Number.isFinite(score))
+    && record(data.mmrChanges) && record(data.playerStats)
+    && (data.resultRevision == null || (Number.isInteger(data.resultRevision) && Number(data.resultRevision) >= 0))
+    && (data.ratingPending == null || typeof data.ratingPending === 'boolean')
+    && (data.mode == null || (typeof data.mode === 'string' && ['ranked', 'practice', 'challenge', 'bot', 'tournament'].includes(data.mode)));
+};
+
+type PendingMatchResult = {
+  owner: string;
+  matchId: string;
+  category: string | null;
+  mode: MatchMode;
+  timer?: ReturnType<typeof setTimeout>;
+  attempts: number;
+};
+const pendingMatchResults = new Map<string, PendingMatchResult>();
+
+function persistPendingMatchResults(owner: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const records = [...pendingMatchResults.values()].filter(item => item.owner === owner)
+      .map(({ matchId, category, mode }) => ({ matchId, category, mode }));
+    if (records.length) window.localStorage.setItem(PENDING_RESULTS_STORAGE_KEY + owner, JSON.stringify(records));
+    else window.localStorage.removeItem(PENDING_RESULTS_STORAGE_KEY + owner);
+  } catch { /* Keep recovering in memory when local storage is unavailable. */ }
+}
+
+function forgetPendingMatchResult(matchId: string): void {
+  const pending = pendingMatchResults.get(matchId);
+  if (!pending) return;
+  if (pending.timer !== undefined) clearTimeout(pending.timer);
+  pendingMatchResults.delete(matchId);
+  persistPendingMatchResults(pending.owner);
+}
+
+function finishPendingMatchResult(pending: PendingMatchResult): void {
+  if (pending.owner !== getSessionUserId() || pendingMatchResults.get(pending.matchId) !== pending) return;
+  forgetPendingMatchResult(pending.matchId);
+  // A later match may already own the active-match recovery record.
+  const saved = loadStoredMatch();
+  if (saved?.userId === pending.owner && saved.matchId === pending.matchId) clearStoredMatch();
+  refreshMatchRatings(pending.category, pending.mode, false);
+}
+
+function schedulePendingMatchResult(pending: PendingMatchResult, delay: number): void {
+  pending.timer = setTimeout(() => { void recoverPendingMatchResult(pending); }, delay);
+}
+
+async function recoverPendingMatchResult(pending: PendingMatchResult): Promise<void> {
+  const current = () => pending.owner === getSessionUserId() && pendingMatchResults.get(pending.matchId) === pending;
+  if (!current()) return;
+  pending.timer = undefined;
+  try {
+    const reply = await nakama.rpc<{ result: MatchEndData | null; accepted?: boolean; active?: boolean }>('get_match_result', { matchId: pending.matchId });
+    if (!current()) return;
+    if (isMatchEndData(reply.result) && reply.result.matchId === pending.matchId
+      && reply.result.resultRevision !== 0 && !reply.result.ratingPending) {
+      const state = useGameStore.getState();
+      if (state.matchId === pending.matchId && state.phase === 'ended') state.handleMatchEnd(reply.result);
+      else finishPendingMatchResult(pending);
+    } else if (reply.accepted === false && reply.active === false) {
+      // The server has neither a committed result nor a remaining live match.
+      forgetPendingMatchResult(pending.matchId);
+      const saved = loadStoredMatch();
+      if (saved?.userId === pending.owner && saved.matchId === pending.matchId) clearStoredMatch();
+    }
+  } catch { /* Accepted results survive temporary network/service failures. */ }
+  if (current()) schedulePendingMatchResult(pending, Math.min(30000, 5000 * ++pending.attempts));
+}
+
+function watchPendingMatchResult(matchId: string, category: string | null, mode: MatchMode): void {
+  const owner = getSessionUserId();
+  if (!owner || pendingMatchResults.has(matchId)) return;
+  const pending: PendingMatchResult = { owner, matchId, category, mode, attempts: 0 };
+  pendingMatchResults.set(matchId, pending);
+  persistPendingMatchResults(owner);
+  schedulePendingMatchResult(pending, 3000);
+}
+
+function restorePendingMatchResults(owner: string | null): void {
+  // Object identity also fences HTTP replies from an earlier login to the same account.
+  for (const pending of pendingMatchResults.values()) if (pending.timer !== undefined) clearTimeout(pending.timer);
+  pendingMatchResults.clear();
+  if (!owner || owner !== getSessionUserId() || typeof window === 'undefined') return;
+  try {
+    const records: unknown = JSON.parse(window.localStorage.getItem(PENDING_RESULTS_STORAGE_KEY + owner) || '[]');
+    if (!Array.isArray(records)) return;
+    for (const item of records) {
+      if (!isPlainObject(item) || typeof item.matchId !== 'string' || !item.matchId.trim() || item.matchId.length > 200
+        || !(item.category === null || typeof item.category === 'string')
+        || !['ranked', 'practice', 'challenge', 'bot', 'tournament'].includes(String(item.mode))) continue;
+      const pending: PendingMatchResult = { owner, matchId: item.matchId, category: item.category, mode: item.mode as MatchMode, attempts: 0 };
+      pendingMatchResults.set(pending.matchId, pending);
+    }
+    for (const pending of pendingMatchResults.values()) schedulePendingMatchResult(pending, 3000);
+  } catch { /* A malformed local record must not prevent signing in. */ }
+}
 
 const loadSuppressedTournamentRejoin = (): SuppressedTournamentRejoin | null => {
   if (typeof window === 'undefined') return null;
@@ -371,9 +475,16 @@ export async function checkStoredMatchRecovery(owner: string): Promise<StoredMat
   try {
     const result = await nakama.rpc<{ accepted?: boolean; pending?: boolean; active?: boolean; result?: MatchEndData | null }>('get_match_result', { matchId: match.matchId });
     if (!current()) return { match: null, status: 'none' };
-    if (result.accepted === true && result.pending === true) return { match, status: 'pending' };
+    if (result.accepted === true && result.pending === true) {
+      if (isMatchEndData(result.result) && result.result.matchId === match.matchId) {
+        watchPendingMatchResult(match.matchId, result.result.category || null, result.result.mode || 'ranked');
+      }
+      return { match, status: 'pending' };
+    }
     const finished = result.accepted === true && result.pending === false;
     if (finished || (result.active === false && result.accepted === false)) {
+      const pending = pendingMatchResults.get(match.matchId);
+      if (finished && pending) finishPendingMatchResult(pending);
       clearStoredMatch();
       const state = useGameStore.getState();
       if (!state.matchId && (!state.lastMatchId || state.lastMatchId === match.matchId)) {
@@ -413,6 +524,7 @@ export type GamePhase =
   | 'selecting'      // Selecting category
   | 'searching'      // In matchmaking queue
   | 'matched'        // Match found, joining
+  | 'joining_rematch' // Direct rematch accepted; waiting for authoritative countdown
   | 'countdown'      // Match starting countdown
   | 'round_intro'    // Server-coordinated round slate
   | 'question'       // Reading, then answering a question
@@ -1835,16 +1947,20 @@ export const useGameStore = create<GameState>((set, get) => ({
     const isCurrent = () => generation === searchGeneration && owner === getSessionUserId();
 
     try {
-      set({ matchJoinInProgress: true });
+      set({ matchJoinInProgress: true, phase: 'joining_rematch' });
       if (!isCurrent()) return;
       // Leave current match and join the rematch
       await nakama.leaveMatch();
       if (!isCurrent()) return;
       await nakama.joinMatch(rematchMatchId);
       if (!isCurrent()) return;
+      const authoritativePhase = get().phase;
       set({
         matchId: rematchMatchId,
-        phase: 'matched',
+        // A countdown can arrive while joinMatch is in flight. Preserve that
+        // server-authored phase instead of regressing to a search/matched view.
+        phase: ['countdown', 'round_intro', 'question', 'reveal'].includes(authoritativePhase)
+          ? authoritativePhase : 'joining_rematch',
         matchmakingRequested: false,
         queueMode: 'ranked',
         matchMode: get().matchMode,
@@ -1888,7 +2004,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     } catch (error) {
       if (!isCurrent()) return;
       console.error('Error joining rematch:', error);
-      set({ rematchFailed: true, rematchRequested: false, opponentRematchRequested: false, rematchMatchId: null, matchJoinInProgress: false });
+      set({ phase: 'ended', rematchFailed: true, rematchRequested: false,
+        opponentRematchRequested: false, rematchMatchId: null, matchJoinInProgress: false });
     }
   },
 
@@ -2408,17 +2525,16 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   handleMatchEnd: (data: MatchEndData) => {
-    const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
-    if (!record(data) || !(data.winnerId === null || typeof data.winnerId === 'string')
-      || !record(data.finalScores) || !Object.values(data.finalScores).every(score => typeof score === 'number' && Number.isFinite(score))
-      || !record(data.mmrChanges) || !record(data.playerStats)
-      || (data.resultRevision != null && (!Number.isInteger(data.resultRevision) || data.resultRevision < 0))
-      || (data.mode != null && !['ranked', 'practice', 'challenge', 'bot', 'tournament'].includes(data.mode))) {
+    if (!isMatchEndData(data)) {
       get().handleError(new Error('The match result could not be read. Please reconnect to recover it.'));
       return;
     }
     const previousResult = get().phase === 'ended' ? get().matchResult : null;
-    if (data.matchId && data.matchId !== get().matchId && data.matchId !== get().lastMatchId) return;
+    if (data.matchId && data.matchId !== get().matchId && data.matchId !== get().lastMatchId) {
+      const pending = pendingMatchResults.get(data.matchId);
+      if (pending && data.resultRevision !== 0 && !data.ratingPending) finishPendingMatchResult(pending);
+      return;
+    }
     const leaving = leaveOperation;
     if (leaving && get().leaveInProgress && leaving.owner === getSessionUserId()
       && (get().matchId === leaving.matchId || get().lastMatchId === leaving.matchId)) {
@@ -2492,22 +2608,15 @@ export const useGameStore = create<GameState>((set, get) => ({
       } catch { /* Results remain available even if feedback fails. */ }
     }
     if (pendingResult && get().matchId && !isSpectator) {
-      const matchId = get().matchId!, owner = getSessionUserId();
+      const matchId = get().matchId!;
       saveStoredMatch(matchId, null, get().matchResult?.tournamentId ? { tournamentId: get().matchResult!.tournamentId } : null);
-      const refreshResult = async () => {
-        if (owner !== getSessionUserId() || get().matchId !== matchId || get().phase !== 'ended') return;
-        if ((get().matchResult?.resultRevision ?? 0) > 0 && !get().matchResult?.ratingPending) return;
-        try {
-          const reply = await nakama.rpc<{ result: MatchEndData | null }>('get_match_result', { matchId });
-          if (owner !== getSessionUserId() || get().matchId !== matchId) return;
-          if (reply.result) get().handleMatchEnd(reply.result);
-        } catch { /* The accepted result remains recoverable after a temporary outage. */ }
-        if ((get().matchResult?.resultRevision ?? 0) === 0 || get().matchResult?.ratingPending) setTimeout(() => { void refreshResult(); }, 5000);
-      };
-      if (!previousResult) setTimeout(() => { void refreshResult(); }, 3000);
-    } else clearStoredMatch();
+      watchPendingMatchResult(matchId, get().matchCategory, resolvedMode);
+    } else {
+      if (get().matchId) forgetPendingMatchResult(get().matchId!);
+      clearStoredMatch();
+    }
 
-    refreshMatchRatings(get().matchCategory, resolvedMode, isSpectator);
+    if (!pendingResult) refreshMatchRatings(get().matchCategory, resolvedMode, isSpectator);
   },
 
   handleTimeSync: (data: { clientTimeMs: number; serverReceiveTimeMs: number; serverSendTimeMs: number }) => {
@@ -2767,6 +2876,7 @@ export function resetGameSession(owner: string | null): void {
   useGameStore.setState({ ...useGameStore.getInitialState(), connectionState: nakama.getConnectionState(),
     lastMatchId: saved?.matchId || null, lastMatchToken: saved?.token || null,
     lastMatchMetadata: saved?.metadata || null, lastMatchUserId: saved?.userId || null });
+  restorePendingMatchResults(owner);
 }
 
 useAuthStore.subscribe((state, previous) => {
@@ -2774,3 +2884,5 @@ useAuthStore.subscribe((state, previous) => {
     resetGameSession(state.isAuthenticated ? state.user?.userId || null : null);
   }
 });
+
+restorePendingMatchResults(getSessionUserId());

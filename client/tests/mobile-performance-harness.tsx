@@ -1,7 +1,7 @@
 import { Profiler, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../src/lib/i18n';
-import i18n, { changeLanguage as prepareFixtureLanguage } from '../src/lib/i18n';
+import i18n, { changeLanguage, changeLanguage as prepareFixtureLanguage } from '../src/lib/i18n';
 import { AnimatedNumber } from '../src/components/ui/AnimatedNumber';
 import { useViewportMetrics } from '../src/hooks/useViewportMetrics';
 import { useSettingsStore } from '../src/stores/settingsStore';
@@ -24,7 +24,7 @@ export function Fixture() {
     <button onClick={() => setUnrelated(previous => previous + 1)}>Unrelated {unrelated}</button>
     <button onClick={() => setShowCounters(previous => !previous)}>Toggle counters</button>
     <button onClick={() => useSettingsStore.getState().updateSetting('reducedMotion', !useSettingsStore.getState().settings.reducedMotion)}>Toggle motion</button>
-    <button onClick={() => void i18n.changeLanguage(i18n.language === 'en' ? 'de' : 'en')}>Change language</button>
+    <button onClick={() => void changeLanguage(i18n.language === 'en' ? 'uz' : 'en')}>Change language</button>
     <output aria-label="Viewport">{viewport.width} × {viewport.height}</output>
   </main>;
 }

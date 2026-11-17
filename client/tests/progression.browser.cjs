@@ -107,7 +107,7 @@ test('Uzbek, maximum level, narrow screens and profile assets remain readable wi
   await page.getByRole('navigation').getByRole('button', { name: 'Mukofotlar', exact: true }).click();
   await page.getByRole('button', { name: 'Ramkalar', exact: true }).click();
   for (const size of [320, 360, 390, 768, 1280]) { await page.setViewportSize({ width: size, height: size === 768 ? 360 : 844 }); assert.equal(await overflow(page), false, 'No overflow at ' + size); }
-  await expect.poll(() => page.locator('.progression-reward-card .progression-portrait__frame').evaluateAll(images => images.length === 16 && images.every(image => image.complete && image.naturalWidth > 0))).toBe(true);
+  await expect.poll(() => page.locator('.progression-reward-card .progression-portrait__frame img').evaluateAll(images => images.length === 16 && images.every(image => image.complete && image.naturalWidth > 0))).toBe(true);
 });
 test('owner export downloads valid JSON and disabled rollout does not expose collections', async t => {
   const page = await fixture(t);
@@ -145,17 +145,33 @@ test('the integrated result screen keeps play actions usable and reward details 
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
 });
 
-test('pending receipt polling stops after the bounded retry schedule and stops on account exit', async t => {
-  const page = await fixture(t, '?result&pending');
-  await page.clock.install();
+test('pending receipt polling backs off, pauses while hidden and stops on account exit', async t => {
+  const page = await fixture(t, '?result&pending&once', '#/progression', 390, true);
+  await expect(page.locator('.progression-receipt')).toBeVisible();
+  await page.waitForFunction(() => window.progressionFixture.calls.some(call => call.id === 'get_progression_receipt'));
+  await page.evaluate(() => { window.progressionFixture.calls.length = 0; });
+
   await page.clock.runFor(35000);
-  const count = await page.evaluate(() => window.progressionFixture.calls.filter(call => call.id === 'get_progression_receipt').length);
-  assert.ok(count <= 7, 'StrictMode initial effect plus at most five retries');
+  const receiptCalls = () => page.evaluate(() => window.progressionFixture.calls.filter(call => call.id === 'get_progression_receipt').length);
+  assert.equal(await receiptCalls(), 5, 'pending results retry after 1, 2, 4, 8 and 15 seconds');
+
+  const beforeHidden = await receiptCalls();
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
   await page.clock.runFor(60000);
-  assert.equal(await page.evaluate(() => window.progressionFixture.calls.filter(call => call.id === 'get_progression_receipt').length), count);
+  assert.equal(await receiptCalls(), beforeHidden, 'hidden results do not continue foreground polling');
+
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.waitForFunction(count => window.progressionFixture.calls.filter(call => call.id === 'get_progression_receipt').length > count, beforeHidden);
+  const beforeExit = await receiptCalls();
   await page.evaluate(() => window.progressionFixture.signOut());
   await page.clock.runFor(60000);
-  assert.equal(await page.evaluate(() => window.progressionFixture.calls.filter(call => call.id === 'get_progression_receipt').length), count);
+  assert.equal(await receiptCalls(), beforeExit, 'account exit cancels pending receipt work');
   await expect(page.locator('.progression-receipt')).toHaveCount(0);
 });
 test('an inaccessible receipt deep link returns to XP history before exiting progression', async t => {
@@ -270,7 +286,7 @@ test('profile presents earned achievements directly and its customization action
   await section.locator('.profile-achievement').first().click();
   await expect(page.getByRole('dialog')).toContainText('What counts');
   await page.keyboard.press('Escape');
-  await page.locator('.profile-progress-actions').getByRole('button', { name: 'Customize', exact: true }).click();
+  await page.locator('.profile-hero__actions').getByRole('button', { name: 'Customize', exact: true }).click();
   await expect(page.locator('.progression-identity-editor')).toBeVisible();
   await page.locator('.discovery-header .discovery-icon-button').first().click();
   await expect(page.locator('#my-profile-screen')).toBeVisible();

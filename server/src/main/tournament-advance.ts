@@ -355,7 +355,7 @@ export function autoReportTournamentResult(
       return;
     }
 
-    if (match.status === 'completed' || match.status === 'bye') {
+    if (match.status === 'completed' || match.status === 'bye' || match.status === 'forfeit') {
       logger.warn('Tournament match already resolved: ' + tournamentMatchId);
       if (isStrict) {
         throw new Error('Tournament match already resolved');
@@ -382,6 +382,21 @@ export function autoReportTournamentResult(
     var seriesWinsP1 = Number(match.series_wins_player1) || 0;
     var seriesWinsP2 = Number(match.series_wins_player2) || 0;
     var seriesGameCount = Number(match.series_game_count) || 0;
+
+    // Both departed players leave an empty branch. A zero-score administrative
+    // settlement is distinct from a played draw and does not create a game.
+    if (forceSeriesComplete && !winnerId && !winnerSlot && player1Score === 0 && player2Score === 0 &&
+        ['forfeited','disqualified','eliminated'].indexOf(match.player1_status) >= 0 &&
+        ['forfeited','disqualified','eliminated'].indexOf(match.player2_status) >= 0) {
+      var empty = nk.sqlQuery(`SELECT resolve_empty_legacy_tournament_match($1,$2,$3,$4,$5) AS resolved`,
+        [tournamentMatchId,match.player1_participant_id,match.player2_participant_id,seriesGameCount,'inactive_participants']);
+      if (!Array.isArray(empty) || !empty.length || empty[0].resolved !== true) {
+        if (isStrict) throw new Error('Tournament match was updated concurrently or requires operations review');
+        return;
+      }
+      runTournamentMaintenanceCycle(nk, logger, match.tournament_id);
+      return;
+    }
 
     // Determine winner participant ID
     var winnerParticipantId: string | null = null;
@@ -459,7 +474,7 @@ export function autoReportTournamentResult(
 
     var selectedWinnerStatus = winnerParticipantId === match.player1_participant_id
       ? match.player1_status : match.player2_status;
-    if (selectedWinnerStatus === 'disqualified' || selectedWinnerStatus === 'forfeited') {
+    if (selectedWinnerStatus === 'disqualified' || selectedWinnerStatus === 'forfeited' || selectedWinnerStatus === 'eliminated') {
       logger.warn('Removed participant cannot win tournament match ' + tournamentMatchId);
       if (isStrict) throw new Error('Disqualified or forfeited participant cannot win');
       return;
@@ -512,7 +527,7 @@ export function autoReportTournamentResult(
          WHERE m.id=$7::uuid AND t.status IN ('in_progress', 'paused') FOR UPDATE OF t
        ), winner_state AS MATERIALIZED (
          SELECT wp.id FROM tournament_participants wp
-         WHERE wp.id = $1::uuid AND wp.status NOT IN ('disqualified', 'forfeited')
+         WHERE wp.id = $1::uuid AND wp.status NOT IN ('disqualified', 'forfeited', 'eliminated')
            AND EXISTS(SELECT 1 FROM event_state)
          FOR UPDATE
        ), accepted AS (
@@ -763,6 +778,7 @@ export function autoResolveReadyBotMatches(
          WHERE tm.tournament_id = $1
            AND tm.status = 'ready'
            AND tm.ready_at IS NOT NULL
+           AND tournament_match_admission(tm.id)->>'state' IN('ready','legacy')
            AND (
              (tm.round_number = 1 AND tm.ready_at < NOW() - INTERVAL '60 seconds')
              OR
@@ -1219,20 +1235,28 @@ export function getLosersFromWinnersRound(
       losers.push(null as any);
       continue;
     }
+    // A departure must not introduce a new losers entrant, but an entrant
+    // already routed there remains part of the immutable earlier pairing.
     if (row.winner_participant_id === row.player1_participant_id) {
       var loser2 = row.player2_participant_id || null;
       if (loser2) {
-        var status2 = nk.sqlQuery(`SELECT status FROM tournament_participants WHERE id = $1`, [loser2]);
+        var status2 = nk.sqlQuery(`SELECT status, EXISTS(SELECT 1 FROM tournament_matches m
+          WHERE m.tournament_id=p.tournament_id AND m.bracket_type='losers'
+            AND p.id IN(m.player1_participant_id,m.player2_participant_id)) AS entered_losers
+          FROM tournament_participants p WHERE id = $1`, [loser2]);
         if (Array.isArray(status2) && status2.length &&
-            (status2[0].status === 'disqualified' || status2[0].status === 'forfeited')) loser2 = null;
+            status2[0].entered_losers !== true && (status2[0].status === 'disqualified' || status2[0].status === 'forfeited')) loser2 = null;
       }
       losers.push(loser2);
     } else if (row.winner_participant_id === row.player2_participant_id) {
       var loser1 = row.player1_participant_id || null;
       if (loser1) {
-        var status1 = nk.sqlQuery(`SELECT status FROM tournament_participants WHERE id = $1`, [loser1]);
+        var status1 = nk.sqlQuery(`SELECT status, EXISTS(SELECT 1 FROM tournament_matches m
+          WHERE m.tournament_id=p.tournament_id AND m.bracket_type='losers'
+            AND p.id IN(m.player1_participant_id,m.player2_participant_id)) AS entered_losers
+          FROM tournament_participants p WHERE id = $1`, [loser1]);
         if (Array.isArray(status1) && status1.length &&
-            (status1[0].status === 'disqualified' || status1[0].status === 'forfeited')) loser1 = null;
+            status1[0].entered_losers !== true && (status1[0].status === 'disqualified' || status1[0].status === 'forfeited')) loser1 = null;
       }
       losers.push(loser1);
     } else {
@@ -1439,34 +1463,31 @@ export function tryCreateGrandFinal(
      ORDER BY match_number ASC LIMIT 1`,
     [tournamentId, totalRounds]
   );
-  // Find the losers champion: walk backwards from the last losers round
-  // to find a round that actually has a completed match with a winner.
-  // The calculated last round may be a bye with no participants assigned.
-  var loserParticipantId: string | null = null;
-  for (var lr = totalLosersRounds; lr >= 1; lr--) {
-    var losersRoundResult = nk.sqlQuery(
-      `SELECT winner_participant_id FROM tournament_matches
-       WHERE tournament_id = $1 AND round_number = $2 AND bracket_type = 'losers'
-         AND status IN ('completed', 'bye', 'forfeit')
-         AND winner_participant_id IS NOT NULL
-       ORDER BY match_number ASC LIMIT 1`,
-      [tournamentId, lr]
-    );
-    var lrRows = Array.isArray(losersRoundResult) ? losersRoundResult : [];
-    if (lrRows.length > 0 && lrRows[0].winner_participant_id) {
-      loserParticipantId = lrRows[0].winner_participant_id;
-      break;
-    }
-  }
-
+  // The last losers round is authoritative. Searching earlier rounds can
+  // resurrect a player who later departed or lost in an empty final branch.
+  var losersFinal = nk.sqlQuery(
+    `SELECT winner_participant_id FROM tournament_matches
+     WHERE tournament_id = $1 AND round_number = $2 AND bracket_type = 'losers'
+       AND status IN ('completed', 'bye', 'forfeit')
+     ORDER BY match_number ASC LIMIT 1`,
+    [tournamentId, totalLosersRounds]
+  );
   var winnersRows = Array.isArray(winnersFinal) ? winnersFinal : [];
-  if (winnersRows.length === 0) return;
-
-  var winnerParticipantId = winnersRows[0].winner_participant_id;
-  if (!winnerParticipantId || !loserParticipantId) return;
+  var losersRows = Array.isArray(losersFinal) ? losersFinal : [];
+  if (!winnersRows.length || !losersRows.length) return;
+  var winnerParticipantId = winnersRows[0].winner_participant_id || null;
+  var loserParticipantId = losersRows[0].winner_participant_id || null;
+  var eligible = nk.sqlQuery(`SELECT id FROM tournament_participants WHERE tournament_id=$1
+    AND id IN($2::uuid,$3::uuid) AND status IN('active','winner')`,
+    [tournamentId,winnerParticipantId,loserParticipantId]);
+  var eligibleIds = (Array.isArray(eligible) ? eligible : []).map(function(p: any) { return p.id; });
+  if (eligibleIds.indexOf(winnerParticipantId) < 0) winnerParticipantId = null;
+  if (eligibleIds.indexOf(loserParticipantId) < 0) loserParticipantId = null;
+  var finalStatus = winnerParticipantId && loserParticipantId ? 'ready' : 'bye';
+  var finalWinner = finalStatus === 'bye' ? winnerParticipantId || loserParticipantId : null;
 
   var grandFinalResult = nk.sqlQuery(
-    `SELECT id, status, player1_participant_id, player2_participant_id, operations_revision
+    `SELECT id, status, player1_participant_id, player2_participant_id, winner_participant_id, operations_revision
      FROM tournament_matches
      WHERE tournament_id = $1 AND bracket_type = 'grand_final'
      ORDER BY round_number ASC, match_number ASC LIMIT 1`,
@@ -1479,7 +1500,7 @@ export function tryCreateGrandFinal(
     }
     if (grandRows[0].player1_participant_id === winnerParticipantId &&
         grandRows[0].player2_participant_id === loserParticipantId &&
-        grandRows[0].status === 'ready') {
+        grandRows[0].status === finalStatus && grandRows[0].winner_participant_id === finalWinner) {
       return;
     }
     var advanced = nk.sqlExec(
@@ -1487,17 +1508,19 @@ export function tryCreateGrandFinal(
       UPDATE tournament_matches SET
        player1_participant_id = $1,
        player2_participant_id = $2,
-       status = 'ready',
+       status = $6,
+       winner_participant_id = $7,
+       completed_at = CASE WHEN $6::varchar='bye' THEN NOW() ELSE NULL END,
        ready_player1 = false,
        ready_player2 = false,
-       ready_at = NOW(),
+       ready_at = CASE WHEN $6::varchar='ready' THEN NOW() ELSE NULL END,
        nakama_match_id = NULL,
        started_at = NULL,
        spectator_count = 0,
        last_activity_at = NOW()
        WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $3
          AND status=$4 AND status NOT IN('in_progress','completed','forfeit','tiebreak_pending') AND operations_revision=$5`,
-      [winnerParticipantId, loserParticipantId, grandRows[0].id, grandRows[0].status, Number(grandRows[0].operations_revision) || 0]
+      [winnerParticipantId, loserParticipantId, grandRows[0].id, grandRows[0].status, Number(grandRows[0].operations_revision) || 0, finalStatus, finalWinner]
     );
     if (!advanced.rowsAffected) throw new Error('Match changed during final advancement; retry required');
   } else {
@@ -1505,13 +1528,13 @@ export function tryCreateGrandFinal(
     nk.sqlExec(
       `INSERT INTO tournament_matches (tournament_id, round_number, match_number, bracket_type,
                                        player1_participant_id, player2_participant_id, status, best_of,
-                                       ready_player1, ready_player2, ready_at)
-       VALUES ($1, $2, 1, 'grand_final', $3, $4, 'ready', $5, false, false, NOW())`,
-      [tournamentId, totalRounds + totalLosersRounds + 1, winnerParticipantId, loserParticipantId, grandFinalBestOf]
+                                       ready_player1, ready_player2, ready_at,winner_participant_id,completed_at)
+       VALUES ($1, $2, 1, 'grand_final', $3, $4, $6, $5, false, false, CASE WHEN $6::varchar='ready' THEN NOW() END,$7,CASE WHEN $6::varchar='bye' THEN NOW() END)`,
+      [tournamentId, totalRounds + totalLosersRounds + 1, winnerParticipantId, loserParticipantId, grandFinalBestOf,finalStatus,finalWinner]
     );
   }
 
-  notifyPlayersOfNextMatch(nk, logger, tournamentId, winnerParticipantId, loserParticipantId);
+  if (finalStatus === 'ready') notifyPlayersOfNextMatch(nk, logger, tournamentId, winnerParticipantId, loserParticipantId);
   broadcastTournamentBracketUpdate(nk, logger, tournamentId);
 }
 
@@ -1697,6 +1720,9 @@ export function runInitialTournamentProgressionPass(
       return;
     }
 
+    var abandoned = nk.sqlQuery(`SELECT cancel_empty_legacy_tournament($1) AS cancelled`, [tournamentId]);
+    if (Array.isArray(abandoned) && abandoned.length && abandoned[0].cancelled === true) return;
+
     var bracketSize = parseInt(meta.bracket_size) || 0;
     var totalRounds = parseInt(meta.total_rounds) || 0;
 
@@ -1792,11 +1818,12 @@ export function runInitialTournamentProgressionPass(
       var pendingResetRows = Array.isArray(pendingResetResult) ? pendingResetResult : [];
       if (pendingResetRows.length === 0) {
         var grandFinalRowsResult = nk.sqlQuery(
-          `SELECT winner_participant_id, match_number, player1_participant_id, player2_participant_id
+          `SELECT winner_participant_id, match_number, player1_participant_id, player2_participant_id,
+             EXISTS(SELECT 1 FROM tournament_participants p WHERE p.id=player1_participant_id AND p.status='active') AS player1_continues
            FROM tournament_matches
            WHERE tournament_id = $1
              AND bracket_type = 'grand_final'
-             AND status = 'completed'
+             AND status IN ('completed','bye','forfeit')
              AND winner_participant_id IS NOT NULL
            ORDER BY match_number DESC, round_number DESC
            LIMIT 1`,
@@ -1811,6 +1838,7 @@ export function runInitialTournamentProgressionPass(
             && Number(grandFinal.match_number) === 1
             && !!grandFinal.player1_participant_id
             && !!grandFinal.player2_participant_id
+            && grandFinal.player1_continues === true
             && grandFinal.winner_participant_id === grandFinal.player2_participant_id;
           if (needsReset) {
             // Share normal advancement's lock. If it is still busy, leave the

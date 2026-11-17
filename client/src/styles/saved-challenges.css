@@ -76,8 +76,6 @@ main#saved-challenges-screen .discovery-header :is(.discovery-header__title, .di
 .saved-mode-picker small { color: var(--reference-muted); font-size: .8125rem; line-height: 1.55; }
 .saved-mode-hint { display: flex; align-items: flex-start; gap: 9px; font-size: .8125rem; color: var(--reference-muted); line-height: 1.6; margin: 0 0 22px; }
 .saved-mode-hint > svg { flex: 0 0 16px; margin-top: 3px; }
-.saved-media .discovery-state { color: #f5f7fc; padding: 20px; }
-.saved-media .discovery-state p { color: #b7c6db; }
 .saved-tabs button:focus-visible, .saved-row:focus-visible { outline: 3px solid var(--reference-red, #e85a55); outline-offset: 3px; }
 @media (max-width: 380px) {
   .saved-row { grid-template-columns: 48px minmax(0, 1fr); gap: 4px 12px; padding-block: 18px; }

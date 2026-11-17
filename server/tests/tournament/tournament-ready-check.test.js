@@ -368,3 +368,16 @@ test('a tied active fixture is returned as waiting for a tiebreak, never the nex
   assert.equal(action().kind,'waiting_tiebreak');assert.equal(action().matchId,'match');assert.equal(action().nakamaMatchId,null);
   row.participant_status='eliminated';assert.equal(action().kind,'view_results');
 });
+
+test('current tournament action never calls admission with a missing match',()=>{
+  let actionSql='';
+  const row={tournament_id:'event',tournament_status:'in_progress',participant_id:'p1',participant_status:'eliminated',
+    player1_participant_id:null,player2_participant_id:null,match_id:null,match_status:null};
+  const nk={sqlQuery(sql){if(sql.includes('SELECT t.id as tournament_id')){actionSql=sql;return[row];}return[];}};
+  const action=JSON.parse(tournamentExperience.rpcGetCurrentTournamentAction(
+    {userId:'user'},createLogger(),nk,'{}')).action;
+  assert.equal(action.kind,'view_results');
+  assert.match(actionSql,/LEFT JOIN LATERAL \(\s*SELECT CASE WHEN tm\.id IS NULL THEN NULL::jsonb/);
+  assert.equal((actionSql.match(/tournament_match_admission\(/g)||[]).length,1);
+  assert.match(actionSql,/gate\.admission->>'state' IN\('ready','legacy','checkin_required'\)/);
+});

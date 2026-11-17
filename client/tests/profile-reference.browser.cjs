@@ -136,3 +136,25 @@ test('long English and Uzbek identity and award text stay inside the photo and s
     assert.equal(await animations(page), 0);
   }
 });
+
+
+test('profile navigation keeps sections separate and Customize replaces the hero Play action', async t => {
+  const page = await fixture(t);
+  const sections = page.getByRole('group', { name: 'Profile sections', exact: true });
+  assert.deepEqual(await sections.getByRole('button').allTextContents(), ['Overview', 'Progress', 'History']);
+  await expect(sections.getByRole('button', { name: 'Overview', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.profile-hero__actions').getByRole('button', { name: 'Customize', exact: true })).toHaveCount(1);
+  await expect(page.locator('.profile-hero__actions').getByRole('button', { name: 'Play', exact: true })).toHaveCount(0);
+  await expect(page.locator('.profile-progress-rail,.progression-topic-toggle,.topic-grid')).toHaveCount(0);
+  assert.equal(await page.evaluate(() => window.progressionFixture.calls.some(call => call.id === 'get_topic_follows')), false);
+  await sections.getByRole('button', { name: 'Progress', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Your performance', exact: true })).toBeVisible();
+  await expect(page.locator('.profile-overview,.profile-shortcuts,.history-panel')).toHaveCount(0);
+  await expect(page.getByText('Followed topics', { exact: true })).toHaveCount(0);
+  await sections.getByRole('button', { name: 'History', exact: true }).click();
+  await expect(page.locator('.history-panel')).toBeVisible();
+  await expect(page.locator('.profile-overview,.profile-shortcuts,.profile-performance')).toHaveCount(0);
+  await expect(page.locator('.history-panel [role=alert]')).toHaveCount(0);
+  await sections.getByRole('button', { name: 'Overview', exact: true }).click();
+  await expect(page.locator('.profile-match-stats')).toBeVisible();
+});

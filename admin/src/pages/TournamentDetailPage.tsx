@@ -472,10 +472,10 @@ export default function TournamentDetailPage() {
       </div>
 
       {tournament.eligibilityMode==='top_n' && <TournamentQualification tournamentId={tournament.id} canManage={canPerform('start_tournament')}/>}
-      {(tournament.eligibilityMode==='selected' || tournament.eligibilityMode==='mixed') && <TournamentInvitationRoster key={tournament.id} tournamentId={tournament.id} canManage={canPerform('disqualify_participant')}/>}
-      <TournamentOperations key={tournament.id} detail={data} />
+      {(tournament.eligibilityMode==='selected' || tournament.eligibilityMode==='mixed') && <TournamentInvitationRoster key={`invitations:${tournament.id}`} tournamentId={tournament.id} canManage={canPerform('disqualify_participant')}/>}
+      <TournamentOperations key={`operations:${tournament.id}`} detail={data} />
       <TournamentDiagnostics
-        key={tournament.id}
+        key={`diagnostics:${tournament.id}`}
         tournamentId={tournament.id}
         busy={actionLoading !== null || showEditModal || reportMatch !== null || seedEditParticipant !== null || participantAction !== null}
         onBusyChange={(busy) => setActionLoading((current) => busy ? 'progression_check' : current === 'progression_check' ? null : current)}

@@ -171,7 +171,6 @@
 #season-screen .season-reward.is-compact .season-reward__title { font-size: .5rem; line-height: 1.4; }
 #season-screen .season-reward.is-compact .season-kicker { font-size: .5625rem; letter-spacing: 0; }
 #season-screen .season-reward.is-compact h3 { font-size: .8125rem; margin-block: 3px 6px; }
-#season-screen .season-reward.is-compact .season-reward__copy > small:last-child { display: none; }
 #season-screen .season-finals-entry { display: flex; align-items: center; width: 100%; gap: 12px; text-align: start; padding-block: 20px; border-block: 1px solid var(--ui-border); }
 #season-screen .season-finals-entry > span:nth-child(2) { flex: 1; min-width: 0; display: grid; gap: 4px; }
 #season-screen .season-finals-entry > span:nth-child(2) > small { color: var(--ui-muted); font-size: .625rem; line-height: 1.6; }
@@ -370,7 +369,7 @@
 #season-screen .championship-honors { gap: 9px; }
 #season-screen .championship-honors article, .championship-profile-honors__grid > button { --honor-ink: #496788; position: relative; padding: 12px 5px; border: 0; background: transparent; }
 #season-screen .championship-honors article[data-honor=finalist], .championship-profile-honors__grid > button[data-honor=finalist] { --honor-ink: #735695; }
-#season-screen .championship-honors article[data-honor=champion], .championship-profile-honors__grid > button[data-honor=champion] { --honor-ink: #77551e; }
+.championship-profile-honors__grid > button[data-honor=champion] { --honor-ink: #77551e; }
 #season-screen .championship-honors h4, .championship-profile-honors__grid > button > strong { color: var(--honor-ink); }
 #season-screen .championship-honors article:not(.is-earned) .championship-medal { opacity: .6; }
 #season-screen .championship-honors h4 { font-size: .75rem; line-height: 1.5; }
@@ -430,10 +429,10 @@
 #season-screen .championship-honors, .championship-profile-honors__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 #season-screen .championship-honors article, .championship-profile-honors__grid > button { padding: 16px 10px; }
 #season-screen .championship-honors .championship-medal, .championship-profile-honors__grid .championship-medal { width: min(100%, 128px); }
-#season-screen .championship-honors article[data-honor=champion], .championship-profile-honors__grid > button[data-honor=champion] { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 8px; align-items: end; text-align: start; }
-#season-screen .championship-honors article[data-honor=champion] .championship-medal, .championship-profile-honors__grid > button[data-honor=champion] .championship-medal { grid-row: 1 / span 2; width: min(100%, 156px); justify-self: center; align-self: center; }
-#season-screen .championship-honors article[data-honor=champion] h4, .championship-profile-honors__grid > button[data-honor=champion] > strong { font-size: 1.0625rem; margin: 0 0 6px; color: #77551e; }
-#season-screen .championship-honors article[data-honor=champion] > strong, .championship-profile-honors__grid > button[data-honor=champion] > span:last-child { align-self: start; margin-top: 0; }
+.championship-profile-honors__grid > button[data-honor=champion] { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 8px; align-items: end; text-align: start; }
+.championship-profile-honors__grid > button[data-honor=champion] .championship-medal { grid-row: 1 / span 2; width: min(100%, 156px); justify-self: center; align-self: center; }
+.championship-profile-honors__grid > button[data-honor=champion] > strong { font-size: 1.0625rem; margin: 0 0 6px; color: #77551e; }
+.championship-profile-honors__grid > button[data-honor=champion] > span:last-child { align-self: start; margin-top: 0; }
 #season-screen .season-personal__rank .season-rank-art { width: 64px; }
 #season-screen .season-reward:not(.is-compact) { grid-template-columns: 112px minmax(0, 1fr); }
 #season-screen .season-reward:not(.is-compact) .season-reward__preview { min-height: 128px; }
@@ -598,3 +597,121 @@
 #season-screen .championship-status.is-invited > .season-kicker { color:var(--ui-brand-strong); }
 #season-screen .championship-status.is-success > .season-kicker { color:var(--ui-follow); }
 #season-screen .championship-honors article h4 { color:var(--ui-ink); }
+
+/* Compact competition pages: one reading surface, small artwork, clear next actions. */
+#season-screen .season-heading { padding-block: 18px; }
+#season-screen .season-heading h1 { margin-block: 8px; font-size: clamp(1.35rem, 4vw, 1.8rem); }
+#season-screen .season-heading .season-heading__topic { margin-bottom: 6px; }
+#season-screen .season-tabs { margin-block: 0; padding: 0; gap: 0; border-radius: 0; background: transparent; border-bottom: 1px solid var(--ui-border); }
+#season-screen .season-tabs button { min-height: 50px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; color: var(--ui-muted); background: transparent; }
+#season-screen .season-tabs button[aria-selected=true] { color: var(--ui-brand-strong); background: transparent; border-bottom-color: var(--ui-brand); }
+#season-screen .season-tabs button:hover { background: var(--ui-brand-soft); }
+#season-screen .season-panel { padding-block: 20px 8px; }
+#season-screen .season-personal { padding-bottom: 20px; }
+#season-screen .season-personal__rank { gap: 12px; }
+#season-screen .season-personal__rank .season-rank-art { width: 56px; }
+#season-screen .season-personal h2 { font-size: 1.05rem; margin-block: 3px 5px; }
+#season-screen .season-personal__rating { font-size: 1.75rem; }
+#season-screen .season-personal__rating small, #season-screen .season-personal .season-kicker { font-size: .7rem; }
+#season-screen .season-personal__place { flex: 0 0 auto; max-width: 30%; padding-left: 16px; }
+#season-screen .season-personal__place > strong { font-size: 1.5rem; }
+#season-screen .season-personal__place > :is(span,small) { font-size: .7rem; }
+#season-screen .season-qualification { margin-block: 18px 0; gap: 10px 20px; }
+#season-screen .season-qualification > div > div { font-size: .75rem; margin-bottom: 6px; }
+#season-screen .season-qualification > .season-qualification__hint { font-size: .7rem; color: var(--ui-muted); margin: 0; line-height: 1.5; }
+#season-screen .season-personal > .duel-button { margin-top: 16px; min-height: 48px; display: flex; justify-content: center; gap: 10px; border-radius: 7px; }
+#season-screen .season-next-goal { padding-block: 18px 0; }
+#season-screen .season-section-heading h2, #season-screen .championship-section h3 { font-size: 1rem; }
+#season-screen .season-rank-next { margin-block: 10px 0; }
+#season-screen .season-reward, #season-screen .season-reward.is-compact, #season-screen .season-reward:not(.is-compact) { display: grid; grid-template-columns: 64px minmax(0,1fr); gap: 14px; align-items: center; margin: 0; padding: 16px 0; border: 0; border-bottom: 1px solid var(--ui-border); }
+#season-screen .season-reward__preview, #season-screen .season-reward.is-compact .season-reward__preview, #season-screen .season-reward:not(.is-compact) .season-reward__preview { width: 64px; height: 64px; min-height: 0; aspect-ratio: 1; padding: 0; align-self: center; background: transparent; border: 0; box-shadow: none; overflow: visible; }
+#season-screen .season-reward.is-compact .season-reward__preview > .progression-portrait, #season-screen .season-reward:not(.is-compact) .season-reward__preview > .progression-portrait { width: 48px; height: 48px; margin: 0; }
+#season-screen .season-reward__preview > :is(img,.season-cosmetic) { max-width: 100%; max-height: 100%; object-fit: contain; }
+#season-screen .season-reward__copy { min-width: 0; }
+#season-screen .season-reward__copy h3 { margin: 2px 0 6px; font-size: .875rem; line-height: 1.4; }
+#season-screen .season-reward__copy > .season-kicker { font-size: .625rem; line-height: 1.5; }
+#season-screen .season-reward__progress { display: block; margin: 8px 0 0; }
+#season-screen .season-reward__progress > .season-reward__metrics { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 0; margin-bottom: 6px; }
+#season-screen .season-reward__metrics > span { color: var(--ui-muted); font-size: .65rem; line-height: 1.5; }
+#season-screen .season-reward__metrics strong { color: var(--ui-ink); font-weight: 650; }
+#season-screen .season-reward__progress > progress { height: 4px; }
+#season-screen .season-reward__copy > .season-reward__state { margin-top: 6px; font-size: .7rem; }
+#season-screen .season-reward__details { margin-top: 8px; font-size: .75rem; color: var(--ui-muted); }
+#season-screen .season-reward__details summary { width: fit-content; min-height: 32px; cursor: pointer; display: list-item; color: var(--ui-ink); }
+#season-screen .season-reward__details p { margin-block: 6px; font-size: .75rem; }
+#season-screen .season-reward__details summary:focus-visible { outline: 2px solid var(--ui-brand); outline-offset: 3px; }
+#season-screen .season-finals-entry { padding: 16px 0; gap: 12px; border-block: 0; border-bottom: 1px solid var(--ui-border); }
+#season-screen .season-finals-entry .championship-medal { width: 44px; min-width: 44px; }
+#season-screen .season-finals-entry > span > strong { font-size: .875rem; }
+#season-screen .season-finals-entry > span > small { font-size: .7rem; margin-top: 4px; }
+#season-screen .season-links { display: flex; gap: 20px; padding-top: 4px; border-top: 0; }
+#season-screen .season-links button { flex: 1; min-height: 48px; gap: 7px; font-size: .7rem; }
+#season-screen .season-links button > svg:first-child { padding: 0; border-radius: 0; background: transparent; width: 16px; height: 16px; color: var(--ui-muted); }
+#season-screen .season-links .season-links__rankings > svg:first-child { background: transparent; }
+#season-screen .season-cutoff-explanation { margin-top: 10px; font-size: .75rem; }
+#season-screen .season-cutoff-explanation summary { cursor: pointer; color: var(--ui-muted); }
+#season-screen .championship-view > .season-section-heading { margin-bottom: 16px; }
+#season-screen .championship-view > .season-section-heading h2 { font-size: 1.125rem; }
+#season-screen .championship-status { padding: 0 0 16px; margin: 0; border: 0; border-bottom: 1px solid var(--ui-border); border-radius: 0; background: transparent; }
+#season-screen .championship-status:is(.is-invited,.is-success) { background: transparent; border: 0; border-bottom: 1px solid var(--ui-border); }
+#season-screen .championship-status h3 { font-size: 1rem; margin: 3px 0 6px; }
+#season-screen .championship-status .season-kicker { font-size: .65rem; }
+#season-screen .championship-status p { font-size: .75rem; line-height: 1.6; }
+#season-screen .championship-status .championship-order { margin-top: 6px; font-size: .7rem; color: var(--ui-muted); font-weight: 500; }
+#season-screen .championship-actions { margin-top: 12px; gap: 10px; }
+#season-screen .championship-actions .duel-button { min-height: 44px; border-radius: 7px; }
+#season-screen .championship-online { padding-block: 16px; border-top: 0; }
+#season-screen .championship-online h3 { font-size: .9375rem; margin: 0 0 5px; }
+#season-screen .championship-online > p { font-size: .75rem; line-height: 1.6; }
+#season-screen .championship-online .duel-button { width: 100%; margin-top: 12px; min-height: 46px; border-radius: 7px; }
+#season-screen .championship-online .championship-details { padding-top: 8px; margin-top: 4px; }
+#season-screen .championship-section { padding-block: 16px; }
+#season-screen .championship-section > summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .8125rem; font-weight: 650; cursor: pointer; list-style: none; }
+#season-screen .championship-section > summary::after { content: '+'; font-size: 1.1rem; color: var(--ui-brand); margin-left: auto; }
+#season-screen .championship-section[open] > summary::after { content: '−'; }
+#season-screen .championship-section > summary:focus-visible { outline: 2px solid var(--ui-brand); outline-offset: 3px; }
+#season-screen :is(.championship-qualification-details,.championship-event-details) { padding-block: 4px; }
+#season-screen .championship-badge { margin-left: auto; padding: 0; border-radius: 0; background: transparent; font-size: .65rem; }
+#season-screen .championship-honors { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin-top: 14px; }
+#season-screen .championship-honors article, #season-screen .championship-honors article:last-child { display: flex; flex-direction: column; align-items: center; grid-column: auto; padding: 0; border: 0; background: transparent; box-shadow: none; text-align: center; }
+#season-screen .championship-honors article .championship-medal { width: 64px; margin: 0 auto 8px; }
+#season-screen .championship-honors .championship-medal::before { display: none; }
+#season-screen .championship-honors article:not(.is-earned) .championship-medal { opacity: .45; filter: grayscale(1); }
+#season-screen .championship-honors article h4 { font-size: .75rem; margin: 0; line-height: 1.5; }
+#season-screen .championship-honors article > strong { font-size: .625rem; line-height: 1.5; margin-top: 3px; }
+#season-screen .championship-honors-section .championship-details { margin-top: 10px; }
+#season-screen .championship-details summary { min-height: 36px; font-size: .75rem; cursor: pointer; }
+#season-screen .championship-details p { font-size: .75rem; }
+@media (min-width: 600px) {
+  #season-screen .season-panel, #season-screen .season-links { max-width: 760px; margin-inline: auto; }
+  #season-screen .season-personal__rank .season-rank-art { width: 64px; }
+  #season-screen .championship-honors { max-width: 480px; }
+}
+
+#season-screen .season-reward--cover .season-reward__preview > img { min-height: 0; object-fit: cover; }
+#season-screen .championship-badge.is-confirmed { background: transparent; }
+
+.season-progress-emblem { display: block; width: 96px; height: 96px; flex: 0 0 auto; pointer-events: none; }
+.season-progress-emblem__book, .season-progress-emblem__orbit, .season-progress-emblem__spark { transform-box: fill-box; transform-origin: center; }
+.season-progress-emblem[data-motion=true] .season-progress-emblem__progress { transition: stroke-dashoffset 900ms ease, opacity 300ms ease; }
+.season-progress-emblem[data-motion=true] .season-progress-emblem__orbit { animation: season-emblem-arrive 1.2s cubic-bezier(.2,.65,.3,1) both; }
+.season-progress-emblem[data-motion=true] .season-progress-emblem__book { animation: season-emblem-float 2.4s ease-in-out 2; }
+.season-progress-emblem[data-motion=true] .season-progress-emblem__spark { animation: season-emblem-spark 1.6s ease-in-out 3; }
+.season-progress-emblem[data-motion=true] .season-progress-emblem__spark--small { animation-delay: .4s; }
+@keyframes season-emblem-arrive { from { transform: rotate(-20deg); opacity: .3; } to { transform: rotate(0); opacity: 1; } }
+@keyframes season-emblem-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes season-emblem-spark { 0%, 100% { transform: scale(1); opacity: .75; } 50% { transform: scale(.75); opacity: .3; } }
+@media (max-width: 359px) { .season-progress-emblem { width: 80px; height: 80px; } }
+@media (prefers-reduced-motion: reduce) { .season-progress-emblem * { animation: none !important; transition: none !important; } }
+
+/* All reward types have room for their artwork on overview and reward pages. */
+#season-screen .season-reward:is(.is-compact, :not(.is-compact)) { grid-template-columns: var(--reward-browse-size) minmax(0, 1fr); column-gap: 20px; }
+#season-screen .season-reward:is(.is-compact, :not(.is-compact)) .season-reward__preview { width: var(--reward-browse-size); height: var(--reward-browse-size); }
+#season-screen .season-reward--cover:is(.is-compact, :not(.is-compact)) { grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); }
+#season-screen .season-reward--cover:is(.is-compact, :not(.is-compact)) .season-reward__preview { width: 100%; height: auto; aspect-ratio: 5 / 2; }
+#season-screen .season-reward--cover .progression-cover-art { width: 100%; height: 100%; aspect-ratio: 5 / 2; border-radius: 0; object-fit: cover; }
+#season-screen .season-reward--cover .season-cosmetic-art > img { object-fit: cover; }
+@media (max-width: 600px) {
+  #season-screen .season-reward:is(.is-compact, :not(.is-compact)) { column-gap: 16px; }
+  #season-screen .season-reward--cover:is(.is-compact, :not(.is-compact)) { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+}

@@ -72,7 +72,7 @@ test('qualifying player sees separate requirements, no invented place, real prev
   const page = await fixture(t);
   await expect(page.getByRole('heading', { name: 'The Learning Season', exact: true })).toBeVisible();
   await expect(page.getByText('15 / 20', { exact: true })).toBeVisible(); await expect(page.getByText('4 / 5', { exact: true })).toBeVisible();
-  await expect(page.getByText('5 more games and 1 more distinct opponent to enter the standings.', { exact: true })).toBeVisible();
+  await expect(page.getByText('To enter the standings', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Rules', exact: true }).click();
   await expect(page.getByRole('dialog').getByText('Official place follows leaderboard eligibility')).toBeVisible();
   await expect(page.getByRole('dialog').getByText('Season rating · MMR and XP are separate.')).toBeVisible();
@@ -82,9 +82,9 @@ test('qualifying player sees separate requirements, no invented place, real prev
   assert.deepEqual(await page.evaluate(() => window.seasonFixture.plays), ['vocabulary']);
   await screenshot(page, 'active-qualifying-390'); assert.equal(await overflow(page), false);
   await page.evaluate(async () => { window.seasonFixture.overview.qualification.games = 20; await window.seasonFixture.refresh(); });
-  await expect(page.getByText('1 more distinct opponent to enter the standings.', { exact: true })).toBeVisible();
+  await expect(page.locator('.season-qualification')).toContainText('20 / 20'); await expect(page.locator('.season-qualification')).toContainText('4 / 5');
   await page.evaluate(async () => { window.seasonFixture.overview.qualification.games = 19; window.seasonFixture.overview.qualification.opponents = 5; await window.seasonFixture.refresh(); });
-  await expect(page.getByText('1 more game to enter the standings.', { exact: true })).toBeVisible();
+  await expect(page.locator('.season-qualification')).toContainText('19 / 20'); await expect(page.locator('.season-qualification')).toContainText('5 / 5');
 });
 test('rules use the published configuration, dialog traps focus and returns it; tabs support arrow keys', async t => {
   const page = await fixture(t); const rules = page.getByRole('button', { name: 'Rules', exact: true }); await rules.click();
@@ -107,7 +107,8 @@ test('expired paging keeps readable rows until a replacement is ready and refres
   await expect(page.getByRole('alert')).toContainText('These standings expired'); await expect(page.locator('.season-standing')).toHaveCount(30);
   await page.evaluate(() => { window.seasonFixture.expired = false; window.seasonFixture.delay = 200; document.querySelector('#season-screen').scrollTop = 300; });
   const before = await page.locator('#season-screen').evaluate(element => element.scrollTop);
-  await page.locator('.season-section-heading').getByRole('button', { name: 'Refresh', exact: true }).click({ force: true });
+  // Trigger refresh without Playwright first scrolling the button into view.
+  await page.locator('.season-section-heading').getByRole('button', { name: 'Refresh', exact: true }).dispatchEvent('click');
   await expect(page.locator('.season-standing')).toHaveCount(30); await expect(page.locator('.season-section-heading').getByRole('button', { name: 'Refresh', exact: true })).toBeEnabled();
   assert.equal(await page.locator('#season-screen').evaluate(element => element.scrollTop), before);
 });
@@ -119,25 +120,25 @@ test('scheduled, delayed, paused, settling and cancelled seasons describe the re
 });
 test('final outcomes show automatic pending or owned grants, correction revision and permanent Collection equipment', async t => {
   const page = await fixture(t, '?state=finalized&corrected&xp-off', '#/season?tab=rewards');
-  await expect(page.getByText('Results were corrected', { exact: true })).toBeVisible(); await expect(page.getByText('Owned', { exact: true })).toHaveCount(3); await expect(page.locator('.season-reward--frame .progression-portrait__frame')).toHaveAttribute('src', '/assets/progression/laurel.svg');
+  await expect(page.getByText('Results were corrected', { exact: true })).toBeVisible(); await expect(page.getByText('Owned', { exact: true })).toHaveCount(3); await expect(page.locator('.season-reward--frame .progression-portrait__frame img')).toHaveAttribute('src', '/assets/progression/laurel.svg');
   await expect.poll(() => page.locator('.season-reward--frame img').evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
   assert.equal(await page.locator('.season-reward--frame .progression-portrait').evaluate(el => el.querySelector('.social-portrait').getBoundingClientRect().width <= el.getBoundingClientRect().width + 1), true, 'the portrait fits its frame rather than covering adjacent text');
   await expect.poll(() => page.locator('.season-reward--cover img').evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
   await page.locator('.season-reward--frame').scrollIntoViewIfNeeded(); await screenshot(page, 'final-rewards-390'); await page.getByRole('button', { name: 'Open Collection', exact: true }).first().click();
   await expect(page.getByRole('button', { name: 'Frames', exact: true })).toBeVisible(); await page.getByRole('button', { name: 'Frames', exact: true }).click();
   await page.locator('.progression-reward-card').filter({ has: page.getByText('Season Laurel', { exact: true }) }).click();
-  await expect(page.locator('.progression-identity-preview__portrait .progression-portrait__frame')).toHaveAttribute('src', '/assets/progression/laurel.svg');
+  await expect(page.locator('.progression-identity-preview__portrait .progression-portrait__frame img')).toHaveAttribute('src', '/assets/progression/laurel.svg');
   await page.getByRole('button', { name: 'Covers', exact: true }).click(); await page.locator('.progression-reward-card').filter({ has: page.getByText('Season Library', { exact: true }) }).click();
   await expect(page.locator('.progression-identity-preview__cover')).toHaveAttribute('src', '/assets/progression/cover-open-library.webp');
   await page.getByRole('button', { name: 'Save', exact: true }).click(); await expect(page.getByText('Your identity is saved.', { exact: true })).toBeVisible();
   const saved = await page.evaluate(() => window.seasonFixture.saved[0]); assert.match(saved.frameId, /^season:/); assert.match(saved.coverId, /^season:/); assert.match(saved.titleId, /^season:/);
   assert.equal(await overflow(page), false);
   await page.evaluate(() => window.seasonFixture.rolloverProgression());
-  await expect(page.locator('.progression-identity-preview__portrait .progression-portrait__frame')).toHaveAttribute('src', '/assets/progression/laurel.svg');
+  await expect(page.locator('.progression-identity-preview__portrait .progression-portrait__frame img')).toHaveAttribute('src', '/assets/progression/laurel.svg');
   await expect(page.locator('.progression-identity-preview__cover')).toHaveAttribute('src', '/assets/progression/cover-open-library.webp');
   assert.equal(await page.getByText('Level 1', { exact: true }).count(), 0, 'XP disabled collection does not pretend to enable the XP journey');
   await page.evaluate(() => window.seasonFixture.forgetCollectionPage());
-  await expect(page.locator('.progression-identity-preview__portrait .progression-portrait__frame')).toHaveAttribute('src', '/assets/progression/laurel.svg');
+  await expect(page.locator('.progression-identity-preview__portrait .progression-portrait__frame img')).toHaveAttribute('src', '/assets/progression/laurel.svg');
   await expect(page.locator('.progression-identity-preview__cover')).toHaveAttribute('src', '/assets/progression/cover-open-library.webp');
   assert.equal(await page.evaluate(() => window.seasonFixture.calls.some(call => call.id === 'get_player_progression')), true, 'equipped permanent art resolves from identity even outside the loaded Collection page');
   await screenshot(page, 'permanent-collection-xp-off-390');
@@ -175,7 +176,7 @@ test('first-load failure differs from empty/no-season, and loaded progress survi
   await page.evaluate(() => { window.seasonFixture.fail = false; }); await page.getByRole('button', { name: 'Retry', exact: true }).click(); await expect(page.getByRole('heading', { name: 'The Learning Season', exact: true })).toBeVisible();
   await page.evaluate(() => { window.seasonFixture.fail = true; window.seasonFixture.refresh(); }); await expect(page.getByRole('alert')).toContainText('Could not refresh'); await expect(page.getByText('15 / 20', { exact: true })).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event('offline'))); await expect(page.getByText('You are offline. Showing your last loaded progress.')).toBeVisible();
-  await page.goto(base + '/tests/seasons-harness.html?empty#/season'); await expect(page.getByRole('heading', { name: 'No season is scheduled', exact: true })).toBeVisible();
+  await page.goto(base + '/tests/seasons-harness.html?empty#/season'); await expect(page.getByRole('heading', { name: 'No active season', exact: true })).toBeVisible();
 });
 test('English and Uzbek layouts fit 320/390/430 phones, landscape, desktop and large text', async t => {
   const page = await fixture(t, '?qualified&lang=uz', '#/season?tab=rewards', 320);
@@ -218,7 +219,7 @@ test('season admission is visible before play and an applied season receipt cann
 });
 
 test('a normal new account has zero participation and no invented rating or earned tier; an empty board has no sample players', async t => {
-  const page = await fixture(t, '?new'); await expect(page.getByRole('heading', { name: 'Build your standing', exact: true })).toBeVisible(); await expect(page.getByText('0 / 20', { exact: true })).toBeVisible(); await expect(page.getByText('0 / 5', { exact: true })).toBeVisible(); await expect(page.locator('.season-personal__rating')).toContainText('—'); await expect(page.getByRole('button', { name: 'Play ranked', exact: true })).toBeEnabled();
+  const page = await fixture(t, '?new'); await expect(page.getByRole('heading', { name: 'Start your season', exact: true })).toBeVisible(); await expect(page.getByText('0 / 20', { exact: true })).toBeVisible(); await expect(page.getByText('0 / 5', { exact: true })).toBeVisible(); await expect(page.locator('.season-personal__rating,.season-personal__place')).toHaveCount(0); await expect(page.getByRole('button', { name: 'Play ranked', exact: true })).toBeEnabled();
   await screenshot(page, 'new-account-390');
   await page.goto(base + '/tests/seasons-harness.html?admission-closed#/season'); await expect(page.getByText('New matches cannot receive season credit right now.', { exact: false })).toBeVisible(); await page.getByRole('button', { name: 'Play ranked', exact: true }).click(); assert.deepEqual(await page.evaluate(() => window.seasonFixture.plays), [undefined]); assert.equal(await page.getByRole('dialog').count(), 0);
   await page.goto(base + '/tests/seasons-harness.html?empty-board#/season?tab=standings'); await expect(page.getByText('No qualified players yet', { exact: true })).toBeVisible(); await expect(page.locator('.season-standing')).toHaveCount(0);

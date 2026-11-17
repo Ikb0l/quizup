@@ -5,7 +5,7 @@ import { PublicProfileAwardsProvider, PublicProfileAwards } from './progression/
 import { useProfileImage } from '../hooks/useProfileImage';
 import { ProgressionPortrait } from './progression/ProgressionUI';
 import { safeCoverId } from './progression/presentation';
-import { progressionCoverSrcSet, progressionCoverSource, handleProgressionCoverError } from './progression/assets';
+import { progressionCoverSource } from './progression/assets';
 import { countryName } from './profile/countries';
 import { RankEmblem } from './competition/CompetitionUI';
 import { FollowCounts } from './social/FollowCounts';
@@ -38,6 +38,10 @@ export function PlayerProfileScreen({
 }) {
   const { t, i18n } = useTranslation();
   const progression = useProgressionStore(state => state.publicPlayers[userId + ':identity']);
+  const progressionError = useProgressionStore(state => state.publicErrors[userId + ':identity']);
+  const publicRevision = useProgressionStore(state => state.publicRevision);
+  const publicPlayer = useProgressionStore(state => state.publicPlayer);
+  const invalidatePublic = useProgressionStore(state => state.invalidatePublic);
   const state = usePlayerProfileStore();
   const { fetch, clear } = state;
   const viewerId = useAuthStore((s) => s.user?.userId);
@@ -46,7 +50,9 @@ export function PlayerProfileScreen({
   const { fetchRankTiers, getRankByMmr } = useRankStore();
   const fetchCategories = useCategoryStore((s) => s.fetchCategories);
   const refresh = () => {
-    void fetch(userId);
+    invalidatePublic();
+    void fetch(userId, true);
+    void publicPlayer(userId);
     void fetchFriends();
     void fetchRequests();
     void fetchBlockedUsers();
@@ -60,19 +66,59 @@ export function PlayerProfileScreen({
   }, [fetchRankTiers, fetchCategories, fetchFriends, fetchRequests, fetchBlockedUsers]);
   useEffect(() => {
     if (viewerId) void fetch(userId);
-    return () => clear();
-  }, [userId, viewerId, fetch, clear]);
-  const player = state.userId === userId ? state.player : null;
-  const details = state.userId === userId ? state.details : null;
+  }, [userId, viewerId, publicRevision, fetch]);
+  useEffect(() => () => clear(), [userId, viewerId, clear]);
+  useEffect(() => {
+    if (!viewerId) return;
+    const state = useProgressionStore.getState();
+    if (!state.publicPlayers[userId + ':identity'] && !state.publicErrors[userId + ':identity']) void publicPlayer(userId);
+  }, [userId, viewerId, publicRevision, publicPlayer]);
+  const isCurrent = state.userId === userId && state.ownerId === viewerId && state.visibilityRevision === publicRevision;
+  const player = isCurrent ? state.player : null;
+  const details = isCurrent ? state.details : null;
+  const identitySettled = !!player && (!!progression || !!progressionError);
   const rank = player ? getRankByMmr(player.mmr) : null;
   const handle = player ? getPlayerHandle(player.username, player.displayName) : null;
   const earnedCover = progression?.visible ? safeCoverId(progression.cover?.id) : null;
-  const { src: customCover } = useProfileImage(earnedCover ? undefined : player?.customCoverUrl);
+  const fallback = '/art/library-cover.webp';
+  const seasonalCover = seasonCosmeticById(earnedCover);
+  const earnedCoverSource = progressionCoverSource(earnedCover);
+  const earnedVectorFallback = earnedCover && !seasonalCover ? '/assets/progression/' + earnedCover + '.svg' : undefined;
+  const primaryCoverSource = identitySettled && !seasonalCover ? earnedCoverSource || player?.customCoverUrl : undefined;
+  const primaryCover = useProfileImage(primaryCoverSource);
+  const vectorCover = useProfileImage(primaryCover.status === 'error' ? earnedVectorFallback : undefined);
+  const libraryCover = useProfileImage(identitySettled && !seasonalCover && (!primaryCoverSource || primaryCover.status === 'error') ? fallback : undefined);
+  const frameId = progression?.visible ? progression.frame?.id : null;
+  let coverCandidate: string | undefined;
+  let coverSource: string | undefined;
+  if (player && identitySettled) {
+    if (!primaryCoverSource) {
+      coverCandidate = fallback;
+      coverSource = libraryCover.src;
+    } else if (primaryCover.status === 'ready') {
+      coverCandidate = primaryCoverSource;
+      coverSource = primaryCover.src;
+    } else if (primaryCover.status === 'error') {
+      if (earnedVectorFallback) {
+        coverCandidate = vectorCover.src ? earnedVectorFallback : undefined;
+        coverSource = vectorCover.src;
+        if (vectorCover.status === 'error') {
+          coverCandidate = fallback;
+          coverSource = libraryCover.src;
+        }
+      } else {
+        coverCandidate = fallback;
+        coverSource = libraryCover.src;
+      }
+    }
+  }
+  const coverUsesFallback = !coverCandidate || coverCandidate === fallback;
+  const coverState = !identitySettled || (!seasonalCover && !coverSource) ? 'loading' : seasonalCover || !coverUsesFallback ? 'ready' : 'fallback';
   return (
     <main className="discovery arena social-page public-profile-screen content-scrollable" id="player-profile-screen">
       <div className="discovery-wrap social-wrap public-profile-wrap">
         <DiscoveryHeader title={player?.displayName || t('social.playerProfile')} onBack={onBack} />
-        {state.error ? (
+        {isCurrent && state.error ? (
           <SocialEmpty
             title={t('social.profileUnavailable')}
             description={t('social.profileUnavailableHint')}
@@ -80,12 +126,17 @@ export function PlayerProfileScreen({
             onAction={refresh}
           />
         ) : !player ? (
-          <SocialEmpty title={t('social.loading')} />
+          <section className="profile-public-loading" role="status" aria-live="polite" aria-busy="true">
+            <span className="sr-only">{t('social.loading')}</span>
+            <div className="profile-public-loading__portrait" aria-hidden="true" />
+            <div className="profile-public-loading__name" aria-hidden="true" />
+            <div className="profile-public-loading__line" aria-hidden="true" />
+          </section>
         ) : (
           <>
-            <PublicProfileAwardsProvider userId={userId}><section className="profile-cover profile-public-hero">
-              {seasonCosmeticById(earnedCover) ? <SeasonCosmeticArtwork key={earnedCover} id={earnedCover!} motion="reveal" className="profile-public-hero__background" /> : <img className="profile-public-hero__background" key={earnedCover || customCover || 'library'} srcSet={progressionCoverSrcSet(earnedCover)} sizes="(max-width: 700px) 100vw, 900px" decoding="async" src={earnedCover ? progressionCoverSource(earnedCover) : customCover || '/art/library-cover.webp'} alt="" onError={event => { if (earnedCover) handleProgressionCoverError(event, earnedCover); else if (event.currentTarget.src !== new URL('/art/library-cover.webp', location.origin).href) event.currentTarget.src = '/art/library-cover.webp'; }} />}
-              <div className="profile-public-hero__portrait"><ProgressionPortrait name={player.displayName} src={player.avatarUrl} frameId={progression?.visible ? progression.frame?.id : null} /><PublicProfileAwards variant="portrait" /></div>
+            <PublicProfileAwardsProvider userId={userId}><section className="profile-cover profile-public-hero" data-cover-state={coverState}>
+              {identitySettled && seasonalCover ? <SeasonCosmeticArtwork key={earnedCover} id={earnedCover!} motion="reveal" loading="eager" originalCover className="profile-public-hero__background" /> : coverSource && <img className="profile-public-hero__background" sizes="(max-width: 700px) 100vw, 900px" decoding="async" src={coverSource} alt="" onError={event => { event.currentTarget.hidden = true; }} />}
+              <div className="profile-public-hero__portrait"><ProgressionPortrait name={player.displayName} src={player.avatarUrl} frameId={frameId} /><PublicProfileAwards variant="portrait" /></div>
               <h1><bdi dir="auto">{player.displayName}</bdi></h1>
               {progression?.visible && (progression.overall || progression.title) && <div className="progression-identity">{progression.title && <span className="progression-title"><SeasonTitleEmblem id={progression.title.id} asset={progression.title.asset} /><bdi dir="auto">{localized(progression.title.name, i18n.language, progression.title.topicName)}</bdi></span>}{progression.overall && <span className="progression-level-chip">{t('progression.level', { level: progression.overall.level })}</span>}</div>}
               <PublicProfileAwards variant="ribbons" />

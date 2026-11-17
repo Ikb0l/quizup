@@ -1,2 +1,0 @@
-PASS: real admin login and tournament list rendered
-PASS: real tournament detail rendered without browser exceptions

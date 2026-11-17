@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { memo } from 'react';
 import { VectorMotion } from '../ui/VectorMotion';
+import { FeedIcon, ChevronRightIcon } from '../ui/Icons';
 import { useCommunityRead } from '../../hooks/useCommunity';
 import { useCommunityAction } from '../../hooks/useCommunityAction';
 import { CommunityContentMenu } from './CommunityContentMenu';
@@ -10,10 +11,10 @@ import type { CommunityAuthor, CommunityConfig, CommunityPost, CommunityComment 
 import { CommunityGallery, CommunityIcon } from './CommunityMedia';
 import '../../styles/community.css';
 
-export function CommunityEntry({ path = '', label = 'title' }: { path?: string; label?: string }) {
+export function CommunityEntry({ path = '', label = 'title', compact = false }: { path?: string; label?: string; compact?: boolean }) {
   const { t } = useTranslation();
   const config = useCommunityRead<CommunityConfig>({ view: 'config' });
-  return config.data?.enabled ? <button className="community-entry" onClick={() => openCommunity(path)}><span>{t('community.' + label)}</span></button> : null;
+  return config.data?.enabled ? <button className={'community-entry' + (compact ? ' profile-shortcut' : '')} onClick={() => openCommunity(path)}>{compact && <FeedIcon size={20} aria-hidden="true" />}<span>{t('community.' + label)}</span>{compact && <ChevronRightIcon size={18} aria-hidden="true" />}</button> : null;
 }
 export function CommunityError({ code, retry }: { code?: string | null; retry?: () => void }) {
   const { t } = useTranslation();

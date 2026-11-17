@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { prefetchPlayerProfile, playerProfileIntent } from '../lib/player-profile-preload';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
 import { useCategoryStore } from '../stores/categoryStore';
@@ -136,6 +137,12 @@ export function FriendsScreen({
           (friend.displayName + ' ' + friend.username).toLowerCase().includes(query.toLowerCase())
         );
   const featured = results.find((person) => person.id === featuredId) || results[0];
+  const featuredUserId = featured?.id;
+  useEffect(() => {
+    if (!featuredUserId) return;
+    const timer = window.setTimeout(() => prefetchPlayerProfile(featuredUserId), 150);
+    return () => window.clearTimeout(timer);
+  }, [featuredUserId]);
   const position = featured ? results.indexOf(featured) : 0;
   const requests = requestView === 'received' ? state.incomingRequests : state.outgoingRequests;
   const refresh = () => {
@@ -233,7 +240,7 @@ export function FriendsScreen({
                     <button
                       className="people-feature__open"
                       aria-label={t('social.openPlayer', { name: featured.displayName })}
-                      onClick={() => onOpenPlayer(featured.id)}
+                      {...playerProfileIntent(featured.id)} onClick={() => onOpenPlayer(featured.id)}
                     >
                       <PlayerPortrait name={featured.displayName} src={featured.avatarUrl} />
                     </button>
@@ -250,7 +257,7 @@ export function FriendsScreen({
                     {position + 1} / {results.length}
                   </span>
                   <PlayerActions key={featured.id} player={featured} onChanged={refresh} referenceLayout />
-                  <button className="duel-text-button" onClick={() => onOpenPlayer(featured.id)}>
+                  <button className="duel-text-button" {...playerProfileIntent(featured.id)} onClick={() => onOpenPlayer(featured.id)}>
                     {t('social.viewProfile')}
                   </button>
                 </section>
@@ -337,7 +344,7 @@ export function FriendsScreen({
                 {!state.activityLoading && !state.activityError && !state.activityFeed.length && <p>{t('social.activityEmpty')}</p>}
                 <PagedList items={state.activityFeed} size={5} label={t('social.friendActivity')}>{pageItems => <div className="social-activity">
                   {pageItems.map((item) => (
-                    <button key={item.userId + ':' + item.id} onClick={() => onOpenPlayer(item.userId)} aria-label={t('activity.open.player') + ': ' + item.username}>
+                    <button key={item.userId + ':' + item.id} {...playerProfileIntent(item.userId)} onClick={() => onOpenPlayer(item.userId)} aria-label={t('activity.open.player') + ': ' + item.username}>
                       <ListPortrait name={item.username} src={item.avatarUrl} />
                       <span className="social-list-copy">
                         <span className="social-list-heading"><strong>{item.username}</strong>
@@ -368,7 +375,7 @@ export function FriendsScreen({
               <PagedList key={requestView} items={requests} label={t('social.tab.requests')}>{pageItems => <div className="social-requests">
                 {pageItems.map((request) => (
                   <article key={request.id}>
-                    <button className="social-person-link" onClick={() => onOpenPlayer(request.userId)}>
+                    <button className="social-person-link" {...playerProfileIntent(request.userId)} onClick={() => onOpenPlayer(request.userId)}>
                       <ListPortrait name={request.displayName} src={request.avatarUrl} />
                       <span>
                         <strong>{request.displayName}</strong>

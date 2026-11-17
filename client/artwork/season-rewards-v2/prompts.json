@@ -1,0 +1,257 @@
+{
+  "mode": "built-in image_gen",
+  "frameStyle": "Use case: stylized-concept. Asset type: ONE premium fantasy game avatar FRAME, isolated RGBA cutout, truly transparent background INCLUDING THE ENTIRE CENTRAL HOLE. Square 1024x1024 canvas. Front-facing circular ring, geometrically centered exactly at (512,512); inner opening is a PERFECT EMPTY CIRCLE diameter 550px. All artwork is strictly outside this opening and entirely within a 920px square centered in the canvas, generous transparent margins. No portrait, no face, no disk, no background scene, no text, no letters, no UI, no ground shadow. Beautiful highly detailed sculpted 3D collectible craftsmanship, realistic materials, carved aged gold and cool polished metal, rich jewel-toned enamel, layered depth, beveled edges, controlled magical highlights, exquisite silhouette readable at 168px. Sophisticated fantasy academy artifact, visually consistent with a detailed floating library world. NOT flat vector, NOT a plain generic circle. The circular face aperture must stay completely clear. Design: ",
+  "emblemStyle": "Use case: stylized-concept. Asset type: ONE premium fantasy knowledge-game collectible emblem sculpture, isolated RGBA cutout with a truly transparent background. Square 1024x1024, complete object centered and entirely visible inside 86% of canvas, no cropped tips. Three-quarter sculpted 3D object with tangible depth, exquisite carved detail, rich jewel-toned enamel, polished aged metal and believable material reflections, controlled studio light from upper left, darker shaded sides, restrained magical highlights. Sophisticated fantasy academy artifact from an imaginative floating library world. Clear unique silhouette readable at 168px. No round badge background, no shield backplate, no text, no lettering, no logos, no interface, no floor or backdrop. The object itself tells the story. Design: ",
+  "jobs": [
+    {
+      "id": "season_solar_frame",
+      "kind": "frame",
+      "scene": "Sunwheel: a rich brass astronomical sunwheel surrounds the empty circular opening, alternating sculpted sun rays and amber crystal tips, tiny interlocking celestial gears, orange enamel and warm ivory highlights, a compact sunrise crest at top."
+    },
+    {
+      "id": "season_solar_crest",
+      "kind": "frame",
+      "scene": "Phoenix Halo: two magnificent golden phoenixes sweep upward around the empty circular opening, layered red-orange and gold feathers form its sides, wings curve outward at top, a glowing sun gem at top center, ruby filigree below."
+    },
+    {
+      "id": "season_solar_title",
+      "kind": "title",
+      "scene": "Dawn Chaser, Apprentice: a small beautiful bronze sun compass with a single curled red phoenix feather and an amber crystal at its heart, intricate warm copper rays, a freestanding magical instrument."
+    },
+    {
+      "id": "season_solar_scholar",
+      "kind": "title",
+      "scene": "Radiant Scribe, Scholar: an ornate silver-and-gold open manuscript with a radiant orange sun rising from its pages, one long phoenix feather quill sweeping upward, small golden orbit, carved solar motifs."
+    },
+    {
+      "id": "season_solar_luminary",
+      "kind": "title",
+      "scene": "Solar Luminary, Luminary: a magnificent small sculpted golden phoenix rising above an open ivory book, wings spread around a glowing amber sun held in celestial rings, ruby enamel and rich gold filigree."
+    },
+    {
+      "id": "season_atlas_frame",
+      "kind": "frame",
+      "scene": "Compass Rose: a circular empty-centered nautical brass compass frame, carved map-like contour lines with no lettering, eight jade and bronze compass points, little knots and emerald compass gems."
+    },
+    {
+      "id": "season_atlas_crest",
+      "kind": "frame",
+      "scene": "Voyager Crest: ornate explorer's empty circular frame woven from unfurling sculpted map scrolls, gold meridian rings, jade compass blades, tiny floating island ornaments along outer sides, majestic compass rose crest at top."
+    },
+    {
+      "id": "season_atlas_title",
+      "kind": "title",
+      "scene": "World Seeker, Apprentice: a pocket-sized antique bronze compass with an emerald faceted pointer, a tiny rolled ivory map and polished brass loop, tactile precise instrument."
+    },
+    {
+      "id": "season_atlas_scholar",
+      "kind": "title",
+      "scene": "Master Cartographer, Scholar: ornate silver globe with turquoise enamel continents emerging from an unfurling ivory map, a gold compass needle and delicate brass meridian rings, no letters."
+    },
+    {
+      "id": "season_atlas_luminary",
+      "kind": "title",
+      "scene": "Worldweaver, Luminary: an exquisite large jade world globe inside layered gold armillary rings, small sculpted floating island libraries orbiting it above an unfurled ivory map, magical cartographic masterpiece."
+    },
+    {
+      "id": "season_tide_frame",
+      "kind": "frame",
+      "scene": "Coral Current: an empty circular avatar frame of intricately sculpted turquoise coral and silver ocean currents, iridescent shell details, small sapphire jewels and curling wave forms."
+    },
+    {
+      "id": "season_tide_crest",
+      "kind": "frame",
+      "scene": "Pearl Guardian: two elegant silver seahorse guardians curve around a perfect empty circular opening, deep blue enamel fins, mother-of-pearl coral fans, a large luminous pearl at top center, layered turquoise waves and gold details."
+    },
+    {
+      "id": "season_tide_title",
+      "kind": "title",
+      "scene": "Wave Whisperer, Apprentice: a beautiful curled bronze-and-turquoise ocean wave cradling one iridescent pearl, small detailed shell at base, freestanding sculptural ocean relic."
+    },
+    {
+      "id": "season_tide_scholar",
+      "kind": "title",
+      "scene": "Abyssal Archivist, Scholar: an intricate silver seashell opens to reveal a tiny open ivory manuscript and luminous blue pearl, elaborate coral prongs and turquoise enamel waves."
+    },
+    {
+      "id": "season_tide_luminary",
+      "kind": "title",
+      "scene": "Leviathan Sage, Luminary: a regal miniature turquoise-and-silver sea dragon curls protectively around an open pearl-bound book, sweeping translucent-looking blue fins and ornate gold coral, luminous pearl in its coils."
+    },
+    {
+      "id": "season_grove_frame",
+      "kind": "frame",
+      "scene": "Leaf Weave: an empty circular avatar frame woven from sculpted copper branches and rich emerald leaves, textured acorns, tiny firefly-like golden gems, organic graceful silhouette."
+    },
+    {
+      "id": "season_grove_crest",
+      "kind": "frame",
+      "scene": "Forest Spirit: two magnificent carved stag antlers and ancient twisting gold-and-brown branches crown an empty circular frame, layered emerald leaves and luminous jade crystals, intricate moss and amber acorns, regal woodland artifact."
+    },
+    {
+      "id": "season_grove_title",
+      "kind": "title",
+      "scene": "Grove Guardian, Apprentice: a bronze acorn splitting open to reveal a vivid emerald sapling with three glossy leaves, delicately carved gold roots and small amber dew jewel."
+    },
+    {
+      "id": "season_grove_scholar",
+      "kind": "title",
+      "scene": "Seed of Knowledge, Scholar: a graceful silver-and-emerald young tree grows out of an open ivory book, exposed golden roots embrace the spine, luminous tiny seed gems."
+    },
+    {
+      "id": "season_grove_luminary",
+      "kind": "title",
+      "scene": "Verdant Oracle, Luminary: an intricate ancient emerald tree with twisting golden trunk and spreading jade canopy grows from an ornate open book, tiny glowing amber fruits, carved roots and miniature lanterns."
+    },
+    {
+      "id": "season_cosmic_frame",
+      "kind": "frame",
+      "scene": "Orbital Ring: an empty circular avatar frame of intersecting silver-and-gold celestial orbital bands, miniature sapphire planets on the outer rim, deep violet enamel stars and precise astronomical engravings without letters."
+    },
+    {
+      "id": "season_cosmic_crest",
+      "kind": "frame",
+      "scene": "Comet Crown: majestic empty circular frame formed by sweeping silver comet tails and layered gold astronomical arcs, sculpted violet star clusters, a small brilliant faceted star crown at top, rich midnight enamel and aquamarine gems."
+    },
+    {
+      "id": "season_cosmic_title",
+      "kind": "title",
+      "scene": "Star Navigator, Apprentice: a small beautiful bronze armillary sphere holding one sapphire planet, a silver crescent and tiny polished comet tail, jewel-like celestial instrument."
+    },
+    {
+      "id": "season_cosmic_scholar",
+      "kind": "title",
+      "scene": "Astral Scholar, Scholar: a detailed miniature silver observatory telescope with violet enamel barrel resting on an open star atlas book, small gold planetary rings and one glowing blue star."
+    },
+    {
+      "id": "season_cosmic_luminary",
+      "kind": "title",
+      "scene": "Celestial Polymath, Luminary: an elaborate golden celestial orrery with a luminous deep blue planet, multiple miniature jeweled moons and rings orbiting above an open ivory celestial atlas, layered violet nebula crystals."
+    },
+    {
+      "id": "season_prism_frame",
+      "kind": "frame",
+      "scene": "Pixel Prism: an empty circular frame formed by interlocking dimensional quartz facets and brushed silver angular bands, prismatic cyan and violet gems with restrained iridescent reflections, precise elegant geometry."
+    },
+    {
+      "id": "season_prism_crest",
+      "kind": "frame",
+      "scene": "Spectrum Halo: spectacular empty circular avatar frame of long sculpted prismatic crystal feathers and impossible interlocking gold polygon loops, cyan, violet and pink gemstone facets, radiant central top crystal cluster."
+    },
+    {
+      "id": "season_prism_title",
+      "kind": "title",
+      "scene": "Prism Prodigy, Apprentice: a beautiful large faceted aquamarine prism embraced by a small bronze geometric cradle, one violet crystal point, sharply cut jewel sculpture."
+    },
+    {
+      "id": "season_prism_scholar",
+      "kind": "title",
+      "scene": "Light Alchemist, Scholar: interlocking silver triangular prisms floating around a glowing pink-and-cyan crystal core, small open ivory geometric notebook below, elegant physically sculpted light machine."
+    },
+    {
+      "id": "season_prism_luminary",
+      "kind": "title",
+      "scene": "Infinite Geometer, Luminary: an intricate impossible geometric gold polyhedron enclosing a magnificent iridescent crystal core, smaller cyan and violet crystals suspended along its edges, an ornate open ivory book beneath."
+    },
+    {
+      "id": "season_ember_frame",
+      "kind": "frame",
+      "scene": "Molten Loop: empty circular avatar frame forged from rich dark iron and molten copper, sculpted curling flames forming its outline, glowing amber inset gemstones, meticulous layered metalwork."
+    },
+    {
+      "id": "season_ember_crest",
+      "kind": "frame",
+      "scene": "Dragon Ember: two elaborate red-and-gold dragon guardians coil around the empty circular opening, powerful wings curve outside the upper sides, charcoal scales with molten gold edges, glowing ruby gem crown, vivid flame details."
+    },
+    {
+      "id": "season_ember_title",
+      "kind": "title",
+      "scene": "Spark Keeper, Apprentice: a small exquisite bronze lantern holding a vivid sculpted amber flame, dark copper housing, tiny ruby jewel and warm ember details."
+    },
+    {
+      "id": "season_ember_scholar",
+      "kind": "title",
+      "scene": "Runesmith, Scholar: an ornate silver-and-copper anvil with a small glowing orange open book above it and a gold forging hammer, fine engraved abstract patterns with no writing, dark red enamel."
+    },
+    {
+      "id": "season_ember_luminary",
+      "kind": "title",
+      "scene": "Phoenix Loremaster, Luminary: a magnificent sculpted red-and-gold phoenix rising from an open obsidian-and-ivory book, layered ember feathers, ruby core and rich ornate bronze fire curls."
+    },
+    {
+      "id": "season_summit_frame",
+      "kind": "frame",
+      "scene": "Alpine Badge: empty circular silver avatar frame shaped by layered snow-capped mountain peaks and pale blue ice facets, warm gold rope details and tiny compass gems, crisp sculptural silhouette."
+    },
+    {
+      "id": "season_summit_crest",
+      "kind": "frame",
+      "scene": "Aurora Crest: an intricate empty circular frame of swept silver eagle wings and icy crystalline mountain peaks, blue-violet aurora enamel ribbons curve around outer sides, a radiant diamond compass crest crowns the top."
+    },
+    {
+      "id": "season_summit_title",
+      "kind": "title",
+      "scene": "Summit Seeker, Apprentice: a miniature sculpted snow-covered mountain peak inside a bronze climbing compass, pale blue ice and warm gold climbing rope, tactile little explorer artifact."
+    },
+    {
+      "id": "season_summit_scholar",
+      "kind": "title",
+      "scene": "Horizon Astronomer, Scholar: elegant silver telescope mounted on an icy mountain peak above an open ivory atlas, blue crystal lens and gold star instruments, small aurora-colored enamel arc."
+    },
+    {
+      "id": "season_summit_luminary",
+      "kind": "title",
+      "scene": "Skybound Sage, Luminary: magnificent silver eagle spreads layered icy-blue wings around a golden observatory and diamond mountain peak, an open ivory book below, rich sapphire accents and aurora crystals."
+    },
+    {
+      "id": "season_oasis_frame",
+      "kind": "frame",
+      "scene": "Dune Ribbon: empty circular avatar frame of polished copper sand-wave ribbons and turquoise enamel inlays, elegant carved desert filigree, tiny gold palm leaves and amber jewels."
+    },
+    {
+      "id": "season_oasis_crest",
+      "kind": "frame",
+      "scene": "Oasis Jewel: an ornate empty circular frame of golden palm fronds, carved ivory desert arches and intricate turquoise filigree, a large teardrop emerald at top, hanging amber ornaments along the bottom, regal enchanted oasis relic."
+    },
+    {
+      "id": "season_oasis_title",
+      "kind": "title",
+      "scene": "Mirage Walker, Apprentice: a tiny ornate bronze hourglass with golden sand and one turquoise palm sprout growing beside it, beautiful carved desert scrollwork."
+    },
+    {
+      "id": "season_oasis_scholar",
+      "kind": "title",
+      "scene": "Sands of Wisdom, Scholar: an intricate silver-and-gold hourglass suspended over an open ivory manuscript, turquoise enamel columns, flowing amber sand and a small jade palm."
+    },
+    {
+      "id": "season_oasis_luminary",
+      "kind": "title",
+      "scene": "Mirage Oracle, Luminary: a magnificent golden hourglass enclosing a tiny turquoise oasis palace and palm grove, rich ivory arches, emerald gems and an open elaborately bound book beneath, enchanting miniature world."
+    },
+    {
+      "id": "season_nocturne_frame",
+      "kind": "frame",
+      "scene": "Moonlit Quill: empty circular midnight blue and silver avatar frame composed of sweeping carved quill feathers, tiny gold stars and violet moonstones, graceful crescent moon ornament at top."
+    },
+    {
+      "id": "season_nocturne_crest",
+      "kind": "frame",
+      "scene": "Dreamkeeper: two exquisite silver-and-gold owl guardians flank the outer upper sides of an empty circular frame, layered midnight-blue feather filigree, violet gemstone eyes, a small clockwork crescent moon at top, delicate golden gears below."
+    },
+    {
+      "id": "season_nocturne_title",
+      "kind": "title",
+      "scene": "Midnight Scholar, Apprentice: a small ornate bronze-bound midnight blue book with a silver crescent moon rising behind it, one beautiful violet quill and tiny gold star, tactile compact sculpture."
+    },
+    {
+      "id": "season_nocturne_scholar",
+      "kind": "title",
+      "scene": "Owl of Athena, Scholar: an elegant small sculpted silver owl with violet gemstone eyes perched on a closed midnight-blue book, warm gold feather filigree and a crescent moon beside its head."
+    },
+    {
+      "id": "season_nocturne_luminary",
+      "kind": "title",
+      "scene": "Keeper of Eternity, Luminary: an exquisite wise silver-and-gold mechanical owl with violet gemstone eyes, wings partially spread, perched on a richly bound open ivory book; behind its head an antique clock ring with a crescent moon and tiny orbiting stars."
+    }
+  ]
+}

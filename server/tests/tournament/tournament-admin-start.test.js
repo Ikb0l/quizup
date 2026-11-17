@@ -70,10 +70,10 @@ class AdminStartNakama {
     if (query.includes('SELECT status, bracket_size, format'))
       return [{ ...this.tournament }];
     if (query.includes('SELECT seeding_mode, best_of_by_round')) return [{ ...this.tournament }];
-    if (query.includes("COUNT(*) FILTER (WHERE status = 'registered') as registered_count")) {
+    if (query.includes("COUNT(*) FILTER (WHERE status IN ('registered', 'checked_in')) as registered_count")) {
       return [
         {
-          registered_count: this.participants.filter((p) => p.status === 'registered').length,
+          registered_count: this.participants.filter((p) => ['registered','checked_in'].includes(p.status)).length,
           total_count: this.participants.length,
         },
       ];
@@ -83,7 +83,7 @@ class AdminStartNakama {
     if (query.startsWith('SELECT COUNT(*) as match_count FROM tournament_matches'))
       return [{ match_count: this.matches.length }];
     if (query.includes('SELECT id, user_id, mmr_at_registration, seed_number')) {
-      return this.participants.filter((p) => p.status === 'registered').map((p) => ({ ...p }));
+      return this.participants.filter((p) => ['registered','checked_in'].includes(p.status)).map((p) => ({ ...p }));
     }
     if (query.startsWith('UPDATE tournaments') && query.includes('RETURNING id')) {
       const predicate = query.match(/WHERE id = \$1 AND status (?:IN \(([^)]+)\)|= ('[^']+')) RETURNING id/);
@@ -251,7 +251,7 @@ for (const participantCount of [0, 1]) {
     const nk = new AdminStartNakama({ status: 'upcoming', participantCount });
     assert.throws(
       () => rpcAdminStartTournament(superAdmin, logger, nk, payload),
-      /at least 2 registered participants/
+      /at least 2 admitted participants/
     );
     assert.equal(nk.tournament.status, 'upcoming');
     assert.equal(nk.matches.length, 0);
@@ -294,7 +294,7 @@ test('a concurrent tournament mutation prevents start before bot fill or bracket
  const nk = new AdminStartNakama(); nk.mutationBusy = true;
  assert.throws(() => rpcAdminStartTournament(superAdmin, logger, nk, payload), /being updated/);
  assert.equal(nk.matches.length, 0);
- assert.ok(nk.participants.every(p => p.status === 'registered'));
+ assert.ok(nk.participants.every(p => ['registered','checked_in'].includes(p.status)));
  assert.deepEqual(nk.transactions, []);
 });
 

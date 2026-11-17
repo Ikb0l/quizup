@@ -14,7 +14,7 @@
 .award-stage__artifact { position: relative; z-index: 1; display: grid; place-items: center; width: 100%; padding: 22px; }
 .award-stage__artifact > .progression-medal { width: 196px; height: 196px; }
 .award-stage__artifact > .progression-frame-art { --reward-size: 176px !important; }
-.award-stage__artifact > .progression-cover-art { width: min(100%, 360px); height: 184px; border-radius: 10px; object-fit: cover; box-shadow: 0 12px 28px #0004; }
+.award-stage__artifact > .progression-cover-art { width: min(100%, 360px); height: auto; aspect-ratio: 5 / 2; border-radius: 10px; object-fit: cover; box-shadow: 0 12px 28px #0004; }
 .award-stage__spark { position: absolute; z-index: 2; width: 5px; height: 5px; transform: rotate(45deg); background: #f2d49b; opacity: 0; pointer-events: none; }
 .award-stage__spark[data-spark="0"] { top: 23%; left: 24%; }
 .award-stage__spark[data-spark="1"] { top: 60%; left: 18%; width: 3px; height: 3px; }

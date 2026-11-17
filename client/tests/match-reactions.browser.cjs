@@ -2,14 +2,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { chromium, expect } = require(process.env.PLAYWRIGHT_MODULE || 'playwright/test');
 const base = process.env.CLIENT_TEST_URL || 'http://localhost:5200';
-async function setup(t, viewport = { width: 390, height: 844 }) {
+async function setup(t, viewport = { width: 390, height: 844 }, query = '') {
   const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport, reducedMotion: 'no-preference' });
   const errors = []; page.on('pageerror', error => errors.push(error.message));
   t.after(() => assert.deepEqual(errors, []));
   await page.clock.install();
-  await page.goto(base + '/tests/match-sequence-harness.html?round');
+  await page.goto(base + '/tests/match-sequence-harness.html?round' + query);
   await page.waitForFunction(() => window.matchSequenceFixture);
   await page.evaluate(() => document.fonts.ready);
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
@@ -42,6 +42,52 @@ test('portrait, frame, fire, halo and crown share an anchor in portrait and land
     await expect(page.locator('.duel-portrait__frame')).toHaveCount(0);
     await expect(page.locator('.duel-avatar')).toHaveCount(2);
     await expect(page.locator('.duel-answer').first()).toBeEnabled();
+  }
+});
+
+test('equipped frames preserve the photo diameter across solo, duel and landscape scoreboards', async t => {
+  for (const [width, height, query, image] of [
+    [320, 568, '', false], [361, 812, '', false], [375, 812, '', false],
+    [380, 812, '', false], [390, 844, '', false], [524, 827, '&practice', false],
+    [667, 375, '', false], [844, 525, '', false], [1440, 900, '', false],
+    [667, 375, '', true],
+  ]) {
+    const page = await setup(t, { width, height }, query);
+    await page.evaluate(() => window.matchSequenceFixture.cosmetics('laurel_crest', 'open_library'));
+    await open(page, { mine: 12340, theirs: 12345 });
+    if (image) {
+      await page.evaluate(() => { window.matchSequenceFixture.image(); window.matchSequenceFixture.release(); });
+      await page.clock.runFor(2200);
+      await expect(page.locator('.question-image img')).toBeVisible();
+    }
+    const framed = await page.locator('.duel-portrait').evaluateAll(nodes => nodes.map(node => {
+      const face = node.querySelector('.duel-avatar').getBoundingClientRect();
+      const art = node.querySelector('.profile-frame-artwork').getBoundingClientRect();
+      const image = node.querySelector('.duel-avatar img')?.getBoundingClientRect();
+      const player = node.closest('.duel-scoreboard__player');
+      const bounds = player.getBoundingClientRect();
+      const score = player.querySelector('.duel-score-value').getBoundingClientRect();
+      const overlaps = selector => {
+        const other = player.querySelector(selector)?.getBoundingClientRect();
+        return other && Math.min(face.right, other.right) > Math.max(face.left, other.left) + 1
+          && Math.min(face.bottom, other.bottom) > Math.max(face.top, other.top) + 1;
+      };
+      return { width: face.width, height: face.height,
+        centered: Math.abs(art.x + art.width / 2 - face.x - face.width / 2) < 1
+          && Math.abs(art.y + art.height / 2 - face.y - face.height / 2) < 1,
+        imageFills: !image || Math.abs(image.width - face.width) < 1 && Math.abs(image.height - face.height) < 1,
+        overlapsCopy: overlaps('.duel-scoreboard__name') || overlaps('.duel-score-value'),
+        scoreFits: score.left >= bounds.left - 1 && score.right <= bounds.right + 1,
+        visible: face.left >= 0 && face.right <= innerWidth && face.top >= 0 && face.bottom <= innerHeight,
+      };
+    }));
+    await page.evaluate(() => window.matchSequenceFixture.hideIdentity());
+    await page.clock.runFor(32);
+    const plain = await page.locator('.duel-avatar').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().width));
+    assert.ok(framed.every((face, index) => Math.abs(face.width - plain[index]) < 1
+      && Math.abs(face.width - face.height) < 1 && face.centered && face.imageFills && !face.overlapsCopy && face.scoreFits && face.visible),
+    JSON.stringify({ width, height, query, image, framed, plain }));
+    await page.close();
   }
 });
 

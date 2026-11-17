@@ -32,7 +32,7 @@ test('the branded loading surface stays visible while the lazy app is downloadin
   await page.route('https://fonts.googleapis.com/**', route => route.abort());
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#root [role="status"][aria-busy="true"]')).toContainText('Beneficial Knowledge');
-  await expect(page.locator('.app-startup__vector .vector-motion--loading')).toBeVisible();
+  await expect(page.locator('.app-startup__vector .app-startup__page')).toBeVisible();
   assert.equal(await page.locator('#root').evaluate(el => el.scrollWidth > innerWidth), false);
 });
 test('Mini App loading remains visible and a failed SDK request can retry', async t => {

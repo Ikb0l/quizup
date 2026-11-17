@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MatchAvatar } from '../components/game/MatchUI';
-import { getTournamentJoinErrorMessage } from '../components/tournament/joinErrors';
+import {
+  getTournamentJoinErrorMessage,
+  isTournamentJoinRecoveryRequired,
+} from '../components/tournament/joinErrors';
 import { BoltIcon, CheckIcon } from '../components/ui/Icons';
 import { useDialog } from '../hooks/useDialog';
 import { useMotionEnabled } from '../hooks/useMotionEnabled';
@@ -38,12 +41,16 @@ function TournamentReadyDialog({ readyCheck }: { readyCheck: ReadyCheckState }) 
   } = useTournamentStore();
   const [localJoining, setJoining] = useState(false);
   const [localJoinError, setJoinError] = useState<string | null>(null);
+  const [localRecoveryRequired, setLocalRecoveryRequired] = useState(false);
   // App changes screen branches during a join. Recover the pending/error view
   // from the game store if this dialog remounts while that request is running.
   const joining = localJoining || (gameJoinInProgress && gameLastMatchId === readyCheck.nakamaMatchId);
   const joinError =
     localJoinError ||
     (phase === 'error' && readyCheck.nakamaMatchId ? getTournamentJoinErrorMessage(gameError, t) : null);
+  const recoveryRequired =
+    localRecoveryRequired ||
+    (phase === 'error' && readyCheck.nakamaMatchId && isTournamentJoinRecoveryRequired(gameError));
   const [syncFailed, setSyncFailed] = useState(false);
   const [cancelFailed, setCancelFailed] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -113,6 +120,7 @@ function TournamentReadyDialog({ readyCheck }: { readyCheck: ReadyCheckState }) 
           return;
         setJoining(true);
         setJoinError(null);
+        setLocalRecoveryRequired(false);
         await useGameStore
           .getState()
           .joinDirectMatch(runtimeId, undefined, { tournamentId: readyCheck.tournamentId });
@@ -123,7 +131,10 @@ function TournamentReadyDialog({ readyCheck }: { readyCheck: ReadyCheckState }) 
         }
       })
       .catch((error: unknown) => {
-        if (mounted.current) setJoinError(getTournamentJoinErrorMessage(error, t));
+        if (mounted.current) {
+          setLocalRecoveryRequired(isTournamentJoinRecoveryRequired(error));
+          setJoinError(getTournamentJoinErrorMessage(error, t));
+        }
       })
       .finally(() => {
         joiningRef.current = false;
@@ -173,7 +184,12 @@ function TournamentReadyDialog({ readyCheck }: { readyCheck: ReadyCheckState }) 
           'The tournament is paused. Your match will resume when the organizer restarts it.'
         )
       : joinError
-        ? t('tournament2026.readyConnectionRetry', 'Your match is ready. Retry to reconnect.')
+        ? recoveryRequired
+          ? t(
+              'tournament2026.readyRecoveryRequired',
+              'The organizer must recover this interrupted match.'
+            )
+          : t('tournament2026.readyConnectionRetry', 'Your match is ready. Retry to reconnect.')
         : joining || readyCheck.nakamaMatchId
           ? t('tournament2026.readyJoining', 'Connecting you to the match…')
           : readyCheck.userReady && readyCheck.opponentReady
@@ -278,6 +294,7 @@ function TournamentReadyDialog({ readyCheck }: { readyCheck: ReadyCheckState }) 
               disabled={!available || isReadyConfirming || isReadyCancelling || joining}
               onClick={() => {
                 setJoinError(null);
+                setLocalRecoveryRequired(false);
                 void confirmReady();
               }}
             >
@@ -287,7 +304,7 @@ function TournamentReadyDialog({ readyCheck }: { readyCheck: ReadyCheckState }) 
               <CheckIcon size={20} />
             </button>
           )}
-          {joinError && readyCheck.nakamaMatchId && (
+          {joinError && readyCheck.nakamaMatchId && !recoveryRequired && (
             <button
               className="tournament-ready__button"
               disabled={joining || isReadyCancelling}
@@ -298,6 +315,7 @@ function TournamentReadyDialog({ readyCheck }: { readyCheck: ReadyCheckState }) 
                 if (game.phase === 'error') game.returnToHome();
                 clearActionError();
                 setJoinError(null);
+                setLocalRecoveryRequired(false);
                 setRetry((value) => value + 1);
               }}
             >

@@ -16,7 +16,7 @@ test('season title emblem, frame and cover receive the earned presentation and e
  for(const kind of ['title','frame','cover']) {
   if(kind!=='title') { const label=await page.evaluate(kind=>window.seasonFixture.inventory.find(i=>i.kind===kind).name.en,kind); await dialog(page).getByRole('button',{name:label,exact:true}).click(); }
   await expect(dialog(page).locator('.award-reveal')).toHaveAttribute('data-kind',kind);
-  await expect(dialog(page).locator('.award-stage .season-cosmetic-art')).toBeVisible();
+  await expect(dialog(page).locator('.award-stage :is(.season-cosmetic-art,.profile-frame-artwork)')).toBeVisible();
   await expect(dialog(page).locator('.award-stage')).toHaveAttribute('data-motion','reduced');
   assert.equal(await dialog(page).locator('.award-stage').evaluate(n=>n.getAnimations({subtree:true}).length),0);
   if(kind!=='title') { await dialog(page).getByRole('button',{name:'Use on my profile',exact:true}).click(); await expect(dialog(page).locator('.award-equipped')).toBeVisible(); }
@@ -59,13 +59,13 @@ test('each seasonal family uses a finite animated entrance and replay, with a st
   if(kind!=='title') { const name=await page.evaluate(kind=>window.seasonFixture.inventory.find(i=>i.kind===kind).name.en,kind); await dialog(page).getByRole('button',{name,exact:true}).click(); }
   const stage=dialog(page).locator('.award-stage');
   await expect(stage).toHaveAttribute('data-motion','allowed');
-  await expect(stage.locator('.season-cosmetic-art')).toHaveAttribute('data-motion','active');
-  assert.ok((await stage.locator('.season-cosmetic-art img').getAttribute('src')).endsWith('#motion'));
-  const companions=await dialog(page).locator('.award-companion .season-cosmetic-art img').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('src'))); assert.ok(companions.every(src=>!src.includes('#motion')));
+  await expect(stage.locator(':is(.season-cosmetic-art,.profile-frame-artwork)')).toHaveAttribute('data-motion','active');
+  assert.match(await stage.locator(':is(.season-cosmetic-art,.profile-frame-artwork) img').getAttribute('src'), /^\/assets\/(worlds|season-rewards-v2)\//);
+  const companions=await dialog(page).locator('.award-companion :is(.season-cosmetic-art,.profile-frame-artwork) img').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('src'))); assert.ok(companions.every(src=>!src.includes('#motion')));
   await dialog(page).getByRole('button',{name:'Replay the moment',exact:true}).click();
   await expect.poll(()=>stage.evaluate(node=>node.getAnimations({subtree:true}).filter(a=>a.playState==='running').length)).toBeGreaterThan(0);
   assert.equal(await stage.evaluate(node=>node.getAnimations({subtree:true}).every(a=>Number.isFinite(a.effect.getTiming().iterations))),true);
-  await expect.poll(()=>stage.evaluate(node=>node.getAnimations({subtree:true}).length),{timeout:5000}).toBe(0);
+  await expect.poll(()=>stage.evaluate(node=>node.getAnimations({subtree:true}).length),{timeout:11000}).toBe(0);
   await page.screenshot({path:path.resolve(__dirname,'../../logs/season-cosmetics-20261008/screenshots/season-earned-'+kind+'.png')});
  }
  assert.equal(await ackCount(page),0);

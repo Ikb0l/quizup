@@ -697,6 +697,7 @@
       "matchUnavailable": "This match is not available yet. Refresh the tournament and try again.",
       "matchEnded": "This match is no longer live. Open the tournament bracket for the latest result.",
       "matchClosed": "This match has already ended. The bracket will show the next available step.",
+      "matchRecoveryRequired": "This match was interrupted before play could continue. The organizer must recover it. Retrying will not help.",
       "watchUnavailable": "Spectating is not available for this match right now.",
       "playerJoinUnavailable": "This match is not accepting player joins right now.",
       "watchPermission": "You can only watch public live tournament matches.",
@@ -732,13 +733,13 @@
     },
     "participantStatus": {
       "bot": "BOT",
-      "registered": "registered",
-      "checked_in": "checked in",
-      "active": "active",
-      "eliminated": "eliminated",
-      "winner": "winner",
-      "forfeited": "forfeited",
-      "disqualified": "disqualified"
+      "registered": "Registered",
+      "checked_in": "Checked in",
+      "active": "Playing",
+      "eliminated": "Eliminated",
+      "winner": "Winner",
+      "forfeited": "Forfeited",
+      "disqualified": "Disqualified"
     },
     "matchStatus": {
       "tiebreak_pending": "Awaiting tiebreak",
@@ -1152,7 +1153,9 @@
       "requests": "Requests",
       "blocked": "Blocked"
     },
+    "profileLinks": "Profile links",
     "profileTab": {
+      "progress": "Progress",
       "overview": "Overview",
       "topics": "Topics",
       "history": "History"
@@ -1343,6 +1346,7 @@
     "readySyncFailed": "Live updates are interrupted. Reconnecting…",
     "readyConfirming": "Confirming…",
     "readyConfirm": "I’m ready",
+    "readyRecoveryRequired": "The organizer must recover this interrupted match.",
     "readyRetry": "Retry connection",
     "readyCancelling": "Cancelling…",
     "readyBack": "Close ready check",
@@ -2243,6 +2247,7 @@
       "tournament_champion_one": "Win {{count}} qualifying tournament."
     },
     "profileJourney": "Journey",
+    "profileVisibility": "Profile visibility",
     "profileCustomize": "Customize",
     "profileCollection": "View collection",
     "profileShowcase": "On your profile",

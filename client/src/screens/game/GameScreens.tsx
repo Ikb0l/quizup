@@ -24,7 +24,6 @@ import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
 import { useGameStore, type MmrChange } from '../../stores/gameStore';
 import { useSettingsStore } from '../../stores/settingsStore';
-import { useAuthStore } from '../../stores/authStore';
 import { ReviewAnswersModal } from '../../components/ui/ReviewAnswersModal';
 import { ArrowLeftIcon, BoltIcon, PlayIcon, XIcon } from '../../components/ui/Icons';
 import { TopicArtwork } from '../../components/discovery/DiscoveryUI';
@@ -43,12 +42,32 @@ import {
 export function GameScreen(props: ComponentProps<typeof ResultsScreen>) {
   const phase = useMatchState(state => state.phase);
   switch (phase) {
-    case 'countdown': return <CountdownScreen />;
+    case 'joining_rematch':
+    case 'matched':
+    case 'countdown':
+    case 'round_intro':
+    case 'question':
+    case 'reveal': return <MatchPlayScreen />;
+    case 'ended': return <ResultsScreen {...props} />;
+    case 'error': return <ErrorScreen />;
+    default: return null;
+  }
+}
+
+/** Live and saved matches select their view from the same session snapshot.
+ * Keep this below the provider: selecting a new screen from incoming props can
+ * mount it with the previous session's question and restart its entry effects. */
+export function MatchPlayScreen() {
+  const phase = useMatchState(state => state.phase);
+  const countdown = useMatchState(state => state.countdown);
+  const practice = useMatchState(state => state.matchMode === 'practice');
+  switch (phase) {
+    case 'joining_rematch': return <MatchIntroduction />;
+    case 'matched': return practice ? <MatchIntroduction /> : null;
+    case 'countdown': return <MatchIntroduction countdown={countdown} />;
     case 'round_intro': return <RoundIntroScreen />;
     case 'question':
     case 'reveal': return <QuestionScreen />;
-    case 'ended': return <ResultsScreen {...props} />;
-    case 'error': return <ErrorScreen />;
     default: return null;
   }
 }
@@ -278,7 +297,6 @@ export function ResultsScreen({
     serverTimeOffsetMs: state.serverTimeOffsetMs,
   })));
   const { user, left, right, topic, practice, isSpectator } = useMatchIdentity();
-  const refreshProfile = useAuthStore((state) => state.refreshProfile);
   const automaticQueueEnabled = useSettingsStore((state) => state.settings.autoQueue);
   const tournamentId = matchResult?.tournamentId;
   const cancelled = matchResult?.outcome === 'cancelled_void';
@@ -290,9 +308,6 @@ export function ResultsScreen({
   const autoQueue = automaticQueueEnabled && !tournamentId && !cancelled && !restricted && !possibleRestriction;
   const [showReview, setShowReview] = useState(false);
   const [autoQueueCancelled, setAutoQueueCancelled] = useState(false);
-  useEffect(() => {
-    if (!practice) void refreshProfile();
-  }, [practice, refreshProfile]);
   useEffect(() => {
     if (
       !autoQueue ||

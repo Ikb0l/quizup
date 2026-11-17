@@ -315,7 +315,7 @@ export function autoStartTournament(
       `SELECT id
        FROM tournament_participants
        WHERE tournament_id = $1
-         AND status = 'registered'
+         AND status IN ('registered', 'checked_in')
       `,
       [tournamentId]
     );

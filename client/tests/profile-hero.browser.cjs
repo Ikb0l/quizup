@@ -51,12 +51,12 @@ test('profile portrait and identity sit over the full cover with counters on the
 test('earned frames remain visible and the achievement gallery starts below the profile actions', async t => {
   const page = await setup(t);
   await page.evaluate(() => window.heroFixture.frame('coral_outline'));
-  await expect(page.locator('.profile-hero__portrait .progression-portrait__frame')).toHaveAttribute('src', '/assets/progression/coral_outline.svg');
-  await expect.poll(() => page.locator('.profile-hero__portrait .progression-portrait__frame').evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+  await expect(page.locator('.profile-hero__portrait .progression-portrait__frame img')).toHaveAttribute('src', '/assets/progression/coral_outline.svg');
+  await expect.poll(() => page.locator('.profile-hero__portrait .progression-portrait__frame img').evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
   await expect(page.locator('.profile-achievements .profile-achievement').first()).toBeAttached();
   assert.equal(await page.evaluate(() => document.querySelector('.profile-achievements').getBoundingClientRect().top >= document.querySelector('.profile-hero').getBoundingClientRect().bottom - 2), true);
-  await page.getByRole('button', { name: 'Play', exact: true }).click();
-  await expect(page.getByTestId('navigation-destination')).toContainText('play');
+  await page.locator('.profile-hero__actions').getByRole('button', { name: 'Customize', exact: true }).click();
+  await expect(page.locator('.progression-identity-editor')).toBeVisible();
 });
 
 test('long names and missing covers fit narrow Uzbek and wide layouts with reduced motion', async t => {
@@ -85,9 +85,10 @@ test('searched profiles retain the classic full background and light achievement
   const presentation = await page.evaluate(() => {
     const hero = document.querySelector('.profile-cover');
     const gallery = document.querySelector('.progression-public-achievements');
-    return { background: getComputedStyle(hero).backgroundImage, height: hero.getBoundingClientRect().height, nameColor: getComputedStyle(hero.querySelector('h1')).color, galleryColor: getComputedStyle(gallery).backgroundColor };
+    return { background: getComputedStyle(hero).backgroundImage, cover: [...hero.querySelectorAll('img')].map(image => image.currentSrc).join(' '), height: hero.getBoundingClientRect().height, nameColor: getComputedStyle(hero.querySelector('h1')).color, galleryColor: getComputedStyle(gallery).backgroundColor };
   });
-  assert.match(presentation.background, /library-cover\.webp/);
+  assert.equal(presentation.background, 'none');
+  assert.match(presentation.cover, /library-cover\.webp/);
   assert.ok(presentation.height >= 430, 'Background remains behind the full public identity');
   assert.ok(presentation.nameColor.match(/\d+/g).slice(0, 3).every(value => Number(value) >= 200), 'Name stays light on the image');
   assert.ok(presentation.galleryColor.match(/\d+/g).slice(0, 3).every(value => Number(value) >= 220), 'Achievements retain their light surface');

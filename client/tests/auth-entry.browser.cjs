@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { chromium, expect } = require(process.env.PLAYWRIGHT_MODULE || 'playwright/test');
-const baseUrl = process.env.AUTH_TEST_URL || 'http://localhost:5200';
+const baseUrl = process.env.AUTH_TEST_URL || process.env.CLIENT_TEST_URL || 'http://localhost:5200';
 
 async function fixture(t) {
   const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });

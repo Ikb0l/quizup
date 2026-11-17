@@ -37,8 +37,17 @@ export interface BansListParams {
 export interface UpdateUserMmrInput {
   userId: string;
   newMmr: number;
-  operationId?: string;
+  operationId: string;
   reason: string;
+}
+
+export interface UpdateUserTopicMmrInput {
+  userId: string;
+  categoryId: string;
+  newMmr: number;
+  operationId: string;
+  reason: string;
+  mode: 'adjust' | 'initialize';
 }
 
 export interface BanUserInput {
@@ -157,6 +166,29 @@ export async function repairUserMmrProjection(userId: string, operationId: strin
   return rpcWithSchema('admin_repair_user_mmr_projection', { userId, operationId }, mmrProjectionSchema);
 }
 
+export async function updateUserTopicMmr(input: UpdateUserTopicMmrInput) {
+  return rpcWithSchema(
+    'admin_update_user_topic_mmr',
+    {
+      userId: input.userId,
+      categoryId: input.categoryId,
+      newMmr: input.newMmr,
+      operationId: input.operationId,
+      reason: input.reason,
+      mode: input.mode,
+    },
+    mmrProjectionSchema,
+  );
+}
+
+export async function repairUserTopicMmrProjection(userId: string, operationId: string) {
+  return rpcWithSchema(
+    'admin_repair_user_topic_mmr_projection',
+    { userId, operationId },
+    mmrProjectionSchema,
+  );
+}
+
 export async function banUser(input: BanUserInput): Promise<void> {
   await rpcWithSchema(
     'admin_ban_user',
@@ -227,6 +259,17 @@ export function useUpdateUserMmrMutation() {
 
   return useMutation({
     mutationFn: updateUserMmr,
+    onSuccess: async (_data, variables) => {
+      await invalidateSupportQueries(queryClient, variables.userId);
+    },
+  });
+}
+
+export function useUpdateUserTopicMmrMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: updateUserTopicMmr,
     onSuccess: async (_data, variables) => {
       await invalidateSupportQueries(queryClient, variables.userId);
     },

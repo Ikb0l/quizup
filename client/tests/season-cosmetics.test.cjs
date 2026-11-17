@@ -1,5 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const {loadTs} = require('./load-ts.cjs');
 const {SEASON_COSMETICS} = loadTs(require.resolve('../../server/src/shared/season-cosmetics.ts'));
 const {safeFrameId,safeCoverId} = loadTs(require.resolve('../src/components/progression/presentation.ts'));
@@ -12,8 +14,10 @@ test('all installed seasonal assets resolve consistently in season previews and 
     assert.equal(safeFrameId(item.id),item.kind === 'frame' ? item.id : null);
     assert.equal(safeCoverId(item.id),item.kind === 'cover' ? item.id : null);
     if (item.kind === 'cover') {
-      assert.equal(progressionCoverSource(item.id),item.asset);
-      assert.equal(progressionCoverSrcSet(item.id),undefined,'SVG covers must not request nonexistent WebP derivatives');
+      assert.equal(progressionCoverSource(item.id),'/assets/worlds/'+item.id+'-1536.webp');
+      for(const size of ['768','1536','original']) assert.ok(fs.statSync(path.resolve(__dirname,'../public/assets/worlds/'+item.id+'-'+size+'.webp')).size > 1000);
+      assert.equal(progressionCoverSrcSet(item.id),`/assets/worlds/${item.id}-768.webp 768w, /assets/worlds/${item.id}-1536.webp 1536w`);
+      assert.ok(fs.existsSync(path.resolve(__dirname,'../public'+item.asset)), 'vector fallback remains installed');
     }
   }
   assert.equal(safeFrameId('season:arbitrary-instance'),null);

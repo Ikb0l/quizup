@@ -233,7 +233,7 @@ interface TournamentState {
   fetchSpectatorMatches: (options?: { background?: boolean }) => Promise<void>;
   registerForTournament: (tournamentId: string) => Promise<'registered' | 'waitlisted' | false>;
   withdrawFromTournament: (tournamentId: string) => Promise<boolean>;
-  startTournamentMatch: (tournamentId: string, matchId: string) => Promise<string | null>;
+  startTournamentMatch: (tournamentId: string, matchId: string) => Promise<string>;
   initiateReadyCheck: (
     tournamentId: string,
     matchId: string,
@@ -713,7 +713,9 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
     },
 
     startTournamentMatch: async (tournamentId: string, matchId: string) => {
-      if (get().isActionLoading) return null;
+      if (get().isActionLoading) {
+        throw new Error('Another tournament action is still in progress. Wait a moment and try again.');
+      }
       const operationEpoch = epoch;
       try {
         set({ isActionLoading: true, actionError: null });
@@ -726,7 +728,16 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
           matchId,
         });
 
-        if (operationEpoch !== epoch) return null;
+        let runtimeId = data.matchId ? String(data.matchId) : '';
+        if (!runtimeId) {
+          runtimeId = await recoverActiveTournamentMatchId(matchId, 6) || '';
+        }
+        if (!runtimeId) {
+          throw new Error('Match did not start yet. Please wait a moment and try again.');
+        }
+        if (operationEpoch !== epoch) {
+          throw new Error('Tournament session changed while the match was starting.');
+        }
         // Update match status in local state
         set((state) => {
           if (state.currentTournament?.tournament.id === tournamentId) {
@@ -736,7 +747,7 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
                     ...m,
                     status: 'in_progress' as TournamentMatchStatus,
                     startedAt: data.startedAt ?? m.startedAt ?? null,
-                    nakamaMatchId: data.matchId || null,
+                    nakamaMatchId: runtimeId,
                   }
                 : m
             );
@@ -751,15 +762,15 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
           return { isActionLoading: false };
         });
 
-        return data.matchId || null;
+        return runtimeId;
       } catch (error) {
-        if (operationEpoch !== epoch) return null;
+        if (operationEpoch !== epoch) throw error;
         const message = error instanceof Error ? error.message : 'Failed to start match';
         console.error('Error starting tournament match:', error);
 
         if (hasMatchStartRaceError(message)) {
           const recoveredMatchId = await recoverActiveTournamentMatchId(matchId);
-          if (operationEpoch !== epoch) return null;
+          if (operationEpoch !== epoch) throw error;
           if (recoveredMatchId) {
             set((state) => {
               if (state.currentTournament?.tournament.id === tournamentId) {
@@ -789,7 +800,7 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
         }
 
         set({ actionError: message, isActionLoading: false });
-        return null;
+        throw error;
       }
     },
 
