@@ -51,6 +51,7 @@ import { rpcBeginMatchmaking, rpcCancelMatchmaking, rpcGetMatchmakingStatus } fr
 import { matchInit, matchJoinAttempt, matchJoin, matchLeave, matchLoop, matchTerminate, matchSignal } from './main/match-handlers';
 import { refreshQuestionCache } from './main/match-helpers';
 import { assertApplicationSchema } from './main/schema-readiness';
+import { ensureRuntimeControlDefaults } from './main/runtime-control-defaults';
 import { rpcAdminCreateSeason, rpcAdminEndSeason, rpcAdminListSeasons, rpcGetCurrentSeason, rpcGetSeasonLeaderboard } from './features/seasons';
 import * as seasonV2 from './features/seasons';
 import { rpcGetSeasonMatchResultV2 } from './main/season-match-integration';
@@ -208,6 +209,7 @@ export const InitModule: nkruntime.InitModule = function(
 ) {
   logger.info('Beneficial Knowledge server starting...');
   assertApplicationSchema(nk);
+  ensureRuntimeControlDefaults(nk);
   var botToken = String(ctx.env['TELEGRAM_BOT_TOKEN'] || '');
   setTelegramBotToken(botToken);
   if (!botToken) {

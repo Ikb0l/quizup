@@ -17,6 +17,7 @@ test('the deployed bundle registers all declared feature RPCs and new editorial/
   } : () => {} });
   const logger = { debug() {}, info() {}, warn() {}, error() {} };
   const nk = {
+    sqlExec() {},
     sqlQuery: sql => sql.includes('app_schema_migrations') ? REQUIRED_MIGRATIONS.map(row => ({ ...row, status: 'applied' })) : [],
     storageRead: () => [],
     leaderboardCreate() {},
