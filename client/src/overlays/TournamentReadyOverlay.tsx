@@ -81,19 +81,40 @@ function TournamentReadyDialog({ readyCheck }: { readyCheck: ReadyCheckState }) 
   useEffect(() => {
     let stopped = false;
     let busy = false;
+    let failures = 0;
+    let timer: number | undefined;
+    const schedule = () => {
+      if (stopped || document.hidden) return;
+      const delay = Math.min(12000, 2500 * 2 ** failures);
+      timer = window.setTimeout(() => void update(), delay * (0.85 + Math.random() * 0.3));
+    };
     const update = async () => {
-      if (stopped || busy || document.hidden || joiningRef.current) return;
+      window.clearTimeout(timer);
+      if (stopped || busy || document.hidden) return;
+      if (joiningRef.current) {
+        schedule();
+        return;
+      }
       busy = true;
-      const synced = await refreshReadyCheck();
-      if (!stopped) setSyncFailed(!synced);
-      busy = false;
+      let synced = false;
+      try {
+        synced = await refreshReadyCheck();
+      } catch {
+        // Keep the recovery dialog available when the network is interrupted.
+      } finally {
+        busy = false;
+        if (!stopped) {
+          failures = synced ? 0 : Math.min(3, failures + 1);
+          setSyncFailed(!synced);
+          schedule();
+        }
+      }
     };
     void update();
-    const timer = window.setInterval(() => void update(), 2500);
     document.addEventListener('visibilitychange', update);
     return () => {
       stopped = true;
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', update);
     };
   }, [refreshReadyCheck]);
