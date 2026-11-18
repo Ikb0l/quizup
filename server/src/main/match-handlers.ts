@@ -210,7 +210,7 @@ export function matchInit(
   if (isTournament && tournamentId) {
     try {
       var tournamentSettings = nk.sqlQuery(
-        `SELECT question_count, time_per_question_ms, question_pool_ids, content_frozen_at, overtime_enabled, match_rating_mode,
+        `SELECT question_count, time_per_question_ms, CASE WHEN content_frozen_at IS NULL THEN question_pool_ids END AS question_pool_ids, content_frozen_at, overtime_enabled, match_rating_mode,
           frozen_rating_categories::text AS frozen_rating_categories,
           (SELECT policy::text FROM tournament_operations o WHERE o.tournament_id=tournaments.id AND o.enabled) operations_policy,
           (SELECT pacing::text FROM tournament_operations o WHERE o.tournament_id=tournaments.id AND o.enabled) operations_pacing
@@ -318,7 +318,7 @@ export function matchInit(
           questionPoolQuestions = loadTournamentQuestionPool(nk, logger, {
             tournamentId: tournamentId, matchId: tournamentMatchId, category: category, poolIds: poolIds,
             frozen: !!row.content_frozen_at, operations: tournamentOperationsEnabled, needed: tournamentNeeded,
-            excludedIds: excludedPoolIds,
+            excludedIds: excludedPoolIds, startToken: params.tournamentStartToken,
             recentIds: tournamentSelection ? [] : getRecentQuestionIds(nk, logger, expectedPlayers, category),
             selection: tournamentSelection || undefined,
           });
@@ -429,7 +429,7 @@ export function matchInit(
   if (isTournament && tournamentMatchId && params.tournamentStartToken) {
     var association = nk.sqlExec(`WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$2) FOR UPDATE)
       UPDATE tournament_matches SET nakama_match_id=$1,last_activity_at=NOW()
-      WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id=$2 AND status='in_progress' AND nakama_match_id=$3
+      WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id=$2 AND status='in_progress' AND nakama_match_id=$3 AND operations_hold IS NULL
       AND EXISTS(SELECT 1 FROM tournaments WHERE id=tournament_matches.tournament_id AND status='in_progress')`,
       [matchId, tournamentMatchId, params.tournamentStartToken]);
     if (!association.rowsAffected) throw new Error('Tournament start ownership expired');

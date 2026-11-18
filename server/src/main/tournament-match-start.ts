@@ -1,12 +1,14 @@
 import { tournamentRuntimeMayExist } from './tournament-runtime';
 import { getCategoriesFromDb, getDefaultCategoryKey, isValidCategoryFromDb } from './config';
 import { normalizeCategory } from './constants';
-import { releaseRuntimeLock, tryAcquireRuntimeLockWithRetry, RuntimeLeaseLock } from './runtime-locks';
+import { releaseRuntimeLock, tryAcquireRuntimeLock, RuntimeLeaseLock } from './runtime-locks';
 import {
   getTournamentBotDisplayName,
   getTournamentBotPolicy,
   reconcileTournamentMatchBots,
 } from './tournament-bots';
+
+export const START_QUEUED = 'Tournament match start queued. Please retry shortly.';
 
 export interface TournamentRuntimeStartResult {
   matchId: string;
@@ -317,145 +319,11 @@ export function startTournamentRuntimeMatch(
     }
   }
 
-  var questionsNeeded = tournamentMatch.question_count ? parseInt(tournamentMatch.question_count, 10) : 0;
-  if (!Number.isFinite(questionsNeeded) || questionsNeeded <= 0) {
-    questionsNeeded = 10;
-  }
-
-  var overtimeEnabled=parsePgBoolean(tournamentMatch.overtime_enabled);
-  if(overtimeEnabled) questionsNeeded+=15;
-  var resolvedCategory = '';
-  var tournamentCategory = '';
-  var tournamentCategoryRaw = tournamentMatch.tournament_category;
-  if (typeof tournamentCategoryRaw === 'string' && tournamentCategoryRaw.trim().length > 0) {
-    tournamentCategory = normalizeCategory(tournamentCategoryRaw);
-  }
-  var existingMatchCategoryRaw = tournamentMatch.match_category;
-  var matchCategory = '';
-  if (typeof existingMatchCategoryRaw === 'string' && existingMatchCategoryRaw.trim().length > 0) {
-    matchCategory = normalizeCategory(existingMatchCategoryRaw);
-  }
-
-  var frozenContent = !!tournamentMatch.content_frozen_at;
-  if (frozenContent) {
-    var frozenRows = parsePgBoolean(tournamentMatch.operations_enabled)
-      ? nk.sqlQuery(`SELECT q.category FROM tournament_question_snapshots q
-          WHERE q.tournament_id=$1 AND q.question_id IN(SELECT value::uuid FROM jsonb_array_elements_text(tournament_operations_unused_questions($3::uuid)))
-          GROUP BY q.category HAVING count(DISTINCT question_selection_key(q.content)) >= $2 ORDER BY q.category`, [tournamentMatch.tournament_id,questionsNeeded,tournamentMatchId])
-      : nk.sqlQuery('SELECT category FROM tournament_question_snapshots WHERE tournament_id=$1 GROUP BY category HAVING count(*) >= $2 ORDER BY category', [tournamentMatch.tournament_id, questionsNeeded]);
-    var frozenCategories = (Array.isArray(frozenRows) ? frozenRows : []).map(function(row: any) { return String(row.category); });
-    if (!frozenCategories.length) {
-      if (parsePgBoolean(tournamentMatch.operations_enabled)) nk.sqlQuery('SELECT tournament_operations_content_issue($1::uuid,$2,NULL)',
-        [tournamentMatchId,'Not enough unseen frozen questions remain for both players. Review content and this series before play can resume.']);
-      throw new Error('Fresh frozen tournament content is unavailable; the organizer must review this match.');
-    }
-    resolvedCategory = frozenCategories.indexOf(matchCategory) >= 0 ? matchCategory : frozenCategories[Math.floor(Math.random() * frozenCategories.length)];
-    var persisted = nk.sqlQuery(`WITH event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=$3 FOR UPDATE)
-      UPDATE tournament_matches SET category=$1 WHERE id=$2 AND tournament_id IN(SELECT id FROM event_lock) RETURNING category`, [resolvedCategory,tournamentMatchId,tournamentMatch.tournament_id]);
-    if (Array.isArray(persisted) && persisted.length) resolvedCategory=String(persisted[0].category);
-  }
-  var allowedChildCategories: string[] | null = null;
-  var shouldPersistMatchCategory = false;
-  if (!frozenContent && tournamentCategory) {
-    var childCategories = getChildCategoryKeysForParent(nk, logger, tournamentCategory);
-    if (childCategories.length > 0) {
-      allowedChildCategories = childCategories;
-      var childSet: {[key: string]: boolean} = {};
-      for (var cc = 0; cc < childCategories.length; cc++) {
-        childSet[childCategories[cc]] = true;
-      }
-      if (matchCategory && childSet[matchCategory] && isValidCategoryFromDb(nk, logger, matchCategory, true)) {
-        resolvedCategory = matchCategory;
-      } else {
-        shouldPersistMatchCategory = true;
-      }
-    } else {
-      resolvedCategory = tournamentCategory;
-    }
-  } else if (!frozenContent && matchCategory && isValidCategoryFromDb(nk, logger, matchCategory, true)) {
-    resolvedCategory = matchCategory;
-  } else {
-    shouldPersistMatchCategory = true;
-  }
-
-  if (!resolvedCategory) {
-    var chosen = pickRandomEligibleCategoryForTournament(
-      nk,
-      logger,
-      questionsNeeded,
-      allowedChildCategories || undefined
-    );
-    chosen = normalizeCategory(chosen);
-
-    if (shouldPersistMatchCategory) {
-      try {
-        var updateSql = `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$2) FOR UPDATE)
-      UPDATE tournament_matches SET category = $1 WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $2`;
-        var updateParams: any[] = [chosen, tournamentMatchId];
-        if (matchCategory) {
-          updateSql += ` AND (category IS NULL OR category = $3)`;
-          updateParams.push(matchCategory);
-        } else {
-          updateSql += ` AND category IS NULL`;
-        }
-        nk.sqlExec(updateSql, updateParams);
-      } catch (updateErr) {
-        logger.warn('Failed to persist tournament match category: ' + updateErr);
-      }
-    }
-
-    try {
-      var catVerify = nk.sqlQuery(`SELECT category FROM tournament_matches WHERE id = $1`, [tournamentMatchId]);
-      var catRows = Array.isArray(catVerify) ? catVerify : [];
-      if (catRows.length > 0 && typeof catRows[0].category === 'string' && catRows[0].category.trim().length > 0) {
-        resolvedCategory = normalizeCategory(catRows[0].category);
-      } else {
-        resolvedCategory = chosen;
-      }
-    } catch (verifyErr) {
-      logger.warn('Failed to verify tournament match category: ' + verifyErr);
-      resolvedCategory = chosen;
-    }
-  }
-
-  if (!frozenContent && (!resolvedCategory || !isValidCategoryFromDb(nk, logger, resolvedCategory, true))) {
-    var fallbackCategory = getDefaultCategoryKey(nk, logger);
-    if (!fallbackCategory) {
-      throw new Error('No valid categories available for tournament match');
-    }
-    resolvedCategory = fallbackCategory;
-  }
-
-  var parentCategory = getParentCategoryKeyForChild(nk, logger, resolvedCategory);
+  var startBeganAt = Date.now();
   var lockKey = 'tournament_match_start:' + tournamentMatchId;
-  var lock: RuntimeLeaseLock | null = tryAcquireRuntimeLockWithRetry(nk, logger, lockKey, 30000, 2, 250);
-
-  if (!lock) {
-    // Another request holds the start lock.  Poll up to 5 times (5 × 1 s)
-    // for the other request to finish initializing the Nakama match so we
-    // can return the existing match instead of throwing.
-    for (var retry = 0; retry < 5; retry++) {
-      var raceResult = nk.sqlQuery(
-        `SELECT status, nakama_match_id, started_at FROM tournament_matches WHERE id = $1`,
-        [tournamentMatchId]
-      );
-      var raceRows = Array.isArray(raceResult) ? raceResult : [];
-      var raceRow = raceRows.length > 0 ? raceRows[0] : null;
-      if (raceRow && raceRow.status === 'in_progress' && raceRow.nakama_match_id) {
-        var raceMatchId = String(raceRow.nakama_match_id);
-        if (raceMatchId.indexOf('__starting__:') !== 0) {
-          logger.info('Tournament match start race resolved after retry ' + retry + ': ' + tournamentMatchId);
-          return returnExistingMatch(tournamentMatchId, raceMatchId, raceRow.started_at);
-        }
-      }
-      // Still initializing — wait 1 s and poll again.
-      if (retry < 4) {
-        try { nk.sqlQuery(`SELECT pg_sleep(1)`); } catch (_se) { /* ignore */ }
-      }
-    }
-    throw new Error('Match is currently being started by another request. Please retry.');
-  }
-
+  var lock = tryAcquireRuntimeLock(nk, logger, lockKey, 60000);
+  if (!lock) throw new Error(START_QUEUED);
+  var slot: RuntimeLeaseLock | null = null;
   try {
     // Validation before the lock can become stale while another request claims
     // a no-show or replaces a participant. Re-read the full context under the
@@ -543,6 +411,123 @@ export function startTournamentRuntimeMatch(
       }
     }
 
+    if (parsePgBoolean(lockedMatch.operations_enabled) && lockedMatch.operations_state !== 'ready') {
+      throw new Error('Tournament match unavailable: ' + lockedMatch.operations_state);
+    }
+    // Two pairs can prepare concurrently. Both-ready rows persist for the maintenance worker.
+    for (var i = 0; i < 2 && !slot; i++) {
+      slot = tryAcquireRuntimeLock(nk, logger, 'tournament_start_slot:' + i, 60000);
+    }
+    if (!slot) throw new Error(START_QUEUED);
+    var questionsNeeded = tournamentMatch.question_count ? parseInt(tournamentMatch.question_count, 10) : 0;
+    if (!Number.isFinite(questionsNeeded) || questionsNeeded <= 0) {
+      questionsNeeded = 10;
+    }
+
+    var overtimeEnabled=parsePgBoolean(tournamentMatch.overtime_enabled);
+    if (overtimeEnabled && !isBotMatch) questionsNeeded += 15;
+    var resolvedCategory = '';
+    var tournamentCategory = '';
+    var tournamentCategoryRaw = tournamentMatch.tournament_category;
+    if (typeof tournamentCategoryRaw === 'string' && tournamentCategoryRaw.trim().length > 0) {
+      tournamentCategory = normalizeCategory(tournamentCategoryRaw);
+    }
+    var existingMatchCategoryRaw = tournamentMatch.match_category;
+    var matchCategory = '';
+    if (typeof existingMatchCategoryRaw === 'string' && existingMatchCategoryRaw.trim().length > 0) {
+      matchCategory = normalizeCategory(existingMatchCategoryRaw);
+    }
+
+    var frozenContent = !!tournamentMatch.content_frozen_at;
+    if (frozenContent) {
+      var frozenRows = parsePgBoolean(tournamentMatch.operations_enabled)
+        ? nk.sqlQuery(`SELECT category FROM tournament_start_candidates($3::uuid, NULL, $4::uuid[])
+            WHERE tournament_id=$1 GROUP BY category HAVING count(DISTINCT selection_key) >= $2 ORDER BY category`, [tournamentMatch.tournament_id,questionsNeeded,tournamentMatchId,parseJsonLikeTournament(tournamentMatch.tiebreak_excluded_question_ids)])
+        : nk.sqlQuery('SELECT category FROM tournament_question_snapshots WHERE tournament_id=$1 GROUP BY category HAVING count(*) >= $2 ORDER BY category', [tournamentMatch.tournament_id, questionsNeeded]);
+      var frozenCategories = (Array.isArray(frozenRows) ? frozenRows : []).map(function(row: any) { return String(row.category); });
+      if (!frozenCategories.length) {
+        if (parsePgBoolean(tournamentMatch.operations_enabled)) nk.sqlQuery('SELECT tournament_operations_content_issue($1::uuid,$2,NULL)',
+          [tournamentMatchId,'Not enough unseen frozen questions remain for both players. Review content and this series before play can resume.']);
+        throw new Error('Fresh frozen tournament content is unavailable; the organizer must review this match.');
+      }
+      resolvedCategory = frozenCategories.indexOf(matchCategory) >= 0 ? matchCategory : frozenCategories[Math.floor(Math.random() * frozenCategories.length)];
+      var persisted = nk.sqlQuery(`WITH event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=$3 FOR UPDATE)
+        UPDATE tournament_matches SET category=$1 WHERE id=$2 AND tournament_id IN(SELECT id FROM event_lock) RETURNING category`, [resolvedCategory,tournamentMatchId,tournamentMatch.tournament_id]);
+      if (Array.isArray(persisted) && persisted.length) resolvedCategory=String(persisted[0].category);
+    }
+    var allowedChildCategories: string[] | null = null;
+    var shouldPersistMatchCategory = false;
+    if (!frozenContent && tournamentCategory) {
+      var childCategories = getChildCategoryKeysForParent(nk, logger, tournamentCategory);
+      if (childCategories.length > 0) {
+        allowedChildCategories = childCategories;
+        var childSet: {[key: string]: boolean} = {};
+        for (var cc = 0; cc < childCategories.length; cc++) {
+          childSet[childCategories[cc]] = true;
+        }
+        if (matchCategory && childSet[matchCategory] && isValidCategoryFromDb(nk, logger, matchCategory, true)) {
+          resolvedCategory = matchCategory;
+        } else {
+          shouldPersistMatchCategory = true;
+        }
+      } else {
+        resolvedCategory = tournamentCategory;
+      }
+    } else if (!frozenContent && matchCategory && isValidCategoryFromDb(nk, logger, matchCategory, true)) {
+      resolvedCategory = matchCategory;
+    } else {
+      shouldPersistMatchCategory = true;
+    }
+
+    if (!resolvedCategory) {
+      var chosen = pickRandomEligibleCategoryForTournament(
+        nk,
+        logger,
+        questionsNeeded,
+        allowedChildCategories || undefined
+      );
+      chosen = normalizeCategory(chosen);
+
+      if (shouldPersistMatchCategory) {
+        try {
+          var updateSql = `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$2) FOR UPDATE)
+        UPDATE tournament_matches SET category = $1 WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $2`;
+          var updateParams: any[] = [chosen, tournamentMatchId];
+          if (matchCategory) {
+            updateSql += ` AND (category IS NULL OR category = $3)`;
+            updateParams.push(matchCategory);
+          } else {
+            updateSql += ` AND category IS NULL`;
+          }
+          nk.sqlExec(updateSql, updateParams);
+        } catch (updateErr) {
+          logger.warn('Failed to persist tournament match category: ' + updateErr);
+        }
+      }
+
+      try {
+        var catVerify = nk.sqlQuery(`SELECT category FROM tournament_matches WHERE id = $1`, [tournamentMatchId]);
+        var catRows = Array.isArray(catVerify) ? catVerify : [];
+        if (catRows.length > 0 && typeof catRows[0].category === 'string' && catRows[0].category.trim().length > 0) {
+          resolvedCategory = normalizeCategory(catRows[0].category);
+        } else {
+          resolvedCategory = chosen;
+        }
+      } catch (verifyErr) {
+        logger.warn('Failed to verify tournament match category: ' + verifyErr);
+        resolvedCategory = chosen;
+      }
+    }
+
+    if (!frozenContent && (!resolvedCategory || !isValidCategoryFromDb(nk, logger, resolvedCategory, true))) {
+      var fallbackCategory = getDefaultCategoryKey(nk, logger);
+      if (!fallbackCategory) {
+        throw new Error('No valid categories available for tournament match');
+      }
+      resolvedCategory = fallbackCategory;
+    }
+
+    var parentCategory = getParentCategoryKeyForChild(nk, logger, resolvedCategory);
     var startToken =
       '__starting__:' +
       tournamentMatchId +
@@ -678,49 +663,10 @@ export function startTournamentRuntimeMatch(
       throw createError;
     }
 
-    var finalizeResult = nk.sqlExec(
-      `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$2) FOR UPDATE)
-      UPDATE tournament_matches
-       SET nakama_match_id = $1,
-           last_activity_at = NOW()
-       WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $2 AND status = 'in_progress' AND nakama_match_id IN ($3, $1)`,
-      [nakamaMatchId, tournamentMatchId, startToken]
-    );
-    var finalized = false;
-    if (finalizeResult && typeof finalizeResult === 'object' && 'rowsAffected' in finalizeResult) {
-      finalized = (finalizeResult as { rowsAffected: number }).rowsAffected > 0;
-    } else {
-      var finalizeVerify = nk.sqlQuery(
-        `SELECT nakama_match_id FROM tournament_matches WHERE id = $1`,
-        [tournamentMatchId]
-      );
-      var finalizeRows = Array.isArray(finalizeVerify) ? finalizeVerify : [];
-      finalized = finalizeRows.length > 0 && finalizeRows[0].nakama_match_id === nakamaMatchId;
-    }
-    if (!finalized) {
-      nk.sqlExec(
-        `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$1) FOR UPDATE)
-      UPDATE tournament_matches
-         SET status = 'ready',
-             nakama_match_id = NULL,
-             started_at = NULL,
-             ready_at = NOW(),
-             spectator_count = 0,
-             last_activity_at = NOW()
-         WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $1 AND nakama_match_id = $2`,
-        [tournamentMatchId, startToken]
-      );
-      try { nk.matchSignal(nakamaMatchId, 'discard_unjoined_tournament'); } catch (_discardError) {}
-      logger.warn(
-        'Orphaned Nakama match on finalize failure: ' + nakamaMatchId +
-        ' for tournament match ' + tournamentMatchId +
-        ' — the Nakama match was created but the DB update failed. ' +
-        'It will self-terminate when idle.'
-      );
-      throw new Error('Failed to finalize tournament match start. Please retry.');
-    }
-
-    logger.info('Tournament match started: ' + tournamentMatchId + ' -> ' + nakamaMatchId);
+    // matchInit has already atomically replaced startToken with its runtime ID.
+    // A lost RPC response is recovered by reading that ID on the next request.
+    logger.info('Tournament match started: ' + tournamentMatchId + ' -> ' + nakamaMatchId +
+      ' tournament=' + tournamentMatch.tournament_id + ' start_ms=' + (Date.now() - startBeganAt));
     return {
       matchId: nakamaMatchId,
       tournamentMatchId: tournamentMatchId,
@@ -728,6 +674,7 @@ export function startTournamentRuntimeMatch(
       alreadyInProgress: false,
     };
   } finally {
+    releaseRuntimeLock(nk, logger, slot);
     releaseRuntimeLock(nk, logger, lock);
   }
 }

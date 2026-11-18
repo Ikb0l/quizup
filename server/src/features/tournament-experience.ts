@@ -1,3 +1,4 @@
+import { START_QUEUED } from '../main/tournament-match-start';
 import { runInitialTournamentProgressionPass } from '../main/tournament-advance';
 import { recoverPendingTournamentProgression } from '../main/tournament-progression-work';
 import { tournamentRuntimeMayExist } from '../main/tournament-runtime';
@@ -67,6 +68,17 @@ function updateTournamentReadyTransition(
   );
   var rows = Array.isArray(result) ? result : [];
   return rows.length > 0 ? rows[0] : null;
+}
+
+// Both-ready flags are the durable queue. Let the next poll return the runtime ID
+// when another caller owns the start or both preparation slots are occupied.
+function startReadyPair(nk: nkruntime.Nakama, logger: nkruntime.Logger, matchId: string, userId: string) {
+  try {
+    return startTournamentRuntimeMatch(nk, logger, matchId, { actorUserId: userId, requireParticipantUser: true });
+  } catch (error) {
+    if (String(error) === 'Error: ' + START_QUEUED) return null;
+    throw error;
+  }
 }
 
 export function rpcTournamentReadyCheck(
@@ -223,10 +235,7 @@ export function rpcTournamentReadyCheck(
          WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $1`,
         [matchId]
       );
-      var botStartResult = startTournamentRuntimeMatch(
-        nk, logger, matchId,
-        { actorUserId: ctx.userId, requireParticipantUser: true }
-      );
+      var botStartResult = startReadyPair(nk, logger, matchId, ctx.userId);
       return JSON.stringify({
         success: true,
         ready: true,
@@ -260,15 +269,7 @@ export function rpcTournamentReadyCheck(
         && parsePgBoolean(checkRows[0].ready_player2);
       var startResult: any = null;
       if (bothReady) {
-        startResult = startTournamentRuntimeMatch(
-          nk,
-          logger,
-          matchId,
-          {
-            actorUserId: ctx.userId,
-            requireParticipantUser: true,
-          }
-        );
+        startResult = startReadyPair(nk, logger, matchId, ctx.userId);
       } else {
         // Race window: the opponent may have started the match between
         // our ready-set and both-check above. Re-query for the nakama_match_id.
@@ -389,8 +390,6 @@ export function rpcCheckActiveTournamentMatch(
   }
 
   try {
-    repairStuckTournamentMatchStarts(nk, logger);
-
     // Check if user has an active tournament match (in_progress status)
     var result = nk.sqlQuery(
       `SELECT tm.id as match_id, tm.tournament_id, tm.nakama_match_id,
@@ -609,10 +608,17 @@ export function repairStuckTournamentMatchStarts(
        WHERE t.status = 'in_progress'
          AND tm.status = 'in_progress'
          AND tm.nakama_match_id IS NOT NULL
-         AND tm.nakama_match_id NOT LIKE '__starting__:%'
+         AND tm.operations_hold IS NULL
+         AND (tm.nakama_match_id NOT LIKE '__starting__:%' OR (
+           tm.started_at < now()-interval '60 seconds'
+           AND EXISTS (SELECT 1 FROM tournament_operations o WHERE o.tournament_id=t.id AND o.enabled
+                       AND o.held_reason IS NULL AND o.outage_at IS NULL)
+           AND NOT EXISTS (SELECT 1 FROM runtime_locks l
+                           WHERE l.lock_key='tournament_match_start:'||tm.id AND l.expires_at>now())
+         ))
          AND tm.last_activity_at IS NOT NULL
          AND tm.last_activity_at < NOW() - INTERVAL '45 seconds'
-       LIMIT 25`,
+       ORDER BY tm.last_activity_at,tm.id LIMIT 25`,
       []
     );
     var deadRows = Array.isArray(deadResult) ? deadResult : [];
@@ -690,8 +696,13 @@ export function repairStuckTournamentMatchStarts(
          AND tm.nakama_match_id IS NULL
          AND p1.status NOT IN ('forfeited', 'eliminated', 'disqualified')
          AND p2.status NOT IN ('forfeited', 'eliminated', 'disqualified')
-       ORDER BY tm.ready_at ASC
-       LIMIT 25`,
+         AND tm.operations_hold IS NULL
+         AND NOT EXISTS (SELECT 1 FROM tournament_operations o WHERE o.tournament_id=t.id AND o.enabled
+                         AND (o.outage_at IS NOT NULL OR o.held_reason IS NOT NULL))
+         AND tournament_match_admission(tm.id)->>'state' IN ('ready','legacy')
+         AND (tm.start_retry_at IS NULL OR tm.start_retry_at <= now())
+       ORDER BY tm.start_retry_at NULLS FIRST, tm.ready_at, tm.id
+       LIMIT 8`,
       [readyCutoffIso]
     );
     var readyRows = Array.isArray(readyResult) ? readyResult : [];
@@ -700,6 +711,15 @@ export function repairStuckTournamentMatchStarts(
         var startResult = startTournamentRuntimeMatch(nk, logger, readyRows[i].match_id, {});
         logger.info('Repaired both-ready tournament match start: ' + readyRows[i].match_id + ' -> ' + startResult.matchId);
       } catch (startError) {
+        try {
+          nk.sqlExec(`WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$1) FOR UPDATE)
+          UPDATE tournament_matches SET start_retry_at=now()+make_interval(secs =>
+          least(30, power(2,least(start_retries,5))::int) + floor(random()*3)::int),
+          start_retries=least(start_retries+1,6)
+          WHERE tournament_id IN(SELECT id FROM ops_event_lock) AND id=$1 AND status='ready' AND ready_player1 AND ready_player2`, [readyRows[i].match_id]);
+        } catch (retryError) {
+          logger.warn('Failed to schedule tournament match retry ' + readyRows[i].match_id + ': ' + retryError);
+        }
         logger.warn('Failed to repair both-ready tournament match start ' + readyRows[i].match_id + ': ' + startError);
       }
     }
@@ -719,8 +739,6 @@ export function rpcGetCurrentTournamentAction(
   }
 
   try {
-    repairStuckTournamentMatchStarts(nk, logger);
-
     var result = nk.sqlQuery(
       `SELECT t.id as tournament_id, t.name as tournament_name, t.status as tournament_status,
               t.tournament_start, t.total_rounds,
@@ -868,7 +886,10 @@ export function rpcGetCurrentTournamentAction(
     }
 
     var admission = row.operations_admission ? operationsJson(row.operations_admission) : null;
-    if (admission && ['ready_up','play_match','waiting_for_opponent'].indexOf(kind) >= 0 && ['ready','legacy'].indexOf(admission.state) < 0) {
+    if (admission && admission.state === 'held' && kind !== 'rejoin_match' && kind !== 'view_results') {
+      kind = 'view';
+      label = 'Tournament on hold — waiting for the organizer';
+    } else if (admission && ['ready_up','play_match','waiting_for_opponent'].indexOf(kind) >= 0 && ['ready','legacy'].indexOf(admission.state) < 0) {
       kind = 'view';
       label = admission.state === 'checkin_required' ? 'Check in for today' : admission.state === 'scheduled' ? 'View match schedule' : 'View tournament update';
     }

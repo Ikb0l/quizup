@@ -204,7 +204,10 @@ class MatchStartMockNakama {
     }
     this.createdMatchCounter += 1;
     this.lastMatchCreateParams = params || null;
-    return `nm_${this.createdMatchCounter}`;
+    assert.equal(this.row.nakama_match_id, params.tournamentStartToken);
+    // The authoritative matchInit commits the token -> runtime ID before matchCreate returns.
+    this.row.nakama_match_id = `nm_${this.createdMatchCounter}`;
+    return this.row.nakama_match_id;
   }
 
   storageWrite() {}
@@ -390,3 +393,19 @@ for (const [name, change] of [
     assert.equal(nk.locks.size, 0);
   });
 }
+
+test('a lost start acknowledgement can be retried without allocating a second runtime', () => {
+  const nk = new MatchStartMockNakama();
+  const create = nk.matchCreate.bind(nk);
+  nk.matchCreate = (module, params) => {
+    create(module, params);
+    throw new Error('Lost acknowledgement');
+  };
+  nk.matchGet = id => id === 'nm_1' ? {matchId: id} : null;
+  const start = () => rpcStartTournamentMatch({userId:'u1'}, createLogger(), nk, JSON.stringify({matchId:'tm1'}));
+  assert.throws(start, /Lost acknowledgement/);
+  const recovered = JSON.parse(start());
+  assert.equal(recovered.matchId, 'nm_1');
+  assert.equal(recovered.alreadyInProgress, true);
+  assert.equal(nk.createdMatchCounter, 1);
+});

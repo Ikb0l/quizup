@@ -11,7 +11,7 @@ function fixture(size = 12001) {
   const reads = [];
   const nk = { sqlQuery(sql, params) {
     reads.push({ sql, params });
-    if (sql.includes('tournament_operations_unused_questions')) return [{ ids: JSON.stringify(metadata.slice(-45).map(q => q.id)) }];
+    if (sql.includes('tournament_start_candidates')) return metadata.slice(-45).filter(q => !params[2].includes(q.id));
     if (sql.includes('jsonb_populate_record') || sql.includes('SELECT * FROM questions')) {
       return params.at(-1).map(id => {
         const q = metadata.find(q => q.id === id);
@@ -62,4 +62,24 @@ test('legacy custom pools keep every selected ID instead of truncating after 1,0
   assert.equal(f.reads[0].params[1].length,1201);
   assert.match(f.reads[0].sql,/ANY\(\$2::uuid\[\]\)/);
   assert.equal(f.reads[1].params[1].length,30);
+});
+
+test('retrying the same fenced attempt hydrates the saved reserve in order', () => {
+  const f = fixture(32);
+  f.input.operations = true;
+  f.input.startToken = 'attempt';
+  const ids = f.metadata.slice(1, 31).reverse().map(q => q.id);
+  const hydrate = f.nk.sqlQuery.bind(f.nk);
+  const seen = [];
+  f.nk.sqlQuery = (sql, params) => {
+    seen.push(sql);
+    if (sql.includes('FROM tournament_question_reserves')) {
+      assert.deepEqual(params, [f.input.matchId, 'attempt']);
+      return [{ids: JSON.stringify(ids)}];
+    }
+    assert.match(sql, /jsonb_populate_record/);
+    return hydrate(sql, params);
+  };
+  assert.deepEqual(loadTournamentQuestionPool(f.nk, logger, f.input).map(q => q.id), ids);
+  assert.equal(seen.length, 2);
 });
