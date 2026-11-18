@@ -28,12 +28,22 @@ async function login(name) {
   const signature=createHmac('sha256','local-stage-synthetic-bridge-key-only').update('bk-bridge-v1\n'+JSON.stringify([id,name,at,end])).digest('hex');
   const session=await post('/v2/account/authenticate/custom?create=true','Basic '+Buffer.from('defaultkey:').toString('base64'),
     {id,vars:{bridgeToken:JSON.stringify({version:1,userId:id,displayName:name,issuedAt:at,expiresAt:end,signature})}});
-  return {token:session.token,user:JSON.parse(Buffer.from(session.token.split('.')[1],'base64url')).uid,ms:performance.now()-start};
+  return {token:session.token,refresh:session.refresh_token,user:JSON.parse(Buffer.from(session.token.split('.')[1],'base64url')).uid,ms:performance.now()-start};
+}
+async function refreshSession(user) {
+  const expiry = JSON.parse(Buffer.from(user.token.split('.')[1],'base64url')).exp;
+  if (expiry * 1000 > Date.now() + 20000) return;
+  const updated = await post('/v2/account/session/refresh','Basic '+Buffer.from('defaultkey:').toString('base64'),
+    {token:user.refresh});
+  user.token=updated.token;
+  user.refresh=updated.refresh_token || user.refresh;
 }
 async function rpc(user,name,data) {
+  await refreshSession(user);
   return JSON.parse((await post('/v2/rpc/'+name,'Bearer '+user.token,JSON.stringify(data))).payload || '{}');
 }
 async function join(user,match) {
+  await refreshSession(user);
   const socket = new WebSocket(base.replace('http:','ws:')+'/ws?lang=en&status=true&token='+encodeURIComponent(user.token));
   connections.push(socket);
   return new Promise((resolve,reject)=>{
