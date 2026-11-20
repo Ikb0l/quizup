@@ -82,6 +82,7 @@ function fixture() {
         return categories.filter(row => row.id === params[0]);
       }
       if (sql.includes('FROM categories WHERE is_active = true')) return categories;
+      if (sql.includes('private_question_catalogue()')) return categories.map(row => ({category:row.category_key,eligible:100}));
       if (sql.includes('public_question_catalogue')) {
         return (params[0] || []).map(categoryKey => ({ category: categoryKey, question_count: 100 }));
       }

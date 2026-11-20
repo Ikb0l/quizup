@@ -161,6 +161,7 @@ function TournamentRow({
             </time>
           </span>
           <span>{format}</span>
+          {tournament.bankPolicy === 'ordinary' && <span>{t('tournaments.ordinaryBankLabel')}</span>}
           {(tournament.minMmr > 0 || tournament.maxMmr < 10000) && <span>
             {tournament.minMmr}–{tournament.maxMmr} {t('tournaments.meta.mmr', 'MMR')}
           </span>}

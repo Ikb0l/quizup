@@ -16,6 +16,8 @@ import {
 } from './contracts';
 
 export interface QuestionsListParams {
+  bankPolicy?: string;
+  bankTopic?: string;
   page?: number;
   pageSize?: number;
   limit?: number;
@@ -77,6 +79,7 @@ function buildQuestionsListPayload(params: QuestionsListParams) {
       : true;
 
   return {
+    bankPolicy: params.bankPolicy, bankTopic: params.bankTopic,
     category: params.category,
     difficulty: params.difficulty,
     questionType: params.questionType,
@@ -94,6 +97,7 @@ export function getQuestionsQueryKey(params: QuestionsListParams) {
     ...QUESTIONS_QUERY_KEY,
     'list',
     {
+      bankPolicy: params.bankPolicy, bankTopic: params.bankTopic,
       page: params.page ?? 1,
       pageSize: params.pageSize ?? params.limit ?? 20,
       offset: params.offset ?? 0,

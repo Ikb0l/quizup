@@ -14,6 +14,7 @@ import {
   getImportRows,
   listImportPage,
   cancelImport,
+  reviewBackupSettings,
   publishImport,
   uploadImportRows,
   downloadJson,
@@ -32,9 +33,11 @@ export default function QuestionImportsPage() {
   const [params, setParams] = useSearchParams();
   const selected = params.get('job');
   const queryClient = useQueryClient();
-  const { categories } = useCategories();
+  const { categories } = useCategories({includeInactive:true});
   const { can } = useRBAC();
   const [restoreTopics, setRestoreTopics] = useState(false);
+  const [legacyVisibility, setLegacyVisibility] = useState('');
+  const [legacyRating, setLegacyRating] = useState('learning');
   const [parsed, setParsed] = useState<ParsedImport | null>(null);
   const [fileName, setFileName] = useState('');
   const [mapping, setMapping] = useState<FieldMapping>({});
@@ -64,6 +67,8 @@ export default function QuestionImportsPage() {
     refetchInterval: busy ? 1500 : false,
   });
   const job = detail.data;
+  const needsBackupReview = job?.metadata.restoreBackup === true && Array.isArray(job.metadata.categories) &&
+    job.metadata.categories.some(topic => typeof topic?.tournamentOnly !== 'boolean' || !topic?.ratingPolicy);
   const records = useQuery({
     queryKey: ['admin', 'questionImportRows', selected, offset, job?.revision],
     queryFn: () => getImportRows(selected!, offset),
@@ -86,6 +91,7 @@ export default function QuestionImportsPage() {
     });
   };
   async function openFile(file: File) {
+    setParsed(null);
     setError('');
     setBusy('Reading file…');
     worker.current?.terminate();
@@ -98,9 +104,10 @@ export default function QuestionImportsPage() {
       event: MessageEvent<{ result?: ParsedImport; error?: string }>
     ) => {
       parser.terminate();
-      if (!mounted.current) return;
+      if (!mounted.current || worker.current !== parser) return;
       setBusy('');
       if (event.data.error) {
+        setParsed(null);
         setError(event.data.error);
         return;
       }
@@ -112,6 +119,8 @@ export default function QuestionImportsPage() {
         );
         return;
       }
+      setLegacyVisibility(''); setLegacyRating('learning');
+      if (result.packageId) setStageOnly(false);
       setParsed(result);
       setFileName(file.name);
       setRestoreTopics(
@@ -125,6 +134,7 @@ export default function QuestionImportsPage() {
     };
     parser.onerror = () => {
       parser.terminate();
+      if (!mounted.current || worker.current !== parser) return;
       setBusy('');
       setError('The file could not be read. Check its format and size.');
     };
@@ -136,8 +146,21 @@ export default function QuestionImportsPage() {
     setBusy('Saving upload…');
     stop.current = false;
     try {
-      const backupCategories = !job && restoreTopics && parsed.categories
-        ? await prepareBackupTopics(parsed.categories, () => stop.current || !mounted.current, setBusy)
+      const topics = parsed.categories?.map(topic => {
+        const existing = categories.find(c => c.categoryKey===topic.categoryKey);
+        const reviewed = typeof topic.tournamentOnly==='boolean' && typeof topic.ratingPolicy==='string';
+        if (!reviewed && restoreTopics && !job && !existing && !legacyVisibility) throw new OperatorFeedback('Choose visibility for missing topics before restoring this older backup.');
+        const result = reviewed ? topic : { ...topic,tournamentOnly:typeof topic.tournamentOnly==='boolean' ? topic.tournamentOnly : existing?.tournamentOnly ?? (legacyVisibility==='private'),ratingPolicy:topic.ratingPolicy ?? existing?.ratingPolicy ?? legacyRating };
+        const parent = parsed.categories?.find(c => c.id===topic.parentId);
+        const existingParent = categories.find(c => c.id===existing?.parentId);
+        if (!job && restoreTopics && existing && (existing.tournamentOnly!==result.tournamentOnly || existing.ratingPolicy!==result.ratingPolicy ||
+            existing.isActive!==(topic.isActive!==false) || existingParent?.categoryKey!==parent?.categoryKey)) {
+          throw new OperatorFeedback('Review the destination settings for '+existing.name+' before restoring. Its visibility, parent, rating policy or active status differs.');
+        }
+        return result;
+      });
+      const backupCategories = !job && restoreTopics && topics
+        ? await prepareBackupTopics(topics, () => stop.current || !mounted.current, setBusy)
         : [];
       if (!backupCategories) { if (mounted.current) setBusy(''); return; }
       if (!job && !pendingImport.current) pendingImport.current = { sourceHash: parsed.hash, id: crypto.randomUUID() };
@@ -154,6 +177,7 @@ export default function QuestionImportsPage() {
             answerMode,
             rowOffset: parsed.rowOffset,
             stageOnly,
+            ...(parsed.packageId ? {packageId:parsed.packageId,packageVersion:3} : {}),
             restoreBackup: restoreTopics,
             categories: restoreTopics ? backupCategories : undefined,
           },
@@ -168,8 +192,8 @@ export default function QuestionImportsPage() {
       ) {
         const batch: Array<{ row: number; content: unknown }> = [];
         let bytes = 0;
-        while (start < parsed.rows.length && batch.length < 25) {
-          const content = mapImportRow(
+        while (start < parsed.rows.length && batch.length < (parsed.packageId ? 250 : 25)) {
+          const content = parsed.packageId ? { ...parsed.rows[start] } : mapImportRow(
             parsed.rows[start],
             mapping,
             category,
@@ -328,8 +352,7 @@ export default function QuestionImportsPage() {
                     {job ? 'Resume this upload' : 'Choose a question file'}
                   </span>
                   <span className="block text-sm text-slate-500 my-3">
-                    JSON, CSV, XLSX or ZIP with images · up to 20 MB · 5,000
-                    questions
+                    JSON, CSV, XLSX or ZIP up to 5,000 questions. Full backup ZIP files support up to 250,000 questions.
                   </span>
                   <Input
                     type="file"
@@ -345,11 +368,12 @@ export default function QuestionImportsPage() {
                 {parsed && (
                   <div className="workspace-section">
                     <h2>{fileName}</h2>
-                    <label className="my-4 flex gap-2 text-sm"><input type="checkbox" disabled={!!busy || !!job} checked={job ? job.metadata.stageOnly === true : stageOnly} onChange={e => setStageOnly(e.target.checked)} />Stage as a replacement bank. Questions stay inactive until a separate activation review.</label>
+                    {!parsed.packageId && <label className="my-4 flex gap-2 text-sm"><input type="checkbox" disabled={!!busy || !!job || !!parsed.packageId} checked={job ? job.metadata.stageOnly === true : stageOnly} onChange={e => setStageOnly(e.target.checked)} />Stage as a replacement bank. Questions stay inactive until a separate activation review.</label>}
                     <p className="text-sm text-slate-500 mb-5">
                       {parsed.rows.length} questions ·{' '}
                       {Object.keys(parsed.assets).length} attachments
                     </p>
+                    {!parsed.packageId && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6">
                       <label className="workspace-field">
                         <span>Topic for rows without a category</span>
@@ -381,13 +405,19 @@ export default function QuestionImportsPage() {
                         </Select>
                       </label>
                     </div>
+                    )}
+                    {restoreTopics && !parsed.packageId && parsed.categories?.some(topic => (typeof topic.tournamentOnly!=='boolean' || typeof topic.ratingPolicy!=='string') && !categories.some(c=>c.categoryKey===topic.categoryKey)) && <fieldset>
+                      <legend>Older backup settings</legend><p>Choose settings for missing topics. Questions without an exposure record will be treated as previously public.</p>
+                      <label>Visibility <select value={legacyVisibility} onChange={e=>setLegacyVisibility(e.target.value)}><option value="">Choose visibility</option><option value="private">Tournament-only</option><option value="public">Ordinary play</option></select></label>
+                      <label>Rating policy <select value={legacyRating} onChange={e=>setLegacyRating(e.target.value)}>{['learning','topic','global','inherit'].map(v=><option key={v}>{v}</option>)}</select></label>
+                    </fieldset>}
                     {parsed.categories?.length ? (
                       <label className="flex gap-3 items-start text-sm my-5">
                         <input
                           type="checkbox"
                           checked={restoreTopics}
                           disabled={
-                            !!busy || !!job || !can('categories.manage')
+                            !!busy || !!job || !!parsed.packageId || !can('categories.manage')
                           }
                           onChange={(e) => setRestoreTopics(e.target.checked)}
                         />
@@ -399,7 +429,7 @@ export default function QuestionImportsPage() {
                         </span>
                       </label>
                     ) : null}
-                    <details>
+                    {!parsed.packageId && <details>
                       <summary className="font-semibold cursor-pointer mb-4">
                         Column mapping
                       </summary>
@@ -428,7 +458,7 @@ export default function QuestionImportsPage() {
                           </label>
                         ))}
                       </div>
-                    </details>
+                    </details>}
                     <div className="workspace-actions">
                       <Button
                         disabled={
@@ -498,6 +528,12 @@ export default function QuestionImportsPage() {
               </aside>
             </div>
           )}
+          {job && needsBackupReview && ['ready','uploading'].includes(job.status) && <section className="workspace-section">
+            <h2>Review older backup settings</h2><p>Existing topics keep their settings. Choose visibility and rating for missing topics. Previously unknown exposure is treated as public.</p>
+            <label>Visibility <select value={legacyVisibility} onChange={e=>setLegacyVisibility(e.target.value)}><option value="">Choose visibility</option><option value="private">Tournament-only</option><option value="public">Ordinary play</option></select></label>
+            <label>Rating policy <select value={legacyRating} onChange={e=>setLegacyRating(e.target.value)}>{['learning','topic','global','inherit'].map(v=><option key={v}>{v}</option>)}</select></label>
+            <Button disabled={!!busy || !legacyVisibility || !can('categories.manage')} onClick={()=>void perform(()=>reviewBackupSettings(job,legacyVisibility==='private',legacyRating))}>Confirm settings</Button>
+          </section>}
           {job?.status === 'published' && job.metadata.stageOnly === true && <BankActivation id={job.id} canUpdate={can('questions.update')} />}
           {job && (
             <section className="workspace-section">
@@ -541,7 +577,7 @@ export default function QuestionImportsPage() {
                       <label className="flex items-center gap-2 text-sm">
                         <input
                           type="checkbox"
-                          checked={allowPartial}
+                          disabled={job.metadata.packageVersion===3} checked={job.metadata.packageVersion!==3 && allowPartial}
                           onChange={(e) => setAllowPartial(e.target.checked)}
                         />
                         Publish only valid rows if errors remain
@@ -549,11 +585,11 @@ export default function QuestionImportsPage() {
                       <Button
                         disabled={
                           !!busy ||
-                          !job.valid_rows ||
-                          (!allowPartial && job.invalid_rows > 0)
+                          needsBackupReview || !job.valid_rows ||
+                          ((job.metadata.packageVersion===3 || !allowPartial) && job.invalid_rows > 0)
                         }
                         onClick={() =>
-                          void perform(() => publishImport(job, allowPartial))
+                          void perform(() => publishImport(job, job.metadata.packageVersion!==3 && allowPartial))
                         }
                       >
                         {job.metadata.stageOnly ? 'Stage' : 'Publish'} {job.valid_rows} questions

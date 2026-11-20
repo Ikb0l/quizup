@@ -353,6 +353,16 @@ export default function QuestionsPage() {
   const handleExport = async () => {
     setIsExporting(true);
     try {
+      if (exportScope==='backup') {
+        const { makeBackup } = await import('../domains/questions/backupPackage');
+        const snapshot = await adminNakama.rpc<{exportId:string;count:number}>('admin_begin_question_export',{packageVersion:3});
+        const zip = await makeBackup(snapshot.exportId, snapshot.count, offset =>
+          adminNakama.rpc('admin_begin_question_export',{packageVersion:3,exportId:snapshot.exportId,offset}));
+        const url = URL.createObjectURL(new Blob([zip.slice().buffer],{type:'application/zip'}));
+        const anchor=document.createElement('a');anchor.href=url;anchor.download='question-backup-'+snapshot.exportId+'.zip';
+        anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+        toastSuccess('Question backup downloaded.');return;
+      }
       const exportData = { schemaVersion: 2, exportedAt: new Date().toISOString(), scope: exportScope, total: 0,
         categories: [] as Record<string, unknown>[], errors: [] as string[], questions: [] as Awaited<ReturnType<typeof exportQuestions>>['questions'] };
       const filters={scope:exportScope,category:exportScope==='backup'||category==='all'?undefined:category,

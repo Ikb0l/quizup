@@ -20,6 +20,7 @@ function validRating(value: any): value is number {
 }
 export function tournamentCompetitionFields(event: any): any {
   return {
+    bankPolicy: event.bank_policy || 'private',
     ratingSource: event.rating_source || 'global', ratingTopic: event.rating_topic || null,
     eligibilityMode: event.eligibility_mode || 'mmr_range', qualificationRules: parseJsonb<any>(event.qualification_rules,{}),
     qualificationVersion: Number(event.qualification_version || 1), matchRatingMode: event.match_rating_mode || 'topic_policy',

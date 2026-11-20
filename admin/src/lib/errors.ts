@@ -4,6 +4,15 @@ import { classifyFailure, errorText, isDiagnosticText, retrySeconds } from '../.
 export class OperatorFeedback extends Error {}
 
 const explanations: ReadonlyArray<[RegExp, string]> = [
+  [/TOURNAMENT_BANK_RESERVED/, 'This bank is reserved. Review the linked competition before changing its visibility.'],
+  [/SEASON_PUBLISHED_TOPIC_DEPENDENCY/, 'A published season uses this topic. Review its dependencies before editing.'],
+  [/CHAMPIONSHIP_CONTENT_UNAVAILABLE/, 'The final needs more eligible private questions. Add replacements or review its selected pool.'],
+  [/SCHEDULED_BANK_UNREADY/, 'This edit would leave a scheduled event short of questions. Replace its bank or add eligible questions first.'],
+  [/BACKUP_TOPIC_CONFLICT/, 'The destination topic settings differ from the backup. Review its parent, visibility and rating policy before restoring.'],
+  [/BACKUP_INCOMPLETE/, 'Every row in a full backup must validate. Check the error report before restoring.'],
+  [/BACKUP_QUESTION_CONFLICT/, 'A destination question has changed since this backup. Review the differences before restoring.'],
+  [/BACKUP_REVIEW_REQUIRED/, 'Review the visibility and rating settings for legacy topics before restoring.'],
+  [/ordinary_tournament_scope/, 'Casual tournaments use a public topic, open entry, unrated games and no placement rewards.'],
   [/SEASON_PREVIEW_EXPIRED/, 'Review expired. Choose Refresh review before scheduling.'],
   [/SEASON_REVIEW_CHANGED/, 'The season or question bank changed after review. Choose Refresh review.'],
   [/SEASON_PUBLICATION_BLOCKED/, 'Scheduling is blocked. Choose Refresh review to see the exact blockers.'],

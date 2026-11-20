@@ -9,12 +9,13 @@ export default function QuestionPoolPicker({
   value,
   onChange,
   disabled = false,
-  fixedCategory,
+  fixedCategory, bankPolicy = 'private',
 }: {
   value: string[];
   onChange: (ids: string[]) => void;
   disabled?: boolean;
   fixedCategory?: string;
+  bankPolicy?: string;
 }) {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
@@ -22,7 +23,8 @@ export default function QuestionPoolPicker({
   const { categories } = useCategories();
   const questions = useQuestionsQuery({
     search,
-    category: fixedCategory || category || undefined,
+    bankPolicy, bankTopic: fixedCategory || category || undefined,
+
     page,
     pageSize: 12,
     isActive: true,
@@ -55,7 +57,7 @@ export default function QuestionPoolPicker({
           }}
         >
           <option value="">All topics</option>
-          {categories.map((c) => (
+          {categories.filter(c => c.isActive && Boolean(c.tournamentOnly || c.effectiveTournamentOnly)===(bankPolicy==='private')).map((c) => (
             <option value={c.categoryKey} key={c.id}>
               {c.name}
             </option>
@@ -72,6 +74,7 @@ export default function QuestionPoolPicker({
             <input
               className="mt-1"
               type="checkbox"
+              disabled={questions.isPlaceholderData}
               checked={value.includes(question.id)}
               onChange={(e) =>
                 onChange(

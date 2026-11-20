@@ -118,6 +118,8 @@ export const getImportRows = (id: string, offset = 0, errorsOnly = false) =>
     { action: 'rows', id, offset, errorsOnly },
     z.array(rowSchema)
   );
+export const reviewBackupSettings = (job: QuestionImport, tournamentOnly: boolean, ratingPolicy: string) =>
+  call('admin_question_imports', {action:'reviewBackupSettings',id:job.id,expectedRevision:job.revision,tournamentOnly,ratingPolicy},importSchema);
 export const cancelImport = (id: string) =>
   call('admin_question_imports', { action: 'cancel', id }, importSchema);
 export const publishImport = (job: QuestionImport, allowPartial: boolean) =>

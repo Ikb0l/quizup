@@ -9,7 +9,7 @@ const entries=[
  ['editor','/questions/50000000-0000-4000-8000-000000000001','Edit question'],
  ['imports-upload','/questions/import','Import questions'],['imports-review','/questions/import?job=import-fixture','Import questions'],
  ['topics','/categories','Topics'],['topic-editor','/categories/40000000-0000-4000-8000-000000000001','English'],
- ['ai','/ai-questions','AI studio'],['home','/home-control','Home composer']
+ ['ai','/ai-questions','AI studio'],['home','/home-control','Home layout']
 ];
 (async()=>{
  const browser=await chromium.launch({headless:true});const results=[];

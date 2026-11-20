@@ -26,7 +26,7 @@ export function buildTopicIndex(topics: CategoryContract[]) {
     const descendants = children.get(topic.id) || [];
     const result = topic.isActive && ancestors(topic).every(parent => parent.isActive) && (descendants.length
       ? descendants.some(child => ready(child, new Set(visited)))
-      : topic.questionCount >= Math.max(topic.minQuestionsRequired, topic.questionsPerMatch));
+      : (topic.eligibleQuestionCount ?? topic.questionCount) >= Math.max(topic.minQuestionsRequired, topic.questionsPerMatch));
     readiness.set(topic.id, result);
     return result;
   }

@@ -120,3 +120,17 @@ it('copied settings retain answer timing while requiring fresh registration date
   fireEvent.click(screen.getByRole('button',{name:'4. Questions'}));
   expect((screen.getByLabelText('Answer time (seconds)') as HTMLInputElement).value).toBe('12');
 });
+
+it('clears a private custom pool when switching to a casual event and fixes its entry and rating rules', async () => {
+  rpc.mockResolvedValue({ready:true,available:20,required:7,topics:[],errors:[]});
+  open({...tournament,status:'upcoming',bankPolicy:'private',category:'old_bank',questionPoolIds:['old-question']});
+  fireEvent.click(screen.getByRole('button',{name:'4. Questions'}));
+  expect(screen.getByText('1 selected')).toBeTruthy();
+  fireEvent.change(screen.getByLabelText('Question source'),{target:{value:'ordinary'}});
+  expect(screen.getByText('0 selected')).toBeTruthy();
+  expect((screen.getByLabelText('Topic') as HTMLSelectElement).value).toBe('');
+  fireEvent.click(screen.getByRole('button',{name:'3. Format'}));
+  expect((screen.getByLabelText('Who qualifies') as HTMLSelectElement).value).toBe('open');
+  expect((screen.getByLabelText('Match rating') as HTMLSelectElement).value).toBe('unrated');
+  expect((screen.getByLabelText('Match rating') as HTMLSelectElement).disabled).toBe(true);
+});

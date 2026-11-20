@@ -490,6 +490,8 @@
     }
   },
   "tournaments": {
+    "ordinaryBankLabel": "Norasmiy · oddiy savollar",
+    "ordinaryQuestions": "Bu norasmiy turnirda oddiy o‘yinlarda uchragan savollar ham berilishi mumkin.",
     "waitlist": {
       "leaveTitle": "Kutish ro‘yxatidan chiqasizmi?",
       "leaveMessage": "Siz {{name}} turnirining kutish ro‘yxatidan chiqmoqchisiz.",

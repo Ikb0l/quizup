@@ -1,3 +1,4 @@
+import { maxBackupBytes, readBackup } from './backupPackage';
 import { getErrorMessage, OperatorFeedback } from '../../lib/errors';
 import { unzipSync, strFromU8 } from 'fflate';
 import { readSheet } from 'read-excel-file/web-worker';
@@ -9,16 +10,17 @@ export interface ParsedImport {
   hash: string;
   rowOffset: number;
   categories?: RawRow[];
+  packageId?: string;
 }
-function boundedZip(bytes: Uint8Array) {
+function boundedZip(bytes: Uint8Array, backup = false) {
   let size = 0,
     entries = 0;
   return unzipSync(bytes, {
     filter: (file) => {
       size += file.originalSize;
       entries++;
-      if (entries > 1500) throw new OperatorFeedback('Split the ZIP into archives with up to 1,500 entries each.');
-      if (size > 50 * 1024 * 1024) throw new OperatorFeedback('Split the ZIP so each archive expands to 50 MB or less.');
+      if (entries > (backup ? 10000 : 1500)) throw new OperatorFeedback('Split the ZIP into archives with up to 1,500 entries each.');
+      if (size > (backup ? maxBackupBytes + 4 * 1024 * 1024 : 50 * 1024 * 1024)) throw new OperatorFeedback('Split the ZIP so each archive expands to 50 MB or less.');
       if (file.originalSize > 20 * 1024 * 1024) throw new OperatorFeedback('Keep each file inside the ZIP at 20 MB or less.');
       if (
         file.name.split(/[\\/]/).includes('..') ||
@@ -65,7 +67,8 @@ async function parse(
 self.onmessage = async (event: MessageEvent<{ file: File }>) => {
   try {
     const file = event.data.file;
-    if (file.size > 20 * 1024 * 1024)
+    const isZip = /\.zip$/i.test(file.name);
+    if (file.size > (isZip ? maxBackupBytes : 20 * 1024 * 1024))
       throw new OperatorFeedback(
         'Choose a file of 20 MB or less. Split larger collections into batches.'
       );
@@ -79,7 +82,20 @@ self.onmessage = async (event: MessageEvent<{ file: File }>) => {
       name = file.name;
     let data: Uint8Array = bytes;
     if (/\.zip$/i.test(name)) {
-      assets = boundedZip(bytes);
+      // Inspect the central directory before allowing the larger backup envelope.
+      const names = new Set<string>();
+      unzipSync(bytes, { filter: entry => {
+        if (names.has(entry.name)) throw new OperatorFeedback('The ZIP contains duplicate filenames.');
+        names.add(entry.name);
+        return false;
+      } });
+      const packageZip = names.has('manifest.json') && (names.has('topics.json') || names.has('questions-0.json'));
+      assets = boundedZip(bytes, packageZip);
+      if (packageZip) {
+        const restored = await readBackup(assets);
+        self.postMessage({ result: { ...restored, hash, assets: {} } satisfies ParsedImport });
+        return;
+      }
       const sources = Object.keys(assets).filter((n) =>
         /\.(json|csv|xlsx)$/i.test(n)
       );

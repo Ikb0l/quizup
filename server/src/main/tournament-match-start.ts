@@ -462,7 +462,7 @@ export function startTournamentRuntimeMatch(
       var frozenRows = parsePgBoolean(tournamentMatch.operations_enabled)
         ? nk.sqlQuery(`SELECT category FROM tournament_start_candidates($3::uuid, NULL, $4::uuid[])
             WHERE tournament_id=$1 GROUP BY category HAVING count(DISTINCT selection_key) >= $2 ORDER BY category`, [tournamentMatch.tournament_id,questionsNeeded,tournamentMatchId,parseJsonLikeTournament(tournamentMatch.tiebreak_excluded_question_ids)])
-        : nk.sqlQuery('SELECT category FROM tournament_question_snapshots WHERE tournament_id=$1 GROUP BY category HAVING count(*) >= $2 ORDER BY category', [tournamentMatch.tournament_id, questionsNeeded]);
+        : nk.sqlQuery('SELECT category FROM event_frozen_bank($1) GROUP BY category HAVING count(*) >= $2 ORDER BY category', [tournamentMatch.tournament_id, questionsNeeded]);
       var frozenCategories = (Array.isArray(frozenRows) ? frozenRows : []).map(function(row: any) { return String(row.category); });
       if (!frozenCategories.length) {
         if (parsePgBoolean(tournamentMatch.operations_enabled)) nk.sqlQuery('SELECT tournament_operations_content_issue($1::uuid,$2,NULL)',

@@ -77,6 +77,7 @@ export interface Tournament {
   eligibilityMmr?: number;
   eligibilityMmrBasis?: 'global' | 'category' | string;
   isEligible?: boolean;
+  bankPolicy?: 'private' | 'ordinary';
   questionPoolIds?: string[];
   botPolicy?: TournamentBotPolicy;
 }

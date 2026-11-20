@@ -231,7 +231,7 @@ var SUPER_ADMIN_ONLY_CAPABILITIES = [
   'progression.reconcile',
 ];
 
-function getAdminCapabilities(adminLevel: string): string[] {
+export function getAdminCapabilities(adminLevel: string): string[] {
   if (adminLevel === 'super_admin') {
     return BASE_ADMIN_CAPABILITIES.concat(SUPER_ADMIN_ONLY_CAPABILITIES);
   }
@@ -1373,6 +1373,11 @@ export function rpcAdminListQuestions(
     var params: any[] = [];
     var paramIndex = 1;
 
+    if (request.bankPolicy !== undefined) {
+      if (request.bankPolicy !== 'private' && request.bankPolicy !== 'ordinary') throw new Error('Choose a valid bank policy.');
+      conditions.push('id IN (SELECT id FROM event_bank_questions($' + paramIndex++ + ',NULL,$' + paramIndex++ + '))');
+      params.push(request.bankTopic || category || null, request.bankPolicy);
+    }
     if (category) {
       conditions.push('category = $' + paramIndex++);
       params.push(category);
@@ -1558,7 +1563,7 @@ export function rpcAdminCreateQuestion(
     }
 
     // Validate
-    if (!question.category || !isValidCategoryFromDb(nk, logger, question.category)) {
+    if (!question.category || !isValidCategoryFromDb(nk, logger, question.category, true)) {
       throw new Error('Invalid category');
     }
     if (!question.difficulty || ['easy', 'medium', 'hard'].indexOf(question.difficulty) === -1) {
@@ -1677,7 +1682,7 @@ export function rpcAdminUpdateQuestion(
     var paramIndex = 2;
 
     if (updates.category) {
-      if (!isValidCategoryFromDb(nk, logger, updates.category)) throw new Error('Invalid category');
+      if (!isValidCategoryFromDb(nk, logger, updates.category, true)) throw new Error('Invalid category');
       setClauses.push('category = $' + paramIndex++);
       params.push(updates.category);
     }
@@ -1985,7 +1990,7 @@ export function rpcAdminBulkImportQuestions(
       throw new Error('Questions array required');
     }
 
-    if (!category || typeof category !== 'string' || !isValidCategoryFromDb(nk, logger, category)) {
+    if (!category || typeof category !== 'string' || !isValidCategoryFromDb(nk, logger, category, true)) {
       throw new Error('Valid category required');
     }
 
@@ -2120,7 +2125,7 @@ export function rpcAdminBulkImportQuestions(
     }
 
     // Refresh all caches - use database categories
-    var dbCategories = getCategoriesFromDb(nk, logger);
+    var dbCategories = getCategoriesFromDb(nk, logger, false, true);
     for (var catId in dbCategories) {
       refreshQuestionCache(catId, nk, logger);
     }
@@ -3917,6 +3922,11 @@ export function rpcAdminListCategories(
       };
     }
 
+    // The admin catalogue includes private banks. Keep authored totals separate from eligible content.
+    var eligibility = nk.sqlQuery(`SELECT category,unique_count AS eligible FROM public_question_catalogue_counts()
+      UNION ALL SELECT category,count(DISTINCT selection_key) FROM private_question_catalogue() GROUP BY category`);
+    var eligibleByKey: {[key:string]:number} = {};
+    (Array.isArray(eligibility) ? eligibility : []).forEach(function(row:any) { eligibleByKey[row.category] = Number(row.eligible); });
     var activeCategoryKeys = catRows.filter(function(row: any) {
       return row.is_active === true;
     }).map(function(row: any) { return String(row.category_key || ''); }).filter(Boolean);
@@ -3978,6 +3988,7 @@ export function rpcAdminListCategories(
         useGlobalAnswerTime: cat.use_global_answer_time !== false,
         displayOrder: cat.display_order || 0,
         questionCount: stats.total,
+        eligibleQuestionCount: eligibleByKey[cat.category_key] || 0,
         easyCount: stats.easy,
         mediumCount: stats.medium,
         hardCount: stats.hard,

@@ -32,7 +32,7 @@ export function normalizeAuthoredQuestion(nk: nkruntime.Nakama, logger: nkruntim
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Question must be an object');
   if (typeof raw.importError === 'string' && raw.importError) throw new Error(raw.importError);
   var category = typeof raw.category === 'string' ? raw.category.trim() : '';
-  if (!category || (!isValidCategoryFromDb(nk, logger, category) && !(backupTopics && backupTopics.some(function(topic: any) { return topic.categoryKey === category; })))) throw new Error('Select an available topic');
+  if (!category || (!(backupTopics && backupTopics.some(function(topic: any) { return topic.categoryKey === category; })) && !isValidCategoryFromDb(nk, logger, category, true))) throw new Error('Select an available topic');
   var type = raw.questionType || raw.question_type || 'mcq';
   if (['mcq', 'true_false', 'true_false_not_given', 'heading_match'].indexOf(type) < 0) throw new Error('Invalid question type');
   var difficulty = String(raw.difficulty || 'medium').toLowerCase();
@@ -53,6 +53,23 @@ export function normalizeAuthoredQuestion(nk: nkruntime.Nakama, logger: nkruntim
   return { ...normalizeQuestionSelectionMetadata(raw), category: category, questionType: type, difficulty: difficulty, questionText: text, options: options,
     correctIndex: index, explanation: explanation, passageText: passage, sourceReference: source,
     image: validateQuestionImage(nk, userId, raw.image), isActive: raw.isActive !== false };
+}
+
+// A full backup also contains archived and historically invalid questions.
+// Preserve their stored values. The publication transaction verifies their derived
+// playability independently before admitting any row from the package.
+function restoreQuestionRow(nk: nkruntime.Nakama, actor: string, raw: any, topics: any[]): any {
+  if (!raw || typeof raw !== 'object' || !topics.some(function(topic) { return topic.categoryKey === raw.category; })
+    || typeof raw.questionText !== 'string' || !Object.prototype.hasOwnProperty.call(raw,'options') || !Number.isInteger(raw.correctIndex)
+    || (raw.isActive !== null && typeof raw.isActive !== 'boolean') || typeof raw.publiclyExposed !== 'boolean'
+    || typeof raw.selectionValid !== 'boolean') throw new Error('Invalid backup question.');
+  return {
+    sourceId: uuid(raw.id), category: raw.category, questionType: raw.questionType, difficulty: raw.difficulty,
+    questionText: raw.questionText, options: raw.options, correctIndex: raw.correctIndex, isActive: raw.isActive,
+    passageText: raw.passageText, explanation: raw.explanation, sourceReference: raw.sourceReference,
+    familyKey: raw.familyKey, learningObjective: raw.learningObjective, optionOrder: raw.optionOrder,
+    image: validateQuestionImage(nk, actor, raw.image), publiclyExposed: raw.publiclyExposed, selectionValid: raw.selectionValid,
+  };
 }
 
 export function rpcAdminQuestionWorkspace(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
@@ -179,7 +196,9 @@ export function rpcAdminQuestionImports(ctx: nkruntime.Context, logger: nkruntim
   var id = uuid(req.id);
   if (req.action === 'create') {
     if (req.metadata && req.metadata.stageOnly !== undefined && typeof req.metadata.stageOnly !== 'boolean') throw new Error('Invalid staged collection setting');
-    if (typeof req.name !== 'string' || !req.name.trim() || req.name.length > 180 || !Number.isInteger(req.count) || req.count < 1 || req.count > 5000 || typeof req.sourceHash !== 'string' || !/^[0-9a-f]{64}$/.test(req.sourceHash)) throw new Error('Invalid upload manifest (maximum 5,000 questions)');
+    var fullBackup=req.metadata && req.metadata.packageVersion===3;
+    if (fullBackup && (!req.metadata.restoreBackup || req.metadata.stageOnly || !/^[a-f0-9-]{36}$/i.test(req.metadata.packageId || ''))) throw new Error('Invalid backup package.');
+    if (typeof req.name !== 'string' || !req.name.trim() || req.name.length > 180 || !Number.isInteger(req.count) || req.count < 1 || req.count > (fullBackup ? 250000 : 5000) || typeof req.sourceHash !== 'string' || !/^[0-9a-f]{64}$/.test(req.sourceHash)) throw new Error('Invalid upload size or manifest');
     if (req.metadata && req.metadata.restoreBackup) {
       requireAdminCapability(ctx, nk, logger, 'categories.manage');
       var manifest = req.metadata.categories;
@@ -194,7 +213,8 @@ export function rpcAdminQuestionImports(ctx: nkruntime.Context, logger: nkruntim
         var count = Number(topic.questionsPerMatchOverride || topic.questionsPerMatch || 7);
         var minimum = Number(topic.minQuestionsRequired || 10); var seconds = Number(topic.timePerQuestion || 15);
         if (!Number.isInteger(count) || count<1 || count>1000 || !Number.isInteger(minimum) || minimum<1 || minimum>10000 || !Number.isInteger(seconds) || seconds<5 || seconds>200) throw new Error('Invalid topic match settings');
-        return { categoryKey: topic.categoryKey, name: topic.name.trim(), description: String(topic.description || '').slice(0,5000),
+        if (typeof topic.tournamentOnly!=='boolean' || ['learning','inherit','global','topic'].indexOf(topic.ratingPolicy)<0) throw new Error('BACKUP_REVIEW_REQUIRED');
+        return { tournamentOnly:topic.tournamentOnly, ratingPolicy:topic.ratingPolicy, categoryKey: topic.categoryKey, name: topic.name.trim(), description: String(topic.description || '').slice(0,5000),
           artworkId: topic.artworkId ? validateCategoryArtworkId(nk, topic.artworkId) : null,
           icon: String(topic.icon || '').slice(0,50), iconUrl: String(topic.iconUrl || '').slice(0,2000), parentKey: parent ? parent.categoryKey : null,
           isActive: topic.isActive !== false, categoryType: topic.categoryType === 'vocabulary' ? 'vocabulary' : 'normal',
@@ -209,6 +229,22 @@ export function rpcAdminQuestionImports(ctx: nkruntime.Context, logger: nkruntim
   var job = jsonResult(rows(nk, 'SELECT to_jsonb(j)::text AS data FROM admin_question_imports j WHERE id=$1 AND owner_id=$2', [id, actor]));
   if (!job) throw new Error('Import not found');
   if (req.action === 'get') return answer(job);
+  if (req.action === 'reviewBackupSettings') {
+    requireAdminCapability(ctx,nk,logger,'categories.manage');
+    if (!job.metadata.restoreBackup || job.metadata.packageVersion===3 || ['ready','uploading'].indexOf(job.status)<0
+      || typeof req.tournamentOnly!=='boolean' || ['learning','topic','global','inherit'].indexOf(req.ratingPolicy)<0)
+      throw new Error('Review the original backup settings.');
+    var repaired=rows(nk,`UPDATE admin_question_imports j SET revision=revision+1,updated_at=now(),
+      metadata=jsonb_set(metadata,'{categories}',(
+        SELECT jsonb_agg(topic || jsonb_build_object('tournamentOnly',coalesce((topic->>'tournamentOnly')::boolean,c.tournament_only,$4),
+          'ratingPolicy',coalesce(topic->>'ratingPolicy',c.rating_policy,$5)) ORDER BY ord)
+        FROM jsonb_array_elements(j.metadata->'categories') WITH ORDINALITY AS saved(topic,ord)
+        LEFT JOIN categories c ON c.category_key=topic->>'categoryKey'))
+      WHERE j.id=$1 AND j.owner_id=$2 AND j.revision=$3 AND j.status IN ('ready','uploading')
+        AND EXISTS(SELECT 1 FROM jsonb_array_elements(j.metadata->'categories') topic WHERE NOT (topic ?& ARRAY['tournamentOnly','ratingPolicy']))
+      RETURNING to_jsonb(j)::text AS data`,[id,actor,req.expectedRevision,req.tournamentOnly,req.ratingPolicy]);
+    return answer(jsonResult(repaired));
+  }
   if (req.action === 'activationPreview') return answer(previewQuestionBankActivation(nk, logger, id));
   if (req.action === 'activate' || req.action === 'restoreBank') {
     requireAdminCapability(ctx, nk, logger, 'questions.update');
@@ -227,11 +263,16 @@ export function rpcAdminQuestionImports(ctx: nkruntime.Context, logger: nkruntim
     }));
   }
   if (req.action === 'upload') {
-    if (!Array.isArray(req.rows) || !req.rows.length || req.rows.length > 50) throw new Error('Upload 1–50 questions per batch');
+    if (!Array.isArray(req.rows) || !req.rows.length || req.rows.length > (job.metadata.packageVersion===3 ? 250 : 50)) throw new Error('The upload batch is too large.');
     if (job.status !== 'uploading' && job.status !== 'ready') throw new Error('This import no longer accepts uploads');
     var entries = req.rows.map(function(item: any) {
       if (!item || !Number.isInteger(item.row)) throw new Error('Source row number required');
-      try { return { row: item.row, content: normalizeAuthoredQuestion(nk, logger, actor, item.content, job.metadata.restoreBackup ? job.metadata.categories : undefined), error: null }; }
+      try {
+        var content = job.metadata.packageVersion === 3
+          ? restoreQuestionRow(nk, actor, item.content, job.metadata.categories)
+          : normalizeAuthoredQuestion(nk, logger, actor, item.content, job.metadata.restoreBackup ? job.metadata.categories : undefined);
+        return {row:item.row,content:content,error:null};
+      }
       catch (error) { return { row: item.row, content: null, error: String(error).slice(0, 1200) }; }
     });
     return answer(jsonResult(rows(nk, 'SELECT append_question_import_rows($1,$2,$3::jsonb)::text AS data', [actor, id, JSON.stringify(entries)])));

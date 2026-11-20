@@ -56,7 +56,7 @@ export function loadTournamentQuestionPool(nk: nkruntime.Nakama, logger: nkrunti
       content->>'difficulty' AS difficulty,
       coalesce(nullif(content->>'selection_key',''),question_selection_key(content)) AS "selectionKey",
       content->>'family_key' AS "familyKey"
-      FROM tournament_question_snapshots WHERE tournament_id=$1 AND category=$2 ORDER BY question_id`,
+      FROM tournament_question_snapshots WHERE tournament_id=$1 AND category=$2 AND question_id IN (SELECT question_id FROM event_frozen_bank($1)) ORDER BY question_id`,
       [input.tournamentId,input.category]) : nk.sqlQuery(`SELECT id,category,difficulty,selection_key AS "selectionKey",family_key AS "familyKey"
       FROM questions WHERE is_active AND selection_valid AND category=$1 AND id=ANY($2::uuid[]) ORDER BY id`,
       [input.category,input.poolIds]);
@@ -72,7 +72,8 @@ export function loadTournamentQuestionPool(nk: nkruntime.Nakama, logger: nkrunti
   var ids = chosen.map(function(q) { return q.id; });
   var content = input.frozen ? nk.sqlQuery(`SELECT (jsonb_populate_record(NULL::questions,
     content || jsonb_build_object('selection_key',coalesce(nullif(content->>'selection_key',''),question_selection_key(content))))).*
-    FROM tournament_question_snapshots WHERE tournament_id=$1 AND category=$2 AND question_id=ANY($3::uuid[])`,
+    FROM tournament_question_snapshots WHERE tournament_id=$1 AND category=$2 AND question_id=ANY($3::uuid[])
+      AND (SELECT admit_frozen_event_questions($1,$3::uuid[]))`,
     [input.tournamentId,input.category,ids]) : nk.sqlQuery(`SELECT * FROM questions
     WHERE is_active AND selection_valid AND category=$1 AND id=ANY($2::uuid[])`, [input.category,ids]);
   var byId: {[id: string]: any} = {};

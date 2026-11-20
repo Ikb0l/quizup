@@ -550,6 +550,7 @@ export function TournamentDetailScreen({
             {categoryName && <span className="tdetail-summary__topic">{categoryName}</span>}
           </div>
           <h1>{tournament.name}</h1>
+          {tournament.bankPolicy === 'ordinary' && <p>{t('tournaments.ordinaryQuestions')}</p>}
           <div className="tdetail-summary__meta">
             <span>{format}</span>
             <span>

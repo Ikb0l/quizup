@@ -25,9 +25,27 @@ type Preflight = {
   ready: boolean;
   available: number;
   required: number;
+  recommended?: number;
+  budgetAvailable?: number;
+  counts?: {authored:number; inactive:number; invalid:number; unique:number; previouslyPublic:number};
   errors: string[];
   topics: { category: string; count: number; ready: boolean }[];
 };
+function BankCounts({data}: {data: Preflight}) {
+  const counts = data.counts;
+  const reasons = counts ? [
+    [counts.inactive, 'inactive'],
+    [counts.invalid, 'invalid'],
+    [Math.max(0, counts.authored - counts.inactive - counts.invalid - counts.unique), 'duplicate'],
+    [counts.previouslyPublic, 'previously public'],
+    [Math.max(0, counts.unique - data.available - counts.previouslyPublic), 'reserved or conflicting'],
+  ].filter(([count]) => Number(count) > 0).map(([count, label]) => count + ' ' + label) : [];
+  return <div className="space-y-1 text-sm text-slate-600">
+    {counts && <p>{counts.authored.toLocaleString()} authored · {data.available.toLocaleString()} eligible{reasons.length ? ' · ' + reasons.join(' · ') : ''}</p>}
+    {data.recommended !== undefined && <p>{data.required} required per game. Series and replays have {data.budgetAvailable?.toLocaleString()} unique questions available against a recommended {data.recommended.toLocaleString()}.</p>}
+  </div>;
+}
+
 function localDate(value?: string) {
   if (!value) return '';
   const date = new Date(value);
@@ -52,6 +70,7 @@ function tournamentForm(tournament?: TournamentDetail['tournament']) {
       tournament?.bestOfByRound
     ),
     category: tournament?.category || '',
+    bankPolicy: tournament?.bankPolicy || 'private' as const,
     ratingSource:tournament?.ratingSource || 'global',
     ratingTopic:tournament?.ratingTopic || '',
     eligibilityMode:tournament?.eligibilityMode || (tournament?'mmr_range':'open'),
@@ -233,6 +252,9 @@ export function TournamentSetup({
     return () => window.removeEventListener('beforeunload', guard);
   }, [dirty, backupKey, form, baseRevision]);
   const content = {
+    bankPolicy: form.bankPolicy, showCounts: true,
+    bracketSize: form.bracketSize, format: form.format, bestOfByRound: bestOf, grandFinalReset: form.grandFinalReset,
+    replayBudget: form.operationsPolicy?.replayBudget ?? 2,
     category: form.category || null,
     questionCount: form.questionCount,
     overtimeEnabled:form.overtimeEnabled,
@@ -282,6 +304,7 @@ export function TournamentSetup({
     form.minMmr > form.maxMmr
       ? 'Minimum rating cannot exceed maximum rating.'
       : '',
+    form.bankPolicy === 'ordinary' && !form.category ? 'Choose a public topic for this casual tournament.' : '',
     customPool && !form.questionPoolIds.length
       ? 'Select questions or switch to the topic bank.'
       : '',
@@ -320,7 +343,7 @@ export function TournamentSetup({
             operationsPolicy: form.operationsPolicy || undefined,
             botPolicy: form.operationsPolicy?.mode === 'multi_day' || ['top_n','selected','mixed'].includes(form.eligibilityMode) ? { ...form.botPolicy, enabled: false, fillOnStart: false, replaceMissingBeforeMatch: false } : form.botPolicy,
             // Hidden defaults are for the top-N editor, not a change to published rules.
-            qualificationRules: ['top_n','selected','mixed'].includes(form.eligibilityMode)
+            qualificationRules: form.bankPolicy==='ordinary' ? {} : ['top_n','selected','mixed'].includes(form.eligibilityMode)
               ? form.qualificationRules : publishedQualificationRules,
             name: form.name.trim(),
             bestOfByRound: bestOf,
@@ -580,7 +603,7 @@ export function TournamentSetup({
                 'Award progression XP for eligible human matches',
                 form.progressionEligible,
                 (value) => set('progressionEligible', value),
-                !!tournament &&
+                form.bankPolicy === 'ordinary' || !!tournament &&
                   (tournament.status !== 'upcoming' ||
                     Date.parse(tournament.registrationStart) <= Date.now())
               )}
@@ -594,7 +617,7 @@ export function TournamentSetup({
               <h2>Competition rules</h2>
               <div className="grid sm:grid-cols-2 gap-5">
                 <label className="workspace-field"><span>Who qualifies</span>
-                  <Select value={form.eligibilityMode} onChange={e=>{set('eligibilityMode',e.target.value as typeof form.eligibilityMode);if(e.target.value==='top_n'){set('bracketSize',128);set('botPolicy',{enabled:false,fillOnStart:false,replaceMissingBeforeMatch:false});}}}>
+                  <Select disabled={form.bankPolicy==='ordinary'} value={form.eligibilityMode} onChange={e=>{set('eligibilityMode',e.target.value as typeof form.eligibilityMode);if(e.target.value==='top_n'){set('bracketSize',128);set('botPolicy',{enabled:false,fillOnStart:false,replaceMissingBeforeMatch:false});}}}>
                     <option value="open">Open entry</option><option value="mmr_range">Rating range</option><option value="top_n">Top N eligible players</option><option value="selected">Selected players only</option><option value="mixed">Invitations + public places</option>
                   </Select>
                 </label>
@@ -602,7 +625,7 @@ export function TournamentSetup({
                   <Select value={form.ratingSource} onChange={e=>set('ratingSource',e.target.value as typeof form.ratingSource)}><option value="global">Global rating</option><option value="topic">Specified topic rating</option></Select>
                 </label>
                 {form.ratingSource==='topic' && <label className="workspace-field"><span>Qualification topic</span><Select value={form.ratingTopic} onChange={e=>set('ratingTopic',e.target.value)}><option value="">Choose a leaf topic</option>{categories.filter(c=>!categories.some(child=>child.parentId===c.id)).map(c=><option key={c.id} value={c.categoryKey}>{c.name}</option>)}</Select></label>}
-                <label className="workspace-field"><span>Match rating</span><Select value={form.matchRatingMode} onChange={e=>set('matchRatingMode',e.target.value as typeof form.matchRatingMode)}><option value="topic_policy">Use gameplay topic policy</option><option value="unrated">Unrated event games</option></Select></label>
+                <label className="workspace-field"><span>Match rating</span><Select disabled={form.bankPolicy==='ordinary'} value={form.matchRatingMode} onChange={e=>set('matchRatingMode',e.target.value as typeof form.matchRatingMode)}><option value="topic_policy">Use gameplay topic policy</option><option value="unrated">Unrated event games</option></Select></label>
               </div>
               {(form.eligibilityMode==='selected' || form.eligibilityMode==='mixed') && <div className="workspace-section">
                 <h3>Invitations and check-in</h3>
@@ -742,17 +765,25 @@ export function TournamentSetup({
           )}
           {!paused && step === 3 && (
             <section className="workspace-section">
-              <h2>Question bank</h2><p className="text-sm text-slate-500 mb-4">Tournament-only topics are hidden from public and ranked play. Set this visibility in Topics. Previously public questions and public copies are excluded.</p>
+              <h2>Question bank</h2>
+              <label className="workspace-field mb-4"><span>Question source</span><Select value={form.bankPolicy} onChange={e => {
+                const bankPolicy = e.target.value as 'private' | 'ordinary';
+                setForm(previous => ({ ...previous, bankPolicy, category: '', questionPoolIds: [],
+                  ...(bankPolicy === 'ordinary' ? { matchRatingMode: 'unrated', eligibilityMode: 'open', progressionEligible: false, rewards: {} } : {}) }));
+              }}><option value="private">Private competition questions</option><option value="ordinary">Ordinary questions for a casual event</option></Select></label>
+              <p className="text-sm text-slate-500 mb-4">{form.bankPolicy === 'ordinary'
+                ? 'Players may have seen these questions. Casual events use open entry, unrated games and no placement rewards.'
+                : 'Previously public questions and public copies are excluded from private competitions.'}</p>
               <div className="grid sm:grid-cols-3 gap-5">
                 <label className="workspace-field">
                   <span>Topic</span>
                   <Select
                     aria-label="Topic"
                     value={form.category}
-                    onChange={(e) => set('category', e.target.value)}
+                    onChange={(e) => setForm(previous => ({...previous, category: e.target.value, questionPoolIds: []}))}
                   >
-                    <option value="">Mixed tournament-only topics</option>
-                    {categories.filter(c => c.tournamentOnly || c.effectiveTournamentOnly).map((c) => (
+                    <option value="">{form.bankPolicy === 'ordinary' ? 'Choose a public topic' : 'Mixed tournament-only topics'}</option>
+                    {categories.filter(c => c.isActive && Boolean(c.tournamentOnly || c.effectiveTournamentOnly) === (form.bankPolicy === 'private')).map((c) => (
                       <option key={c.id} value={c.categoryKey}>
                         {c.name}
                       </option>
@@ -779,11 +810,13 @@ export function TournamentSetup({
                 </Select>
               </label>
               {customPool && (
-                <QuestionPoolPicker
+                <QuestionPoolPicker key={form.bankPolicy+form.category} fixedCategory={form.category || undefined} bankPolicy={form.bankPolicy}
                   value={form.questionPoolIds}
                   onChange={(ids) => set('questionPoolIds', ids)}
                 />
               )}
+              {readiness.data && <BankCounts data={readiness.data}/>}
+              {readiness.data && !readiness.data.ready && <p role="status">{readiness.data.errors.join(' ')}</p>}
               <p className="text-sm text-slate-500 mt-5">
                 Content is checked again and frozen when the event starts. Later
                 question edits cannot change a running event.
@@ -872,7 +905,7 @@ export function TournamentSetup({
                       type="number"
                       min={0}
                       max={10000}
-                      value={Number(form.rewards[key]?.[prizeField]) || 0}
+                      disabled={form.bankPolicy==='ordinary'} value={Number(form.rewards[key]?.[prizeField]) || 0}
                       onChange={(e) =>
                         set('rewards', {
                           ...form.rewards,
@@ -973,8 +1006,9 @@ export function TournamentSetup({
                       }
                     >
                       {readiness.data.ready ? 'Ready' : 'Needs attention'} ·{' '}
-                      {readiness.data.available} valid questions
+                      {readiness.data.available} eligible questions
                     </p>
+                    <BankCounts data={readiness.data} />
                     {readiness.data.errors.map((message) => (
                       <p className="text-sm text-red-700 mt-2" key={message}>
                         {message}

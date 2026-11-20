@@ -1,3 +1,4 @@
+import { buildTopicIndex } from '../domains/categories/library';
 import { errorText } from '../../../lib/uiFeedback';
 import { getErrorMessage } from '../lib/errors';
 import '../domains/questions/content-workspace.css';
@@ -96,6 +97,7 @@ function TopicEditor({
     queryKey: ['admin', 'categoryImpact', category?.id],
     queryFn: () =>
       adminNakama.rpc<{
+        reservations?: {kind:string; id?:string; label:string; stage:string}[];
         children: number;
         questions: number;
         tournaments: number;
@@ -132,16 +134,13 @@ function TopicEditor({
       ? category?.questionsPerMatch || 7
       : form.questionsPerMatch || 1
   );
-  const eligibleChildren = children.filter(
-    (c) =>
-      c.isActive &&
-      c.questionCount >= Math.max(c.minQuestionsRequired, c.questionsPerMatch)
-  );
+  const hierarchy = buildTopicIndex(categories);
+  const eligibleChildren = children.filter(child => hierarchy.ready(child));
   const ready =
     form.isActive &&
     (children.length
       ? eligibleChildren.length > 0
-      : (category?.questionCount || 0) >= required);
+      : (category?.eligibleQuestionCount ?? category?.questionCount ?? 0) >= required);
   useEffect(() => {
     const handler = (e: BeforeUnloadEvent) => {
       if (dirty) {
@@ -186,7 +185,10 @@ function TopicEditor({
       setRefreshing(true);
       setError(errorText(e).includes('EDIT_CONFLICT') ? 'EDIT_CONFLICT' : getErrorMessage(e, 'Refresh the topic to check your changes.'));
       try {
-        await queryClient.invalidateQueries({ queryKey: ['admin', 'categories'] });
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ['admin', 'categories'] }),
+          impact.refetch(),
+        ]);
       } finally {
         setRefreshing(false);
       }
@@ -208,7 +210,7 @@ function TopicEditor({
         }
       />
       {category && <div className="topic-editor__readiness" aria-label="Topic summary">
-        <div><strong>{category.questionCount.toLocaleString()}</strong><span>Published questions</span></div>
+        <div><strong>{category.questionCount.toLocaleString()}</strong><span>Active questions · {category.eligibleQuestionCount ?? category.questionCount} eligible</span></div>
         <div><strong>{ready ? 'Ready for play' : 'Needs attention'}</strong><span>{children.length ? `${eligibleChildren.length} of ${children.length} subtopics ready` : `${required} questions required`}</span></div>
         <div><strong>{category.tournamentOnly || category.effectiveTournamentOnly ? 'Tournament-only' : 'Public topic'}</strong><span>{category.isActive ? 'Active' : 'Archived'}</span></div>
       </div>}
@@ -440,7 +442,12 @@ function TopicEditor({
                   <small className="block text-slate-500">{ratingPolicySubtopics?.length ?? descendants.size} subtopics, including nested and archived topics, will inherit from this parent. Replaces their individual rating settings; future changes to this parent will apply too.</small>
                 </span>
               </label>}
-              <label className="flex items-start gap-3"><input type="checkbox" checked={form.tournamentOnly === true} onChange={e => set('tournamentOnly', e.target.checked)}/><span><strong>Tournament-only question bank</strong><small className="block text-slate-500">Hidden from public topics, practice, ranked games and challenges. Applies to all child topics. Use fresh questions; prior public exposure cannot be undone.</small></span></label>
+              {impact.data?.reservations?.map((item,index) => <p className="mb-2 text-sm" key={item.id || index}>
+                Bank reserved by {item.id ? <Link to={item.kind === 'tournament' ? '/tournaments/'+item.id : '/seasons?season='+item.id}>{item.label}</Link> : item.label} ({item.stage}).
+              </p>)}
+              {categories.some(c => c.id === form.parentId && (c.effectiveTournamentOnly || c.tournamentOnly)) &&
+                <p className="mb-2 text-sm">This topic inherits tournament-only visibility from its parent.</p>}
+              <label className="flex items-start gap-3"><input type="checkbox" disabled={!!impact.data?.reservations?.length} checked={form.tournamentOnly === true} onChange={e => set('tournamentOnly', e.target.checked)}/><span><strong>Tournament-only question bank</strong><small className="block text-slate-500">Hidden from public topics, practice, ranked games and challenges. Applies to all child topics. Use fresh questions; prior public exposure cannot be undone.</small></span></label>
               <label className="flex gap-2 items-center text-sm">
                 <input
                   type="checkbox"

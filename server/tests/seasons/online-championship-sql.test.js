@@ -76,9 +76,14 @@ test('online final uses the actual migrated PostgreSQL lifecycle',{skip:!process
     await t.test('unready content holds the final and a repaired private bank permits retry',async()=>{
       const f=await onlineFixture(p);
       await f.respond(f.ids[0]);await f.respond(f.ids[1]);await f.closeRsvp();
-      await p.query('UPDATE questions SET is_active=false WHERE category=$1',[f.bank]);await f.tick();
+      await assert.rejects(p.query('UPDATE questions SET is_active=false WHERE category=$1',[f.bank]),/CHAMPIONSHIP_CONTENT_UNAVAILABLE/);
+      // Restoring historical public exposure can still reveal that a promised bank was never fresh.
+      await p.query('INSERT INTO public_question_exposures(selection_key) SELECT DISTINCT selection_key FROM questions WHERE category=$1 ON CONFLICT DO NOTHING',[f.bank]);
+      await f.tick();
       assert.equal((await f.overview()).online.reason,'content_unavailable');assert.equal((await f.event()).tournament_id,null);
-      await p.query('UPDATE questions SET is_active=true WHERE category=$1',[f.bank]);await f.tick();
+      await p.query(`INSERT INTO questions(category,difficulty,question_text,options,correct_index)
+        SELECT $1::text,'easy',$1::text||' replacement '||n,'["Correct","Wrong"]',0 FROM generate_series(1,80)n`,[f.bank]);
+      await f.tick();
       assert.ok((await f.event()).tournament_id);await f.mutate('cancel',{reason:'Finish isolated content recovery fixture'});
     });
     await t.test('source corrections stop responses and preserve the original frozen roster',async()=>{

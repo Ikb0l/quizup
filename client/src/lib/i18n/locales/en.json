@@ -490,6 +490,8 @@
     }
   },
   "tournaments": {
+    "ordinaryBankLabel": "Casual · ordinary questions",
+    "ordinaryQuestions": "This casual tournament uses ordinary questions you may have seen before.",
     "waitlist": {
       "leaveTitle": "Leave the waitlist?",
       "leaveMessage": "You are about to leave the waitlist for {{name}}.",

@@ -122,6 +122,7 @@ export const tournamentDetailSchema = z.object({
   tournament: tournamentSummarySchema.extend({
     timePerQuestionMs: z.coerce.number().nullable().optional(),
     totalRounds: z.coerce.number().nullable().optional(),
+    bankPolicy: z.enum(['private','ordinary']).optional(),
     questionPoolIds: z.array(z.string()).optional().default([]),
   }),
   participants: z.array(tournamentParticipantSchema),

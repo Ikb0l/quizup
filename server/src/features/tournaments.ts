@@ -326,7 +326,7 @@ export function rpcGetTournaments(
     var offset = Math.max(0, Math.floor(Number(request.offset)) || 0);
 
     var query = `SELECT t.id, t.name, t.description, t.format, t.bracket_size,
-                        t.category, t.min_mmr, t.max_mmr, t.question_count,
+                        t.category, t.bank_policy, t.min_mmr, t.max_mmr, t.question_count,
                         t.rating_source,t.rating_topic,t.eligibility_mode,t.qualification_rules,t.qualification_version,t.match_rating_mode,t.placement_reward_policy,t.overtime_enabled,
                         t.registration_start, t.registration_end, t.tournament_start,
                         t.status, t.current_round, t.rewards, t.allow_spectators, t.progression_eligible,
@@ -1050,7 +1050,7 @@ export function rpcGetMyTournaments(
         : '';
     var result = nk.sqlQuery(
       `SELECT t.id, t.name, t.description, t.format, t.bracket_size,
-              t.category, t.min_mmr, t.max_mmr, t.question_count,
+              t.category, t.bank_policy, t.min_mmr, t.max_mmr, t.question_count,
                         t.rating_source,t.rating_topic,t.eligibility_mode,t.qualification_rules,t.qualification_version,t.match_rating_mode,t.placement_reward_policy,t.overtime_enabled,
               t.registration_start, t.registration_end, t.tournament_start,
               t.status, t.current_round, t.rewards, t.allow_spectators, t.progression_eligible,
@@ -1230,8 +1230,8 @@ export function rpcAdminCreateTournament(
                                 registration_start, registration_end, tournament_start,
                                 total_rounds, rewards, allow_spectators, question_pool_ids, created_by,
                                 seeding_mode, best_of_by_round, grand_final_reset, bot_policy, progression_eligible,
-                                rating_source,rating_topic,eligibility_mode,qualification_rules,match_rating_mode,overtime_enabled,placement_reward_policy,operations_policy)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16::uuid[], $17, $18, $19, $20, $21, $22,$23,$24,$25,$26::jsonb,$27,$28,'progression',$29::jsonb)
+                                rating_source,rating_topic,eligibility_mode,qualification_rules,match_rating_mode,overtime_enabled,placement_reward_policy,operations_policy,bank_policy)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16::uuid[], $17, $18, $19, $20, $21, $22,$23,$24,$25,$26::jsonb,$27,$28,'progression',$29::jsonb,$30)
        RETURNING id, name, registration_start, registration_end, tournament_start`,
       [
         request.name,
@@ -1257,7 +1257,7 @@ export function rpcAdminCreateTournament(
         JSON.stringify(botPolicyOverride),
         request.progressionEligible === true,
         competition.ratingSource,competition.ratingTopic,competition.eligibilityMode,JSON.stringify(competition.qualificationRules),competition.matchRatingMode,competition.overtimeEnabled,
-        request.operationsPolicy ? JSON.stringify(request.operationsPolicy) : null,
+        request.operationsPolicy ? JSON.stringify(request.operationsPolicy) : null, request.bankPolicy || 'private',
       ]
     );
     var rows = Array.isArray(result) ? result : [];
@@ -1374,6 +1374,7 @@ export function rpcAdminUpdateTournament(
       }
     }
     var fieldMap: {[key: string]: string} = {
+      bankPolicy: 'bank_policy',
       name: 'name',
       description: 'description',
       format: 'format',
