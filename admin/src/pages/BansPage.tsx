@@ -37,7 +37,7 @@ export default function BansPage() {
 
   const bans = bansQuery.data?.items || [];
   const total = bansQuery.data?.total || 0;
-  const error = bansQuery.error?.message || null;
+  const error = bansQuery.error ? getErrorMessage(bansQuery.error, "Couldn’t load bans. Refresh to try again.") : null;
 
   const updateParams = (updates: Record<string, string | undefined>, options?: { resetPage?: boolean }) => {
     const next = new URLSearchParams(searchParams);
@@ -81,9 +81,9 @@ export default function BansPage() {
 
     try {
       await unbanUserMutation.mutateAsync(userId);
-      toastSuccess('User unbanned');
+      toastSuccess('User unbanned.');
     } catch (mutationError) {
-      toastError('Failed to unban user: ' + getErrorMessage(mutationError));
+      toastError(getErrorMessage(mutationError, "Couldn’t unban the player."));
     }
   };
 
@@ -134,7 +134,7 @@ export default function BansPage() {
       {error && (
         <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
           <p className="text-sm text-yellow-700">
-            Showing the latest successful result. Refresh warning: {error}
+            Showing previous results. {error}
           </p>
         </div>
       )}
@@ -278,13 +278,13 @@ function CreateBanModal({ onClose, onBanned }: { onClose: () => void; onBanned: 
     try {
       await searchUsersMutation.mutateAsync(trimmed);
     } catch (mutationError) {
-      toastError('Failed to search users: ' + getErrorMessage(mutationError));
+      toastError(getErrorMessage(mutationError, "Couldn’t search users."));
     }
   };
 
   const handleSubmit = async () => {
     if (!selectedUser || !reason.trim()) {
-      toastError('Please select a user and provide a reason');
+      toastError('Please select a user and provide a reason.');
       return;
     }
 
@@ -296,9 +296,9 @@ function CreateBanModal({ onClose, onBanned }: { onClose: () => void; onBanned: 
         duration: duration !== 'permanent' ? Number.parseInt(duration, 10) * 86400 : undefined,
       });
       onBanned();
-      toastSuccess('User banned');
+      toastSuccess('User banned.');
     } catch (mutationError) {
-      toastError('Failed to ban user: ' + getErrorMessage(mutationError));
+      toastError(getErrorMessage(mutationError, "Couldn’t ban the player."));
     }
   };
 

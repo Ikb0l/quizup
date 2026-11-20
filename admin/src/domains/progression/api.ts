@@ -1,3 +1,4 @@
+import { OperatorFeedback } from '../../lib/errors';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import rpcWithSchema from '../../lib/rpc';
 import type { ZodType } from 'zod';
@@ -23,7 +24,7 @@ async function progressionRpc<T>(name: string, payload: object, schema: ZodType<
   catch (error) {
     if (error instanceof Error) {
       const code = Object.keys(ERROR_MESSAGES).find(key => error.message.includes(key));
-      if (code) throw new Error(ERROR_MESSAGES[code]);
+      if (code) throw new OperatorFeedback(ERROR_MESSAGES[code]);
     }
     throw error;
   }

@@ -157,7 +157,7 @@ export default function HomeControlPage() {
     }
 
     resetDraftFromSnapshot(data);
-    toastSuccess('Draft reset to the latest snapshot');
+    toastSuccess('Draft reset to the latest snapshot.');
   };
 
   const handlePublishDraft = async () => {
@@ -200,12 +200,12 @@ export default function HomeControlPage() {
       const refreshed = await refetch();
       if (refreshed.isSuccess && refreshed.data) {
         resetDraftFromSnapshot(refreshed.data);
-        toastSuccess('Home draft published');
+        toastSuccess('Home draft published.');
       } else {
         setPublishNotice('Home published, but the latest snapshot could not be verified. Your submitted draft is retained. Retry publication to verify the same operation safely.');
       }
     } catch (publishError) {
-      toastError('Failed to publish draft: ' + getErrorMessage(publishError));
+      toastError(getErrorMessage(publishError, "Couldn’t publish draft."));
     } finally {
       publishingRef.current = false;
       setIsPublishing(false);
@@ -229,7 +229,7 @@ export default function HomeControlPage() {
         />
         <EmptyState
           title="Home control snapshot unavailable"
-          subtitle={error?.message || 'The admin API did not return a valid home-control snapshot.'}
+          subtitle={getErrorMessage(error, 'Refresh to load home settings.')}
           action={(
             <Button type="button" onClick={() => void refreshSnapshot()}>
               Retry
@@ -280,7 +280,7 @@ export default function HomeControlPage() {
       {error && (
         <div className="rounded-xl border border-yellow-300/75 bg-yellow-100/70 p-4">
           <p className="text-sm text-yellow-800">
-            Showing the latest successful snapshot. Refresh warning: {error.message}
+            Showing the last update. {getErrorMessage(error, "Couldn’t load home settings. Refresh to try again.")}
           </p>
         </div>
       )}
@@ -626,7 +626,7 @@ function BannerModal({ banner, categories, tournaments, onClose, onSave }: Banne
       });
       onClose();
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : 'Failed to update banner draft.');
+      setError(getErrorMessage(saveError, 'Couldn’t save the banner draft. Check the draft before retrying.'));
     } finally {
       setIsSaving(false);
     }

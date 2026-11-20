@@ -30,7 +30,7 @@ test('composer keeps failed request IDs and account-scoped drafts through reload
   await page.getByLabel('Title', { exact: true }).fill('A real question'); await page.getByLabel('Your thoughts', { exact: true }).fill('Why do some materials remember their shape?');
   await page.reload(); await expect(page.getByLabel('Title', { exact: true })).toHaveValue('A real question');
   await page.evaluate(() => { window.communityFixture.failNext = true; });
-  await page.getByRole('button', { name: 'Publish post', exact: true }).click(); await expect(page.getByRole('alert')).toContainText('Could not connect');
+  await page.getByRole('button', { name: 'Publish post', exact: true }).click(); await expect(page.getByRole('alert')).toContainText('Couldn’t confirm the request.');
   await page.getByRole('button', { name: 'Publish post', exact: true }).click(); await expect(page.locator('.community-post--detail h1')).toHaveText('A real question');
   const calls = await page.evaluate(() => window.communityFixture.calls.filter(c => c.payload.operation === 'post_create'));
   assert.equal(calls.length, 2); assert.equal(calls[0].payload.requestId, calls[1].payload.requestId);
@@ -120,7 +120,7 @@ test('delete response loss retries the committed receipt instead of deleting an 
   await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
   await page.evaluate(() => { window.communityFixture.loseNextResponse = true; });
   await page.getByRole('dialog', { name: 'Delete post?' }).getByRole('button', { name: 'Delete', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('Could not connect');
+  await expect(page.getByRole('alert')).toContainText('Couldn’t confirm the request.');
   await page.getByRole('alert').getByRole('button', { name: 'Retry', exact: true }).click();
   await expect(page.locator('.community-post--detail')).toHaveCount(0);
   const result = await page.evaluate(() => ({ calls: window.communityFixture.calls.filter(c => c.payload.operation === 'post_delete'), applied: window.communityFixture.applications.post_delete }));
@@ -131,7 +131,7 @@ test('preference response loss can replay the same receipt even after a canonica
   await page.getByRole('checkbox', { name: 'Comments on my posts', exact: true }).uncheck();
   await page.evaluate(() => { window.communityFixture.loseNextResponse = true; });
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('Could not connect');
+  await expect(page.getByRole('alert')).toContainText('Couldn’t confirm the request.');
   await page.evaluate(() => window.communityFixture.refresh());
   await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toBeDisabled();
   await page.getByRole('alert').getByRole('button', { name: 'Retry', exact: true }).click();
@@ -261,7 +261,7 @@ test('reactions respond before a slow reply, roll back on failure and never deta
   await expect(like).toHaveAttribute('aria-pressed', 'true', { timeout: 500 });
   await expect(like).toContainText('4');
   await expect(like).toBeFocused();
-  await expect(row.getByRole('alert')).toContainText('Could not connect');
+  await expect(row.getByRole('alert')).toContainText('Couldn’t confirm the request.');
   await expect(like).toHaveAttribute('aria-pressed', 'false'); await expect(like).toContainText('3');
   await expect(like).toBeFocused();
   assert.deepEqual(await page.evaluate(() => {

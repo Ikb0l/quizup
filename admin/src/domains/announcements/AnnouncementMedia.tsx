@@ -1,3 +1,4 @@
+import { getErrorMessage } from '../../lib/errors';
 import { useEffect, useRef, useState } from 'react';
 import type { AnnouncementImage, AnnouncementLanguage } from '../../../../lib/announcements';
 import { announcementText } from '../../../../lib/announcements';
@@ -41,7 +42,7 @@ export function AnnouncementMedia({ value, onChange, disabled }: { value: Announ
       if (value.some(image => image.id === result.image.id)) throw new Error('This image is already in your gallery. Choose another image or a different crop.');
       onChange([...value, { id: result.image.id, alt: { en: '', uz: '' } }]);
       source.current.close(); source.current = null; setOpen(false);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Upload failed. Try again.'); }
+    } catch (cause) { setError(getErrorMessage(cause, 'Upload failed. Try again.')); }
     finally { setBusy(false); }
   };
   return <div className="announcement-editor-media">
@@ -53,11 +54,11 @@ export function AnnouncementMedia({ value, onChange, disabled }: { value: Announ
     </div></div>)}
     <input type="file" ref={input} className="sr-only" accept="image/jpeg,image/png,image/webp" aria-label="Upload announcement image" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void choose(file); }} disabled={disabled || busy} />
     {value.length < 4 && <Button variant="secondary" type="button" disabled={disabled || busy} onClick={() => input.current?.click()}>{busy && !open ? 'Preparing…' : 'Upload image'}</Button>}
-    {error && !open && <p role="alert" className="announcement-error">{error}</p>}
+    {error && !open && <p data-feedback="notice" role="alert" className="announcement-error">{error}</p>}
     <Modal open={open} ariaLabel="Crop announcement image" onClose={() => { if (!busy) { setOpen(false); source.current?.close(); source.current = null; } }} className="max-w-2xl"><div className="announcement-crop-dialog">
       <h2>Frame your announcement</h2><p>Use the controls to choose a wide crop.</p><canvas ref={canvas} aria-label="Announcement crop preview" />
       <fieldset disabled={busy}>{(['zoom', 'x', 'y'] as const).map(key => <label key={key}>{key === 'zoom' ? 'Zoom' : key === 'x' ? 'Horizontal' : 'Vertical'}<input type="range" min={key === 'zoom' ? 1 : 0} max={key === 'zoom' ? 3 : 1} step=".01" value={crop[key]} onChange={event => setCrop({ ...crop, [key]: Number(event.target.value) })} /></label>)}</fieldset>
-      {error && <p role="alert" className="announcement-error">{error}</p>}<footer><Button variant="secondary" disabled={busy} onClick={() => setOpen(false)}>Cancel</Button><Button variant="primary" disabled={busy} onClick={() => void upload()}>{busy ? 'Uploading…' : 'Use image'}</Button></footer>
+      {error && <p data-feedback="notice" role="alert" className="announcement-error">{error}</p>}<footer><Button variant="secondary" disabled={busy} onClick={() => setOpen(false)}>Cancel</Button><Button variant="primary" disabled={busy} onClick={() => void upload()}>{busy ? 'Uploading…' : 'Use image'}</Button></footer>
     </div></Modal>
   </div>;
 }

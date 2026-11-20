@@ -46,7 +46,7 @@ function MyReportsView({ onBack }: { onBack: () => void }) {
         {!state.reports.length && !state.listError && <div className="reports-empty"><ShieldIcon size={36} /><h2>{t(state.statusFilter ? 'reports.noMatching' : 'reports.emptyTitle')}</h2>
           <p>{t(state.statusFilter ? 'reports.tryStatus' : 'reports.emptyHint')}</p></div>}
       </>}
-      {state.listError && <div className="duel-notice" role="alert">{t('reports.listFailed')}
+      {state.listError && <div className="duel-notice" data-feedback="notice" role="alert">{t('reports.listFailed')}
         <button className="duel-text-button" onClick={() => void state.fetchReports(state.listError === 'more')}>{t('common.retry')}</button></div>}
       {state.nextCursor && !state.listError && <button className="duel-text-button history-more" disabled={state.loadingMore} onClick={() => void state.fetchReports(true)}>
         {t(state.loadingMore ? 'common.loading' : 'reports.loadMore')}

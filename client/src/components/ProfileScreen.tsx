@@ -160,7 +160,7 @@ export function ProfileScreen({
             ))}
           </div>
           {state.error && (
-            <div className="duel-notice" role="alert">
+            <div className="duel-notice" data-feedback="notice" role="alert">
               {t('social.profileError')}
               <button className="duel-text-button" onClick={() => void fetchProfile(user?.userId)}>
                 {t('common.retry')}

@@ -20,7 +20,7 @@ export function ChampionshipProfileHonors() {
   if (!state.page?.honors.length && !state.error) return null;
   return <section className="championship-profile-honors" aria-labelledby="championship-profile-title">
     <h2 id="championship-profile-title">{t('championship.honors')}</h2>
-    {state.error && <p role="alert">{t('championship.honorsError')} <button type="button" className="duel-text-button" onClick={() => void fetch()}>{t('common.retry')}</button></p>}
+    {state.error && <p data-feedback="notice" role="alert">{t('championship.honorsError')} <button type="button" className="duel-text-button" onClick={() => void fetch()}>{t('common.retry')}</button></p>}
     <div className="championship-profile-honors__grid">{state.page?.honors.map(honor => <button type="button" data-honor={honor.kind} key={honor.championshipId + ':' + honor.kind} aria-label={t('championship.medal.' + honor.kind) + ' · ' + t('season.number', { number: honor.seasonNumber }) + ' · ' + seasonText(honor.eventTitle, i18n.language)} onClick={() => openSeasonRoute(honor.seasonId, false, 'championship')}>
       <ChampionshipMedal kind={honor.kind} /><strong>{t('championship.medal.' + honor.kind)}</strong><span>{t('season.number', { number: honor.seasonNumber })}</span>
     </button>)}</div>

@@ -22,6 +22,6 @@ export function ChatMuteDialog() {
       {(muted ? ['off', '60', '480', 'forever'] : ['60', '480', 'forever']).map(value => <button className="duel-button duel-button--secondary" key={value} disabled={busy}
         onClick={async () => { if (await state.setPreference(current, 'mute', value)) state.setMuteTarget(null); }}>{t('chat.muteDuration.' + value)}</button>)}
     </div>
-    {state.preference?.error && <p className="chat-action-error" role="alert">{t('chat.errors.' + state.preference.error)}</p>}
+    {state.preference?.error && <p className="chat-action-error" data-feedback="notice" role="alert">{t('chat.errors.' + state.preference.error)}</p>}
   </SocialDialog>;
 }

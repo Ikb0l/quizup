@@ -70,12 +70,12 @@ export default function TournamentDetailPage() {
   const [matchStatusFilter, setMatchStatusFilter] = useState('all');
   const data = tournamentQuery.data || null;
   const isLoading = tournamentQuery.isLoading;
-  const error = tournamentQuery.error?.message || null;
+  const error = tournamentQuery.error ? getErrorMessage(tournamentQuery.error, "Couldn’t load the tournament. Refresh to try again.") : null;
 
   async function handleStartTournament() {
     if (!id || startRequested.current) return;
     if (!canPerform('start_tournament')) {
-      toastError('Only Super Admins can start tournaments');
+      toastError('Only super admins can start tournaments.');
       return;
     }
     startRequested.current = true;
@@ -87,10 +87,10 @@ export default function TournamentDetailPage() {
       }))) return;
       setActionLoading('start');
       const result = await startTournamentMutation.mutateAsync(id);
-      toastSuccess(result.alreadyStarted ? 'Tournament is already running. Status refreshed.' : 'Tournament started');
+      toastSuccess(result.alreadyStarted ? 'Tournament is already running. Status refreshed.' : 'Tournament started.');
     } catch (err: unknown) {
       console.error('Error starting tournament:', err);
-      toastError('Could not confirm tournament start: ' + getErrorMessage(err));
+      toastError(getErrorMessage(err, "Couldn’t confirm tournament start."));
     } finally {
       startRequested.current = false;
       setActionLoading(null);
@@ -100,7 +100,7 @@ export default function TournamentDetailPage() {
   async function handleCancelTournament() {
     if (!id) return;
     if (!canPerform('cancel_tournament')) {
-      toastError('Only Super Admins can cancel tournaments');
+      toastError('Only super admins can cancel tournaments.');
       return;
     }
     if (!(await confirmAction({
@@ -113,10 +113,10 @@ export default function TournamentDetailPage() {
     try {
       await cancelTournamentMutation.mutateAsync(id);
       await tournamentQuery.refetch();
-      toastSuccess('Tournament cancelled');
+      toastSuccess('Tournament cancelled.');
     } catch (err) {
       console.error('Error cancelling tournament:', err);
-      toastError('Failed to cancel tournament: ' + getErrorMessage(err));
+      toastError(getErrorMessage(err, "Couldn’t cancel the tournament."));
     } finally {
       setActionLoading(null);
     }
@@ -125,7 +125,7 @@ export default function TournamentDetailPage() {
   async function handlePauseTournament() {
     if (!id) return;
     if (!canPerform('pause_tournament')) {
-      toastError('Only Super Admins can pause tournaments');
+      toastError('Only super admins can pause tournaments.');
       return;
     }
     if (!(await confirmAction({
@@ -137,10 +137,10 @@ export default function TournamentDetailPage() {
     try {
       await pauseTournamentMutation.mutateAsync(id);
       await tournamentQuery.refetch();
-      toastSuccess('Tournament paused');
+      toastSuccess('Tournament paused.');
     } catch (err) {
       console.error('Error pausing tournament:', err);
-      toastError('Failed to pause tournament: ' + getErrorMessage(err));
+      toastError(getErrorMessage(err, "Couldn’t pause the tournament."));
     } finally {
       setActionLoading(null);
     }
@@ -149,7 +149,7 @@ export default function TournamentDetailPage() {
   async function handleResumeTournament() {
     if (!id) return;
     if (!canPerform('resume_tournament')) {
-      toastError('Only Super Admins can resume tournaments');
+      toastError('Only super admins can resume tournaments.');
       return;
     }
     if (!(await confirmAction({
@@ -161,10 +161,10 @@ export default function TournamentDetailPage() {
     try {
       await resumeTournamentMutation.mutateAsync(id);
       await tournamentQuery.refetch();
-      toastSuccess('Tournament resumed');
+      toastSuccess('Tournament resumed.');
     } catch (err) {
       console.error('Error resuming tournament:', err);
-      toastError('Failed to resume tournament: ' + getErrorMessage(err));
+      toastError(getErrorMessage(err, "Couldn’t resume the tournament."));
     } finally {
       setActionLoading(null);
     }
@@ -173,7 +173,7 @@ export default function TournamentDetailPage() {
   async function handleShuffleSeeds() {
     if (!id) return;
     if (!canPerform('shuffle_tournament_seeds')) {
-      toastError('Only Super Admins can shuffle seeds');
+      toastError('Only super admins can shuffle seeds.');
       return;
     }
     if (!(await confirmAction({
@@ -186,10 +186,10 @@ export default function TournamentDetailPage() {
     try {
       await shuffleTournamentSeedsMutation.mutateAsync(id);
       await tournamentQuery.refetch();
-      toastSuccess('Seeds shuffled');
+      toastSuccess('Seeds shuffled.');
     } catch (err) {
       console.error('Error shuffling seeds:', err);
-      toastError('Failed to shuffle seeds: ' + getErrorMessage(err));
+      toastError(getErrorMessage(err, "Couldn’t shuffle seeds."));
     } finally {
       setActionLoading(null);
     }
@@ -198,7 +198,7 @@ export default function TournamentDetailPage() {
   async function handleRepairBestOf() {
     if (!id) return;
     if (!canPerform('repair_tournament_best_of')) {
-      toastError('Only Super Admins can repair tournament best-of settings');
+      toastError('Only super admins can repair tournament best-of settings.');
       return;
     }
     if (!(await confirmAction({
@@ -212,10 +212,10 @@ export default function TournamentDetailPage() {
       await tournamentQuery.refetch();
       const updated = Number(response?.bestOfResync?.updated || 0);
       const skipped = Number(response?.bestOfResync?.skipped || 0);
-      toastSuccess(`Best-of repaired (${updated} updated, ${skipped} skipped)`);
+      toastSuccess(`Best-of repaired (${updated} updated, ${skipped} skipped).`);
     } catch (err) {
       console.error('Error repairing tournament best-of:', err);
-      toastError('Failed to repair best-of: ' + getErrorMessage(err));
+      toastError(getErrorMessage(err, "Couldn’t repair best-of."));
     } finally {
       setActionLoading(null);
     }
@@ -231,10 +231,10 @@ export default function TournamentDetailPage() {
       });
       setParticipantAction(null);
       await tournamentQuery.refetch();
-      toastSuccess('Participant disqualified');
+      toastSuccess('Participant disqualified.');
     } catch (err) {
       console.error('Error disqualifying participant:', err);
-      toastError('Failed to disqualify participant: ' + getErrorMessage(err));
+      toastError(getErrorMessage(err, "Couldn’t disqualify the participant."));
     } finally {
       setActionLoading(null);
     }
@@ -250,10 +250,10 @@ export default function TournamentDetailPage() {
       });
       setParticipantAction(null);
       await tournamentQuery.refetch();
-      toastSuccess('Participant forfeited');
+      toastSuccess('Participant forfeited.');
     } catch (err) {
       console.error('Error forfeiting participant:', err);
-      toastError('Failed to forfeit participant: ' + getErrorMessage(err));
+      toastError(getErrorMessage(err, "Couldn’t forfeit the participant."));
     } finally {
       setActionLoading(null);
     }
@@ -349,7 +349,7 @@ export default function TournamentDetailPage() {
   return (
     <div className="page-shell tournament-detail">
       {error && (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <p data-feedback="notice" role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           Could not refresh tournament status: {error}. Showing the last received data. Use Refresh to try again.
         </p>
       )}
@@ -741,7 +741,7 @@ export default function TournamentDetailPage() {
                                   {match.spectatorCount} spectator{match.spectatorCount !== 1 ? 's' : ''}
                                 </p>
                               )}
-                              {!tournament.operationsEnabled && match.status==='tiebreak_pending' && canPerform('start_tournament') && <button className="text-sm text-primary-600 mt-3" disabled={actionLoading!==null} onClick={async()=>{setActionLoading('replay');try{await adminNakama.rpc('admin_replay_tournament_tiebreak',{matchId:match.id});await tournamentQuery.refetch();toastSuccess('Tiebreak replay is ready for player check-in');}catch(e){toastError(getErrorMessage(e));}finally{setActionLoading(null);}}}>Prepare tiebreak replay</button>}
+                              {!tournament.operationsEnabled && match.status==='tiebreak_pending' && canPerform('start_tournament') && <button className="text-sm text-primary-600 mt-3" disabled={actionLoading!==null} onClick={async()=>{setActionLoading('replay');try{await adminNakama.rpc('admin_replay_tournament_tiebreak',{matchId:match.id});await tournamentQuery.refetch();toastSuccess('Tiebreak replay is ready for player check-in.');}catch(e){toastError(getErrorMessage(e));}finally{setActionLoading(null);}}}>Prepare tiebreak replay</button>}
                               {!tournament.operationsEnabled && match.status !== 'completed' && match.player1Id && match.player2Id && (
                                 <div className="mt-3 flex justify-end">
                                   <button
@@ -893,7 +893,7 @@ function ReportResultModal({
 
   const handleSubmit = async () => {
     if (!winnerChoice) {
-      setError('Select a winner');
+      setError('Select a winner.');
       return;
     }
 
@@ -901,7 +901,7 @@ function ReportResultModal({
     const winnerIsBot = winnerChoice === 'player1' ? !!player1?.isBot : !!player2?.isBot;
     const winnerId = winnerIsBot ? null : (winnerUserId || null);
     if (!winnerIsBot && !winnerId) {
-      setError('Winner information missing');
+      setError('Winner information missing.');
       return;
     }
 
@@ -920,7 +920,7 @@ function ReportResultModal({
       onReported();
     } catch (submitError: unknown) {
       console.error('Error reporting match result:', submitError);
-      const errorMessage = submitError instanceof Error ? submitError.message : 'Failed to report result';
+      const errorMessage = getErrorMessage(submitError, 'Result unconfirmed. Check the match before submitting again.');
       setError(errorMessage);
     } finally {
       setIsSubmitting(false);
@@ -1030,11 +1030,11 @@ function SeedEditModal({
   const handleSave = async () => {
     const seedNum = parseInt(newSeed);
     if (isNaN(seedNum) || seedNum < 1) {
-      setError('Please enter a valid seed number (1 or higher)');
+      setError('Enter a valid seed number (1 or higher).');
       return;
     }
     if (seedNum > bracketSize) {
-      setError(`Seed cannot exceed bracket size (${bracketSize})`);
+      setError(`Seed cannot exceed bracket size (${bracketSize}).`);
       return;
     }
 
@@ -1050,7 +1050,7 @@ function SeedEditModal({
       onSaved();
     } catch (saveError: unknown) {
       console.error('Error updating seed:', saveError);
-      const errorMessage = saveError instanceof Error ? saveError.message : 'Failed to update seed';
+      const errorMessage = getErrorMessage(saveError, 'Seed update unconfirmed. Refresh the bracket.');
       setError(errorMessage);
     } finally {
       setIsSaving(false);

@@ -64,7 +64,7 @@ export function MatchHistoryPanel({ userId, matchId, onOpenPlayer }: { userId: s
     </ol>}
     {!state.loading && !state.error && !state.matches.length && <SocialEmpty title={t('social.noMatches')}
       description={t(state.filters.mode || state.filters.result || state.filters.category ? 'history.noFilteredMatches' : 'history.noMatchesHint')} />}
-    {state.error && <div className="duel-notice" role="alert">{t('history.loadError')}
+    {state.error && <div className="duel-notice" data-feedback="notice" role="alert">{t('history.loadError')}
       <button className="duel-text-button" onClick={() => void state.retry()}>{t('common.retry')}</button>
     </div>}
     {state.nextCursor && !state.error && <button className="duel-text-button history-more" disabled={state.loadingMore} onClick={() => void state.fetchMatches(true)}>

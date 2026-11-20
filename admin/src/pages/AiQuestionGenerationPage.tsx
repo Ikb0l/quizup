@@ -1,3 +1,4 @@
+import { errorText } from '../../../lib/uiFeedback';
 import '../domains/questions/content-workspace.css';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -12,7 +13,7 @@ import type {
   AiSourcePack,
   QuestionType,
 } from '../types';
-import { getErrorMessage } from '../lib/errors';
+import { getErrorMessage, operatorReason } from '../lib/errors';
 import { confirmAction } from '../lib/confirm';
 import { toastError, toastSuccess } from '../lib/toast';
 import { useAdminAuthStore } from '../stores/authStore';
@@ -376,7 +377,7 @@ export default function AiQuestionGenerationPage() {
       setProfiles(settingsData.profiles || []);
       setSourcePacks(settingsData.sourcePacks || []);
     } catch (err) {
-      toastError('Failed to refresh settings: ' + getErrorMessage(err));
+      toastError(getErrorMessage(err, "Couldn’t refresh settings."));
     }
   }
 
@@ -386,7 +387,7 @@ export default function AiQuestionGenerationPage() {
       setJobs(jobsData.items || []);
     } catch (err) {
       if (!options?.silent) {
-        toastError('Failed to refresh jobs: ' + getErrorMessage(err));
+        toastError(getErrorMessage(err, "Couldn’t refresh jobs."));
       }
     }
   }
@@ -397,7 +398,7 @@ export default function AiQuestionGenerationPage() {
       setReviewQueue(reviewData.items || []);
     } catch (err) {
       if (!options?.silent) {
-        toastError('Failed to refresh review queue: ' + getErrorMessage(err));
+        toastError(getErrorMessage(err, "Couldn’t refresh the review queue."));
       }
     }
   }
@@ -447,7 +448,7 @@ export default function AiQuestionGenerationPage() {
 
   async function handleSaveSettings() {
     if (!isSuperAdmin) {
-      toastError('Super admin access required');
+      toastError('This action requires super admin access.');
       return;
     }
     if (!settings) return;
@@ -455,9 +456,9 @@ export default function AiQuestionGenerationPage() {
       setIsSavingSettings(true);
       const response = await updateAiSettings(settings);
       setSettings(response.settings || settings);
-      toastSuccess('AI settings updated');
+      toastSuccess('AI settings updated.');
     } catch (err) {
-      toastError('Failed to update settings: ' + getErrorMessage(err));
+      toastError(getErrorMessage(err, "Couldn’t update settings."));
     } finally {
       setIsSavingSettings(false);
     }
@@ -465,7 +466,7 @@ export default function AiQuestionGenerationPage() {
 
   async function handleToggleKillSwitch() {
     if (!isSuperAdmin) {
-      toastError('Super admin access required');
+      toastError('This action requires super admin access.');
       return;
     }
     if (!settings) return;
@@ -473,20 +474,20 @@ export default function AiQuestionGenerationPage() {
       const nextValue = !settings.killSwitch;
       await toggleAiKillSwitch(nextValue);
       setSettings((prev) => (prev ? { ...prev, killSwitch: nextValue } : prev));
-      toastSuccess(nextValue ? 'AI kill switch enabled' : 'AI kill switch disabled');
+      toastSuccess(nextValue ? 'AI kill switch enabled.' : 'AI kill switch disabled.');
     } catch (err) {
-      toastError('Failed to toggle kill switch: ' + getErrorMessage(err));
+      toastError(getErrorMessage(err, "Couldn’t toggle the emergency stop setting."));
     }
   }
 
   async function handleSaveCredential() {
     if (!isSuperAdmin) {
-      toastError('Super admin access required');
+      toastError('This action requires super admin access.');
       return;
     }
     const apiKey = apiKeyInput.trim();
     if (!apiKey) {
-      toastError('API key is required');
+      toastError('Enter an API key.');
       return;
     }
     try {
@@ -496,9 +497,9 @@ export default function AiQuestionGenerationPage() {
       setSavedApiKeyHint(hint);
       setApiKeyInput('');
       setShowApiKeyInput(false);
-      toastSuccess('Provider credential saved');
+      toastSuccess('Provider credential saved.');
     } catch (err) {
-      toastError('Failed to save credential: ' + getErrorMessage(err));
+      toastError(getErrorMessage(err, "Couldn’t save the credential."));
     } finally {
       setIsSavingCredential(false);
     }
@@ -506,12 +507,12 @@ export default function AiQuestionGenerationPage() {
 
   async function handleCreateProfile() {
     if (!isSuperAdmin) {
-      toastError('Super admin access required');
+      toastError('This action requires super admin access.');
       return;
     }
     const profileKey = profileForm.profileKey.trim();
     if (!profileKey) {
-      toastError('Profile key is required');
+      toastError('Enter a profile key.');
       return;
     }
 
@@ -544,9 +545,9 @@ export default function AiQuestionGenerationPage() {
         isDefault: false,
       }));
       await refreshSettings();
-      toastSuccess('Provider profile created');
+      toastSuccess('Provider profile created.');
     } catch (err) {
-      toastError('Failed to create profile: ' + getErrorMessage(err));
+      toastError(getErrorMessage(err, "Couldn’t create the profile."));
     } finally {
       setIsCreatingProfile(false);
     }
@@ -554,7 +555,7 @@ export default function AiQuestionGenerationPage() {
 
   async function handleToggleProfile(profile: AiProviderProfile, key: 'isDefault' | 'isActive') {
     if (!isSuperAdmin) {
-      toastError('Super admin access required');
+      toastError('This action requires super admin access.');
       return;
     }
     const nextValue = !profile[key];
@@ -587,9 +588,9 @@ export default function AiQuestionGenerationPage() {
         setSettings((prev) => (prev ? { ...prev, defaultProfileKey: profile.profileKey } : prev));
       }
 
-      toastSuccess('Profile updated');
+      toastSuccess('Provider profile updated.');
     } catch (err) {
-      toastError('Failed to update profile: ' + getErrorMessage(err));
+      toastError(getErrorMessage(err, "Couldn’t update the profile."));
     } finally {
       setProfileActionKey(null);
     }
@@ -597,7 +598,7 @@ export default function AiQuestionGenerationPage() {
 
   async function handleDeleteProfile(profile: AiProviderProfile) {
     if (!isSuperAdmin) {
-      toastError('Super admin access required');
+      toastError('This action requires super admin access.');
       return;
     }
     const ok = await confirmAction({
@@ -620,9 +621,9 @@ export default function AiQuestionGenerationPage() {
       if (Object.prototype.hasOwnProperty.call(response, 'nextDefaultProfileKey')) {
         setSettings((prev) => (prev ? { ...prev, defaultProfileKey: response.nextDefaultProfileKey || '' } : prev));
       }
-      toastSuccess('Profile deleted');
+      toastSuccess('Profile deleted.');
     } catch (err) {
-      toastError('Failed to delete profile: ' + getErrorMessage(err));
+      toastError(getErrorMessage(err, "Couldn’t delete the profile."));
     } finally {
       setProfileActionKey(null);
     }
@@ -632,11 +633,11 @@ export default function AiQuestionGenerationPage() {
     const categoryKey = sourcePackForm.categoryKey.trim();
     const name = sourcePackForm.name.trim();
     if (!categoryKey) {
-      toastError('Category is required');
+      toastError('Choose a category.');
       return;
     }
     if (!name) {
-      toastError('Pack name is required');
+      toastError('Enter a name for the pack.');
       return;
     }
 
@@ -644,7 +645,7 @@ export default function AiQuestionGenerationPage() {
     try {
       documents = parseDocumentsJson(sourcePackForm.documentsJson);
     } catch {
-      toastError('Documents JSON is invalid');
+      toastError('Check the JSON syntax in Documents.');
       return;
     }
 
@@ -669,9 +670,9 @@ export default function AiQuestionGenerationPage() {
         documentsJson: '',
       }));
       await refreshSettings();
-      toastSuccess('Source pack created');
+      toastSuccess('Source pack created.');
     } catch (err) {
-      toastError('Failed to create source pack: ' + getErrorMessage(err));
+      toastError(getErrorMessage(err, "Couldn’t create the source pack."));
     } finally {
       setIsCreatingSourcePack(false);
     }
@@ -695,9 +696,9 @@ export default function AiQuestionGenerationPage() {
       setRunForm((prev) => (prev.sourcePackId === pack.id ? { ...prev, sourcePackId: '' } : prev));
       setOverrideForm((prev) => (prev.sourcePackId === pack.id ? { ...prev, sourcePackId: '' } : prev));
       setOverrides((prev) => prev.map((item) => (item.sourcePackId === pack.id ? { ...item, sourcePackId: null } : item)));
-      toastSuccess('Source pack archived');
+      toastSuccess('Source pack archived.');
     } catch (err) {
-      toastError('Failed to archive source pack: ' + getErrorMessage(err));
+      toastError(getErrorMessage(err, "Couldn’t archive the source pack."));
     } finally {
       setSourcePackActionId(null);
     }
@@ -705,11 +706,11 @@ export default function AiQuestionGenerationPage() {
 
   async function handleSaveOverride() {
     if (!isSuperAdmin) {
-      toastError('Super admin access required');
+      toastError('This action requires super admin access.');
       return;
     }
     if (!overrideForm.categoryKey) {
-      toastError('Category is required');
+      toastError('Choose a category.');
       return;
     }
 
@@ -751,9 +752,9 @@ export default function AiQuestionGenerationPage() {
       } else {
         await refreshSettings();
       }
-      toastSuccess('Category override saved');
+      toastSuccess('Category override saved.');
     } catch (err) {
-      toastError('Failed to save category override: ' + getErrorMessage(err));
+      toastError(getErrorMessage(err, "Couldn’t save the topic override."));
     } finally {
       setIsSavingOverride(false);
     }
@@ -761,7 +762,7 @@ export default function AiQuestionGenerationPage() {
 
   async function handleDeleteOverride() {
     if (!isSuperAdmin) {
-      toastError('Super admin access required');
+      toastError('This action requires super admin access.');
       return;
     }
     if (!overrideForm.categoryKey) return;
@@ -781,9 +782,9 @@ export default function AiQuestionGenerationPage() {
       if (settings) {
         hydrateOverrideForm(overrideForm.categoryKey, settings, nextOverrides);
       }
-      toastSuccess('Category override deleted');
+      toastSuccess('Category override deleted.');
     } catch (err) {
-      toastError('Failed to delete override: ' + getErrorMessage(err));
+      toastError(getErrorMessage(err, "Couldn’t delete override."));
     } finally {
       setIsDeletingOverride(false);
     }
@@ -795,7 +796,7 @@ export default function AiQuestionGenerationPage() {
       return;
     }
     if (!retryPending && !runForm.categoryKey) {
-      toastError('Category is required');
+      toastError('Choose a category.');
       return;
     }
 
@@ -829,7 +830,7 @@ export default function AiQuestionGenerationPage() {
       setPendingRun(null);
 
       if (response.scheduled) {
-        toastSuccess('AI generation schedule created');
+        toastSuccess('AI generation schedule created.');
       } else if (response.queued || response.status === 'pending') {
         if ((response.batchCount || 0) > 1) {
           toastSuccess(`AI generation queued in ${response.batchCount} jobs. Results will appear in Jobs shortly.`);
@@ -840,16 +841,16 @@ export default function AiQuestionGenerationPage() {
         const imported = response.imported ?? 0;
         const queuedForReview = response.queuedForReview ?? 0;
         const failed = response.failed ?? 0;
-        toastSuccess(`AI generation finished: imported=${imported}, review=${queuedForReview}, failed=${failed}`);
+        toastSuccess(`AI generation finished. Imported ${imported}, awaiting review ${queuedForReview}, failed ${failed}.`);
       }
 
       await Promise.all([refreshJobs({ silent: true }), refreshReviewQueue({ silent: true })]);
     } catch (err) {
-      if (getErrorMessage(err).includes('AI_GENERATION_REJECTED:')) {
+      if (errorText(err).includes('AI_GENERATION_REJECTED:')) {
         localStorage.removeItem(runAttemptKey);
         setPendingRun(null);
-        toastError(getErrorMessage(err).replace('AI_GENERATION_REJECTED: ', ''));
-      } else toastError('Generation outcome is uncertain. Retry the saved request: ' + getErrorMessage(err));
+        toastError(getErrorMessage(err, 'Generation was declined. Review the selected topic and settings.'));
+      } else toastError(getErrorMessage(err, 'Generation unconfirmed. Retry the saved request.'));
     } finally {
       setIsRunningGeneration(false);
     }
@@ -860,10 +861,10 @@ export default function AiQuestionGenerationPage() {
       setReviewActionKey(`${candidateId}:approve`);
       await approveAiQuestion(candidateId);
       setReviewQueue((prev) => prev.filter((candidate) => candidate.id !== candidateId));
-      toastSuccess('Candidate approved and published');
+      toastSuccess('Candidate approved and published.');
       await Promise.all([refreshReviewQueue(), refreshJobs()]);
     } catch (err) {
-      toastError('Failed to approve candidate: ' + getErrorMessage(err));
+      toastError(getErrorMessage(err, "Couldn’t approve the candidate."));
     } finally {
       setReviewActionKey(null);
     }
@@ -876,10 +877,10 @@ export default function AiQuestionGenerationPage() {
       setReviewActionKey(`${candidateId}:reject`);
       await rejectAiQuestion(candidateId, reason.trim());
       setReviewQueue((prev) => prev.filter((candidate) => candidate.id !== candidateId));
-      toastSuccess('Candidate rejected');
+      toastSuccess('Candidate rejected.');
       await refreshReviewQueue();
     } catch (err) {
-      toastError('Failed to reject candidate: ' + getErrorMessage(err));
+      toastError(getErrorMessage(err, "Couldn’t reject the candidate."));
     } finally {
       setReviewActionKey(null);
     }
@@ -890,13 +891,13 @@ export default function AiQuestionGenerationPage() {
       setReviewActionKey(`${candidateId}:retry`);
       const response = await retryAiQuestion(candidateId);
       if (response.queued || response.status === 'pending') {
-        toastSuccess('Requeue job queued');
+        toastSuccess('The job was queued again.');
       } else {
-        toastSuccess('Requeue job created');
+        toastSuccess('A new job was created.');
       }
       await Promise.all([refreshReviewQueue({ silent: true }), refreshJobs({ silent: true })]);
     } catch (err) {
-      toastError('Failed to retry candidate: ' + getErrorMessage(err));
+      toastError(getErrorMessage(err, "Couldn’t retry the candidate."));
     } finally {
       setReviewActionKey(null);
     }
@@ -917,7 +918,7 @@ export default function AiQuestionGenerationPage() {
       <div className="page-shell ai-studio">
         <PageHeader title="AI studio" subtitle="Unable to load AI settings." />
         <Section>
-          <p className="text-sm text-rose-700">{error || 'Unknown error'}</p>
+          <p className="text-sm text-rose-700">{error || 'Generation data didn’t load. Refresh the page.'}</p>
           <div className="pt-2">
             <Button onClick={() => void loadPage()}>Refresh</Button>
           </div>
@@ -1735,7 +1736,7 @@ export default function AiQuestionGenerationPage() {
                     <td className="px-3 py-2 text-xs text-secondary-ink">
                       <div>Created: {formatDate(job.createdAt)}</div>
                       <div>Finished: {formatDate(job.finishedAt)}</div>
-                      {job.errorSummary && <div className="text-rose-700">Error: {job.errorSummary}</div>}
+                      {job.errorSummary && <div className="text-rose-700">{getErrorMessage(job.errorSummary, 'Generation paused. Review the job before retrying.')}</div>}
                     </td>
                   </tr>
                 );
@@ -1829,7 +1830,7 @@ export default function AiQuestionGenerationPage() {
                   {candidate.citations.map((citation, index) => <blockquote key={index} className="mt-2 border-l-2 border-primary-200 pl-3">{citation.quote}</blockquote>)}
                 </details>}
                 {candidate.failureReasons.length > 0 && (
-                  <p className="mt-2 text-xs text-rose-700">Failures: {candidate.failureReasons.join(' | ')}</p>
+                  <p className="mt-2 text-xs text-rose-700">{[...new Set(candidate.failureReasons.map(reason => operatorReason(reason, 'Review the question and its answers.')))].join(' ')}</p>
                 )}
                 <p className="mt-2 text-xs text-secondary-ink">Created: {formatDate(candidate.createdAt)} | ID: {shortId(candidate.id)}</p>
               </div>

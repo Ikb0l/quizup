@@ -1,3 +1,4 @@
+import { getErrorMessage } from '../lib/errors';
 import { QuestionWorkspaceNav } from '../domains/questions/QuestionWorkspaceNav';
 import { useRBAC } from '../hooks/useRBAC';
 import { useState } from 'react';
@@ -40,7 +41,7 @@ export default function QuestionDraftsPage() {
         queryKey: ['admin', 'questionDrafts'],
       });
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(getErrorMessage(e, "Change unconfirmed. Refresh question drafts before trying again."));
     } finally {
       setBusy('');
     }
@@ -54,7 +55,7 @@ export default function QuestionDraftsPage() {
       />
       <QuestionWorkspaceNav />
       {(error || drafts.error) && (
-        <p role="alert" className="workspace-alert">{error || drafts.error?.message}</p>
+        <p data-feedback="notice" role="alert" className="workspace-alert">{error || (drafts.error ? getErrorMessage(drafts.error, "Couldn’t load question drafts. Refresh to try again.") : null)}</p>
       )}
       {drafts.isLoading ? (
         <p role="status">Loading drafts…</p>

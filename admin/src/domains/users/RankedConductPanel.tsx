@@ -1,3 +1,4 @@
+import { getErrorMessage } from '../../lib/errors';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
@@ -75,7 +76,7 @@ export function RankedConductPanel({ userId }: { userId: string }) {
       <Button type="button" variant="secondary" onClick={() => void query.refetch()} disabled={query.isFetching}>Refresh conduct</Button>
     </div>
     {query.isPending && <p role="status" className="text-sm text-slate-500">Loading conduct…</p>}
-    {query.error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{data ? 'Showing the last known status. ' : ''}{query.error.message}</p>}
+    {query.error && <p data-feedback="notice" role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{data ? 'Showing the last known status. ' : ''}{getErrorMessage(query.error, "Couldn’t load player restrictions. Refresh to try again.")}</p>}
     {liftNeedsRefresh && <p role="status" className="rounded-lg bg-blue-50 p-3 text-sm text-blue-800">Restriction removal saved. Refresh conduct to confirm the current status.</p>}
     {data && <>
       <div className={`rounded-lg border p-4 ${restricted ? 'border-amber-200 bg-amber-50' : 'border-emerald-200 bg-emerald-50'}`}>
@@ -106,7 +107,7 @@ export function RankedConductPanel({ userId }: { userId: string }) {
             disabled={lift.isPending} aria-describedby="conduct-lift-hint" className="mt-2 block w-full rounded-lg border border-slate-300 bg-white p-3 text-base" />
         </label>
         <p id="conduct-lift-hint" className="text-xs leading-relaxed text-slate-600">Removes the current cooldown. Incident history and ratings are preserved. Your identity and reason are recorded. Use at least 5 characters.</p>
-        {conductChanged && <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+        {conductChanged && <div data-feedback="warning" role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           <p>The restriction changed while this form was open. Review the updated status and incident history before continuing.</p>
           <Button type="button" variant="secondary" className="mt-3" disabled={query.isFetching || lift.isPending} onClick={() => {
             setReviewedRevision(data.revision); attempt.current = null; lift.reset();
@@ -116,7 +117,7 @@ export function RankedConductPanel({ userId }: { userId: string }) {
           <Button type="submit" loading={lift.isPending} disabled={conductChanged || query.isFetching || reason.trim().length < 5}>Lift ranked restriction</Button>
           <Button type="button" variant="secondary" disabled={lift.isPending} onClick={() => setShowLift(false)}>Cancel</Button>
         </div>
-        {lift.error && <p role="alert" className="text-sm text-red-700">{lift.error.message}</p>}
+        {lift.error && <p data-feedback="notice" role="alert" className="text-sm text-red-700">{getErrorMessage(lift.error, 'The change wasn’t confirmed. Refresh the player’s restrictions.')}</p>}
       </form>}
       <div>
         <h3 className="text-sm font-semibold text-slate-900">Recent incidents <span className="ml-1 font-normal text-slate-500">({history.length})</span></h3>

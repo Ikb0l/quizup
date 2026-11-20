@@ -1,3 +1,4 @@
+import { playerErrorText } from '../lib/player-feedback';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFriendsStore } from '../stores/friendsStore';
@@ -54,7 +55,7 @@ function IncomingChallenge({
     try {
       const matchId = await acceptChallenge();
       if (matchId) await onAccept(matchId);
-      else setError(useFriendsStore.getState().error || t('social.challengeError'));
+      else setError(playerErrorText(t, useFriendsStore.getState().error, 'challenge'));
     } catch {
       setError(t('social.challengeError'));
     } finally {
@@ -102,7 +103,7 @@ function IncomingChallenge({
         <progress max={total} value={seconds} aria-label={t('challenge.time_left')} />
       </div>
       {error && (
-        <p className="duel-notice" role="alert">
+        <p className="duel-notice" data-feedback="notice" role="alert">
           {error}
         </p>
       )}

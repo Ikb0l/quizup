@@ -1,3 +1,4 @@
+import { getErrorMessage } from '../lib/errors';
 import '../domains/operations/operations.css';
 import { Link, useParams } from 'react-router-dom';
 import { useMatchDetailQuery } from '../domains/matches/api';
@@ -6,7 +7,7 @@ export default function MatchDetailPage() {
   const { id } = useParams<{ id: string }>();
   const matchQuery = useMatchDetailQuery(id);
   const match = matchQuery.data?.match || null;
-  const error = matchQuery.error?.message || null;
+  const error = matchQuery.error ? getErrorMessage(matchQuery.error, "Couldn’t load the match. Refresh to try again.") : null;
 
   if (matchQuery.isLoading) {
     return (
@@ -46,7 +47,7 @@ export default function MatchDetailPage() {
       {error && (
         <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
           <p className="text-sm text-yellow-700">
-            Showing the latest successful result. Refresh warning: {error}
+            Showing previous results. {error}
           </p>
         </div>
       )}

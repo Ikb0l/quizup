@@ -125,8 +125,17 @@ export function getTournamentJoinErrorMessage(
   if (isTournamentJoinRecoveryRequired(error)) {
     return t(
       'tournaments.errors.matchRecoveryRequired',
-      'This match was interrupted before play could continue. The organizer must recover it. Retrying will not help.'
+      'Match interrupted. The organizer needs to reopen it.'
     );
+  }
+
+  if (
+    normalized.includes('network') || normalized.includes('fetch') || normalized.includes('offline') ||
+    normalized.includes('timeout') ||
+    normalized.includes('socket') ||
+    normalized.includes('connection')
+  ) {
+    return t('tournaments.errors.connection', 'Connection interrupted. Reconnect to join the match.');
   }
 
   if (normalized.includes('not found') || normalized.includes('match not found')) {
@@ -202,15 +211,6 @@ export function getTournamentJoinErrorMessage(
     return mode === 'watch'
       ? t('tournaments.errors.watchPermission', 'You can only watch public live tournament matches.')
       : t('tournaments.errors.notParticipant', 'This is not your active tournament match.');
-  }
-
-  if (
-    normalized.includes('network') ||
-    normalized.includes('timeout') ||
-    normalized.includes('socket') ||
-    normalized.includes('connection')
-  ) {
-    return t('tournaments.errors.connection', 'Connection dropped while joining. Please try again.');
   }
 
   return mode === 'watch'

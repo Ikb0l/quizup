@@ -1,3 +1,4 @@
+import { getErrorMessage } from '../lib/errors';
 import '../domains/operations/operations.css';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -33,7 +34,7 @@ export default function MatchesPage() {
 
   const matches = matchesQuery.data?.items || [];
   const total = matchesQuery.data?.total || 0;
-  const error = matchesQuery.error?.message || null;
+  const error = matchesQuery.error ? getErrorMessage(matchesQuery.error, "Couldn’t load matches. Refresh to try again.") : null;
 
   const updateParams = (updates: Record<string, string | undefined>, options?: { resetPage?: boolean }) => {
     const next = new URLSearchParams(searchParams);
@@ -119,7 +120,7 @@ export default function MatchesPage() {
       {error && (
         <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
           <p className="text-sm text-yellow-700">
-            Showing the latest successful result. Refresh warning: {error}
+            Showing previous results. {error}
           </p>
         </div>
       )}

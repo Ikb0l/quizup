@@ -31,7 +31,7 @@ test('failed login preserves the form, password and intended destination; repeat
   await expect(page.getByLabel('Nickname', { exact: true })).toHaveValue('keep_this_name');
   await expect(page.getByLabel('Password', { exact: true })).toBeDisabled();
   release();
-  await expect(page.getByText('Invalid nickname or password', { exact: true })).toBeVisible();
+  await expect(page.getByText('Check your nickname and password.', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Nickname', { exact: true })).toHaveValue('keep_this_name');
   await expect(page.getByLabel('Password', { exact: true })).toHaveValue('deliberately_wrong');
   assert.equal(new URL(page.url()).hash, '#/topics/tenses');
@@ -84,4 +84,36 @@ test('registration validates each field and preserves input after a duplicate-na
   await expect(page.getByLabel('Nickname', { exact: true })).toHaveValue('available_name');
   await expect(page.getByLabel('Password', { exact: true })).toHaveValue('long_enough');
   await expect(page.getByLabel('Referral code', { exact: true })).toHaveValue('VALIDCODE');
+});
+
+test('sign-in distinguishes a rate limit from a service outage and preserves the nickname', async t => {
+  const page = await fixture(t);
+  let rateLimited = true;
+  await page.route('**/v2/rpc/web_login*', route => rateLimited
+    ? route.fulfill({ status: 429, json: { message: 'Please wait for 1 second.' } })
+    : route.fulfill({ status: 503, contentType: 'text/html', body: '<html>upstream unavailable</html>' }));
+  await page.getByLabel('Nickname', { exact: true }).fill('sample_player');
+  await page.getByLabel('Password', { exact: true }).fill('fixture_password');
+  await page.locator('button[type="submit"]').click();
+  await expect(page.getByRole('alert')).toHaveText('Try again in 1 second.');
+  rateLimited = false;
+  await page.locator('button[type="submit"]').click();
+  await expect(page.getByRole('alert')).toHaveText('The game service is temporarily unavailable. Try again shortly.');
+  await expect(page.getByLabel('Nickname', { exact: true })).toHaveValue('sample_player');
+});
+
+test('an Uzbek confirmation uses localized actions and Enter respects the focused cancel button', async t => {
+  const page = await fixture(t);
+  await page.getByRole('combobox').selectOption('uz');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'uz');
+  await page.locator('#auth-nickname').focus();
+  await page.evaluate(async () => {
+    const { showConfirmDialog } = await import('/src/lib/dialogs.ts');
+    window.confirmation = showConfirmDialog('Amalni davom ettirasizmi?');
+  });
+  await expect(page.getByRole('dialog', { name: 'Amalni tasdiqlash' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Bekor qilish' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(() => window.confirmation), false);
+  await expect(page.locator('#auth-nickname')).toBeFocused();
 });

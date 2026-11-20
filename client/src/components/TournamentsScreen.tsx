@@ -1,3 +1,4 @@
+import { playerErrorText } from '../lib/player-feedback';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
@@ -421,6 +422,9 @@ export function TournamentsScreen({ onBack, onViewTournament }: TournamentsScree
           })
         );
         void refresh(true);
+      } else {
+        const failure = useTournamentStore.getState().actionError;
+        if (failure) setLocalError(playerErrorText(t, failure, 'enter'));
       }
     } finally {
       actionLock.current = false;
@@ -669,12 +673,11 @@ export function TournamentsScreen({ onBack, onViewTournament }: TournamentsScree
                 </label>
               )}
             </div>
-            {(listError || localError || actionError) && (
-              <div className="tournament-list-notice tournament-list-notice--error" role="alert">
+            {(listError || localError || (actionError && !withdrawConfirm)) && (
+              <div className="tournament-list-notice tournament-list-notice--error" data-feedback="notice" role="alert">
                 <p>
                   {localError ||
-                    actionError ||
-                    t('tournament2026.loadFailed', 'Tournaments couldn’t be updated. Please try again.')}
+                    (actionError ? playerErrorText(t, actionError, 'update') : playerErrorText(t, listError, 'tournament'))}
                 </p>
                 {listError ? (
                   <button onClick={() => void refresh()}>{t('common.retry', 'Try again')}</button>
@@ -766,7 +769,7 @@ export function TournamentsScreen({ onBack, onViewTournament }: TournamentsScree
             )}
             {view === 'browse' && hasMoreTournaments && !loading && (
               <div className="tournament-list-more">
-                {tournamentPageError && <p role="alert">{tournamentPageError}</p>}
+                {tournamentPageError && <p data-feedback="notice" role="alert">{playerErrorText(t, tournamentPageError, 'tournament')}</p>}
                 <button
                   className="tournament-list-button tournament-list-button--secondary"
                   disabled={isLoadingMoreTournaments}
@@ -892,8 +895,8 @@ export function TournamentsScreen({ onBack, onViewTournament }: TournamentsScree
                 })}
           </p>
           {actionError && (
-            <p className="tournament-list-dialog-error" role="alert">
-              {actionError}
+            <p className="tournament-list-dialog-error" data-feedback="notice" role="alert">
+              {playerErrorText(t, actionError, 'withdraw')}
             </p>
           )}
         </SocialDialog>

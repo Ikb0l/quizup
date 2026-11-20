@@ -41,7 +41,7 @@ export default function TournamentsPage() {
 
   const tournaments = (tournamentsQuery.data?.tournaments || []) as Tournament[];
   const isLoading = tournamentsQuery.isLoading;
-  const error = tournamentsQuery.error?.message || null;
+  const error = tournamentsQuery.error ? getErrorMessage(tournamentsQuery.error, "Couldn’t load tournaments. Refresh to try again.") : null;
 
   const updateParams = (updates: Record<string, string | undefined>) => {
     const next = new URLSearchParams(searchParams);
@@ -63,10 +63,10 @@ export default function TournamentsPage() {
         confirmLabel: 'Start now',
       }))) return;
       const result = await startTournamentMutation.mutateAsync(tournamentId);
-      toastSuccess(result.alreadyStarted ? 'Tournament is already running. Status refreshed.' : 'Tournament started');
+      toastSuccess(result.alreadyStarted ? 'Tournament is already running. Status refreshed.' : 'Tournament started.');
     } catch (error: unknown) {
       console.error('Error starting tournament:', error);
-      toastError('Could not confirm tournament start: ' + getErrorMessage(error));
+      toastError(getErrorMessage(error, "Couldn’t confirm tournament start."));
     } finally {
       startRequested.current = false;
     }
@@ -81,10 +81,10 @@ export default function TournamentsPage() {
     }))) return;
     try {
       await cancelTournamentMutation.mutateAsync(tournamentId);
-      toastSuccess('Tournament cancelled');
+      toastSuccess('Tournament cancelled.');
     } catch (error) {
       console.error('Error cancelling tournament:', error);
-      toastError('Failed to cancel tournament: ' + getErrorMessage(error));
+      toastError(getErrorMessage(error, "Couldn’t cancel the tournament."));
     }
   }
 

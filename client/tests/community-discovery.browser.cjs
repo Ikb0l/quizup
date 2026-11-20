@@ -88,7 +88,7 @@ test('refresh failure preserves posts and allows retry through the keyboard fall
   await page.evaluate(() => { window.communityFixture.failFeedOnce = true; });
   const refresh = page.locator('.community-keyboard-refresh');
   await refresh.focus(); await expect(refresh).toBeVisible(); await refresh.press('Enter');
-  await expect(page.getByRole('alert')).toContainText('Could not connect');
+  await expect(page.getByRole('alert')).toContainText('Couldn’t confirm the request.');
   await expect(page.locator('.community-post')).toHaveCount(20);
   await page.getByRole('alert').getByRole('button', { name: 'Retry', exact: true }).click();
   await expect(page.getByRole('alert')).toHaveCount(0);

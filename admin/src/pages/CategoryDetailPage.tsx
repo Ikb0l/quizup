@@ -1,3 +1,5 @@
+import { errorText } from '../../../lib/uiFeedback';
+import { getErrorMessage } from '../lib/errors';
 import '../domains/questions/content-workspace.css';
 import { SeasonDependencyImpact } from '../domains/seasons/DependencyImpact';
 import { CategoryImageEditor } from '../domains/categories/CategoryImageEditor';
@@ -24,8 +26,8 @@ export default function CategoryDetailPage() {
   if (query.isLoading) return <Spinner />;
   if (query.error)
     return (
-      <p role="alert" className="workspace-alert">
-        {query.error.message}
+      <p data-feedback="notice" role="alert" className="workspace-alert">
+        {getErrorMessage(query.error, "Couldn’t load the topic. Refresh to try again.")}
       </p>
     );
   const category = query.data?.categories.find((c) => c.id === id);
@@ -182,7 +184,7 @@ function TopicEditor({
       navigate(returnTo);
     } catch (e) {
       setRefreshing(true);
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorText(e).includes('EDIT_CONFLICT') ? 'EDIT_CONFLICT' : getErrorMessage(e, 'Refresh the topic to check your changes.'));
       try {
         await queryClient.invalidateQueries({ queryKey: ['admin', 'categories'] });
       } finally {
@@ -211,9 +213,9 @@ function TopicEditor({
         <div><strong>{category.tournamentOnly || category.effectiveTournamentOnly ? 'Tournament-only' : 'Public topic'}</strong><span>{category.isActive ? 'Active' : 'Archived'}</span></div>
       </div>}
       {error && (
-        <div role="alert" className="workspace-alert">
-          {error}
-          {error.includes('EDIT_CONFLICT') && (
+        <div data-feedback="notice" role="alert" className="workspace-alert">
+          {error === 'EDIT_CONFLICT' ? 'Another admin edited this record. Review the latest settings.' : error}
+          {error === 'EDIT_CONFLICT' && (
             <Button
               type="button"
               variant="secondary"

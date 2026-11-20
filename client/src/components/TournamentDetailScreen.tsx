@@ -1,3 +1,4 @@
+import { playerErrorText } from '../lib/player-feedback';
 import { TournamentInvitationPanel } from './tournament/TournamentInvitationPanel';
 import { TournamentOperationsPanel } from './tournament/TournamentOperationsPanel';
 import { TournamentQualificationSummary } from './tournament/TournamentQualificationSummary';
@@ -234,7 +235,12 @@ export function TournamentDetailScreen({
     }
   };
   const register = async () => {
+    setMatchError(null);
     if (await state.registerForTournament(tournamentId)) refresh();
+    else {
+      const failure = useTournamentStore.getState().actionError;
+      if (failure) setMatchError(playerErrorText(t, failure, 'enter'));
+    }
   };
   const withdraw = async () => {
     if (await state.withdrawFromTournament(tournamentId)) {
@@ -561,9 +567,9 @@ export function TournamentDetailScreen({
           </div>
         </section>
         <div className="tdetail-content">
-          {(state.error || state.actionError || matchError) && (
-            <div className="tdetail-alert" role="alert">
-              <p>{matchError || state.actionError || state.error}</p>
+          {(state.error || (!showWithdrawConfirm && state.actionError) || matchError) && (
+            <div className="tdetail-alert" data-feedback="notice" role="alert">
+              <p>{matchError || (state.actionError ? playerErrorText(t, state.actionError, 'update') : playerErrorText(t, state.error, 'tournament'))}</p>
               <button
                 onClick={() => {
                   setMatchError(null);
@@ -935,8 +941,8 @@ export function TournamentDetailScreen({
                 })}
           </p>
           {state.actionError && (
-            <p role="alert" className="tdetail-dialog-error">
-              {state.actionError}
+            <p data-feedback="notice" role="alert" className="tdetail-dialog-error">
+              {playerErrorText(t, state.actionError, 'withdraw')}
             </p>
           )}
         </SocialDialog>

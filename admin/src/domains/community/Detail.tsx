@@ -17,7 +17,7 @@ function Moderation({ item: latestItem, reload }: { item: CommunityItem; reload:
   const [selected, setSelected] = useState<WriteRequest['decision']>(options[0]);
   const decision = options.includes(selected!) ? selected : options[0];
   return <Section title="Moderation" subtitle="Every change records your identity and reason in the audit trail.">
-    {changed && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm">A newer content revision is available. Review it before acting. <Button variant="ghost" onClick={() => setReviewedRevision(latestItem.revision)}>Use latest content revision</Button></p>}
+    {changed && <p data-feedback="warning" role="alert" className="rounded-lg bg-amber-50 p-3 text-sm">A newer content revision is available. Review it before acting. <Button variant="ghost" onClick={() => setReviewedRevision(latestItem.revision)}>Use latest content revision</Button></p>}
     <fieldset disabled={changed} className="space-y-4">
     {item.moderationReason && <p className="whitespace-pre-wrap break-words text-sm">Last reason: {item.moderationReason}</p>}
     {!can('community.moderate') ? <p className="text-sm text-slate-600">You can view this content but cannot moderate it.</p> : !options.length ? <p>This item cannot be moderated.</p> : <>
@@ -38,7 +38,7 @@ export function Detail({ targetType, targetId }: { targetType: 'post' | 'comment
   const reload = async () => { const result = await query.refetch(); if (result.error) throw result.error; if (!result.data) throw new Error('Content unavailable'); return result.data; };
   return <div className="space-y-5">
     <div className="flex gap-3"><Link className="btn btn-secondary" to="/community">Back to queue</Link><Button variant="secondary" disabled={query.isFetching} onClick={() => void query.refetch()}>Refresh item</Button></div>
-    {query.error && <p role="alert" className="rounded-lg bg-amber-50 p-4 text-amber-900">{communityError(query.error)}</p>}
+    {query.error && <p data-feedback="warning" role="alert" className="rounded-lg bg-amber-50 p-4 text-amber-900">{communityError(query.error)}</p>}
     {!detail ? <p role="status">{query.isPending ? 'Loading content and history…' : 'Content unavailable.'}</p> : <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(300px,1fr)]">
       <div className="min-w-0 space-y-5">
         <Section title={hasPendingEdit(detail.item) ? 'Pending edit — proposed content' : 'Current content'}>

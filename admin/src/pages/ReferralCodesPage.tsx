@@ -38,7 +38,7 @@ export default function ReferralCodesPage() {
 
   const codes = referralCodesQuery.data?.codes || [];
   const total = referralCodesQuery.data?.total || 0;
-  const error = referralCodesQuery.error?.message || null;
+  const error = referralCodesQuery.error ? getErrorMessage(referralCodesQuery.error, "Couldn’t load referral codes. Refresh to try again.") : null;
 
   const updateParams = (updates: Record<string, string | undefined>, options?: { resetPage?: boolean }) => {
     const next = new URLSearchParams(searchParams);
@@ -74,9 +74,9 @@ export default function ReferralCodesPage() {
         codeId: code.id,
         isActive: !code.isActive,
       });
-      toastSuccess(code.isActive ? 'Referral code disabled' : 'Referral code enabled');
+      toastSuccess(code.isActive ? 'Referral code disabled.' : 'Referral code enabled.');
     } catch (toggleError) {
-      toastError('Failed to update referral code: ' + getErrorMessage(toggleError));
+      toastError(getErrorMessage(toggleError, "Couldn’t update the referral code."));
     }
   };
 
@@ -96,9 +96,9 @@ export default function ReferralCodesPage() {
   const copyToClipboard = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      toastSuccess('Copied to clipboard');
+      toastSuccess('Referral code copied.');
     } catch {
-      toastError('Clipboard copy failed');
+      toastError('Couldn’t copy the code. Select it and copy it manually.');
     }
   };
 
@@ -154,7 +154,7 @@ export default function ReferralCodesPage() {
       {error && (
         <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
           <p className="text-sm text-yellow-700">
-            Showing the latest successful result. Refresh warning: {error}
+            Showing previous results. {error}
           </p>
         </div>
       )}
@@ -321,9 +321,9 @@ function CreateCodeModal({ onClose, onCreated }: { onClose: () => void; onCreate
         notes: notes.trim() || undefined,
       });
       onCreated();
-      toastSuccess('Referral code created');
+      toastSuccess('Referral code created.');
     } catch (createError) {
-      toastError('Failed to create referral code: ' + getErrorMessage(createError));
+      toastError(getErrorMessage(createError, "Couldn’t create the referral code."));
     }
   };
 

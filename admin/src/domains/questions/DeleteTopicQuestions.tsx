@@ -42,7 +42,7 @@ export function DeleteTopicQuestions({ categories, initialCategory, onClose, onD
         client.invalidateQueries({ queryKey: ['admin', 'question-selection'] }),
         client.invalidateQueries({ queryKey: ['admin', 'question-bank-activation'] }),
       ]);
-      toastSuccess(`${result.deletedCount.toLocaleString()} questions deleted from ${review.name}`);
+      toastSuccess(`${result.deletedCount.toLocaleString()} questions deleted from ${review.name}.`);
       onDeleted(); onClose();
     } catch (e) { setError(getErrorMessage(e)); }
     finally { inFlight.current = false; setBusy(false); }
@@ -63,7 +63,7 @@ export function DeleteTopicQuestions({ categories, initialCategory, onClose, onD
         Include all subtopics
       </label>}
       {query.isFetching && <p className="mt-4" role="status">Counting all questions…</p>}
-      {query.error && <p className="mt-4 text-red-700" role="alert">{getErrorMessage(query.error)}</p>}
+      {query.error && <p className="mt-4 text-red-700" data-feedback="notice" role="alert">{getErrorMessage(query.error)}</p>}
       {review && !query.isFetching && <div className="mt-4 space-y-3">
         <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-950">
           <p className="font-semibold">{review.activeCount.toLocaleString()} active questions in {review.name}</p>
@@ -77,7 +77,7 @@ export function DeleteTopicQuestions({ categories, initialCategory, onClose, onD
           <Input className="mt-2 w-full" value={confirmation} disabled={busy} autoComplete="off" onChange={e => setConfirmation(e.target.value)} />
         </label> : <p role="status" className="font-semibold">There are no active questions to delete in this scope.</p>}
       </div>}
-      {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
+      {error && <p data-feedback="notice" role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
       <div className="mt-6 flex flex-wrap justify-end gap-2">
         <Button ref={cancel} variant="secondary" disabled={busy} onClick={onClose}>Cancel</Button>
         <Button variant="secondary" disabled={busy || query.isFetching || !category} onClick={() => { resetReview(); void query.refetch(); }}>Refresh review</Button>

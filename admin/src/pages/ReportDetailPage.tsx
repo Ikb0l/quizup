@@ -42,7 +42,7 @@ export function ReportReviewForm({ report }: { report: ReportDetail }) {
     </Select></label>}
     <label className="grid gap-2 text-sm">Internal note<Textarea rows={5} maxLength={2000} disabled={mutation.isPending} value={draft.internalNote} onChange={event => { setDraft({ ...draft, internalNote: event.target.value }); setSaved(false); }} /></label>
     <p className="text-xs leading-relaxed text-slate-600">The reporter sees the status and outcome. Use the question, community moderation or account tools to make any correction or sanction before recording it here.</p>
-    {error && <p role="alert" className="break-words text-sm text-red-700">{error}</p>}
+    {error && <p data-feedback="notice" role="alert" className="break-words text-sm text-red-700">{error}</p>}
     {saved && <p role="status" className="text-sm text-emerald-700">Review saved.</p>}
     <Button type="submit" loading={mutation.isPending} disabled={closed && !draft.outcome}>Save review</Button>
   </form>;
@@ -56,7 +56,7 @@ export default function ReportDetailPage() {
   const match = report?.context.match;
   return <div className="page-shell operations-page">
     <PageHeader title={'Report #' + id.slice(0, 8)} actions={<Link className="btn btn-secondary" to="/reports">Back to reports</Link>} />
-    {query.error && <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">{getErrorMessage(query.error)}</div>}
+    {query.error && <div data-feedback="warning" role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">{getErrorMessage(query.error)}</div>}
     <div><Button variant="secondary" disabled={query.isFetching} onClick={() => void query.refetch()}>Refresh report</Button></div>
     {!report ? <p role="status">{query.isPending ? 'Loading report…' : 'Report unavailable.'}</p> : <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(320px,1fr)]">
       <div className="min-w-0 space-y-6">

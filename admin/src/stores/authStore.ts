@@ -1,3 +1,4 @@
+import { adminSignInMessage } from '../lib/errors';
 // Admin authentication store using Zustand
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -53,13 +54,14 @@ export const useAdminAuthStore = create<AdminAuthState>()(
             error: null,
           });
         } catch (error) {
+          const message = await adminSignInMessage(error, 'telegram');
           if (epoch !== authEpoch) return;
           console.error('Admin authentication failed:', error);
           set({
             admin: null,
             isAuthenticated: false,
             isLoading: false,
-            error: error instanceof Error ? error.message : 'Authentication failed',
+            error: message,
           });
           throw error;
         }
@@ -96,13 +98,14 @@ export const useAdminAuthStore = create<AdminAuthState>()(
             error: null,
           });
         } catch (error) {
+          const message = await adminSignInMessage(error, 'telegram');
           if (epoch !== authEpoch) return;
           console.error('Telegram Mini App authentication failed:', error);
           set({
             admin: null,
             isAuthenticated: false,
             isLoading: false,
-            error: error instanceof Error ? error.message : 'Authentication failed',
+            error: message,
           });
           throw error;
         }
@@ -125,13 +128,14 @@ export const useAdminAuthStore = create<AdminAuthState>()(
             error: null,
           });
         } catch (error) {
+          const message = await adminSignInMessage(error, 'token');
           if (epoch !== authEpoch) return;
           console.error('Admin token login failed:', error);
           set({
             admin: null,
             isAuthenticated: false,
             isLoading: false,
-            error: error instanceof Error ? error.message : 'Login failed',
+            error: message,
           });
           throw error;
         }
@@ -165,13 +169,14 @@ export const useAdminAuthStore = create<AdminAuthState>()(
               });
               return true;
             } catch (error) {
+              const message = await adminSignInMessage(error, 'telegram');
               if (epoch !== authEpoch) return false;
               console.error('Telegram Mini App auth failed:', error);
               set({
                 admin: null,
                 isAuthenticated: false,
                 isLoading: false,
-                error: error instanceof Error ? error.message : 'Not authorized as admin',
+                error: message,
               });
               return false;
             }

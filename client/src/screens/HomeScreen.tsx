@@ -309,7 +309,7 @@ export function HomeScreen(props: HomeScreenProps) {
         </div>
         {home.isLoading && !home.config && <DiscoveryState loading title={t('discovery.loadingHome')} />}
         {home.error && (
-          <p className="discovery-notice" role="alert">
+          <p className="discovery-notice" data-feedback="notice" role="alert">
             {t('discovery.homeError')}{' '}
             <button onClick={() => void home.fetchHomeConfig(true)}>{t('common.retry')}</button>
           </p>

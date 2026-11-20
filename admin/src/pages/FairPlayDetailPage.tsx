@@ -78,7 +78,7 @@ export function FairPlayReviewForm({ detail, refresh, refreshing, refreshFailed 
     <label className="grid gap-2 text-sm">Reason or note<Textarea aria-label="Reason or note" value={reason} minLength={5} maxLength={1000} required rows={4} disabled={mutation.isPending || uncertain}
       onChange={event => { setReason(event.target.value); setSaved(false); }} placeholder="Record the evidence you reviewed and your reasoning." /></label>
     {(selected === 'confirm' || selected === 'clear') && <p className="text-xs leading-relaxed text-slate-600">This closes the review with a finding. Account access, ratings and season eligibility stay unchanged.</p>}
-    {error && <p role="alert" className="break-words text-sm text-red-700">{error}</p>}
+    {error && <p data-feedback="notice" role="alert" className="break-words text-sm text-red-700">{error}</p>}
     {uncertain && <p role="status" className="fair-play-notice">The save could not be confirmed. Retry the same request to check its result safely.</p>}
     {saved && <p role="status" className="text-sm text-emerald-700">Review saved.</p>}
     <Button type="submit" loading={mutation.isPending} disabled={!uncertain && (stale || conflict || refreshFailed || reason.trim().length < 5)}>{uncertain ? 'Retry same request' : 'Save review'}</Button>
@@ -95,7 +95,7 @@ export default function FairPlayDetailPage() {
   return <div className="page-shell operations-page">
     <PageHeader title="Fair-play review" actions={<Link className="btn btn-secondary" to={'/fair-play' + location.search}>← Review queue</Link>} />
     <div><Button variant="secondary" disabled={query.isFetching} onClick={() => void query.refetch()}>Refresh evidence</Button></div>
-    {query.error && <div role="alert" className="fair-play-notice">{getErrorMessage(query.error)}{detail && ' Previously loaded evidence is shown. Refresh before making a new decision.'}</div>}
+    {query.error && <div data-feedback="notice" role="alert" className="fair-play-notice">{getErrorMessage(query.error)}{detail && ' Previously loaded evidence is shown. Refresh before making a new decision.'}</div>}
     {!detail ? <p role="status">{query.isPending ? 'Loading evidence…' : 'This review is unavailable.'}</p> : <>
       <FairPlayHealthLine health={detail.health} />
       <div className="fair-play-layout">

@@ -26,6 +26,7 @@
   "evidence": "Evidence links (optional)",
   "supportHint": "Schedule changes need approval. Appeals close {{minutes}} minutes after the match.",
   "send": "Send request",
+  "noRequests": "No requests yet.",
   "myRequests": "My requests",
   "addNote": "Add information",
   "evidenceLink": "Evidence {{number}}",

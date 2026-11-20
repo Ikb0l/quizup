@@ -1,3 +1,5 @@
+import i18n from 'i18next';
+
 type DialogCleanup = () => void;
 
 type DialogShell = {
@@ -21,12 +23,12 @@ const OVERLAY_STYLE: Partial<CSSStyleDeclaration> = {
 const DIALOG_STYLE: Partial<CSSStyleDeclaration> = {
   width: '100%',
   maxWidth: '360px',
-  borderRadius: '14px',
-  background: '#111827',
+  borderRadius: '8px',
+  background: '#fff',
   border: '1px solid rgba(255, 255, 255, 0.12)',
   boxShadow: '0 18px 48px rgba(0, 0, 0, 0.45)',
-  color: '#f9fafb',
-  fontFamily: "'Plus Jakarta Sans', Inter, system-ui, -apple-system, sans-serif",
+  color: '#202633',
+  fontFamily: 'inherit',
 };
 
 const TITLE_STYLE: Partial<CSSStyleDeclaration> = {
@@ -39,7 +41,7 @@ const MESSAGE_STYLE: Partial<CSSStyleDeclaration> = {
   margin: '10px 0 0',
   fontSize: '14px',
   lineHeight: '1.45',
-  color: '#d1d5db',
+  color: '#465160',
   whiteSpace: 'pre-line',
 };
 
@@ -66,6 +68,7 @@ function createDialogShell(title: string, message: string): DialogShell | null {
   applyStyles(dialog, DIALOG_STYLE);
   applyStyles(content, { padding: '18px 18px 16px' });
 
+  const previousFocus = document.activeElement;
   overlay.setAttribute('role', 'presentation');
   dialog.setAttribute('role', 'dialog');
   dialog.setAttribute('aria-modal', 'true');
@@ -93,6 +96,7 @@ function createDialogShell(title: string, message: string): DialogShell | null {
   const cleanup = () => {
     overlay.remove();
     document.body.style.overflow = previousOverflow;
+    if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus({ preventScroll: true });
   };
 
   return { overlay, dialog, content, cleanup };
@@ -104,16 +108,17 @@ function createButton(label: string, variant: 'ghost' | 'primary' | 'danger'): H
   button.textContent = label;
   applyStyles(button, {
     minWidth: '92px',
+    minHeight: '44px',
     padding: '9px 14px',
     borderRadius: '10px',
-    border: variant === 'ghost' ? '1px solid rgba(255, 255, 255, 0.2)' : '1px solid transparent',
+    border: variant === 'ghost' ? '1px solid #84909f' : '1px solid transparent',
     background:
       variant === 'primary'
-        ? '#06b6d4'
+        ? '#25364c'
         : variant === 'danger'
           ? '#dc2626'
-          : 'rgba(255, 255, 255, 0.06)',
-    color: '#f9fafb',
+          : '#fff',
+    color: variant === 'ghost' ? '#25364c' : '#fff',
     cursor: 'pointer',
     fontSize: '13px',
     fontWeight: '600',
@@ -121,7 +126,7 @@ function createButton(label: string, variant: 'ghost' | 'primary' | 'danger'): H
   return button;
 }
 
-export function showAlertDialog(message: string, title = 'Notice'): Promise<void> {
+export function showAlertDialog(message: string, title = i18n.t('feedback.notice', { defaultValue: 'Notice' }) || 'Notice'): Promise<void> {
   const shell = createDialogShell(title, message);
   if (!shell) return Promise.resolve();
 
@@ -129,7 +134,7 @@ export function showAlertDialog(message: string, title = 'Notice'): Promise<void
     const actions = document.createElement('div');
     applyStyles(actions, ACTIONS_STYLE);
 
-    const confirmButton = createButton('OK', 'primary');
+    const confirmButton = createButton(i18n.t('common.ok', { defaultValue: 'OK' }) || 'OK', 'primary');
     actions.appendChild(confirmButton);
     shell.content.appendChild(actions);
     confirmButton.focus({ preventScroll: true });
@@ -141,7 +146,8 @@ export function showAlertDialog(message: string, title = 'Notice'): Promise<void
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' || event.key === 'Enter') {
+      if (event.key === 'Tab') { event.preventDefault(); confirmButton.focus(); }
+      if (event.key === 'Escape') {
         event.preventDefault();
         finalize();
       }
@@ -164,9 +170,9 @@ export function showConfirmDialog(
     danger?: boolean;
   }
 ): Promise<boolean> {
-  const title = options?.title ?? 'Confirm action';
-  const confirmLabel = options?.confirmLabel ?? 'Confirm';
-  const cancelLabel = options?.cancelLabel ?? 'Cancel';
+  const title = options?.title ?? (i18n.t('feedback.confirmAction', { defaultValue: 'Confirm action' }) || 'Confirm action');
+  const confirmLabel = options?.confirmLabel ?? (i18n.t('common.confirm', { defaultValue: 'Confirm' }) || 'Confirm');
+  const cancelLabel = options?.cancelLabel ?? (i18n.t('common.cancel', { defaultValue: 'Cancel' }) || 'Cancel');
   const shell = createDialogShell(title, message);
   if (!shell) return Promise.resolve(false);
 
@@ -191,9 +197,9 @@ export function showConfirmDialog(
       if (event.key === 'Escape') {
         event.preventDefault();
         finalize(false);
-      } else if (event.key === 'Enter') {
+      } else if (event.key === 'Tab') {
         event.preventDefault();
-        finalize(true);
+        (document.activeElement === cancelButton ? confirmButton : cancelButton).focus();
       }
     };
 

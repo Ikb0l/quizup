@@ -1,3 +1,4 @@
+import { getErrorMessage } from '../../lib/errors';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Input, Select } from '../../components/ui';
@@ -21,7 +22,7 @@ function PolicyEditor({ policy, expectedPolicy }: { policy: SelectionPolicy; exp
       <label className="workspace-field"><span>If history cannot be read</span><Select value={draft.historyFailure} onChange={e => setDraft({ ...draft, historyFailure: e.target.value as SelectionPolicy['historyFailure'] })}>
         <option value="allow">Allow selection and record the failure</option><option value="reject">Require a retry before starting</option></Select></label>
     </div>
-    {save.error && <p role="alert" className="text-red-700">{save.error.message}</p>}
+    {save.error && <p data-feedback="notice" role="alert" className="text-red-700">{getErrorMessage(save.error, "Couldn’t load selection settings. Refresh to try again.")}</p>}
     {save.isSuccess && <p role="status">Selection settings saved.</p>}
     <Button type="submit" disabled={save.isPending || draft.difficultyWeights.every(n => n === 0)}>{save.isPending ? 'Saving…' : 'Save selection settings'}</Button>
   </form>;
@@ -34,7 +35,7 @@ export function SelectionReadiness({ category, canUpdate }: { category?: string;
   return <details className="rounded-xl border border-slate-200 bg-white p-4" onToggle={e => setOpen(e.currentTarget.open)}>
     <summary className="cursor-pointer font-semibold">Question bank readiness and selection</summary>
     {query.isLoading && <p className="mt-4" role="status">Checking question banks…</p>}
-    {query.error && <p className="mt-4 text-red-700" role="alert">{query.error.message}</p>}
+    {query.error && <p className="mt-4 text-red-700" data-feedback="notice" role="alert">{getErrorMessage(query.error, "Couldn’t load selection settings. Refresh to try again.")}</p>}
     {data && <>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-slate-600">Engine: {data.policy.version === 2 ? 'Fair selection' : 'Legacy'}. Difficulty counts are easy / medium / hard.</p><Button variant="secondary" disabled={query.isFetching} onClick={() => void query.refetch()}>Refresh readiness</Button></div>
       <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b"><th className="py-2 pr-3">Topic</th><th className="pr-3">Usable / active</th><th className="pr-3">Difficulty</th><th className="pr-3">Match readiness</th><th>History capacity</th></tr></thead>

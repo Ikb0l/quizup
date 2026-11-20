@@ -76,7 +76,7 @@ export function CommunityDiscoveryPanel({ onOpenPlayer, onOpenTopic, people = fa
           {key && <button className="community-follow-topic" aria-pressed={following} aria-label={t(following ? 'community.followingTopic' : 'community.followTopic', { name: topic.name })} disabled={!follows.loaded || follows.loading || follows.pending.includes(key)} onClick={() => void follows.setFollowing(key, !following)}>{following && <CheckIcon size={13} />}<span>{t(following ? 'community.following' : 'community.follow')}</span></button>}
         </div>;
       })}</div></>}
-    {follows.error && <p className="community-notice" role="alert">{t('discovery.followError')} <button onClick={() => void follows.fetch(true)}>{t('common.retry')}</button></p>}
+    {follows.error && <p className="community-notice" data-feedback="notice" role="alert">{t('discovery.followError')} <button onClick={() => void follows.fetch(true)}>{t('common.retry')}</button></p>}
   </section>;
 }
 function DiscoverFollow({ userId }: { userId: string }) {

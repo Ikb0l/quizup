@@ -1,3 +1,4 @@
+import { errorText } from '../../../lib/uiFeedback';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
@@ -77,7 +78,7 @@ function RemovalDialog({ kind, entityId, owner, onClose, onRemoved }: Omit<Props
     void client.invalidateQueries({ queryKey: kind === 'season' ? SEASONS_QUERY_KEY : TOURNAMENTS_QUERY_KEY });
   }, onError: error => {
     if (!currentOwner()) return;
-    if (/Removal request changed|Removal preview expired|Competition changed\. Review the current removal impact again|Removal blocked:|Type the exact competition name to confirm|A reason of 5–1000 characters is required/.test(getErrorMessage(error))) {
+    if (/Removal request changed|Removal preview expired|Competition changed\. Review the current removal impact again|Removal blocked:|Type the exact competition name to confirm|A reason of 5–1000 characters is required/.test(errorText(error))) {
       setNeedsReview(true); setSubmitted(null);
     }
   }, onSettled: () => { inFlight.current = false; } });
@@ -97,7 +98,7 @@ function RemovalDialog({ kind, entityId, owner, onClose, onRemoved }: Omit<Props
     <form className="bg-white rounded-xl p-5 max-w-2xl w-full space-y-4" onSubmit={e => { e.preventDefault(); if (isSuperAdmin && !locked && !preview.isFetching && !needsReview && data?.allowed && !expired && confirmName === data.name && reason.trim().length >= 5 && acknowledged) submit({ previewId: data.previewId, confirmName, reason: reason.trim() }); }}>
       <header><h2 className="text-lg font-semibold">Review {kind} removal</h2><p className="text-sm text-slate-600 mt-1">{data?.name || 'Checking the current event and its dependencies…'}</p></header>
       {preview.isFetching && <p role="status">Checking players, matches, rewards and linked records…</p>}
-      {preview.error && <p role="alert" className="text-red-700">{getErrorMessage(preview.error)}</p>}
+      {preview.error && <p data-feedback="notice" role="alert" className="text-red-700">{getErrorMessage(preview.error)}</p>}
       {data && !preview.isFetching && <>
         <dl className="flex flex-wrap gap-x-8 gap-y-3 border-y border-slate-200 py-3 text-sm">
           <div><dt className="text-slate-500">Players</dt><dd className="font-semibold">{data.participants}</dd></div>
@@ -115,8 +116,8 @@ function RemovalDialog({ kind, entityId, owner, onClose, onRemoved }: Omit<Props
           <p className="text-xs text-slate-500">Review expires {new Date(data.expiresAtMs).toLocaleTimeString()}. The server rechecks every dependency before applying the action.</p>
         </>}
       </>}
-      {!awaitingResult && (expired || needsReview) && <p role="alert" className="text-amber-800">Refresh the impact and review the current records before confirming.</p>}
-      {action.error && <p role="alert" className="text-red-700">{getErrorMessage(action.error)}</p>}
+      {!awaitingResult && (expired || needsReview) && <p data-feedback="warning" role="alert" className="text-amber-800">Refresh the impact and review the current records before confirming.</p>}
+      {action.error && <p data-feedback="notice" role="alert" className="text-red-700">{getErrorMessage(action.error)}</p>}
       {awaitingResult && <p role="status" className="text-sm text-amber-800">The result was not confirmed. Retry the same confirmed request to recover its receipt. This cannot apply removal twice, even after the review expires.</p>}
       <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-4"><Button variant="secondary" disabled={action.isPending} onClick={onClose}>Back</Button><Button variant="secondary" loading={preview.isFetching} disabled={locked} onClick={() => void refresh()}>Refresh impact</Button>{awaitingResult ? <Button variant="danger" disabled={!isSuperAdmin} onClick={() => submitted && submit(submitted)}>Retry confirmed request</Button> : data?.allowed && <Button type="submit" variant="danger" loading={action.isPending} disabled={!isSuperAdmin || preview.isFetching || needsReview || expired || confirmName !== data.name || reason.trim().length < 5 || !acknowledged}>{label}</Button>}</div>
     </form>

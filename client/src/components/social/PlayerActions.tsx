@@ -1,3 +1,4 @@
+import { playerErrorText } from '../../lib/player-feedback';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFriendsStore } from '../../stores/friendsStore';
@@ -179,8 +180,8 @@ export function PlayerActions({
             <p className="social-muted">{t('social.' + menu + 'Hint')}</p>
           )}
           {friends.error && (
-            <p className="duel-notice" role="alert">
-              {friends.error}
+            <p className="duel-notice" data-feedback="notice" role="alert">
+              {playerErrorText(t, friends.error, 'friends')}
             </p>
           )}
         </SocialDialog>
@@ -204,8 +205,8 @@ export function PlayerActions({
               return { ok: false, message: t('savedChallenges.errors.' + (useSavedChallengeStore.getState().error || 'unavailable'), { defaultValue: t('savedChallenges.errors.unavailable') }) };
             }
             const result = await friends.challengeFriend(player.id, categoryId);
-            if (result.ok) setChallenge(false);
-            return result;
+            if (result.ok) { setChallenge(false); return result; }
+            return { ok: false, message: playerErrorText(t, result.message, 'challenge') };
           }}
         />
       )}

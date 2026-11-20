@@ -33,7 +33,7 @@ export function FollowListModal({ onOpenPlayer }: { onOpenPlayer: (userId: strin
         <div className="follow-list__toolbar"><span aria-live="polite">{t('playerFollows.playerCount', { count: state.total })}</span>
           <button className="duel-text-button" onClick={refresh} disabled={state.loading || state.loadingMore}><RefreshIcon size={17} />{t('playerFollows.refresh')}</button></div>
         {state.loading ? <p className="follow-list__empty" role="status">{t('common.loading')}</p>
-          : state.listError === 'initial' || state.listError === 'unavailable' ? <div className="duel-notice" role="alert">
+          : state.listError === 'initial' || state.listError === 'unavailable' ? <div className="duel-notice" data-feedback="notice" role="alert">
             {t(state.listError === 'unavailable' ? 'playerFollows.errors.unavailable' : 'playerFollows.listFailed')}
             {state.listError !== 'unavailable' && <button className="duel-text-button" onClick={refresh}>{t('common.retry')}</button>}
           </div> : !state.players.length ? <p className="follow-list__empty" role="status">{t('playerFollows.empty.' + state.direction)}</p>
@@ -45,7 +45,7 @@ export function FollowListModal({ onOpenPlayer }: { onOpenPlayer: (userId: strin
             </button>
             <FollowButton userId={player.userId} name={player.displayName} />
           </li>)}</ul>}
-        {state.listError === 'more' && <p className="duel-notice" role="alert">{t('playerFollows.listFailed')}</p>}
+        {state.listError === 'more' && <p className="duel-notice" data-feedback="notice" role="alert">{t('playerFollows.listFailed')}</p>}
         {state.nextCursor && <button className="duel-button duel-button--secondary duel-button--wide" disabled={state.loading || state.loadingMore}
           onClick={() => void state.fetchList(true)}>{t(state.loadingMore ? 'common.loading' : state.listError === 'more' ? 'common.retry' : 'playerFollows.loadMore')}</button>}
       </div>

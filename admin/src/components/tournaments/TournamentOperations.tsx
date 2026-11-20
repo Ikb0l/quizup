@@ -55,18 +55,18 @@ export default function TournamentOperations({ detail }: { detail: TournamentDet
     if (!command) return;
     setBusy(true); setError('');
     try { const result = await adminNakama.rpc<ReplayPreview>('admin_preview_tournament_operations', { tournamentId, kind: 'replay', matchId: command.data.matchId, scope: command.data.scope, opensAt: command.data.opensAt, closesAt: command.data.closesAt }); setPreview(result); setCommand(c => c ? { ...c, revision: result.revision } : c); }
-    catch (e) { setError(getErrorMessage(e)); } finally { setBusy(false); }
+    catch (e) { setError(getErrorMessage(e, 'Couldn’t preview the replay. Refresh the match and try again.')); } finally { setBusy(false); }
   }
   async function previewRecovery() {
     if (!command) return;
     setBusy(true); setError('');
     try { const result = await adminNakama.rpc<RecoveryPreview>('admin_preview_tournament_operations', { tournamentId, kind: 'recovery', extendMinutes: command.data.extendMinutes }); setRecovery(result); setCommand(c => c ? { ...c, revision: result.revision } : c); }
-    catch (e) { setError(getErrorMessage(e)); } finally { setBusy(false); }
+    catch (e) { setError(getErrorMessage(e, 'Couldn’t preview recovery. Refresh the schedule and try again.')); } finally { setBusy(false); }
   }
   async function previewCalendar() {
     setBusy(true); setError('');
     try { setCalendar(await adminNakama.rpc<CalendarPreview>('admin_preview_tournament_operations', { tournamentId, kind: 'calendar', policy })); }
-    catch (e) { setError(getErrorMessage(e)); } finally { setBusy(false); }
+    catch (e) { setError(getErrorMessage(e, 'Couldn’t preview the calendar. Check the dates and try again.')); } finally { setBusy(false); }
   }
   async function apply() {
     if (!command || executing.current) return;
@@ -75,7 +75,7 @@ export default function TournamentOperations({ detail }: { detail: TournamentDet
       if (command.action === 'legacy_cancel') await adminNakama.rpc('admin_cancel_tournament', { tournamentId, reason: reason.trim() });
       else await adminNakama.rpc('admin_mutate_tournament_operations', { tournamentId, operationId: command.operationId, expectedRevision: command.revision, action: command.action, reason: reason.trim(), data: { ...command.data, ...(preview ? { impactHash: preview.impactHash } : {}), ...(recovery ? { asOf: recovery.asOf, impactHash: recovery.impactHash } : {}) } });
       setCommand(null); setPolicyDraft(null); setCalendar(null); setNotice(`${command.title} saved.`); await refresh();
-    } catch (e) { setError(getErrorMessage(e)); }
+    } catch (e) { setError(getErrorMessage(e, 'Decision unconfirmed. Refresh tournament history before applying it again.')); }
     finally { executing.current = false; setBusy(false); }
   }
   function duplicate(settings: Record<string, unknown>, savedPolicy: OperationsPolicy | null) {
@@ -93,15 +93,15 @@ export default function TournamentOperations({ detail }: { detail: TournamentDet
   return <section id="tournament-operations" className="workspace-section tournament-operations space-y-4" aria-label="Tournament operations">
     <div className="flex items-start justify-between flex-wrap gap-3"><div><h2 className="text-lg font-semibold">Tournament operations</h2><p className="text-sm text-slate-500">{data?.enabled ? `${statusLabel(data.publicationState || 'playing')} · ${data.policy?.timezone} · revision ${data.revision}` : 'Calendar, referee decisions, and reviewed results'}</p></div><div className="flex gap-2"><Button variant="secondary" onClick={() => duplicate(event, data?.policy || null)}>Duplicate →</Button><Button variant="secondary" disabled={query.isFetching} onClick={() => void refresh()}>Refresh</Button></div></div>
     {query.isLoading && <p role="status">Loading operations…</p>}
-    {query.error && <p role="alert">{query.error.message}</p>}
-    {error && !command && <p role="alert" className="text-red-700">{error}</p>}
+    {query.error && <p data-feedback="notice" role="alert">{getErrorMessage(query.error, "Couldn’t load tournament operations. Refresh to try again.")}</p>}
+    {error && !command && <p data-feedback="notice" role="alert" className="text-red-700">{error}</p>}
     {notice && <p role="status" className="text-green-800">{notice}</p>}
     {data && <>
       {(data.heldReason || data.outageAt) && <div className="border-l-4 border-amber-500 bg-amber-50 p-3"><strong>{data.outageAt ? 'Outage recovery required' : 'Event on hold'}</strong><p>{data.heldReason}</p>{scheduler && data.outageAt ? <Button className="mt-2" onClick={() => open('recover_outage', 'Recover outage', { extendMinutes: Math.ceil((Date.now() - Date.parse(data.outageAt!)) / 60000) + 10 }, 'Attendance is frozen. Extend deadlines to cover the full outage, then review the calendar before releasing individual matches.')}>Review recovery →</Button> : scheduler && !data.outageAt && <Button className="mt-2" onClick={() => open('resume_event', 'Resume event', { extendMinutes: 0 })}>Resume →</Button>}</div>}
       {data.enabled && data.worker && <div className={`border-y py-3 text-sm ${['failed', 'delayed'].includes(data.worker.state) ? 'border-amber-300 text-amber-900' : 'border-slate-200 text-slate-600'}`} role="status" aria-label="Tournament worker health">
         <strong>Automation: {statusLabel(data.worker.state)}</strong><span> · Last successful check: {date(data.worker.lastSuccessAt)}</span>
         {data.worker.pendingProgression && <p>Bracket update pending since {date(data.worker.pendingSince)}{data.worker.attempts ? ` · ${data.worker.attempts} attempts` : ''}</p>}
-        {(data.worker.lastError || data.worker.progressionError) && <details className="mt-2"><summary className="cursor-pointer underline">Failure details</summary><p className="mt-2 break-words">{data.worker.progressionError || data.worker.lastError}</p></details>}
+        {(data.worker.lastError || data.worker.progressionError) && <details className="mt-2"><summary className="cursor-pointer underline">Failure details</summary><p className="mt-2 break-words">{getErrorMessage(data.worker.progressionError || data.worker.lastError, 'Worker check failed. Refresh to check its status.')}</p></details>}
       </div>}
       {data.enabled ? <>
         <nav className="tournament-operation-tabs" aria-label="Operations sections">{tabs.map(([key, label]) => <Button key={key} variant={tab === key ? 'primary' : 'ghost'} aria-pressed={tab === key} onClick={() => setTab(key)}>{label}{key === 'cases' && data.cases.some(c => c.status === 'open') ? ` (${data.cases.filter(c => c.status === 'open').length})` : ''}</Button>)}</nav>
@@ -156,7 +156,7 @@ export default function TournamentOperations({ detail }: { detail: TournamentDet
         {command.action === 'announce' && <label className="workspace-field"><span>Announcement</span><textarea className="input" required minLength={5} maxLength={1000} rows={3} value={String(command.data.message)} onChange={e => update({ message: e.target.value })} /></label>}
         {command.action === 'replay' && <><Button type="button" variant="secondary" disabled={busy} onClick={() => void previewReplay()}>Preview affected matches →</Button>{preview && <div className="border-l-4 border-amber-500 pl-3 space-y-2"><strong>{preview.allowed ? `${preview.matches.length} affected matches` : 'Replay unavailable'}</strong>{preview.issue && <p>{preview.issue}</p>}{preview.matches.map(m => <p className="text-sm" key={m.id}>{roundLabel(m)} · match {m.matchNumber} · {statusLabel(m.status)} · {m.ordinal} accepted attempts</p>)}{preview.content?.frozen && <p>{preview.content.freshQuestions} fresh questions available · {preview.content.requiredQuestions} required for this series.</p>}{preview.replayReserve?.exceeded && <label className="flex gap-2 items-start"><input type="checkbox" checked={Boolean(command.data.acknowledgeReserve)} onChange={e => setCommand(c => c ? { ...c, data: { ...c.data, acknowledgeReserve: e.target.checked } } : c)} /><span>This exceeds the reserved extra games ({preview.replayReserve.used} used + {preview.replayReserve.requested} requested / {preview.replayReserve.reserved} reserved). I reviewed the fresh content and extended calendar.</span></label>}{preview.schedule?.windows.map(w => <p key={w.id}>{roundLabel(w)} · {date(w.opensAt)} – {date(w.closesAt)}</p>)}{preview.schedule?.matches.map(m => <p key={m.id}>Match {data?.matches.find(x => x.id === m.id)?.matchNumber} · {m.afterPreviousMatch ? 'Opens after the preceding match and minimum rest' : `${date(m.opensAt)} – ${date(m.closesAt)}`}</p>)}{preview.publicationVersion > 0 && <p>Published version {preview.publicationVersion} will be retained. {preview.rewardClaims.length} existing reward receipts must be considered during reconciliation.</p>}</div>}</>}
         <label className="workspace-field"><span>Reason and evidence</span><textarea className="input" required minLength={5} maxLength={1000} rows={3} value={reason} onChange={e => setReason(e.target.value)} placeholder="Explain the decision for players and the audit history" /></label>
-        {error && <div role="alert" className="text-red-700"><p>{error}</p><Button type="button" variant="secondary" disabled={busy} onClick={async () => { await refresh(); setCommand(null); }}>Refresh and review again</Button></div>}
+        {error && <div data-feedback="notice" role="alert" className="text-red-700"><p>{error}</p><Button type="button" variant="secondary" disabled={busy} onClick={async () => { await refresh(); setCommand(null); }}>Refresh and review again</Button></div>}
         <div className="flex justify-end gap-2"><Button type="button" variant="secondary" disabled={busy} onClick={() => setCommand(null)}>Back</Button><Button type="submit" disabled={busy || reason.trim().length < 5 || command.action === 'replay' && (!preview?.allowed || Boolean(preview?.replayReserve?.exceeded && !command.data.acknowledgeReserve)) || ['resume_event','recover_outage'].includes(command.action) && !recovery}>{busy ? 'Saving…' : 'Apply decision'}</Button></div>
       </>}
     </form></Modal>

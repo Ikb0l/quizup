@@ -111,7 +111,7 @@ it('does not silently lift a new restriction after an earlier lift loses its res
   fireEvent.click(await screen.findByRole('button', { name: 'Lift restriction' }));
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Verified outage' } });
   fireEvent.click(screen.getByRole('button', { name: 'Lift ranked restriction' }));
-  await screen.findByText('Response lost');
+  await screen.findByText('Connection interrupted. Refresh to check the current status.');
   fireEvent.click(screen.getByRole('button', { name: 'Refresh conduct' }));
   await screen.findByRole('button', { name: 'Use reviewed restriction' });
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Lift ranked restriction' }).disabled).toBe(true);

@@ -19,7 +19,8 @@ export default function DonationsPage() {
 
   const stats = donationStatsQuery.data || null;
   const donors = donorsQuery.data || [];
-  const error = donationStatsQuery.error?.message || donorsQuery.error?.message || null;
+  const loadFailure = donationStatsQuery.error || donorsQuery.error;
+  const error = loadFailure ? getErrorMessage(loadFailure, 'Couldn’t load donations. Refresh to try again.') : null;
   const isLoading = donationStatsQuery.isLoading || donorsQuery.isLoading;
   const isRefreshing = donationStatsQuery.isFetching || donorsQuery.isFetching;
 

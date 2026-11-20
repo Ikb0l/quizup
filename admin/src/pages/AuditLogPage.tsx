@@ -1,3 +1,4 @@
+import { getErrorMessage } from '../lib/errors';
 import '../domains/operations/operations.css';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -94,7 +95,7 @@ export default function AuditLogPage() {
       {error && (
         <div className="rounded-xl border border-yellow-300/75 bg-yellow-100/70 p-4">
           <p className="text-sm text-yellow-800">
-            Showing the latest successful result. Refresh warning: {error.message}
+            Showing previous results. {getErrorMessage(error, "Couldn’t load the audit log. Refresh to try again.")}
           </p>
         </div>
       )}

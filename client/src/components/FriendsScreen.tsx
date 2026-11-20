@@ -1,3 +1,4 @@
+import { playerErrorText } from '../lib/player-feedback';
 import { useEffect, useState } from 'react';
 import { prefetchPlayerProfile, playerProfileIntent } from '../lib/player-profile-preload';
 import { useShallow } from 'zustand/react/shallow';
@@ -176,8 +177,8 @@ export function FriendsScreen({
         </div>
         {user?.userId && <FollowCounts userId={user.userId} name={user.displayName || user.username || t('social.myProfile')} />}
         {state.error && (
-          <div className="duel-notice" role="alert">
-            {state.error}
+          <div className="duel-notice" data-feedback="notice" role="alert">
+            {playerErrorText(t, state.error, 'friends')}
             <button className="duel-text-button" onClick={refresh}>
               {t('common.retry')}
             </button>
@@ -339,7 +340,7 @@ export function FriendsScreen({
                   <button className="social-list-refresh" disabled={state.activityLoading} aria-label={t('social.refreshActivity')} onClick={() => void fetchActivityFeed()}><RefreshIcon size={18} /></button>
                 </div>
                 {state.activityLoading && !state.activityFeed.length && <p role="status">{t('social.loading')}</p>}
-                {state.activityError && <div className="duel-notice" role="alert">{t('social.activityError')}
+                {state.activityError && <div className="duel-notice" data-feedback="notice" role="alert">{t('social.activityError')}
                   <button className="duel-text-button" onClick={() => void fetchActivityFeed()}>{t('common.retry')}</button></div>}
                 {!state.activityLoading && !state.activityError && !state.activityFeed.length && <p>{t('social.activityEmpty')}</p>}
                 <PagedList items={state.activityFeed} size={5} label={t('social.friendActivity')}>{pageItems => <div className="social-activity">
@@ -457,8 +458,8 @@ export function FriendsScreen({
           >
             <p className="social-muted">{t('social.unblockHint')}</p>
             {state.error && (
-              <p className="duel-notice" role="alert">
-                {state.error}
+              <p className="duel-notice" data-feedback="notice" role="alert">
+                {playerErrorText(t, state.error, 'friends')}
               </p>
             )}
           </SocialDialog>

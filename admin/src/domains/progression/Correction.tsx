@@ -27,7 +27,7 @@ export default function Correction({ player, source, onClose }: { player: Player
   async function apply() {
     if (!preview?.previewHash) return;
     if (!await confirmAction({ title: source ? 'Invalidate this progression source?' : 'Apply this exceptional XP grant?', message: 'Apply exactly the displayed correction. Ledger history is retained. The account revision and preview hash are checked again under lock.', confirmLabel: 'Apply previewed correction', tone: 'danger' })) return;
-    try { await mutation.mutateAsync({ ...payload(), previewHash: preview.previewHash }); toastSuccess('Correction applied with a durable receipt.'); onClose(); } catch { /* Keep the idempotency key for a network retry. */ }
+    try { await mutation.mutateAsync({ ...payload(), previewHash: preview.previewHash }); toastSuccess('Correction applied. The receipt is available in history.'); onClose(); } catch { /* Keep the idempotency key for a network retry. */ }
   }
   return <Modal open onClose={onClose} ariaLabel="Progression correction"><div className="mx-auto max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-5 sm:p-6"><h2 className="text-xl font-semibold">{source ? 'Invalidate source' : 'Exceptional grant'}</h2>
     <p className="mt-2 text-sm text-slate-600">{player.user.displayName} · Current revision {player.snapshot.revision}</p>

@@ -147,7 +147,7 @@ function ProfileEditorSession({ onClose, onOpenProgression }: ProfileEditorProps
       </div>
     </header>
     {loading || !validOwner ? <div className="profile-editor-loading" aria-busy={loading}>
-      {error === 'load' ? <><p role="alert">{t('profileEditor.errors.load')}</p><button type="button" className="profile-editor-secondary" onClick={() => { setError(''); setLoading(true); setReloadKey(value => value + 1); }}>{t('common.retry')}</button></> : <><span className="profile-editor-loading__shape" aria-hidden="true" /><p role="status">{t('common.loading')}</p></>}
+      {error === 'load' ? <><p data-feedback="notice" role="alert">{t('profileEditor.errors.load')}</p><button type="button" className="profile-editor-secondary" onClick={() => { setError(''); setLoading(true); setReloadKey(value => value + 1); }}>{t('common.retry')}</button></> : <><span className="profile-editor-loading__shape" aria-hidden="true" /><p role="status">{t('common.loading')}</p></>}
     </div> : draft && base && <div className="profile-editor-body">
       <div className="profile-editor-intro"><span className="profile-editor-eyebrow">{t('profileEditor.design.identity')}</span><h2>{t('profileEditor.design.heading')}</h2><p>{t('profileEditor.design.intro')}</p></div>
       <aside className="profile-editor-cover">
@@ -172,7 +172,7 @@ function ProfileEditorSession({ onClose, onOpenProgression }: ProfileEditorProps
           </button>
         </section>}
         {imageBusy && <p role="status" className="profile-editor-help">{t('profileEditor.preparing')}</p>}
-        {error && error !== 'load' && !fieldError && !picker && <p role="alert" tabIndex={-1} className="profile-editor-error">{t('profileEditor.errors.' + error)}</p>}
+        {error && error !== 'load' && !fieldError && !picker && <p data-feedback="notice" role="alert" tabIndex={-1} className="profile-editor-error">{t('profileEditor.errors.' + error)}</p>}
         <div className="profile-editor-draft" data-dirty={dirty}><p>{t(dirty ? 'profileEditor.draftHint' : 'profileEditor.design.savedHint')}</p>{dirty && <button type="button" className="profile-editor-text profile-editor-text--muted" disabled={busy || imageBusy} onClick={discard}>{t('profileEditor.discard')}</button>}</div>
       </form>
     </div>}

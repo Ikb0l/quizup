@@ -313,8 +313,8 @@ it('failed network saves reuse the same durable operation identity',async()=>{
   const original=rpc.getMockImplementation()!;let failed=false;
   rpc.mockImplementation(async(endpoint,payload,...rest)=>{if(endpoint==='admin_review_season_setup_v1'&&!failed){failed=true;throw Error('Network response lost');}return original(endpoint,payload,...rest);});
   open(workflow());await screen.findByRole('option',{name:'English'});
-  fireEvent.click(screen.getByRole('button',{name:'Review season →'}));await screen.findByText('Network response lost');
-  expect(document.activeElement).toBe(screen.getByText('Network response lost').parentElement);
+  fireEvent.click(screen.getByRole('button',{name:'Review season →'}));await screen.findByText('Connection interrupted. Refresh to check the current status.');
+  expect(document.activeElement).toBe(screen.getByText('Connection interrupted. Refresh to check the current status.').parentElement);
   fireEvent.click(screen.getByRole('button',{name:'Review season →'}));await screen.findByRole('heading',{name:'Review season'});
   const attempts=rpc.mock.calls.filter(([name])=>name==='admin_review_season_setup_v1');expect(attempts).toHaveLength(2);expect(attempts[0][1].operationId).toBe(attempts[1][1].operationId);
 });

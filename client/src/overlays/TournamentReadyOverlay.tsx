@@ -286,25 +286,16 @@ function TournamentReadyDialog({ readyCheck }: { readyCheck: ReadyCheckState }) 
               )}
             />
           </div>
-          <div className="tournament-ready__status" role="status">
-            {readyCheck.userReady && available && !finished && !error && (
-              <span className="tournament-ready__signal" aria-hidden="true">
-                <i />
-                <i />
-                <i />
-              </span>
-            )}
-            <p id="tournament-ready-description">{status}</p>
-          </div>
-          {error && (
-            <p className="tournament-ready__error" role="alert">
-              {error}
-            </p>
-          )}
-          {syncFailed && (
-            <p className="tournament-ready__error" role="status">
-              {t('tournament2026.readySyncFailed', 'Live updates are interrupted. Reconnecting…')}
-            </p>
+          {error && available && !finished ? (
+            <p id="tournament-ready-description" data-feedback="notice" className="tournament-ready__error" role="alert">{error}</p>
+          ) : (
+            <div className="tournament-ready__status" role="status">
+              {readyCheck.userReady && available && !finished && !syncFailed && (
+                <span className="tournament-ready__signal" aria-hidden="true"><i /><i /><i /></span>
+              )}
+              <p id="tournament-ready-description">{syncFailed && available && !finished
+                ? t('tournament2026.readySyncFailed', 'Live updates paused. Reconnecting…') : status}</p>
+            </div>
           )}
         </div>
         <footer className="tournament-ready__actions">

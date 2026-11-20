@@ -1,3 +1,4 @@
+@import '../../lib/ui-feedback.css';
 @import "./fonts.css";
 @import "./domains/categories/categories.css";
 @tailwind base;
@@ -484,3 +485,28 @@ input:is([type="checkbox"], [type="radio"]):active:not(:disabled) { transform: s
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #b9c9bb; border: 2px solid transparent; background-clip: padding-box; border-radius: 99px; }
 ::-webkit-scrollbar-thumb:hover { background-color: #8fa695; }
+
+.admin-feedback-stack {
+  position: fixed; z-index: 70; inset-block-start: max(1rem, env(safe-area-inset-top)); inset-inline-end: 1rem;
+  width: min(24rem, calc(100vw - 2rem)); display: grid; gap: .5rem;
+  max-height: calc(100dvh - 2rem); overflow-y: auto; pointer-events: none;
+}
+.admin-feedback-toast {
+  --toast-accent: #336389; display: flex; align-items: center; gap: .4rem; pointer-events: auto;
+  background: #fff; color: #263344; border: 1px solid #d5dce0; border-inline-start: 3px solid var(--toast-accent);
+  border-radius: .5rem; padding: .35rem .55rem .35rem .75rem; box-shadow: 0 3px 12px #24334a1a;
+}
+.admin-feedback-toast[data-kind="error"] { --toast-accent: #a6402b; }
+.admin-feedback-toast[data-kind="success"] { --toast-accent: #167353; }
+.admin-feedback-toast[data-kind="warning"] { --toast-accent: #866014; }
+.admin-feedback-toast__copy { flex: 1; display: flex; align-items: baseline; gap: .6rem; min-width: 0; padding-block: .45rem; font-size: .875rem; line-height: 1.5; overflow-wrap: anywhere; }
+.admin-feedback-toast__copy p { margin: 0; }
+.admin-feedback-toast__icon { align-self: start; margin-top: .15rem; flex: 0 0 1.05rem; height: 1.05rem; border: 1.5px solid currentColor; border-radius: 50%; color: var(--toast-accent); text-align: center; font: 700 .78rem/1rem system-ui, sans-serif; }
+.admin-feedback-toast button { min-height: 44px; padding-inline: .4rem; color: #41506a; font-size: .8rem; font-weight: 600; }
+.admin-feedback-toast button:focus-visible { outline: 2px solid var(--toast-accent); outline-offset: 1px; }
+.admin-recovery { min-height: 100dvh; display: grid; place-items: center; padding: 1.5rem; background: #fff; color: #202833; }
+.admin-recovery > div { width: min(100%, 27rem); }
+.admin-recovery h1 { margin-bottom: 1rem; font-size: 1.5rem; font-weight: 700; }
+.admin-recovery__actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1rem; }
+.admin-recovery button { min-height: 44px; padding: .5rem 1rem; border: 1px solid #7b8592; border-radius: .4rem; font-weight: 600; }
+.admin-recovery button:first-child { background: #27364b; color: #fff; }

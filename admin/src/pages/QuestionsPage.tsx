@@ -22,7 +22,7 @@ import type { QuestionContract } from '../domains/questions/contracts';
 import { useRBAC } from '../hooks/useRBAC';
 import { useCategories } from '../hooks/useCategories';
 import type { QuestionType } from '../types';
-import { getErrorMessage } from '../lib/errors';
+import { getErrorMessage, OperatorFeedback } from '../lib/errors';
 import { confirmAction } from '../lib/confirm';
 import { toastError, toastSuccess } from '../lib/toast';
 import Modal from '../components/Modal';
@@ -265,10 +265,10 @@ export default function QuestionsPage() {
       await deleteQuestion(questionId);
       await queryClient.invalidateQueries({ queryKey: QUESTIONS_QUERY_KEY });
       await refetch();
-      toastSuccess('Question deleted');
+      toastSuccess('Question deleted.');
     } catch (err) {
       console.error('Failed to delete question:', err);
-      toastError('Failed to delete question: ' + getErrorMessage(err));
+      toastError(getErrorMessage(err, "Couldn’t delete the question."));
     }
   };
 
@@ -327,7 +327,7 @@ export default function QuestionsPage() {
       await queryClient.invalidateQueries({ queryKey: QUESTIONS_QUERY_KEY });
       await refetch();
       setSelectedQuestionIds(new Set());
-      toastSuccess(`Deleted ${response.deletedCount || idsToDelete.length} question${idsToDelete.length === 1 ? '' : 's'}`);
+      toastSuccess(`Deleted ${response.deletedCount || idsToDelete.length} question${idsToDelete.length === 1 ? '' : 's'}.`);
     } catch (err) {
       console.error('Failed to bulk delete questions:', err);
       setListError(getErrorMessage(err));
@@ -341,10 +341,10 @@ export default function QuestionsPage() {
       await toggleQuestionStatus({ questionId, isActive: !isActive });
       await queryClient.invalidateQueries({ queryKey: QUESTIONS_QUERY_KEY });
       await refetch();
-      toastSuccess(!isActive ? 'Question activated' : 'Question deactivated');
+      toastSuccess(!isActive ? 'Question activated.' : 'Question deactivated.');
     } catch (err) {
       console.error('Failed to toggle question:', err);
-      toastError('Failed to toggle question status: ' + getErrorMessage(err));
+      toastError(getErrorMessage(err, "Couldn’t toggle the question status."));
     }
   };
 
@@ -363,7 +363,7 @@ export default function QuestionsPage() {
       for (;;) {
         const response = await exportQuestions({exportId:snapshot.exportId,limit:50,offset});
         bytes += new TextEncoder().encode(JSON.stringify(response)).length;
-        if(bytes>20*1024*1024)throw new Error('This collection exceeds 20 MB. Export smaller topic collections or selected questions.');
+        if(bytes>20*1024*1024)throw new OperatorFeedback('This collection exceeds 20 MB. Export smaller topic collections or selected questions.');
         exportData.questions.push(...response.questions); exportData.errors.push(...response.errors);
         if(offset===0)exportData.categories=response.categories;
         if(!response.hasMore)break;
@@ -372,7 +372,7 @@ export default function QuestionsPage() {
       exportData.total=exportData.questions.length;
 
       const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
-      if(blob.size>20*1024*1024)throw new Error('This file exceeds the import size limit. Export a smaller topic collection.');
+      if(blob.size>20*1024*1024)throw new OperatorFeedback('This file exceeds the import size limit. Export a smaller topic collection.');
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
@@ -382,10 +382,10 @@ export default function QuestionsPage() {
       document.body.removeChild(anchor);
       URL.revokeObjectURL(url);
 
-      toastSuccess(`Exported ${exportData.total} question${exportData.total === 1 ? '' : 's'}${exportData.errors.length ? ' · '+exportData.errors.length+' invalid records listed in the file' : ''}`);
+      toastSuccess(`Exported ${exportData.total} question${exportData.total === 1 ? '' : 's'}${exportData.errors.length ? ' · '+exportData.errors.length+' invalid records listed in the file' : ''}.`);
     } catch (err) {
       console.error('Failed to export questions:', err);
-      toastError('Failed to export questions: ' + getErrorMessage(err));
+      toastError(getErrorMessage(err, "Couldn’t export questions."));
     } finally {
       setIsExporting(false);
     }
@@ -423,7 +423,7 @@ export default function QuestionsPage() {
       setPreviewQuestions(randomized);
     } catch (err: unknown) {
       console.error('Failed to preview questions:', err);
-      const errorMessage = err instanceof Error ? err.message : 'Failed to load preview questions';
+      const errorMessage = getErrorMessage(err, 'Couldn’t load the question preview.');
       setPreviewError(errorMessage);
     } finally {
       setIsPreviewLoading(false);
@@ -494,7 +494,7 @@ export default function QuestionsPage() {
       {(error || listError) ? (
         <div className="rounded-xl border border-yellow-300/75 bg-yellow-100/70 p-4">
           <p className="text-sm text-yellow-800">
-            {listError || `Showing the latest successful result. Refresh warning: ${error?.message || 'Unknown error'}`}
+            {listError || getErrorMessage(error, 'Showing the last results. Refresh to check for updates.')}
           </p>
         </div>
       ) : null}

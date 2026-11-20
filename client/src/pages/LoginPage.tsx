@@ -1,3 +1,4 @@
+import { playerErrorText } from '../lib/player-feedback';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../stores/authStore';
@@ -147,7 +148,7 @@ export function LoginPage() {
           <button type="button" aria-pressed={mode === 'login'} disabled={busy} onClick={() => switchMode('login')}>{t('auth.login')}</button>
           <button type="button" aria-pressed={mode === 'register'} disabled={busy} onClick={() => switchMode('register')}>{t('auth.register')}</button>
         </div>
-        {((serverErrorKey && !serverField) || telegramError) && <p className="auth-error" role="alert">{t(serverErrorKey || telegramError)}</p>}
+        {((serverErrorKey && !serverField) || telegramError) && <p className="auth-error" data-feedback="notice" role="alert">{serverErrorKey === 'feedback.rateLimited' ? playerErrorText(t, error, 'load') : t(serverErrorKey || telegramError)}</p>}
         <form onSubmit={handleSubmit} noValidate aria-busy={isLoading} className="auth-form">
           <div className="auth-field">
             <label htmlFor="auth-nickname">{t('auth.nickname')}</label>

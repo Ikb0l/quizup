@@ -1,3 +1,4 @@
+import { errorText } from '../../../lib/uiFeedback';
 import '../domains/operations/operations.css';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -59,7 +60,7 @@ function getRankedResetToast(result: { status: string; error: string | null }) {
     return { type: 'success' as const, message: 'Ranked reset completed successfully.' };
   }
   if (result.status === 'failed' || result.status === 'retryable_failure') {
-    return { type: 'error' as const, message: result.error || 'Ranked reset failed.' };
+    return { type: 'error' as const, message: getErrorMessage(result.error, 'Ranked reset paused. Check its current stage.') };
   }
   return { type: 'info' as const, message: 'Ranked reset is still in progress. Continue again if needed.' };
 }
@@ -109,7 +110,7 @@ export default function JobsPage() {
         <PageHeader title="Jobs Center" subtitle="Monitor long-running admin work in one place" />
         <EmptyState
           title="Jobs snapshot unavailable"
-          subtitle={error?.message || 'The admin API did not return a valid jobs snapshot.'}
+          subtitle={getErrorMessage(error, 'Refresh to load jobs.')}
           action={<Button onClick={() => void refetch()}>Retry</Button>}
         />
       </div>
@@ -142,11 +143,11 @@ export default function JobsPage() {
       await controlAiSchedule(input);
       localStorage.removeItem(key);
       setPendingAiControl(current => { const next = { ...current }; delete next[job.id]; return next; });
-      toastSuccess(`AI schedule ${action}d`);
+      toastSuccess(`AI schedule ${action}d.`);
       await refetch();
     } catch (controlError) {
       const message = getErrorMessage(controlError);
-      if (message.includes('AI_SCHEDULE_CONFLICT')) {
+      if (errorText(controlError).includes('AI_SCHEDULE_CONFLICT')) {
         localStorage.removeItem(key);
         setPendingAiControl(current => { const next = { ...current }; delete next[job.id]; return next; });
         await refetch();
@@ -166,7 +167,7 @@ export default function JobsPage() {
       else toastSuccess(feedback.message);
       await refetch();
     } catch (mutationError) {
-      toastError('Failed to continue ranked reset: ' + getErrorMessage(mutationError));
+      toastError(getErrorMessage(mutationError, "Couldn’t continue ranked reset."));
     }
   }
 
@@ -214,7 +215,7 @@ export default function JobsPage() {
       setRankedResetConfirmText('');
       await refetch();
     } catch (mutationError) {
-      toastError('Failed to start ranked reset: ' + getErrorMessage(mutationError));
+      toastError(getErrorMessage(mutationError, "Couldn’t start the ranked reset."));
     }
   }
 
@@ -233,7 +234,7 @@ export default function JobsPage() {
       {error && (
         <div className="rounded-xl border border-yellow-300/75 bg-yellow-100/70 p-4">
           <p className="text-sm text-yellow-800">
-            Showing the latest successful snapshot. Refresh warning: {error.message}
+            Showing the last update. {getErrorMessage(error, "Couldn’t load jobs. Refresh to try again.")}
           </p>
         </div>
       )}
@@ -367,7 +368,7 @@ export default function JobsPage() {
 
                 {rankedReset.error ? (
                   <p className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
-                    <span className="font-medium">Retryable at {rankedReset.failingStep || rankedReset.stage}:</span> {rankedReset.error}
+                    <span className="font-medium">Retryable at {rankedReset.failingStep || rankedReset.stage}:</span> {getErrorMessage(rankedReset.error, 'Reset paused. Review its status before continuing.')}
                   </p>
                 ) : null}
               </div>
@@ -423,7 +424,7 @@ export default function JobsPage() {
                           <div>Updated: {formatTimestamp(job.updatedAt)}</div>
                           {job.triggerType === 'scheduled' && <div>Next: {formatTimestamp(job.nextRunAt)}</div>}
                           {job.lastAttemptAt && <div>Last attempt: {formatTimestamp(job.lastAttemptAt)}</div>}
-                          {job.errorSummary ? <div className="text-rose-700">Error: {job.errorSummary}</div> : null}
+                          {job.errorSummary ? <div className="text-rose-700">{getErrorMessage(job.errorSummary, 'Job failed. Review the job before running it again.')}</div> : null}
                         </td>
                         <td className="px-3 py-2 text-xs">
                           {job.triggerType === 'scheduled' && can('ai_questions.manage') && (

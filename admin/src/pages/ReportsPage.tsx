@@ -27,7 +27,7 @@ export default function ReportsPage() {
       <label className="grid gap-2 text-sm">Type<Select value={kind} onChange={event => updateFilter('kind', event.target.value)}><option value="">All types</option><option value="question">Questions</option><option value="player">Players</option><option value="community_post">Community posts</option><option value="community_comment">Community comments</option></Select></label>
       <Button variant="secondary" disabled={query.isFetching} onClick={() => void query.refetch()}>Refresh</Button>
     </div>
-    {query.error && <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">{getErrorMessage(query.error)} <Button variant="ghost" onClick={() => void (query.isFetchNextPageError ? query.fetchNextPage() : query.refetch())}>Retry</Button></div>}
+    {query.error && <div data-feedback="warning" role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">{getErrorMessage(query.error)} <Button variant="ghost" onClick={() => void (query.isFetchNextPageError ? query.fetchNextPage() : query.refetch())}>Retry</Button></div>}
     {query.isPending ? <p role="status">Loading reports…</p> : <>
       <p className="text-sm text-slate-600">{reports.length} of {query.data?.pages[0]?.total || 0} reports</p>
       {!reports.length && !query.error && <p className="py-12 text-center text-slate-600">No reports with these filters.</p>}

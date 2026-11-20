@@ -39,7 +39,7 @@ export function ProfileProgression({ onOpen, onOpenPlay }: { onOpen?: (section: 
   useEffect(() => { if (enabled) void loadCollection('achievements'); }, [enabled, ownerId, loadCollection]);
 
   if (!ownerMatches) return null;
-  if (!snapshot) return store.error ? <section className="profile-progression profile-progression--status"><p role="alert">{t('progression.loadError')}</p><button type="button" className="profile-progress-link" onClick={() => void store.refresh()}>{t('common.retry')}</button></section>
+  if (!snapshot) return store.error ? <section className="profile-progression profile-progression--status"><p data-feedback="notice" role="alert">{t('progression.loadError')}</p><button type="button" className="profile-progress-link" onClick={() => void store.refresh()}>{t('common.retry')}</button></section>
     : store.loading ? <section className="profile-progression profile-progression--status"><p role="status">{t('common.loading')}</p></section> : null;
   if (!snapshot.enabled) return null;
 
@@ -71,14 +71,14 @@ export function ProfileProgression({ onOpen, onOpenPlay }: { onOpen?: (section: 
       </div>}
 
       {store.collectionLoading.achievements && <p className="profile-progress-status" role="status">{t('common.loading')}</p>}
-      {store.collectionErrors.achievements && <p className="profile-progress-status" role="alert">{t('progression.loadError')} <button type="button" className="profile-progress-link" onClick={() => void loadCollection('achievements')}>{t('common.retry')}</button></p>}
+      {store.collectionErrors.achievements && <p className="profile-progress-status" data-feedback="notice" role="alert">{t('progression.loadError')} <button type="button" className="profile-progress-link" onClick={() => void loadCollection('achievements')}>{t('common.retry')}</button></p>}
       {store.cursors.achievements && <button type="button" className="profile-progress-link" disabled={store.collectionLoading.achievements} onClick={() => void loadCollection('achievements', true)}>{t('social.loadMore')}</button>}
     </div>
 
     <button type="button" className="profile-shortcut profile-visibility-link" onClick={() => setPreferencesGeneration(store.generation)}><EyeIcon size={20} aria-hidden="true" /><span>{t('progression.profileVisibility')}</span><ChevronRightIcon size={18} aria-hidden="true" /></button>
     <div className="profile-progression-status">
       {snapshot.status !== 'ready' && <p className="profile-progress-status" role="status">{t(snapshot.status === 'review_required' ? 'progression.receiptStates.review_required' : 'progression.pendingCount', { count: snapshot.pendingCount })}</p>}
-      {store.error && <p className="profile-progress-status" role="alert">{t('progression.loadError')} <button type="button" className="profile-progress-link" onClick={() => void store.refresh()}>{t('common.retry')}</button></p>}
+      {store.error && <p className="profile-progress-status" data-feedback="notice" role="alert">{t('progression.loadError')} <button type="button" className="profile-progress-link" onClick={() => void store.refresh()}>{t('common.retry')}</button></p>}
     </div>
 
     {preferencesGeneration === store.generation && <SocialDialog title={t('progression.privacyAndPresentation')} onClose={() => setPreferencesGeneration(null)}><ProgressionPreferencesPanel /></SocialDialog>}

@@ -44,9 +44,12 @@ test('support keeps failed drafts and retries with the same operation identity',
   const draft = page.getByRole('textbox', { name: 'Your message', exact: true });
   await draft.fill('I can play tomorrow at 15:00 after my exam');
   await page.getByLabel('Evidence links', { exact: false }).fill('https://example.com/evidence');
+  await page.clock.install();
   await page.evaluate(() => operationsFixture.fail = true);
   await page.getByRole('button', { name: 'Send request', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('Temporary connection failure');
+  await expect(page.getByRole('alert')).toContainText('Check “My requests” before sending again.');
+  await page.clock.fastForward(16000);
+  await expect(draft.locator('xpath=ancestor::details[1]').getByRole('alert')).toContainText('Check “My requests”');
   await expect(draft).toHaveValue('I can play tomorrow at 15:00 after my exam');
   await page.evaluate(() => operationsFixture.fail = false);
   await page.getByRole('button', { name: 'Send request', exact: true }).click();
@@ -107,4 +110,13 @@ test('the match countdown follows server time and reaching zero never authorizes
   await expect(page.getByRole('timer')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /ready up|play match|resume match/i })).toHaveCount(0);
   await expect(page.locator('.t-ops-match__state')).toHaveText('Match scheduled');
+});
+
+test('an Uzbek schedule failure keeps database details private and refresh restores the match', async t => {
+  const page = await pageFor(t, 'uz');
+  await page.goto(base + '/tests/tournament-operations-harness.html?lang=uz&failLoad');
+  await expect(page.getByRole('alert')).toHaveText('Jadval yuklanmadi. Uchrashuv vaqtlarini ko‘rish uchun yangilang.');
+  await page.getByRole('button', { name: 'Yangilash', exact: true }).click();
+  await expect(page.locator('.t-ops-match')).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
 });

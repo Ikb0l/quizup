@@ -31,7 +31,7 @@ test('interrupted tournament recovery is explicit and non-retryable', () => {
   );
   assert.equal(
     joinErrors.getTournamentJoinErrorMessage(interrupted, t),
-    'This match was interrupted before play could continue. The organizer must recover it. Retrying will not help.'
+    'Match interrupted. The organizer needs to reopen it.'
   );
   assert.equal(joinErrors.isTournamentJoinRecoveryRequired('Connection dropped'), false);
 });

@@ -53,7 +53,7 @@ export function ReactionFeedback() {
   const { t } = useTranslation(), state = useChatStore(useShallow(state => ({ reaction: state.reaction, retryReaction: state.retryReaction, dismissReaction: state.dismissReaction }))), reaction = state.reaction;
   if (!reaction) return null;
   if (!reaction.error) return <span className="sr-only" role="status">{t('chat.savingReaction')}</span>;
-  return <div className="chat-banner chat-preference-feedback" role={reaction.error ? 'alert' : 'status'}>
+  return <div className="chat-banner chat-preference-feedback" data-feedback="notice" role={reaction.error ? 'alert' : 'status'}>
     <span>{t(reaction.saving ? 'chat.savingReaction' : 'chat.errors.' + (reaction.error || 'connection'))}</span>
     {reaction.error && <>
       {reaction.error === 'connection' && <button className="duel-text-button" onClick={() => void state.retryReaction()}>{t('common.retry')}</button>}

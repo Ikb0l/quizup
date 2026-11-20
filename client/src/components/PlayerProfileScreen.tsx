@@ -1,3 +1,4 @@
+import { playerErrorText } from '../lib/player-feedback';
 import { seasonCosmeticById } from '../../../server/src/shared/season-cosmetics';
 import { SeasonCosmeticArtwork, SeasonTitleEmblem } from './seasons/SeasonCosmeticArtwork';
 import { CommunityEntry } from './community/CommunityUI';
@@ -150,12 +151,12 @@ export function PlayerProfileScreen({
             <div className="reference-paper profile-content">
               <CommunityEntry path={'profile/' + encodeURIComponent(userId)} label="posts" />
               {friends.error && (
-                <p className="duel-notice" role="alert">
-                  {friends.error}
+                <p className="duel-notice" data-feedback="notice" role="alert">
+                  {playerErrorText(t, friends.error, 'friends')}
                 </p>
               )}
               {state.detailsError && (
-                <p className="duel-notice" role="alert">
+                <p className="duel-notice" data-feedback="notice" role="alert">
                   {t('social.detailsUnavailable')}
                   <button className="duel-text-button" onClick={refresh}>
                     {t('common.retry')}

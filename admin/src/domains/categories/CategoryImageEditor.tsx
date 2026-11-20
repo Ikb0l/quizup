@@ -1,3 +1,4 @@
+import { getErrorMessage } from '../../lib/errors';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Modal } from '../../components/Modal';
@@ -11,7 +12,7 @@ type Selection = { artworkId: string | null; iconUrl: string };
 const centered: Crop = { zoom: 1, x: .5, y: .5 };
 const messageFor = (error: unknown) => {
   const message = error instanceof Error ? error.message : 'Could not prepare the image. Try again.';
-  return ({ imageSize: 'Choose an image under 8 MB.', imageType: 'Choose a valid JPEG, PNG or WebP image.', imageDimensions: 'Choose an image up to 20 megapixels and at least 128 × 128 pixels.' } as Record<string, string>)[message] || message;
+  return ({ imageSize: 'Choose an image under 8 MB.', imageType: 'Choose a valid JPEG, PNG or WebP image.', imageDimensions: 'Choose an image up to 20 megapixels and at least 128 × 128 pixels.' } as Record<string, string>)[message] || getErrorMessage(error, 'Couldn’t prepare the image. Choose it again.');
 };
 
 export function CategoryImageEditor({ value, name, icon, disabled, onChange, onBusy }: { value: Selection; name: string; icon?: string; disabled: boolean; onChange: (selection: Selection) => void; onBusy: (busy: boolean) => void }) {
@@ -105,7 +106,7 @@ export function CategoryImageEditor({ value, name, icon, disabled, onChange, onB
       </div>
     </div>
     <input ref={input} type="file" className="sr-only" aria-label="Upload topic image" accept="image/jpeg,image/png,image/webp" disabled={disabled || busy} onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void choose(file); }} />
-    {error && !cropOpen && <p role="alert" className="workspace-alert">{error}</p>}
+    {error && !cropOpen && <p data-feedback="notice" role="alert" className="workspace-alert">{error}</p>}
     <details className="category-image-url"><summary>Use an external image link</summary><label className="workspace-field"><span>Artwork URL</span><Input type="url" value={value.iconUrl} placeholder="https://…" disabled={disabled || busy} onChange={event => onChange({ artworkId: null, iconUrl: event.target.value })} /></label></details>
     <Modal open={cropOpen} onClose={closeCrop} ariaLabel="Crop topic image" className="max-w-xl">
       <div className="category-media-dialog">
@@ -120,7 +121,7 @@ export function CategoryImageEditor({ value, name, icon, disabled, onChange, onB
           <label>Vertical<input type="range" min="0" max="1" step=".01" value={crop.y} onChange={event => setCrop({ ...crop, y: Number(event.target.value) })} /></label>
           <button type="button" className="category-text-action" onClick={() => setCrop(centered)}>Reset crop</button>
         </fieldset>
-        {error && <p role="alert" className="workspace-alert">{error}</p>}
+        {error && <p data-feedback="notice" role="alert" className="workspace-alert">{error}</p>}
         <footer><Button type="button" variant="secondary" disabled={busy} onClick={closeCrop}>Cancel</Button><Button type="button" disabled={busy} onClick={() => void saveCrop()}>{busy ? 'Uploading…' : 'Use this image'}</Button></footer>
       </div>
     </Modal>
@@ -139,7 +140,7 @@ function ImageLibrary({ selectedId, onClose, onSelect }: { selectedId: string | 
   return <div className="category-media-dialog category-media-dialog--library">
     <header><div><h2>Your image library</h2><p>Reuse an upload without creating another copy.</p></div><button type="button" onClick={onClose} aria-label="Close image library">×</button></header>
     <Input type="search" aria-label="Search image library" placeholder="Search image names…" value={search} onChange={event => setSearch(event.target.value)} />
-    {query.isLoading ? <p role="status">Loading your images…</p> : query.error ? <div role="alert" className="workspace-alert">{query.error.message}<Button type="button" onClick={() => void query.refetch()}>Retry</Button></div> : !query.data?.images.length ? <div className="category-library-empty"><h3>{term ? 'No matching images' : 'A home for your topic images'}</h3><p>{term ? 'Try another image name.' : 'Upload your first image from the topic editor. It will be available here for other topics, too.'}</p></div> : <div className="category-media-grid">{query.data.images.map(image => <button type="button" key={image.id} aria-pressed={selectedId === image.id} onClick={() => onSelect(image)}><CategoryArtwork artworkId={image.id} name={image.name} /><strong>{image.name}</strong><span>{selectedId === image.id ? 'Selected' : `${image.uses || 0} topics`}</span></button>)}</div>}
+    {query.isLoading ? <p role="status">Loading your images…</p> : query.error ? <div data-feedback="notice" role="alert" className="workspace-alert">{getErrorMessage(query.error, "Couldn’t load topic images. Refresh to try again.")}<Button type="button" onClick={() => void query.refetch()}>Retry</Button></div> : !query.data?.images.length ? <div className="category-library-empty"><h3>{term ? 'No matching images' : 'A home for your topic images'}</h3><p>{term ? 'Try another image name.' : 'Upload your first image from the topic editor. It will be available here for other topics, too.'}</p></div> : <div className="category-media-grid">{query.data.images.map(image => <button type="button" key={image.id} aria-pressed={selectedId === image.id} onClick={() => onSelect(image)}><CategoryArtwork artworkId={image.id} name={image.name} /><strong>{image.name}</strong><span>{selectedId === image.id ? 'Selected' : `${image.uses || 0} topics`}</span></button>)}</div>}
     <footer><Button type="button" variant="secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</Button><span>Page {page + 1}</span><Button type="button" variant="secondary" disabled={!query.data?.hasMore || query.isFetching} onClick={() => setPage(page + 1)}>Next</Button></footer>
   </div>;
 }

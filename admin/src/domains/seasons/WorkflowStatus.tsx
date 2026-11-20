@@ -1,3 +1,4 @@
+import { getErrorMessage } from '../../lib/errors';
 import { Link } from 'react-router-dom';
 import { useRBAC } from '../../hooks/useRBAC';
 import { updateSeasonControl, useSeasonControl, useSeasonMutation } from './api';
@@ -27,7 +28,7 @@ export function SeasonServiceReadiness({compact=false,clockOffset=0}:{compact?:b
       {enabled && healthy && ctl.schemaReady && <p>The worker starts scheduled seasons, checks results and delivers permanent rewards automatically.</p>}
     </>}
     {ctl?.workerStages && <details><summary>Worker stages</summary><ul>{ctl.workerStages.map(stage => <li key={stage.name}>
-      {stage.name} · {stage.error || (stage.lastSuccessAtMs ? 'Last success '+new Date(stage.lastSuccessAtMs).toLocaleString() : 'Waiting for first successful run')}
+      {stage.name} · {(stage.error ? getErrorMessage(stage.error, 'Last run failed. Check again after the next run.') : null) || (stage.lastSuccessAtMs ? 'Last success '+new Date(stage.lastSuccessAtMs).toLocaleString() : 'Waiting for first successful run')}
     </li>)}</ul></details>}
     <ErrorNotice error={query.error || action.error}/>{query.error && <p>Service status could not be loaded. Choose Check service again to retry.</p>}
   </div><div className="season-toolbar">{ctl?.schemaReady && healthy && !enabled && can('seasons.configure') && <Button loading={action.isPending} onClick={enable}>Enable season service</Button>}{(!enabled || !healthy || !ctl?.schemaReady || query.error) && <Button variant="secondary" loading={query.isFetching} onClick={()=>void query.refetch()}>Check service again</Button>}</div></div>;

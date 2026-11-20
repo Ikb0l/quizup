@@ -26,7 +26,7 @@ export default function FairPlayPage() {
       <Button variant="secondary" disabled={query.isFetching} onClick={() => void query.refetch()}>Refresh queue</Button>
     </div>
     {health && <FairPlayHealthLine health={health} />}
-    {query.error && <div role="alert" className="fair-play-notice">{getErrorMessage(query.error)}{' '}
+    {query.error && <div data-feedback="notice" role="alert" className="fair-play-notice">{getErrorMessage(query.error)}{' '}
       <Button variant="ghost" disabled={query.isFetching} onClick={() => void (query.isFetchNextPageError ? query.fetchNextPage() : query.refetch())}>Retry</Button>
     </div>}
     {query.isPending ? <p role="status">Loading review queue…</p> : <>

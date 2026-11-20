@@ -1,0 +1,53 @@
+/* Shared by player and admin. Field hints and full-screen recovery keep their own layout. */
+:root {
+  --feedback-surface: #fff4f0;
+  --feedback-ink: #642b20;
+  --feedback-accent: #a6402b;
+}
+.arena:not(.reference-paper), [data-theme="dark"] {
+  --feedback-surface: #382826;
+  --feedback-ink: #ffdfd5;
+  --feedback-accent: #ffae95;
+}
+:where(.reference-paper, .auth-card, .admin-login-shell) {
+  --feedback-surface: #fff4f0;
+  --feedback-ink: #642b20;
+  --feedback-accent: #a6402b;
+}
+:is([data-feedback="notice"], [data-feedback="warning"])[role="alert"] {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  padding: .65rem .85rem .65rem 2.4rem;
+  border: 0;
+  border-inline-start: 3px solid var(--feedback-accent);
+  border-radius: .375rem;
+  background: var(--feedback-surface);
+  color: var(--feedback-ink);
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+:is([data-feedback="notice"], [data-feedback="warning"])[role="alert"]::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: .7rem;
+  top: .82rem;
+  width: 1rem;
+  height: 1rem;
+  background: var(--feedback-accent);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.8'%3E%3Ccircle cx='10' cy='10' r='8'/%3E%3Cpath stroke-linecap='round' d='M10 5.8v4.8m0 3.2h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+:is([data-feedback="notice"], [data-feedback="warning"])[role="alert"] > p { margin-block: 0; color: inherit; }
+:is([data-feedback="notice"], [data-feedback="warning"])[role="alert"] :is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+@media (forced-colors: active) {
+  :is([data-feedback="notice"], [data-feedback="warning"])[role="alert"] { border: 1px solid CanvasText; }
+  :is([data-feedback="notice"], [data-feedback="warning"])[role="alert"]::before { background-color: CanvasText; }
+}
+
+[data-feedback="warning"] { --feedback-surface: #fff7e6; --feedback-ink: #563b0e; --feedback-accent: #88621d; }
+.arena:not(.reference-paper) [data-feedback="warning"] { --feedback-surface: #342f23; --feedback-ink: #f7e5c5; --feedback-accent: #ebc778; }

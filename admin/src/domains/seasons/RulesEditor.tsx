@@ -1,3 +1,4 @@
+import { OperatorFeedback } from '../../lib/errors';
 import { frameArtworkSource } from '../../../../client/src/components/progression/frameArtworkAssets';
 import { SEASON_COSMETICS, seasonCosmeticByAsset } from '../../../../server/src/shared/season-cosmetics';
 import { SeasonCosmeticImage as SeasonCosmeticArtwork } from '../../../../client/src/components/seasons/SeasonCosmeticImage';
@@ -56,7 +57,7 @@ export function DraftEditor({ detail, duplicateFromId, onSaved }: { detail?: Sea
     if (blocking.length) {
       const target = sections.find(s => s !== 'Review' && sectionPaths[s].some(path => blocking[0].path.startsWith(path)));
       setSection(target || 'Review');
-      setError(new Error('This draft has invalid settings. Correct the checks beside Save draft, then save again.'));
+      setError(new OperatorFeedback('This draft has invalid settings. Correct the checks beside Save draft, then save again.'));
       return null;
     }
     try {

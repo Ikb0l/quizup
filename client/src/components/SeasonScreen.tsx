@@ -124,7 +124,7 @@ export function SeasonScreen({ onBack, onOpenPlayer, onOpenRankings, onOpenPlay,
     if (target != null) { event.preventDefault(); changeTab(tabs[target]); tabRefs.current[target]?.focus(); }
   };
   const play = () => { if (overview?.capabilities.play && lifecycle === 'active' && !overview.admissionsPaused && rules?.topics.length) { if (rules.topics.length === 1) onOpenPlay(rules.topics[0].key); else setPlayOpen(true); } else onOpenPlay(); };
-  const notice = (key: string, retry?: () => void) => <p className="season-notice" role="alert">{t(key)}{retry && <button type="button" className="duel-text-button" onClick={retry}>{t('common.retry')}</button>}</p>;
+  const notice = (key: string, retry?: () => void) => <p className="season-notice" data-feedback="notice" role="alert">{t(key)}{retry && <button type="button" className="duel-text-button" onClick={retry}>{t('common.retry')}</button>}</p>;
   return <main ref={scrollRef} className="discovery arena social-page competition-page season-page content-scrollable" id="season-screen"><div className="discovery-wrap social-wrap">
     <DiscoveryHeader title={t(route.history ? 'season.history' : 'season.title')} onBack={onBack}>{season && !route.history && <button type="button" className="discovery-text-button" onClick={() => { setRulesOpen(true); void fetchRules(); }}>{t('season.rules')}</button>}</DiscoveryHeader>
     <div className="season-content">

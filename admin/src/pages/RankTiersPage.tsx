@@ -43,19 +43,19 @@ function RankTierModal({ tier, onClose, onSave, existingTiers }: RankTierModalPr
     setError(null);
 
     if (!/^[a-z][a-z0-9_]*$/.test(formData.tierKey)) {
-      setError('Tier key must start with a lowercase letter and contain only lowercase letters, numbers, and underscores');
+      setError('Tier key must start with a lowercase letter and contain only lowercase letters, numbers, and underscores.');
       return;
     }
 
     if (formData.minMmr > formData.maxMmr) {
-      setError('Minimum MMR cannot be greater than maximum MMR');
+      setError('Minimum MMR cannot be greater than maximum MMR.');
       return;
     }
 
     for (const existingTier of existingTiers) {
       if (!formData.isActive || !existingTier.isActive || (tier && existingTier.id === tier.id)) continue;
       if (formData.minMmr <= existingTier.maxMmr && formData.maxMmr >= existingTier.minMmr) {
-        setError(`MMR range overlaps with ${existingTier.name} (${existingTier.minMmr}-${existingTier.maxMmr})`);
+        setError(`MMR range overlaps with ${existingTier.name} (${existingTier.minMmr}-${existingTier.maxMmr}).`);
         return;
       }
     }
@@ -65,7 +65,7 @@ function RankTierModal({ tier, onClose, onSave, existingTiers }: RankTierModalPr
       await onSave(formData);
       onClose();
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : 'Failed to save tier');
+      setError(getErrorMessage(saveError, 'Couldn’t save the rank tier. Check your changes and try again.'));
     } finally {
       setIsSaving(false);
     }
@@ -254,9 +254,9 @@ export default function RankTiersPage() {
 
     try {
       await deleteRankTierMutation.mutateAsync(tier.id);
-      toastSuccess('Rank tier deleted');
+      toastSuccess('Rank tier deleted.');
     } catch (deleteError) {
-      toastError('Failed to delete tier: ' + getErrorMessage(deleteError));
+      toastError(getErrorMessage(deleteError, "Couldn’t delete the tier."));
     }
   }
 
@@ -267,7 +267,7 @@ export default function RankTiersPage() {
         updates: { isActive: !tier.isActive },
       });
     } catch (toggleError) {
-      toastError('Failed to update tier: ' + getErrorMessage(toggleError));
+      toastError(getErrorMessage(toggleError, "Couldn’t update the tier."));
     }
   }
 
@@ -320,7 +320,7 @@ export default function RankTiersPage() {
       {rankTiersQuery.error && (
         <div className="mb-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
           <p className="text-sm text-yellow-700">
-            Showing the latest successful result. Refresh warning: {rankTiersQuery.error.message}
+            Showing previous results. {getErrorMessage(rankTiersQuery.error, "Couldn’t load rank tiers. Refresh to try again.")}
           </p>
         </div>
       )}

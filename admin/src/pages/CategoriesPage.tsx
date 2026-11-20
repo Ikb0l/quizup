@@ -1,3 +1,4 @@
+import { getErrorMessage } from '../lib/errors';
 import SavedViewsToolbar from '../components/SavedViewsToolbar';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -63,7 +64,7 @@ export default function CategoriesPage() {
     if (topic.isActive && !await confirmAction({ title: 'Archive this topic?', message: `“${topic.name}” will leave discovery. Its questions and history stay saved. Active child topics or upcoming tournaments can prevent archiving.`, confirmLabel: 'Archive topic', tone: 'danger' })) return;
     setError('');
     try { await update.mutateAsync({ categoryId: topic.id, updates: { isActive: !topic.isActive, expectedRevision: topic.revision } }); }
-    catch (error) { setError(error instanceof Error ? error.message : 'Could not update this topic.'); }
+    catch (error) { setError(getErrorMessage(error, 'Could not update this topic.')); }
   }
   async function move(topic: CategoryContract, direction: number) {
     const siblings = [...(index.children.get(topic.parentId || '') || [])].sort(sortByOrder);
@@ -72,10 +73,10 @@ export default function CategoriesPage() {
     [siblings[current], siblings[next]] = [siblings[next], siblings[current]];
     setError('');
     try { await reorder.mutateAsync(siblings.map((item, position) => ({ categoryId: item.id, displayOrder: position + 1 }))); }
-    catch (error) { setError(error instanceof Error ? error.message : 'Could not reorder topics.'); }
+    catch (error) { setError(getErrorMessage(error, 'Could not reorder topics.')); }
   }
   if (query.isLoading) return <Spinner />;
-  if (query.error) return <div role="alert" className="workspace-alert">{query.error.message}<Button onClick={() => void query.refetch()}>Retry</Button></div>;
+  if (query.error) return <div data-feedback="notice" role="alert" className="workspace-alert">{getErrorMessage(query.error, "Couldn’t load topics. Refresh to try again.")}<Button onClick={() => void query.refetch()}>Retry</Button></div>;
   return <div className="page-shell topic-library">
     <PageHeader title="Topics" subtitle="Organize knowledge. Build better questions." actions={canManage ? <Link className="btn btn-primary" to={editorLink('new')}>+ Create topic</Link> : undefined} />
     <div className="topic-library__summary"><span><strong>{topics.length}</strong> topics</span><span><strong>{topics.filter(topic => index.children.has(topic.id)).length}</strong> groups</span><span><strong>{topics.filter(topic => !topic.isActive).length}</strong> archived</span></div>
@@ -90,7 +91,7 @@ export default function CategoriesPage() {
     </div>
     {showSaved && <div className="topic-library__saved"><SavedViewsToolbar storageKey="categories" searchParams={params} onApply={next => setParams(next)} /></div>}
     {mode === 'groups' && !search.trim() && <nav className="topic-library__breadcrumbs" aria-label="Topic hierarchy"><button onClick={() => change({ parent: undefined })}>Top level</button>{parent && [...index.ancestors(parent), parent].map(item => <span key={item.id}><span aria-hidden="true">/</span><button aria-current={item.id === parent.id ? 'page' : undefined} onClick={() => change({ parent: item.id })}>{item.name}</button></span>)}</nav>}
-    {error && <div role="alert" className="workspace-alert">{error}</div>}
+    {error && <div data-feedback="notice" role="alert" className="workspace-alert">{error}</div>}
     <div className="topic-library__caption"><span>{search.trim() ? `Results for “${search.trim()}”` : parent && mode === 'groups' ? parent.name : status === 'archived' ? 'Archived topics' : 'Your topic library'}</span><span aria-live="polite">{filtered.length} {filtered.length === 1 ? 'topic' : 'topics'}</span></div>
     {visible.length > 0 && <div className="topic-library__column-head" aria-hidden="true"><span>Topic</span><span>Questions</span><span>Match readiness</span><span>Visibility</span><span /></div>}
     {visible.length ? <ul className="topic-library__rows">{visible.map(topic => {

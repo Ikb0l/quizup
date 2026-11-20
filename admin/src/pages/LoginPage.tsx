@@ -6,7 +6,7 @@ import { toastError } from '../lib/toast';
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const { authenticate, loginWithToken, isAuthenticated, isLoading, error, clearError, isTelegramMiniApp } = useAdminAuthStore();
+  const { authenticate, authenticateWithTelegram, loginWithToken, isAuthenticated, isLoading, error, clearError, isTelegramMiniApp } = useAdminAuthStore();
   const localAdminTelegramId = String(import.meta.env.VITE_LOCAL_ADMIN_TELEGRAM_ID || '').trim();
   const localAdminToken = String(import.meta.env.VITE_LOCAL_ADMIN_TOKEN || '').trim();
   const [initData, setInitData] = useState('');
@@ -29,7 +29,7 @@ export default function LoginPage() {
         <div className="admin-login-shell">
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-400 mx-auto"></div>
-            <p className="mt-4 text-slate-600">Authenticating with Telegram...</p>
+            <p className="mt-4 text-slate-600">Signing in with Telegram…</p>
           </div>
         </div>
       );
@@ -39,17 +39,12 @@ export default function LoginPage() {
       return (
         <div className="admin-login-shell">
           <div className="admin-login__card max-w-md w-full text-center">
-            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg className="w-8 h-8 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-              </svg>
-            </div>
-            <h2 className="text-xl font-bold text-slate-800 mb-2">Access Denied</h2>
-            <p className="text-slate-600 mb-4">{error}</p>
-            <p className="text-sm text-slate-500">
-              You must be an authorized admin to access this panel.
-              Contact a super admin to request access.
-            </p>
+            <h2 className="mb-3 text-xl font-bold text-slate-800">Admin sign-in interrupted</h2>
+            <p data-feedback="notice" role="alert">{error}</p>
+            <button type="button" className="mt-6 mr-3 rounded-lg bg-primary-600 px-6 py-2 text-white"
+              onClick={() => void authenticateWithTelegram().catch(() => undefined)}>
+              Try again
+            </button>
             <button
               onClick={() => telegram.close()}
               className="mt-6 px-6 py-2 bg-slate-600 text-white rounded-lg hover:bg-slate-700"
@@ -66,7 +61,7 @@ export default function LoginPage() {
       <div className="admin-login-shell">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-400 mx-auto"></div>
-          <p className="mt-4 text-slate-600">Loading...</p>
+          <p className="mt-4 text-slate-600">Loading…</p>
         </div>
       </div>
     );
@@ -92,13 +87,13 @@ export default function LoginPage() {
     e.preventDefault();
     clearError();
 
-    const telegramId = parseInt(adminTelegramId, 10);
-    if (!telegramId || telegramId <= 0) {
-      toastError('Valid Telegram ID is required.');
+    const telegramId = Number(adminTelegramId);
+    if (!Number.isSafeInteger(telegramId) || telegramId <= 0) {
+      toastError('Enter a valid Telegram ID.');
       return;
     }
     if (!adminToken.trim()) {
-      toastError('Admin token is required.');
+      toastError('Enter your admin token.');
       return;
     }
 
@@ -131,22 +126,22 @@ export default function LoginPage() {
 
           <div className="admin-login__methods" role="group" aria-label="Sign-in method">
             <button
-              aria-pressed={loginMode === 'telegram'} onClick={() => setLoginMode('telegram')}
+              aria-pressed={loginMode === 'telegram'} disabled={isLoading} onClick={() => { clearError(); setLoginMode('telegram'); }}
               className="admin-login__method"
             >
               Telegram
             </button>
             <button
-              aria-pressed={loginMode === 'token'} onClick={() => setLoginMode('token')}
+              aria-pressed={loginMode === 'token'} disabled={isLoading} onClick={() => { clearError(); setLoginMode('token'); }}
               className="admin-login__method"
             >
-              Admin Token
+              Admin token
             </button>
           </div>
 
           {/* Error message */}
           {error && (
-            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg" role="alert">
+            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg" data-feedback="notice" role="alert">
               <p className="text-sm text-red-600">{error}</p>
             </div>
           )}
@@ -155,18 +150,18 @@ export default function LoginPage() {
             <form onSubmit={handleTelegramLogin} className="space-y-4">
               <div>
                 <label htmlFor="initData" className="block text-sm font-medium text-slate-700 mb-1">
-                  Telegram Init Data
+                  Telegram sign-in data
                 </label>
                 <textarea
                   id="initData"
                   value={initData}
                   onChange={(e) => setInitData(e.target.value)}
-                  placeholder="Paste your Telegram WebApp initData here..."
+                  placeholder="Paste your Telegram sign-in data"
                   rows={4}
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 />
                 <p className="mt-1 text-xs text-slate-500">
-                  Get initData from your Admin Mini App in Telegram
+                  Use the sign-in data from your admin mini app in Telegram.
                 </p>
               </div>
 
@@ -181,10 +176,10 @@ export default function LoginPage() {
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                     </svg>
-                    Authenticating...
+                    Signing in…
                   </span>
                 ) : (
-                  'Login with Telegram'
+                  'Sign in with Telegram'
                 )}
               </button>
             </form>
@@ -213,7 +208,7 @@ export default function LoginPage() {
 
               <div>
                 <label htmlFor="adminToken" className="block text-sm font-medium text-slate-700 mb-1">
-                  Admin Token
+                  Admin token
                 </label>
                 <div className="admin-login__token">
                 <input
@@ -246,10 +241,10 @@ export default function LoginPage() {
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                     </svg>
-                    Authenticating...
+                    Signing in…
                   </span>
                 ) : (
-                  'Login with Token'
+                  'Sign in with token'
                 )}
               </button>
             </form>

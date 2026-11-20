@@ -80,7 +80,7 @@ export function NotificationsScreen({ onBack, onNavigate, onOpenSettings, onOpen
         </div>
         {(pageIndex > 0 || latestAvailable) && <button className="activity-latest" disabled={isLoading || !!pendingRead}
           onClick={() => void fetchNotifications(unreadOnly, { latest: true })}><RefreshIcon size={16} />{t(latestAvailable ? 'activity.newUpdates' : 'activity.latest')}</button>}
-        {error && <div className="discovery-notice" role="alert">
+        {error && <div className="discovery-notice" data-feedback="notice" role="alert">
           {t(failedAction?.kind === 'read' ? 'activity.readError' : 'reference.activityError')}{' '}
           <button onClick={() => void retry()} disabled={isLoading || isLoadingMore || !!pendingRead}>{t('common.retry')}</button>
         </div>}

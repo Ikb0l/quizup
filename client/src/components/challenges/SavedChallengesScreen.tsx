@@ -84,7 +84,7 @@ function ChallengeStage({ challenge, canStart }: { challenge: SavedChallenge; ca
 
 function ChallengeError({ code, onRetry, busy = false }: { code: string; onRetry?: () => void; busy?: boolean }) {
   const { t } = useTranslation();
-  return <div className="saved-notice" role="alert"><p>{t('savedChallenges.errors.' + code, { defaultValue: t('savedChallenges.errors.unavailable') })}</p>
+  return <div className="saved-notice" data-feedback="notice" role="alert"><p>{t('savedChallenges.errors.' + code, { defaultValue: t('savedChallenges.errors.unavailable') })}</p>
     {onRetry && <button className="discovery-text-button" onClick={onRetry} disabled={busy}>{t('common.retry')}</button>}</div>;
 }
 export default function SavedChallengesScreen({ challengeId, onBack, onOpen, onFindFriends }: {

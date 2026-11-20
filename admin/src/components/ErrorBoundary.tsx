@@ -7,7 +7,6 @@ interface Props {
 
 interface State {
   hasError: boolean;
-  error: Error | null;
 }
 
 /**
@@ -17,11 +16,11 @@ interface State {
 export class ErrorBoundary extends Component<Props, State> {
   constructor(props: Props) {
     super(props);
-    this.state = { hasError: false, error: null };
+    this.state = { hasError: false };
   }
 
-  static getDerivedStateFromError(error: Error): State {
-    return { hasError: true, error };
+  static getDerivedStateFromError(): State {
+    return { hasError: true };
   }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
@@ -32,7 +31,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   handleRetry = () => {
-    this.setState({ hasError: false, error: null });
+    this.setState({ hasError: false });
   };
 
   render() {
@@ -42,38 +41,16 @@ export class ErrorBoundary extends Component<Props, State> {
       }
 
       return (
-        <div className="min-h-screen bg-gray-100 flex flex-col items-center justify-center p-4">
-          <div className="text-center max-w-md bg-white rounded-lg shadow-lg p-8">
-            <div className="text-6xl mb-4">⚠️</div>
-            <h2 className="text-xl font-bold text-gray-900 mb-2">
-              Something went wrong
-            </h2>
-            <p className="text-gray-600 mb-6">
-              An unexpected error occurred in the admin panel.
-            </p>
-            {import.meta.env.DEV && this.state.error && (
-              <div className="mb-6 p-4 bg-red-50 rounded-lg text-left border border-red-200">
-                <p className="text-red-700 text-sm font-mono break-all">
-                  {this.state.error.message}
-                </p>
-              </div>
-            )}
-            <div className="flex gap-3 justify-center">
-              <button
-                onClick={this.handleRetry}
-                className="px-6 py-2.5 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors"
-              >
-                Try Again
-              </button>
-              <button
-                onClick={() => window.location.reload()}
-                className="px-6 py-2.5 bg-gray-200 text-gray-700 rounded-lg font-medium hover:bg-gray-300 transition-colors"
-              >
-                Refresh Page
-              </button>
+        <main className="admin-recovery" aria-labelledby="admin-recovery-title">
+          <div>
+            <h1 id="admin-recovery-title">This admin page couldn’t open.</h1>
+            <p role="alert" data-feedback="notice">Try opening it again. If the problem continues, reload the page.</p>
+            <div className="admin-recovery__actions">
+              <button type="button" onClick={this.handleRetry}>Try again</button>
+              <button type="button" onClick={() => window.location.reload()}>Reload page</button>
             </div>
           </div>
-        </div>
+        </main>
       );
     }
 

@@ -12,7 +12,7 @@ function QueueResults({ filters }: { filters: ReadRequest }) {
   const query = useCommunityRead({ ...filters, limit: 25, ...(cursor ? { cursor } : {}) }, queueSchema);
   return <div className="space-y-4">
     <div className="flex items-center justify-between"><p className="text-sm text-slate-600">Page {cursors.length + 1} · up to 25 items</p><Button variant="secondary" disabled={query.isFetching} onClick={() => void query.refetch()}>Refresh queue</Button></div>
-    {query.error && <div role="alert" className="rounded-lg bg-amber-50 p-4 text-amber-900">{communityError(query.error)} <Button variant="ghost" onClick={() => void query.refetch()}>Retry queue</Button></div>}
+    {query.error && <div data-feedback="warning" role="alert" className="rounded-lg bg-amber-50 p-4 text-amber-900">{communityError(query.error)} <Button variant="ghost" onClick={() => void query.refetch()}>Retry queue</Button></div>}
     {query.isPending && <p role="status">Loading community queue…</p>}
     {query.data && !query.data.items.length && <p className="py-10 text-center text-slate-600">No content matches these filters.</p>}
     <ul className="operations-record-list">{query.data?.items.map(item => <li key={item.contentType + item.id}>
@@ -36,7 +36,7 @@ export function Queue() {
       <label className="grid gap-2 text-sm">Content type<Select value={filters.targetType || ''} onChange={event => update('type', event.target.value)}><option value="">Posts and comments</option><option value="post">Posts</option><option value="comment">Comments</option></Select></label>
       <label className="grid gap-2 text-sm">Topic<Select value={filters.topicId || ''} onChange={event => update('topic', event.target.value)}><option value="">All topics</option>{policy.data?.topics.map(topic => <option key={topic.id} value={topic.id}>{topic.name}</option>)}</Select></label>
     </div>
-    {policy.error && <p role="alert" className="text-sm text-amber-800">Topic filters unavailable. <Button variant="ghost" onClick={() => void policy.refetch()}>Retry topics</Button></p>}
+    {policy.error && <p data-feedback="warning" role="alert" className="text-sm text-amber-800">Topic filters unavailable. <Button variant="ghost" onClick={() => void policy.refetch()}>Retry topics</Button></p>}
     <form className="flex flex-wrap items-end gap-3" onSubmit={event => { event.preventDefault(); const next = new URLSearchParams(params); if (search.trim()) next.set('search', search.trim()); else next.delete('search'); if (author.trim()) next.set('author', author.trim()); else next.delete('author'); setParams(next); }}>
       <label className="grid flex-1 gap-2 text-sm">Search content<Input type="search" maxLength={200} value={search} onChange={event => setSearch(event.target.value)} /></label>
       <label className="grid flex-1 gap-2 text-sm">Author account ID<Input placeholder="Account UUID" pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}" value={author} onChange={event => setAuthor(event.target.value)} /></label>

@@ -209,7 +209,7 @@ function PlayDialog({
           }}
         >
           {categoriesError && !categories.length ? (
-            <div className="play-picker__notice" role="alert">
+            <div className="play-picker__notice" data-feedback="notice" role="alert">
               <p>{t('discovery.loadError')}</p>
               {onRetryLoad && (
                 <button className="play-picker__retry" type="button" onClick={onRetryLoad}>

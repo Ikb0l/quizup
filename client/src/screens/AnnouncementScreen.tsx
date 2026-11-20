@@ -100,7 +100,7 @@ function OwnedAnnouncementScreen({ initialId, onBack, onOpen, onAction }: Announ
   return <main className="discovery announcements-page content-scrollable"><div className="discovery-wrap">
     <DiscoveryHeader title={copy.title} leading={<button className="announcement-back" aria-label={copy.back} onClick={onBack}>←</button>} />
     {initialId ? <AnnouncementDetail key={initialId} id={initialId} onAction={onAction} /> : <>
-      {error && <div className="announcement-state" role="alert"><p>{copy.loadError}</p><button disabled={refreshing} onClick={() => setRetry(value => value + 1)}>{copy.retry}</button></div>}
+      {error && <div className="announcement-state" data-feedback="notice" role="alert"><p>{copy.loadError}</p><button disabled={refreshing} onClick={() => setRetry(value => value + 1)}>{copy.retry}</button></div>}
       {!loading && !error && !state.items.length && <DiscoveryState title={copy.empty} description={copy.emptyHint} />}
       <div className="announcement-list" ref={list}>{state.items.map(item => <button className="announcement-list__row" data-announcement-id={item.id} key={item.id} onClick={() => onOpen(item.id)}>
         <span><span className="announcement-purpose">{copy[item.document.purpose]}</span>{!item.viewedAt && <span className="announcement-list__unread" aria-label={copy.unread} />}<strong>{announcementText(item.document.title, language)}</strong><span className="announcement-list__summary">{announcementSummary(announcementText(item.document.body, language))}</span>{item.expired && <span className="announcement-meta">{copy.expired}</span>}</span><span className="announcement-list__arrow" aria-hidden="true">→</span>

@@ -1,3 +1,4 @@
+import { playerErrorText } from '../../lib/player-feedback';
 import { SeasonMatchResultCard } from '../../components/seasons/SeasonMatchStatus';
 import { RankPromotion } from '../../components/competition/RankPromotion';
 import { openSeasonRoute } from '../../lib/seasons/presentation';
@@ -121,7 +122,7 @@ function RankedAfkWarning() {
   const { t } = useTranslation();
   const show = useMatchState(state => !state.isSpectator && state.connectionState === 'connected'
     && state.matchConduct?.matchId === state.matchId && state.matchConduct?.rated && state.matchConduct.afkWarning);
-  return show ? <div className="ranked-afk-warning" role="alert">{t('rankedConduct.afkWarning')}</div> : null;
+  return show ? <div className="ranked-afk-warning" data-feedback="warning" role="alert">{t('rankedConduct.afkWarning')}</div> : null;
 }
 
 export function QuestionScreen() {
@@ -564,9 +565,9 @@ export function ErrorScreen() {
           <XIcon size={30} />
         </span>
         <h1>{t(cooldownError ? 'rankedConduct.title' : 'matchUi.couldNotStart')}</h1>
-        <p role="alert">{cooldownError ? conduct.remainingMs > 0
+        <p data-feedback="notice" role="alert">{cooldownError ? conduct.remainingMs > 0
           ? t('rankedConduct.restricted',{time:formatConductTime(conduct.remainingMs)}) : t('rankedConduct.checkRestriction')
-          : copy.key ? t(copy.key) : copy.message}</p>
+          : copy.key ? t(copy.key) : playerErrorText(t, error, 'match')}</p>
         {cooldownError && <p>{t('rankedConduct.practiceAvailable')}</p>}
         {(canResume || queueParentCategory) && (
           <>

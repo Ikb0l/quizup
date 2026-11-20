@@ -1,3 +1,4 @@
+import { playerErrorText } from '../lib/player-feedback';
 import { tournamentOperationsNotice } from '../components/activity/tournamentOperationsNotice';
 import '../styles/notification-toasts.css';
 import { formatConductTime } from '../hooks/useRankedConduct';
@@ -82,7 +83,7 @@ function ReconnectLeaveDialog() {
         <p id="match-recovery-message">{t(message)}</p>
         {disconnected && lastDisconnectAt && <div className="duel-recovery-time"><span>{t('overlay.gracePeriod')}</span><strong>{formatConductTime(remainingMs)}</strong><progress max={Math.max(allowance, 1)} value={remainingMs} /></div>}
         {!isSpectator && conduct?.rated && <p className="duel-notice">{t('rankedConduct.leaveWarning', {minutes:Math.ceil(conduct.nextCooldownSeconds/60)})}</p>}
-        {manualReconnectError && <p className="duel-notice" role="alert">{manualReconnectError.startsWith('rankedConduct.') ? t(manualReconnectError) : manualReconnectError}</p>}
+        {manualReconnectError && <p className="duel-notice" data-feedback="notice" role="alert">{manualReconnectError.startsWith('rankedConduct.') ? t(manualReconnectError) : playerErrorText(t, manualReconnectError, 'match')}</p>}
         {disconnected && expired && !isSpectator && <p className="duel-notice" role="status">{t('overlay.graceExpired')}</p>}
         {disconnected && !canReconnect && !expired && <p className="duel-result-note">{t(isSpectator ? 'overlay.reconnectUnavailableSpectator' : 'overlay.reconnectUnavailablePlayer')}</p>}
       </div>
@@ -294,7 +295,7 @@ function MatchResumeDialog({ title, message, detail, error, action, loading, onR
       <div className="duel-dialog__body">
         <p id="match-resume-message">{message}</p>
         {detail && <p className="duel-result-note">{detail}</p>}
-        {error && <p className="duel-notice" role="alert">{error}</p>}
+        {error && <p className="duel-notice" data-feedback="notice" role="alert">{error}</p>}
       </div>
       <div className="duel-dialog__footer">
         <button ref={initialFocusRef} className="duel-button duel-button--wide" disabled={loading} onClick={onResume}>{action}</button>

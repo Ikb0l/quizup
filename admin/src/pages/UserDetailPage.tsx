@@ -1,3 +1,4 @@
+import { errorText } from '../../../lib/uiFeedback';
 import '../domains/operations/operations.css';
 import { RankedConductPanel } from '../domains/users/RankedConductPanel';
 import { useEffect, useState, useRef } from 'react';
@@ -106,7 +107,7 @@ export default function UserDetailPage() {
   }
 
   function clearDefinitiveMmrError(error: unknown, scope: 'global' | 'topic'): boolean {
-    const message = getErrorMessage(error);
+    const message = errorText(error);
     const prefixes = scope === 'topic'
       ? ['ADMIN_TOPIC_MMR_REJECTED: ', 'ADMIN_TOPIC_MMR_BUSY: ']
       : ['ADMIN_MMR_REJECTED: '];
@@ -115,7 +116,7 @@ export default function UserDetailPage() {
     rememberPendingProjection(null);
     if (scope === 'topic') topicAdjustmentAttempt.current = null;
     else adjustmentAttempt.current = null;
-    toastError(message.replace(prefix, ''));
+    toastError(getErrorMessage(error, scope === 'topic' ? 'Topic rating update declined. Refresh the player and review the adjustment.' : 'Rating update declined. Refresh the player and review the adjustment.'));
     return true;
   }
 
@@ -132,9 +133,9 @@ export default function UserDetailPage() {
       }
       rememberPendingProjection(null);
       await userQuery.refetch();
-      toastSuccess('MMR reporting repaired');
+      toastSuccess('MMR reporting repaired.');
     } catch (error) {
-      toastError('Failed to repair MMR reporting: ' + getErrorMessage(error));
+      toastError(getErrorMessage(error, "Couldn’t repair MMR reporting."));
     } finally { setRepairingProjection(false); }
   }
 
@@ -154,16 +155,16 @@ export default function UserDetailPage() {
           operationId: pendingAdjustment.id, newMmr: pendingAdjustment.newMmr, reason: pendingAdjustment.reason });
       if (!result.projectionPending) {
         rememberPendingProjection(null);
-        toastSuccess('MMR adjustment and reporting verified');
-      } else toastError('MMR applied. Reporting is still pending; use Repair reporting.');
+        toastSuccess('MMR adjustment and reporting verified.');
+      } else toastError('MMR updated. Choose “Repair reporting” to finish.');
       await userQuery.refetch();
     } catch (retryError) {
       if (!clearDefinitiveMmrError(retryError, pendingAdjustment.scope)) {
-        toastError('Adjustment outcome is still unknown: ' + getErrorMessage(retryError));
+        toastError('The adjustment is still unconfirmed. Check the player’s rating before retrying.');
       }
     }
   }
-  const error = userQuery.error?.message || null;
+  const error = userQuery.error ? getErrorMessage(userQuery.error, "Couldn’t load the player profile. Refresh to try again.") : null;
   const categoryByKey = new Map(categories.map((category) => [category.categoryKey, category]));
   const categoryById = new Map(categories.map((category) => [category.id, category]));
   const categoryNameByKey = new Map(categories.map((category) => [category.categoryKey, category.name]));
@@ -205,17 +206,17 @@ export default function UserDetailPage() {
 
     const mmrValue = Number(newMmr);
     if (!Number.isFinite(mmrValue)) {
-      toastError('Please enter a valid MMR value');
+      toastError('Enter a valid MMR value.');
       return;
     }
 
     const reason = mmrReason.trim();
     if (reason.length < 5) {
-      toastError('Reason must be at least 5 characters');
+      toastError('Enter a reason of at least 5 characters.');
       return;
     }
     if (reason.length > 500) {
-      toastError('Reason must be less than 500 characters');
+      toastError('Shorten the reason to 500 characters or fewer.');
       return;
     }
 
@@ -239,12 +240,12 @@ export default function UserDetailPage() {
         toastError('MMR applied, but reporting is pending. Use Repair reporting when the service recovers.');
       } else {
         rememberPendingProjection(null);
-        toastSuccess('MMR updated');
+        toastSuccess('MMR updated.');
       }
     } catch (mutationError) {
       if (!clearDefinitiveMmrError(mutationError, 'global')) {
         setShowMmrModal(false);
-        toastError('Adjustment outcome is unknown. Retry the same operation or repair reporting: ' + getErrorMessage(mutationError));
+        toastError('Rating update unconfirmed. Retry the same adjustment or choose “Repair reporting”.');
       }
     }
   }
@@ -263,21 +264,21 @@ export default function UserDetailPage() {
 
   async function handleTopicMmrAdjust() {
     if (!id || !user || !selectedTopicCategory) {
-      toastError('Select a topic to adjust');
+      toastError('Select a topic to adjust.');
       return;
     }
     const mmrValue = Number(topicNewMmr);
     if (!Number.isSafeInteger(mmrValue)) {
-      toastError('Topic MMR must be a whole number');
+      toastError('Topic MMR must be a whole number.');
       return;
     }
     const reason = topicMmrReason.trim();
     if (reason.length < 5) {
-      toastError('Reason must be at least 5 characters');
+      toastError('Enter a reason of at least 5 characters.');
       return;
     }
     if (reason.length > 500) {
-      toastError('Reason must be less than 500 characters');
+      toastError('Shorten the reason to 500 characters or fewer.');
       return;
     }
     const mode = selectedTopicRating ? 'adjust' : 'initialize';
@@ -315,13 +316,12 @@ export default function UserDetailPage() {
         toastError('Topic MMR applied, but reporting is pending. Use Repair reporting when the service recovers.');
       } else {
         rememberPendingProjection(null);
-        toastSuccess(mode === 'initialize' ? 'Topic MMR initialized' : 'Topic MMR updated');
+        toastSuccess(mode === 'initialize' ? 'Topic MMR initialized.' : 'Topic MMR updated.');
       }
     } catch (mutationError) {
       if (!clearDefinitiveMmrError(mutationError, 'topic')) {
         setShowTopicMmrModal(false);
-        toastError('Topic adjustment outcome is unknown. Retry the same operation or repair reporting: '
-          + getErrorMessage(mutationError));
+        toastError('Topic rating update unconfirmed. Retry the same adjustment or choose “Repair reporting”.');
       }
     }
   }
@@ -333,7 +333,7 @@ export default function UserDetailPage() {
 
     const reason = banReason.trim();
     if (!reason) {
-      toastError('Please provide a reason');
+      toastError('Enter a reason.');
       return;
     }
 
@@ -346,9 +346,9 @@ export default function UserDetailPage() {
       });
       setShowBanModal(false);
       setBanReason('');
-      toastSuccess('User banned');
+      toastSuccess('User banned.');
     } catch (mutationError) {
-      toastError('Failed to ban user: ' + getErrorMessage(mutationError));
+      toastError(getErrorMessage(mutationError, "Couldn’t ban the player."));
     }
   }
 
@@ -370,9 +370,9 @@ export default function UserDetailPage() {
 
     try {
       await unbanUserMutation.mutateAsync(id);
-      toastSuccess('User unbanned');
+      toastSuccess('User unbanned.');
     } catch (mutationError) {
-      toastError('Failed to unban user: ' + getErrorMessage(mutationError));
+      toastError(getErrorMessage(mutationError, "Couldn’t unban the player."));
     }
   }
 
@@ -458,7 +458,7 @@ export default function UserDetailPage() {
       {error && (
         <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
           <p className="text-sm text-yellow-700">
-            Showing the latest successful result. Refresh warning: {error}
+            Showing previous results. {error}
           </p>
         </div>
       )}

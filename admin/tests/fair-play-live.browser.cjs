@@ -54,8 +54,8 @@ test('real fair-play case: browser review, concurrency, lost acknowledgement, pe
   const pageErrors = []; page.on('pageerror', error => pageErrors.push(error.message));
   await page.goto(`${base}/login`);
   await page.getByLabel('Telegram ID', { exact: true }).fill(String(config.admin.telegramId));
-  await page.getByLabel('Admin Token', { exact: true }).fill(config.adminLoginToken);
-  await page.getByRole('button', { name: 'Login with Token', exact: true }).click();
+  await page.getByLabel('Admin token', { exact: true }).fill(config.adminLoginToken);
+  await page.getByRole('button', { name: 'Sign in with token', exact: true }).click();
   await expect(page).not.toHaveURL(/\/login/);
   await page.goto(`${base}/fair-play?status=all`);
   const caseLink = page.locator(`a[href="/fair-play/${config.caseId}?status=all"]`);

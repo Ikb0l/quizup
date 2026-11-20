@@ -15,7 +15,7 @@ export function NewConversationDialog({ onClose, onFindFriends }: { onClose: () 
     <div className="chat-new"><label className="chat-search"><SearchIcon size={19} /><input value={query} onChange={event => setQuery(event.target.value)}
       placeholder={t('chat.searchFriends')} aria-label={t('chat.searchFriends')} /></label>
       <p className="chat-new__hint">{t('chat.friendsOnly')}</p>
-      {error && <p role="alert">{t('chat.friendsFailed')} <button className="duel-text-button" onClick={() => void fetchFriends()}>{t('common.retry')}</button></p>}
+      {error && <p data-feedback="notice" role="alert">{t('chat.friendsFailed')} <button className="duel-text-button" onClick={() => void fetchFriends()}>{t('common.retry')}</button></p>}
       {isLoading ? <p role="status">{t('common.loading')}</p> : <ul>{shown.map(friend => <li key={friend.id}>
         <button className="chat-new__friend" onClick={() => { onClose(); openMessages(friend.id); }}>
           <PlayerPortrait name={friend.displayName} src={friend.avatarUrl} /><span><strong>{friend.displayName}</strong><small>@{friend.username}</small></span>

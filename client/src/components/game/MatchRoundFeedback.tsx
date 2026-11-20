@@ -34,7 +34,7 @@ export const MatchRoundStatus = memo(function MatchRoundStatus({
     label = t('matchGameplay.chooseAnswer');
   }
   return <div className="match-round-status" data-tone={tone}>
-    <div className="match-round-status__copy" role={tone === 'error' ? 'alert' : 'status'} aria-atomic="true">
+    <div className="match-round-status__copy" data-feedback="notice" role={tone === 'error' ? 'alert' : 'status'} aria-atomic="true">
       <strong>{label}</strong>
       <span>{detail}</span>
     </div>

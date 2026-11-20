@@ -1,3 +1,5 @@
+import { errorText } from '../../../lib/uiFeedback';
+import { getErrorMessage } from '../lib/errors';
 import OperationsPolicyFields from '../components/tournaments/OperationsPolicyFields';
 import { operationsPreset, roundLabel } from '../../../lib/tournamentOperations';
 import type { CalendarPreview } from '../../../lib/tournamentOperations';
@@ -151,7 +153,7 @@ export function TournamentSetup({
       setChoices({});
       setError('');
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorText(e).includes('EDIT_CONFLICT') ? 'EDIT_CONFLICT' : getErrorMessage(e, 'Refresh the tournament setup to check your changes.'));
     } finally {
       setBusy(false);
     }
@@ -177,7 +179,7 @@ export function TournamentSetup({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(
     baseRevision !== (tournament?.revision || 0)
-      ? 'EDIT_CONFLICT: The event changed since this draft was saved. Compare it with the latest settings.'
+      ? 'EDIT_CONFLICT'
       : ''
   );
   const submitting = useRef(false);
@@ -345,7 +347,7 @@ export function TournamentSetup({
       if (onSaved) onSaved();
       else navigate('/tournaments/' + result.tournamentId);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorText(e).includes('EDIT_CONFLICT') ? 'EDIT_CONFLICT' : getErrorMessage(e, 'Refresh the tournament setup to check your changes.'));
     } finally {
       submitting.current = false;
       setBusy(false);
@@ -422,13 +424,13 @@ export function TournamentSetup({
       <div ref={scrollRef} className="tournament-setup__scroll">
       {template && <p className="text-sm text-slate-600">Copied settings into a new draft. Set new dates and review eligibility. Legacy rating prizes become competition points.</p>}
       {error && (
-        <p role="alert" className="workspace-alert">
-          {error}
-          {error.includes('EDIT_CONFLICT') &&
+        <p data-feedback="notice" role="alert" className="workspace-alert">
+          {error === 'EDIT_CONFLICT' ? 'The tournament changed. Compare the latest event before saving.' : error}
+          {error === 'EDIT_CONFLICT' &&
             ' Your draft is retained. Reload the latest event before applying it.'}
         </p>
       )}
-      {tournament && error.includes('EDIT_CONFLICT') && (
+      {tournament && error === 'EDIT_CONFLICT' && (
         <Button
           type="button"
           variant="secondary"
@@ -485,7 +487,7 @@ export function TournamentSetup({
               Apply reviewed choices
             </Button>
           ) : (
-            <p role="alert" className="workspace-alert">
+            <p data-feedback="notice" role="alert" className="workspace-alert">
               This event is now {latest.status}. It cannot be edited. Your draft
               is retained in this browser session.
             </p>
@@ -947,7 +949,7 @@ export function TournamentSetup({
           )}
           {!paused && form.operationsPolicy && (step === 1 || last) && <section className="workspace-section" aria-live="polite">
             <h2>Calendar preview</h2>
-            {calendarPreview.isFetching ? <p>Checking playing hours and series duration…</p> : calendarPreview.error ? <p role="alert" className="text-red-700">{calendarPreview.error.message}</p> : calendarPreview.data ? <>
+            {calendarPreview.isFetching ? <p>Checking playing hours and series duration…</p> : calendarPreview.error ? <p data-feedback="notice" role="alert" className="text-red-700">{getErrorMessage(calendarPreview.error, "Couldn’t load the tournament setup. Refresh to try again.")}</p> : calendarPreview.data ? <>
               <p className="text-sm text-slate-500">{calendarPreview.data.policy.timezone} · {calendarPreview.data.waves} playing waves · minimum window {calendarPreview.data.minimumWindowMinutes} minutes</p>
               {form.operationsPolicy.mode === 'live' && <p className="text-sm text-slate-500">Live rounds open as soon as earlier results and minimum rest allow. These windows reserve the full time allowance.</p>}
               <ol className="divide-y divide-slate-200">{calendarPreview.data.windows.map((w, i) => <li className="py-2 text-sm" key={i}>{roundLabel(w)} · {new Date(w.opensAt).toLocaleString(undefined, { timeZone: calendarPreview.data!.policy.timezone })} – {new Date(w.closesAt).toLocaleTimeString(undefined, { timeZone: calendarPreview.data!.policy.timezone })}</li>)}</ol>
@@ -959,7 +961,7 @@ export function TournamentSetup({
               {readiness.isFetching ? (
                 <p>Checking the current question bank…</p>
               ) : readiness.error ? (
-                <p role="alert">{readiness.error.message}</p>
+                <p data-feedback="notice" role="alert">{getErrorMessage(readiness.error, "Couldn’t load the tournament setup. Refresh to try again.")}</p>
               ) : (
                 readiness.data && (
                   <>

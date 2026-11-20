@@ -25,7 +25,7 @@ const backend: BackendModule = {
 
 export const SUPPORTED_LANGUAGES = [
   { code: 'en', name: 'English', nativeName: 'English' },
-  { code: 'uz', name: 'Uzbek', nativeName: "O'zbek" },
+  { code: 'uz', name: 'Uzbek', nativeName: "O‘zbek" },
 ] as const;
 
 export type LanguageCode = (typeof SUPPORTED_LANGUAGES)[number]['code'];

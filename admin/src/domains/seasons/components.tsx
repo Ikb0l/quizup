@@ -10,7 +10,7 @@ export function Field({ label, help, children }: { label: string; help?: string;
 }
 export function ErrorNotice({ error }: { error: unknown }) {
   if (!error) return null;
-  return <div className="season-notice season-notice--error" role="alert">{getErrorMessage(error)}</div>;
+  return <div className="season-notice season-notice--error" data-feedback="notice" role="alert">{getErrorMessage(error)}</div>;
 }
 export function Timestamp({ value }: { value?: number | null }) {
   return value == null ? <span>Unavailable</span> : <time dateTime={new Date(value).toISOString()} title={new Date(value).toISOString()}>{new Date(value).toLocaleString()}</time>;

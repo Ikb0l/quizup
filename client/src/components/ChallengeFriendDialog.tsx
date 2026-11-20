@@ -172,7 +172,7 @@ export function ChallengeFriendDialog({
         </div>
       )}
       {error && (
-        <p className="duel-notice" role="alert">
+        <p className="duel-notice" data-feedback="notice" role="alert">
           {error}
         </p>
       )}

@@ -11,6 +11,15 @@ import { useProfileStore } from './profileStore';
 import { useLeaderboardStore } from './leaderboardStore';
 
 export type AuthProvider = 'telegram' | 'web' | null;
+// Retain HTTP status when the SDK supplies a generic or empty response body.
+function authFailureText(error: unknown, fallback: string): string {
+  const message = error instanceof Error ? error.message : fallback;
+  if (error && typeof error === 'object' && 'status' in error && typeof error.status === 'number') {
+    return `${message} (${error.status})`;
+  }
+  return message;
+}
+
 let authEpoch = 0;
 let profileRefreshGeneration = 0;
 const safeStorage = (operation: () => void) => { try { operation(); } catch { /* In-memory auth remains usable. */ } };
@@ -138,7 +147,7 @@ export const useAuthStore = create<AuthState>()(
             isAuthenticated: false,
             isLoading: false,
             isConnected: false,
-            error: error instanceof Error ? error.message : 'Authentication failed',
+            error: authFailureText(error, 'Authentication failed'),
             authProvider: null,
           });
         }
@@ -194,7 +203,7 @@ export const useAuthStore = create<AuthState>()(
           if (epoch !== authEpoch) return;
           set({
             isLoading: false,
-            error: error instanceof Error ? error.message : 'Bridge login failed',
+            error: authFailureText(error, 'Bridge login failed'),
           });
           throw error;
         }
@@ -243,7 +252,7 @@ export const useAuthStore = create<AuthState>()(
           if (epoch !== authEpoch) return;
           set({
             isLoading: false,
-            error: error instanceof Error ? error.message : 'Login failed',
+            error: authFailureText(error, 'Login failed'),
           });
           throw error;
         }
@@ -299,7 +308,7 @@ export const useAuthStore = create<AuthState>()(
           if (epoch !== authEpoch) return;
           set({
             isLoading: false,
-            error: error instanceof Error ? error.message : 'Registration failed',
+            error: authFailureText(error, 'Registration failed'),
           });
           throw error;
         }
@@ -348,7 +357,7 @@ export const useAuthStore = create<AuthState>()(
           if (epoch !== authEpoch) return;
           set({
             isLoading: false,
-            error: error instanceof Error ? error.message : 'Telegram login failed',
+            error: authFailureText(error, 'Telegram login failed'),
           });
           throw error;
         }

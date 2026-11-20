@@ -32,13 +32,14 @@ const defaultDurationMsFor = (kind: ToastKind): number => {
   if (kind === 'success') return 3500;
   if (kind === 'info') return 4500;
   if (kind === 'warning') return 6000;
-  return 7000;
+  return 0; // Keep errors available until dismissed.
 };
 
-export const useToastStore = create<ToastState>((set) => ({
+export const useToastStore = create<ToastState>((set, get) => ({
   toasts: [],
   addToast: (input) => {
-    const id = input.id || `toast-${Date.now()}-${++toastCounter}`;
+    const repeated = input.kind === 'error' ? get().toasts.find(item => item.kind === input.kind && item.title === input.title && item.message === input.message) : undefined;
+    const id = input.id || repeated?.id || `toast-${Date.now()}-${++toastCounter}`;
     const toast: Toast = {
       id,
       kind: input.kind,
@@ -49,7 +50,7 @@ export const useToastStore = create<ToastState>((set) => ({
     };
 
     set((state) => {
-      const next = [toast, ...state.toasts];
+      const next = [toast, ...state.toasts.filter(item => item.id !== id)];
       return { toasts: next.slice(0, 6) };
     });
 

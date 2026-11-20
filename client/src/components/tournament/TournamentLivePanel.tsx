@@ -1,3 +1,4 @@
+import { playerErrorText } from '../../lib/player-feedback';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import type { SpectatorMatch } from '../../stores/tournamentStore';
@@ -65,7 +66,7 @@ export function TournamentLivePanel({ matches, isLoading, error, onRefresh, onVi
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
             >
-              {error}
+              {playerErrorText(t, error, 'tournament')}
             </motion.div>
           )}
         </AnimatePresence>

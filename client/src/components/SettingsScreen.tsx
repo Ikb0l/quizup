@@ -167,7 +167,7 @@ export function SettingsScreen({ onBack, onOpenProfile, onOpenReports }: { onBac
           </Section>
           <Section title={t('settings.notifications')}>
             {notificationError && (
-              <p role="alert" className="duel-notice">
+              <p data-feedback="notice" role="alert" className="duel-notice">
                 {t('preferences.saveError')}
               </p>
             )}
@@ -282,7 +282,7 @@ export function SettingsScreen({ onBack, onOpenProfile, onOpenReports }: { onBac
               {t(confirm === 'reset' ? 'settings.resetConfirmMessage' : 'settings.logoutConfirmMessage')}
             </p>
             {notificationError && (
-              <p className="duel-notice" role="alert">
+              <p className="duel-notice" data-feedback="notice" role="alert">
                 {t('preferences.saveError')}
               </p>
             )}

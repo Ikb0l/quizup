@@ -144,7 +144,7 @@ export function TopicDetailScreen({
               </div>
               {!playableTopic && <p className="discovery-notice topic-hero__notice">{t('community.noQuizYet')}</p>}
               {follows.error && (
-                <p className="discovery-notice topic-hero__notice" role="alert">
+                <p className="discovery-notice topic-hero__notice" data-feedback="notice" role="alert">
                   {t('discovery.followError')}{' '}
                   <button onClick={() => void follows.fetch(true)}>{t('common.retry')}</button>
                 </p>
@@ -164,7 +164,7 @@ export function TopicDetailScreen({
             <section className="topic-record">
               <h2>{t('reference.yourRecord')}</h2>
               {statsError ? (
-                <p className="discovery-notice" role="alert">
+                <p className="discovery-notice" data-feedback="notice" role="alert">
                   {t('discovery.statsError')}{' '}
                   <button onClick={() => setRetry((n) => n + 1)}>{t('common.retry')}</button>
                 </p>

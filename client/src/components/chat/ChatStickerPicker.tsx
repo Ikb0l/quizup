@@ -57,7 +57,7 @@ export function ChatStickerPicker({ ownerId, onSend, onClose }: { ownerId: strin
       <div className="chat-expression__caption"><span>{t(query ? 'chat.stickers' : 'chat.stickerPack.' + pack)}</span></div>
       <div className="chat-expression__scroll" ref={scroll}>
         {!activeIds && !error && <p className="chat-status" role="status">{t('common.loading')}</p>}
-        {error && <p className="chat-banner" role="alert">{t('chat.stickerLoadFailed')} <button className="duel-text-button" onClick={() => setAttempt(value => value + 1)}>{t('common.retry')}</button></p>}
+        {error && <p className="chat-banner" data-feedback="notice" role="alert">{t('chat.stickerLoadFailed')} <button className="duel-text-button" onClick={() => setAttempt(value => value + 1)}>{t('common.retry')}</button></p>}
         {activeIds && !stickers.length && <p className="chat-status" role="status">{t('chat.noStickers')}</p>}
         <div className="chat-sticker-grid">{stickers.map(sticker => <StickerChoice key={stickerKey(sticker)} sticker={sticker} disabled={sending}
           onSend={() => void send(sticker)} onPreview={() => { lastSticker.current = stickerKey(sticker); setSelected(sticker); }} />)}</div>
@@ -68,7 +68,7 @@ export function ChatStickerPicker({ ownerId, onSend, onClose }: { ownerId: strin
           onClick={() => { setPack(value); setQuery(''); scroll.current?.scrollTo(0, 0); setStorageFailed(!saveChatExpressionPreferences(ownerId, { stickerPack: value })); }}><Icon size={22} /></button>; })}
       </nav>
     </>}
-    {sendFailed && <p className="chat-banner" role="alert">{t('chat.stickerSendUnavailable')}</p>}
-    {storageFailed && <p className="chat-banner" role="alert">{t('chat.expressionStorageFailed')}</p>}
+    {sendFailed && <p className="chat-banner" data-feedback="notice" role="alert">{t('chat.stickerSendUnavailable')}</p>}
+    {storageFailed && <p className="chat-banner" data-feedback="notice" role="alert">{t('chat.expressionStorageFailed')}</p>}
   </>;
 }

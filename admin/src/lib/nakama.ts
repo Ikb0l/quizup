@@ -276,7 +276,7 @@ class AdminNakamaClient {
         }
         // A 403 can represent a revoked capability while the player session
         // remains valid. Let the caller revalidate current admin permissions.
-        throw new Error(message);
+        throw Object.assign(new Error(message), { status: error.status });
       }
 
       // Handle specific error cases

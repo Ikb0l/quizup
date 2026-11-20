@@ -1,3 +1,4 @@
+import { getErrorMessage, OperatorFeedback } from '../lib/errors';
 import '../domains/questions/content-workspace.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -83,8 +84,8 @@ export default function QuestionEditPage() {
     return <Spinner />;
   if (question.error || draft.error)
     return (
-      <div role="alert" className="workspace-alert">
-        {question.error?.message || draft.error?.message}
+      <div data-feedback="notice" role="alert" className="workspace-alert">
+        {(question.error ? getErrorMessage(question.error, "Couldn’t load the question history. Refresh to try again.") : null) || (draft.error ? getErrorMessage(draft.error, "Couldn’t load the question history. Refresh to try again.") : null)}
         <Link className="block underline mt-3" to="/questions">
           Return to library
         </Link>
@@ -234,7 +235,7 @@ function QuestionEditor({
       void persist(content, baseRevision).catch((e) => {
         if (active.current) {
           setStatus('Draft not synced');
-          setError(e instanceof Error ? e.message : String(e));
+          setError(getErrorMessage(e, "Change unconfirmed. Refresh the question history before trying again."));
         }
       });
     }, 1000);
@@ -267,7 +268,7 @@ function QuestionEditor({
     setError('');
     try {
       if (publish && content.isActive && !content.passageText.trim() && (layoutFit?.token !== submittedContent || layoutFit.issues.length)) {
-        throw new Error(layoutFit?.token === submittedContent ? layoutFit.issues.join(' ') : 'Wait for the player preview to check the question.');
+        throw new OperatorFeedback(layoutFit?.token === submittedContent ? layoutFit.issues.join(' ') : 'Wait for the player preview to check the question.');
       }
       const next = await persist();
       if (publish) {
@@ -287,7 +288,7 @@ function QuestionEditor({
           navigate('/questions' + (params.get('return') || ''));
       }
     } catch (e) {
-      if (active.current) setError(e instanceof Error ? e.message : String(e));
+      if (active.current) setError(getErrorMessage(e, "Change unconfirmed. Refresh the question history before trying again."));
     } finally {
       if (active.current) setBusy(false);
     }
@@ -301,7 +302,7 @@ function QuestionEditor({
       setLatest(response.question);
       setChoices({});
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(getErrorMessage(e, "Change unconfirmed. Refresh the question history before trying again."));
     } finally {
       setBusy(false);
     }
@@ -354,7 +355,7 @@ function QuestionEditor({
         </p>
       )}
       {error && (
-        <div role="alert" className="workspace-alert">
+        <div data-feedback="notice" role="alert" className="workspace-alert">
           {error}
           {questionId && (
             <Button
@@ -630,7 +631,7 @@ function QuestionEditor({
           >
             {showHistory ? 'Hide' : 'View'} revision history
           </button>
-          {history.error && <p role="alert">{history.error.message}</p>}
+          {history.error && <p data-feedback="notice" role="alert">{getErrorMessage(history.error, "Couldn’t load the question history. Refresh to try again.")}</p>}
           {showHistory &&
             revisions.map((revision) => (
               <details key={revision.revision} className="py-4 border-b">

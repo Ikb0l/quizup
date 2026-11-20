@@ -1,3 +1,4 @@
+import { getErrorMessage } from '../../lib/errors';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import adminNakama from '../../lib/nakama';
@@ -46,13 +47,13 @@ function InvitationRoster({tournamentId,canManage}:{tournamentId:string;canManag
       setMessage(action==='invite'?`${result.changed} invitation${result.changed===1?'':'s'} sent.`:'Invitation withdrawn. Eligible waitlisted players can take the freed place.');
       setSelected({});setPreview(false);setRevoke(null);setReason('');
       await Promise.all([roster.refetch(),candidates.refetch(),queryClient.invalidateQueries({queryKey:getTournamentDetailQueryKey(tournamentId)}),queryClient.invalidateQueries({queryKey:TOURNAMENTS_QUERY_KEY})]);
-    }catch(e){if(mounted.current)setError(e instanceof Error?e.message:String(e));}finally{pending.current=false;if(mounted.current)setBusy(false);}
+    }catch(e){if(mounted.current)setError(getErrorMessage(e, "Change unconfirmed. Refresh the invitation list before trying again."));}finally{pending.current=false;if(mounted.current)setBusy(false);}
   }
   function toggle(candidate:Candidate) {setSelected(current=>{const next={...current};if(next[candidate.userId])delete next[candidate.userId];else if(Object.keys(next).length<200)next[candidate.userId]=candidate;return next;});}
   return <section className="workspace-section" aria-labelledby="invitation-roster-title">
     <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="invitation-roster-title">Invitations</h2><span className="text-sm text-slate-500">{data?`${data.registered.invited} / ${data.reservedSlots} reserved · ${data.registered.public} / ${data.publicSlots} public`:'Loading roster…'}</span></div>
-    {roster.error && <p role="alert">{roster.error.message}</p>}
-    {error && <p role="alert" className="text-red-600 my-3">{error}</p>}
+    {roster.error && <p data-feedback="notice" role="alert">{getErrorMessage(roster.error, "Couldn’t load the invitation list. Refresh to try again.")}</p>}
+    {error && <p data-feedback="notice" role="alert" className="text-red-600 my-3">{error}</p>}
     {message && <p role="status" className="text-emerald-700 my-3">{message}</p>}
     {data && <>
       <p className="text-sm text-slate-500 my-3">Accept by {time(data.acceptBy)} · Check in by {time(data.checkInDeadline)}</p>
@@ -65,7 +66,7 @@ function InvitationRoster({tournamentId,canManage}:{tournamentId:string;canManag
           <label className="workspace-field"><span>Rated activity</span><Select value={days} onChange={e=>setDays(e.target.value)}><option value="">Any time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></Select></label>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 py-3"><p className="text-sm text-slate-500">{candidates.data?.ratingSource==='topic'?`${candidates.data.ratingTopic} rating`:'Global rating'} · {chosen.length} selected (up to 200)</p><div className="flex gap-2"><Button size="sm" variant="secondary" disabled={busy||candidates.isFetching} onClick={()=>setSelected(current=>{const next={...current};for(const c of candidates.data?.candidates || [])if(available(c)&&Object.keys(next).length<200)next[c.userId]=c;return next;})}>Select eligible on this page</Button><Button size="sm" disabled={busy||!chosen.length} leftIcon={<UserPlus size={15}/>} onClick={()=>setPreview(true)}>Review {chosen.length || ''}</Button></div></div>
-        {candidates.error && <p role="alert">{candidates.error.message}</p>}
+        {candidates.error && <p data-feedback="notice" role="alert">{getErrorMessage(candidates.error, "Couldn’t load the invitation list. Refresh to try again.")}</p>}
         {preview ? <div className="border-y border-slate-200 py-4" aria-label="Review selected players">
           <h3>Review {chosen.length} players</h3><p className="text-sm text-slate-500 my-2">{data.reservedSlots-data.registered.invited} reserved places remain. Extra check-ins wait for a vacancy. Account eligibility is checked again when sending and checking in.</p>
           <ul className="divide-y divide-slate-100 max-h-72 overflow-auto">{chosen.map(c=><li className="flex items-center gap-3 py-2" key={c.userId}><span className="flex-1 min-w-0"><strong>{c.displayName}</strong><small className="block text-slate-500 break-all">@{c.username} · {c.userId}</small></span><span>{c.mmr ?? '—'} MMR</span><Button size="sm" variant="ghost" aria-label={`Remove ${c.displayName} from selection`} onClick={()=>toggle(c)}><X size={16}/></Button></li>)}</ul>

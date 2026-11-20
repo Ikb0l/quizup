@@ -32,7 +32,7 @@ export function ReportDialog({ onOpenReports }: { onOpenReports: () => void }) {
             <p>{target.subject}</p>
           </div>
           {state.reasonsLoading ? <p role="status">{t('common.loading')}</p>
-            : state.reasonsError ? <div className="duel-notice" role="alert">{t('reports.reasonsFailed')}
+            : state.reasonsError ? <div className="duel-notice" data-feedback="notice" role="alert">{t('reports.reasonsFailed')}
               <button type="button" className="duel-text-button" onClick={() => void state.loadReasons()}>{t('common.retry')}</button></div>
             : !state.reasons.length ? <p className="duel-notice" role="status">{t('reports.noReasons')}</p>
             : <fieldset className="report-form__reasons" disabled={state.sending || !!state.pendingCommunityIntent}>
@@ -47,7 +47,7 @@ export function ReportDialog({ onOpenReports }: { onOpenReports: () => void }) {
             <small id={noteId + '-count'}>{state.note.length}/1000</small>
           </label>
           {state.pendingCommunityIntent && <p className="report-dialog__hint" role="status">{t('reports.pendingConfirmation', 'Your earlier report may have been sent. Retry the same details to confirm it before editing.')}</p>}
-          {state.sendError && <div className="duel-notice" role="alert">{state.sendError === 'requestConflict'
+          {state.sendError && <div className="duel-notice" data-feedback="notice" role="alert">{state.sendError === 'requestConflict'
             ? t('reports.errors.requestConflict', 'The earlier report could not be reconciled. Please check My Reports before trying again.')
             : t('reports.errors.' + state.sendError)}
             {state.sendError === 'reasonUnavailable' && <button type="button" className="duel-text-button" onClick={() => void state.loadReasons()}>{t('reports.refreshReasons')}</button>}

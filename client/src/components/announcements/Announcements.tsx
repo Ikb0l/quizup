@@ -86,7 +86,7 @@ export function AnnouncementDetail({ id, onAction, onUnavailable, compact = fals
     timer = window.setTimeout(check, Math.max(0, Math.min(2147483647, Date.parse(expiry) - Date.now())));
     return () => window.clearTimeout(timer);
   }, [expiry]);
-  if (error === 'unavailable' || error && (!item || itemOwner !== context)) return <div className="announcement-state" role="alert"><p>{error === 'unavailable' ? copy.unavailable : copy.loadError}</p><button onClick={() => setRetry(value => value + 1)}>{copy.retry}</button></div>;
+  if (error === 'unavailable' || error && (!item || itemOwner !== context)) return <div className="announcement-state" data-feedback="notice" role="alert"><p>{error === 'unavailable' ? copy.unavailable : copy.loadError}</p><button onClick={() => setRetry(value => value + 1)}>{copy.retry}</button></div>;
   if (!item || itemOwner !== context) return <p role="status" className="announcement-state">{copy.loading}</p>;
   const doc = item.document;
   const body = announcementText(doc.body, language);
@@ -122,7 +122,7 @@ export function AnnouncementDetail({ id, onAction, onUnavailable, compact = fals
     {preview ? <details className="announcement-reading"><summary><span className="announcement-teaser">{preview}</span><span className="announcement-reading-toggle"><span className="announcement-read-more">{copy.readMore}</span><span className="announcement-read-less">{copy.readLess}</span><span aria-hidden="true">⌄</span></span></summary><AnnouncementFormattedText body={body} /></details> : <AnnouncementFormattedText body={body} />}
     {item.expired || !!expiry && expiredAt === expiry ? <p className="announcement-meta">{copy.expired}</p> : doc.actions.length > 0 && <div className="announcement-actions">{doc.actions.map((action, index) => <button disabled={busy} key={index} onClick={() => void act(index)}>{announcementText(action.label, language)} <span aria-hidden="true">→</span></button>)}</div>}
     {error === 'loadError' && <p className="announcement-meta" role="status">{copy.loadError}</p>}
-    {actionError && <p role="alert" className="announcement-meta">{copy[actionError]}</p>}
+    {actionError && <p data-feedback="notice" role="alert" className="announcement-meta">{copy[actionError]}</p>}
   </article>;
 }
 
@@ -205,7 +205,7 @@ function OwnedAnnouncementHome({ allowPopup = false, onAction, onOpenAll }: Anno
       {item.document.images[0] && <span className="announcement-home__image"><AnnouncementPicture image={item.document.images[0]} language={language} compact /></span>}
     </button>
     <button className="announcement-home__dismiss" onClick={() => void dismiss()}>{copy.dismiss}</button>
-    {dismissError && <p role="alert" className="announcement-meta">{copy.loadError}</p>}
+    {dismissError && <p data-feedback="notice" role="alert" className="announcement-meta">{copy.loadError}</p>}
     {selected && <SocialDialog variant="announcement" title={copy.title} onClose={() => { setSelected(null); setItems(current => current.map(entry => entry.id === selected ? { ...entry, viewedAt: new Date().toISOString() } : entry)); }}><AnnouncementDetail compact id={selected} onUnavailable={() => { setSelected(null); setItems(current => current.filter(item => item.id !== selected)); }} onAction={action => { setSelected(null); onAction(action); }} /></SocialDialog>}
   </section>;
 }

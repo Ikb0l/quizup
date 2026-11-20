@@ -1,3 +1,4 @@
+import { getErrorMessage } from '../../lib/errors';
 import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { fairPlayStatusLabels, type FairPlayCase, type FairPlayHealth } from './contracts';
@@ -22,7 +23,7 @@ export function FairPlayHealthLine({ health }: { health: FairPlayHealth }) {
     {(health.pendingSources > 0 || health.failedSources > 0) && <p>{health.pendingSources} pending sources · {health.failedSources} sources awaiting retry.
       {health.oldestPendingAt && <> Oldest pending: {fairPlayDate(health.oldestPendingAt)}.</>}</p>}
     {(health.pendingSubjects > 0 || health.failedSubjects > 0) && <p>{health.pendingSubjects} players awaiting analysis · {health.failedSubjects} analyses need attention.</p>}
-    {health.lastError && <p>{health.lastError}</p>}
+    {health.lastError && <p>{getErrorMessage(health.lastError, 'The last check failed. Refresh worker status.')}</p>}
     {behind && <p>The queue may be incomplete. Normal matches continue.</p>}
   </div>;
 }

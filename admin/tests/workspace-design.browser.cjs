@@ -53,7 +53,7 @@ test('dashboard keeps stale data and distinguishes missing health from healthy s
   const page=await setup(t);
   await page.evaluate(()=>{window.adminDesignFixture.failRefresh=true;});
   await page.getByRole('button',{name:'Refresh snapshot'}).click();
-  await expect(page.getByRole('status')).toContainText('Showing the latest successful snapshot');
+  await expect(page.getByRole('status')).toContainText('Showing the last update.');
   await expect(page.locator('.admin-stat').first()).toContainText('487');
   const empty=await setup(t,390,'empty');
   await expect(empty.getByText('Health unavailable',{exact:true})).toBeVisible();
@@ -68,7 +68,7 @@ test('login remains usable at all sizes and token visibility never submits the f
     const page=await setup(t,width,'login');
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     await page.getByLabel('Telegram ID',{exact:true}).fill('123456789');
-    const token=page.getByLabel('Admin Token',{exact:true});
+    const token=page.getByLabel('Admin token',{exact:true});
     await token.fill('fixture-only-token');
     await expect(token).toHaveAttribute('type','password');
     await page.getByRole('button',{name:'Show admin token'}).click();
@@ -77,11 +77,53 @@ test('login remains usable at all sizes and token visibility never submits the f
     await page.getByRole('button',{name:'Hide admin token'}).click();
     await page.screenshot({path:`${evidence}/login-${width}.png`,fullPage:true});
     await page.getByRole('button',{name:'Telegram',exact:true}).click();
-    await expect(page.getByLabel('Telegram Init Data',{exact:true})).toBeVisible();
-    await page.getByRole('button',{name:'Admin Token',exact:true}).click();
+    await expect(page.getByLabel('Telegram sign-in data',{exact:true})).toBeVisible();
+    await page.getByRole('button',{name:'Admin token',exact:true}).click();
     await expect(token).toHaveValue('fixture-only-token');
-    await page.getByRole('button',{name:'Login with Token',exact:true}).click();
+    await page.getByRole('button',{name:'Sign in with token',exact:true}).click();
     await expect(page.getByRole('heading',{name:'Operations center',exact:true})).toBeVisible();
     assert.deepEqual(await page.evaluate(()=>window.adminDesignFixture.loginCalls),['token']);
   }
+});
+
+test('a rejected admin sign-in keeps the form and distinguishes an outage from invalid credentials', async t => {
+  const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  let status = 503;
+  await page.route('**/v2/account/authenticate/custom*', route => route.fulfill({
+    status, json: { message: status === 503 ? 'GoError: upstream failed (SQLSTATE 08006)' : 'Invalid credentials' },
+  }));
+  await page.goto(base + '/login');
+  await page.getByLabel('Telegram ID', { exact: true }).fill('123456');
+  const token = page.getByLabel('Admin token', { exact: true });
+  await token.fill('fixture_token');
+  const submit = page.getByRole('button', { name: 'Sign in with token' });
+  await submit.click();
+  await expect(page.getByRole('alert')).toHaveText('The service is temporarily unavailable. Try again shortly.');
+  await expect(token).toHaveValue('fixture_token');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.screenshot({ path: evidence + '/sign-in-service-unavailable.png' });
+  status = 401;
+  await submit.click();
+  await expect(page.getByRole('alert')).toHaveText('Check your Telegram ID and admin token.');
+});
+
+test('Telegram can retry a service failure and only reports an access problem after a denial', async t => {
+  const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.addInitScript(() => {
+    window.Telegram = { WebApp: { initData: new URLSearchParams({ user: JSON.stringify({ id: 123456 }) }).toString() } };
+  });
+  let attempts = 0;
+  await page.route('**/v2/account/authenticate/device*', route => {
+    attempts++;
+    return route.fulfill({ status: attempts === 1 ? 503 : 403, json: {} });
+  });
+  await page.goto(base + '/login');
+  await expect(page.getByRole('alert')).toHaveText('The service is temporarily unavailable. Try again shortly.');
+  await page.getByRole('button', { name: 'Try again', exact: true }).click();
+  await expect(page.getByRole('alert')).toHaveText('This account needs admin access. Contact a super admin.');
+  assert.equal(attempts, 2);
 });

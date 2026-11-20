@@ -71,7 +71,7 @@ export function RewardEditor() {
     </section>}
     <p className="progression-muted">{t('progression.showcaseDisclosure')}{title?.topicId && ' ' + t('progression.topicTitleDisclosure', { topic: title.topicName })}</p>
     {(changed || store.saving || store.saveError || saved) && <div className="progression-save-bar">
-      {changed && !saved && !store.saveError && <span className="progression-save-hint">{t('progression.design.unsaved')}</span>}{store.saveError && <p role="alert">{t('progression.saveErrors.' + store.saveError)}</p>}{saved && <p role="status">{t('progression.saved')}</p>}
+      {changed && !saved && !store.saveError && <span className="progression-save-hint">{t('progression.design.unsaved')}</span>}{store.saveError && <p data-feedback="notice" role="alert">{t('progression.saveErrors.' + store.saveError)}</p>}{saved && <p role="status">{t('progression.saved')}</p>}
       {store.saveError === 'stale' && <button className="duel-text-button" onClick={() => { setTryOn(null); setDraft(store.snapshot!.selections); setRevision(store.snapshot!.revision); }}>{t('progression.useLatestSelections')}</button>}
       {changed && <button className="duel-text-button" disabled={store.saving} onClick={() => { setDraft(store.snapshot!.selections); setRevision(store.snapshot!.revision); setTryOn(null); setSaved(false); }}>{t('progression.design.discard')}</button>}
       <button className="duel-button" disabled={store.saving || !changed} onClick={async () => {

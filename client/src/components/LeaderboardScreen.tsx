@@ -133,7 +133,7 @@ export function LeaderboardScreen({
           </button>
         )}
         {error && (
-          <div className="duel-notice" role="alert">
+          <div className="duel-notice" data-feedback="notice" role="alert">
             {t('competition.loadError')}
             <button className="duel-text-button" onClick={refresh}>
               {t('common.retry')}

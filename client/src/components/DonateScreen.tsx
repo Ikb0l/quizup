@@ -1,3 +1,4 @@
+import { playerErrorText } from '../lib/player-feedback';
 // Donate Screen - Support the game with Telegram Stars
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
@@ -152,7 +153,7 @@ export function DonateScreen({ onBack }: DonateScreenProps) {
   const handleDonate = async () => {
     if (!starsAvailable) return;
     if (finalStars < 50) {
-      setError('Minimum donation is 50 Stars');
+      setError(t('feedback.starsMinimum'));
       return;
     }
 
@@ -185,13 +186,12 @@ export function DonateScreen({ onBack }: DonateScreenProps) {
         telegram.notificationOccurred('success');
         setShowSuccess(true);
       } else if (paymentStatus === 'cancelled') {
-        setError('Payment was cancelled');
+        setError(t('feedback.paymentCancelled'));
       } else {
-        setError('Payment failed. Please try again.');
+        setError(t('feedback.payment'));
       }
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to process donation';
-      setError(errorMessage);
+      setError(playerErrorText(t, err, 'payment'));
       telegram.notificationOccurred('error');
     } finally {
       setIsProcessing(false);
@@ -201,7 +201,7 @@ export function DonateScreen({ onBack }: DonateScreenProps) {
   const handleManualDonation = async () => {
     const amountValue = Number(manualAmount);
     if (!amountValue || amountValue < 1) {
-      setManualError('Minimum donation is $1');
+      setManualError(t('feedback.donationMinimum'));
       return;
     }
 
@@ -220,8 +220,7 @@ export function DonateScreen({ onBack }: DonateScreenProps) {
 
       setManualDonationId(response.donationId || null);
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to create donation';
-      setManualError(errorMessage);
+      setManualError(playerErrorText(t, err, 'payment'));
     } finally {
       setManualProcessing(false);
     }
@@ -301,9 +300,7 @@ export function DonateScreen({ onBack }: DonateScreenProps) {
 
         {/* Error */}
         {error && (
-          <Card variant="glass" className="bg-error/20 border-error/30 mb-4">
-            <p className="text-error text-sm text-center">{error}</p>
-          </Card>
+          <p data-feedback="notice" role="alert" className="mb-4">{error}</p>
         )}
 
         {/* Donation Tiers */}
@@ -367,7 +364,7 @@ export function DonateScreen({ onBack }: DonateScreenProps) {
               </p>
 
               {manualError && (
-                <p className="text-error text-sm">{manualError}</p>
+                <p className="text-error text-sm" data-feedback="notice" role="alert">{manualError}</p>
               )}
 
               <div className="grid grid-cols-1 gap-3">

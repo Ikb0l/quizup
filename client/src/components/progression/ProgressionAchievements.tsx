@@ -20,7 +20,7 @@ function AchievementCollectionStatus() {
   const { t } = useTranslation();
   const store = useProgressionStore();
   return <div className="xp-awards-status">
-    {store.collectionErrors.achievements && <p className="progression-notice" role="alert">{t('progression.loadError')} <button className="duel-text-button" onClick={() => void store.loadCollection('achievements')}>{t('common.retry')}</button></p>}
+    {store.collectionErrors.achievements && <p className="progression-notice" data-feedback="notice" role="alert">{t('progression.loadError')} <button className="duel-text-button" onClick={() => void store.loadCollection('achievements')}>{t('common.retry')}</button></p>}
     {store.collectionLoading.achievements && <p role="status" className="progression-muted">{t('common.loading')}</p>}
     {store.cursors.achievements && <button className="duel-text-button" disabled={store.collectionLoading.achievements} onClick={() => void store.loadCollection('achievements', true)}>{t('social.loadMore')}</button>}
   </div>;
@@ -71,7 +71,7 @@ export function AchievementDetail({ item, owner = false, onClose, onSelect }: { 
       return reward ? <div className={'xp-award-rewards__item xp-award-rewards__item--' + reward.kind} key={id}><RewardArtwork reward={reward} size="browse" /><span><small>{t('progression.rewardKinds.' + reward.kind)}</small><strong>{localized(reward.name, i18n.language)}</strong></span></div> : null;
     })}</section>}
     {owner && <p className="xp-award-disclosure">{t('progression.showcaseDisclosure')}</p>}
-    {store.saveError && owner && <p className="progression-notice" role="alert">{t('progression.saveErrors.' + store.saveError)}</p>}
+    {store.saveError && owner && <p className="progression-notice" data-feedback="notice" role="alert">{t('progression.saveErrors.' + store.saveError)}</p>}
     {item.earned && replayingId === item.id && <AwardRevealDialog awards={[presentAchievement(item, store.catalogue)]} owner={owner} onClose={() => setReplayingId(null)} />}
   </SocialDialog>;
 }

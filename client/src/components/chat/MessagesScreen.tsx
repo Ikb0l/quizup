@@ -96,7 +96,7 @@ function MessagesView({ peerId, onBack, onOpenPlayer, onFindFriends }: MessagesS
               <span>{t('chat.resume')} </span>
             </button>)}
           </section>}
-          {state.inboxError && <div className="chat-banner" role="alert">{t('chat.inboxFailed')}
+          {state.inboxError && <div className="chat-banner" data-feedback="notice" role="alert">{t('chat.inboxFailed')}
             <button className="duel-text-button" onClick={() => void state.refreshInbox(state.inboxError === 'more')}>{t('common.retry')}</button>
           </div>}
           {!state.inboxLoaded && state.inboxLoading && <div className="chat-skeleton" role="status" aria-label={t('common.loading')}>{[0, 1, 2, 3, 4].map(n => <i key={n} />)}</div>}

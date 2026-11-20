@@ -1,3 +1,4 @@
+import { getErrorMessage } from '../lib/errors';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDashboardSnapshot } from '../domains/dashboard/api';
@@ -13,7 +14,7 @@ export default function DashboardPage() {
   }
   if (!data) {
     return <div className="page-shell"><PageHeader title="Dashboard" subtitle="Platform activity and daily operations." />
-      <EmptyState title="Dashboard snapshot unavailable" subtitle={error?.message || 'The admin API did not return a valid dashboard snapshot.'}
+      <EmptyState title="Dashboard snapshot unavailable" subtitle={getErrorMessage(error, 'Refresh to load the dashboard.')}
         action={<Button loading={isFetching} onClick={() => void refetch()}>Retry</Button>} />
     </div>;
   }
@@ -22,7 +23,7 @@ export default function DashboardPage() {
   return <div className="page-shell dashboard-workspace">
     <PageHeader title="Operations center" eyebrow="Your daily overview" subtitle="Keep an eye on activity, content and the work that needs you."
       actions={<><span className={`dashboard-health ${healthCheck?.status === 'healthy' ? 'is-healthy' : 'is-attention'}`}><span aria-hidden="true" />{healthCheck?.status === 'healthy' ? 'Runtime healthy' : healthCheck?.status || 'Health unavailable'}</span><Button variant="secondary" loading={isFetching} onClick={() => void refetch()}>Refresh snapshot</Button></>} />
-    {error && <div className="workspace-alert" role="status">Showing the latest successful snapshot. Refresh warning: {error.message}</div>}
+    {error && <div className="workspace-alert" role="status">Showing the last update. {getErrorMessage(error, "Refresh for the latest figures.")}</div>}
 
     <div className="admin-metric-strip grid-cols-2 lg:grid-cols-4">
       <StatCard title="Total users" value={summary.totalUsers} subtitle={`${summary.newUsersToday} new today`} icon={<UsersIcon />} />

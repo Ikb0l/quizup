@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { inferMapping, mapImportRow, parseCsv, rowsFromSheet } from './importParsing';
 it('preserves quoted commas, escaped quotes and paragraphs in CSV',()=>{
   expect(parseCsv('question,explanation\r\n"Which, one?","A ""quote""\nand a paragraph"')).toEqual([['question','explanation'],['Which, one?','A "quote"\nand a paragraph']]);
-  expect(()=>parseCsv('"unfinished')).toThrow('Unclosed');
+  expect(()=>parseCsv('"unfinished')).toThrow('Add the missing closing quote in the CSV file.');
 });
 it('requires unambiguous headers and ignores empty worksheet rows',()=>{
   expect(()=>rowsFromSheet([['question','question']])).toThrow('unique');

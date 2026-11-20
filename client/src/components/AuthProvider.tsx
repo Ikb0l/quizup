@@ -1,3 +1,4 @@
+import { playerErrorText } from '../lib/player-feedback';
 // AuthProvider component - Handles authentication flow
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAuthStore } from '../stores/authStore';
@@ -160,7 +161,7 @@ function ErrorScreen({ error, onRetry }: ErrorScreenProps) {
       <section className="auth-recovery" role="alert">
         <span className="auth-recovery__error" aria-hidden="true">!</span>
         <h1>{t('auth.connectionTitle')}</h1>
-        <p>{t(authErrorKey(error, 'auth.errors.startup'))}</p>
+        <p>{authErrorKey(error) === 'feedback.rateLimited' ? playerErrorText(t, error, 'load') : t(authErrorKey(error, 'auth.errors.startup'))}</p>
         <button type="button" onClick={onRetry} className="auth-submit">{t('auth.retry')}</button>
       </section>
     </AuthFrame>

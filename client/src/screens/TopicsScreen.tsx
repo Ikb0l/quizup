@@ -173,7 +173,7 @@ export function TopicsScreen({ onOpenTopic }: { onOpenTopic: (id: string) => voi
           </div>
         </div>
         {error && categories.length > 0 && (
-          <p className="discovery-notice" role="alert">
+          <p className="discovery-notice" data-feedback="notice" role="alert">
             {t('discovery.loadError')}{' '}
             <button onClick={() => void fetchCategories({ force: true })}>{t('common.retry')}</button>
           </p>
@@ -217,7 +217,7 @@ export function TopicsScreen({ onOpenTopic }: { onOpenTopic: (id: string) => voi
           </section>
         )}
         {follows.error && (
-          <p className="discovery-notice" role="alert">
+          <p className="discovery-notice" data-feedback="notice" role="alert">
             {t('discovery.followError')}{' '}
             <button onClick={() => void follows.fetch(true)}>{t('common.retry')}</button>
           </p>

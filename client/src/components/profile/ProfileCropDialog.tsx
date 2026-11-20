@@ -30,7 +30,7 @@ export function ProfileCropDialog({ image, slot, identity, coveredByReward = fal
     <p className="profile-editor-help">{t('profileEditor.cropHint')}</p>
     <div className="profile-crop-controls"><label>{t('profileEditor.zoom')}<input type="range" min="1" max="3" step=".01" value={zoom} onChange={event => setZoom(Number(event.target.value))} /></label><label>{t('profileEditor.horizontal')}<input type="range" min="-1" max="1" step=".01" value={panX} onChange={event => setPanX(Number(event.target.value))} /></label><label>{t('profileEditor.vertical')}<input type="range" min="-1" max="1" step=".01" value={panY} onChange={event => setPanY(Number(event.target.value))} /></label></div>
     {slot === 'cover' && coveredByReward && <p className="profile-crop-reward-note">{t('profileEditor.design.cropRewardHint')}</p>}
-    {error && <p role="alert" className="profile-editor-error">{t('profileEditor.errors.' + error)}</p>}
+    {error && <p data-feedback="notice" role="alert" className="profile-editor-error">{t('profileEditor.errors.' + error)}</p>}
     </div></div>
   </SocialDialog>;
 }

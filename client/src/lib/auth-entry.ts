@@ -2,6 +2,8 @@
 // Unexpected server messages may contain implementation details.
 export function authErrorKey(message: string, fallback = 'auth.errors.requestFailed'): string {
   const value = message.toLowerCase();
+  if (/rate limit exceeded|too many (?:requests|attempts)|\(429\)/.test(value)) return 'feedback.rateLimited';
+  if (/service unavailable|bad gateway|gateway timeout|maintenance|\(50[234]\)/.test(value)) return 'feedback.service';
   if (value.includes('invalid nickname or password')) return 'auth.errors.credentials';
   if (value.includes('nickname is already taken')) return 'auth.errors.nicknameTaken';
   if (value.includes('referral code has expired')) return 'auth.errors.referralExpired';

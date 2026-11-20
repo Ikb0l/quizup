@@ -24,7 +24,7 @@ export function FollowCounts({ userId, name }: { userId: string; name: string })
         <strong>{count == null ? '—' : count.toLocaleString(i18n.language)}</strong><span>{t('playerFollows.' + direction)}</span>
       </button>;
     })}
-    {error && <div className="follow-counts__error" role="alert"><span>{t(error === 'unavailable' ? 'playerFollows.errors.unavailable' : 'playerFollows.loadFailed')}</span>
+    {error && <div className="follow-counts__error" data-feedback="notice" role="alert"><span>{t(error === 'unavailable' ? 'playerFollows.errors.unavailable' : 'playerFollows.loadFailed')}</span>
       {error !== 'unavailable' && <button className="duel-text-button" onClick={() => void fetchSummary(userId, true)}>{t('common.retry')}</button>}
     </div>}
   </div>;

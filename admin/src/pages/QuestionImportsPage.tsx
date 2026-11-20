@@ -1,3 +1,4 @@
+import { getErrorMessage, operatorReason, OperatorFeedback } from '../lib/errors';
 import { QuestionWorkspaceNav } from '../domains/questions/QuestionWorkspaceNav';
 import { BankActivation } from '../domains/questions/BankActivation';
 import { prepareBackupTopics } from '../domains/categories/backupArtwork';
@@ -198,7 +199,7 @@ export default function QuestionImportsPage() {
           } else if (content.image === '') content.image = null;
           const size = new TextEncoder().encode(JSON.stringify(content)).length;
           if (size > 280000)
-            throw Error(
+            throw new OperatorFeedback(
               `Row ${start + 1 + parsed.rowOffset} is too large. Optimize its image or shorten its passage.`
             );
           if (batch.length && bytes + size > 280000) break;
@@ -221,7 +222,7 @@ export default function QuestionImportsPage() {
         queryKey: ['admin', 'questionImports'],
       });
     } catch (e) {
-      if (mounted.current) setError(e instanceof Error ? e.message : String(e));
+      if (mounted.current) setError(getErrorMessage(e, "Change unconfirmed. Refresh the import before trying again."));
     } finally {
       if (mounted.current) setBusy('');
     }
@@ -233,7 +234,7 @@ export default function QuestionImportsPage() {
       await action();
       await refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(getErrorMessage(e, "Change unconfirmed. Refresh the import before trying again."));
     } finally {
       setBusy('');
     }
@@ -259,7 +260,7 @@ export default function QuestionImportsPage() {
         errors: all,
       });
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(getErrorMessage(e, 'Couldn’t download the error report. Try downloading it again.'));
     } finally {
       setBusy('');
     }
@@ -296,8 +297,8 @@ export default function QuestionImportsPage() {
         )}
       </ol>
       {(error || detail.error || jobs.error) && (
-        <div role="alert" className="workspace-alert">
-          {error || detail.error?.message || jobs.error?.message}
+        <div data-feedback="notice" role="alert" className="workspace-alert">
+          {error || (detail.error ? getErrorMessage(detail.error, "Couldn’t load the import. Refresh to try again.") : null) || (jobs.error ? getErrorMessage(jobs.error, "Couldn’t load the import. Refresh to try again.") : null)}
         </div>
       )}
       {job?.status === 'cancelled' ? (
@@ -589,7 +590,7 @@ export default function QuestionImportsPage() {
                             row.error ? 'text-red-700' : 'text-emerald-700'
                           }
                         >
-                          {row.error || 'Ready'}
+                          {row.error ? operatorReason(row.error, 'Check the question, answers and topic in this row.') : 'Ready'}
                         </td>
                       </tr>
                     ))}

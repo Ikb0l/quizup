@@ -41,7 +41,7 @@ export function OnlineFinalSettings({ config, onChange, embedded = false, bankFi
       <p className="season-muted">Save the draft to validate the round calendar. Publish results in the linked tournament after appeals and replays are resolved. Championship medals and prizes follow automatically; published championship results are permanent.</p>
     </details>
     <details className="championship-details" open><summary>Gameplay and question bank</summary>
-      {error && <p role="alert">{error}</p>}
+      {error && <p data-feedback="notice" role="alert">{error}</p>}
       <div className="season-fields">{bankField || <Field label="Final question topic" help="Choose a tournament-only topic. Create one in Topics before publishing this final."><Select value={o.topicKey || ''} onChange={e => patch({ topicKey: e.target.value || undefined, questionPoolIds: undefined })}><option value="">Choose a topic</option>{categories.filter(c => c.isActive && (c.tournamentOnly || c.effectiveTournamentOnly) && !categories.some(child => child.parentId === c.id && child.isActive)).map(c => <option key={c.id} value={c.categoryKey}>{c.name}</option>)}</Select></Field>}
         <Field label="Questions per game"><Input type="number" min={3} max={50} value={o.questionCount} onChange={e => patch({ questionCount: Number(e.target.value) })}/></Field>
         <Field label="Seconds per question"><Input type="number" min={5} max={60} value={o.timePerQuestionMs / 1000} onChange={e => patch({ timePerQuestionMs: Number(e.target.value) * 1000 })}/></Field>

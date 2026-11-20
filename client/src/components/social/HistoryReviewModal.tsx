@@ -21,7 +21,7 @@ export function HistoryReviewModal({ topicName, onOpenPlayer }: { topicName: str
       <div className="duel-dialog history-review" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} onClick={event => event.stopPropagation()}>
         <header className="duel-dialog__header"><h2 id={titleId}>{t('social.matchSummary')}</h2>
           <button ref={closeRef} className="duel-icon-button" onClick={state.closeReview} aria-label={t('common.close')}><XIcon size={22} /></button></header>
-        <div className="duel-dialog__body">{state.reviewError ? <div className="duel-notice" role="alert">{t('history.reviewError')}
+        <div className="duel-dialog__body">{state.reviewError ? <div className="duel-notice" data-feedback="notice" role="alert">{t('history.reviewError')}
           <button className="duel-text-button" onClick={() => void state.fetchReview()}>{t('common.retry')}</button>
         </div> : <p role="status">{t('social.loading')}</p>}</div>
       </div>
@@ -56,7 +56,7 @@ export function HistoryReviewModal({ topicName, onOpenPlayer }: { topicName: str
           : <>
             {state.questions.map((item) => <ReviewQuestion key={item.questionNumber} item={item} matchId={match.matchId} />)}
             {!state.reviewTotal && !state.reviewError && <p className="history-review__note">{t(state.incorrectOnly && state.reviewRevealedTotal > 0 ? 'history.noIncorrect' : 'history.noRevealedQuestions')}</p>}
-            {state.reviewError && <div className="duel-notice" role="alert">{t('history.reviewError')}
+            {state.reviewError && <div className="duel-notice" data-feedback="notice" role="alert">{t('history.reviewError')}
               <button className="duel-text-button" onClick={() => void state.fetchReview(state.reviewError === 'more')}>{t('common.retry')}</button>
             </div>}
             {state.nextOffset != null && !state.reviewError && <button className="duel-text-button history-more" disabled={state.reviewLoadingMore} onClick={() => void state.fetchReview(true)}>

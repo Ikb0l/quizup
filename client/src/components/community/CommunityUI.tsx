@@ -19,7 +19,12 @@ export function CommunityEntry({ path = '', label = 'title', compact = false }: 
 export function CommunityError({ code, retry }: { code?: string | null; retry?: () => void }) {
   const { t } = useTranslation();
   if (!code) return null;
-  return <div className="community-notice" role="alert">{t('community.errors.' + code.split(':')[0], { seconds: code.split(':')[1] || '' })}{retry && <button type="button" onClick={retry}>{t('common.retry')}</button>}</div>;
+  const [key, delay] = code.split(':');
+  const count = /^\d{1,5}$/.test(delay || '') ? Number(delay) : 0;
+  const message = key === 'COMMUNITY_RATE_LIMIT'
+    ? count > 0 && count <= 86400 ? t('feedback.waitSeconds', { count }) : t('feedback.rateLimited')
+    : t('community.errors.' + key, { defaultValue: t('community.errors.COMMUNITY_FAILED') });
+  return <div className="community-notice" data-feedback="notice" role="alert">{message}{retry && <button type="button" onClick={retry}>{t('common.retry')}</button>}</div>;
 }
 export function CommunityAuthorLine({ author, date, onOpenPlayer }: { author: CommunityAuthor | null; date?: string; onOpenPlayer: (id: string) => void }) {
   const { t, i18n } = useTranslation();

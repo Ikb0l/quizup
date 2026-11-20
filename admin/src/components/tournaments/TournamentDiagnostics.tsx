@@ -243,10 +243,10 @@ export default function TournamentDiagnostics({
         }))
       )
         return;
-      const result = await recoveryMutation.mutateAsync(tournamentId);
-      toastSuccess(result.message);
+      await recoveryMutation.mutateAsync(tournamentId);
+      toastSuccess('Progression check requested. Review the updated bracket.');
     } catch (error) {
-      toastError('Could not confirm the progression check: ' + getErrorMessage(error));
+      toastError(getErrorMessage(error, "Couldn’t confirm progression check."));
     } finally {
       requested.current = false;
       setRecoveryRequested(false);
@@ -293,7 +293,7 @@ export default function TournamentDiagnostics({
       </header>
 
       {query.isError && (
-        <div
+        <div data-feedback="warning"
           role="alert"
           className="m-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm leading-relaxed text-amber-900 sm:m-5"
         >

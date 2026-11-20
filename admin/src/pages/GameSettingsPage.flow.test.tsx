@@ -210,7 +210,7 @@ describe('Time between rounds control', () => {
     fireEvent.change(input, { target: { value: '2' } });
     loseNextSaveResponse = true;
     fireEvent.click(screen.getAllByRole('button', { name: 'Save Settings' })[0]);
-    await screen.findByText(/Failed to save settings: Network response lost/);
+    await screen.findByText(/Connection interrupted/);
     fireEvent.click(screen.getAllByRole('button', { name: 'Save Settings' })[0]);
     await screen.findByText('Settings saved successfully!');
     expect(updates[0].operationId).toBe(updates[1].operationId);

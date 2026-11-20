@@ -27,7 +27,7 @@ export function ProfilePhotoPicker({ base, name, avatar, selection, busy, error,
       </div>
       {avatar && <button type="button" className="profile-editor-text profile-editor-text--muted" disabled={busy} onClick={() => choose({ kind: 'none' })}>{t('profileEditor.removePhoto')}</button>}
       {busy && <p role="status" className="profile-editor-help">{t('profileEditor.preparing')}</p>}
-      {error && <p role="alert" className="profile-editor-error">{t('profileEditor.errors.' + error)}</p>}
+      {error && <p data-feedback="notice" role="alert" className="profile-editor-error">{t('profileEditor.errors.' + error)}</p>}
     </div>
   </SocialDialog>;
 }
@@ -56,7 +56,7 @@ export function ProfileCoverPicker({ customCover, earnedCoverId, pending, busy, 
       {!!customCover && <div className="profile-cover-picker__upload">{src ? <img src={src} alt="" /> : <PictureIcon size={28} />}<div><strong>{t('profileEditor.design.customCover')}</strong><span>{t(loading ? 'common.loading' : mediaError ? 'profileEditor.design.imageUnavailable' : pending ? 'profileEditor.design.unsaved' : earnedCoverId ? 'profileEditor.design.savedForLater' : 'profileEditor.design.activeCover')}</span></div><button type="button" className="profile-editor-text profile-editor-text--muted" disabled={busy} onClick={onRemove}>{t('profileEditor.removePhoto')}</button></div>}
       {!earnedCoverId && onRewards && <button type="button" className="profile-editor-text" disabled={busy} onClick={onRewards}>{t('profileEditor.design.browseCovers')}<ChevronRightIcon size={17} /></button>}
       {busy && <p role="status" className="profile-editor-help">{t('profileEditor.preparing')}</p>}
-      {error && <p role="alert" className="profile-editor-error">{t('profileEditor.errors.' + error)}</p>}
+      {error && <p data-feedback="notice" role="alert" className="profile-editor-error">{t('profileEditor.errors.' + error)}</p>}
     </div>
   </SocialDialog>;
 }

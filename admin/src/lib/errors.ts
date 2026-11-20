@@ -1,47 +1,93 @@
-function sanitizeErrorMessage(message: string): string {
-  if (!message) return 'Unknown error';
-  const normalized = message.toLowerCase();
-  const seasonRecovery: Record<string,string> = {
-    SEASON_PREVIEW_EXPIRED: 'This season review expired. Choose Refresh review, check the results, then schedule again.',
-    SEASON_REVIEW_CHANGED: 'The season, final or question bank changed after review. Choose Refresh review to check the current setup before scheduling.',
-    SEASON_PUBLICATION_BLOCKED: 'Scheduling was blocked by a current readiness check. Choose Refresh review to see the exact blockers and repair actions.',
-    SEASON_REVISION_CONFLICT: 'This season was changed in another session. Refresh season, then choose Load latest setup before reviewing again.',
-    CHAMPIONSHIP_REVISION_CONFLICT: 'The final was changed in another session. Refresh season, then choose Load latest setup before reviewing again.',
-    SEASON_EXISTING_FINAL_REQUIRES_ADVANCED: 'This season already has a saved final. Open the Final workspace to manage it; keep that final selected in Setup.',
-    SEASON_INVALID_DURATION: 'Season duration must be 7–90 days. Adjust Starts or Ends, then review again.',
-    CHAMPIONSHIP_INVALID_DATES: 'The final dates are invalid. Set Invitations close before Final starts, and Final ends after Final starts or leave it empty.',
-  };
-  for (const [code,recovery] of Object.entries(seasonRecovery)) if (message.includes(code)) return recovery;
+import { classifyFailure, errorText, isDiagnosticText, retrySeconds } from '../../../lib/uiFeedback';
 
-  if (normalized.includes('championship end must cover every scheduled round')) {
-    return 'The final ends before all scheduled rounds finish. Extend its end time or leave it empty to follow the tournament schedule.';
+// Only use this class for copy authored by the admin app, never for a server response.
+export class OperatorFeedback extends Error {}
+
+const explanations: ReadonlyArray<[RegExp, string]> = [
+  [/SEASON_PREVIEW_EXPIRED/, 'Review expired. Choose Refresh review before scheduling.'],
+  [/SEASON_REVIEW_CHANGED/, 'The season or question bank changed after review. Choose Refresh review.'],
+  [/SEASON_PUBLICATION_BLOCKED/, 'Scheduling is blocked. Choose Refresh review to see the exact blockers.'],
+  [/SEASON_REVISION_CONFLICT|CHAMPIONSHIP_REVISION_CONFLICT/, 'The season changed. Refresh season, then choose Load latest setup.'],
+  [/SEASON_EXISTING_FINAL_REQUIRES_ADVANCED/, 'A final already exists. Manage it in the Final workspace.'],
+  [/SEASON_INVALID_DURATION/, 'A season must last 7–90 days. Adjust its dates.'],
+  [/CHAMPIONSHIP_INVALID_DATES/, 'Close invitations before the final starts. Check the end date.'],
+  [/championship end must cover every scheduled round/i, 'The final ends before all scheduled rounds finish. Extend its end time or leave it empty to follow the tournament schedule.'],
+  [/playing hours cannot|start inside its daily playing hours/i, 'Extend daily playing hours to fit a round and its start time.'],
+  [/invalid tournament operations policy/i, 'Check the tournament schedule settings and review again.'],
+  [/tournament changed/i, 'Tournament changed. Refresh and review your decision.'],
+  [/maintenance could not reach the database/i, 'Automation couldn’t reach the database. Check its connection before retrying.'],
+  [/reviewed replay|resolved match requires/i, 'This match is complete. Use the replay review to change it.'],
+  [/choose a future window long enough/i, 'Choose a future window long enough for the full round.'],
+  [/reschedule dependent|reschedule later rounds first/i, 'Adjust the dependent rounds first, then reschedule this match.'],
+  [/recover the running attempt/i, 'Recover the running game before changing its schedule.'],
+  [/removal.*(?:being updated|busy)|accounting is busy/i, 'Results are being updated. Wait, then review removal again.'],
+  [/removal preview expired|competition changed.*review|removal request changed/i, 'The removal review is out of date. Review the impact again.'],
+  [/type the exact competition name/i, 'Enter the competition name exactly as shown.'],
+  [/removal blocked/i, 'Removal is blocked. Review the outstanding items before continuing.'],
+  [/competition already removed/i, 'This competition was removed. Refresh the list.'],
+  [/GAME_SETTINGS_CONFLICT|AI_SCHEDULE_CONFLICT|STALE_REVISION/i, 'Another admin saved changes. Refresh before saving yours.'],
+  [/COMMUNITY_PIN_LIMIT/, 'Three posts are already pinned. Unpin one first.'],
+  [/COMMUNITY_INVALID/, 'Check the values and expiry date.'],
+  [/COMMUNITY_STALE|COMMUNITY_REQUEST_CONFLICT/, 'This record changed. Reload it before editing.'],
+  [/COMMUNITY_RATE_LIMIT/, 'Too many changes. Wait a moment before trying again.'],
+  [/COMMUNITY_UNAVAILABLE/, 'This content is unavailable to your account.'],
+  [/invalid (?:admin |login )?token|admin token.*invalid|invalid admin credentials/i, 'Check your Telegram ID and admin token.'],
+  [/telegram.*(?:expired|too old)|(?:expired|invalid) initdata/i, 'Reopen the admin app in Telegram to sign in again.'],
+  [/admin access required|missing required admin capability/i, 'Your admin role does not allow this action.'],
+  [/rpc function not found/i, 'This feature is unavailable on this server.'],
+  [/this topic has no stored rating/i, 'Initialize this topic’s rating before adjusting it.'],
+  [/account eligibility changed/i, 'Account eligibility changed. Review the selection again.'],
+  [/conduct changed|ranked[_ ](?:conduct|restriction).*stale|restriction (?:changed|expired)/i, 'Conduct changed. Refresh the player’s restrictions before taking action.'],
+  [/duplicate key|already exists/i, 'A matching record already exists. Check the list before adding another.'],
+  [/invalid.*(?:image|photo).*format|unsupported (?:image|file) (?:type|format)/i, 'Choose an image in a supported format.'],
+];
+
+export function getErrorMessage(error: unknown, fallback = 'Couldn’t complete this request. Refresh to check its status.'): string {
+  if (error instanceof OperatorFeedback) return error.message;
+  const text = errorText(error);
+  const minutes = /round window too short; allow at least (\d{1,5}) minutes/i.exec(text);
+  if (minutes) return `Set Round window to at least ${minutes[1]} minutes, then review again.`;
+  const match = explanations.find(([pattern]) => pattern.test(text));
+  if (match) return match[1];
+  switch (classifyFailure(error)) {
+    case 'rateLimited': {
+      const seconds = retrySeconds(text);
+      return seconds ? `Try again in ${seconds} ${seconds === 1 ? 'second' : 'seconds'}.` : 'Too many attempts. Wait a moment before trying again.';
+    }
+    case 'session': return 'Your session expired. Sign in again.';
+    case 'permission': return 'Your admin role does not allow this action.';
+    case 'changed': return 'This record changed. Refresh before editing.';
+    case 'missing': return 'This record is unavailable. Refresh the list.';
+    case 'tooLarge': return 'Choose a smaller file.';
+    case 'service': return 'The service is temporarily unavailable. Try again shortly.';
+    case 'connection': return 'Connection interrupted. Refresh to check the current status.';
+    default: return fallback;
   }
-  const roundMinimum = message.match(/Round window too short; allow at least (\d+) minutes/i);
-  if (roundMinimum) return `Round window is too short. Open Schedule, check-in and appeals and set Round window to at least ${roundMinimum[1]} minutes, then review again.`;
-  if (normalized.includes('playing hours cannot') || normalized.includes('start inside its daily playing hours')) return 'The daily playing hours cannot fit this final. Open Schedule, check-in and appeals, extend Daily opening/closing to fit a full round, and place Final starts inside those hours.';
-  if (normalized.includes('invalid tournament operations policy')) return 'A schedule setting is outside its allowed range. Open Schedule, check-in and appeals, correct the marked values, then review again.';
-  if (normalized.includes('rpc function not found')) {
-    return 'This admin feature is unavailable on the current server build.';
-  }
-  return message;
 }
 
-export function getErrorMessage(err: unknown): string {
-  if (!err) return 'Unknown error';
-  if (typeof err === 'string') return sanitizeErrorMessage(err);
-  if (err instanceof Error) return sanitizeErrorMessage(err.message || 'Unknown error');
+// For fields explicitly documented as display copy, such as question import row issues.
+export function operatorReason(text: string, fallback: string): string {
+  return text.trim() && !isDiagnosticText(text) ? text : getErrorMessage(text, fallback);
+}
 
-  if (typeof err === 'object') {
-    const maybeMessage = (err as { message?: unknown }).message;
-    if (typeof maybeMessage === 'string' && maybeMessage.length > 0) return sanitizeErrorMessage(maybeMessage);
-
-    const maybeError = (err as { error?: unknown }).error;
-    if (typeof maybeError === 'string' && maybeError.length > 0) return sanitizeErrorMessage(maybeError);
+export async function adminSignInMessage(error: unknown, method: 'telegram' | 'token'): Promise<string> {
+  let failure = error;
+  if (typeof Response !== 'undefined' && error instanceof Response) {
+    let body: unknown;
+    try { body = await error.clone().json(); } catch { /* Empty and non-JSON responses still have a status. */ }
+    const retry = error.headers.get('Retry-After');
+    const delay = retry && /^\d{1,5}$/.test(retry) ? ` Try again in ${retry} seconds.` : '';
+    failure = { message: errorText(body) + delay, status: error.status };
   }
-
-  try {
-    return sanitizeErrorMessage(JSON.stringify(err));
-  } catch {
-    return 'Unknown error';
+  const kind = classifyFailure(failure);
+  const text = errorText(failure);
+  if (kind === 'permission') return 'This account needs admin access. Contact a super admin.';
+  if (method === 'telegram' && (kind === 'session' || /initdata|telegram.*expired/i.test(text))) {
+    return 'Reopen the admin app in Telegram to sign in again.';
   }
+  if (method === 'token' && (kind === 'session' || /invalid.*(?:token|credentials)/i.test(text))) {
+    return 'Check your Telegram ID and admin token.';
+  }
+  if (kind === 'connection') return 'Connection interrupted. Check your connection and sign in again.';
+  return getErrorMessage(failure, 'Couldn’t sign in. Try again shortly.');
 }

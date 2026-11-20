@@ -72,7 +72,7 @@ export function SeasonMatchResultCard({ matchId, initial, admission, onOpen }: {
       {result?.qualified && <p>{t('season.qualificationMet')}</p>}
     </>}
     {reason && <p>{t('season.match.' + reason, { defaultValue: t('season.match.excluded') })}</p>}
-    {error && <p role="alert">{t('season.match.error')} <button type="button" className="duel-text-button" disabled={checking} onClick={() => retry.current()}>{t('common.retry')}</button></p>}
+    {error && <p data-feedback="notice" role="alert">{t('season.match.error')} <button type="button" className="duel-text-button" disabled={checking} onClick={() => retry.current()}>{t('common.retry')}</button></p>}
     <button type="button" className="duel-text-button" onClick={() => onOpen(season.seasonId)}>{t('season.match.open')}</button>
   </section>;
 }

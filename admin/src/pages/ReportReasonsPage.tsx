@@ -25,7 +25,7 @@ export default function ReportReasonsPage() {
       <Button variant="secondary" disabled={query.isFetching} onClick={() => void query.refetch()}>Refresh reasons</Button>
     </div>
     <nav className="admin-tabs" aria-label="Report reason types">{kinds.map(value => <button type="button" key={value} aria-current={kind === value ? 'page' : undefined} onClick={() => { const next = new URLSearchParams(params); next.set('kind', value); setParams(next); }}>{reportKindLabels[value]}</button>)}</nav>
-    {query.error && <p role="alert" className="text-sm text-red-700">{getErrorMessage(query.error)}</p>}
+    {query.error && <p data-feedback="notice" role="alert" className="text-sm text-red-700">{getErrorMessage(query.error)}</p>}
     {query.isPending ? <p role="status">Loading reasons…</p> : <section className="operations-section">
       <h2 className="mb-4 text-lg font-semibold">{reportKindLabels[kind]}</h2>
       <ul className="divide-y divide-slate-200">{query.data?.reasons.filter(reason => reason.kind === kind).map(reason => <li key={reason.code} className="flex items-center justify-between gap-4 py-4">
@@ -50,7 +50,7 @@ export default function ReportReasonsPage() {
         <label className="grid gap-2 text-sm">Uzbek label<Input required maxLength={100} disabled={mutation.isPending} value={draft.labelUz} onChange={event => setDraft({ ...draft, labelUz: event.target.value })} /></label>
         <label className="grid gap-2 text-sm">Display order<Input required type="number" min={0} max={1000} step={1} disabled={mutation.isPending} value={draft.sortOrder} onChange={event => setDraft({ ...draft, sortOrder: Number(event.target.value) })} /></label>
         <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" disabled={mutation.isPending} checked={draft.enabled} onChange={event => setDraft({ ...draft, enabled: event.target.checked })} />Enabled for new reports</label>
-        {error && <p role="alert" className="break-words text-sm text-red-700">{error}</p>}
+        {error && <p data-feedback="notice" role="alert" className="break-words text-sm text-red-700">{error}</p>}
         <div className="flex flex-wrap gap-3"><Button type="submit" loading={mutation.isPending}>Save reason</Button><Button type="button" variant="secondary" disabled={mutation.isPending} onClick={() => setDraft(null)}>Cancel</Button></div>
       </form>
       </div>

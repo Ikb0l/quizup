@@ -1,3 +1,5 @@
+import { OperatorFeedback } from '../../lib/errors';
+
 export type RawRow = Record<string, unknown>;
 export type FieldMapping = Record<string, string>;
 export const IMPORT_FIELDS = [
@@ -64,11 +66,11 @@ export function parseCsv(text: string): string[][] {
       continue;
     }
     if (closed && c.trim())
-      throw Error('Unexpected text after a quoted CSV cell');
-    if (c === '"') throw Error('Quote inside an unquoted CSV cell');
+      throw new OperatorFeedback('Remove the extra text after the closing quote in the CSV cell.');
+    if (c === '"') throw new OperatorFeedback('Enclose CSV cells that contain quotation marks in double quotes.');
     if (!closed) cell += c;
   }
-  if (quoted) throw Error('Unclosed quote in CSV file');
+  if (quoted) throw new OperatorFeedback('Add the missing closing quote in the CSV file.');
   row.push(cell);
   if (row.some((v) => v.trim())) rows.push(row);
   return rows;
@@ -80,7 +82,7 @@ export function rowsFromSheet(sheet: unknown[][]): RawRow[] {
     headers.some((v) => !v) ||
     new Set(headers).size !== headers.length
   )
-    throw Error('Use a header row with unique, non-empty column names');
+    throw new OperatorFeedback('Give each column a unique, non-empty header.');
   return sheet
     .slice(1)
     .filter((row) => row.some((v) => v !== null && v !== undefined && v !== ''))

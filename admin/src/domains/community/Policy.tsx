@@ -31,7 +31,7 @@ function GlobalPolicy({ policy, reload, allowed }: { policy: CommunityPolicy; re
     {!draft.enabled && <p className="rounded-lg bg-slate-100 p-3 text-sm">Community is hidden from players when reading is disabled. Moderators retain access.</p>}
     {draft.enabled && !draft.writeEnabled && <p className="rounded-lg bg-amber-50 p-3 text-sm">Players can read published content, but posting and reactions are paused.</p>}
     <div className="grid gap-4 sm:grid-cols-2">{(Object.keys(limitLabels) as (keyof CommunityPolicy['limits'])[]).map(key => <label key={key} className="grid gap-2 text-sm">{limitLabels[key]} (max {limitMax[key].toLocaleString()})<Input type="number" step="1" max={limitMax[key]} min={key === 'trustAgeHours' || key === 'trustMatches' ? 0 : 1} disabled={!allowed || saving} value={Number.isNaN(draft.limits[key]) ? '' : draft.limits[key]} onChange={event => setDraft({ ...draft, limits: { ...draft.limits, [key]: event.target.value === '' ? NaN : Number(event.target.value) } })} /></label>)}</div>
-    {!valid && <p role="alert" className="text-sm text-red-700">Enter whole numbers within the supported limits; only trust thresholds may be zero.</p>}
+    {!valid && <p data-feedback="notice" role="alert" className="text-sm text-red-700">Enter whole numbers within the supported limits; only trust thresholds may be zero.</p>}
     {valid && <ActionForm draft={{ operation: 'policy', enabled: draft.enabled, writeEnabled: draft.writeEnabled, limits: draft.limits, expectedRevision: draft.revision }} label="Save global policy" allowed={allowed} onPendingChange={setSaving} onDone={result => setDraft(previous => ({ ...previous, revision: result.revision }))} reload={async () => { const latest = await reload(); setDraft(latest); return latest; }} />}
   </Section>;
 }
@@ -39,7 +39,7 @@ export function Policy() {
   const query = useCommunityRead({ view: 'policy' }, policySchema); const { can } = useRBAC();
   const reload = async () => { const result = await query.refetch(); if (result.error) throw result.error; if (!result.data) throw new Error('Policy unavailable'); return result.data; };
   return <div className="space-y-5">
-    {query.error && <div role="alert" className="rounded-lg bg-amber-50 p-4">{communityError(query.error)} <Button variant="ghost" onClick={() => void query.refetch()}>Retry policy</Button></div>}
+    {query.error && <div data-feedback="warning" role="alert" className="rounded-lg bg-amber-50 p-4">{communityError(query.error)} <Button variant="ghost" onClick={() => void query.refetch()}>Retry policy</Button></div>}
     {!query.data ? <p role="status">{query.isPending ? 'Loading community policy…' : 'Policy unavailable.'}</p> : <>
       <GlobalPolicy policy={query.data} reload={reload} allowed={can('community.configure')} />
       <Section title="Topic policies" subtitle="Untrusted authors always require approval. These settings can also require review for trusted authors."><div className="space-y-3">{query.data.topics.map(topic => <TopicPolicy key={topic.id} topic={topic} reload={reload} allowed={can('community.configure')} />)}</div>{!query.data.topics.length && <p>No topics are available.</p>}</Section>

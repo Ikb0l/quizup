@@ -100,7 +100,7 @@ export function SearchingScreen() {
           </span>
           <p className="opponent-search__notice">{t(`matchmaking.rating.${queueRatingMode || 'global'}`)}</p>
           {cancelFailed && (
-            <p className="opponent-search__notice" role="alert">
+            <p className="opponent-search__notice" data-feedback="notice" role="alert">
               {error || t('matchUi.cancelFailed')}
             </p>
           )}

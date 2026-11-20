@@ -65,7 +65,7 @@ function AwardActions({ award, onInteract, onExploreRewards }: { award: Presente
     const ok = await store.save({ selections: next }, snapshot.revision);
     if (ok) { setSaved(true); setChoosing(false); }
   };
-  if (store.collectionErrors[collection] && !owned && !selected) return <div className="award-actions"><p role="alert">{t('progression.reveal.ownershipUnavailable')}</p><button type="button" className="award-action-secondary" onClick={() => void loadCollection(collection)}>{t('common.retry')}</button></div>;
+  if (store.collectionErrors[collection] && !owned && !selected) return <div className="award-actions"><p data-feedback="notice" role="alert">{t('progression.reveal.ownershipUnavailable')}</p><button type="button" className="award-action-secondary" onClick={() => void loadCollection(collection)}>{t('common.retry')}</button></div>;
   if (!owned && !selected && (!loaded || loading || (!entry && cursor))) return <p className="award-actions__hint" role="status">{t('common.loading')}</p>;
   if (!owned && !selected) return <div className="award-actions">{onExploreRewards
     ? <button type="button" className="award-action-secondary" onClick={() => { onInteract?.(); onExploreRewards(); }}>{t('progression.design.exploreRewards')}</button>
@@ -77,7 +77,7 @@ function AwardActions({ award, onInteract, onExploreRewards }: { award: Presente
       if (!item) return null;
       return <button key={id} type="button" disabled={store.saving} onClick={() => void apply(id)}><AchievementMedal family={item.family} tier={achievementTier(item, store.catalogue?.achievements)} size={44} compact /><span>{achievementLabel(item, i18n.language)}</span></button>;
     })}</div>}
-    {attempted && store.saveError && <p className="award-actions__error" role="alert">{t('progression.saveErrors.' + store.saveError)}</p>}
+    {attempted && store.saveError && <p className="award-actions__error" data-feedback="notice" role="alert">{t('progression.saveErrors.' + store.saveError)}</p>}
     {award.kind === 'achievement' && !selected && <p className="award-actions__hint">{t('progression.reveal.featureHint')}</p>}
   </div>;
 }

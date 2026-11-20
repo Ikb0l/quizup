@@ -1,3 +1,4 @@
+import { getErrorMessage, OperatorFeedback } from '../../lib/errors';
 import { unzipSync, strFromU8 } from 'fflate';
 import { readSheet } from 'read-excel-file/web-worker';
 import { parseCsv, rowsFromSheet, type RawRow } from './importParsing';
@@ -16,18 +17,15 @@ function boundedZip(bytes: Uint8Array) {
     filter: (file) => {
       size += file.originalSize;
       entries++;
-      if (
-        size > 50 * 1024 * 1024 ||
-        entries > 1500 ||
-        file.originalSize > 20 * 1024 * 1024
-      )
-        throw Error('Archive exceeds the 50 MB expanded limit');
+      if (entries > 1500) throw new OperatorFeedback('Split the ZIP into archives with up to 1,500 entries each.');
+      if (size > 50 * 1024 * 1024) throw new OperatorFeedback('Split the ZIP so each archive expands to 50 MB or less.');
+      if (file.originalSize > 20 * 1024 * 1024) throw new OperatorFeedback('Keep each file inside the ZIP at 20 MB or less.');
       if (
         file.name.split(/[\\/]/).includes('..') ||
         file.name.startsWith('/') ||
         file.name.includes('\0')
       )
-        throw Error('Unsafe archive path');
+        throw new OperatorFeedback('Use relative file paths inside the ZIP.');
       return !file.name.endsWith('/');
     },
   });
@@ -45,16 +43,16 @@ async function parse(
   if (/\.csv$/i.test(name))
     return { rows: rowsFromSheet(parseCsv(text)), rowOffset: 1 };
   if (!/\.json$/i.test(name))
-    throw Error(
-      'Choose JSON, CSV, XLSX, or a ZIP containing one of these files'
+    throw new OperatorFeedback(
+      'Choose JSON, CSV, XLSX, or a ZIP containing one of these files.'
     );
   const data = JSON.parse(text);
-  const rows = Array.isArray(data) ? data : data.questions;
+  const rows = Array.isArray(data) ? data : data?.questions;
   if (
     !Array.isArray(rows) ||
     rows.some((v) => !v || typeof v !== 'object' || Array.isArray(v))
   )
-    throw Error('JSON must contain question objects in an array');
+    throw new OperatorFeedback('Put the questions in a JSON array.');
   return {
     rows,
     rowOffset: 0,
@@ -68,8 +66,8 @@ self.onmessage = async (event: MessageEvent<{ file: File }>) => {
   try {
     const file = event.data.file;
     if (file.size > 20 * 1024 * 1024)
-      throw Error(
-        'Use files under 20 MB; split larger collections into batches'
+      throw new OperatorFeedback(
+        'Choose a file of 20 MB or less. Split larger collections into batches.'
       );
     const buffer = await file.arrayBuffer();
     const bytes = new Uint8Array(buffer);
@@ -86,8 +84,8 @@ self.onmessage = async (event: MessageEvent<{ file: File }>) => {
         /\.(json|csv|xlsx)$/i.test(n)
       );
       if (sources.length !== 1)
-        throw Error(
-          'ZIP must contain exactly one question data file and optional images'
+        throw new OperatorFeedback(
+          'Include exactly one question data file in the ZIP. Images are optional.'
         );
       name = sources[0];
       data = assets[name];
@@ -95,13 +93,13 @@ self.onmessage = async (event: MessageEvent<{ file: File }>) => {
     }
     const result = await parse(data, name);
     if (!result.rows.length || result.rows.length > 5000)
-      throw Error('Import 1–5,000 questions at a time');
+      throw new OperatorFeedback('Import 1–5,000 questions at a time.');
     self.postMessage({
       result: { ...result, assets, hash } satisfies ParsedImport,
     });
   } catch (error) {
     self.postMessage({
-      error: error instanceof Error ? error.message : String(error),
+      error: error instanceof SyntaxError ? 'Check the JSON syntax and select the file again.' : getErrorMessage(error, 'Couldn’t read the file. Check its format and try again.'),
     });
   }
 };

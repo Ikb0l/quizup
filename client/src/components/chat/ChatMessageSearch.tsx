@@ -61,7 +61,7 @@ export function ChatMessageSearch({ active, onClose, onJump }: { active: boolean
         <p dir="auto">{message.kind === 'sticker' && <StickerArt sticker={message.sticker} compact />}<Highlight body={preview(message)} query={term} /></p>
       </button></li>)}</ol>
       {loading && <p className="chat-status" role="status">{t('common.loading')}</p>}
-      {error && <p className="chat-banner" role="alert">{t('chat.searchMessagesFailed')} <button className="duel-text-button" onClick={() => result?.nextCursor ? void more() : setAttempt(value => value + 1)}>{t('common.retry')}</button></p>}
+      {error && <p className="chat-banner" data-feedback="notice" role="alert">{t('chat.searchMessagesFailed')} <button className="duel-text-button" onClick={() => result?.nextCursor ? void more() : setAttempt(value => value + 1)}>{t('common.retry')}</button></p>}
       {result?.nextCursor && <button className="duel-text-button chat-thread__older" disabled={loading} onClick={() => void more()}>{t('chat.moreResults')}</button>}
     </div>
   </section>;

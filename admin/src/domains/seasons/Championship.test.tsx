@@ -60,7 +60,7 @@ it('retries only remaining candidates after a partial batch failure', async () =
   fireEvent.click(await screen.findByLabelText('Select all awaiting review on this page')); fireEvent.click(screen.getByRole('button', { name: 'Verify selected (2)' }));
   fireEvent.change(screen.getByLabelText('Decision reason'), { target: { value: 'Both identity records checked' } });
   fireEvent.click(screen.getByRole('button', { name: 'Verify and update invitations' }));
-  await screen.findByText('Temporary network failure');
+  await screen.findByText('Connection interrupted. Refresh to check the current status.');
   fireEvent.click(screen.getByRole('button', { name: 'Verify and update invitations' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   const writes = rpc.mock.calls.filter(call => call[0] === 'admin_review_season_championship_candidate_v1').map(call => call[1]);

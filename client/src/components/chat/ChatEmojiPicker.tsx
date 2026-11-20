@@ -68,7 +68,7 @@ export function ChatEmojiPicker({ ownerId, onSelect, onClose, onSendSticker, rea
       </div>}
       <div className="chat-expression__scroll" ref={scroll}>
         {!data && !failed && <p className="chat-status" role="status">{t('common.loading')}</p>}
-        {failed && <p className="chat-banner" role="alert">{t('chat.emojiLoadFailed')} <button className="duel-text-button" onClick={() => setAttempt(value => value + 1)}>{t('common.retry')}</button></p>}
+        {failed && <p className="chat-banner" data-feedback="notice" role="alert">{t('chat.emojiLoadFailed')} <button className="duel-text-button" onClick={() => setAttempt(value => value + 1)}>{t('common.retry')}</button></p>}
         {data && !entries.length && <p className="chat-status" role="status">{t(group === 'recent' && !query ? 'chat.noRecentEmoji' : 'chat.noEmojiResults')}</p>}
         <div className="chat-expression__emoji">{entries.slice(0, limit).map(entry => <button key={entry.unicode} title={entry[locale]} aria-label={entry[locale]} onClick={() => {
           if (!onSelect(entry.unicode)) { setTooLong(true); return; }
@@ -83,8 +83,8 @@ export function ChatEmojiPicker({ ownerId, onSelect, onClose, onSendSticker, rea
           title={t(value === 'recent' ? 'chat.recentEmoji' : 'chat.emojiGroups.' + value)}
           onClick={() => { setGroup(value); setQuery(''); setLimit(96); scroll.current?.scrollTo(0, 0); }}><Icon size={22} /></button>; })}
       </nav>
-      {tooLong && <p className="chat-banner" role="alert">{t('chat.messageTooLong')}</p>}
-      {storageFailed && <p className="chat-banner" role="alert">{t('chat.expressionStorageFailed')}</p>}
+      {tooLong && <p className="chat-banner" data-feedback="notice" role="alert">{t('chat.messageTooLong')}</p>}
+      {storageFailed && <p className="chat-banner" data-feedback="notice" role="alert">{t('chat.expressionStorageFailed')}</p>}
       </>}
     </div>
   </div>, document.body);

@@ -1,3 +1,4 @@
+import { getErrorMessage } from '../../lib/errors';
 import { useState } from 'react';
 import { useQuestionsQuery } from '../../domains/questions/api';
 import { QuestionImagePreview } from '../../domains/questions/QuestionImageEditor';
@@ -61,7 +62,7 @@ export default function QuestionPoolPicker({
           ))}
         </Select>
       </div>
-      {questions.error && <p role="alert">{questions.error.message}</p>}
+      {questions.error && <p data-feedback="notice" role="alert">{getErrorMessage(questions.error, "Couldn’t load the question pool. Refresh to try again.")}</p>}
       <div className="divide-y border-y border-slate-200">
         {questions.data?.items.map((question) => (
           <label

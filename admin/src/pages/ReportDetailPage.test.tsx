@@ -29,7 +29,7 @@ it('keeps a failed decision editable, prevents duplicate sends and retries the s
   fireEvent.submit(form); fireEvent.submit(form);
   expect(mocks.save).toHaveBeenCalledTimes(1);
   reject(new Error('Database unavailable'));
-  await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Database unavailable'));
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('temporarily unavailable'));
   expect((screen.getByLabelText('Internal note') as HTMLTextAreaElement).value).toBe('Checked the original source');
   mocks.save.mockResolvedValueOnce({ ...report, version: 2, status: 'resolved', outcome: 'corrected', internalNote: 'Checked the original source' });
   fireEvent.submit(form);

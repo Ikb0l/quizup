@@ -26,6 +26,7 @@
   "evidence": "Dalil havolalari (ixtiyoriy)",
   "supportHint": "Vaqt oʻzgarishi tasdiqlanishi kerak. Eʼtiroz muddati: oʻyindan soʻng {{minutes}} daqiqa.",
   "send": "Murojaat yuborish",
+  "noRequests": "Hozircha murojaatlar yo‘q.",
   "myRequests": "Murojaatlarim",
   "addNote": "Maʼlumot qoʻshish",
   "evidenceLink": "Dalil {{number}}",

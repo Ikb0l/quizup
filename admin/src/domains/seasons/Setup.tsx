@@ -6,7 +6,7 @@ import { SEASON_COSMETIC_THEMES, seasonCosmeticByAsset } from '../../../../serve
 import { createDefaultOnlineChampionshipSettings } from '../../../../server/src/shared/championship';
 import { useRBAC } from '../../hooks/useRBAC';
 import { useAdminAuthStore } from '../../stores/authStore';
-import { getErrorMessage } from '../../lib/errors';
+import { getErrorMessage, OperatorFeedback } from '../../lib/errors';
 import { seasonRulesSchema, validateDraft, type SeasonAdminDetail, type SeasonRules } from './contracts';
 import { championshipConfigSchema, type ChampionshipConfig } from './championshipContracts';
 import { Button, Empty, ErrorNotice, Field, Input, Section, Select } from './components';
@@ -193,7 +193,7 @@ export function SeasonSetup({ workflow, duplicate, duplicateWorkflow, onSaved, o
   }
   async function saveForReview() {
     if (!permitted || busy || stale || finalStale) return;
-    if (rules.startsAtMs <= currentTime()) { setError(new Error('The season start has passed. Choose a future start, then review again.')); return; }
+    if (rules.startsAtMs <= currentTime()) { setError(new OperatorFeedback('The season start has passed. Choose a future start, then review again.')); return; }
     if (issues.some(issue => issue.severity === 'blocking')) { actionFeedback.current?.focus(); return; }
     setError(null);
     const input: ReviewSeasonSetup = { ...draft,seasonId:saved?.detail.season.id,expectedRevision:revision,expectedFinalRevision:finalRevision };
@@ -206,8 +206,8 @@ export function SeasonSetup({ workflow, duplicate, duplicateWorkflow, onSaved, o
   }
   async function publish() {
     if (!saved?.review || !validReview) return;
-    if (rules.startsAtMs <= currentTime()) { setError(new Error('The season start has passed. Choose a future start, then review again.')); return; }
-    if (saved.review.expiresAtMs <= currentTime()) { setError(new Error('This review expired. Refresh the review before scheduling.')); return; }
+    if (rules.startsAtMs <= currentTime()) { setError(new OperatorFeedback('The season start has passed. Choose a future start, then review again.')); return; }
+    if (saved.review.expiresAtMs <= currentTime()) { setError(new OperatorFeedback('This review expired. Refresh the review before scheduling.')); return; }
     try { onSaved((await schedule.mutateAsync({seasonId:saved.detail.season.id,expectedRevision:revision,reviewId:saved.review.id})).detail); }
     catch (e) { setError(e); }
   }
@@ -215,7 +215,7 @@ export function SeasonSetup({ workflow, duplicate, duplicateWorkflow, onSaved, o
     <SeasonServiceReadiness compact clockOffset={clockOffset}/>
     <ErrorNotice error={options.error}/>
     {options.error && <div className="season-notice">Could not refresh topics and question banks. Retry to check current availability.<Button variant="secondary" loading={options.isFetching} onClick={() => void options.refetch()}>Retry loading options</Button></div>}
-    {(stale || finalStale) && <div className="season-notice" role="alert">Your local draft is based on an older or unknown version. Load the latest setup before reviewing; this replaces your unsaved changes.<Button variant="secondary" disabled={busy} onClick={() => { if (latest) { setSaved(latest); setEditor({draft:fields(latest),baseRevision:latest.detail.season.revision,baseFinalRevision:latest.finalRevision}); setReviewOpen(false); setError(null); try {sessionStorage.removeItem(storageKey);} catch { /* Optional cache. */ } } }}>Load latest setup</Button></div>}
+    {(stale || finalStale) && <div className="season-notice" data-feedback="notice" role="alert">Your local draft is based on an older or unknown version. Load the latest setup before reviewing; this replaces your unsaved changes.<Button variant="secondary" disabled={busy} onClick={() => { if (latest) { setSaved(latest); setEditor({draft:fields(latest),baseRevision:latest.detail.season.revision,baseFinalRevision:latest.finalRevision}); setReviewOpen(false); setError(null); try {sessionStorage.removeItem(storageKey);} catch { /* Optional cache. */ } } }}>Load latest setup</Button></div>}
     {!permitted && <p className="season-muted">You can inspect this setup. Ask a super administrator to grant season draft editing permission to create or change a draft.</p>}
     {reviewOpen && saved?.review && !dirty ? <section className="season-review">
       <header className="season-review-header">

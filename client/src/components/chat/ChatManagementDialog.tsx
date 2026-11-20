@@ -32,6 +32,6 @@ export function ChatManagementDialog() {
     <p>{t('chat.' + prefix + 'Hint')}</p>
     {message && <blockquote className="chat-delete-preview">{preview(message)}</blockquote>}
     {unsent && <p className="chat-action-error">{t('chat.deleteUnsentHint')}</p>}
-    {action.error && <p role="alert" className="chat-action-error">{t('chat.errors.' + action.error)}</p>}
+    {action.error && <p data-feedback="notice" role="alert" className="chat-action-error">{t('chat.errors.' + action.error)}</p>}
   </SocialDialog>;
 }

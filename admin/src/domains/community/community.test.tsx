@@ -86,7 +86,7 @@ describe('review evidence and guarded writes', () => {
     fireEvent.submit(view.container.querySelector('form')!); fireEvent.submit(view.container.querySelector('form')!);
     expect(mocks.write).toHaveBeenCalledTimes(1);
     reject(new Error('Network response lost'));
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Network response lost'));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Connection interrupted. Refresh to check the current status.'));
     mocks.write.mockResolvedValueOnce({ success: true, revision: 5 });
     fireEvent.click(screen.getByRole('button', { name: 'Retry approve' }));
     await waitFor(() => expect(screen.getByText('Change saved.')).toBeTruthy());
@@ -116,7 +116,7 @@ describe('review evidence and guarded writes', () => {
     fireEvent.submit(view.container.querySelector('form')!);
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('This record changed'));
     fireEvent.click(screen.getByRole('button', { name: 'Reload latest version' }));
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Offline'));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Connection interrupted. Refresh to check the current status.'));
     fireEvent.submit(view.container.querySelector('form')!);
     expect(mocks.write).toHaveBeenCalledTimes(1);
     expect((screen.getByRole('button', { name: 'Approve' }) as HTMLButtonElement).disabled).toBe(true);

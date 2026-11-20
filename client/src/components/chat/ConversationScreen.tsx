@@ -223,19 +223,19 @@ export function ConversationScreen({ peerId, onOpenPlayer }: { peerId: string; o
       <ChatPreferenceFeedback thread />
       <ReactionFeedback />
       {connection !== 'connected' && <p className="chat-banner" role="status">{t('chat.reconnecting')}</p>}
-      {state.syncError && <div className="chat-banner" role="alert">{t('chat.syncFailed')} <button className="duel-text-button" onClick={() => void state.sync()}>{t('common.retry')}</button></div>}
+      {state.syncError && <div className="chat-banner" data-feedback="notice" role="alert">{t('chat.syncFailed')} <button className="duel-text-button" onClick={() => void state.sync()}>{t('common.retry')}</button></div>}
       {notice && <p className="chat-banner" role="status">{notice}</p>}
-      {state.navigationError && <p className="chat-banner" role="alert">{t('chat.errors.' + state.navigationError)}</p>}
+      {state.navigationError && <p className="chat-banner" data-feedback="notice" role="alert">{t('chat.errors.' + state.navigationError)}</p>}
       {(returnAnchor || hasResults) && !searchOpen && <div className="chat-thread__return">
         {returnAnchor && <button className="duel-text-button" disabled={state.loading || !!editing} onClick={async () => { if (await state.navigate(returnAnchor)) setReturnAnchor(null); }}>{t('chat.returnToReading')}</button>}
         {hasResults && <button className="duel-text-button" disabled={!!editing} onClick={() => setSearchOpen(true)}>{t('chat.backToResults')}</button>}
       </div>}
-      {state.readError && <div className="chat-banner" role="alert">{t('chat.readFailed')} <button className="duel-text-button" onClick={retryRead}>{t('common.retry')}</button></div>}
+      {state.readError && <div className="chat-banner" data-feedback="notice" role="alert">{t('chat.readFailed')} <button className="duel-text-button" onClick={retryRead}>{t('common.retry')}</button></div>}
       <div className="chat-thread__scroll" ref={scrollRef} onScroll={onReadingScroll} hidden={searchOpen}>
         {state.loading && <p className="chat-status" role="status">{t('common.loading')}</p>}
-        {state.error && <div className="chat-empty" role="alert"><p>{t('chat.errors.' + state.error)}</p><button className="duel-button duel-button--secondary" onClick={() => void state.open(peerId)}>{t('common.retry')}</button></div>}
+        {state.error && <div className="chat-empty" data-feedback="notice" role="alert"><p>{t('chat.errors.' + state.error)}</p><button className="duel-button duel-button--secondary" onClick={() => void state.open(peerId)}>{t('common.retry')}</button></div>}
         {state.nextBefore != null && <button className="duel-text-button chat-thread__older" disabled={state.loadingMore} onClick={() => loadReading('older')}>{t(state.loadingMore ? 'common.loading' : 'chat.olderMessages')}</button>}
-        {state.moreError && <p className="chat-banner" role="alert">{t('chat.olderFailed')}</p>}
+        {state.moreError && <p className="chat-banner" data-feedback="notice" role="alert">{t('chat.olderFailed')}</p>}
         {!state.loading && !state.error && !state.messages.length && !pending.length && <div className="chat-empty chat-empty--thread"><PlayerPortrait name={name} src={conversation?.peer.avatarUrl} /><h3>{t('chat.sayHello')}</h3><p>{t('chat.sayHelloHint', { name })}</p></div>}
         <ol className="chat-thread__messages" aria-label={t('chat.messageHistory')}>
           {history}
@@ -253,8 +253,8 @@ export function ConversationScreen({ peerId, onOpenPlayer }: { peerId: string; o
       </div>
       {!searchOpen && (!atBottom || state.nextAfter != null) && <button className="chat-thread__latest" disabled={state.loading} onClick={() => void jumpToLatest()}>{t((conversation?.lastSequence ?? 0) > state.entryLastSequence ? 'chat.newMessagesCount' : 'chat.latestMessages', { count: (conversation?.lastSequence ?? 0) - state.entryLastSequence })} ↓</button>}
       {conversation && !canSend && <p className="chat-banner" role="status">{t(conversation.permission === 'friends_required' ? 'chat.friendshipEnded' : 'chat.chatUnavailable')}</p>}
-      {state.draftStorageFailed && <p className="chat-banner" role="alert">{t('chat.draftStorageFailed')}</p>}
-      {state.storageFailed && <p className="chat-banner" role="alert">{t('chat.storageFailed')}</p>}
+      {state.draftStorageFailed && <p className="chat-banner" data-feedback="notice" role="alert">{t('chat.draftStorageFailed')}</p>}
+      {state.storageFailed && <p className="chat-banner" data-feedback="notice" role="alert">{t('chat.storageFailed')}</p>}
       {state.outbox.length >= 20 && <p className="chat-banner" role="status">{t('chat.outboxFull')}</p>}
       <form className="chat-composer" hidden={searchOpen} onSubmit={event => { event.preventDefault(); void submit(); }}>
         {(editing || state.replyId) && <div className="chat-composer__context">
@@ -262,7 +262,7 @@ export function ConversationScreen({ peerId, onOpenPlayer }: { peerId: string; o
             <small>{editing ? t(editingExpired ? 'chat.editWindowEnded' : 'chat.editWindow') : state.replyLoading ? t('common.loading') : state.replyUnavailable ? t('chat.savedReplyUnavailable') : reply ? preview(reply) : ''}</small></span>
           <button type="button" className="chat-icon-button" disabled={actionBusy} aria-label={t('common.cancel')} onClick={() => { setEditing(null); state.setReply(null); state.clearMutation(); }}><XIcon size={19} /></button>
         </div>}
-        {editing && actionError && <div className="chat-composer__error" role="alert">{t('chat.errors.' + actionError)}
+        {editing && actionError && <div className="chat-composer__error" data-feedback="notice" role="alert">{t('chat.errors.' + actionError)}
           {actionError === 'changed' && <button type="button" className="duel-text-button" onClick={() => {
             const current = state.messages.find(message => message.id === editing.id);
             if (current) { setEditing(current); setEditDraft(current.body); state.clearMutation(); }
@@ -305,7 +305,7 @@ export function ConversationScreen({ peerId, onOpenPlayer }: { peerId: string; o
           if (await state.changeMessage(deleting, 'delete')) { setDeleting(null); if (editing?.id === deleting.id) setEditing(null); }
         }}>{t(actionBusy ? 'common.loading' : 'chat.deleteForEveryone')}</button>}>
         <p>{t('chat.deleteHint')}</p><blockquote className="chat-delete-preview">{preview(deleting)}</blockquote>
-        {actionError && <p role="alert" className="chat-action-error">{t('chat.errors.' + actionError)}</p>}
+        {actionError && <p data-feedback="notice" role="alert" className="chat-action-error">{t('chat.errors.' + actionError)}</p>}
       </SocialDialog>}
       {blocking && <SocialDialog title={t('social.blockTitle', { name })} onClose={() => setBlocking(false)} busy={blockBusy}
         footer={<button className="duel-button duel-button--wide duel-button--danger" disabled={blockBusy} onClick={async () => {
@@ -317,7 +317,7 @@ export function ConversationScreen({ peerId, onOpenPlayer }: { peerId: string; o
           else { setBlocking(false); void state.refreshInbox(); }
           setBlockBusy(false);
         }}>{t(blockBusy ? 'common.loading' : 'social.block')}</button>}>
-        <p>{t('chat.blockHint')}</p>{blockError && <p role="alert">{t('chat.blockFailed')}</p>}
+        <p>{t('chat.blockHint')}</p>{blockError && <p data-feedback="notice" role="alert">{t('chat.blockFailed')}</p>}
       </SocialDialog>}
     </div>
   </section>;

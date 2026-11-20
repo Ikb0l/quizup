@@ -25,11 +25,11 @@ function RestrictionEditor({ record, reload, allowed }: { record: CommunityRestr
     <p className="text-sm"><strong>{record.restricted ? 'Posting restricted' : 'No active posting restriction'}</strong>{record.expiresAt && ` · Expires ${new Date(record.expiresAt).toLocaleString()}`}</p>
     {record.reason && <p className="whitespace-pre-wrap break-words text-sm">{record.reason}</p>}
     <p className="text-sm text-slate-600">Trust: {record.trustOverride === null ? 'Automatic age and match thresholds' : record.trustOverride ? 'Explicitly trusted' : 'Explicitly untrusted'} · Revision {record.revision}</p>
-    {changed && <p role="alert" className="text-sm text-amber-800">Account policy changed. Review the latest restriction and trust settings before acting. <Button variant="ghost" disabled={saving} onClick={() => adoptRecord(record)}>Load latest account policy</Button></p>}
+    {changed && <p data-feedback="warning" role="alert" className="text-sm text-amber-800">Account policy changed. Review the latest restriction and trust settings before acting. <Button variant="ghost" disabled={saving} onClick={() => adoptRecord(record)}>Load latest account policy</Button></p>}
     {allowed && <fieldset disabled={changed || saving}><div className="grid gap-6 lg:grid-cols-2">
       <div className="space-y-3"><h3 className="font-semibold">Posting restriction</h3>
         <label className="grid gap-2 text-sm">Expiry (local time; leave blank for indefinite)<Input type="datetime-local" value={expiry} onChange={event => { setExpiry(event.target.value); setNow(Date.now()); }} /></label>
-        {!validExpiry && <p role="alert" className="text-sm text-red-700">Choose an expiry in the future.</p>}
+        {!validExpiry && <p data-feedback="notice" role="alert" className="text-sm text-red-700">Choose an expiry in the future.</p>}
         {validExpiry && <ActionForm draft={{ operation: 'restriction', userId: record.userId, value: true, expiresAt: expiryDate?.toISOString() || null, expectedRevision: reviewedRevision }} label={record.restricted ? 'Update restriction' : 'Restrict posting'} allowed={allowed} reload={adopt} onPendingChange={setSaving} onDone={result => setReviewedRevision(result.revision)} />}
         {record.restricted && <ActionForm draft={{ operation: 'restriction', userId: record.userId, value: false, expiresAt: null, expectedRevision: reviewedRevision }} label="Lift restriction" allowed={allowed} reload={adopt} onPendingChange={setSaving} onDone={result => setReviewedRevision(result.revision)} />}
       </div>
@@ -46,7 +46,7 @@ function RestrictionResults({ userId }: { userId: string }) {
   const reload = async () => { const result = await query.refetch(); if (result.error) throw result.error; if (!result.data) throw new Error('Account policies unavailable'); return result.data.items; };
   if (!can('community.restrict')) return <p>Your session does not permit account restriction management.</p>;
   return <div className="space-y-5">
-    {query.error && <div role="alert" className="rounded-lg bg-amber-50 p-4">{communityError(query.error)} <Button variant="ghost" onClick={() => void query.refetch()}>Retry accounts</Button></div>}
+    {query.error && <div data-feedback="warning" role="alert" className="rounded-lg bg-amber-50 p-4">{communityError(query.error)} <Button variant="ghost" onClick={() => void query.refetch()}>Retry accounts</Button></div>}
     {query.isPending && <p role="status">Loading account policies…</p>}
     {!query.error && query.data?.items.length === 0 && <p className="py-8 text-center text-slate-600">No account policies found. Look up an account ID to add one.</p>}
     {query.data?.items.map(record => <RestrictionEditor key={record.userId} record={record} reload={reload} allowed={can('community.restrict')} />)}

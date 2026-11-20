@@ -120,7 +120,7 @@ export function ProgressionReceiptCard({ matchId, sourceId, onDetailsOpen, onExp
   const statusKey = underReview ? 'review_required' : waiting && slow ? 'delayed' : receipt?.status || 'loading';
   const receiptStatus = (!applied && receipt?.status !== 'ineligible' || error) && <div className="progression-receipt-status" data-tone={error ? 'error' : underReview ? 'review' : 'waiting'}>
     {!error && waiting && !slow && !underReview && <VectorMotion kind="loading" size={22} />}
-    <div role={error ? 'alert' : 'status'} aria-live="polite"><strong>{t(error ? 'progression.receiptStates.unavailable' : 'progression.receiptStates.' + statusKey)}</strong>
+    <div data-feedback="notice" role={error ? 'alert' : 'status'} aria-live="polite"><strong>{t(error ? 'progression.receiptStates.unavailable' : 'progression.receiptStates.' + statusKey)}</strong>
       {(error || waiting || underReview) && <span>{t(error ? 'progression.receiptHints.unavailable' : underReview ? 'progression.receiptHints.review' : 'progression.receiptHints.waiting')}</span>}
     </div>
     {canCheck && <button type="button" className="progression-receipt-status__check" disabled={checking} onClick={retry}>{t(checking ? 'progression.checking' : 'progression.checkAgain')}</button>}

@@ -1,3 +1,4 @@
+import { getErrorMessage } from '../../lib/errors';
 import type { ReactNode } from 'react';
 import type { Receipt } from './contracts';
 
@@ -8,7 +9,7 @@ export function Card({ title, children }: { title: string; children: ReactNode }
   return <section className="operations-section space-y-4"><h2 className="text-lg font-semibold text-slate-900">{title}</h2>{children}</section>;
 }
 export function ErrorBanner({ error }: { error: unknown }) {
-  return error ? <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error instanceof Error ? error.message : String(error)}</p> : null;
+  return error ? <p data-feedback="notice" role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{getErrorMessage(error, 'Couldn’t confirm progression data. Refresh the record.')}</p> : null;
 }
 export function Field({ label, children, help }: { label: string; children: ReactNode; help?: string }) {
   return <label className="block space-y-1 text-sm font-medium text-slate-700"><span>{label}</span>{children}{help && <span className="block text-xs font-normal text-slate-500">{help}</span>}</label>;

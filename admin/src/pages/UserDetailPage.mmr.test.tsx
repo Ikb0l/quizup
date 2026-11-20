@@ -190,7 +190,7 @@ it('clears a durably rejected topic request so the topic can be corrected safely
 
   await waitFor(() => expect(topicAdjust).toHaveBeenCalledTimes(1));
   await waitFor(() => expect(localStorage.getItem('admin:mmr-projection:admin-one:player-one')).toBeNull());
-  expect(toastError).toHaveBeenCalledWith('This topic has no stored rating; initialize it first');
+  expect(toastError).toHaveBeenCalledWith('Initialize this topic’s rating before adjusting it.');
 });
 
 it('repairs a pending topic projection through the topic RPC after reload', async () => {

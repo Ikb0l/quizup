@@ -1,3 +1,4 @@
+import { playerErrorText } from '../../lib/player-feedback';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import nakama from '../../shared/lib/nakama';
@@ -39,12 +40,12 @@ function InvitationPanelContent({tournament,onChanged,owner}:{tournament:Tournam
       readStatus:()=>{const detail=useTournamentStore.getState().currentTournament;return detail?.tournament.id===eventId?detail.tournament.invitation?.status:undefined;}});
     if(!current())return;
     pending.current=false;setBusy(false);
-    if(result?.error)setError(result.error instanceof Error?result.error.message:t('tournamentInvitations.retry'));
+    if(result?.error)setError(playerErrorText(t, result.error, 'invite'));
   }
   return <section className="tournament-invitation" aria-labelledby="tournament-invitation-title">
     <div className="tournament-invitation-heading"><span className="tournament-invitation-icon" aria-hidden="true"><InvitationIcon state={state} invited={!!invitation}/></span><div><h3 id="tournament-invitation-title">{t(state?'tournamentInvitations.yourInvitation':tournament.eligibilityMode==='selected'?'tournamentInvitations.selected':'tournamentInvitations.mixed')}</h3><p>{t(`tournamentInvitations.${description}`)}</p></div></div>
     {state && ['invited','accepted'].includes(state) && <dl className="tournament-invitation-deadlines"><div data-complete={state==='accepted'||undefined}><dt><span aria-hidden="true">{state==='accepted'?'✓':'1'}</span>{t('tournamentInvitations.acceptBy')}</dt><dd><time dateTime={rules?.acceptBy}>{date(rules?.acceptBy)}</time></dd></div><div><dt><span aria-hidden="true">2</span>{t('tournamentInvitations.checkInBy')}</dt><dd><time dateTime={rules?.checkInDeadline}>{date(rules?.checkInDeadline)}</time></dd></div></dl>}
-    {error&&<p role="alert" className="tournament-invitation-error">{error}</p>}
+    {error&&<p data-feedback="notice" role="alert" className="tournament-invitation-error">{error}</p>}
     {(canAccept||canCheckIn||canDecline)&&<div className="tournament-invitation-actions">
       {canAccept&&<button className="tdetail-button" disabled={busy} onClick={()=>void respond('accept')}>{t(busy?'tournamentInvitations.saving':'tournamentInvitations.accept')}</button>}
       {canCheckIn&&<button className="tdetail-button" disabled={busy} onClick={()=>void respond('check_in')}>{t(busy?'tournamentInvitations.saving':reserveFull?'tournamentInvitations.checkInWaitlist':'tournamentInvitations.checkIn')}</button>}

@@ -92,7 +92,7 @@ export function MatchFeedbackSettings({ value, onChange, saving, pacing, answerS
         onChange({ ...value, overrides });
       }} />Use global settings for {modeLabels[scope].toLowerCase()}</label>}
       {scope === 'friend' && <p className="feedback-admin-hint">Used for both live and saved friend challenges.</p>}
-      {errors.length > 0 && <div className="feedback-admin-errors" role="alert"><strong>Check match feedback settings before saving.</strong><ul>{[...new Set(errors)].map(error => <li key={error}>{error}</li>)}</ul></div>}
+      {errors.length > 0 && <div className="feedback-admin-errors" data-feedback="notice" role="alert"><strong>Check match feedback settings before saving.</strong><ul>{[...new Set(errors)].map(error => <li key={error}>{error}</li>)}</ul></div>}
       <MatchFeedbackPreview profile={normalizeFeedbackSnapshot({ ...profile, version: 1 })} revealMs={Math.max(0, revealMs)} answerMs={answerSeconds * 1000} questions={questions} />
       <details className="feedback-admin-group" open><summary>Answer feedback and streaks</summary>
         <div className="feedback-admin-switches">{(['answerTime', 'speedLabels', 'scoreBreakdown', 'streakBadge', 'nextMilestone', 'streakCelebrations'] as BooleanKey[]).map(toggle)}</div>

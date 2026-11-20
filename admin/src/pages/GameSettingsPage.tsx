@@ -1,3 +1,4 @@
+import { errorText } from '../../../lib/uiFeedback';
 import '../domains/operations/operations.css';
 import { MatchFeedbackSettings } from '../domains/gameSettings/MatchFeedbackSettings';
 import { normalizeFeedbackPolicy, feedbackPolicyErrors, type MatchFeedbackPolicy } from '../domains/gameSettings/matchFeedback';
@@ -380,7 +381,7 @@ export default function GameSettingsPage() {
     if (!gameSettingsQuery.error || saveInFlight.current) {
       return;
     }
-    setMessage(current => current?.type === 'error' ? current : { type: 'error', text: 'Failed to load settings from server.' });
+    setMessage(current => current?.type === 'error' ? current : { type: 'error', text: getErrorMessage(gameSettingsQuery.error, 'Couldn’t load game settings. Refresh to try again.') });
   }, [gameSettingsQuery.error]);
 
   useEffect(() => {
@@ -399,14 +400,13 @@ export default function GameSettingsPage() {
         void continueRankedReset(status.jobId);
       }
     } catch (error) {
-      const errorMessage = getErrorMessage(error);
-      const normalized = errorMessage.toLowerCase();
+      const normalized = errorText(error).toLowerCase();
       if (normalized.includes('no ranked reset job found')) {
         return;
       }
       setRankedResetMessage({
         type: 'error',
-        text: 'Failed to load ranked reset status: ' + errorMessage,
+        text: getErrorMessage(error, 'Couldn’t load the ranked reset status. Refresh to check progress.'),
       });
     }
   }
@@ -430,7 +430,7 @@ export default function GameSettingsPage() {
       if (status.status === 'failed') {
         setRankedResetMessage({
           type: 'error',
-          text: status.error || 'Ranked reset failed.',
+          text: getErrorMessage(status.error, 'Ranked reset paused. Check its current stage.'),
         });
         return;
       }
@@ -442,7 +442,7 @@ export default function GameSettingsPage() {
     } catch (error) {
       setRankedResetMessage({
         type: 'error',
-        text: 'Failed to continue ranked reset: ' + getErrorMessage(error),
+        text: getErrorMessage(error, 'Reset progress is unconfirmed. Refresh to check its current stage.'),
       });
     }
   }
@@ -499,7 +499,7 @@ export default function GameSettingsPage() {
     } catch (error) {
       setRankedResetMessage({
         type: 'error',
-        text: 'Failed to start ranked reset: ' + getErrorMessage(error),
+        text: getErrorMessage(error, 'Reset start unconfirmed. Refresh to check its status.'),
       });
     }
   }
@@ -600,12 +600,11 @@ export default function GameSettingsPage() {
       setMessage({ type: 'success', text: 'Settings saved successfully!' });
     } catch (error) {
       console.error('Error saving settings:', error);
-      const details = getErrorMessage(error);
-      if (details.includes('GAME_SETTINGS_CONFLICT')) {
+      if (errorText(error).includes('GAME_SETTINGS_CONFLICT')) {
         void gameSettingsQuery.refetch();
         setMessage({ type: 'error', text: 'Settings changed in another admin session. Your edits are preserved; review the latest values before resetting or saving again.' });
       } else {
-        setMessage({ type: 'error', text: 'Failed to save settings: ' + details });
+        setMessage({ type: 'error', text: getErrorMessage(error, 'Save unconfirmed. Check settings before retrying.') });
       }
     } finally {
       saveInFlight.current = false;
@@ -931,7 +930,7 @@ export default function GameSettingsPage() {
             <p id="reveal-delay-help" className="mt-2 text-xs text-slate-600">
               How long the correct answer stays visible. Match countdowns are separate.
             </p>
-            {revealDelayInvalid && <p id="reveal-delay-error" role="alert" className="mt-2 text-sm text-red-700">Enter 0–10 seconds, or leave blank for preset timing.</p>}
+            {revealDelayInvalid && <p id="reveal-delay-error" data-feedback="notice" role="alert" className="mt-2 text-sm text-red-700">Enter 0–10 seconds, or leave blank for preset timing.</p>}
           </div>
 
           <div className="mt-5 grid gap-5 sm:grid-cols-2">
@@ -1399,7 +1398,7 @@ export default function GameSettingsPage() {
 
               {rankedResetJob.error && (
                 <p className="text-sm text-red-700">
-                  <span className="font-medium">Retry at {rankedResetJob.failingStep || rankedResetJob.stage}:</span> {rankedResetJob.error}
+                  <span className="font-medium">Retry at {rankedResetJob.failingStep || rankedResetJob.stage}:</span> {getErrorMessage(rankedResetJob.error, 'Reset paused. Check its current stage.')}
                 </p>
               )}
             </div>
@@ -1417,7 +1416,7 @@ export default function GameSettingsPage() {
       </div>
       <div className="settings-savebar" aria-label="Save game settings">
         <div className="min-w-0 flex-1 text-sm">
-          {message && (message.type === 'error' || !hasUnsavedChanges) ? <p role={message.type === 'error' ? 'alert' : 'status'} className={message.type === 'error' ? 'text-red-700' : 'text-emerald-700'}>{message.text}</p>
+          {message && (message.type === 'error' || !hasUnsavedChanges) ? <p data-feedback="notice" role={message.type === 'error' ? 'alert' : 'status'} className={message.type === 'error' ? 'text-red-700' : 'text-emerald-700'}>{message.text}</p>
             : <p className="font-medium text-slate-800">{saving ? 'Saving changes…' : hasUnsavedChanges ? 'Unsaved changes' : 'All changes saved'}</p>}
           {(conductInvalid || revealDelayInvalid || feedbackInvalid) && <button type="button" className="mt-1 text-left text-xs text-red-700 underline underline-offset-2"
             onClick={() => {
