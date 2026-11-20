@@ -183,3 +183,31 @@ test('admin average includes a tournament with zero entrants', { skip: !url }, a
     await db.end();
   }
 });
+
+test('fresh private imports exclude public copies even when those copies are archived', {skip: !url}, async () => {
+  const db = await connection();
+  const suffix = randomUUID();
+  const privateTopic = 'private_' + suffix, publicTopic = 'public_' + suffix;
+  try {
+    await db.query('BEGIN');
+    await db.query(`INSERT INTO categories(category_key,name,tournament_only)
+      VALUES ($1,'Private import',true),($2,'Public import',false)`, [privateTopic, publicTopic]);
+    const privateRows = await db.query(`INSERT INTO questions(category,difficulty,question_text,options,correct_index)
+      SELECT $1,'easy',$2::text||n,'["A","B"]',0 FROM generate_series(1,3) n RETURNING id,question_text`, [privateTopic,suffix]);
+    const [activeCopy,archivedCopy,original] = privateRows.rows.sort((a,b) => a.question_text.localeCompare(b.question_text));
+    await db.query(`INSERT INTO questions(category,difficulty,question_text,options,correct_index,is_active)
+      VALUES ($1,'easy',$2,'["A","B"]',0,true),($1,'easy',$3,'["A","B"]',0,false)`,
+      [publicTopic,activeCopy.question_text,archivedCopy.question_text]);
+    const matches = async (topics,pool) => (await db.query(
+      'SELECT id FROM private_question_catalogue($1::text[],$2::uuid[]) WHERE category=$3',
+      [topics,pool,privateTopic]
+    )).rows.map(row => row.id);
+    assert.deepEqual(await matches([privateTopic],null),[original.id]);
+    assert.deepEqual(await matches(null,privateRows.rows.map(row => row.id)),[original.id]);
+    assert.deepEqual(await matches([privateTopic],[]),[]);
+    assert.deepEqual(await matches([],null),[]);
+  } finally {
+    await db.query('ROLLBACK');
+    await db.end();
+  }
+});
