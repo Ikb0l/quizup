@@ -194,9 +194,12 @@ test('reviewed competition removal is atomic and preserves accounting', { skip: 
       const id = await tournament(c); const p = await preview(c, 'tournament', id);
       const writer = await pool.connect();
       try {
-        await writer.query('BEGIN'); await writer.query('LOCK TABLE accepted_match_results IN ROW EXCLUSIVE MODE');
+        await writer.query('BEGIN');
+        await writer.query('INSERT INTO accepted_match_results(match_id,input) VALUES($1,$2)', [
+          randomUUID(), { state: { tournamentId: id } },
+        ]);
         const started = Date.now();
-        await rejects(c, () => remove(c, p), /lock timeout|Removal is busy/);
+        await rejects(c, () => remove(c, p), /being updated|busy/i);
         assert.ok(Date.now() - started < 4500, 'lock refusal must be bounded');
         assert.equal((await c.query('SELECT count(*)::int n FROM competition_removal_receipts WHERE preview_id=$1', [p.previewId])).rows[0].n, 0);
         assert.equal((await c.query('SELECT count(*)::int n FROM tournaments WHERE id=$1', [id])).rows[0].n, 1);
@@ -241,12 +244,12 @@ test('reviewed competition removal is atomic and preserves accounting', { skip: 
       await rejects(c, () => c.query('SELECT season_board($1,$2)', [id, actor]), /Season not found/);
       await rejects(c, () => c.query('SELECT season_championship_overview($1,$2,false)', [id, actor]), /Season not found/);
       await rejects(c, () => c.query('SELECT season_admin_detail($1)', [id]), /Season not found/);
-      await rejects(c, () => c.query("UPDATE seasons SET lifecycle='active' WHERE id=$1", [id]), /removed from the app/);
+      await rejects(c, () => c.query("UPDATE seasons SET lifecycle='active' WHERE id=$1", [id]), /already removed|removed from the app/);
       await rejects(c, () => c.query('DELETE FROM season_rating_ledger WHERE season_id=$1', [id]), /APPEND_ONLY/);
       await rejects(c, () => c.query("SELECT season_open_case($1,$2,$3,1,NULL,NULL,'Removed season case','[]','fixture')", [actor, randomUUID(), id]), /Season not found/);
       await rejects(c, () => c.query("SELECT season_correction_preview($1,1,'Removed season correction')", [id]), /Season not found/);
-      await rejects(c, () => c.query("INSERT INTO season_cases(season_id,reason) VALUES($1,'Forbidden post-removal case')", [id]), /removed from the app/);
-      await rejects(c, () => c.query("INSERT INTO season_jobs(season_id,kind) VALUES($1,'late_recovery')", [id]), /removed from the app/);
+      await rejects(c, () => c.query("INSERT INTO season_cases(season_id,reason) VALUES($1,'Forbidden post-removal case')", [id]), /already removed|removed from the app/);
+      await rejects(c, () => c.query("INSERT INTO season_jobs(season_id,kind) VALUES($1,'late_recovery')", [id]), /already removed|removed from the app/);
       assert.equal((await c.query('SELECT count(*)::int n FROM season_cases WHERE season_id=$1', [id])).rows[0].n, 0);
     });
     await fixture('played seasons with reward ownership or unsettled work cannot be hidden', async c => {
