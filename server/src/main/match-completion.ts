@@ -50,7 +50,7 @@ export function saveMatchCompletion(state: any, nk: nkruntime.Nakama): void {
   var complete = !state.completionPending && !!state.archiveSaved && !state.pendingProgressionTournamentResult;
   nk.sqlExec(`UPDATE accepted_match_results SET result=$2::jsonb,
     completed=completed OR $3, updated_at=NOW(), retry_at=NOW()+INTERVAL '5 seconds'
-    WHERE match_id=$1 AND (NOT completed OR $3)`,
+    WHERE match_id=$1 AND (NOT completed OR ($3 AND result IS DISTINCT FROM $2::jsonb))`,
     [state.matchId, JSON.stringify(state.lastMatchEnd), complete]);
   state.completionPending = !complete;
 }

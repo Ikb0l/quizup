@@ -233,7 +233,7 @@ interface TournamentState {
   fetchSpectatorMatches: (options?: { background?: boolean }) => Promise<void>;
   registerForTournament: (tournamentId: string) => Promise<'registered' | 'waitlisted' | false>;
   withdrawFromTournament: (tournamentId: string) => Promise<boolean>;
-  startTournamentMatch: (tournamentId: string, matchId: string) => Promise<string>;
+  startTournamentMatch: (tournamentId: string, matchId: string) => Promise<string | null>;
   initiateReadyCheck: (
     tournamentId: string,
     matchId: string,
@@ -720,14 +720,26 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
       try {
         set({ isActionLoading: true, actionError: null });
         const data = await nakama.rpc<{
-          matchId: string;
+          matchId: string | null;
           startedAt?: string | null;
           alreadyInProgress?: boolean;
+          queued?: boolean;
         }>('start_tournament_match', {
           tournamentId,
           matchId,
         });
 
+        if (operationEpoch !== epoch) throw new Error('Tournament session changed while the match was starting.');
+        if (data.queued) {
+          const action = get().currentTournamentAction;
+          const opponent = action?.matchId === matchId ? action.opponentName : '';
+          get().initiateReadyCheck(tournamentId, matchId, opponent || '');
+          set(state => ({ isActionLoading: false, readyCheck: state.readyCheck && {
+            ...state.readyCheck, userReady: true, opponentReady: true, nakamaMatchId: null,
+          } }));
+          void get().refreshReadyCheck();
+          return null;
+        }
         let runtimeId = data.matchId ? String(data.matchId) : '';
         if (!runtimeId) {
           runtimeId = await recoverActiveTournamentMatchId(matchId, 6) || '';
@@ -829,7 +841,9 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
           sessionId: ++readyGeneration,
           userReady: matchingAction?.userReady === true,
           opponentReady: matchingAction?.opponentReady === true,
-          nakamaMatchId: matchingAction?.nakamaMatchId || null,
+          // A best-of series keeps the bracket ID across multiple runtime IDs.
+          // Only a current server response may authorize the automatic join.
+          nakamaMatchId: null,
           startedAt: Date.now(),
           availability:
             matchingAction?.kind === 'view_results'
@@ -875,7 +889,7 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
               ...state.readyCheck,
               userReady: true,
               opponentReady: result.bothReady === true || state.readyCheck.opponentReady,
-              nakamaMatchId: result.nakamaMatchId || state.readyCheck.nakamaMatchId || null,
+              nakamaMatchId: result.nakamaMatchId || null,
             },
           }));
           return true;
@@ -1037,14 +1051,9 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
         get().isReadyCancelling
       )
         return;
-      set({
-        readyCheck: {
-          ...readyCheck,
-          opponentReady: true,
-          userReady: Boolean(nakamaMatchId) || readyCheck.userReady,
-          nakamaMatchId: nakamaMatchId || readyCheck.nakamaMatchId || null,
-        },
-      });
+      set({ readyCheck: { ...readyCheck, opponentReady: true } });
+      // A delayed notification may describe a finished game in this series.
+      if (nakamaMatchId) void get().refreshReadyCheck();
     },
 
     handleOpponentCancelled: (expectedMatchId) => {

@@ -155,6 +155,12 @@ class MatchStartMockNakama {
   }
 
   sqlExec(sql, params = []) {
+    if (sql.includes('UPDATE tournament_matches m SET ready_player1=true, ready_player2=true')) {
+      assert.equal(params[5], 'u1');
+      if (this.row.status !== 'ready') return {rowsAffected: 0};
+      this.row.ready_player1 = this.row.ready_player2 = true;
+      return {rowsAffected: 1};
+    }
     // The in-memory engine models the mutation; transaction locks are covered
     // against PostgreSQL by the operations/concurrency integration tests.
     sql = sql.replace(/^WITH ops_event_lock AS MATERIALIZED \([\s\S]*?\)\s*(?=UPDATE tournament_matches)/, '')
@@ -408,4 +414,14 @@ test('a lost start acknowledgement can be retried without allocating a second ru
   assert.equal(recovered.matchId, 'nm_1');
   assert.equal(recovered.alreadyInProgress, true);
   assert.equal(nk.createdMatchCounter, 1);
+});
+
+test('a direct Play against a bot persists a queued start when both slots are occupied', () => {
+  const nk = new MatchStartMockNakama({readyPlayer1:false,readyPlayer2:false,player2IsBot:true,player2Id:null});
+  nk.locks.add('tournament_start_slot:0');
+  nk.locks.add('tournament_start_slot:1');
+  const reply=JSON.parse(rpcStartTournamentMatch({userId:'u1'},createLogger(),nk,JSON.stringify({matchId:'tm1'})));
+  assert.deepEqual(reply,{queued:true,matchId:null,tournamentMatchId:'tm1'});
+  assert.deepEqual([nk.row.ready_player1,nk.row.ready_player2],[true,true]);
+  assert.equal(nk.createdMatchCounter,0);
 });

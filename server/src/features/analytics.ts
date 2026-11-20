@@ -260,8 +260,9 @@ export function rpcAdminGetTournamentAnalytics(
     // Avg participants per tournament
     var avgResult = nk.sqlQuery(
       `SELECT AVG(participant_count) as avg_participants
-       FROM (SELECT tournament_id, COUNT(*) as participant_count
-             FROM tournament_participants GROUP BY tournament_id) sub`
+       FROM (SELECT t.id, COUNT(p.id) as participant_count
+             FROM tournaments t LEFT JOIN tournament_participants p ON p.tournament_id=t.id
+             GROUP BY t.id) sub`
     );
     var avgRows = Array.isArray(avgResult) ? avgResult : [];
     var avgParticipants = avgRows.length > 0 ? Math.round(parseFloat(avgRows[0].avg_participants) || 0) : 0;

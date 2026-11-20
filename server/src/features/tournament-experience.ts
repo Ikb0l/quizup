@@ -225,16 +225,6 @@ export function rpcTournamentReadyCheck(
         return JSON.stringify({ success: true, ready: false, cancelled: true });
       }
 
-      // Mark both ready (bot is always ready) and start the runtime match.
-      nk.sqlExec(
-        `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$1) FOR UPDATE)
-      UPDATE tournament_matches
-         SET ready_player1 = true,
-             ready_player2 = true,
-             ready_at = COALESCE(ready_at, NOW())
-         WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $1`,
-        [matchId]
-      );
       var botStartResult = startReadyPair(nk, logger, matchId, ctx.userId);
       return JSON.stringify({
         success: true,

@@ -1,6 +1,6 @@
 const test=require('node:test');const assert=require('node:assert/strict');
 const {acceptMatchCompletion}=require('../../build/main/match-completion.js');
-const {seasonMatchDurationMs,prepareSeasonMatchAdmission,pendingSeasonMatchResult,rpcGetSeasonMatchResultV2}=require('../../build/main/season-match-integration.js');
+const {seasonMatchTiming,prepareSeasonMatchAdmission,pendingSeasonMatchResult,rpcGetSeasonMatchResultV2}=require('../../build/main/season-match-integration.js');
 const {startQuestion}=require('../../build/main/match-helpers.js');
 const owner='11111111-1111-4111-8111-111111111111',peer='22222222-2222-4222-8222-222222222222';
 const logger={info(){},debug(){},warn(){},error(){}};
@@ -25,9 +25,10 @@ test('legacy snapshots preserve ordinary acceptance without inferring a season',
 });
 test('season duration includes frozen pacing and overtime without mutating gameplay',()=>{
  const s={questionsPerMatch:3,roundIntroMs:1000,questionReadMs:2000,timePerQuestionMs:12000,revealDelayMs:1800,countdownSeconds:3};
- const before=structuredClone(s),base=seasonMatchDurationMs(s);assert.deepEqual(s,before);
- assert.ok(base>=60000);assert.ok(seasonMatchDurationMs({...s,overtime:{enabled:true}})>base);
- assert.ok(seasonMatchDurationMs({...s,questionsPerMatch:1000})>7200000);
+ const before=structuredClone(s),base=seasonMatchTiming(s);assert.deepEqual(s,before);
+ assert.deepEqual(base,{questions:3,overtime:false,countdown:3,intro:1000,read:2000,answer:12000,reveal:1800,headline:2000});
+ assert.equal(seasonMatchTiming({...s,overtime:{enabled:true}}).overtime,true);
+ assert.throws(()=>seasonMatchTiming({...s,questionsPerMatch:1001}),/INVALID_MATCH_DURATION/);
 });
 test('excluded modes do not read season admission or affect ordinary gameplay',()=>{
  for(const patch of [{isPractice:true},{isTournament:true},{isBotMatch:true},{isChallenge:true}]){

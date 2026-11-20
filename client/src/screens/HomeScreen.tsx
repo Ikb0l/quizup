@@ -1,5 +1,5 @@
 import { screenIntent } from '../lib/screen-loaders';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
 import { useBackgroundRefresh } from '../hooks/useBackgroundRefresh';
@@ -11,7 +11,6 @@ import { AnnouncementHome } from '../components/announcements/Announcements';
 import type { AnnouncementAction } from '../../../lib/announcements';
 import { NotificationsButton } from '../components/activity/NotificationsButton';
 import { useTournamentStore } from '../stores/tournamentStore';
-import { useGameStore } from '../stores/gameStore';
 import { MessagesButton } from '../components/chat/MessagesButton';
 import {
   SearchIcon,
@@ -29,7 +28,6 @@ import {
 import { PlayerPortrait } from '../components/social/SocialUI';
 import { AnimatedNumber } from '../components/ui/AnimatedNumber';
 import { getTournamentCurrentActionLabel } from '../components/tournament/currentActionCopy';
-import { getTournamentJoinErrorMessage } from '../components/tournament/joinErrors';
 import '../styles/home-lobby.css';
 import { SeasonHomeEntry } from '../components/seasons/SeasonEntry';
 import { SavedChallengeEntry } from '../components/challenges/SavedChallengeEntry';
@@ -60,8 +58,6 @@ export function HomeScreen(props: HomeScreenProps) {
   const fetchFollows = follows.fetch;
   const fetchHomeConfig = home.fetchHomeConfig;
   const { currentTournamentAction, fetchCurrentTournamentAction, initiateReadyCheck } = useTournamentStore(useShallow(state => ({ currentTournamentAction: state.currentTournamentAction, fetchCurrentTournamentAction: state.fetchCurrentTournamentAction, initiateReadyCheck: state.initiateReadyCheck })));
-  const joinDirectMatch = useGameStore((state) => state.joinDirectMatch);
-  const [actionError, setActionError] = useState<string | null>(null);
   useEffect(() => {
     void fetchFollows();
     void fetchHomeConfig();
@@ -79,20 +75,7 @@ export function HomeScreen(props: HomeScreenProps) {
       : null;
   const openCurrentTournament = async () => {
     if (!action) return;
-    setActionError(null);
-    if (['ready_up', 'play_match', 'rejoin_match'].includes(action.kind) && action.nakamaMatchId) {
-      try {
-        await joinDirectMatch(action.nakamaMatchId, undefined, { tournamentId: action.tournamentId });
-      } catch (error) {
-        setActionError(
-          getTournamentJoinErrorMessage(error, t, 'play', {
-            participantStatus: action.participantStatus,
-            finalPlacement: action.finalPlacement,
-            roundNumber: action.roundNumber,
-          })
-        );
-      }
-    } else if (action.kind === 'ready_up' && action.tournamentId && action.matchId) {
+    if ((action.kind === 'ready_up' || action.kind === 'rejoin_match') && action.tournamentId && action.matchId) {
       initiateReadyCheck(
         action.tournamentId,
         action.matchId,
@@ -306,11 +289,6 @@ export function HomeScreen(props: HomeScreenProps) {
                 {getTournamentCurrentActionLabel(action, t)}
               </button>
             </div>
-          )}
-          {actionError && (
-            <p role="alert" className="discovery-notice">
-              {actionError}
-            </p>
           )}
           <button className="home-lobby__tournament" {...screenIntent('tournaments')} onClick={props.onOpenTournaments}>
             <span className="home-lobby__tournament-copy">

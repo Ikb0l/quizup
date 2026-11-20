@@ -1,13 +1,18 @@
 import { SeasonContext } from '../../shared/seasons';
 import { seasonRows, seasonSql } from './db';
 export interface SeasonAdmissionInput {
-  matchId: string; userIds: [string,string]; topicId: string; mode: string; maxDurationMs: number;
+  matchId: string; userIds: [string,string]; topicId: string; mode: string; timing: {
+    questions:number; overtime:boolean; countdown:number; intro:number; read:number; answer:number; reveal:number; headline:number;
+  };
   categoryKey?: string; ratingPolicy?: { global?: boolean; topic?: boolean; categoryPolicyVersion?: string; category?: string; [key: string]: any };
 }
 export function admitSeasonMatch(nk: nkruntime.Nakama,input: SeasonAdmissionInput): {context:SeasonContext|null;exclusionReason:string|null} {
   if(input.ratingPolicy && !input.ratingPolicy.global && !input.ratingPolicy.topic)return {context:null,exclusionReason:'unrated_topic'};
-  return seasonSql(nk,'SELECT season_admit($1,$2::uuid[],$3::uuid,$4,$5,$6,$7::jsonb)::text AS result',
-    [input.matchId,input.userIds,input.topicId,input.mode,input.maxDurationMs,input.categoryKey||null,input.ratingPolicy?JSON.stringify(input.ratingPolicy):null]);
+  var t=input.timing;
+  return seasonSql(nk,`SELECT season_admit($1,$2::uuid[],$3::uuid,$4,
+    season_game_duration_ms($5,$6,$7,$8,$9,$10,$11,$12),$13,$14::jsonb)::text AS result`,
+    [input.matchId,input.userIds,input.topicId,input.mode,t.questions,t.overtime,t.countdown,t.intro,t.read,t.answer,t.reveal,t.headline,
+     input.categoryKey||null,input.ratingPolicy?JSON.stringify(input.ratingPolicy):null]);
 }
 export function markSeasonMatchStarted(nk: nkruntime.Nakama,context: SeasonContext|null|undefined): void {
   if(context)nk.sqlExec('SELECT season_start_admission($1::uuid)',[context.admissionId]);

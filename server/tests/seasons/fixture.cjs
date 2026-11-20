@@ -6,6 +6,7 @@ async function createSeasonFixture(url=process.env.SEASON_TEST_DATABASE_URL,{thr
  const admin=new Pool({connectionString:url,max:1});await admin.query('CREATE EXTENSION IF NOT EXISTS pgcrypto');await admin.query('CREATE SCHEMA '+schema);
  const pool=new Pool({connectionString:url,max:6,options:'-c search_path='+schema+',public'});
  await pool.query(`CREATE TABLE app_schema_migrations(name text,checksum text,status text);
+ CREATE TABLE season_worker_stages(stage text PRIMARY KEY,attempted_at timestamptz,succeeded_at timestamptz,last_error text);
  CREATE TABLE users(id uuid PRIMARY KEY,username text,metadata jsonb NOT NULL DEFAULT '{}',disable_time timestamptz NOT NULL DEFAULT to_timestamp(0));
  CREATE TABLE storage(collection text,key text,user_id uuid,value jsonb,version text,update_time timestamptz DEFAULT now(),PRIMARY KEY(collection,key,user_id));
  CREATE TABLE user_bans(user_id uuid,is_active boolean,is_permanent boolean,expires_at timestamptz);

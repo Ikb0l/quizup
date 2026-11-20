@@ -12,7 +12,9 @@ const {operationsPreset}=require('../build/shared/tournament-operations.js');
 const {secret:bridgeSecret,bridgeCredential}=require('../tests/helpers/local-bridge-credential.cjs');
 assert.ok(process.argv.includes('--run'),'Pass --run to use the dedicated local rehearsal database');
 const url=process.env.SEASON_OPERATIONS_RUNTIME_DATABASE_URL;
-assert.equal(url,'postgresql://ikbol@127.0.0.1:55418/season_operations_runtime_online_championship_test');
+const testDb=new URL(url);
+assert.equal(testDb.hostname,'127.0.0.1');
+assert.equal(testDb.pathname,'/season_operations_runtime_online_championship_test');
 const root=path.resolve(__dirname,'../..'),out=path.resolve(root,process.env.SEASON_OPERATIONS_REPORT_DIR||'logs/season-tournament-real-review-20261010');
 const port=18670,base='http://127.0.0.1:'+port,dir='/tmp/bk-season-operations-runtime';
 const pool=new Pool({connectionString:url,max:12}),sdk=new Client('season-operations-key','127.0.0.1',String(port),false);
@@ -40,7 +42,7 @@ async function connect(p){const s=sdk.createSocket(false,false,new SocketAdapter
  await s.connect(Session.restore(p.token,p.refresh_token),true);
 }
 async function boot(){assert.equal(await fetch(base+'/healthcheck',{signal:AbortSignal.timeout(1000)}).catch(()=>null),null,'Rehearsal port must be unused');fs.mkdirSync(dir+'/modules/build',{recursive:true});fs.copyFileSync(root+'/server/build/index.js',dir+'/modules/build/index.js');report.bundleHash=createHash('sha256').update(fs.readFileSync(dir+'/modules/build/index.js')).digest('hex');
- logFd=fs.openSync(out+'/runtime.log','a');runtime=spawn('/tmp/nakama',['--name','season-ops','--data_dir',dir,'--config',root+'/server/local.yml','--database.address','ikbol@127.0.0.1:55418/season_operations_runtime_online_championship_test?sslmode=disable','--socket.address','127.0.0.1','--socket.port',String(port),'--socket.server_key','season-operations-key','--console.address','127.0.0.1','--console.port','18671','--runtime.http_key','season-operations-http','--runtime.env','BRIDGE_AUTH_SECRET='+bridgeSecret,'--runtime.env','TELEGRAM_BOT_TOKEN=','--runtime.env','ALLOW_INSECURE_TELEGRAM_AUTH=true','--runtime.env','ADMIN_TELEGRAM_IDS=999000499','--runtime.env','ADMIN_LOGIN_TOKEN=season-operations-admin','--runtime.env','WEB_AUTH_PEPPER=season-operations-pepper','--runtime.env','AI_SECRETS_ENCRYPTION_KEY=season-operations-ai-key','--session.encryption_key','season-operations-session','--session.refresh_encryption_key','season-operations-refresh'],{cwd:root,stdio:['ignore',logFd,logFd]});
+ logFd=fs.openSync(out+'/runtime.log','a');runtime=spawn(process.env.NAKAMA_TEST_BINARY || '/tmp/nakama',['--name','season-ops','--data_dir',dir,'--config',root+'/server/local.yml','--database.address',testDb.href.replace(/^postgres(?:ql)?:\/\//,'').split('?')[0]+'?sslmode=disable','--socket.address','127.0.0.1','--socket.port',String(port),'--socket.server_key','season-operations-key','--console.address','127.0.0.1','--console.port','18671','--runtime.http_key','season-operations-http','--runtime.env','BRIDGE_AUTH_SECRET='+bridgeSecret,'--runtime.env','TELEGRAM_BOT_TOKEN=','--runtime.env','ALLOW_INSECURE_TELEGRAM_AUTH=true','--runtime.env','ADMIN_TELEGRAM_IDS=999000499','--runtime.env','ADMIN_LOGIN_TOKEN=season-operations-admin','--runtime.env','WEB_AUTH_PEPPER=season-operations-pepper','--runtime.env','AI_SECRETS_ENCRYPTION_KEY=season-operations-ai-key','--session.encryption_key','season-operations-session','--session.refresh_encryption_key','season-operations-refresh'],{cwd:root,stdio:['ignore',logFd,logFd]});
  await until(()=>fetch(base+'/healthcheck').then(r=>r.ok).catch(()=>false),Boolean,'rehearsal server boot');
  for(const file of ['tournament-cron.sh','progression-cron.sh','season-cron.sh'])workers.push(spawn('sh',[root+'/docker/'+file],{cwd:root,detached:true,stdio:['ignore',logFd,logFd],env:{...process.env,NAKAMA_HOST:'127.0.0.1',NAKAMA_PORT:String(port),NAKAMA_HTTP_KEY:'season-operations-http',TOURNAMENT_HEALTH_FILE:dir+'/tournament-heartbeat'}}));
  report.workers=['tournament-cron.sh (10s)','progression-cron.sh (1s)','season-cron.sh (3s)'];
@@ -56,7 +58,12 @@ async function checkin(f,p){const detail=await rpc(p,'get_tournament_operations'
  const req={tournamentId:f.tid,operationId:randomUUID(),action:'checkin',data:{date}};const first=await rpc(p,'tournament_operations_action',req);assert.deepEqual(await rpc(p,'tournament_operations_action',req),first);}
 async function play(f,row,winnerSlot=1){const pair=[players.find(p=>p.id===row.u1),players.find(p=>p.id===row.u2)];assert.ok(pair.every(Boolean));await Promise.all(pair.map(p=>checkin(f,p)));
  await Promise.all(pair.map(p=>rpc(p,'tournament_ready_check',{tournamentId:f.tid,matchId:row.id,ready:true})));
- const starts=await Promise.all(pair.map(p=>rpc(p,'start_tournament_match',{tournamentId:f.tid,matchId:row.id})));assert.equal(starts[0].matchId,starts[1].matchId);assert.ok(starts[0].matchId);
+ const starts=await Promise.all(pair.map(async p=>{
+   const start=await rpc(p,'start_tournament_match',{tournamentId:f.tid,matchId:row.id});
+   if(!start.queued)return start;
+   const current=await until(()=>rpc(p,'get_current_tournament_action'),d=>d.action?.matchId===row.id&&d.action.kind==='rejoin_match'&&d.action.nakamaMatchId,'queued official game');
+   return {matchId:current.action.nakamaMatchId};
+ }));assert.equal(starts[0].matchId,starts[1].matchId);assert.ok(starts[0].matchId);
  const game=starts[0].matchId;plans.set(game,{winner:pair[winnerSlot-1].id,reconnect:!report.reconnects&&f.report.games===0&&row.round_number===1&&row.match_number===1?pair[0].id:null});
  f.report.runtimeIds.push(game);await Promise.all(pair.map(p=>p.socket.joinMatch(game)));log('game_started',{event:f.report.name,round:row.round_number,bracket:row.bracket_type,game});
 }

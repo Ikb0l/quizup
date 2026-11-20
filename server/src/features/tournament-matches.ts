@@ -7,7 +7,7 @@ import {
   getTournamentBotPolicy,
   reconcileTournamentMatchBots,
 } from '../main/tournament-bots';
-import { startTournamentRuntimeMatch } from '../main/tournament-match-start';
+import { startTournamentRuntimeMatch, START_QUEUED } from '../main/tournament-match-start';
 import { requireAdminForFeatures } from './helpers';
 
 // TOURNAMENT MATCH RPCs
@@ -169,6 +169,9 @@ export function rpcStartTournamentMatch(
       }
     ));
   } catch (error) {
+    if (String(error) === 'Error: ' + START_QUEUED) {
+      return JSON.stringify({ queued: true, matchId: null, tournamentMatchId: tournamentMatchId });
+    }
     logger.error('Error starting tournament match: ' + error);
     throw error;
   }

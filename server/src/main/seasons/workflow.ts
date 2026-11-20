@@ -73,13 +73,3 @@ export function rpcAdminControlSeasonSeriesV1(ctx: nkruntime.Context, logger: nk
   return JSON.stringify(seasonSql(nk, 'SELECT season_series_control($1::uuid,$2::uuid,$3::uuid,$4,$5,$6)::text AS result',
     [actor,seasonId(r.operationId),seasonId(r.seriesId),seasonRevision(r.expectedRevision),r.paused,hash(nk,r)]));
 }
-
-/** One due series and a bounded reminder batch; durable database state survives restarts. */
-export function maintainSeasonAutomation(nk: nkruntime.Nakama, logger: nkruntime.Logger): any {
-  var result: any = { processed: 0, reminders: 0 };
-  try { result = seasonSql(nk, 'SELECT season_series_maintenance(1)::text AS result'); }
-  catch (error) { logger.warn('Season recurrence will retry: ' + error); }
-  try { result.reminders = seasonSql(nk, "SELECT jsonb_build_object('count',season_championship_remind(20))::text AS result").count; }
-  catch (error) { logger.warn('Championship reminders will retry: ' + error); }
-  return result;
-}

@@ -319,6 +319,25 @@ export function startTournamentRuntimeMatch(
     }
   }
 
+  // Persist the human's Play click before competing for either lease. The
+  // existing both-ready worker can then finish the same attempt after a retry.
+  if (isBotMatch && actorUserId && tournamentMatch.status === 'ready' &&
+      !(parsePgBoolean(tournamentMatch.ready_player1) && parsePgBoolean(tournamentMatch.ready_player2))) {
+    var queued = nk.sqlExec(`WITH ops_event_lock AS MATERIALIZED (
+        SELECT id FROM tournaments WHERE id=$2 AND status='in_progress' FOR UPDATE
+      ) UPDATE tournament_matches m SET ready_player1=true, ready_player2=true,
+        ready_at=coalesce(m.ready_at,now()), ready_revision=ready_revision+CASE WHEN ready_player1 AND ready_player2 THEN 0 ELSE 1 END
+      WHERE m.tournament_id IN (SELECT id FROM ops_event_lock) AND m.id=$1 AND m.status='ready'
+        AND m.series_game_count=$3 AND m.player1_participant_id=$4 AND m.player2_participant_id=$5
+        AND tournament_match_admission(m.id,$6::uuid)->>'state' IN ('ready','legacy')
+        AND EXISTS (SELECT 1 FROM tournament_participants p JOIN tournament_participants q ON q.id=$5
+          WHERE p.id=$4 AND p.status NOT IN ('forfeited','eliminated','disqualified')
+          AND q.status NOT IN ('forfeited','eliminated','disqualified')
+          AND ((p.user_id=$6 AND NOT coalesce(p.is_bot,false) AND q.is_bot) OR (q.user_id=$6 AND NOT coalesce(q.is_bot,false) AND p.is_bot)))`,
+      [tournamentMatchId,tournamentMatch.tournament_id,Number(tournamentMatch.series_game_count)||0,
+       tournamentMatch.player1_participant_id,tournamentMatch.player2_participant_id,actorUserId]);
+    if (!queued.rowsAffected) throw new Error('Match changed. Refresh the tournament and try again.');
+  }
   var startBeganAt = Date.now();
   var lockKey = 'tournament_match_start:' + tournamentMatchId;
   var lock = tryAcquireRuntimeLock(nk, logger, lockKey, 60000);

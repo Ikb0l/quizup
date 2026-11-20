@@ -155,9 +155,12 @@ export function rpcAdminGetSeasonControlV2(ctx:nkruntime.Context,logger:nkruntim
 function seasonControlDto(nk:nkruntime.Nakama,logger:nkruntime.Logger):any {
   var c=seasonRows(nk.sqlQuery('SELECT *,season_ms(worker_heartbeat_at) heartbeat_ms FROM season_control WHERE singleton'))[0];
   if(!c)throw new Error('Season control unavailable');var schemaReady=readSchemaReadiness(nk,logger);
-  return {revision:Number(c.revision),admissionsEnabled:c.admissions_enabled,applicationEnabled:c.application_enabled,grantsEnabled:c.grants_enabled,
+  var stages=seasonRows(nk.sqlQuery('SELECT stage,season_ms(attempted_at) attempted_ms,season_ms(succeeded_at) succeeded_ms,last_error FROM season_worker_stages ORDER BY stage'));
+  var workerStages=stages.map(function(s){return {name:s.stage,lastAttemptAtMs:s.attempted_ms?Number(s.attempted_ms):null,lastSuccessAtMs:s.succeeded_ms?Number(s.succeeded_ms):null,error:s.last_error||null};});
+  var workerHealthy=workerStages.length===5 && workerStages.every(function(s){return !s.error && s.lastSuccessAtMs && s.lastSuccessAtMs>Date.now()-300000;});
+  return {workerStages:workerStages,revision:Number(c.revision),admissionsEnabled:c.admissions_enabled,applicationEnabled:c.application_enabled,grantsEnabled:c.grants_enabled,
     deliveryEnabled:c.delivery_enabled,uiEnabled:c.ui_enabled,publicationEnabled:c.publication_enabled,workerHeartbeatAtMs:c.heartbeat_ms?Number(c.heartbeat_ms):null,schemaReady:schemaReady,
-    publicationReady:schemaReady&&c.publication_enabled&&c.admissions_enabled&&c.application_enabled&&c.grants_enabled&&c.ui_enabled&&c.heartbeat_ms&&Number(c.heartbeat_ms)>Date.now()-300000?true:false};
+    publicationReady:workerHealthy&&schemaReady&&c.publication_enabled&&c.admissions_enabled&&c.application_enabled&&c.grants_enabled&&c.ui_enabled&&c.heartbeat_ms&&Number(c.heartbeat_ms)>Date.now()-300000?true:false};
 }
 export function rpcAdminUpdateSeasonControlV2(ctx:nkruntime.Context,logger:nkruntime.Logger,nk:nkruntime.Nakama,payload:string):string {
   var actor=auth(ctx,logger,nk,'seasons.configure'),r=seasonRequest(payload,['operationId','expectedRevision','reason','admissionsEnabled','applicationEnabled','grantsEnabled','deliveryEnabled','uiEnabled','publicationEnabled']);

@@ -469,14 +469,7 @@ export function TournamentsScreen({ onBack, onViewTournament }: TournamentsScree
   };
   const runCurrentAction = async (currentAction: CurrentTournamentAction) => {
     if (!currentAction.tournamentId || actionLock.current) return;
-    if (
-      ['ready_up', 'play_match', 'rejoin_match'].includes(currentAction.kind) &&
-      currentAction.nakamaMatchId
-    ) {
-      await join(currentAction.nakamaMatchId, false, currentAction.tournamentId);
-      return;
-    }
-    if (currentAction.kind === 'ready_up' && currentAction.matchId) {
+    if ((currentAction.kind === 'ready_up' || currentAction.kind === 'rejoin_match') && currentAction.matchId) {
       clearActionError();
       setLocalError(null);
       initiateReadyCheck(

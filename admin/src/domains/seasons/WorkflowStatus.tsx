@@ -14,7 +14,7 @@ export function SeasonServiceReadiness({compact=false,clockOffset=0}:{compact?:b
   const now=useSeasonClock(clockOffset);
   const ctl=query.data;
   const enabled=!!ctl && ctl.publicationEnabled && ctl.admissionsEnabled && ctl.applicationEnabled && ctl.grantsEnabled && ctl.deliveryEnabled && ctl.uiEnabled;
-  const healthy=!!ctl?.workerHeartbeatAtMs && now-ctl.workerHeartbeatAtMs<5*60000;
+  const healthy=(!ctl?.workerStages || (ctl.workerStages.length===5 && ctl.workerStages.every(s => !s.error && s.lastSuccessAtMs && now-s.lastSuccessAtMs<5*60000))) && !!ctl?.workerHeartbeatAtMs && now-ctl.workerHeartbeatAtMs<5*60000;
   if(compact && enabled && healthy && ctl?.schemaReady)return null;
   function enable(){if(!ctl)return;void action.mutateAsync({expectedRevision:ctl.revision,reason:'Enable automatic season scheduling, results, rewards and notices',publicationEnabled:true,admissionsEnabled:true,applicationEnabled:true,grantsEnabled:true,deliveryEnabled:true,uiEnabled:true}).catch(()=>undefined);}
   const paused=ctl ? [[ctl.publicationEnabled,'scheduling'],[ctl.admissionsEnabled,'new season entries'],[ctl.applicationEnabled,'result processing'],[ctl.grantsEnabled,'reward grants'],[ctl.deliveryEnabled,'notifications'],[ctl.uiEnabled,'player season pages']].filter(([on])=>!on).map(([,name])=>name).join(', ') : '';
@@ -26,6 +26,9 @@ export function SeasonServiceReadiness({compact=false,clockOffset=0}:{compact?:b
       {!enabled && <p>Paused: {paused}. {can('seasons.configure') ? 'Choose Enable season service once the server and worker checks pass.' : 'Ask a super administrator with season configuration permission to enable these services.'}</p>}
       {enabled && healthy && ctl.schemaReady && <p>The worker starts scheduled seasons, checks results and delivers permanent rewards automatically.</p>}
     </>}
+    {ctl?.workerStages && <details><summary>Worker stages</summary><ul>{ctl.workerStages.map(stage => <li key={stage.name}>
+      {stage.name} · {stage.error || (stage.lastSuccessAtMs ? 'Last success '+new Date(stage.lastSuccessAtMs).toLocaleString() : 'Waiting for first successful run')}
+    </li>)}</ul></details>}
     <ErrorNotice error={query.error || action.error}/>{query.error && <p>Service status could not be loaded. Choose Check service again to retry.</p>}
   </div><div className="season-toolbar">{ctl?.schemaReady && healthy && !enabled && can('seasons.configure') && <Button loading={action.isPending} onClick={enable}>Enable season service</Button>}{(!enabled || !healthy || !ctl?.schemaReady || query.error) && <Button variant="secondary" loading={query.isFetching} onClick={()=>void query.refetch()}>Check service again</Button>}</div></div>;
 

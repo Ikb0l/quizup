@@ -266,18 +266,19 @@ test('background action failure clears an unverified next action', async () => {
   assert.equal(store.getState().currentTournamentAction, null);
   assert.match(store.getState().actionError, /network/);
 });
-test('ready confirmation merges an opponent notification received during RPC', async () => {
+test('confirmation keeps the opponent readiness hint but only joins an acknowledged runtime', async () => {
   const pending = deferred();
-  const { store } = fixture(() => pending.promise);
-  store.getState().initiateReadyCheck('event', 'match', 'Rival');
-  const task = store.getState().confirmReady();
+  const {store}=fixture(()=>pending.promise);
+  store.getState().initiateReadyCheck('event','match','Rival');
+  const ready=store.getState().confirmReady();
   await flush();
-  store.getState().handleOpponentReady('runtime', 'match');
-  pending.resolve({ bothReady: false });
-  assert.equal(await task, true);
-  assert.equal(store.getState().readyCheck.opponentReady, true);
-  assert.equal(store.getState().readyCheck.nakamaMatchId, 'runtime');
+  store.getState().handleOpponentReady('previous-game','match');
+  pending.resolve({bothReady:false});
+  await ready;
+  assert.equal(store.getState().readyCheck.opponentReady,true);
+  assert.equal(store.getState().readyCheck.nakamaMatchId,null);
 });
+
 test('pending ready then cancel is serialized and cannot resurrect the dialog', async () => {
   const ready = deferred(),
     cancel = deferred();
@@ -393,18 +394,32 @@ test('readiness polling recovers runtime, paused and finished states without loc
   assert.equal(store.getState().readyCheck.availability, 'finished');
   assert.equal(store.getState().readyCheck.timeoutMs, undefined);
 });
-test('stale readiness poll cannot overwrite newer notification or cancellation', async () => {
-  const pending = deferred();
-  const { store } = fixture(() => pending.promise);
-  store.getState().initiateReadyCheck('event', 'match', 'Rival');
-  const task = store.getState().refreshReadyCheck();
-  store.getState().handleOpponentReady('runtime', 'match');
-  pending.resolve({
-    action: { kind: 'ready_up', matchId: 'match', tournamentId: 'event', opponentReady: false },
-  });
+test('a delayed series notification and cached action cannot reopen a finished game', async () => {
+  const first=deferred(), latest=deferred();
+  let reads=0;
+  const {store}=fixture(()=>++reads===1 ? first.promise : latest.promise);
+  store.setState({currentTournamentAction:{kind:'rejoin_match',tournamentId:'event',matchId:'match',nakamaMatchId:'old'}});
+  store.getState().initiateReadyCheck('event','match','Rival');
+  assert.equal(store.getState().readyCheck.nakamaMatchId,null);
+  const task=store.getState().refreshReadyCheck();
+  store.getState().handleOpponentReady('old','match');
+  first.resolve({action:{kind:'rejoin_match',tournamentId:'event',matchId:'match',nakamaMatchId:'old'}});
   await task;
-  assert.equal(store.getState().readyCheck.nakamaMatchId, 'runtime');
+  assert.equal(store.getState().readyCheck.nakamaMatchId,null);
+  latest.resolve({action:{kind:'rejoin_match',tournamentId:'event',matchId:'match',nakamaMatchId:'new'}});
+  await flush();
+  assert.equal(store.getState().readyCheck.nakamaMatchId,'new');
 });
+test('a queued direct start follows the same pairing until its runtime is announced', async()=>{
+ const poll=deferred();
+ const {store}=fixture(id=>id==='start_tournament_match'?Promise.resolve({queued:true,matchId:null}):poll.promise);
+ assert.equal(await store.getState().startTournamentMatch('event','match'),null);
+ assert.equal(store.getState().readyCheck.matchId,'match');
+ assert.equal(store.getState().readyCheck.userReady,true);
+ poll.resolve({action:{kind:'rejoin_match',tournamentId:'event',matchId:'match',nakamaMatchId:'queued-game'}});
+ await flush();assert.equal(store.getState().readyCheck.nakamaMatchId,'queued-game');
+});
+
 test('reset invalidates in-flight reads and ready confirmations', async () => {
   const pending = deferred();
   const { store } = fixture(() => pending.promise);

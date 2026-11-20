@@ -2,7 +2,6 @@ import { SeasonContext, SeasonMatchPublic, SeasonMatchResult } from '../shared/s
 import { normalizeFeedbackSnapshot } from '../shared/match-feedback';
 import { GAME_CONFIG } from './constants';
 import { resolveMatchMode } from './rating-policy';
-import { OVERTIME_MAX_EXTRA_QUESTIONS } from './match-overtime';
 import { admitSeasonMatch } from './seasons/matches';
 import { progressionRequest } from './progression/rpc';
 
@@ -10,20 +9,17 @@ function rows(value: any): any[] { return Array.isArray(value) ? value : []; }
 function json(value: any): any { return typeof value === 'string' ? JSON.parse(value) : value; }
 
 /** Bound admitted gameplay using its already frozen timers; do not shorten it. */
-export function seasonMatchDurationMs(state: any): number {
+export function seasonMatchTiming(state: any) {
   var count = Number(state.questionsPerMatch);
   if (!Number.isSafeInteger(count) || count < 1 || count > 1000) throw new Error('SEASON_INVALID_MATCH_DURATION');
-  if (state.overtime && state.overtime.enabled) count += OVERTIME_MAX_EXTRA_QUESTIONS;
-  var feedback = normalizeFeedbackSnapshot(state.matchPacing && state.matchPacing.feedback);
-  var reveal = Math.max(Number(state.revealDelayMs) || 0, 1300, feedback.headlineHoldMs + 900);
-  var perQuestion = Math.max(0, Number(state.roundIntroMs) || 0)
-    + Math.max(0, Number(state.questionReadMs) || 0)
-    + (Number(state.timePerQuestionMs) || GAME_CONFIG.TIME_PER_QUESTION_MS)
-    + reveal + 10000 + 2000; // Essential-media readiness and bounded tick allowance.
-  var duration = Math.ceil(Math.max(0, Number(state.countdownSeconds) || 0) * 1000
-    + count * perQuestion + 2 * GAME_CONFIG.DISCONNECT_GRACE_MS + 30000);
-  if (!Number.isSafeInteger(duration) || duration < 0) throw new Error('SEASON_INVALID_MATCH_DURATION');
-  return Math.max(60000, duration);
+  return {
+    questions: count, overtime: !!(state.overtime && state.overtime.enabled),
+    countdown: Math.max(0,Number(state.countdownSeconds)||0),
+    intro: Math.max(0,Number(state.roundIntroMs)||0), read: Math.max(0,Number(state.questionReadMs)||0),
+    answer: Number(state.timePerQuestionMs)||GAME_CONFIG.TIME_PER_QUESTION_MS,
+    reveal: Math.max(0,Number(state.revealDelayMs)||0),
+    headline: normalizeFeedbackSnapshot(state.matchPacing && state.matchPacing.feedback).headlineHoldMs,
+  };
 }
 
 export function readSeasonMatchPublic(nk: nkruntime.Nakama, context: SeasonContext): SeasonMatchPublic {
@@ -53,7 +49,7 @@ export function prepareSeasonMatchAdmission(state: any, nk: nkruntime.Nakama): v
   if (topics.length !== 1) throw new Error('SEASON_TOPIC_UNAVAILABLE');
   var admission = admitSeasonMatch(nk, { matchId: state.matchId, userIds: [users[0], users[1]],
     topicId: topics[0].id, categoryKey: state.category, ratingPolicy: state.ratingPolicy,
-    mode: mode, maxDurationMs: seasonMatchDurationMs(state) });
+    mode: mode, timing: seasonMatchTiming(state) });
   // Store context before reading presentation, so a later failure can cancel
   // the actual durable reservation rather than leave an unexplained admission.
   state.seasonContext = admission.context;

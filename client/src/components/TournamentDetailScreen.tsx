@@ -184,6 +184,7 @@ export function TournamentDetailScreen({
       const id = await state.startTournamentMatch(tournamentId, match.id);
       if (request !== requestRef.current) return;
       if (!id) {
+        if (useTournamentStore.getState().readyCheck?.matchId === match.id) return;
         setMatchError(
           t(
             'tournaments.errors.matchUnavailable',
