@@ -131,8 +131,8 @@ kiriting va ishlatiladigan muhitda tekshiring.
 ## Manba kodi va hissa qo‘shish
 
 Manba kodi shu repositoriyda. JavaScript qismlari uchun `.nvmrc` dagi Node.js
-26.13.1 va mavjud lockfilelardan foydalaning. Ishlab turgan the shared immutable cache
-nusxasini qo‘lda o‘zgartirish o‘rniga ushbu checkoutda ishlab chiqing.
+26.13.1 va mavjud lockfilelardan foydalaning. Ishlab turgan ilovalarning umumiy
+keshidagi fayllarni o‘zgartirish o‘rniga, ushbu repositoriydagi manba kodida ishlang.
 Avval chiqarilgan migratsiyalarni o‘zgartirmang; yangi forward migratsiya yarating.
 
 Batafsil texnik hujjatlar hozir ingliz tilida:

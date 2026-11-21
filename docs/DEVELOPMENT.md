@@ -34,7 +34,7 @@ Skipped integration tests are not evidence that an external provider works.
 ## Existing installations and migrations
 
 The packaged release is a reproducible starting point. Develop in this checkout,
-not by editing files inside an installed the shared immutable cache kit. Preserve migration
+rather than editing the installed files in the shared cache. Preserve migration
 files that have already been released; add a new forward migration. Quiz runtimes
 check migration receipts at startup, so apply the corresponding application
 migrations before switching to a new runtime. Never replay the entire historical
