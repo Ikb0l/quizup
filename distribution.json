@@ -1,0 +1,381 @@
+{
+  "schema_version": 2,
+  "kind": "base-plus-update-v1",
+  "apps": [
+    "beneficial-knowledge",
+    "school-manag",
+    "ielts-cd",
+    "cafeapp",
+    "pos-system"
+  ],
+  "target_manifest_sha256": "19d911c01650172599c43dda55d8d32319151a605eabce639497f32638ca108b",
+  "unpacked_bytes": 15868411096,
+  "base": {
+    "archive": "clean-apps-2026-11-17.tar.gz",
+    "bytes": 14332179540,
+    "sha256": "6ff63af9f106a8aa622569fbfff2e4a497a3e8649141204264e596c9a2567023",
+    "parts": [
+      {
+        "name": "clean-apps-2026-11-17.tar.gz.part-001",
+        "bytes": 536870912,
+        "sha256": "c3211d71501658da5276f79dbd14270b7593c7d187d57e5d8d942d3856aacbbb",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/vps-2026-11-17/clean-apps-2026-11-17.tar.gz.part-001"
+      },
+      {
+        "name": "clean-apps-2026-11-17.tar.gz.part-002",
+        "bytes": 536870912,
+        "sha256": "95661b890ef0ce27fa57ea7e0448a2613f22d1daae4c97e4033f844ec547b57e",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/vps-2026-11-17/clean-apps-2026-11-17.tar.gz.part-002"
+      },
+      {
+        "name": "clean-apps-2026-11-17.tar.gz.part-003",
+        "bytes": 536870912,
+        "sha256": "b43fb8a2039e9e17e9a8de9baa0284c6e827f39b8ec57b1f70bd8717123b78f9",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/vps-2026-11-17/clean-apps-2026-11-17.tar.gz.part-003"
+      },
+      {
+        "name": "clean-apps-2026-11-17.tar.gz.part-004",
+        "bytes": 536870912,
+        "sha256": "52c8065c925682ba1be1711dad42c0d480fab15fa5d536d327764d8a7ef34ce2",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/vps-2026-11-17/clean-apps-2026-11-17.tar.gz.part-004"
+      },
+      {
+        "name": "clean-apps-2026-11-17.tar.gz.part-005",
+        "bytes": 536870912,
+        "sha256": "b73c171ef01770cd40c37d8ec3c6cf271471be0b8056d554930d31eed0b8a686",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/vps-2026-11-17/clean-apps-2026-11-17.tar.gz.part-005"
+      },
+      {
+        "name": "clean-apps-2026-11-17.tar.gz.part-006",
+        "bytes": 536870912,
+        "sha256": "25b5f593e8164f1ed4266b80bfd855461910ad7cb37e72d425531d6526e21a0b",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/vps-2026-11-17/clean-apps-2026-11-17.tar.gz.part-006"
+      },
+      {
+        "name": "clean-apps-2026-11-17.tar.gz.part-007",
+        "bytes": 536870912,
+        "sha256": "3b5d27340969244da2435e1aebf44a7ce27a2e464903b0d04e2317bd05f26a6c",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/vps-2026-11-17/clean-apps-2026-11-17.tar.gz.part-007"
+      },
+      {
+        "name": "clean-apps-2026-11-17.tar.gz.part-008",
+        "bytes": 536870912,
+        "sha256": "eab5963d9a43de39714e2b067dd1d1b5d91bc3a1e700311755ff83cea7448bbe",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/vps-2026-11-17/clean-apps-2026-11-17.tar.gz.part-008"
+      },
+      {
+        "name": "clean-apps-2026-11-17.tar.gz.part-009",
+        "bytes": 536870912,
+        "sha256": "02527c1c34a4c5bcecd9f1996201cceeeb94f1389faf6a7969126437e85f932a",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/vps-2026-11-17/clean-apps-2026-11-17.tar.gz.part-009"
+      },
+      {
+        "name": "clean-apps-2026-11-17.tar.gz.part-010",
+        "bytes": 536870912,
+        "sha256": "628eab4f4e686726ad5513394216af28d785992bac40586fcbf0da678cb8e0f3",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/vps-2026-11-17/clean-apps-2026-11-17.tar.gz.part-010"
+      },
+      {
+        "name": "clean-apps-2026-11-17.tar.gz.part-011",
+        "bytes": 536870912,
+        "sha256": "b615ace81ced8605df8ca2445e4e06a25bf2366df870f684068b813219c470fe",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/vps-2026-11-17/clean-apps-2026-11-17.tar.gz.part-011"
+      },
+      {
+        "name": "clean-apps-2026-11-17.tar.gz.part-012",
+        "bytes": 536870912,
+        "sha256": "8c9dee626ef2a30504e1ba342f2bbac890298c78bd39842175bbf0e3efd9a289",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/vps-2026-11-17/clean-apps-2026-11-17.tar.gz.part-012"
+      },
+      {
+        "name": "clean-apps-2026-11-17.tar.gz.part-013",
+        "bytes": 536870912,
+        "sha256": "66232d6dfaba71c910cfe7fa821d266daf1cc1b268fde838e5c3f8a75e7d4964",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/vps-2026-11-17/clean-apps-2026-11-17.tar.gz.part-013"
+      },
+      {
+        "name": "clean-apps-2026-11-17.tar.gz.part-014",
+        "bytes": 536870912,
+        "sha256": "75426f741d379affd7b0af52d22d3f193122479d12ea3116ec1ca217e4b869f3",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/vps-2026-11-17/clean-apps-2026-11-17.tar.gz.part-014"
+      },
+      {
+        "name": "clean-apps-2026-11-17.tar.gz.part-015",
+        "bytes": 536870912,
+        "sha256": "62e524c79e00abb532e631e6a9533c3381b0c395bbcd55ee75329764c1c94ff6",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/vps-2026-11-17/clean-apps-2026-11-17.tar.gz.part-015"
+      },
+      {
+        "name": "clean-apps-2026-11-17.tar.gz.part-016",
+        "bytes": 536870912,
+        "sha256": "a9bd0ab65b0cd78d322149bf6995537db2e27350603240b2a4675518744daaa4",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/vps-2026-11-17/clean-apps-2026-11-17.tar.gz.part-016"
+      },
+      {
+        "name": "clean-apps-2026-11-17.tar.gz.part-017",
+        "bytes": 536870912,
+        "sha256": "e3d710c250ceacce5f4314f24eaf3056ea16bd3905bfd76684932a20eb3694be",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/vps-2026-11-17/clean-apps-2026-11-17.tar.gz.part-017"
+      },
+      {
+        "name": "clean-apps-2026-11-17.tar.gz.part-018",
+        "bytes": 536870912,
+        "sha256": "841fd9af492cc37d81d654e245b50e3ecc7b71b393e0847e35eecf4cf8c40830",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/vps-2026-11-17/clean-apps-2026-11-17.tar.gz.part-018"
+      },
+      {
+        "name": "clean-apps-2026-11-17.tar.gz.part-019",
+        "bytes": 536870912,
+        "sha256": "2ad61a2f4393f614aa9d6ba867a3d0771b40877721ed589f24c01f6bd645307b",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/vps-2026-11-17/clean-apps-2026-11-17.tar.gz.part-019"
+      },
+      {
+        "name": "clean-apps-2026-11-17.tar.gz.part-020",
+        "bytes": 536870912,
+        "sha256": "3ad5e889478ad086b9aa3ac554c57e1c8a9ce66a289ca5ed0a3f8707f09b3be4",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/vps-2026-11-17/clean-apps-2026-11-17.tar.gz.part-020"
+      },
+      {
+        "name": "clean-apps-2026-11-17.tar.gz.part-021",
+        "bytes": 536870912,
+        "sha256": "037fff5f07f454052bfe80772472139707cee6f839066365805660aaefe29009",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/vps-2026-11-17/clean-apps-2026-11-17.tar.gz.part-021"
+      },
+      {
+        "name": "clean-apps-2026-11-17.tar.gz.part-022",
+        "bytes": 536870912,
+        "sha256": "2f8f4e5feb5c5fe4a4b00c7320321f2f4a9863171f408ed8f016431fe70d6cf7",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/vps-2026-11-17/clean-apps-2026-11-17.tar.gz.part-022"
+      },
+      {
+        "name": "clean-apps-2026-11-17.tar.gz.part-023",
+        "bytes": 536870912,
+        "sha256": "55d721203b69065e3917afeb1742037fcc337bcf4a83c664f6ebdac33d104315",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/vps-2026-11-17/clean-apps-2026-11-17.tar.gz.part-023"
+      },
+      {
+        "name": "clean-apps-2026-11-17.tar.gz.part-024",
+        "bytes": 536870912,
+        "sha256": "a6fae7fb51203a153a132e1715a29d56a5b342b218573dc47e6904a77a50eefb",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/vps-2026-11-17/clean-apps-2026-11-17.tar.gz.part-024"
+      },
+      {
+        "name": "clean-apps-2026-11-17.tar.gz.part-025",
+        "bytes": 536870912,
+        "sha256": "bfec94155a9e8876a2260146e7988234b35eb6dfc7b774c4b6f4ecf11963f3c0",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/vps-2026-11-17/clean-apps-2026-11-17.tar.gz.part-025"
+      },
+      {
+        "name": "clean-apps-2026-11-17.tar.gz.part-026",
+        "bytes": 536870912,
+        "sha256": "cf474ddde84b6346079e632eade25de47e8cc74b043262f2e89df2852f04200e",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/vps-2026-11-17/clean-apps-2026-11-17.tar.gz.part-026"
+      },
+      {
+        "name": "clean-apps-2026-11-17.tar.gz.part-027",
+        "bytes": 373535828,
+        "sha256": "5eb477bd1663fd950c7773998229f9a66561dfb05ef68d57a9c4dd05aef399ca",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/vps-2026-11-17/clean-apps-2026-11-17.tar.gz.part-027"
+      }
+    ],
+    "repository": "Ikb0l/vps-recovery-kit",
+    "tag": "vps-2026-11-17",
+    "archive_root": "deployment-kit",
+    "archive_sha256": "6ff63af9f106a8aa622569fbfff2e4a497a3e8649141204264e596c9a2567023"
+  },
+  "update": {
+    "repository": "Ikb0l/vps-recovery-kit",
+    "tag": "apps-update-2026-11-21",
+    "metadata_sha256": "259aa19daa0667ea5867f2c5ed985fb4ecb6997a5ea463679f9a9f8e67251662",
+    "archive_bytes": 1032683799,
+    "archive_sha256": "1bcaf02107832aa7aa17c98fef9e8c307bf3f5c9421ea2ad98a21f1e8559895d",
+    "parts": [
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-000",
+        "bytes": 33554432,
+        "sha256": "9e66275df49f2396cecb8f34e5e12b0dedd7bb26ba941bb667702f3b97f74560",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-000"
+      },
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-001",
+        "bytes": 33554432,
+        "sha256": "37fa9cb4aa36ed442ff4d300834527e063d6c3614a9ed1edb60b50cd5ca6141a",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-001"
+      },
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-002",
+        "bytes": 33554432,
+        "sha256": "4aa3bb9b558ce1cb48834011b1bb7df1799a00d2f9eebc3b653aff3bac94447e",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-002"
+      },
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-003",
+        "bytes": 33554432,
+        "sha256": "e70b5a152f967ec205933eb52288e93390e1b6960168b6244247f476adbf8e1f",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-003"
+      },
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-004",
+        "bytes": 33554432,
+        "sha256": "c676777279dac2032a76e4d5aa9a445f1fd06b6a47f27ea35d27df6f435202ca",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-004"
+      },
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-005",
+        "bytes": 33554432,
+        "sha256": "3d8c43e1f1178a2be41497916367af78ca07f2b71cc3e9826cc2610995b8b75e",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-005"
+      },
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-006",
+        "bytes": 33554432,
+        "sha256": "b2f777a008e691e829a66bfdc309372a5630777363c5ea8bc8f55ec25ad0d74a",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-006"
+      },
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-007",
+        "bytes": 33554432,
+        "sha256": "252e03aee94f337e72f61dd69e98a2799daeec0bdb42a3e52dc8d3ae9971850e",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-007"
+      },
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-008",
+        "bytes": 33554432,
+        "sha256": "b107f96d973eeb91e6182fcea4f99bd0eb60bf2a68190a7eae4960ae96b2418c",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-008"
+      },
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-009",
+        "bytes": 33554432,
+        "sha256": "2a2dc7c7b522f1ec1e5ea8a6d08d759cd8adde9b3298736f8c1ee2c5fb00b547",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-009"
+      },
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-010",
+        "bytes": 33554432,
+        "sha256": "c155777691bfac82fc909e1d83fa9ecb36d01711e2d38965885b3935c0f35fe0",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-010"
+      },
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-011",
+        "bytes": 33554432,
+        "sha256": "8c73c954eceed9e4a3fe65d8bc1a9cd0fece43e911a90f0e98081a414c9d67c0",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-011"
+      },
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-012",
+        "bytes": 33554432,
+        "sha256": "399d411871149e5e83763bbb0c95c0b36addd19139352e0d455cc0fab779b49f",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-012"
+      },
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-013",
+        "bytes": 33554432,
+        "sha256": "4b6b82b01e022fa7fe8fd1f416781a78b0498299968846dc2548327523ee665c",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-013"
+      },
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-014",
+        "bytes": 33554432,
+        "sha256": "e22928faa6a0b52852b0d60914efac0900433dd8d9ccaf89783bd1a71266e108",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-014"
+      },
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-015",
+        "bytes": 33554432,
+        "sha256": "f2b6a6b00e0f953ffdd3a57b0592d589f4b01adbecbfe5e40feb2e1f1fdaf46c",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-015"
+      },
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-016",
+        "bytes": 33554432,
+        "sha256": "07b4b70795a25003fcf90bb436459573e17cd67fae02ede77d09581cd5cd66c9",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-016"
+      },
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-017",
+        "bytes": 33554432,
+        "sha256": "9dc8d8e3125e30b7ab91c3c700a5a94b5e90c6d4749eee37461ca8918bfa8566",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-017"
+      },
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-018",
+        "bytes": 33554432,
+        "sha256": "deee990e6dbdde6ba3f4e3a56e2a77ef2a88aaddbe375fb3cf9ce47422a97b91",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-018"
+      },
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-019",
+        "bytes": 33554432,
+        "sha256": "b77c13446576c2ff4237f07aaf0526c2231c96c7adfdb9ec3ef7e90a6ef6cecb",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-019"
+      },
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-020",
+        "bytes": 33554432,
+        "sha256": "70600b7e0ad17effc80a079077ffe6f9b0ad1921219ca58f6f57d36160feb3b6",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-020"
+      },
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-021",
+        "bytes": 33554432,
+        "sha256": "3b8c21e090590a4a4e63400dc1bf23efb809b370b577e8b40c71914f74635c50",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-021"
+      },
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-022",
+        "bytes": 33554432,
+        "sha256": "d2109badb946691e220ea1b0ac64555aafc2361de7a7e9673cbc5510205b2336",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-022"
+      },
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-023",
+        "bytes": 33554432,
+        "sha256": "2970756b5be77cb8b95769fb7a89b14b1f62c744681162cdd63a83047f7567d3",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-023"
+      },
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-024",
+        "bytes": 33554432,
+        "sha256": "13212cb12e1bdb8ea75542bd4f08c741830c2e268ceca360290fad681693a933",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-024"
+      },
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-025",
+        "bytes": 33554432,
+        "sha256": "71596b498f3fd9af5c9655bceda1ae5dc12d5ae7878f53373f6724835c7f6c30",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-025"
+      },
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-026",
+        "bytes": 33554432,
+        "sha256": "dd1ca4bfb06f13f6f6f473327023cfe2c7e5560ceab0d07852d4ceffec94477c",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-026"
+      },
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-027",
+        "bytes": 33554432,
+        "sha256": "d73be7e967e27d34fe955448ae48a48ce23b6ef110a52161f94ac240a29bdbb1",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-027"
+      },
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-028",
+        "bytes": 33554432,
+        "sha256": "4c0d7680e506d4e5d1ebf28c2e3ad8a3f92b92dc82d40c06293a934bac054f65",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-028"
+      },
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-029",
+        "bytes": 33554432,
+        "sha256": "4f3980454ba1da7d401280ea94cf4a327c0a84c6ed435e27547df62301902d3e",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-029"
+      },
+      {
+        "name": "apps-update-2026-11-21.tar.gz.part-030",
+        "bytes": 26050839,
+        "sha256": "4c054468eb9981da4806a6c77ec3da0cc1907595f7264a6bbc8026f86b46ac5f",
+        "url": "https://github.com/Ikb0l/vps-recovery-kit/releases/download/apps-update-2026-11-21/apps-update-2026-11-21.tar.gz.part-030"
+      }
+    ]
+  }
+}

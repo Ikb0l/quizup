@@ -1,115 +1,166 @@
-# QuizUp — Beneficial Knowledge
+English | [O‘zbekcha](README.uz.md)
 
-Standalone QuizUp: real-time quiz battles, tournaments, player profiles and direct
-chat, with a separate administration dashboard. The player app supports English
-and Uzbek and runs in a browser or as a Telegram Mini App.
+# QuizUP — Multiplayer Quiz Platform
 
-## Project layout
+![QuizUP — Turn a question bank into a community.](docs/banner.svg)
 
-| Directory | Purpose |
+**Self-hosted multiplayer quiz platform with tournaments, question banks, learning content and an admin dashboard.**
+
+QuizUP is for teachers, learning communities and organizers who want to run their own quiz platform.
+You run the services, own the database and create your own accounts. The packaged
+installation includes the application, database schema and required reusable
+content; it does not connect to the maintainer's production database.
+
+[Install](#quick-start) · [Screenshots](#real-application-screenshots) · [Configuration](docs/CONFIGURATION.md) · [Development](docs/DEVELOPMENT.md) · [Data and media](docs/DATA-AND-MEDIA.md)
+
+## What it does
+
+- **Play and practice:** Ranked and practice quizzes, question review, player profiles, rankings and match history.
+- **Run competitions:** Tournament brackets, check-in, reconnect handling, organizer diagnostics, seasons and championship finals.
+- **Protect question banks:** Private-bank eligibility, ordinary questions for casual events, publication checks, scoped reservations and policy-aware backup/import workflows.
+- **Build a community:** Friends, follows, direct chat, reactions, notifications and moderation queues.
+- **Own the administration:** Separate dashboards for content, users, categories, reports, game settings and competition operations.
+
+## Quick start
+
+The supported packaged path uses **Linux amd64**, **Python 3.11+**, **Docker Engine**
+and **Docker Compose v2**. Docker must be running and accessible to your user.
+Node.js is needed for source development, not for installing the bundled images.
+
+Clone this repository and run the installer:
+
+```bash
+git clone https://github.com/Ikb0l/quizup.git
+cd quizup
+python3 install.py install
+python3 install.py status
+python3 install.py info
+```
+
+The installer reuses the existing shared baseline archive and adds the versioned
+update containing changed or missing files. It verifies checksums for every part
+and assembled file, loads the Docker images and creates a fresh isolated instance.
+
+**First download:** the shared 14.3 GB baseline plus the smaller update. Other apps
+reuse the same cache at `~/.cache/ikb0l-apps`. If you already have the extracted
+2026-11-17 `deployment-kit`, add `--base-kit /path/to/deployment-kit` to avoid
+downloading the baseline again.
+
+**Private repository access:** authenticate GitHub CLI with `gh auth login` before
+running the installer, or download the release assets through your authorized
+GitHub session and use the offline command below. When both this repository and the shared download repository are public,
+the same installer supports anonymous release downloads.
+
+```bash
+# Use the matching baseline AND update parts you already downloaded:
+python3 install.py install --parts-dir /path/to/release-files
+
+# Create an additional independent installation:
+python3 install.py install --instance quizup-demo --port 8285
+```
+
+Read [INSTALLATION.md](docs/INSTALLATION.md) for addresses, storage planning and
+private settings. A repository source ZIP alone does not include large audio/data
+files; the installer obtains the matching release package.
+
+## First run
+
+Use the generated BOOTSTRAP_ADMIN_ID and ADMIN_LOGIN_TOKEN on the administration sign-in screen. The player and administrator use separate web ports.
+
+1. Sign in to the administrator interface with the newly generated credentials.
+2. Review the imported topics and question banks before opening registration.
+3. Create a test player and complete a practice quiz.
+4. Configure seasons and tournaments deliberately; the fresh season service begins paused.
+5. Configure a Telegram bot only if you want Telegram Mini App entry.
+
+There are no shared production passwords in this README. Your generated settings
+are under `.local/installations/<instance>/installation.env`; `install.py info`
+prints the exact path. Keep that file private.
+
+## Included content and your own data
+
+78,318 retained questions, topic and reward configuration, artwork and question-bank eligibility flags. Original players, chats, match history and competitions are excluded.
+
+New users, progress, orders, uploads and other activity belong to your installation.
+They are stored in its Docker volumes and private settings, not committed to Git.
+The source licence and content permissions are documented separately in
+[LICENSE](LICENSE) and [CONTENT-NOTICES.md](CONTENT-NOTICES.md).
+
+## Real application screenshots
+
+These are actual browser captures of working applications, not generated interface
+mockups. Captures use fresh or local test installations. Some screens retain legacy
+application labels, and business fixtures are labelled as test/example data.
+
+### The real administrator dashboard in a fresh test installation.
+
+![The real administrator dashboard in a fresh test installation.](docs/screenshots/administration.png)
+
+### Player sign-in, shown in Uzbek.
+
+![Player sign-in, shown in Uzbek.](docs/screenshots/player-signin.png)
+
+### Season administration with the intentional fresh-install pause controls.
+
+![Season administration with the intentional fresh-install pause controls.](docs/screenshots/seasons.png)
+
+
+## Architecture and source layout
+
+**Stack:** React, TypeScript, Vite, Nakama 3.42.0, PostgreSQL 15 and Docker Compose.
+
+| Path | Purpose |
 | --- | --- |
-| `client/` | React player app, Vite, Zustand, translations and browser checks |
-| `admin/` | React administration dashboard, TanStack Query and moderation tools |
-| `server/` | Nakama TypeScript runtime, PostgreSQL migrations and server tests |
-| `docker/` | Local and production service definitions and maintenance scripts |
-| `scripts/` | Local setup, asset preparation and deployment utilities |
-| `docs/` | Feature records, asset licenses, verification and deployment notes |
+| `client/` | Player web application; English and Uzbek interfaces. |
+| `admin/` | Administrator web application. |
+| `server/` | Nakama TypeScript runtime, recorded SQL migrations and tests. |
+| `docker/` | Service and maintenance-worker definitions. |
+| `lib/` | Shared UI and utility code. |
+| `install.py` | Verified release download, extraction and instance management. |
+| `project.json` | Distribution identity and compatibility identifier. |
+| `distribution.json` | Exact release parts, checksums and unpacked size. |
 
-## Install, build and test
+The repository name is the distribution identity. Existing service identifiers and
+some UI labels are retained for compatibility; the installer handles them for you.
 
-Use **Node.js 26.13.1** and npm. Dependencies are locked separately for the root,
-server, client and admin packages.
-
-```bash
-git clone https://github.com/Ikb0l/beneficial-knowledge.git
-cd beneficial-knowledge
-npm ci
-npm --prefix server ci
-npm --prefix client ci
-npm --prefix admin ci
-
-npm run check
-npm run build
-npm run build:admin
-npm run test:server
-node --test client/tests/*.test.cjs
-npm --prefix admin test
-```
-
-These checks run without production credentials or a live database. The server
-suite skips its opt-in PostgreSQL integration checks unless their environment
-flags are set. Browser scripts under `client/tests/*.browser.cjs` require their
-local fixtures and running services; they are separate from the checks above.
-GitHub Actions runs the builds, lint and automated suites on pushes to the main
-branches and on pull requests.
-
-## Run locally
-
-For the recovered installation, use `LOCAL-UPGRADES.txt` in the
-`vpsgetingdata` workspace. It starts the verified local previews with the
-recovered learning content and media. The legacy WSL launcher below requires
-files from the original development machine and is not a fresh-install path.
-
-The existing Ubuntu/WSL workspace uses Docker Compose, PostgreSQL 15, Redis and
-Nakama 3.42.0. Follow [LOCAL_WSL.md](LOCAL_WSL.md) for its configuration and local
-development accounts.
+## Day-to-day operation
 
 ```bash
-npm run local:up
-npm run local:status
-npm run local:down
+python3 install.py stop
+python3 install.py start
+python3 install.py status
+python3 install.py backup --backup-dir /path/to/private-backups
 ```
 
-The player app opens at `http://localhost:5200`, the admin dashboard at
-`http://localhost:3001`, and the Nakama console at `http://localhost:7351`.
+Stopping an instance keeps its data. Restore a completed backup into a **new instance**:
 
-**The WSL launcher expects an existing local database or the private database
-backup described in LOCAL_WSL.md. A fresh Git clone does not include that backup,
-player data or configured accounts.** The build and test commands above work
-independently of it. A local WSL environment file must be supplied separately;
-real environment files stay outside version control.
+```bash
+python3 install.py restore --from-backup /path/to/completed-backup --instance quizup-restored
+```
 
-## Current functionality
+See [OPERATIONS.md](docs/OPERATIONS.md) for upgrades, backups and public-domain setup.
+Application upgrades need their versioned migrations; replacing database contents
+with the clean starter dataset is not an upgrade procedure.
 
-- Ranked and practice quizzes, question review and match history.
-- Tournaments, brackets, readiness, reconnect handling and admin diagnostics.
-- Profiles, friends, player follows, topic discovery and rankings.
-- Direct chat with replies, edits, personal organization, reactions and stickers.
-- Activity inbox and question, player and message reports with admin review.
-- Administration for questions, users, categories, tournaments and game settings.
-- Seasons, permanent cosmetic rewards and championship finals, with publication controlled in Admin.
+## Develop and contribute
 
-XP/progression and community features are included in the deployed application.
-AI question generation remains disabled in production; its maintenance worker
-honors the existing feature flag and kill switch. Provider-backed generation was
-not exercised during the latest deployment.
+Start with [DEVELOPMENT.md](docs/DEVELOPMENT.md), use the locked dependencies and run
+the relevant tests. Report a bug with the release version, affected screen, steps
+to reproduce and a redacted log. Keep credentials and private records out of issues.
 
-## Production and deployment
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
-The standalone player app is at [app.quizupuz.chat](https://app.quizupuz.chat),
-with administration at [admin.quizupuz.chat](https://admin.quizupuz.chat).
+## Current boundaries
 
-[The October 10 deployment record](docs/VPS-DEPLOYMENT-2026-10-10.md) documents
-the active release, verification and rollback. Treat the
-older deployment helpers as operator tools that require review for the target
-environment; the restored database must not have all historical migrations or
-seed scripts replayed indiscriminately. Migration 051 uses `CREATE INDEX
-CONCURRENTLY` and must run outside a transaction.
+- The current UI retains some QuizUp / Beneficial Knowledge labels; QuizUP is the distribution name.
+- Provider-backed AI generation and Telegram features require your own configuration.
+- Server tests with external database flags are opt-in; a passing unit run does not imply those integrations ran.
+- The packaged path is verified on Linux amd64. Other host architectures and Docker Desktop setups need their own verification.
+- A working local installation does not configure your public DNS, TLS domain or third-party accounts automatically.
 
-Repository updates and CI checks do not deploy to the VPS. Releases require
-target-specific environment configuration, database backup and migration checks,
-and verification of actual frontend pages and assets. This project is the
-standalone application; other applications on the shared host are separate.
+## Licence
 
-## Documentation and assets
-
-- [Current development and operations handoff](docs/CONTINUE-HERE.md)
-- [Reports and moderation](docs/REPORTS-2026-09-08.md)
-- [Direct chat delivery](docs/COMPLETE-CHAT-DELIVERY-2026-09-08.md)
-- [Player names](docs/PLAYER-NAMES-2026-09-09.md)
-- [UI font assets](docs/UI-FONT-ASSETS.md)
-- [Chat expression assets and licenses](docs/CHAT-EXPRESSION-ASSETS.md)
-
-Environment files, credentials, database archives, dependencies, build outputs
-and local verification logs are excluded from Git. Asset license notices are
-included alongside the distributed fonts and artwork.
+Original application code is available under the [MIT licence](LICENSE). Bundled
+dependencies, fonts, artwork and third-party learning content retain their own
+notices and terms; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and
+[CONTENT-NOTICES.md](CONTENT-NOTICES.md).

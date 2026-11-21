@@ -1,0 +1,9 @@
+{
+  "name": "QuizUP",
+  "slug": "quizup",
+  "internal_app": "beneficial-knowledge",
+  "description": "Self-hosted multiplayer quiz platform with tournaments, question banks, learning content and an admin dashboard.",
+  "source_commit": "059c4c40aceb4f78f4abab9563acf1d801160c32",
+  "default_port": 8085,
+  "repository": "Ikb0l/quizup"
+}

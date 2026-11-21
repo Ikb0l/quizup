@@ -71,3 +71,9 @@ nul
 
 # Generated release schema/checksum manifest
 server/src/main/schema-manifest.generated.ts
+
+# Private installation state
+.local/
+.downloads/
+__pycache__/
+*.pyc
