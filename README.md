@@ -13,6 +13,56 @@ content; it does not connect to the maintainer's production database.
 
 [Install](#quick-start) · [Screenshots](#real-application-screenshots) · [Configuration](docs/CONFIGURATION.md) · [Development](docs/DEVELOPMENT.md) · [Data and media](docs/DATA-AND-MEDIA.md)
 
+## Real application screenshots
+
+Ten real browser captures from an isolated demonstration installation. Accounts, sales and scores belong to test scenarios; no production user data is shown. Some screens retain the application’s existing UI labels. Click an image to view it at full size.
+
+### Watch a real PvP match
+
+Silent, 24-second highlights from a real match between two demo accounts: answer selection, correct/incorrect feedback, score effects and an earned reward. The clip shows the app’s own animations.
+
+![Watch a real PvP match](docs/screenshots/pvp-gameplay.gif)
+
+### 1. Live player-versus-player match
+
+[![Live player-versus-player match](docs/screenshots/pvp-gameplay.png)](docs/screenshots/pvp-gameplay.png)
+
+### 2. Answer selection, feedback and score effects
+
+[![Answer selection, feedback and score effects](docs/screenshots/pvp-answer-feedback.png)](docs/screenshots/pvp-answer-feedback.png)
+
+### 3. Match result and earned XP
+
+[![Match result and earned XP](docs/screenshots/pvp-results.png)](docs/screenshots/pvp-results.png)
+
+### 4. An earned title and reward animation
+
+[![An earned title and reward animation](docs/screenshots/reward-unlocked.png)](docs/screenshots/reward-unlocked.png)
+
+### 5. Topic and game mode selection
+
+[![Topic and game mode selection](docs/screenshots/02-play-options.png)](docs/screenshots/02-play-options.png)
+
+### 6. Practice with illustrated questions
+
+[![Practice with illustrated questions](docs/screenshots/03-gameplay.png)](docs/screenshots/03-gameplay.png)
+
+### 7. Answer review with explanations
+
+[![Answer review with explanations](docs/screenshots/06-answer-review.png)](docs/screenshots/06-answer-review.png)
+
+### 8. Administration and runtime overview
+
+[![Administration and runtime overview](docs/screenshots/09-administration.png)](docs/screenshots/09-administration.png)
+
+### 9. Searchable question library
+
+[![Searchable question library](docs/screenshots/10-question-bank.png)](docs/screenshots/10-question-bank.png)
+
+### 10. Question editing with a live player preview
+
+[![Question editing with a live player preview](docs/screenshots/11-question-editor.png)](docs/screenshots/11-question-editor.png)
+
 ## What it does
 
 - **Play and practice:** Ranked and practice quizzes, question review, player profiles, rankings and match history.
@@ -85,24 +135,6 @@ New users, progress, orders, uploads and other activity belong to your installat
 They are stored in its Docker volumes and private settings, not committed to Git.
 The source licence and content permissions are documented separately in
 [LICENSE](LICENSE) and [CONTENT-NOTICES.md](CONTENT-NOTICES.md).
-
-## Real application screenshots
-
-These are actual browser captures of working applications, not generated interface
-mockups. Captures use fresh or local test installations. Some screens retain legacy
-application labels, and business fixtures are labelled as test/example data.
-
-### The real administrator dashboard in a fresh test installation.
-
-![The real administrator dashboard in a fresh test installation.](docs/screenshots/administration.png)
-
-### Player sign-in, shown in Uzbek.
-
-![Player sign-in, shown in Uzbek.](docs/screenshots/player-signin.png)
-
-### Season administration with the intentional fresh-install pause controls.
-
-![Season administration with the intentional fresh-install pause controls.](docs/screenshots/seasons.png)
 
 
 ## Architecture and source layout

@@ -13,6 +13,56 @@ U ishlab chiquvchining amaldagi bazasiga ulanmaydi.
 
 [O‘rnatish](#tez-boshlash) · [Haqiqiy ekranlar](#haqiqiy-dastur-ekranlari) · [Sozlash](docs/CONFIGURATION.md) · [Dasturlash](docs/DEVELOPMENT.md)
 
+## Haqiqiy dastur ekranlari
+
+Alohida namuna nusxasidan olingan o‘nta haqiqiy brauzer tasviri. Hisoblar, savdolar va ballar namuna ssenariylariga tegishli; haqiqiy foydalanuvchi ma’lumotlari ko‘rsatilmagan. Ayrim ekranlarda ilovaning avvalgi nomlari saqlangan. Rasmni to‘liq o‘lchamda ko‘rish uchun ustiga bosing.
+
+### Haqiqiy PvP bahsidan lavha
+
+Ikki namuna hisobi o‘rtasidagi haqiqiy bahsdan 24 soniyalik ovozsiz lavhalar: javob tanlash, to‘g‘ri/noto‘g‘ri javoblar, ochko effektlari va olingan mukofot. Lavhada ilovaning o‘z animatsiyalari ko‘rsatilgan.
+
+![Haqiqiy PvP bahsidan lavha](docs/screenshots/pvp-gameplay.gif)
+
+### 1. Ikki o‘yinchi o‘rtasidagi jonli bahs
+
+[![Ikki o‘yinchi o‘rtasidagi jonli bahs](docs/screenshots/pvp-gameplay.png)](docs/screenshots/pvp-gameplay.png)
+
+### 2. Javob tanlash, natija va ochko effektlari
+
+[![Javob tanlash, natija va ochko effektlari](docs/screenshots/pvp-answer-feedback.png)](docs/screenshots/pvp-answer-feedback.png)
+
+### 3. Bahs natijasi va yig‘ilgan XP
+
+[![Bahs natijasi va yig‘ilgan XP](docs/screenshots/pvp-results.png)](docs/screenshots/pvp-results.png)
+
+### 4. Olingan unvon va mukofot animatsiyasi
+
+[![Olingan unvon va mukofot animatsiyasi](docs/screenshots/reward-unlocked.png)](docs/screenshots/reward-unlocked.png)
+
+### 5. Mavzu va o‘yin rejimini tanlash
+
+[![Mavzu va o‘yin rejimini tanlash](docs/screenshots/02-play-options.png)](docs/screenshots/02-play-options.png)
+
+### 6. Rasmli savollar bilan mashq
+
+[![Rasmli savollar bilan mashq](docs/screenshots/03-gameplay.png)](docs/screenshots/03-gameplay.png)
+
+### 7. Javoblar va izohlarni ko‘rib chiqish
+
+[![Javoblar va izohlarni ko‘rib chiqish](docs/screenshots/06-answer-review.png)](docs/screenshots/06-answer-review.png)
+
+### 8. Boshqaruv paneli va tizim holati
+
+[![Boshqaruv paneli va tizim holati](docs/screenshots/09-administration.png)](docs/screenshots/09-administration.png)
+
+### 9. Savollar kutubxonasi va qidiruv
+
+[![Savollar kutubxonasi va qidiruv](docs/screenshots/10-question-bank.png)](docs/screenshots/10-question-bank.png)
+
+### 10. Savol tahriri va o‘yinchi ekranini oldindan ko‘rish
+
+[![Savol tahriri va o‘yinchi ekranini oldindan ko‘rish](docs/screenshots/11-question-editor.png)](docs/screenshots/11-question-editor.png)
+
 ## Asosiy imkoniyatlar
 
 - **O‘yin va mashq:** reytingli hamda mashq viktorinalari, savollar tahlili, o‘yin tarixi va ishtirokchi profillari.
@@ -89,23 +139,6 @@ yoki ishlab chiquvchiga jo‘natilmaydi. Toza boshlang‘ich to‘plamni ishlab 
 foydalanuvchi bazasi ustiga yozish yangilash usuli emas; yangilash uchun migratsiya
 va tekshirilgan shaxsiy zaxira nusxa kerak.
 
-## Haqiqiy dastur ekranlari
-
-Quyidagi rasmlar ishlayotgan mahalliy yoki yangi o‘rnatilgan dasturlardan olingan
-haqiqiy brauzer skrinshotlaridir. Ular sun’iy yaratilgan interfeys maketlari emas.
-Ayrimlarida boshlang‘ich bo‘sh holat yoki aniq belgilangan sinov ma’lumoti ko‘rsatilgan.
-
-### Haqiqiy administrator paneli: yangi sinov o‘rnatilishi.
-
-![Haqiqiy administrator paneli: yangi sinov o‘rnatilishi.](docs/screenshots/administration.png)
-
-### O‘zbek tilidagi o‘yinchi kirish sahifasi.
-
-![O‘zbek tilidagi o‘yinchi kirish sahifasi.](docs/screenshots/player-signin.png)
-
-### Mavsumlarni boshqarish va xizmatni yoqish tugmalari.
-
-![Mavsumlarni boshqarish va xizmatni yoqish tugmalari.](docs/screenshots/seasons.png)
 
 ## Kundalik boshqaruv
 
