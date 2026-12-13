@@ -17,7 +17,7 @@ import {
   normalizeLeaderboardId,
   normalizeLeaderboardTimeframe,
 } from './constants';
-import { isMutualFriend, listFriendsPaged } from './friends';
+import { blockedRelationshipIds, isMutualFriend, listFriendsPaged } from './friends';
 import { randomizeOptionsForQuestions, selectQuestions } from './match-helpers';
 import { getRankTierKeyForMmr } from './mmr';
 import { getOwnerRecordFromList, resolveAvatarUrl, resolveDisplayName } from './utils';
@@ -445,8 +445,9 @@ export function rpcGetCategories(
 ): string {
   var startedAt = Date.now();
   try {
-    // Use database categories - no hardcoded fallback
-    var dbCategories = getCategoriesFromDb(nk, logger);
+    // Effective counts include the admin defaults and caps. A different
+    // runtime may have changed them since this catalogue was cached.
+    var dbCategories = getCategoriesFromDb(nk, logger, true);
     var categoryList = [];
     var uuidToKey: {[key: string]: string} = {};
 
@@ -543,8 +544,8 @@ export function rpcGetCategories(
     return JSON.stringify({ categories: categoryList });
   } catch (error) {
     logger.error('Error fetching categories from database: ' + error);
-    // Return empty list - create categories via admin dashboard
-    return JSON.stringify({ categories: [] });
+    // An empty catalogue is a valid result. A failed read must retain cached topics.
+    throw new Error('Topic catalogue unavailable');
   }
 }
 
@@ -570,12 +571,9 @@ export function rpcGetLeaderboard(
       leaderboardId = normalizeLeaderboardId(request.leaderboardId);
     } else if (rawCategory) {
       requestValue = rawCategory;
-      if (rawCategory.indexOf('category_') === 0 || rawCategory.indexOf('_daily') > 0 || rawCategory.indexOf('_weekly') > 0 || rawCategory.indexOf('_monthly') > 0) {
-        leaderboardId = normalizeLeaderboardId(rawCategory);
-      }
-      if (!leaderboardId) {
-        leaderboardId = buildLeaderboardId(rawCategory, timeframe);
-      }
+      // The category field is always a topic key. Encoded board IDs belong
+      // in leaderboardId/type, including for keys that start with category_.
+      leaderboardId = buildLeaderboardId(rawCategory, timeframe);
     } else if (rawType) {
       requestValue = rawType;
       leaderboardId = normalizeLeaderboardId(rawType);
@@ -649,6 +647,8 @@ export function rpcGetLeaderboard(
 
       var friendsBaseUserId = targetUserId || ctx.userId;
       var friendsResult = listFriendsPaged(nk, friendsBaseUserId, 0);
+      // A native friendship may still exist while block cleanup is retrying.
+      var blocked = blockedRelationshipIds(nk, friendsBaseUserId);
       var friendIds: string[] = [];
       if (friendsResult && friendsResult.length > 0) {
         for (var f = 0; f < friendsResult.length; f++) {
@@ -662,7 +662,7 @@ export function rpcGetLeaderboard(
             friend?.id ||
             friend?.Id ||
             '';
-          if (friendUserId && friendIds.indexOf(friendUserId) === -1) {
+          if (friendUserId && !blocked[friendUserId] && friendIds.indexOf(friendUserId) === -1) {
             friendIds.push(friendUserId);
           }
         }
@@ -672,6 +672,10 @@ export function rpcGetLeaderboard(
         friendIds.push(targetUserId);
       }
 
+      // Nakama returns the global page alongside the requested owners.
+      // Restrict both collections to the requested group before local ranking.
+      var members: { [id: string]: boolean } = Object.create(null);
+      friendIds.forEach(function(id) { members[id] = true; });
       var friendRecords: nkruntime.LeaderboardRecord[] = [];
       for (var b = 0; b < friendIds.length; b += 100) {
         var batch = friendIds.slice(b, b + 100);
@@ -691,7 +695,7 @@ export function rpcGetLeaderboard(
       var uniqueRecords: nkruntime.LeaderboardRecord[] = [];
       for (var ur = 0; ur < friendRecords.length; ur++) {
         var ownerId = friendRecords[ur].ownerId;
-        if (!ownerId || seenOwners[ownerId]) continue;
+        if (!ownerId || !members[ownerId] || seenOwners[ownerId]) continue;
         seenOwners[ownerId] = true;
         uniqueRecords.push(friendRecords[ur]);
       }
@@ -736,10 +740,12 @@ export function rpcGetLeaderboard(
       nextCursor = records.nextCursor || null;
       prevCursor = records.prevCursor || null;
       var totalFromRuntime = Number((records as any)?.rankCount);
-      if (Number.isFinite(totalFromRuntime) && totalFromRuntime >= 0) {
-        total = Math.floor(totalFromRuntime);
+      // With rank caching disabled Nakama may report zero even on a full
+      // page. A cursor does not tell us how many distinct rows preceded it.
+      var minimumTotal = (responseOffset || 0) + recordsList.length + (hasMore ? 1 : 0);
+      if (Number.isSafeInteger(totalFromRuntime) && totalFromRuntime >= minimumTotal && totalFromRuntime > 0) {
+        total = totalFromRuntime;
       } else if (!hasMore && typeof responseOffset === 'number') {
-        // Fallback when runtime does not expose rankCount.
         total = responseOffset + recordsList.length;
       }
     }
@@ -996,7 +1002,10 @@ function resolveMatchCategoryFromSelection(
   var allInCategory = request.allInCategory === true;
 
   parentCategory = normalizeCategory(parentCategory);
-  if (!parentCategory || !isValidCategoryFromDb(nk, logger, parentCategory)) {
+  // Practice and bot admission must see the same rules as a new match,
+  // even when the player has not reloaded the topic list.
+  var categories = getCategoriesFromDb(nk, logger, true);
+  if (!parentCategory || !categories[parentCategory]) {
     throw new Error('Invalid parent category');
   }
 
@@ -1022,13 +1031,12 @@ function resolveMatchCategoryFromSelection(
   var chosenCategory = parentCategory;
   var candidateCategories: string[] = [];
   if (!allInCategory && normalizedSubcategories.length > 0) {
-    var allCats = getCategoriesFromDb(nk, logger);
-    var parentCat = allCats[parentCategory];
+    var parentCat = categories[parentCategory];
     var validSubcategories: string[] = [];
     if (parentCat && parentCat.id) {
       for (var ns = 0; ns < normalizedSubcategories.length; ns++) {
         var sub = normalizedSubcategories[ns];
-        var childCat = allCats[sub];
+        var childCat = categories[sub];
         if (childCat && childCat.parentId && String(childCat.parentId) === String(parentCat.id)) {
           validSubcategories.push(sub);
         }
@@ -1039,7 +1047,6 @@ function resolveMatchCategoryFromSelection(
     }
     candidateCategories = validSubcategories;
   } else {
-    var categories = getCategoriesFromDb(nk, logger);
     var parent = categories[parentCategory];
     if (parent && parent.id) {
       for (var key in categories) {

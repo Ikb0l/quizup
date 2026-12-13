@@ -63,6 +63,7 @@ import { rpcAdminTournamentInvitations, rpcRespondTournamentInvitation } from '.
 import { rpcAdminTournamentOperations, rpcAdminPreviewTournamentOperations, rpcAdminMutateTournamentOperations, rpcGetTournamentOperations, rpcTournamentOperationsAction } from './features/tournament-operations';
 import { rpcGetSpectatorMatches } from './features/spectator';
 import { rpcCheckActiveTournamentMatch, rpcGetCurrentTournamentAction, rpcTournamentReadyCheck } from './features/tournament-experience';
+import { rpcTelegramPreferences } from './main/telegram-preferences';
 import { rpcGetNotificationPreferences, rpcGetNotifications, rpcMarkNotificationRead, rpcRegisterPushToken, rpcUpdateNotificationPreferences } from './features/notifications';
 import { rpcAdminGetAnalyticsDashboard, rpcAdminGetQuestionAnalytics, rpcAdminGetRetentionCohorts, rpcAdminGetTournamentAnalytics, rpcAdminGetUserEngagement } from './features/analytics';
 import { rpcGetDonationAvailability, rpcAdminGetDonationStats, rpcConfirmDonation, rpcGetDonorLeaderboard, rpcInitiateDonation } from './features/donations';
@@ -385,6 +386,7 @@ export const InitModule: nkruntime.InitModule = function(
     rpcGetMatchHistory: rpcGetMatchHistory,
     rpcGetMyReferralCode: rpcGetMyReferralCode,
     rpcGetMyTournaments: rpcGetMyTournaments,
+    rpcTelegramPreferences: rpcTelegramPreferences,
     rpcGetNotificationPreferences: rpcGetNotificationPreferences,
     rpcGetNotifications: rpcGetNotifications,
     rpcGetOnlineStats: rpcGetOnlineStats,
@@ -775,6 +777,7 @@ export const InitModule: nkruntime.InitModule = function(
   initializer.registerRpc('get_notifications', rpcGetNotifications);
   initializer.registerRpc('mark_notification_read', rpcMarkNotificationRead);
   initializer.registerRpc('register_push_token', rpcRegisterPushToken);
+  initializer.registerRpc('_telegram_preferences', rpcTelegramPreferences);
   initializer.registerRpc('get_notification_preferences', rpcGetNotificationPreferences);
   initializer.registerRpc('update_notification_preferences', rpcUpdateNotificationPreferences);
 

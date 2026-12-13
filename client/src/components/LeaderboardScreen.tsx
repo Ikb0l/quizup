@@ -1,5 +1,8 @@
+import { useAccent, useChange } from '../hooks/useAccent';
+import { searchTopics } from '../lib/topicSearch';
+import { playableForBoard } from '../lib/playTopics';
 import { useScreenScroll } from '../hooks/useScreenScroll';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   useLeaderboardStore,
@@ -10,7 +13,7 @@ import {
 import { useCategoryStore } from '../stores/categoryStore';
 import { useRankStore } from '../stores/rankStore';
 import { useAuthStore } from '../stores/authStore';
-import { DiscoveryHeader, TopicArtwork, SectionTitle } from './discovery/DiscoveryUI';
+import { DiscoveryHeader, TopicArtwork, TopicName, SectionTitle } from './discovery/DiscoveryUI';
 import { SocialDialog, SocialEmpty } from './social/SocialUI';
 import { Podium, StandingRow, type Standing } from './competition/CompetitionUI';
 import { CalendarIcon, SearchIcon, XIcon } from './ui/Icons';
@@ -53,8 +56,23 @@ export function LeaderboardScreen({
   } = useCategoryStore();
   const { fetchRankTiers, tiers } = useRankStore();
   const [query, changeQuery] = useState(initialQuery);
-  const [topicPicker, setTopicPicker] = useState(false);
+  const [topicPicker, setTopicPicker] = useState<'all' | 'ranked' | 'children' | null>(null);
   const [topicSearch, setTopicSearch] = useState('');
+  const rated = useMemo(() => {
+    const eligible = playableForBoard(categories, 'ranked');
+    const parents = new Set(eligible.map(topic => topic.parentId));
+    return eligible.filter(topic => !parents.has(topic.id));
+  }, [categories]);
+  const ratedChildren = query.scope === 'topic' ? rated.filter(item => item.parentId === query.categoryId) : [];
+  const canPlay = query.scope === 'topic'
+    ? rated.some(item => item.id === query.categoryId)
+    : rated.some(item => (item.effectiveRatingPolicy || 'global') === 'global');
+  const openPicker = (scope: 'all' | 'ranked' | 'children') => {
+    setTopicSearch('');
+    setTopicPicker(scope);
+  };
+  const pickerChoices = topicPicker === 'children' ? ratedChildren : topicPicker === 'ranked' ? rated : categories;
+  const visibleTopics = topicPicker ? searchTopics(pickerChoices, topicSearch) : [];
   useEffect(() => {
     void fetchCategories();
     void fetchRankTiers();
@@ -84,6 +102,15 @@ export function LeaderboardScreen({
   const needsTopic = query.scope === 'topic' && !query.categoryId;
   const scrollRef = useScreenScroll(key, !!data || needsTopic || !!error);
   const refresh = () => void fetchLeaderboard(query);
+  const accent = useAccent();
+  const tied = !!mine && entries.some(entry => entry.id !== mine.id && entry.rank === mine.rank);
+  const rank = mine?.id === userId && !tied ? mine?.rank : undefined;
+  useChange(key + ':' + userId, rank, before => {
+    if (!rank || !before || rank >= before || rank > 3) return;
+    const root = scrollRef.current;
+    accent(root?.querySelector('.competition-podium .competition-you')?.closest('button')?.querySelector('.social-portrait'), 'gold',
+      root?.querySelector('.competition-personal .standing-row__score'));
+  });
   return (
     <main
       ref={scrollRef}
@@ -124,7 +151,7 @@ export function LeaderboardScreen({
           ))}
         </div>
         {query.scope === 'topic' && (
-          <button className="competition-topic" onClick={() => setTopicPicker(true)}>
+          <button className="competition-topic" onClick={() => openPicker('all')}>
             {topic && <TopicArtwork topic={topic} />}
             <span>
               <small>{t('competition.scope.topic')}</small>
@@ -145,10 +172,21 @@ export function LeaderboardScreen({
             title={t('competition.chooseTopic')}
             description={t('competition.chooseTopicHint')}
             action={t('competition.browseTopics')}
-            onAction={() => setTopicPicker(true)}
+            onAction={() => openPicker('all')}
           />
-        ) : loading && !data ? (
+        ) : (loading && !data) || (!categories.length && categoriesLoading && !entries.length) ? (
           <SocialEmpty title={t('social.loading')} />
+        ) : !error && !entries.length && !canPlay ? (
+          <SocialEmpty
+            title={t(categoryError && !categories.length ? 'competition.topicsError' : 'competition.noStandings')}
+            description={categoryError && !categories.length ? undefined : t(ratedChildren.length
+              ? 'competition.subtopicRatings' : query.scope === 'topic'
+                ? 'competition.unratedTopic' : 'competition.noGlobalTopics')}
+            action={t(rated.length ? 'competition.browseRated' : 'common.retry')}
+            onAction={() => rated.length
+              ? openPicker(ratedChildren.length ? 'children' : 'ranked')
+              : void fetchCategories({ force: true })}
+          />
         ) : !error && entries.length === 0 ? (
           <SocialEmpty
             title={t('competition.empty')}
@@ -182,7 +220,7 @@ export function LeaderboardScreen({
                 onAction={loading ? undefined : refresh}
               />
               <p className="competition-caption">
-                {typeof data?.total === 'number'
+                {typeof data?.total === 'number' && data.total >= entries.length + (data.hasMore ? 1 : 0)
                   ? t('competition.players', { count: data.total })
                   : t('competition.loadedPlayers', { count: entries.length })}
               </p>
@@ -215,7 +253,7 @@ export function LeaderboardScreen({
           </span>
         </button>
         {topicPicker && (
-          <SocialDialog title={t('competition.chooseTopic')} onClose={() => setTopicPicker(false)}>
+          <SocialDialog title={t('competition.chooseTopic')} onClose={() => setTopicPicker(null)}>
             <label className="social-search">
               <SearchIcon size={19} />
               <span className="sr-only">{t('competition.searchTopics')}</span>
@@ -231,7 +269,7 @@ export function LeaderboardScreen({
                 </button>
               )}
             </label>
-            {categoryError ? (
+            {categoryError && !categories.length ? (
               <SocialEmpty
                 title={t('competition.topicsError')}
                 action={t('common.retry')}
@@ -241,22 +279,21 @@ export function LeaderboardScreen({
               <SocialEmpty title={t('social.loading')} />
             ) : (
               <div className="social-challenge-topics">
-                {categories
-                  .filter((c) => c.name.toLowerCase().includes(topicSearch.toLowerCase()))
+                {visibleTopics
                   .map((c) => (
                     <button
                       key={c.id}
                       aria-pressed={query.categoryId === c.id}
                       onClick={() => {
-                        changeQuery({ ...query, categoryId: c.id });
-                        setTopicPicker(false);
+                        changeQuery({ ...query, scope: 'topic', categoryId: c.id });
+                        setTopicPicker(null);
                       }}
                     >
                       <TopicArtwork topic={c} />
-                      <span>{c.name}</span>
+                      <span><TopicName name={c.name} highlight={topicSearch} /></span>
                     </button>
                   ))}
-                {!categories.some((c) => c.name.toLowerCase().includes(topicSearch.toLowerCase())) && (
+                {!visibleTopics.length && (
                   <SocialEmpty title={t('competition.noTopics')} />
                 )}
               </div>

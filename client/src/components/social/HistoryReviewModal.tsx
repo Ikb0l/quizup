@@ -1,3 +1,4 @@
+import { useReviewHint } from '../ui/ReviewHint';
 import { ProgressionReceiptCard } from '../progression/ProgressionReceipt';
 import { useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -15,6 +16,7 @@ export function HistoryReviewModal({ topicName, onOpenPlayer }: { topicName: str
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const match = state.selected;
+  const hint = useReviewHint(state.questions, match?.matchId);
   useDialog({ open: !!match || !!state.openingMatchId, onClose: state.closeReview, dialogRef, initialFocusRef: closeRef });
   if (!match) return state.openingMatchId ? createPortal(
     <div className="duel arena reference-paper duel-dialog-backdrop history-review-backdrop" onClick={state.closeReview} role="presentation">
@@ -54,7 +56,7 @@ export function HistoryReviewModal({ topicName, onOpenPlayer }: { topicName: str
         {!match.reviewAvailable ? <p className="history-review__note">{t('history.legacyNotice')}</p>
           : state.reviewLoading ? <p className="history-review__note" role="status">{t('social.loading')}</p>
           : <>
-            {state.questions.map((item) => <ReviewQuestion key={item.questionNumber} item={item} matchId={match.matchId} />)}
+            {state.questions.map((item) => <ReviewQuestion key={item.questionNumber} hintRef={hint(item)} item={item} matchId={match.matchId} />)}
             {!state.reviewTotal && !state.reviewError && <p className="history-review__note">{t(state.incorrectOnly && state.reviewRevealedTotal > 0 ? 'history.noIncorrect' : 'history.noRevealedQuestions')}</p>}
             {state.reviewError && <div className="duel-notice" data-feedback="notice" role="alert">{t('history.reviewError')}
               <button className="duel-text-button" onClick={() => void state.fetchReview(state.reviewError === 'more')}>{t('common.retry')}</button>

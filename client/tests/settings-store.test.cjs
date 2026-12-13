@@ -43,5 +43,26 @@ test('a new owner without stored preferences starts from explicit defaults', asy
   context.setOwner('B');
   assert.equal(context.store.getState().settings.challengeNotification, true);
   await context.store.getState().syncNotificationPreferences();
-  assert.equal(writes[0].challengeNotification, true);
+  assert.equal(writes.length, 0, "reading defaults must not overwrite a simultaneous bot opt-out");
+});
+
+test('bot mute and Tashkent quiet hours sync in both directions and reset with the account', async () => {
+  const stored = { pushNotifications: false, quietHoursEnabled: true, quietHoursStart: 19, quietHoursEnd: 4, challengeNotification: false };
+  const context = fixture(async (id, patch) => {
+    if (id === 'update_notification_preferences') Object.assign(stored, patch);
+    return { stored: true, preferences: { ...stored } };
+  });
+  context.setOwner('A');
+  const store = context.store.getState;
+  await store().syncNotificationPreferences();
+  assert.equal(store().settings.pushNotifications, false);
+  assert.equal(store().settings.quietHoursStart, 19);
+  await store().saveNotificationPreferences({ pushNotifications: true });
+  assert.equal(stored.quietHoursEnabled, true);
+  assert.equal(stored.challengeNotification, false);
+  await store().resetSettings();
+  assert.equal(stored.pushNotifications, true);
+  assert.equal(stored.quietHoursEnabled, false);
+  assert.equal(stored.quietHoursStart, 17);
+  assert.equal(stored.quietHoursEnd, 2);
 });

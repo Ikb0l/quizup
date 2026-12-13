@@ -1,0 +1,16 @@
+/* Temporary, noninteractive link between a confirmed action and its destination. */
+.client-spark {
+  position: fixed; z-index: 75; top: -4px; left: -4px;
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #fffbe8; box-shadow: 0 0 4px 2px currentColor, 0 0 12px currentColor;
+  pointer-events: none; opacity: 0;
+}
+.client-spark--bookmark {
+  top: -11px; left: -8px; width: 16px; height: 22px;
+  background: currentColor; border-radius: 2px;
+  clip-path: polygon(0 0,100% 0,100% 100%,50% 76%,0 100%);
+}
+.client-spark--bookmark::before {
+  content: ''; position: absolute; inset: 2px 2px 3px;
+  background: #fff8e8; clip-path: inherit;
+}

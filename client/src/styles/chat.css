@@ -291,12 +291,7 @@
 .chat-thread__scroll { background-image: radial-gradient(#b4a49d24 .75px, transparent .75px); background-size: 18px 18px; }
 .chat-composer { box-shadow: 0 -5px 20px #39231905; }
 .chat-send { box-shadow: 0 4px 10px #bf26372a; }
-@keyframes chat-arrive { from { opacity: .45; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes chat-emoji-pop { from { transform: scale(.8); } 65% { transform: scale(1.06); } to { transform: scale(1); } }
 @media (prefers-reduced-motion: no-preference) {
-  :root:not(.reduced-motion) .chat-message { animation: chat-arrive 180ms ease-out; }
-  :root:not(.reduced-motion) .chat-message__bubble--emoji > p { animation: chat-emoji-pop 300ms cubic-bezier(.2,.8,.2,1); }
-  :root:not(.reduced-motion) .chat-message--sticker { animation: none; }
   :root:not(.reduced-motion) .chat-icon-button, :root:not(.reduced-motion) .chat-send { transition: background-color 150ms, box-shadow 150ms, transform 150ms; }
   :root:not(.reduced-motion) .chat-icon-button:active, :root:not(.reduced-motion) .chat-send:enabled:active { transform: scale(.93); }
 }
@@ -362,7 +357,3 @@
 .chat-quick-reactions > button[aria-pressed="true"] { outline: none; background: var(--chat-own); }
 .messenger .chat-reactions > button:focus-visible, .chat-menu .chat-quick-reactions > button:focus-visible { outline: 2px solid var(--reference-red); outline-offset: 2px; }
 :root.ultra-compact-height .chat-expression__caption { display: none; }
-@keyframes chat-reaction-arrive { from { opacity: .4; transform: translateY(2px); } to { opacity: 1; transform: translateY(0); } }
-@media (prefers-reduced-motion: no-preference) {
-  :root:not(.reduced-motion) .chat-reaction__pill { animation: chat-reaction-arrive 160ms ease-out; }
-}

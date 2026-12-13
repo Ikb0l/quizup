@@ -1,4 +1,10 @@
 /* The topic description and next steps form one quiet editorial section. */
+.topic-page .topic-hero .topic-hero__art--solo {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: min(38%, 144px);
+}
+
 .topic-page .topic-about,
 .topic-page .topic-options {
   max-width: 760px;

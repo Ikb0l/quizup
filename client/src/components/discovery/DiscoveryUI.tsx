@@ -1,4 +1,4 @@
-import { memo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, memo, useRef, useState, type ReactNode } from 'react';
 import { useCategoryArtwork } from '../../hooks/useCategoryArtwork';
 import type { ArtworkPriority } from '../../shared/lib/categoryArtworkCache';
 import { useTranslation } from 'react-i18next';
@@ -83,6 +83,23 @@ export const TopicArtwork = memo(function TopicArtwork({ topic, className = '', 
     </span>
   );
 });
+// A query update only redraws the matched text, leaving the memoized card,
+// decoded artwork and cached topic names in place.
+const TopicQuery = createContext('');
+export function TopicMatches({ query, children }: { query: string; children: ReactNode }) {
+  return <TopicQuery.Provider value={query.trim()}>{children}</TopicQuery.Provider>;
+}
+
+// Aliases and descriptions can match even when no part of the title does.
+export function TopicName({ name, highlight }: { name: string; highlight?: string }) {
+  const query = useContext(TopicQuery);
+  const term = highlight?.trim() ?? query;
+  const index = term ? name.toLowerCase().indexOf(term.toLowerCase()) : -1;
+  if (!term || index < 0) return <>{name}</>;
+  const end = index + term.length;
+  return <>{name.slice(0, index)}<mark className="topic-match">{name.slice(index, end)}</mark>{name.slice(end)}</>;
+}
+
 export const TopicCard = memo(function TopicCard({
   topic,
   onOpen,
@@ -100,7 +117,7 @@ export const TopicCard = memo(function TopicCard({
   return (
     <button className="topic-card" onClick={() => onOpen(topic.id)}>
       <TopicArtwork topic={topic} priority={priority} />
-      <span className="topic-card__name">{topic.name}</span>
+      <span className="topic-card__name"><TopicName name={topic.name} /></span>
       <span className="topic-card__caption">
         {subtitle ||
           (following ? t('discovery.following') : '') ||

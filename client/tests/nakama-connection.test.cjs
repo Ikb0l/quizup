@@ -502,3 +502,43 @@ test('a lost logical-search acknowledgement retries the same identity, while a r
  await assert.rejects(api.beginMatchmaking('science',['missing'],false),/unavailable/);
  assert.equal(api.logicalSearchId,started.searchId);
 });
+
+test('a dropped cancel request retires the socket ticket before retrying the same logical search', async () => {
+  const {api,sockets}=fixture();
+  const connecting=api.connect();await flush();sockets[0].resolve();await connecting;
+  const operations=[];
+  sockets[0].addMatchmaker=async()=>({ticket:'withdraw-now'});
+  sockets[0].removeMatchmaker=async id=>operations.push(['remove',id]);
+  await api.findMatch('science');
+  const searchId=api.logicalSearchId;
+  api.rpc=async(id,payload)=>{
+    operations.push([id,payload.searchId]);
+    if(operations.length===1) throw new Error('Failed to fetch');
+    return {cancelled:true};
+  };
+  await api.cancelMatchmaking();
+  assert.deepEqual(operations,[['cancel_matchmaking',searchId],['remove','withdraw-now'],['cancel_matchmaking',searchId]]);
+  assert.equal(api.currentMatchmakerTicket,null);
+  assert.equal(api.logicalSearchId,null);
+  assert.equal(api.isInMatchmaking(),false);
+});
+
+test('two lost cancellation requests preserve the identity for Retry but leave no eligible ticket', async () => {
+  const {api,sockets}=fixture();
+  const connecting=api.connect();await flush();sockets[0].resolve();await connecting;
+  const removed=[];
+  sockets[0].addMatchmaker=async()=>({ticket:'withdraw-now'});
+  sockets[0].removeMatchmaker=async id=>removed.push(id);
+  await api.findMatch('science');
+  const searchId=api.logicalSearchId;
+  api.rpc=async()=>{throw new Error('Failed to fetch')};
+  await assert.rejects(api.cancelMatchmaking(),/fetch/);
+  assert.deepEqual(removed,['withdraw-now']);
+  assert.equal(api.currentMatchmakerTicket,null);
+  assert.equal(api.logicalSearchId,searchId);
+  api.rpc=async(id,payload)=>{
+    assert.equal(id,'cancel_matchmaking');assert.equal(payload.searchId,searchId);
+    return {matchId:'committed-before-withdrawal'};
+  };
+  assert.equal((await api.cancelMatchmaking()).matchId,'committed-before-withdrawal');
+});

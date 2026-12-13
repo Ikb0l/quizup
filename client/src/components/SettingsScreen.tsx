@@ -1,7 +1,10 @@
 import { CommunityEntry } from './community/CommunityUI';
 import { ProgressionPreferencesPanel } from './progression/ProgressionSurfaces';
 import { useScreenScroll } from '../hooks/useScreenScroll';
-import { useId, useState, type ReactNode } from 'react';
+import { playSound } from '../lib/audio/SoundManager';
+import { musicManager } from '../lib/audio/MusicManager';
+import { triggerHaptic } from '../lib/haptics';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSettingsStore, type UserSettings } from '../stores/settingsStore';
 import { useAuthStore } from '../stores/authStore';
@@ -84,8 +87,28 @@ export function SettingsScreen({ onBack, onOpenProfile, onOpenReports }: { onBac
   const user = useAuthStore((s) => s.user);
   const { settings, updateSetting, resetSettings, logout, notificationSaving, notificationError } =
     useSettingsStore();
+  useEffect(() => {
+    const sync = () => {
+      if (!document.hidden) void useSettingsStore.getState().syncNotificationPreferences();
+    };
+    sync();
+    document.addEventListener('visibilitychange', sync);
+    return () => document.removeEventListener('visibilitychange', sync);
+  }, []);
   const [confirm, setConfirm] = useState<'reset' | 'logout' | null>(null);
   const [busy, setBusy] = useState(false);
+  const sample = useRef<(() => void) | null>(null);
+  const [previewing, setPreviewing] = useState(false);
+  useEffect(() => {
+    const stop = () => { sample.current?.(); sample.current = null; setPreviewing(false); };
+    document.addEventListener('visibilitychange', stop);
+    window.addEventListener('pagehide', stop);
+    return () => {
+      document.removeEventListener('visibilitychange', stop);
+      window.removeEventListener('pagehide', stop);
+      stop();
+    };
+  }, [settings.musicEnabled, settings.musicVolume]);
   const telegramName = String(import.meta.env.VITE_TELEGRAM_BOT_USERNAME || '')
     .replace(/^@/, '')
     .trim();
@@ -151,6 +174,18 @@ export function SettingsScreen({ onBack, onOpenProfile, onOpenReports }: { onBac
               />
             )}
             {toggle('hapticsEnabled', 'settings.hapticFeedback', 'settings.hapticDescription')}
+            <div className="settings-samples" data-sound="off">
+              {settings.soundEffectsEnabled && settings.soundEffectsVolume > 0 &&
+                <button type="button" className="duel-text-button" onClick={() => playSound('topicSelect')}>{t('preferences.trySound')}</button>}
+              {settings.musicEnabled && settings.musicVolume > 0 &&
+                <button type="button" className="duel-text-button" aria-pressed={previewing} onClick={() => {
+                  if (previewing) { sample.current?.(); return; }
+                  setPreviewing(true);
+                  sample.current = musicManager.preview(() => setPreviewing(false));
+                }}>{t(previewing ? 'preferences.stopMusic' : 'preferences.tryMusic')}</button>}
+              {settings.hapticsEnabled && typeof navigator.vibrate === 'function' &&
+                <button type="button" className="duel-text-button" onClick={() => triggerHaptic('notification')}>{t('preferences.tryHaptics')}</button>}
+            </div>
           </Section>
           <Section title={t('settings.gameplay')}>
             {toggle('showTimer', 'settings.showTimer', 'settings.showTimerDescription')}
@@ -176,32 +211,55 @@ export function SettingsScreen({ onBack, onOpenProfile, onOpenReports }: { onBac
                 {t('settings.saving')}
               </p>
             )}
-            {toggle('matchFoundNotification', 'settings.matchFound', 'settings.matchFoundDescription', true)}
-            {toggle(
-              'tournamentNotification',
-              'settings.tournamentAlerts',
-              'settings.tournamentAlertsDescription',
-              true
-            )}
-            {toggle(
-              'friendRequestNotification',
-              'settings.friendRequests',
-              'settings.friendRequestsDescription',
-              true
-            )}
-            {toggle('challengeNotification', 'settings.challenges', 'settings.challengesDescription', true)}
-            {toggle(
-              'categoryNotification',
-              'settings.categoryAlerts',
-              'settings.categoryAlertsDescription',
-              true
-            )}
-            {toggle(
-              'onlineThresholdNotification',
-              'settings.onlineAlerts',
-              'settings.onlineAlertsDescription',
-              true
-            )}
+            {toggle('pushNotifications', 'settings.allAlerts', 'settings.allAlertsHint', true)}
+            {settings.pushNotifications && <>
+              {toggle('quietHoursEnabled', 'settings.quietHours', 'settings.quietHoursHint', true)}
+              {settings.quietHoursEnabled && (
+                <div className="settings-quiet-hours">
+                  {(['quietHoursStart', 'quietHoursEnd'] as const).map(key => (
+                    <label key={key}>
+                      {t('settings.' + key)}
+                      <select value={settings[key]} disabled={notificationSaving}
+                        onChange={event => updateSetting(key, Number(event.target.value))}>
+                        {Array.from({length: 24}, (_, local) => {
+                          const utc = (local + 19) % 24;
+                          const other = key === 'quietHoursStart' ? 'quietHoursEnd' : 'quietHoursStart';
+                          return <option key={local} value={utc} disabled={settings[other] === utc}>
+                            {String(local).padStart(2, '0') + ':00'}
+                          </option>;
+                        })}
+                      </select>
+                    </label>
+                  ))}
+                </div>
+              )}
+              {toggle('matchFoundNotification', 'settings.matchFound', 'settings.matchFoundDescription', true)}
+              {toggle(
+                'tournamentNotification',
+                'settings.tournamentAlerts',
+                'settings.tournamentAlertsDescription',
+                true
+              )}
+              {toggle(
+                'friendRequestNotification',
+                'settings.friendRequests',
+                'settings.friendRequestsDescription',
+                true
+              )}
+              {toggle('challengeNotification', 'settings.challenges', 'settings.challengesDescription', true)}
+              {toggle(
+                'categoryNotification',
+                'settings.categoryAlerts',
+                'settings.categoryAlertsDescription',
+                true
+              )}
+              {toggle(
+                'onlineThresholdNotification',
+                'settings.onlineAlerts',
+                'settings.onlineAlertsDescription',
+                true
+              )}
+            </>}
             {telegramName && (
               <a
                 className="settings-external"

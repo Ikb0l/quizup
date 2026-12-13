@@ -1,73 +1,141 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { LevelProgress } from '../shared/types/progression';
 import type { Category } from '../shared/types/game';
-import { useTopicActivity } from '../hooks/useTopicActivity';
-import { quickPlayTopics } from '../lib/topicActivity';
-import { TopicArtwork } from './discovery/DiscoveryUI';
-import { TrophyIcon } from './ui/Icons';
-import { VectorMotion } from './ui/VectorMotion';
+import { recentPlayTopics } from '../lib/playTopics';
+import { indexTopics, searchTopicIndex } from '../lib/topicSearch';
+import { quickPlayTopics, type TopicActivity } from '../lib/topicActivity';
+import { TopicName } from './discovery/DiscoveryUI';
 import { PlayTopicArtwork } from './PlayTopicArtwork';
+import { ChevronRightIcon, ClockIcon, SearchIcon, TopicsIcon, XIcon } from './ui/Icons';
 
-export function PlayTopicList({ categories, selected, onSelect }: {
-  categories: Category[]; selected: string; onSelect: (category: Category) => void;
+export function PlaySearch({ value, onChange, label }: {
+  value: string; onChange: (query: string) => void; label: string;
 }) {
   const { t } = useTranslation();
-  const activity = useTopicActivity(true);
-  const quick = quickPlayTopics(categories, activity.data);
-  const [showAll, setShowAll] = useState(() => !!selected && !quick.some(row => row.category.id === selected));
-  const [search, setSearch] = useState('');
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  const browseRef = useRef<HTMLButtonElement>(null);
-  const previousView = useRef(showAll);
-  const allId = useId();
-  const parents = categories.filter(category => !category.parentId);
-  const visible = parents.filter(category => category.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
+  const input = useRef<HTMLInputElement>(null);
+  return <div className="play-search">
+    <SearchIcon size={20} />
+    <input type="search" autoComplete="off" value={value} ref={input} placeholder={label} aria-label={label}
+      onChange={e => onChange(e.target.value)} />
+    {value && <button type="button" aria-label={t('discovery.clearSearch')} onClick={() => {
+      onChange(''); input.current?.focus();
+    }}><XIcon size={17} /></button>}
+  </div>;
+}
 
-  useEffect(() => {
-    if (previousView.current === showAll) return;
-    previousView.current = showAll;
-    // Announce the new view without opening a mobile keyboard. Search starts
-    // only when the player chooses the field; Tab still follows normal order.
-    const target = showAll ? headingRef.current : browseRef.current;
-    const body = target?.closest('.play-picker__body');
-    if (body) body.scrollTop = 0;
-    target?.focus({ preventScroll: true });
-  }, [showAll]);
+function TopicLevel({ progress }: { progress: LevelProgress }) {
+  const { t } = useTranslation();
+  const { level, xpRemaining, xpIntoLevel, nextLevelXp } = progress;
+  const fraction = nextLevelXp === null ? 1 : xpIntoLevel / Math.max(1, xpIntoLevel + xpRemaining);
+  const hint = t(nextLevelXp === null ? 'progression.maxLevel' : 'progression.remaining', { xp: xpRemaining });
+  return <span className="play-row__level" title={hint}>
+    {t('progression.level', { level })}
+    <span aria-hidden="true"><i style={{ transform: `scaleX(${Math.min(1, Math.max(0, fraction))})` }} /></span>
+  </span>;
+}
 
-  const card = (category: Category, featured = false) => {
-    const separator = category.name.indexOf(':');
-    const subtitle = !showAll && separator > 0 ? category.name.slice(0, separator).trim() : '';
-    const name = subtitle ? category.name.slice(separator + 1).trim() || category.name : category.name;
-    return <button key={category.id} type="button"
-    className="play-picker__topic-choice" data-featured={featured || undefined} data-sound="topicSelect"
-    title={category.name} aria-label={category.name + (featured ? ` · ${t('playPicker.globalMmr')}` : '')}
-    aria-pressed={selected === category.id} onClick={() => onSelect(category)}>
-    {showAll ? <TopicArtwork topic={category} /> : <PlayTopicArtwork topic={category} />}
-    <span className="play-picker__topic-copy">
-      {featured && <small><TrophyIcon size={13} />{t('playPicker.globalMmr')}</small>}
-      {subtitle && <span className="play-picker__topic-family">{subtitle}</span>}
-      <strong>{name}</strong>
-    </span>
-    {selected === category.id && <VectorMotion kind="check" size={16} />}
-    </button>;
+type Props = {
+  categories: Category[];
+  family?: Category;
+  selected?: Category;
+  query: string;
+  recent: string[];
+  levels: Map<string, LevelProgress>;
+  activity: TopicActivity | null;
+  mixLabel: string;
+  onMix: () => void;
+  onSelect: (topic: Category, folder: boolean) => void;
+  actions: ReactNode;
+  summary: ReactNode;
+};
+
+export function PlayTopicList({ categories, family, selected, query, recent, levels, activity,
+  onSelect, mixLabel, onMix, actions, summary }: Props) {
+  const { t } = useTranslation();
+  const expanded = useRef<HTMLDivElement>(null);
+  const search = query.trim();
+  const { names, counts, index, roots, children, played } = useMemo(() => {
+    const roots = categories.filter(c => !c.parentId);
+    const names = new Map(roots.map(c => [c.id, c.name]));
+    const valid = categories.filter(c => !c.parentId || names.has(c.parentId));
+    const counts = new Map<string, number>();
+    for (const c of valid) if (c.parentId) counts.set(c.parentId, (counts.get(c.parentId) || 0) + 1);
+    const played = recentPlayTopics(valid, recent);
+    const used = new Set(played.map(c => c.id));
+    const ordered = quickPlayTopics(valid, activity).map(row => row.category);
+    const first = new Set(ordered);
+    const children = family ? valid.filter(c => c.parentId === family.id) : [];
+    return { names, counts, played, children, index: indexTopics(family ? children : valid),
+      roots: [...ordered, ...roots.filter(c => !first.has(c))].filter(c => !used.has(c.id)) };
+  }, [categories, family, activity, recent]);
+
+  // Keep the four controls reachable at the bottom of a list and after a
+  // virtual keyboard closes. Scroll only this sheet, never the screen below.
+  useLayoutEffect(() => {
+    const node = expanded.current;
+    const body = node?.closest<HTMLElement>('.play-picker__body');
+    if (!node || !body) return;
+    const reveal = () => {
+      const box = node.getBoundingClientRect(), bounds = body.getBoundingClientRect();
+      if (box.top < bounds.top || box.height > bounds.height) body.scrollTop += box.top - bounds.top;
+      else if (box.bottom > bounds.bottom) body.scrollTop += box.bottom - bounds.bottom + 5;
+    };
+    reveal();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(reveal);
+    observer.observe(body);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [selected?.id]);
+
+  const row = (topic: Category, aggregate = false) => {
+    const count = counts.get(topic.id) || 0;
+    const folder = !aggregate && count > 0;
+    const active = !folder && selected?.id === topic.id;
+    const level = count ? undefined : levels.get(topic.databaseId || topic.id) ?? levels.get(topic.id);
+    const name = aggregate ? mixLabel : topic.name;
+    const familyName = topic.parentId && !family ? names.get(topic.parentId) : undefined;
+    const subtitle = folder ? t('playPicker.subtopicCount', { count }) : familyName;
+    const global = !count && topic.effectiveRatingPolicy === 'global';
+    return <div key={topic.id} className={'play-row' + (active ? ' is-open' : '')} ref={active ? expanded : undefined}>
+      <button type="button" className="play-picker__topic-choice" data-topic={topic.id} data-sound="topicSelect"
+        aria-label={familyName ? name + ' · ' + familyName : name} aria-expanded={folder ? undefined : active}
+        onClick={() => onSelect(topic, folder)}>
+        <PlayTopicArtwork topic={topic} />
+        <span className="play-row__copy"><strong><TopicName name={name} highlight={search} /></strong>
+          {active ? summary : (subtitle || global) && <small>{[subtitle, global && t('playPicker.globalMmr')].filter(Boolean).join(' · ')}</small>}
+        </span>
+        {level && <TopicLevel progress={level} />}
+        <ChevronRightIcon className={folder ? '' : 'play-row__chevron'} size={17} />
+      </button>
+      {active && actions}
+    </div>;
   };
-
-  if (!showAll) return <section className="play-picker__shortlist" aria-label={t('playPicker.chooseTopic')}>
-    <div className={`play-picker__topics play-picker__topics--quick${quick[0]?.global ? ' play-picker__topics--featured' : ''}`}>
-      {quick.map(({ category, global }, index) => card(category, index === 0 && global))}
-    </div>
-    {parents.length > quick.length && <button ref={browseRef} type="button" className="play-picker__browse" onClick={() => setShowAll(true)}>
-      {t('playPicker.allTopics')}
-    </button>}
+  if (search) {
+    const results = searchTopicIndex(index, search);
+    return <section className="play-section">
+      <h2><SearchIcon size={16} />{t('social.searchResults')}</h2>
+      {results.map(topic => row(topic))}
+      {!results.length && <p className="play-picker__notice" role="status">{t('playPicker.noSearchResults')}</p>}
+    </section>;
+  }
+  if (family) return <section className="play-section">
+    {children.length > 1 && row(family, true)}
+    {children.length > 1 && <div className="play-section__tools">
+      <h2><TopicsIcon size={16} />{t('playPicker.subtopics')}</h2>
+      <button className="play-link" onClick={onMix} type="button">{t('playPicker.mix')}</button>
+    </div>}
+    {children.map(topic => row(topic))}
   </section>;
-
-  return <section className="play-picker__catalogue" aria-labelledby={allId}>
-    <div className="play-picker__section-heading"><h2 id={allId} ref={headingRef} tabIndex={-1}>{t('playPicker.allTopics')}</h2>
-      <button type="button" className="play-picker__back" onClick={() => { setSearch(''); setShowAll(false); }}>{t('common.back')}</button>
-    </div>
-    <input className="play-picker__search" type="search" value={search} onChange={event => setSearch(event.target.value)}
-      placeholder={t('playPicker.searchTopics')} aria-label={t('playPicker.searchTopics')} />
-    <div className="play-picker__topics">{visible.map(category => card(category))}</div>
-    {!visible.length && <p className="play-picker__notice" role="status">{t('playPicker.noSearchResults')}</p>}
-  </section>;
+  return <>
+    {played.length > 0 && <section className="play-section">
+      <h2><ClockIcon size={16} />{t('playPicker.recent')}</h2>
+      {played.map(topic => row(topic))}
+    </section>}
+    {roots.length > 0 && <section className="play-section">
+      <h2><TopicsIcon size={16} />{t(played.length ? 'playPicker.more' : 'playPicker.allTopics')}</h2>
+      {roots.map(topic => row(topic))}
+    </section>}
+  </>;
 }

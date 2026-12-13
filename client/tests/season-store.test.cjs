@@ -10,7 +10,7 @@ function deferred() { let resolve, reject; const promise = new Promise((a, b) =>
 function fixture(handler) {
   const calls = [], exports = {};
   vm.runInNewContext(compiled, { exports, Date, Number, Map, Error, require: id => id === 'zustand' ? zustand : id.includes('nakama') ? { default: { rpc: (...args) => { calls.push(args); return handler(...args); } } } : (() => { throw new Error(id); })() });
-  const store = exports.useSeasonStore; store.getState().setOwner('owner-A'); return { store, calls };
+  const store = exports.useSeasonStore; store.getState().setOwner('owner-A'); return { store, calls, seasonOverviewPlace: exports.seasonOverviewPlace };
 }
 const overview = (id = 'season-A', extra = {}) => ({ schemaVersion: 1, available: true, seasonId: id, season: id ? { id, state: 'active' } : null, serverNowMs: 1000, ownStanding: null, rules: null, ...extra });
 const row = (userId, rating = 1000) => ({ userId, rating, place: 1, revision: 1, displayName: userId, qualified: true });
@@ -113,4 +113,43 @@ test('Home summaries and the current season screen share response ordering durin
   const second = fixture(() => ++calls === 1 ? olderScreen.promise : Promise.resolve(overview('season-B'))).store;
   const oldScreen = second.getState().fetchOverview(); await second.getState().fetchCurrentSummary(); olderScreen.resolve(overview('season-A')); await oldScreen;
   assert.equal(second.getState().currentOverview.season.id, 'season-B');
+});
+
+test('a new board snapshot can change place without changing the player revision', () => {
+  const { seasonOverviewPlace } = fixture();
+  const cached = board('old', [], { ownStanding: row('A') });
+  const current = overview('season-A', { boardSnapshotId: 'new', ownStanding: { ...row('A'), place: 2 } });
+  assert.equal(seasonOverviewPlace(current, cached), 2);
+  assert.equal(seasonOverviewPlace({ ...current, placePending: true }, cached), null);
+});
+
+test('automatic standings refresh preserves expanded rows and signals a changed snapshot', async () => {
+  let snapshot = 'one';
+  const { store } = fixture((rpc, { cursor }) => rpc === 'get_season_overview_v2' ? overview() :
+    board(snapshot, [row(cursor ? 'B' : 'A')], { nextCursor: cursor ? 'third' : 'second' }));
+  const { fetchOverview, fetchBoard } = store.getState();
+  await fetchOverview(); await fetchBoard(); await fetchBoard(true); await fetchBoard(false, true);
+  assert.equal(store.getState().boards.top.page.rows.length, 2);
+  assert.equal(store.getState().boards.top.page.nextCursor, 'third');
+  snapshot = 'two'; await fetchBoard(false, true);
+  assert.equal(store.getState().boards.top.refreshRequired, true);
+  assert.equal(store.getState().boards.top.page.snapshotId, 'one');
+  await fetchBoard();
+  assert.equal(store.getState().boards.top.page.snapshotId, 'two');
+});
+
+test('history refresh covers the loaded range and a failed second page leaves the old list intact', async () => {
+  let revision = 1, fail = false;
+  const { store } = fixture((_, { cursor }) => {
+    if (fail && cursor) throw Error('offline');
+    return { schemaVersion: 1, results: [{ seasonId: cursor || 'A', revision }], nextCursor: cursor ? 'C' : 'B' };
+  });
+  const { fetchHistory } = store.getState();
+  await fetchHistory(); await fetchHistory(true);
+  revision++; await fetchHistory(false, true);
+  assert.equal(store.getState().history[1].revision, 2);
+  assert.equal(store.getState().historyCursor, 'C');
+  revision++; fail = true; await fetchHistory(false, true);
+  assert.equal(store.getState().historyError, true);
+  assert.equal(store.getState().history[0].revision, 2);
 });

@@ -363,7 +363,7 @@ export default function AiQuestionGenerationPage() {
       setReviewQueue(snapshot.reviewQueue || []);
     } catch (err) {
       console.error('Failed to load AI admin page:', err);
-      setError(getErrorMessage(err));
+      setError(getErrorMessage(err, 'Refresh to load AI studio.'));
     } finally {
       setIsLoading(false);
     }
@@ -476,7 +476,7 @@ export default function AiQuestionGenerationPage() {
       setSettings((prev) => (prev ? { ...prev, killSwitch: nextValue } : prev));
       toastSuccess(nextValue ? 'AI kill switch enabled.' : 'AI kill switch disabled.');
     } catch (err) {
-      toastError(getErrorMessage(err, "Couldn’t toggle the emergency stop setting."));
+      toastError(getErrorMessage(err, "Emergency stop unconfirmed. Check its status."));
     }
   }
 
@@ -784,7 +784,7 @@ export default function AiQuestionGenerationPage() {
       }
       toastSuccess('Category override deleted.');
     } catch (err) {
-      toastError(getErrorMessage(err, "Couldn’t delete override."));
+      toastError(getErrorMessage(err, "Couldn’t remove the topic override."));
     } finally {
       setIsDeletingOverride(false);
     }

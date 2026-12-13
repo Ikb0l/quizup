@@ -16,10 +16,18 @@ interface SeasonStore {
   history: SeasonOutcome[]; historyCursor: string | null; historyLoaded: boolean; historyLoading: boolean; historyError: boolean;
   setOwner: (id: string | null) => void; openSeason: (id?: string | null) => void;
   fetchOverview: () => Promise<void>; fetchCurrentSummary: () => Promise<void>;
-  setBoardView: (view: SeasonBoardView) => void; fetchBoard: (append?: boolean) => Promise<void>;
+  setBoardView: (view: SeasonBoardView) => void; fetchBoard: (append?: boolean, background?: boolean) => Promise<void>;
   fetchRules: () => Promise<void>; fetchRewards: () => Promise<void>; fetchOutcome: () => Promise<void>;
-  fetchHistory: (append?: boolean) => Promise<void>; acknowledge: (receiptId: string) => Promise<void>; reset: () => void;
+  fetchHistory: (append?: boolean, background?: boolean) => Promise<void>; acknowledge: (receiptId: string) => Promise<void>; reset: () => void;
 }
+// A rival can move the player without changing the player's own revision.
+export function seasonOverviewPlace(overview: SeasonOverview | null, page: SeasonStandingsPage | null) {
+  if (!overview || overview.placePending) return null;
+  const own = overview.ownStanding;
+  return page && page.snapshotId === overview.boardSnapshotId && page.ownStanding?.revision === own?.revision
+    ? page.ownStanding?.place : own?.place;
+}
+
 const blankBoard = (): SeasonBoard => ({ page: null, loading: false, error: false, refreshRequired: false });
 const routeEmpty = () => ({ overview: null, loading: false, error: false, updatedAt: null, boards: { top: blankBoard(), nearby: blankBoard() }, rules: null, rulesLoading: false, rulesError: false, rewards: null, rewardsLoading: false, rewardsError: false, outcome: null, outcomeLoading: false, outcomeError: false });
 const empty = () => ({ ...routeEmpty(), currentOverview: null, history: [], historyCursor: null, historyLoaded: false, historyLoading: false, historyError: false, serverOffsetMs: 0 });
@@ -65,8 +73,9 @@ export const useSeasonStore = create<SeasonStore>((set, get) => {
       } catch { /* Keep a loaded Home summary while reconnecting; the season screen exposes read errors. */ }
     },
     setBoardView: (view) => set({ boardView: view }),
-    fetchBoard: async (append = false) => {
+    fetchBoard: async (append = false, background = false) => {
       const id = seasonId(), view = get().boardView, board = get().boards[view];
+      if (background && (board.loading || board.refreshRequired)) return;
       if (!id || !get().ownerId || append && (board.loading || !board.page?.nextCursor || board.refreshRequired)) return;
       const request = capture(), sequence = next('board:' + view), cursor = append ? board.page?.nextCursor : undefined;
       const valid = () => current(request) && id === seasonId() && get().boardView === view && sequences['board:' + view] === sequence;
@@ -75,10 +84,13 @@ export const useSeasonStore = create<SeasonStore>((set, get) => {
         const response = await nakama.rpc<SeasonStandingsPage>('list_season_standings_v2', { seasonId: id, view, limit: 30, ...(cursor ? { cursor } : {}) });
         if (!valid()) return;
         if (response.schemaVersion !== 1 || response.seasonId !== id || !Array.isArray(response.rows)) throw new Error('SEASON_UNAVAILABLE');
+        // Poll the first page without discarding an expanded list or its cursor.
+        const expanded = background && board.page && board.page.rows.length > response.rows.length;
         // An expired or replaced snapshot must never be appended to the reader's current list.
-        if (response.refreshRequired || append && (board.page?.snapshotId !== response.snapshotId || board.page?.evidenceRevision !== response.evidenceRevision)) {
+        if (response.refreshRequired || (append || expanded) && (board.page?.snapshotId !== response.snapshotId || board.page?.evidenceRevision !== response.evidenceRevision)) {
           set(state => ({ boards: { ...state.boards, [view]: { ...state.boards[view], loading: false, refreshRequired: true } } })); return;
         }
+        if (expanded) return; // finally releases the loading state
         const rows = append && board.page ? [...board.page.rows, ...response.rows.filter(row => !board.page!.rows.some(old => old.userId === row.userId))] : response.rows;
         set(state => ({ boards: { ...state.boards, [view]: { page: { ...response, rows }, loading: false, error: false, refreshRequired: false } } }));
       } catch { if (valid()) set(state => ({ boards: { ...state.boards, [view]: { ...state.boards[view], loading: false, error: true } } })); }
@@ -117,17 +129,27 @@ export const useSeasonStore = create<SeasonStore>((set, get) => {
         set({ outcome: response, outcomeLoading: false });
       } catch { if (current(request) && sequences.outcome === sequence) set({ outcomeLoading: false, outcomeError: true }); }
     },
-    fetchHistory: async (append = false) => {
-      if (!get().ownerId || append && (get().historyLoading || !get().historyCursor)) return;
-      const request = capture(), sequence = next('history'), cursor = append ? get().historyCursor : null;
+    fetchHistory: async (append = false, background = false) => {
+      if (!get().ownerId || (append || background) && get().historyLoading || append && !get().historyCursor) return;
+      const request = capture(), sequence = next('history');
+      const target = background ? get().history.length : 0;
+      let cursor = append ? get().historyCursor : null;
+      const results = new Map((append ? get().history : []).map(row => [row.seasonId, row]));
+      const seen = new Set<string>();
       set({ historyLoading: true, historyError: false });
       try {
-        const response = await nakama.rpc<SeasonHistoryPage>('list_my_season_results_v2', { limit: 20, ...(cursor ? { cursor } : {}) });
-        if (!current(request, false) || sequences.history !== sequence) return;
-        if (response.schemaVersion !== 1 || !Array.isArray(response.results)) throw new Error('SEASON_UNAVAILABLE');
-        const results = new Map((append ? get().history : []).map(row => [row.seasonId, row]));
-        for (const row of response.results) if ((results.get(row.seasonId)?.revision ?? -1) <= row.revision) results.set(row.seasonId, row);
-        set({ history: [...results.values()], historyCursor: response.nextCursor, historyLoading: false, historyLoaded: true });
+        // History uses a season-number cursor rather than a snapshot. Refresh
+        // every loaded page atomically, keeping the old list on any failure.
+        do {
+          if (cursor) seen.add(cursor);
+          const limit = Math.min(100, Math.max(20, target - results.size));
+          const response: SeasonHistoryPage = await nakama.rpc<SeasonHistoryPage>('list_my_season_results_v2', { limit, ...(cursor ? { cursor } : {}) });
+          if (!current(request, false) || sequences.history !== sequence) return;
+          if (response.schemaVersion !== 1 || !Array.isArray(response.results) || response.nextCursor && seen.has(response.nextCursor)) throw new Error('SEASON_UNAVAILABLE');
+          for (const row of response.results) if ((results.get(row.seasonId)?.revision ?? -1) <= row.revision) results.set(row.seasonId, row);
+          cursor = response.nextCursor;
+        } while (cursor && results.size < target);
+        set({ history: [...results.values()], historyCursor: cursor, historyLoading: false, historyLoaded: true });
       } catch { if (current(request, false) && sequences.history === sequence) set({ historyLoading: false, historyError: true }); }
     },
     acknowledge: async (receiptId) => {

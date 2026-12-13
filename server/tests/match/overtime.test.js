@@ -107,6 +107,28 @@ test('match loop advances into overtime before completion acceptance and questio
   assert.equal(state.players.a.answeredCurrent, false);
 });
 
+for (const introMs of [0, 1200]) for (const regulation of [1, 2]) {
+  test(`managed tournament records question two in ${regulation === 1 ? 'overtime' : 'regulation'} with ${introMs}ms intro`, () => {
+    const {state, dispatcher} = fixture(regulation);
+    Object.assign(state, { roundIntroMs: introMs, questionsAsked: 1, revealedQuestionCount: 1,
+      isTournament: true, tournamentMatchId: 'series', tournamentOperationsEnabled: true });
+    const exposures = [];
+    const nk = {sqlQuery(sql, params) {
+      assert.match(sql, /tournament_operations_question/);
+      exposures.push(params);
+      return [{accepted:true}];
+    }};
+    matchLoop({}, logger, nk, dispatcher, 5, state, []);
+    if (introMs) {
+      assert.equal(state.phase, 'round_intro');
+      matchLoop({}, logger, nk, dispatcher, 11, state, []);
+    }
+    assert.equal(state.phase, 'question');
+    assert.equal(state.currentQuestionIndex, 1);
+    assert.deepEqual(exposures, [['series', state.matchId, 'q-1']]);
+  });
+}
+
 test('reconnect and spectator intros carry the same stage and suppress replay cues', () => {
   const { state, dispatcher, messages } = fixture();
   finishBlock(state); advanceOvertime(state);

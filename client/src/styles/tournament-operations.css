@@ -74,3 +74,9 @@
 @media (min-width: 640px) { .t-ops-match { max-width: 520px; margin-inline: auto; padding-block: 12px 32px; } .t-ops-pairing { padding-block: 24px; } }
 @media (max-width: 639px) { .t-ops-form :is(input, select, textarea) { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .t-ops-button { transition: none; } .t-ops-button:active:not(:disabled) { transform: none; } }
+
+.t-ops-clock__change {
+  display: block; grid-column: 1 / -1; color: inherit; font-weight: 600;
+  font-size: .8125rem; line-height: 1.55; overflow-wrap: anywhere;
+}
+.t-ops-clock__change s { font-weight: 400; }

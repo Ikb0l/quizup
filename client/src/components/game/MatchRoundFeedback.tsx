@@ -14,8 +14,8 @@ export const MatchRoundStatus = memo(function MatchRoundStatus({
   failed?: boolean;
 }) {
   const { t } = useTranslation();
-  const { isSpectator } = useMatchIdentity();
-  if (isSpectator || (connected && !submitted && !confirmed && !expired && !failed)) return null;
+  const { isSpectator, saved } = useMatchIdentity();
+  if (isSpectator || (!connected && !saved) || (connected && !submitted && !confirmed && !expired && !failed)) return null;
   let label: string;
   let detail = '';
   let tone = 'neutral';

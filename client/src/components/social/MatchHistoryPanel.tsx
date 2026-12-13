@@ -1,6 +1,7 @@
+import { useMotionEnabled } from '../../hooks/useMotionEnabled';
 import { ProgressionHistoryLabel } from '../progression/ProgressionSurfaces';
 import { useProgressionStore } from '../../stores/progressionStore';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCategoryStore } from '../../stores/categoryStore';
 import { useMatchHistoryStore, type MatchMode, type MatchOutcome } from '../../stores/matchHistoryStore';
@@ -24,8 +25,35 @@ export function MatchHistoryPanel({ userId, matchId, onOpenPlayer }: { userId: s
     return () => setOwner(null);
   }, [userId, setOwner, fetchMatches]);
   useEffect(() => { if (matchId) void openReviewById(matchId); }, [userId, matchId, openReviewById]);
+  const motion = useMotionEnabled();
+  const list = useRef<HTMLOListElement>(null);
+  const reviewing = state.selected?.matchId || state.openingMatchId;
+  const lastReview = useRef<string | null>(null);
+  useEffect(() => {
+    if (reviewing) { lastReview.current = reviewing; return; }
+    const previous = lastReview.current;
+    lastReview.current = null;
+    if (!previous || !list.current || document.hidden) return;
+    const row = [...list.current.querySelectorAll<HTMLButtonElement>('[data-history-match]')]
+      .find(button => button.dataset.historyMatch === previous);
+    if (!row) return;
+    row.focus({ preventScroll: true });
+    row.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    if (!motion || !row.animate) return;
+    const outline = row.animate([
+      { boxShadow: 'inset 0 0 0 2px #ee385994' },
+      { boxShadow: 'inset 0 0 0 2px #ee385900' },
+    ], { duration: 1150, easing: 'ease-out' });
+    return () => outline.cancel();
+  }, [motion, reviewing]);
   if (state.ownerId !== userId) return null;
-  const topicName = (key: string) => categories.find((category) => category.id === key)?.name || key.replace(/_/g, ' ');
+  const topicName = (key: string) => categories.find((category) => category.id === key)?.name || state.categoryNames.get(key) || key.replace(/_/g, ' ');
+  const topicOptions = state.categories.map(key => ({ key, label: topicName(key) }));
+  const seen = new Set<string>(), duplicates = new Set<string>();
+  for (const { label } of topicOptions) {
+    if (seen.has(label)) duplicates.add(label);
+    seen.add(label);
+  }
   const date = (timestamp: number) => timestamp > 0
     ? new Date(timestamp).toLocaleDateString(i18n.language, { month: i18n.language.startsWith('uz') ? '2-digit' : 'short', day: 'numeric', year: 'numeric' }) : '—';
   return <section className="social-section history-panel" aria-label={t('social.profileTab.history')}>
@@ -40,13 +68,13 @@ export function MatchHistoryPanel({ userId, matchId, onOpenPlayer }: { userId: s
       </select></label>
       <label className="history-filters__topic">{t('history.topic')}<select value={state.filters.category} onChange={(event) => void state.setFilters({ category: event.target.value })}>
         <option value="">{t('history.allTopics')}</option>
-        {state.categories.map((key) => <option key={key} value={key}>{topicName(key)}</option>)}
+        {topicOptions.map(({ key, label }) => <option key={key} value={key}>{duplicates.has(label) ? label + ' · ' + key.replace(/_/g, ' ') : label}</option>)}
       </select></label>
     </div>
     <p className="history-count" role="status">{t(state.loading ? 'social.loading' : 'history.matchCount', { count: state.total })}</p>
-    {!!state.matches.length && <ol className="history-list">
+    {!!state.matches.length && <ol ref={list} className="history-list">
       {state.matches.map((match) => <li key={match.matchId}>
-        <button className={'history-match history-match--' + match.result} onClick={() => void state.openReview(match)}>
+        <button data-history-match={match.matchId} className={'history-match history-match--' + match.result} onClick={() => void state.openReview(match)}>
           <span className="history-match__outcome">{t('history.outcomes.' + match.result)}</span>
           <span className="history-match__identity">
             <strong>{match.mode === 'practice' ? topicName(match.category) : match.opponentName || t('match.opponent')}</strong>

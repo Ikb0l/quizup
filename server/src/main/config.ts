@@ -1,7 +1,7 @@
 import { decodeData } from './utils';
 import { GAME_CONFIG, RANK_TIERS, TELEGRAM_BOT_TOKEN } from './constants';
 import { normalizeFeedbackPolicy, resolveFeedback, FeedbackMode, FeedbackSnapshot } from '../shared/match-feedback';
-import { presetRevealDelayMs } from '../shared/match-pacing';
+import { presetCountdownSeconds, presetRevealDelayMs } from '../shared/match-pacing';
 
 // ============================================================================
 // QUESTION CACHE - Reduces database load for high concurrency
@@ -291,7 +291,7 @@ export function normalizeFlowPacingProfiles(value: any, fallback?: FlowPacingPro
 function buildClassicMatchPacing(): MatchPacingProfile {
   return {
     preset: 'classic',
-    countdownSeconds: 3,
+    countdownSeconds: presetCountdownSeconds('ranked', 'classic'),
     revealDelayMs: presetRevealDelayMs('ranked', 'classic'),
     revealSuspenseMs: 500,
     revealRevealMs: 1300,
@@ -306,7 +306,7 @@ function buildClassicMatchPacing(): MatchPacingProfile {
 function buildBalancedRankedMatchPacing(): MatchPacingProfile {
   return {
     preset: 'balanced',
-    countdownSeconds: 2,
+    countdownSeconds: presetCountdownSeconds('ranked', 'balanced'),
     revealDelayMs: presetRevealDelayMs('ranked', 'balanced'),
     revealSuspenseMs: 120,
     revealRevealMs: 280,
@@ -321,7 +321,7 @@ function buildBalancedRankedMatchPacing(): MatchPacingProfile {
 function buildTurboRankedMatchPacing(): MatchPacingProfile {
   return {
     preset: 'turbo',
-    countdownSeconds: 1,
+    countdownSeconds: presetCountdownSeconds('ranked', 'turbo'),
     revealDelayMs: presetRevealDelayMs('ranked', 'turbo'),
     revealSuspenseMs: 70,
     revealRevealMs: 140,
@@ -336,7 +336,7 @@ function buildTurboRankedMatchPacing(): MatchPacingProfile {
 function buildFastPracticeMatchPacing(): MatchPacingProfile {
   return {
     preset: 'fast',
-    countdownSeconds: 1,
+    countdownSeconds: presetCountdownSeconds('practice', 'fast'),
     revealDelayMs: presetRevealDelayMs('practice', 'fast'),
     revealSuspenseMs: 90,
     revealRevealMs: 170,
@@ -351,7 +351,7 @@ function buildFastPracticeMatchPacing(): MatchPacingProfile {
 function buildTurboPracticeMatchPacing(): MatchPacingProfile {
   return {
     preset: 'turbo',
-    countdownSeconds: 0,
+    countdownSeconds: presetCountdownSeconds('practice', 'turbo'),
     revealDelayMs: presetRevealDelayMs('practice', 'turbo'),
     revealSuspenseMs: 40,
     revealRevealMs: 90,
@@ -1279,18 +1279,11 @@ export function getCategoriesFromDb(nk: nkruntime.Nakama, logger: nkruntime.Logg
     var result = nk.sqlQuery(`SELECT * FROM categories WHERE is_active = true ORDER BY display_order ASC`);
     var rows = Array.isArray(result) ? result : [];
     var categories: {[key: string]: any} = {};
-    var questionCountCaps = getQuestionCountCaps(nk, logger);
-    var questionCountDefaults = getQuestionCountDefaults(nk, logger, questionCountCaps);
+    var rules = getQuestionCountRules(nk, logger);
 
     for (var i = 0; i < rows.length; i++) {
       var row = rows[i];
       var categoryType = normalizeCategoryType(row.category_type);
-      var categoryCap = categoryType === 'vocabulary'
-        ? questionCountCaps.vocabularyMax
-        : questionCountCaps.normalMax;
-      var typeDefault = categoryType === 'vocabulary'
-        ? questionCountDefaults.vocabularyDefault
-        : questionCountDefaults.normalDefault;
       var parsedQuestionOverride: number | null = null;
       if (row.questions_per_match !== undefined && row.questions_per_match !== null) {
         var parsedRawOverride = parseInt(String(row.questions_per_match), 10);
@@ -1298,12 +1291,6 @@ export function getCategoriesFromDb(nk: nkruntime.Nakama, logger: nkruntime.Logg
           parsedQuestionOverride = Math.floor(parsedRawOverride);
         }
       }
-      var effectiveQuestionsPerMatch = clampWholeNumber(
-        parsedQuestionOverride !== null ? parsedQuestionOverride : typeDefault,
-        typeDefault,
-        1,
-        categoryCap
-      );
       categories[row.category_key] = {
         id: row.id,
         categoryKey: row.category_key,
@@ -1319,7 +1306,7 @@ export function getCategoriesFromDb(nk: nkruntime.Nakama, logger: nkruntime.Logg
         ratingPolicyVersion: Number(row.rating_policy_version) || 1,
         isActive: row.is_active,
         minQuestionsRequired: row.min_questions_required || 10,
-        questionsPerMatch: effectiveQuestionsPerMatch,
+        questionsPerMatch: effectiveQuestionCount(rules, categoryType, parsedQuestionOverride),
         questionsPerMatchOverride: parsedQuestionOverride,
         useGlobalQuestionCount: parsedQuestionOverride === null,
         timePerQuestion: row.time_per_question || 15,
@@ -1536,8 +1523,13 @@ export function getQuestionCountDefaults(
   logger: nkruntime.Logger,
   knownCaps?: QuestionCountCaps
 ): QuestionCountDefaults {
+  return getQuestionCountRules(nk, logger, knownCaps).defaults;
+}
+
+// Read the defaults and their caps from a single committed configuration.
+function getQuestionCountRules(nk: nkruntime.Nakama, logger: nkruntime.Logger, knownCaps?: QuestionCountCaps) {
   var counts = getDbConfig(nk, logger, 'question_counts', { default: GAME_CONFIG.QUESTIONS_PER_MATCH });
-  var caps = knownCaps || getQuestionCountCaps(nk, logger);
+  var caps = knownCaps || resolveQuestionCountCaps(counts);
   var fallbackDefault = getQuestionCountConfigValue(counts, 'default', GAME_CONFIG.QUESTIONS_PER_MATCH);
   var normalDefault = getQuestionCountConfigValue(counts, 'default_normal', fallbackDefault);
   // Legacy configs might only contain "default"; keep vocabulary independent in that case.
@@ -1554,9 +1546,22 @@ export function getQuestionCountDefaults(
   );
 
   return {
-    normalDefault: clampWholeNumber(normalDefault, fallbackDefault, 1, caps.normalMax),
-    vocabularyDefault: clampWholeNumber(vocabularyDefault, vocabularyDefaultFallback, 1, caps.vocabularyMax),
+    caps: caps,
+    defaults: {
+      normalDefault: clampWholeNumber(normalDefault, fallbackDefault, 1, caps.normalMax),
+      vocabularyDefault: clampWholeNumber(vocabularyDefault, vocabularyDefaultFallback, 1, caps.vocabularyMax),
+    },
   };
+}
+
+function effectiveQuestionCount(
+  rules: { caps: QuestionCountCaps; defaults: QuestionCountDefaults },
+  categoryType: CategoryType,
+  override: number | null
+): number {
+  var vocabulary = categoryType === 'vocabulary';
+  var fallback = vocabulary ? rules.defaults.vocabularyDefault : rules.defaults.normalDefault;
+  return clampWholeNumber(override, fallback, 1, vocabulary ? rules.caps.vocabularyMax : rules.caps.normalMax);
 }
 
 export function getQuestionsPerMatchByCategoryType(
@@ -1574,26 +1579,18 @@ export function getQuestionsPerMatchForCategory(
   categoryKey: string
 ): number {
   var normalizedKey = String(categoryKey || '').trim();
-  var resolvedType = getCategoryTypeByKey(nk, logger, normalizedKey);
-  var caps = getQuestionCountCaps(nk, logger);
-  var categoryCap = resolvedType === 'vocabulary' ? caps.vocabularyMax : caps.normalMax;
-  var fallbackByType = getQuestionsPerMatchByCategoryType(nk, logger, resolvedType);
-  if (!normalizedKey) {
-    return clampWholeNumber(fallbackByType, fallbackByType, 1, categoryCap);
-  }
-
-  var categories = getCategoriesFromDb(nk, logger);
-  var category = categories[normalizedKey];
-  if (!category) {
-    return clampWholeNumber(fallbackByType, fallbackByType, 1, categoryCap);
-  }
-
-  var value = category.questionsPerMatch;
-  return clampWholeNumber(value, fallbackByType, 1, categoryCap);
+  // Tournament setup also resolves private topics. Reapply the current cap
+  // to the original override, since the cached effective value may be lower.
+  var category = normalizedKey && getCategoriesFromDb(nk, logger, false, true)[normalizedKey];
+  return effectiveQuestionCount(getQuestionCountRules(nk, logger), normalizeCategoryType(category?.categoryType),
+    category?.questionsPerMatchOverride ?? null);
 }
 
 export function getQuestionCountCaps(nk: nkruntime.Nakama, logger: nkruntime.Logger): QuestionCountCaps {
-  var counts = getDbConfig(nk, logger, 'question_counts', { default: GAME_CONFIG.QUESTIONS_PER_MATCH });
+  return resolveQuestionCountCaps(getDbConfig(nk, logger, 'question_counts', { default: GAME_CONFIG.QUESTIONS_PER_MATCH }));
+}
+
+function resolveQuestionCountCaps(counts: any): QuestionCountCaps {
   var normalMax = getQuestionCountConfigValue(counts, 'max_normal', DEFAULT_NORMAL_QUESTION_CAP);
   var vocabularyMax = getQuestionCountConfigValue(counts, 'max_vocabulary', DEFAULT_VOCABULARY_QUESTION_CAP);
 

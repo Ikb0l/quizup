@@ -29,6 +29,7 @@ import {
   getTournamentFormatLabel,
   getTournamentFormatLabelKey,
   getTournamentStatusPresentation,
+  getTournamentAdmissionHint,
   getTournamentInvitationNotice,
   isTournamentEligibleForMmr,
   isTournamentFull,
@@ -141,7 +142,8 @@ export function TournamentDetailScreen({
         })
       : '—';
   const participantMap = useMemo(() => new Map((detail?.participants || []).map(participant => [participant.id, participant])), [detail?.participants]);
-  const myParticipant = participants.find(
+  const prestart = tournament?.status === 'upcoming' || tournament?.status === 'registration';
+  const myParticipant = prestart && !detail?.isRegistered ? undefined : participants.find(
     (participant) => participant.userId === currentUserId || participant.id === detail?.userParticipant?.id
   );
   const ownMatch = (match: TournamentMatch) =>
@@ -252,7 +254,7 @@ export function TournamentDetailScreen({
     <DiscoveryHeader title={t('tournaments.sectionLabel', 'Tournament')} onBack={onBack}>
       <button
         className="discovery-icon-button"
-        onClick={() => { refresh(); setOperationsRefresh(value => value + 1); }}
+        onClick={() => { void fetchTournamentDetails(tournamentId, Boolean(tournament)); setOperationsRefresh(value => value + 1); }}
         disabled={state.isLoading}
         aria-label={t('tournaments.actions.refresh', 'Refresh')}
       >
@@ -268,14 +270,14 @@ export function TournamentDetailScreen({
       <main className="discovery tdetail-page content-scrollable" ref={scrollRef}>
         <div className="discovery-wrap">
           {heading}
-          <section className="tdetail-empty" role="status" aria-busy={state.isLoading}>
+          <section className="tdetail-empty" role={state.error ? 'alert' : 'status'} aria-busy={state.isLoading}>
             <TrophyIcon size={42} />
             <h1>
-              {state.isLoading
+              {state.isLoading || !state.error
                 ? t('tournament2026.loadingEvent', 'Opening the tournament…')
-                : t('tournaments.errors.notFound', 'Tournament not found or unavailable.')}
+                : playerErrorText(t, state.error, 'tournament')}
             </h1>
-            {!state.isLoading && (
+            {!state.isLoading && state.error && (
               <button className="tdetail-button" onClick={() => void fetchTournamentDetails(tournamentId)}>
                 {t('common.retry', 'Retry')}
               </button>
@@ -348,11 +350,12 @@ export function TournamentDetailScreen({
       : (myMatch.bracketType === 'losers' ? t('tournaments.bracket.losers', 'Losers bracket') + ' · ' : '') +
         t('tournaments.bracket.round', { round: myMatch.roundNumber, defaultValue: 'Round {{round}}' })
     : '';
+  const admissionHint = getTournamentAdmissionHint(tournament);
   const invitationNotice = getTournamentInvitationNotice(tournament);
   const invitationIsPrimary = (tournament.eligibilityMode === 'selected'
     || tournament.eligibilityMode === 'mixed' && ['invited', 'accepted'].includes(tournament.invitation?.status || ''))
     && ['registration', 'upcoming'].includes(tournament.status) && !isRegistered && !myParticipant && !waitlistPosition;
-  const joinHint = invitationNotice ? t(invitationNotice.messageKey) : tournament.eligibilityMode==='top_n' ? t('tournaments.qualification.notSelected','Awaiting the snapshot, or not selected for this event.') : tournament.eligibilityReason==='rating_unavailable' ? t('tournaments.qualification.unavailable','The required rating is unavailable.') : tournament.registrationAvailable === false
+  const joinHint = admissionHint ? t(admissionHint) : tournament.registrationAvailable === false
     ? t('tournament2026.registrationClosed', 'Registration is not open. Follow the schedule below.')
     : !eligible
       ? t('tournament2026.ratingRequired', {
@@ -496,11 +499,7 @@ export function TournamentDetailScreen({
                 : participantStatus(myParticipant.status)}
             </strong>
             {myParticipant.matchesPlayed > 0 && <p>
-              {t('tournament2026.record', {
-                won: myParticipant.matchesWon,
-                played: myParticipant.matchesPlayed,
-                defaultValue: '{{won}} wins · {{played}} matches played',
-              })}
+              {t('tournament2026.wins', { count: myParticipant.matchesWon })} · {t('tournament2026.gamesPlayed', { count: myParticipant.matchesPlayed })}
             </p>}
           </div>
         )}
@@ -577,9 +576,9 @@ export function TournamentDetailScreen({
                   clearActionError();
                   void fetchTournamentDetails(tournamentId, true);
                 }}
-                aria-label={t('common.retry', 'Retry')}
+                aria-label={t('tournaments.actions.refresh', 'Refresh')}
               >
-                {t('common.retry', 'Retry')}
+                {t('tournaments.actions.refresh', 'Refresh')}
               </button>
             </div>
           )}
@@ -765,7 +764,8 @@ export function TournamentDetailScreen({
               <TournamentOperationsPanel
                 key={tournamentId}
                 tournamentId={tournamentId}
-                participant={Boolean(myParticipant)}
+                participant={Boolean(myParticipant) || (prestart && isRegistered)}
+                canCheckIn={!eliminated && (live || paused || (prestart && isRegistered))}
                 active={(live || paused) && !eliminated}
                 onChanged={refresh}
                 refreshRequest={operationsRefresh}
@@ -774,6 +774,7 @@ export function TournamentDetailScreen({
               /> : eventDetails)}
             {activeTab === 'brackets' && (
               <TournamentRounds
+                advanceId={moment?.kind === 'advance' ? moment.key.slice('advance:'.length) : undefined}
                 key={tournamentId}
                 matches={matches}
                 participants={participants}

@@ -4,6 +4,11 @@ const { startRoundIntro, startQuestion, publishQuestionOptions, buildQuestionPay
 const { matchLoop } = require('../../build/main/match-handlers.js');
 const { normalizeFlowPacingProfiles, getResolvedMatchPacingForMode, CONFIG_CACHE_STORE } = require('../../build/main/config.js');
 const logger = { info() {}, warn() {}, error() {}, debug() {} };
+function matchClock(t) {
+ let now = Date.now();
+ t.mock.method(Date, 'now', () => now);
+ return ms => { now += ms; };
+}
 function fixture(extra = {}) {
  const messages = [];
  const player = id => ({ oderId: id, username: id, score: 0, streak: 0, answers: [], connected: true, answeredCurrent: false });
@@ -17,7 +22,8 @@ function fixture(extra = {}) {
  const dispatcher = { broadcastMessage(code, payload, recipients) { messages.push({code, data: JSON.parse(payload), recipients}); } };
  return {state, messages, dispatcher};
 }
-test('round slate precedes reading; answer options are released after two seconds with a full separate answer window', () => {
+test('round slate precedes reading; answer options are released after two seconds with a full separate answer window', t => {
+ const advance = matchClock(t);
  const {state,messages,dispatcher} = fixture();
  startRoundIntro(state, 30, dispatcher, logger);
  assert.equal(state.phase, 'round_intro'); assert.equal(messages[0].code, 23);
@@ -30,26 +36,32 @@ test('round slate precedes reading; answer options are released after two second
  assert.deepEqual(reading.question.options,[]); assert.equal(reading.answersAvailable,false);
  assert.equal(reading.answersOpenAtMs-reading.questionShownAtMs,2000); assert.equal(reading.timeLimitMs,15000);
  matchLoop({},logger,{},dispatcher,61,state,[]); assert.equal(messages.filter(m=>m.code===20).length,1);
+ advance(2000);
  matchLoop({},logger,{},dispatcher,62,state,[]);
  const answering=messages.at(-1).data;
  assert.equal(answering.answersAvailable,true); assert.deepEqual(answering.question.options,['A','B']);
  assert.equal(answering.questionNumber,reading.questionNumber); assert.equal(answering.timeLimitMs,15000);
  matchLoop({},logger,{},dispatcher,63,state,[]); assert.equal(messages.filter(m=>m.code===20).length,2);
 });
-test('input during reading never consumes an answer; scored response time starts when options open', () => {
+test('input during reading never consumes an answer; scored response time starts when options open', t => {
+ const advance = matchClock(t);
  const {state,messages,dispatcher}=fixture(); startQuestion(state,100,dispatcher,logger);
  handleAnswer(state,'u1',1,119,dispatcher,logger,1,'q1');
  assert.equal(state.players.u1.answeredCurrent,false); assert.equal(state.players.u1.answers.length,0); assert.equal(state.players.u1.suspiciousActions,undefined);
+ advance(2000);
  publishQuestionOptions(state,120,dispatcher);
  handleAnswer(state,'u1',1,130,dispatcher,logger,1,'q1');
  assert.equal(state.players.u1.answers[0].timeMs,1000); assert.ok(state.players.u1.score>0);
  assert.equal(messages.at(-1).code,11);
 });
 
-test('question snapshots conceal the current score gain until reveal for players and spectators', () => {
+test('question snapshots conceal the current score gain until reveal for players and spectators', t => {
+ const advance = matchClock(t);
  const {state,dispatcher,messages}=fixture();
  state.players.u1.score=200;
- startQuestion(state,100,dispatcher,logger);publishQuestionOptions(state,120,dispatcher);
+ startQuestion(state,100,dispatcher,logger);
+ advance(2000);
+ publishQuestionOptions(state,120,dispatcher);
  handleAnswer(state,'u1',1,130,dispatcher,logger,1,'q1');
  const scored=state.players.u1.score;assert.ok(scored>200);
  for(const presence of [{userId:'u2'},{userId:'spectator'}]) {
@@ -67,7 +79,9 @@ test('a reconnect in reading gets remaining reading time; an answering reconnect
   now+=1500;
   const reading=buildQuestionPayload(state,115);
   assert.equal(reading.answersAvailable,false); assert.equal(reading.answersOpenAtMs-reading.serverTimeMs,500); assert.deepEqual(reading.question.options,[]);
-  now+=3000;
+  now+=500;
+  publishQuestionOptions(state,120,dispatcher);
+  now+=2500;
   const answering=buildQuestionPayload(state,145);
   assert.equal(answering.answersAvailable,true); assert.equal(answering.serverTimeMs-answering.answersOpenAtMs,2500);
   assert.equal(answering.answerDeadlineMs-answering.serverTimeMs,12500);
@@ -87,12 +101,54 @@ test('a delayed tick cannot move an existing round deadline', () => {
   assert.equal(delayed.answerDeadlineMs,first.answerDeadlineMs);
  } finally { Date.now=realNow; }
 });
-test('timeout and next round progression exclude the reading interval', () => {
+test('timeout and next round progression exclude the reading interval', t => {
+ const advance = matchClock(t);
  const {state,dispatcher,messages}=fixture();startQuestion(state,0,dispatcher,logger);
+ advance(2000); matchLoop({},logger,{},dispatcher,20,state,[]);
+ advance(13000);
  matchLoop({},logger,{},dispatcher,150,state,[]); assert.equal(state.phase,'question');
+ advance(2000);
  matchLoop({},logger,{},dispatcher,170,state,[]); assert.equal(state.phase,'reveal');
  assert.equal(state.players.u1.answers[0].timeMs,15000);
  matchLoop({},logger,{},dispatcher,180,state,[]); assert.equal(state.phase,'round_intro'); assert.equal(messages.at(-1).data.questionNumber,2);
+});
+test('an early match tick cannot reveal choices to reconnects or shorten the advertised answer window', t => {
+ const advance = matchClock(t);
+ const {state, dispatcher, messages} = fixture({tickRate: 5, timePerQuestionMs: 5000});
+ startQuestion(state, 0, dispatcher, logger);
+ // The first question may be published between two 200 ms match ticks.
+ advance(1811);
+ matchLoop({}, logger, {}, dispatcher, 10, state, []);
+ assert.equal(state.optionsBroadcast, false);
+ sendMatchStateSnapshot(state, 10, dispatcher, {userId: 'u1'});
+ assert.deepEqual(messages.at(-1).data.question.options, []);
+ advance(200);
+ matchLoop({}, logger, {}, dispatcher, 11, state, []);
+ const released = messages.at(-1).data;
+ assert.equal(released.answersAvailable, true);
+ assert.equal(released.answersOpenAtMs - released.questionShownAtMs, 2011);
+ assert.equal(released.answerDeadlineMs - released.answersOpenAtMs, 5000);
+ advance(4999);
+ matchLoop({}, logger, {}, dispatcher, 36, state, []);
+ assert.equal(state.phase, 'question');
+ advance(200);
+ matchLoop({}, logger, {}, dispatcher, 37, state, []);
+ assert.equal(state.phase, 'reveal');
+ assert.equal(state.players.u1.answers[0].timeMs, 5000);
+});
+test('a stalled reading tick cannot time out a question before its choices are published', t => {
+ const advance = matchClock(t);
+ const {state, dispatcher, messages} = fixture({tickRate: 5, timePerQuestionMs: 5000});
+ startQuestion(state, 0, dispatcher, logger);
+ advance(7500);
+ matchLoop({}, logger, {}, dispatcher, 9, state, []);
+ assert.equal(state.phase, 'question');
+ assert.equal(state.optionsBroadcast, false);
+ advance(200);
+ matchLoop({}, logger, {}, dispatcher, 10, state, []);
+ const released = messages.at(-1).data;
+ assert.equal(released.answersAvailable, true);
+ assert.equal(released.answerDeadlineMs - released.serverTimeMs, 5000);
 });
 test('bot answer schedule begins after options release', () => {
  const {state,dispatcher}=fixture({botMatch:true,botId:'u2'});state.players.u2.isBot=true;
@@ -100,7 +156,8 @@ test('bot answer schedule begins after options release', () => {
  assert.ok(state.players.u2.botAnswerTick > state.questionStartTick);
  assert.equal(state.questionStartTick,120);
 });
-for (const tickRate of [5, 10]) test(`${tickRate}-tick matches keep the two-second reading gate and ten-second media deadline`, () => {
+for (const tickRate of [5, 10]) test(`${tickRate}-tick matches keep the two-second reading gate and ten-second media deadline`, t => {
+ const advance = matchClock(t);
  const {state,dispatcher}=fixture({tickRate,botMatch:true,botId:'u2'});
  state.players.u2.isBot=true;
  state.questions[0].image={id:'11111111-1111-4111-8111-111111111111',essential:true};
@@ -120,6 +177,7 @@ for (const tickRate of [5, 10]) test(`${tickRate}-tick matches keep the two-seco
  assert.ok(state.players.u2.botAnswerTick>optionsTick);
  matchLoop({},logger,{},dispatcher,optionsTick - 1,state,[]);
  assert.equal(state.optionsBroadcast,false);
+ advance(2000);
  matchLoop({},logger,{},dispatcher,optionsTick,state,[]);
  assert.equal(state.optionsBroadcast,true);
 });
@@ -151,8 +209,10 @@ test('stored reading overrides cannot extend or remove the authoritative two-sec
  }
 });
 
-test('reading time permits a prompt legitimate choice without subtracting from speed scoring', () => {
+test('reading time permits a prompt legitimate choice without subtracting from speed scoring', t => {
+ const advance = matchClock(t);
  const {state,dispatcher}=fixture();startQuestion(state,100,dispatcher,logger);
+ advance(2000);
  publishQuestionOptions(state,120,dispatcher);
  handleAnswer(state,'u1',1,121,dispatcher,logger,1,'q1');
  assert.equal(state.players.u1.answers[0].correct,true);
@@ -166,30 +226,35 @@ test('an instant round scores a prompt correct answer normally', () => {
  assert.ok(state.players.u1.score>0);
 });
 
-test('mixed client versions send reading only to opted-in connected sessions and release choices to everyone', () => {
+test('mixed client versions send reading only to opted-in connected sessions and release choices to everyone', t => {
+ const advance = matchClock(t);
  const modern={userId:'u1',sessionId:'modern'}, legacy={userId:'u2',sessionId:'legacy'}, spectator={userId:'watcher',sessionId:'watcher'};
  const {state,dispatcher,messages}=fixture({questionSequenceClients:{modern,watcher:spectator,stale:{userId:'gone',sessionId:'stale'}},playerSessions:{u1:{modern:true},u2:{legacy:true}},spectatorSessions:{watcher:{watcher:true}}});
  startQuestion(state,100,dispatcher,logger);
  assert.deepEqual(messages.at(-1).recipients,[modern,spectator]);
  assert.deepEqual(messages.at(-1).data.question.options,[]);
+ advance(2000);
  matchLoop({},logger,{},dispatcher,120,state,[]);
  assert.equal(messages.at(-1).recipients,undefined);
  assert.deepEqual(messages.at(-1).data.question.options,['A','B']);
  assert.equal(messages.at(-1).data.timeLimitMs,15000);
 });
 
-test('legacy-only matches never broadcast an empty reading packet through an empty recipient list', () => {
+test('legacy-only matches never broadcast an empty reading packet through an empty recipient list', t => {
+ const advance = matchClock(t);
  const {state,dispatcher,messages}=fixture({questionSequenceClients:{}});
  startQuestion(state,100,dispatcher,logger);
  assert.equal(messages.filter(m=>m.code===20).length,0);
  matchLoop({},logger,{},dispatcher,119,state,[]);
  assert.equal(messages.filter(m=>m.code===20).length,0);
+ advance(2000);
  matchLoop({},logger,{},dispatcher,120,state,[]);
  assert.equal(messages.filter(m=>m.code===20).length,1);
  assert.equal(messages.at(-1).data.answersAvailable,true);
 });
 
-test('legacy reconnects wait for released choices while modern reconnects receive the remaining reading stage', () => {
+test('legacy reconnects wait for released choices while modern reconnects receive the remaining reading stage', t => {
+ const advance = matchClock(t);
  const modern={userId:'u1',sessionId:'modern'},legacy={userId:'u2',sessionId:'legacy'};
  const {state,dispatcher,messages}=fixture({questionSequenceClients:{modern}});
  startQuestion(state,100,dispatcher,logger);
@@ -198,6 +263,8 @@ test('legacy reconnects wait for released choices while modern reconnects receiv
  sendMatchStateSnapshot(state,110,dispatcher,modern);
  assert.equal(messages.at(-1).data.answersAvailable,false);
  assert.deepEqual(messages.at(-1).recipients,[modern]);
+ advance(2000);
+ publishQuestionOptions(state,120,dispatcher);
  sendMatchStateSnapshot(state,125,dispatcher,legacy);
  assert.equal(messages.at(-1).data.answersAvailable,true);
  assert.deepEqual(messages.at(-1).recipients,[legacy]);
@@ -215,7 +282,8 @@ test('only accepted sessions register reading support and leaving removes it', (
  assert.equal(state.questionSequenceClients.modern,undefined);
 });
 
-test('image rounds preserve the two-second gate and image identity through shuffling, reconnect, and archived review', () => {
+test('image rounds preserve the two-second gate and image identity through shuffling, reconnect, and archived review', t => {
+  const advance = matchClock(t);
   const image = { id: '11111111-1111-4111-8111-111111111111', width: 800, height: 500, alt: 'A stone arch' };
   const { state, dispatcher, messages } = fixture(); state.questions[0].image = image;
   const { randomizeOptionsForQuestions } = require('../../build/main/match-helpers.js');
@@ -224,6 +292,8 @@ test('image rounds preserve the two-second gate and image identity through shuff
   assert.deepEqual(buildQuestionPayload(state, 42).question.image, image);
   assert.deepEqual(buildQuestionPayload(state, 42).question.options, []);
   assert.equal(buildQuestionPayload(state, 42).answersOpenAtMs - buildQuestionPayload(state, 42).questionShownAtMs, 2000);
+  advance(2000);
+  publishQuestionOptions(state,62,dispatcher);
   assert.deepEqual(buildQuestionPayload(state, 62).question.image, image);
   assert.equal(buildQuestionPayload(state, 62).question.options.length, 2);
   assert.equal(JSON.stringify(messages).includes('data:image/'), false, 'image bytes never bloat realtime state');

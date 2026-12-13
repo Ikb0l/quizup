@@ -46,7 +46,7 @@ let rows: Notification[] = Array.from({ length: 45 }, (_, index) => ({
   title: 'Update ' + (index + 1), body: 'Open this update to see the relevant details.',
   actionUrl: null, isRead: false, createdAt: new Date(Date.now() - index * 60000).toISOString(),
 }));
-const fixture = { calls: [] as { rpc: string; payload: Record<string, unknown> }[], failRead: false, failPage: false, failActivity: false,
+const fixture = { calls: [] as { rpc: string; payload: Record<string, unknown> }[], failRead: false, failPage: false, failActivity: false, failSearch: false,
   burst() {
     rows = [{ ...rows[0], id: 'newest', title: 'Newest update' }, ...rows];
     for (let i = 0; i < 50; i++) useNotificationStore.getState().handleIncomingNotification({ id: 'burst-' + i, type: 'system', content: { inbox: true } });
@@ -58,13 +58,20 @@ const fixture = { calls: [] as { rpc: string; payload: Record<string, unknown> }
 Object.assign(window, { notificationFixture: fixture });
 const friends = Array.from({ length: 23 }, (_, i) => ({ id: id.slice(0, -2) + String(i).padStart(2, '0'), username: 'friend_' + i, displayName: 'Friend ' + i, mmr: 1000, online: false, rankTier: 'bronze' }));
 useFriendsStore.setState({ friends, fetchFriends: noop, fetchRequests: noop, fetchBlockedUsers: noop,
+  outgoingRequests: [{ id: 'outgoing', userId: id, username: 'SentPlayer', displayName: 'Sent player', type: 'outgoing', sentAt: Date.now() }],
   incomingRequests: friends.slice(0, 22).map(p => ({ ...p, id: 'request-' + p.id, userId: p.id, type: 'incoming', sentAt: Date.now() })),
-  blockedUsers: friends.slice(0, 13).map(p => ({ ...p, blockedAt: Date.now() })),
+  blockedUsers: friends.slice(0, 13).map((p,i) => ({ ...p, id: id.slice(0,-2) + String(50+i), blockedAt: Date.now() })),
 });
-useAuthStore.setState({ myReferralCode: { code: 'FIXTURE' } });
+useAuthStore.setState({ myReferralCode: { code: 'FIXTURE' }, isAuthenticated: true,
+  user: { userId: id, username: 'viewer', displayName: 'Viewer', telegramId: 1, photoUrl: '',
+    profile: { mmr: 1000, gamesPlayed: 0, wins: 0, losses: 0, draws: 0, rankTier: 'bronze', peakMmr: 1000 } } });
 useCategoryStore.setState({ categories: [{ id: 'science', name: 'Science' }] as never });
 nakama.rpc = (async (rpc: string, payload: Record<string, unknown>) => {
   fixture.calls.push({ rpc, payload });
+  if (rpc === 'search_users') {
+    if (fixture.failSearch) throw new Error('Offline');
+    return { users: [friends[payload.cursor ? 2 : 1]], nextCursor: payload.cursor ? null : 'more' };
+  }
   if (rpc === 'get_notifications') {
     if (fixture.failPage) throw new Error('Offline');
     const eligible = payload.unreadOnly ? rows.filter(row => !row.isRead) : rows;
@@ -80,7 +87,9 @@ nakama.rpc = (async (rpc: string, payload: Record<string, unknown>) => {
   }
   if (rpc === 'get_friend_activity') {
     if (fixture.failActivity) throw new Error('Offline');
-    return { activities: Array.from({ length: 20 }, (_, i) => ({ userId: id, username: params.has('long') ? 'A friend with a very long display name that needs to wrap cleanly' : 'Friend', type: i % 2 ? 'perfect_game' : 'match_win', description: 'Recent activity ' + i, timestamp: Date.now() - i * 60000, data: { category: 'science' } })) };
+    return { activities: [
+      { userId: id.slice(0,-2) + '50', username: 'Blocked fixture', type: 'match_win', timestamp: Date.now() },
+      ...Array.from({ length: 20 }, (_, i) => ({ userId: friends[i].id, username: params.has('long') ? 'A friend with a very long display name that needs to wrap cleanly' : 'Friend', type: i % 2 ? 'perfect_game' : 'match_win', description: 'Recent activity ' + i, timestamp: Date.now() - i * 60000, data: { category: 'science' } }))] };
   }
   if (rpc === 'get_match_archive') return { matches: [], total: 0, categories: [], nextCursor: null };
   if (rpc === 'get_match_review') return { matchId: payload.matchId, summary: { matchId: payload.matchId, mode: 'ranked', category: 'science', result: 'win', playerScore: 900, opponentScore: 500, opponentName: 'Friend', opponentId: id, correctAnswers: 9, totalQuestions: 10, timestamp: Date.now(), mmrChange: 12, reviewAvailable: false }, reviewAvailable: false, questions: [], total: 0, revealedTotal: 0, nextOffset: null };

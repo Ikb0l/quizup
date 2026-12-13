@@ -1,3 +1,4 @@
+import { useAccent, useChange } from '../../hooks/useAccent';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
@@ -124,6 +125,34 @@ export function ConversationScreen({ peerId, onOpenPlayer }: { peerId: string; o
   }, [draft, editing, state.replyId]);
   useEffect(() => { if (editing) composer.current?.focus(); }, [editing]);
   const { scroll: scrollRef, atBottom, capture: captureReading, load: loadReading, latest: jumpToLatest, onScroll: onReadingScroll, retryRead } = useChatReading(peerId, reportOpen || blocking || menuVisible || !!deleting || !!state.management || !!state.muteTarget || searchOpen || emojiOpen || !!reactionTarget || !!reactionPeople);
+  const accent = useAccent();
+  const context = state.ownerId + ':' + peerId;
+  // Loading an older page, revisiting a search result or reopening a thread
+  // never advances the conversation's last server sequence.
+  const lastSequence = !state.loading ? conversation?.lastSequence : undefined;
+  useChange(context, lastSequence, previous => {
+    if (previous == null || lastSequence == null || lastSequence !== previous + 1 ||
+        !atBottom || state.loadingMore || state.nextAfter != null || searchOpen) return;
+    const message = state.messages.at(-1);
+    if (message?.sequence !== lastSequence || message.deletedAt || message.kind === 'sticker') return;
+    accent(scrollRef.current?.querySelector('[data-sequence="' + lastSequence + '"]'), 'message');
+  });
+  useChange(context, state.messages, previous => {
+    if (!previous.length || state.loading || state.loadingMore || searchOpen) return;
+    const byId = new Map(previous.map(message => [message.id, message]));
+    for (const message of state.messages) {
+      const old = byId.get(message.id);
+      if (!old || !message.reactions?.length || old.reactions === message.reactions || message.deletedAt) continue;
+      const added = message.reactions.find(reaction => !old.reactions?.some(prior =>
+        prior.userId === reaction.userId && prior.emoji === reaction.emoji));
+      if (!added) continue;
+      const participants = message.reactions.filter(person => person.emoji === added.emoji);
+      const group = [...new Set(message.reactions.map(person => person.emoji))].indexOf(added.emoji);
+      const row = scrollRef.current?.querySelector('[data-sequence="' + message.sequence + '"]');
+      const faces = row?.querySelectorAll('.chat-reaction__faces')[group];
+      accent(faces?.children[participants.indexOf(added)], 'gold');
+    }
+  });
   const navigate = state.navigate;
   const jump = useCallback(async (id: string, fromSearch = false) => {
     if (editing || actionBusy) return;

@@ -214,6 +214,16 @@ test('match startup errors explain recovery without runtime traces and lock repe
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
 });
 
+test('ranked maintenance explains the pause and keeps practice available', async t => {
+  const browser = await chromium.launch({headless:true,...browserOptions}); t.after(()=>browser.close());
+  const page = await browser.newPage({viewport:{width:360,height:650}});
+  await page.goto(base+'/tests/matchmaking-search-harness.html?screen=error&maintenance');
+  await expect(page.getByRole('alert')).toContainText(/maintenance/i);
+  await expect(page.getByRole('alert')).not.toContainText('index.js');
+  await page.getByRole('button',{name:'Try a practice match'}).click();
+  assert.deepEqual(await page.evaluate(()=>window.matchmakingSearchFixture.calls),['practice']);
+});
+
 test('every decorative pin tip lands on the actual rendered coastline asset', async t => {
   const browser = await chromium.launch({ headless:true, ...browserOptions });
   t.after(() => browser.close());

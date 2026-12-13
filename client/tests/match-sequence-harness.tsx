@@ -18,6 +18,8 @@ import { CountdownScreen, QuestionScreen, RevealScreen, RoundIntroScreen, Result
 import { useAuthStore } from '../src/stores/authStore';
 import { useCategoryStore } from '../src/stores/categoryStore';
 import { useGameStore } from '../src/stores/gameStore';
+import { useNotificationStore } from '../src/stores/notificationStore';
+import { useSeasonStore } from '../src/stores/seasonStore';
 import { useProgressionStore } from '../src/stores/progressionStore';
 import { useSettingsStore } from '../src/stores/settingsStore';
 import { useViewportMetrics } from '../src/hooks/useViewportMetrics';
@@ -161,6 +163,8 @@ const fixture = {
     useGameStore.setState(state => ({ players: state.players.map(player => ({ ...player, avatarUrl: 'profile-media:' + player.userId + ':avatar:33333333-3333-4333-8333-333333333333', customCoverUrl: 'profile-media:' + player.userId + ':cover:44444444-4444-4444-8444-444444444444' })) }));
   },
   game: useGameStore,
+  notifications: useNotificationStore,
+  seasons: useSeasonStore,
   nakama,
 };
 Object.assign(window, { matchSequenceFixture: fixture });

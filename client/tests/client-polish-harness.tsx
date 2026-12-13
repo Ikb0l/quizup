@@ -142,7 +142,7 @@ if (params.has('progress')) {
 const noop = () => {};
 const topicActionCalls: Array<{ id: string; mode: 'ranked' | 'practice' } | 'friends'> = [];
 Object.assign(window, { topicActionCalls });
-Object.assign(window, { pageCacheFixture: { categories: useCategoryStore, rankings: useLeaderboardStore } });
+Object.assign(window, { pageCacheFixture: { categories: useCategoryStore, rankings: useLeaderboardStore, tournaments: useTournamentStore } });
 const screenNode = screen === 'topics' ? <TopicsScreen onOpenTopic={noop} />
   : screen === 'topic' ? <TopicDetailScreen topicId="grammar" onBack={noop} onPlay={(id, mode) => topicActionCalls.push({ id, mode })} onRankings={noop} onOpenTopic={noop} onFriends={() => topicActionCalls.push('friends')} onOpenPlayer={noop} />
   : screen === 'topic-progress-light' ? <main id="progression-screen" className="discovery arena progression-page"><div className="discovery-wrap"><TopicProgressionCard topicId="grammar" /></div></main>

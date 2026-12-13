@@ -21,18 +21,22 @@ export function dispatchTournamentOperationsNotices(nk: nkruntime.Nakama, logger
     for (var i = 0; i < rows.length && Date.now() - started < 4000; i++) {
       var row = rows[i];
       var locale = getUserLocale(nk, row.user_id);
-      var title = row.title, body = row.notification_body;
-      if (locale === 'uz') {
-        var titles: { [key: string]: string } = { checkin: 'Turnirga kelishni tasdiqlang', window_open: 'Turnir o‘yin vaqti boshlandi', pairing: 'Turnir o‘yini rejalashtirildi', replay: 'Turnir qayta o‘yini', publication: 'Turnir natijalari', outage: 'Turnir vaqtincha to‘xtatildi', cancel: 'Turnir bekor qilindi' };
-        title = titles[row.kind] || 'Turnir yangiligi';
-        if (!JSON.parse(row.notification_data).message && !JSON.parse(row.notification_data).reason) body = String(row.name) + ': jadval va tafsilotlarni turnir sahifasida ko‘ring.';
-      }
+      const copy = (locale: string) => {
+        var title = row.title, body = row.notification_body;
+        if (locale === 'uz') {
+          var titles: { [key: string]: string } = { checkin: 'Turnirga kelishni tasdiqlang', window_open: 'Turnir o‘yin vaqti boshlandi', pairing: 'Turnir o‘yini rejalashtirildi', replay: 'Turnir qayta o‘yini', publication: 'Turnir natijalari', outage: 'Turnir vaqtincha to‘xtatildi', cancel: 'Turnir bekor qilindi' };
+          title = titles[row.kind] || 'Turnir yangiligi';
+          if (!JSON.parse(row.notification_data).message && !JSON.parse(row.notification_data).reason) body = String(row.name) + ': jadval va tafsilotlarni turnir sahifasida ko‘ring.';
+        }
+        return { title, body };
+      };
       if (row.realtime_status === 'pending') {
         var realtimeAllowed = shouldSendRealtimeNotification(nk, row.user_id, 'tournament_match_ready');
         var realtimeClaim = nk.sqlQuery(`UPDATE tournament_operations_outbox SET realtime_status=$2
           WHERE id=$1 AND realtime_status='pending' AND cancelled_at IS NULL RETURNING id`, [row.id, realtimeAllowed ? 'uncertain' : 'skipped']);
         if (realtimeAllowed && Array.isArray(realtimeClaim) && realtimeClaim.length) {
           try {
+            const {title, body} = copy(getUserLocale(nk, row.user_id, false));
             var data = JSON.parse(row.notification_data);
             data.type = 'admin_message'; data.title = title; data.body = body; data.inbox = true;
             data.id = row.id; data.actionUrl = row.action_url; data.createdAt = new Date().toISOString();
@@ -46,13 +50,14 @@ export function dispatchTournamentOperationsNotices(nk: nkruntime.Nakama, logger
         nk.sqlExec("UPDATE tournament_operations_outbox SET telegram_status='skipped' WHERE id=$1 AND telegram_status='pending'", [row.id]);
         continue;
       }
+      const botCopy = copy(locale);
       var claim = nk.uuidv4();
       var claimed = nk.sqlQuery(`UPDATE tournament_operations_outbox SET telegram_status='uncertain',telegram_claim=$2,
         telegram_attempts=telegram_attempts+1,telegram_error='Delivery outcome not yet confirmed'
         WHERE id=$1 AND telegram_status='pending' AND cancelled_at IS NULL AND telegram_next_attempt_at<=now() RETURNING id`, [row.id, claim]);
       if (!Array.isArray(claimed) || !claimed.length) continue;
       var outcome: TelegramDeliveryResult = { status: 'uncertain' };
-      try { sendPushNotification(nk, logger, row.user_id, title, body, false, 'tournamentNotification', 't_' + row.tournament_id, locale, function(result) { outcome = result; }); }
+      try { sendPushNotification(nk, logger, row.user_id, botCopy.title, botCopy.body, false, 'tournamentNotification', 't_' + row.tournament_id, locale, function(result) { outcome = result; }); }
       catch (_) { logger.warn('Tournament notice provider outcome uncertain: ' + row.id); }
       if (outcome.status === 'retry') {
         var seconds = Math.max(1, Math.min(3600, Number(outcome.retryAfterSeconds) || 1));

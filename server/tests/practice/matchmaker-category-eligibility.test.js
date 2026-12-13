@@ -4,6 +4,19 @@ const {fixture,logger}=require('./matchmaking-fixture.cjs');
 const {onMatchmakerMatched}=require('../../build/main/matchmaker.js');
 const {rpcCancelMatchmaking,readMatchmakingRatings,compatibleSearchTopics}=require('../../build/main/matchmaking-search.js');
 function pair(f,a=['physics'],b=['physics']){f.start(0,a);f.start(1,b);return [f.entry(0,f.ticket(0)),f.entry(1,f.ticket(1))];}
+test('a ranked ticket rechecks changed question caps after the search starts', () => {
+  const f = fixture({ counts: { physics: 5 } });
+  let max_normal = 5;
+  const query = f.nk.sqlQuery;
+  f.nk.sqlQuery = (sql, params = []) => params[0] === 'question_counts'
+    ? [{ config_value: { default_normal: 5, max_normal } }] : query(sql, params);
+  f.start(0);
+  max_normal = 7; // This topic overrides the default with seven questions.
+  assert.throws(() => f.ticket(0), /no longer playable/);
+  assert.equal(f.owner(0).value.search.ticketGeneration, 0);
+  max_normal = 5;
+  assert.ok(f.ticket(0));
+});
 test('all-topics filters insufficient content and creates one mutually owned match',()=>{
  const f=fixture({counts:{physics:40,biology:0}}),entries=pair(f,[],[]);
  const id=onMatchmakerMatched({},logger,f.nk,[{users:entries}]);

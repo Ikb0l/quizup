@@ -1,3 +1,4 @@
+import { buildLeaderboardId } from './constants';
 import { drainTournamentProgression } from './tournament-progression-work';
 import { captureTournamentProgression } from './progression/sources';
 import { tournamentExperienceHelpers } from '../features/tournament-experience';
@@ -945,6 +946,15 @@ export function checkRoundCompletionAndAdvance(
   }
 }
 
+// A substitute owns this slot while its feeder still points to the player
+// who left. A corrected feeder is free to assign a different participant.
+function tournamentSlotParticipant(match: any, slot: 1 | 2, feeder: string | null): string | null {
+  if (!match || !feeder) return feeder;
+  var original = slot === 1 ? match.replaced_player1_participant_id : match.replaced_player2_participant_id;
+  var assigned = slot === 1 ? match.player1_participant_id : match.player2_participant_id;
+  return original === feeder && assigned ? assigned : feeder;
+}
+
 export function advanceWinnersToNextRound(
   nk: nkruntime.Nakama,
   logger: nkruntime.Logger,
@@ -1011,7 +1021,8 @@ export function advanceWinnersToNextRound(
 
       // Check if next round match exists
       var existingMatch = nk.sqlQuery(
-        `SELECT id, status, player1_participant_id, player2_participant_id, winner_participant_id, operations_revision
+        `SELECT id, status, player1_participant_id, player2_participant_id, winner_participant_id, operations_revision,
+                replaced_player1_participant_id, replaced_player2_participant_id
          FROM tournament_matches
          WHERE tournament_id = $1 AND round_number = $2 AND match_number = $3 AND bracket_type = $4`,
         [match.tournament_id, nextRound, nextMatchNumber, match.bracket_type || 'winners']
@@ -1020,6 +1031,9 @@ export function advanceWinnersToNextRound(
 
       if (Array.isArray(existingMatch) && existingMatch.length > 0) {
         var existing = existingMatch[0];
+        player1Winner = tournamentSlotParticipant(existing, 1, player1Winner);
+        player2Winner = tournamentSlotParticipant(existing, 2, player2Winner);
+        if (autoWinner) autoWinner = player1Winner || player2Winner;
         var existingStatus = String(existing.status || '');
         if (['in_progress','completed','forfeit','tiebreak_pending'].indexOf(existingStatus) >= 0) {
           logger.debug(
@@ -1242,7 +1256,8 @@ export function getLosersFromWinnersRound(
       if (loser2) {
         var status2 = nk.sqlQuery(`SELECT status, EXISTS(SELECT 1 FROM tournament_matches m
           WHERE m.tournament_id=p.tournament_id AND m.bracket_type='losers'
-            AND p.id IN(m.player1_participant_id,m.player2_participant_id)) AS entered_losers
+            AND p.id IN(m.player1_participant_id,m.player2_participant_id,
+                        m.replaced_player1_participant_id,m.replaced_player2_participant_id)) AS entered_losers
           FROM tournament_participants p WHERE id = $1`, [loser2]);
         if (Array.isArray(status2) && status2.length &&
             status2[0].entered_losers !== true && (status2[0].status === 'disqualified' || status2[0].status === 'forfeited')) loser2 = null;
@@ -1253,7 +1268,8 @@ export function getLosersFromWinnersRound(
       if (loser1) {
         var status1 = nk.sqlQuery(`SELECT status, EXISTS(SELECT 1 FROM tournament_matches m
           WHERE m.tournament_id=p.tournament_id AND m.bracket_type='losers'
-            AND p.id IN(m.player1_participant_id,m.player2_participant_id)) AS entered_losers
+            AND p.id IN(m.player1_participant_id,m.player2_participant_id,
+                        m.replaced_player1_participant_id,m.replaced_player2_participant_id)) AS entered_losers
           FROM tournament_participants p WHERE id = $1`, [loser1]);
         if (Array.isArray(status1) && status1.length &&
             status1[0].entered_losers !== true && (status1[0].status === 'disqualified' || status1[0].status === 'forfeited')) loser1 = null;
@@ -1337,7 +1353,8 @@ export function populateLosersRound(
     }
 
     var existingMatch = nk.sqlQuery(
-      `SELECT id, status, player1_participant_id, player2_participant_id, winner_participant_id, operations_revision
+      `SELECT id, status, player1_participant_id, player2_participant_id, winner_participant_id, operations_revision,
+              replaced_player1_participant_id, replaced_player2_participant_id
        FROM tournament_matches
        WHERE tournament_id = $1 AND round_number = $2 AND match_number = $3 AND bracket_type = 'losers'`,
       [tournamentId, roundNumber, matchNum]
@@ -1345,6 +1362,9 @@ export function populateLosersRound(
     var existingRows = Array.isArray(existingMatch) ? existingMatch : [];
     if (existingRows.length > 0) {
       var existingRow = existingRows[0];
+      p1 = tournamentSlotParticipant(existingRow, 1, p1);
+      p2 = tournamentSlotParticipant(existingRow, 2, p2);
+      if (autoWinner) autoWinner = p1 || p2;
       var existingStatus = existingRow.status;
       // Never touch a match that is currently being played.
       if (existingStatus === 'in_progress') {
@@ -1475,8 +1495,17 @@ export function tryCreateGrandFinal(
   var winnersRows = Array.isArray(winnersFinal) ? winnersFinal : [];
   var losersRows = Array.isArray(losersFinal) ? losersFinal : [];
   if (!winnersRows.length || !losersRows.length) return;
-  var winnerParticipantId = winnersRows[0].winner_participant_id || null;
-  var loserParticipantId = losersRows[0].winner_participant_id || null;
+  var grandFinalResult = nk.sqlQuery(
+    `SELECT id, status, player1_participant_id, player2_participant_id, winner_participant_id, operations_revision,
+            replaced_player1_participant_id, replaced_player2_participant_id
+     FROM tournament_matches
+     WHERE tournament_id = $1 AND bracket_type = 'grand_final'
+     ORDER BY round_number ASC, match_number ASC LIMIT 1`,
+    [tournamentId]
+  );
+  var grandRows = Array.isArray(grandFinalResult) ? grandFinalResult : [];
+  var winnerParticipantId = tournamentSlotParticipant(grandRows[0], 1, winnersRows[0].winner_participant_id || null);
+  var loserParticipantId = tournamentSlotParticipant(grandRows[0], 2, losersRows[0].winner_participant_id || null);
   var eligible = nk.sqlQuery(`SELECT id FROM tournament_participants WHERE tournament_id=$1
     AND id IN($2::uuid,$3::uuid) AND status IN('active','winner')`,
     [tournamentId,winnerParticipantId,loserParticipantId]);
@@ -1486,14 +1515,6 @@ export function tryCreateGrandFinal(
   var finalStatus = winnerParticipantId && loserParticipantId ? 'ready' : 'bye';
   var finalWinner = finalStatus === 'bye' ? winnerParticipantId || loserParticipantId : null;
 
-  var grandFinalResult = nk.sqlQuery(
-    `SELECT id, status, player1_participant_id, player2_participant_id, winner_participant_id, operations_revision
-     FROM tournament_matches
-     WHERE tournament_id = $1 AND bracket_type = 'grand_final'
-     ORDER BY round_number ASC, match_number ASC LIMIT 1`,
-    [tournamentId]
-  );
-  var grandRows = Array.isArray(grandFinalResult) ? grandFinalResult : [];
   if (grandRows.length > 0) {
     if (['completed','forfeit','tiebreak_pending','in_progress'].indexOf(grandRows[0].status) >= 0) {
       return;
@@ -1534,7 +1555,7 @@ export function tryCreateGrandFinal(
     );
   }
 
-  if (finalStatus === 'ready') notifyPlayersOfNextMatch(nk, logger, tournamentId, winnerParticipantId, loserParticipantId);
+  if (winnerParticipantId && loserParticipantId) notifyPlayersOfNextMatch(nk, logger, tournamentId, winnerParticipantId, loserParticipantId);
   broadcastTournamentBracketUpdate(nk, logger, tournamentId);
 }
 
@@ -1550,13 +1571,17 @@ export function createGrandFinalReset(
 
   var totalLosersRounds = Math.max(0, (totalRounds - 1) * 2);
   var existingReset = nk.sqlQuery(
-    `SELECT id, status, player1_participant_id, player2_participant_id, operations_revision
+    `SELECT id, status, player1_participant_id, player2_participant_id, operations_revision,
+            replaced_player1_participant_id, replaced_player2_participant_id
      FROM tournament_matches
      WHERE tournament_id = $1 AND bracket_type = 'grand_final' AND match_number = 2
      LIMIT 1`,
     [tournamentId]
   );
   var resetRows = Array.isArray(existingReset) ? existingReset : [];
+  winnerParticipantId = tournamentSlotParticipant(resetRows[0], 1, winnerParticipantId);
+  loserParticipantId = tournamentSlotParticipant(resetRows[0], 2, loserParticipantId);
+  if (!winnerParticipantId || !loserParticipantId) return;
 
   if (resetRows.length === 0) {
     var resetBestOf = getBestOfForTournamentMatch(nk, tournamentId, 'grand_final', totalRounds + totalLosersRounds + 2);
@@ -2091,7 +2116,7 @@ export function assignFinalPlacements(
     var participantsResult = nk.sqlQuery(
       `SELECT id, user_id, status, elimination_round, total_score
        FROM tournament_participants
-       WHERE tournament_id = $1
+       WHERE tournament_id = $1 AND NOT withdrawn_before_draw AND status <> 'disqualified'
        ORDER BY
          CASE WHEN status = 'winner' THEN 0 ELSE 1 END,
          elimination_round DESC NULLS LAST,
@@ -2147,7 +2172,7 @@ export function distributeTournamentRewards(
       `SELECT id, user_id, final_placement, is_bot, bot_influenced, status
        FROM tournament_participants
        WHERE tournament_id = $1 AND final_placement IS NOT NULL
-         AND status <> 'disqualified'
+         AND status <> 'disqualified' AND NOT withdrawn_before_draw
        ORDER BY final_placement`,
       [tournamentId]
     );
@@ -2250,37 +2275,19 @@ export function notifyPlayersOfNextMatch(
   try {
     // Get match, users, and names for notification context
     var result = nk.sqlQuery(
-      `SELECT tm.id as match_id, t.name as tournament_name,
+      `SELECT tm.id as match_id, t.name as tournament_name, tm.round_number, tm.match_number, tm.bracket_type,
               p1.id as player1_participant_id, p2.id as player2_participant_id,
               p1.user_id as player1_user_id, p2.user_id as player2_user_id,
               p1.is_bot as player1_is_bot, p2.is_bot as player2_is_bot,
               bp1.bot_key as player1_bot_key, bp2.bot_key as player2_bot_key,
-              COALESCE(
-                bp1.display_name,
-                NULLIF(TRIM(CONCAT(s1.value->>'firstName', ' ', s1.value->>'lastName')), ''),
-                s1.value->>'username',
-                u1.display_name,
-                u1.username,
-                'Player'
-              ) as player1_name,
-              COALESCE(
-                bp2.display_name,
-                NULLIF(TRIM(CONCAT(s2.value->>'firstName', ' ', s2.value->>'lastName')), ''),
-                s2.value->>'username',
-                u2.display_name,
-                u2.username,
-                'Player'
-              ) as player2_name
+              COALESCE(bp1.display_name, tournament_player_name(p1.user_id), 'Player') as player1_name,
+              COALESCE(bp2.display_name, tournament_player_name(p2.user_id), 'Player') as player2_name
        FROM tournament_matches tm
        JOIN tournaments t ON t.id = tm.tournament_id
        LEFT JOIN tournament_participants p1 ON p1.id = tm.player1_participant_id
        LEFT JOIN tournament_participants p2 ON p2.id = tm.player2_participant_id
        LEFT JOIN tournament_bot_profiles bp1 ON bp1.id = p1.bot_profile_id
        LEFT JOIN tournament_bot_profiles bp2 ON bp2.id = p2.bot_profile_id
-       LEFT JOIN users u1 ON u1.id = p1.user_id
-       LEFT JOIN users u2 ON u2.id = p2.user_id
-       LEFT JOIN storage s1 ON s1.user_id = p1.user_id AND s1.collection = 'player_data' AND s1.key = 'telegram'
-       LEFT JOIN storage s2 ON s2.user_id = p2.user_id AND s2.collection = 'player_data' AND s2.key = 'telegram'
        WHERE tm.tournament_id = $1
          AND (
            (tm.player1_participant_id = $2 AND tm.player2_participant_id = $3) OR
@@ -2437,6 +2444,7 @@ export function notifyTournamentCompletion(
        FROM tournament_participants tp
        JOIN tournaments t ON t.id = tp.tournament_id
        WHERE tp.tournament_id = $1
+         AND NOT tp.withdrawn_before_draw AND tp.final_placement IS NOT NULL
          AND tp.user_id IS NOT NULL`,
       [tournamentId]
     );
@@ -2514,7 +2522,7 @@ export function updateCategoryTimeLeaderboards(
 
   var targetMmrInt = Math.round(targetMmr);
   var leaderboards = [
-    'category_' + category,
+    buildLeaderboardId(category, 'all'),
     'category_' + category + '_daily',
     'category_' + category + '_weekly',
     'category_' + category + '_monthly',

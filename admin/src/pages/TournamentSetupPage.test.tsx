@@ -134,3 +134,47 @@ it('clears a private custom pool when switching to a casual event and fixes its 
   expect((screen.getByLabelText('Match rating') as HTMLSelectElement).value).toBe('unrated');
   expect((screen.getByLabelText('Match rating') as HTMLSelectElement).disabled).toBe(true);
 });
+
+it('keeps the saved bracket capacity, bounds Top N and saves the enforced seeding order', async () => {
+  rpc.mockResolvedValue({ ready: true, available: 30, required: 7, errors: [], topics: [] });
+  open({ ...tournament, status: 'upcoming', bracketSize: 16, seedingMode: 'manual', qualificationRules: {
+    cutoffAt: '2026-01-01T09:00:00Z', checkInDeadline: '2026-01-01T10:30:00Z',
+  } });
+  fireEvent.click(screen.getByRole('button', { name: '2. Schedule' }));
+  expect(screen.getByText('Count this tournament toward event achievements')).toBeTruthy();
+  expect(screen.getByText(/Eligible matches can earn XP either way/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: '3. Format' }));
+  fireEvent.change(screen.getByLabelText('Who qualifies'), { target: { value: 'top_n' } });
+  expect((screen.getByLabelText('Bracket size') as HTMLSelectElement).value).toBe('16');
+  expect((screen.getByLabelText('Qualified players') as HTMLInputElement).value).toBe('16');
+  expect((screen.getByLabelText('Seeding') as HTMLSelectElement).disabled).toBe(true);
+  expect(screen.queryByLabelText('Competition season')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: '6. Review' }));
+  const save = screen.getByRole('button', { name: 'Save tournament' });
+  await waitFor(() => expect((save as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(save);
+  await waitFor(() => expect(update).toHaveBeenCalledOnce());
+  expect(update.mock.calls[0][0]).toMatchObject({
+    bracketSize: 16, seedingMode: 'mmr', qualificationRules: { seasonId: 'legacy-v1', topN: 16 },
+  });
+});
+
+it('requires an explicit change from an unsupported standalone qualification source', async () => {
+  rpc.mockResolvedValue({ ready: true, available: 30, required: 7, errors: [], topics: [] });
+  open({ ...tournament, status: 'upcoming', eligibilityMode: 'top_n', qualificationRules: {
+    topN: 8, seasonId: 'unavailable-2026', cutoffAt: '2026-01-01T09:00:00Z', checkInDeadline: '2026-01-01T10:30:00Z',
+  } });
+  fireEvent.click(screen.getByRole('button', { name: '6. Review' }));
+  expect(screen.getByText(/replace the unsupported qualification source/)).toBeTruthy();
+  expect((screen.getByRole('button', { name: 'Save tournament' }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: '3. Format' }));
+  expect(screen.getByText(/unavailable-2026/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Use current ranked records' }));
+  expect(screen.queryByText(/unavailable-2026/)).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: '6. Review' }));
+  const save = screen.getByRole('button', { name: 'Save tournament' });
+  await waitFor(() => expect((save as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(save);
+  await waitFor(() => expect(update).toHaveBeenCalledOnce());
+  expect(update.mock.calls[0][0].qualificationRules.seasonId).toBe('legacy-v1');
+});

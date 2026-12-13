@@ -6,6 +6,7 @@ import { getSelectionPolicy, readSelectionHistory, SelectionContext } from '../m
 import { decodeData } from '../main/utils';
 import { freezeSavedChallengeAttemptProgression, freezeSavedChallengeQuestions } from './saved-challenge-delivery';
 import { checkRateLimit } from '../rate-limiter';
+import { getLeaderboardIdentities } from '../main/leaderboard-identities';
 
 export interface SavedChallengeDocument { challenge: any; attempts: any[]; questions: any[]; serverTimeMs: number; attempt?: any; }
 
@@ -175,6 +176,24 @@ function mutate(nk: nkruntime.Nakama, userId: string, challengeId: string, reque
   return object(result[0].result);
 }
 
+// A live invitation is actionable even when the recipient has silenced alerts.
+// Only the hub requests these, independently of any notification transport.
+export function incomingLiveChallenges(nk: nkruntime.Nakama, userId: string) {
+  var invites = rows(nk.sqlQuery(`SELECT id, challenger_id, category,
+      (extract(epoch FROM expires_at) * 1000)::bigint AS expires_ms
+    FROM pending_challenges
+    WHERE challenged_id=$1 AND status='pending' AND expires_at>now()
+      AND direct_chat_permission($1,challenger_id)='allowed'
+    ORDER BY expires_at,id LIMIT 10`, [userId]));
+  var identities = getLeaderboardIdentities(nk, invites.map(function(row) { return row.challenger_id; }));
+  return invites.filter(function(row) { return !!identities[row.challenger_id]; }).map(function(row) {
+    var identity = identities[row.challenger_id];
+    return { challengeId: row.id, fromUserId: row.challenger_id, fromUsername: '',
+      fromDisplayName: identity.name, fromAvatarUrl: identity.avatarUrl,
+      category: row.category || undefined, expiresAt: Number(row.expires_ms) };
+  });
+}
+
 export function rpcSavedChallenges(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   if (!ctx.userId || !uuid(ctx.userId)) throw new Error('Authentication required');
   assertPlayerProvisioningReady(nk, ctx.userId);
@@ -213,6 +232,7 @@ export function rpcSavedChallenges(ctx: nkruntime.Context, logger: nkruntime.Log
     var more = items.length > limit; if (more) items.pop();
     var last = items[items.length - 1], documents = items.map(function(item) { return object(item.document) as SavedChallengeDocument; });
     return JSON.stringify({ success: true, challenges: documents.map(function(document) { return buildSavedChallengeDTO(document, userId, false); }),
+      ...(request.includeLive === true ? { liveInvites: incomingLiveChallenges(nk, userId) } : {}),
       openChallenges: openDTOs, counts: { yourTurn: openDTOs.filter(function(dto) { return ['not_started','in_progress'].indexOf(dto.myAttempt.status) >= 0; }).length,
         waiting: openDTOs.filter(function(dto) { return dto.myAttempt.status === 'completed'; }).length,
         completed: Number(completedCount[0]?.count || 0) },

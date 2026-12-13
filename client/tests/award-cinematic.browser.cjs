@@ -53,7 +53,7 @@ test('new frames and covers all load, preview on an avatar, and persist together
       const item = items.filter({ has: page.getByText(definition.name.en, { exact: true }) });
       await item.click();
       const preview = page.locator(kind === 'frame' ? '.progression-identity-preview__portrait .progression-portrait__frame img' : '.progression-identity-preview__cover');
-      await expect(preview).toHaveAttribute('src', kind === 'frame' ? definition.asset : `/assets/progression/cover-${definition.id}-1536.webp`);
+      await expect(preview).toHaveAttribute('src', kind === 'frame' ? new RegExp('^/assets/frames-v2/' + definition.id + '-[a-f0-9]+[.]svg$') : `/assets/progression/cover-${definition.id}-1536.webp`);
       await preview.scrollIntoViewIfNeeded();
       await expect.poll(() => preview.evaluate(i => i.complete && i.naturalWidth > 0)).toBe(true);
     }

@@ -63,6 +63,23 @@ const detail = (id, extra = {}) => ({
   ...extra,
 });
 
+test('a failed tournament load preserves the cause for translation and clears it after retry', async () => {
+  let offline = true;
+  const { store } = fixture(async () => {
+    if (offline) throw new Error('Failed to fetch');
+    return detail('A');
+  });
+  await store.getState().fetchTournaments();
+  assert.equal(store.getState().error, 'Failed to fetch');
+  await store.getState().fetchTournamentDetails('A');
+  assert.equal(store.getState().error, 'Failed to fetch');
+  assert.equal(store.getState().isLoading, false);
+  offline = false;
+  await store.getState().fetchTournamentDetails('A');
+  assert.equal(store.getState().error, null);
+  assert.equal(store.getState().currentTournament.tournament.id, 'A');
+});
+
 test('latest list filter wins when responses arrive out of order', async () => {
   const old = deferred(),
     fresh = deferred();
@@ -444,4 +461,14 @@ for(const otherEvent of [false,true])test(`tiebreak ready state cannot confirm o
   assert.equal(store.getState().readyCheck.availability,'tiebreak_pending');
   assert.equal(store.getState().readyCheck.nakamaMatchId,null);
   const before=calls.length;await store.getState().confirmReady();assert.equal(calls.length,before);
+});
+
+test('withdrawing closes Top N check-in immediately while the membership refresh is pending', async () => {
+  const pending = deferred();
+  const { store } = fixture(id => id === 'withdraw_from_tournament' ? Promise.resolve({ success: true }) : pending.promise);
+  const event = tournament('top', { eligibilityMode: 'top_n', qualification: { status: 'reserve', checkedInAt: '2026-01-01' } });
+  store.setState({ tournaments: [event], currentTournament: detail('top', { tournament: event }) });
+  assert.equal(await store.getState().withdrawFromTournament('top'), true);
+  assert.equal(store.getState().tournaments[0].qualification.status, 'declined');
+  assert.equal(store.getState().currentTournament.tournament.qualification.checkedInAt, '2026-01-01');
 });

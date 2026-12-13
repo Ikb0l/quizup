@@ -7,7 +7,7 @@ export const AnimatedNumber = memo(function AnimatedNumber({ value, duration = 8
   const { i18n } = useTranslation();
   const enabled = useMotionEnabled();
   const visual = useRef<HTMLSpanElement>(null);
-  const previous = useRef(enabled ? 0 : value);
+  const previous = useRef(value);
   const formatter = useMemo(() => new Intl.NumberFormat(i18n.language), [i18n.language]);
   useLayoutEffect(() => {
     const node = visual.current;
@@ -22,6 +22,9 @@ export const AnimatedNumber = memo(function AnimatedNumber({ value, duration = 8
     // frame, reusing the formatter without React reconciliation for every tick.
     write(start);
     if (start === value) return;
+    const emphasis = node.animate?.([
+      { textShadow: 'none' }, { textShadow: '0 0 12px #ffc668', offset: .4 }, { textShadow: 'none' },
+    ], { duration: duration + 120, easing: 'ease-out' });
     let frame = 0;
     const began = performance.now();
     const tick = (now: number) => {
@@ -31,7 +34,7 @@ export const AnimatedNumber = memo(function AnimatedNumber({ value, duration = 8
       if (progress < 1) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    return () => { cancelAnimationFrame(frame); emphasis?.cancel(); };
   }, [value, duration, enabled, formatter]);
   return <span className="animated-number">
     <span className="sr-only">{formatter.format(value)}</span>

@@ -75,6 +75,11 @@ test('drafts survive retries with stable IDs, isolate accounts/destinations and 
   assert.equal(module.readCommunityDraft('bob', 'edit:post'), null);
   assert.equal(module.readCommunityDraft('alice', 'new:post'), null);
   assert.notEqual(module.prepareCommunityDraft({ ...restored, body: 'Changed' }).requestId, draft.requestId);
+  // Typing updates local storage before a new submission gets its own ID.
+  for (const edit of [{ body: 'Unsaved replacement' }, { title: 'Hello ' }, { images: [{ id: 'photo', alt: 'new' }] }]) {
+    module.saveCommunityDraft('alice', 'edit:post', { ...restored, ...edit });
+    assert.equal(module.clearCommunityDraftIfUnchanged('alice', 'edit:post', draft), false);
+  }
   const replacement = module.prepareCommunityDraft({ ...restored, body: 'Replacement text' });
   module.saveCommunityDraft('alice', 'edit:post', replacement);
   assert.equal(module.clearCommunityDraftIfUnchanged('alice', 'edit:post', draft), false);
@@ -232,4 +237,47 @@ test('comment reactions update reply anchors without changing the containing pos
   await store.getState().write({ ...reactionIntent, targetType: 'comment', targetId: 'root' });
   assert.equal(store.getState().entries[communityKey(comments)].data.anchorRoot.myReaction, 'like');
   assert.equal(store.getState().entries[communityKey(request)], before);
+});
+
+test('leaving a thread retires pending reads and the next visit drops deleted posts from cached feeds', async () => {
+  const delayed = deferred();
+  let deleted = false;
+  const { store, communityKey } = fixture(async (_, payload) => {
+    if (payload.view === 'feed') return page(['p', 'keep']);
+    if (payload.view === 'comments') return delayed.promise;
+    if (deleted) throw new Error('COMMUNITY_UNAVAILABLE');
+    return { post: { id: 'p' } };
+  });
+  const saved = { ...request, scope: 'saved' };
+  const detail = { view: 'post', postId: 'p' }, comments = { view: 'comments', postId: 'p' };
+  const current = key => store.getState().entries[communityKey(key)];
+  await store.getState().read(saved);
+  await store.getState().read(detail);
+  const pending = store.getState().read(comments);
+  store.getState().releaseThread('p');
+  delayed.resolve(page(['old']));
+  await pending;
+  assert.equal(current(comments), undefined);
+  assert.equal(current(detail), undefined);
+  deleted = true;
+  await store.getState().read(detail);
+  assert.equal(current(detail).error, 'COMMUNITY_UNAVAILABLE');
+  assert.deepEqual(Array.from(current(saved).data.items, item => item.id), ['keep']);
+});
+
+test('a late feed page cannot restore a post that just became unavailable', async () => {
+  const delayed = deferred();
+  const { store, communityKey } = fixture(async (_, payload) => {
+    if (payload.view === 'post') throw new Error('COMMUNITY_UNAVAILABLE');
+    return payload.cursor ? delayed.promise : page(['p', 'q'], 'next');
+  });
+  await store.getState().read(request);
+  const more = store.getState().read(request, true);
+  await store.getState().read({ view: 'post', postId: 'p' });
+  delayed.resolve(page(['r']));
+  await more;
+  const feed = store.getState().entries[communityKey(request)];
+  assert.deepEqual(Array.from(feed.data.items, item => item.id), ['q']);
+  assert.equal(feed.stale, true);
+  assert.equal(feed.loading, false);
 });

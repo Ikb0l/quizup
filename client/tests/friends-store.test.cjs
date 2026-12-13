@@ -25,23 +25,65 @@ test('cleanup clears private lists and ignores a previous account response after
  assert.equal(store.getState().friends[0].id,'B-friend');
  for(const key of ['incomingRequests','blockedUsers','searchResults'])assert.equal(store.getState()[key].length,0);
 });
-function challengeFixture(){
- const exports={}, pending=[];let callbacks={};const joined=[];
+function challengeFixture(clock={}){
+ const exports={}, pending=[];let callbacks={};const joined=[],summaryCalls=[],alerts=[],discards=[];
  const game={phase:'idle',matchId:null,queueAllInCategory:true,queueSubcategories:[],matchCategory:null,
   joinDirectMatch:async id=>joined.push(id)};
  const nk={getSession:()=>({user_id:'owner'}),setSocialEventCallbacks:value=>{callbacks=value},
   followUsers:async()=>{},rpc:()=>new Promise(resolve=>pending.push(resolve)),
+  acceptChallenge:()=>new Promise(resolve=>pending.push(resolve)),
   declineChallenge:()=>new Promise(resolve=>pending.push(resolve))};
- vm.runInNewContext(compiled,{exports,setTimeout,clearTimeout,setInterval,clearInterval,console:{error(){}},require(id){
+ vm.runInNewContext(compiled,{exports,setTimeout,clearTimeout,setInterval,clearInterval,...clock,console:{error(){}},require(id){
   if(id==='zustand')return zustand;
   if(id.includes('/nakama'))return{default:nk};
   if(id.includes('/notifications'))return{notifyIfAllowed(){}};
   if(id.endsWith('Store')){const name=id.split('/').at(-1);return{['use'+name[0].toUpperCase()+name.slice(1)]:
-   name==='gameStore'?{getState:()=>game,setState(){}}:{getState:()=>({})}};}
+   name==='gameStore'?{getState:()=>game,setState(){}}:{getState:()=>({invalidate(){},invalidatePlayer(){},
+     settings:{challengeNotification:false},categories:[],toasts:[],addToast(){},fetchNotifications(){alerts.push('refresh')},
+     discardLiveInvites(ids){discards.push([...ids])},
+     fetchSummary(...args){summaryCalls.push(args)}})}};}
   throw new Error(id);
  }});
- return {store:exports.useFriendsStore,pending,joined,get callbacks(){return callbacks}};
+ return {store:exports.useFriendsStore,pending,joined,summaryCalls,alerts,discards,get callbacks(){return callbacks}};
 }
+test('an explicit request destination returns to Received even if Sent was already open',()=>{
+ const {store}=challengeFixture();
+ store.getState().setTab('requests','sent');
+ assert.equal(store.getState().requestView,'sent');
+ store.getState().setTab('requests');
+ assert.equal(store.getState().requestView,'received');
+});
+test('a challenge accepted by the server in time can finish after local expiry',async()=>{
+ for(const success of [true,false]){
+  let now=0, expire;
+  const {store,pending}=challengeFixture({Date:{now:()=>now},setTimeout:fn=>{expire=fn;return 1;},clearTimeout(){}});
+  store.getState().handleIncomingChallenge({challengeId:'latest',expiresAt:1000},'review');
+  const accepting=store.getState().acceptChallenge();
+  now=1001;expire();
+  assert.equal(store.getState().isAcceptingChallenge,true);
+  pending.shift()(success?{success:true,matchId:'live-match'}:{success:false});
+  assert.equal(await accepting,success?'live-match':null);
+  assert.equal(store.getState().pendingChallenge,null);
+  assert.equal(store.getState().isAcceptingChallenge,false);
+ }
+});
+test('a block closes matching live invitations and rejects delayed socket, hub and inbox events',async()=>{
+ for(const remote of [true,false]){
+  const {store,pending,discards}=challengeFixture();
+  const invite={challengeId:'live',fromUserId:'peer',expiresAt:Date.now()+30000};
+  store.getState().handleIncomingChallenge(invite,'review');
+  const blocking=remote?store.getState().fetchBlockedUsers():store.getState().blockUser('peer');
+  pending.shift()(remote?{blockedUsers:[{userId:'peer'}]}:{success:true});await blocking;
+  assert.deepEqual(discards,[['peer']]);
+  assert.equal(store.getState().pendingChallenge,null);
+  store.getState().handleIncomingChallenge(invite);
+  store.getState().handleIncomingChallenge(invite,'review');
+  assert.equal(store.getState().pendingChallenge,null);
+  store.getState().handleIncomingChallenge({...invite,challengeId:'other',fromUserId:'other'},'review');
+  assert.equal(store.getState().pendingChallenge.challengeId,'other');
+  store.getState().cleanup();
+ }
+});
 test('old challenge events cannot clear or join across a newer outgoing invitation',async()=>{
  const context=challengeFixture();const {store,pending,joined}=context;
  store.getState().subscribeToPresence();
@@ -78,6 +120,43 @@ test('a friend removed after a list request cannot reappear from that stale resp
  pending[0]({friends:[{userId:'removed',username:'Removed',online:false,mmr:1000}]});await loading;
  assert.deepEqual(store.getState().friends,[]);
  assert.equal(store.getState().isLoading,false);
+});
+
+test('unblock refreshes the follow status and resolving an invitation refreshes inbox counts', async () => {
+ const {store,pending,summaryCalls,alerts}=challengeFixture();
+ store.setState({blockedUsers:[{id:'friend'}]});
+ const unblock=store.getState().unblockUser('friend');pending.shift()({success:true});await unblock;
+ assert.equal(store.getState().error,null);
+ assert.deepEqual(summaryCalls,[['friend',true]]);
+ store.setState({incomingRequests:[{userId:'friend'}]});
+ const decline=store.getState().rejectRequest('friend');pending.shift()({});await decline;
+ assert.deepEqual(alerts,['refresh']);
+});
+
+test('a muted invitation opens only on explicit review and expires normally', () => {
+ const {store}=challengeFixture();
+ const invitation={challengeId:'live',expiresAt:Date.now()+30000};
+ store.getState().handleIncomingChallenge(invitation);
+ assert.equal(store.getState().pendingChallenge,null);
+ store.getState().handleIncomingChallenge(invitation,'review');
+ assert.equal(store.getState().pendingChallenge.challengeId,'live');
+ store.getState().clearPendingChallenge();
+ store.getState().handleIncomingChallenge({...invitation,expiresAt:1},'review');
+ assert.equal(store.getState().pendingChallenge,null);
+});
+
+test('removal and a remote unfriend fence older activity reads', async () => {
+ for(const remote of [false,true]){
+   const {store,pending}=challengeFixture();
+   const event={userId:'former',id:'win'};
+   store.setState({friends:[{id:'former'}],activityFeed:[event]});
+   const loading=store.getState().fetchActivityFeed();
+   const mutation=remote?store.getState().fetchFriends():store.getState().removeFriend('former');
+   pending[1]({success:true,friends:[]});await mutation;
+   pending[0]({activities:[event]});await loading;
+   assert.equal(store.getState().activityFeed.length,0);
+   assert.equal(store.getState().activityLoading,false);
+ }
 });
 
 test('search pagination reaches later users and preserves distinct results',async()=>{
@@ -153,4 +232,63 @@ test('blocked list keeps customized avatar data',async()=>{
  const {store,pending}=challengeFixture();const loading=store.getState().fetchBlockedUsers();
  pending[0]({blockedUsers:[{userId:'peer',username:'Peer',avatarUrl:'custom-avatar',blockedAt:1}]});await loading;
  assert.equal(store.getState().blockedUsers[0].avatarUrl,'custom-avatar');
+});
+
+test('a successful block removes cached search and activity and excludes the user from delayed pages', async () => {
+  const { store, pending } = challengeFixture();
+  const users = [{ id: 'peer', username: 'peer' }, { id: 'other', username: 'other' }];
+  const activities = users.map(({ id }) => ({ id, userId: id }));
+  store.setState({ searchResults: users, searchQuery: 'pe', searchNextCursor: 'two', activityFeed: activities });
+  const search = store.getState().loadMoreSearchUsers(), feed = store.getState().fetchActivityFeed();
+  const block = store.getState().blockUser('peer');
+  pending[2]({ success: true }); await block;
+  const check = () => {
+    assert.deepEqual(Array.from(store.getState().searchResults, user => user.id), ['other']);
+    assert.deepEqual(Array.from(store.getState().activityFeed, item => item.userId), ['other']);
+    assert.equal(store.getState().isSearching || store.getState().activityLoading, false);
+  };
+  check();
+  pending[0]({ users }); pending[1]({ activities }); await Promise.all([search, feed]); check();
+  const nextSearch = store.getState().searchUsers('pe'), nextFeed = store.getState().fetchActivityFeed();
+  pending[3]({ users }); pending[4]({ activities }); await Promise.all([nextSearch, nextFeed]); check();
+});
+
+test('reload restores the sender’s invitation and reconciles missed acceptance without crossing accounts', async () => {
+ const values=new Map();
+ const sessionStorage={getItem:key=>values.get(key)||null,setItem:(key,value)=>values.set(key,value),removeItem:key=>values.delete(key)};
+ const joined=[], calls=[];
+ let owner='A', resolveStatus;
+ const game={phase:'idle',queueAllInCategory:true,joinDirectMatch:async id=>joined.push(id)};
+ const nk={getSession:()=>({user_id:owner}),setSocialEventCallbacks(){},followUsers:async()=>{},
+  rpc:async(name,payload)=>{
+   if(name==='challenge_friend')return {challengeId:'sent-id',expiresAt:Date.now()+60000};
+   calls.push([name,payload.challengeId]);
+   return new Promise(resolve=>{resolveStatus=resolve;});
+  }};
+ function boot(){
+  const exports={};
+  vm.runInNewContext(compiled,{exports,sessionStorage,setTimeout,clearTimeout,setInterval,clearInterval,console:{error(){}},require(id){
+   if(id==='zustand')return zustand;
+   if(id.includes('/nakama'))return{default:nk};
+   if(id.includes('/notifications'))return{notifyIfAllowed(){}};
+   if(id.endsWith('Store')){const name=id.split('/').at(-1);
+    return {['use'+name[0].toUpperCase()+name.slice(1)]:{getState:()=>name==='gameStore'?game:{}}};}
+   throw new Error(id);
+  }});
+  const store=exports.useFriendsStore;
+  store.getState().subscribeToPresence();
+  return store;
+ }
+ const first=boot();await first.getState().challengeFriend('target','science');first.getState().cleanup();
+ owner='B';const other=boot();assert.equal(other.getState().hasPendingOutgoingChallenge,false);
+ assert.equal(calls.length,0);other.getState().cleanup();
+ owner='A';const reloaded=boot();
+ assert.equal(reloaded.getState().outgoingChallengeTargetId,'target');
+ assert.deepEqual(calls,[['get_matchmaking_status','sent-id']]);
+ resolveStatus({phase:'matched',challengeId:'sent-id',matchId:'live'});
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(joined,['live']);
+ assert.equal(reloaded.getState().hasPendingOutgoingChallenge,false);
+ assert.equal(values.size,0);
+ reloaded.getState().cleanup();
 });

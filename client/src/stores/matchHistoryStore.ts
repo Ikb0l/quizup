@@ -12,7 +12,7 @@ export interface ArchivedMatch extends Omit<MatchHistoryItem, 'result'> {
   reviewAvailable: boolean;
 }
 export interface HistoryFilters { mode: MatchMode | ''; result: MatchOutcome | ''; category: string }
-interface ArchivePage { matches: ArchivedMatch[]; total: number; categories: string[]; nextCursor: string | null }
+interface ArchivePage { categoryNames?: { key: string; name: string }[]; matches: ArchivedMatch[]; total: number; categories: string[]; nextCursor: string | null }
 interface ReviewPage {
   matchId: string;
   summary: ArchivedMatch;
@@ -26,6 +26,7 @@ interface HistoryState {
   ownerId: string | null;
   filters: HistoryFilters;
   categories: string[];
+  categoryNames: Map<string, string>;
   matches: ArchivedMatch[];
   total: number;
   nextCursor: string | null;
@@ -59,13 +60,13 @@ let listRequest = 0;
 let reviewRequest = 0;
 
 export const useMatchHistoryStore = create<HistoryState>((set, get) => ({
-  ownerId: null, filters: { mode: '', result: '', category: '' }, categories: [], matches: [], total: 0,
+  ownerId: null, filters: { mode: '', result: '', category: '' }, categories: [], categoryNames: new Map(), matches: [], total: 0,
   nextCursor: null, loading: false, loadingMore: false, error: null, ...emptyReview(),
 
   setOwner: (ownerId) => {
     ++listRequest;
     ++reviewRequest;
-    set({ ownerId, filters: { mode: '', result: '', category: '' }, categories: [], matches: [], total: 0,
+    set({ ownerId, filters: { mode: '', result: '', category: '' }, categories: [], categoryNames: new Map(), matches: [], total: 0,
       nextCursor: null, loading: false, loadingMore: false, error: null, ...emptyReview() });
   },
   setFilters: async (filters) => {
@@ -89,7 +90,8 @@ export const useMatchHistoryStore = create<HistoryState>((set, get) => ({
       for (const match of response.matches) {
         if (!known.has(match.matchId)) { matches.push(match); known.add(match.matchId); }
       }
-      set({ matches, total: response.total, categories: response.categories || [], nextCursor: response.nextCursor, loading: false, loadingMore: false });
+      const categoryNames = new Map((response.categoryNames || []).map(item => [item.key, item.name]));
+      set({ matches, total: response.total, categoryNames, categories: response.categories || [], nextCursor: response.nextCursor, loading: false, loadingMore: false });
     } catch {
       if (request === listRequest) set({ error: append ? 'more' : 'initial', loading: false, loadingMore: false });
     }

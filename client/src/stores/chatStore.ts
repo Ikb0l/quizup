@@ -84,15 +84,26 @@ const errorKey = (error: unknown) => {
     : message.includes('Mutual friends required') ? 'friendsRequired' : message.includes('Chat unavailable') ? 'unavailable'
     : message.includes('Message limit reached') ? 'rateLimit' : message.includes('Invalid message') ? 'invalidMessage' : 'connection';
 };
-const mergeMessages = (current: ChatMessage[], incoming: ChatMessage[]) => {
+const mergeMessages = (current: ChatMessage[], incoming: ChatMessage[], changes: ChatMessage[] = []) => {
   const messages = new Map(current.map(message => [message.id, message]));
+  // A reply can quote an original from a different history page. Use its
+  // revision without inserting that original into the visible reading range.
+  const originals = new Map(changes.map(message => [message.id, message]));
   incoming.forEach(message => {
     const previous = messages.get(message.id);
     if (!previous || (message.version || 1) > (previous.version || 1) || (message.version || 1) === (previous.version || 1)
-      && (message.changeRevision ?? 0) >= (previous.changeRevision ?? 0)) messages.set(message.id, message);
+      && (message.changeRevision ?? 0) >= (previous.changeRevision ?? 0)) {
+      const quote = previous?.replyTo;
+      // A late page or reaction receipt may include a stale quote even if
+      // the reply itself is current.
+      messages.set(message.id, quote && message.replyTo?.id === quote.id && !message.replyTo.unavailable
+        && (quote.unavailable || (quote.version ?? 1) > (message.replyTo.version ?? 1))
+        ? { ...message, replyTo: quote } : message);
+    }
   });
   return [...messages.values()].map(message => {
-    const reply = message.replyTo && messages.get(message.replyTo.id);
+    const reply = message.replyTo && !message.replyTo.unavailable
+      && (messages.get(message.replyTo.id) || originals.get(message.replyTo.id));
     return reply && (reply.version || 1) >= (message.replyTo?.version || 1)
       ? { ...message, replyTo: { id: reply.id, sequence: reply.sequence, sender: reply.sender, body: reply.body, deletedAt: reply.deletedAt, version: reply.version, kind: reply.kind, sticker: reply.sticker } }
       : message;
@@ -177,16 +188,45 @@ export const useChatStore = create<ChatState>((set, get) => {
     if (deletedDraft) { persistDraft(incoming.peerId); saveOutbox(get().outbox.filter(message => message.peerId !== incoming.peerId)); }
     return true;
   };
-  const applyMessages = (conversation: Conversation, incoming: ChatMessage[], removedIds: string[] = []) => {
+  const applyMessages = (conversation: Conversation, incoming: ChatMessage[], removedIds: string[] = [], changes: ChatMessage[] = []) => {
     if (!applyMemberState(conversation)) return false;
     const removedMessageIds = [...new Set([...get().removedMessageIds, ...removedIds])];
-    const messages = visibleMessages(mergeMessages(get().messages, incoming), conversation.clearedThrough ?? 0, removedMessageIds);
+    const messages = visibleMessages(mergeMessages(get().messages, incoming, changes), conversation.clearedThrough ?? 0, removedMessageIds);
     const replyTarget = get().replyTarget;
+    const target = replyTarget && (messages.find(message => message.id === replyTarget.id)
+      || changes.find(message => message.id === replyTarget.id && (message.version ?? 1) >= (replyTarget.version ?? 1)) || replyTarget);
     set({ conversation: conversationWithRead(conversation), messages, removedMessageIds,
-      ...(replyTarget ? { replyTarget: removedMessageIds.includes(replyTarget.id) ? null : messages.find(message => message.id === replyTarget.id) || replyTarget,
-        ...(removedMessageIds.includes(replyTarget.id) || messages.find(message => message.id === replyTarget.id)?.deletedAt ? { replyTarget: null, replyUnavailable: true } : {}) } : {}) });
+      ...(target && (removedMessageIds.includes(target.id) || target.deletedAt)
+        ? { replyTarget: null, replyUnavailable: true } : { replyTarget: target }) });
     reconcile(incoming);
     return true;
+  };
+  const loadHistory = async (direction: 'before' | 'after') => {
+    const state = get(), epoch = viewEpoch;
+    const cursorKey = direction === 'before' ? 'nextBefore' : 'nextAfter';
+    const cursor = state[cursorKey];
+    if (!state.peerId || state.loading || state.loadingMore || cursor == null) return;
+    set({ loadingMore: true, moreError: false });
+    try {
+      // Sync can consume an edit or deletion outside the loaded interval while
+      // this page is travelling. Never extend the interval using that older
+      // snapshot. Retry the same cursor once, then leave it for manual retry.
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const page = await nakama.rpc<ChatPage>('get_direct_chat', { peerId: state.peerId, [direction]: cursor, limit: 30 });
+        const current = get();
+        if (epoch !== viewEpoch || current[cursorKey] !== cursor) return;
+        if (current.syncedRevision != null && (page.conversation.lastRevision ?? -1) < current.syncedRevision) continue;
+        if (!applyMessages(page.conversation, page.messages, page.removedIds)) continue;
+        const range = get().historyRange;
+        if (direction === 'before') set({ nextBefore: page.nextBefore,
+          historyRange: { ...range, start: page.nextBefore ?? (page.conversation.clearedThrough ?? 0) + 1 } });
+        else set({ nextAfter: page.nextAfter,
+          historyRange: { ...range, end: page.nextAfter ?? page.conversation.lastSequence } });
+        return;
+      }
+      set({ moreError: true });
+    } catch { if (epoch === viewEpoch) set({ moreError: true }); }
+    finally { if (epoch === viewEpoch) set({ loadingMore: false }); }
   };
   return {
     ownerId: null, conversations: [], unreadCount: 0, nextCursor: null, inboxLoading: false, inboxLoadingMore: false,
@@ -324,30 +364,8 @@ export const useChatStore = create<ChatState>((set, get) => {
       } catch (error) { if (epoch === viewEpoch) set({ navigationError: errorKey(error) }); return false; }
       finally { if (epoch === viewEpoch) { set({ loading: false }); if (syncDirty) { syncDirty = false; void get().sync(); } } }
     },
-    loadOlder: async () => {
-      const state = get(), epoch = viewEpoch;
-      if (!state.peerId || state.loading || state.loadingMore || state.nextBefore == null) return;
-      set({ loadingMore: true, moreError: false });
-      try {
-        const page = await nakama.rpc<ChatPage>('get_direct_chat', { peerId: state.peerId, before: state.nextBefore, limit: 30 });
-        if (epoch !== viewEpoch) return;
-        if (applyMessages(page.conversation, page.messages, page.removedIds)) set({ nextBefore: page.nextBefore,
-          historyRange: { ...get().historyRange, start: page.nextBefore ?? (page.conversation.clearedThrough ?? 0) + 1 } });
-      } catch { if (epoch === viewEpoch) set({ moreError: true }); }
-      finally { if (epoch === viewEpoch) set({ loadingMore: false }); }
-    },
-    loadNewer: async () => {
-      const state = get(), epoch = viewEpoch;
-      if (!state.peerId || state.loading || state.loadingMore || state.nextAfter == null) return;
-      set({ loadingMore: true, moreError: false });
-      try {
-        const page = await nakama.rpc<ChatPage>('get_direct_chat', { peerId: state.peerId, after: state.nextAfter, limit: 30 });
-        if (epoch !== viewEpoch) return;
-        if (applyMessages(page.conversation, page.messages, page.removedIds)) set({ nextAfter: page.nextAfter,
-          historyRange: { ...get().historyRange, end: page.nextAfter ?? page.conversation.lastSequence } });
-      } catch { if (epoch === viewEpoch) set({ moreError: true }); }
-      finally { if (epoch === viewEpoch) set({ loadingMore: false }); }
-    },
+    loadOlder: () => loadHistory('before'),
+    loadNewer: () => loadHistory('after'),
     sync: async () => {
       const state = get(), epoch = viewEpoch;
       if (!state.peerId) return;
@@ -363,12 +381,8 @@ export const useChatStore = create<ChatState>((set, get) => {
           const next = changes ? page.nextChange : page.nextAfter;
           const range = get().historyRange;
           const atTail = get().nextAfter == null;
-          const incoming = page.messages.filter(message => message.sequence >= range.start && (atTail || message.sequence <= range.end)
-            || message.id === get().replyId);
-          // Keep an off-window reply current without adding it to the visible interval.
-          const updatedReply = incoming.find(message => message.id === get().replyId);
-          if (updatedReply) set({ replyTarget: updatedReply });
-          if (!applyMessages(page.conversation, incoming.filter(message => message.sequence >= range.start && (atTail || message.sequence <= range.end)), page.removedIds)) { syncDirty = true; break; }
+          const incoming = page.messages.filter(message => message.sequence >= range.start && (atTail || message.sequence <= range.end));
+          if (!applyMessages(page.conversation, incoming, page.removedIds, page.messages)) { syncDirty = true; break; }
           set({
             ...(atTail ? { historyRange: { ...get().historyRange, end: changes && next != null ? range.end : page.nextAfter ?? page.conversation.lastSequence } } : {}),
             syncedThrough: changes && next != null ? get().syncedThrough : page.nextAfter ?? page.conversation.lastSequence,

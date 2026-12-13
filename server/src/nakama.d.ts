@@ -37,7 +37,7 @@ declare namespace nkruntime {
     usersGetId(userIds: string[]): User[];
     usersGetUsername(usernames: string[]): User[];
     friendsList(userId: string, limit?: number, state?: number, cursor?: string): FriendList;
-    friendsAdd(userId: string, username: string, ids: string[], usernames: string[]): void;
+    friendsAdd(userId: string, username: string, ids: string[], usernames: string[], metadata: Record<string, unknown>): void;
     friendsDelete(userId: string, username: string, ids: string[], usernames: string[]): void;
     friendsBlock(userId: string, username: string, ids: string[], usernames: string[]): void;
     streamUserList(stream: { mode: number; subject?: string; subcontext?: string; label?: string }, includeHidden?: boolean, includeNotHidden?: boolean): Presence[];

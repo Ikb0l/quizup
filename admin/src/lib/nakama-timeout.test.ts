@@ -37,3 +37,10 @@ it('requests still stop at their configured deadline', async () => {
   await vi.advanceTimersByTimeAsync(1000);
   expect(await result).toMatchObject({ message: 'RPC deadline_fixture timed out after 1000ms' });
 });
+
+it('preserves a decoded null when an administrator checks for the first reset job', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ payload: 'null' }), {
+    headers: { 'Content-Type': 'application/json' },
+  })));
+  expect(await adminNakama.rpc('admin_get_ranked_reset_status', {})).toBeNull();
+});

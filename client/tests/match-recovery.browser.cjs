@@ -28,6 +28,21 @@ test('a day-old genuinely active match remains resumable', async t => {
   await expect(page.getByTestId('phase')).toHaveText('matched');
   assert.equal(await page.evaluate(() => window.matchRecoveryFixture.joins), 1);
 });
+test('a committed assignment delivered after Home mounts offers rejoin without a reload', async t => {
+  const page = await fixture(t, 'missing');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('iqb:active_match'))).toBeNull();
+  await page.evaluate(() => {
+    const f = window.matchRecoveryFixture;
+    f.mode('active');
+    const matchId = 'late.match', userId = '11111111-1111-4111-8111-111111111111';
+    localStorage.setItem('iqb:active_match', JSON.stringify({ matchId, userId, savedAt: Date.now() }));
+    f.game.setState({lastMatchId:matchId, lastMatchUserId:userId, leftIntentionally:false});
+  });
+  await expect(page.getByRole('heading', { name: 'Resume Match?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Rejoin Match' }).click();
+  await expect(page.getByTestId('phase')).toHaveText('matched');
+  assert.equal(await page.evaluate(() => window.matchRecoveryFixture.joins), 1);
+});
 test('unknown recovery shows a check action and pending results never join a missing runtime', async t => {
   const page = await fixture(t, 'network');
   await expect(page.getByRole('heading', { name: 'Check your previous game' })).toBeVisible();

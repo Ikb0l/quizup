@@ -674,3 +674,6 @@
     opacity: 0.5;
   }
 }
+
+.tournament-row__deadline { margin: 8px 0; font-size: .8125rem; color: var(--reference-muted); }
+.tournament-row__deadline time { color: var(--reference-ink); font-weight: 600; }

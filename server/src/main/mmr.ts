@@ -1,7 +1,7 @@
 import { clampMmr, getMmrCeiling, getMmrFloor, getRankTierForMmr } from './config';
-import { GAME_CONFIG, getLeaderboardDisplayName } from './constants';
+import { buildLeaderboardId, GAME_CONFIG, getLeaderboardDisplayName } from './constants';
 import { Glicko2Rating } from './glicko';
-import { getStorageValueByKey } from './utils';
+import { getStorageValueByKey, resolveAvatarUrl, resolveDisplayName } from './utils';
 import { applyStorageEffects, StorageEffect } from './storage-effects';
 import { MatchRatingPolicy, validateMatchRatingPolicy } from './rating-policy';
 import { RECENT_RANKED_OPPONENTS_KEY, recordRecentRankedOpponent } from './opponent-preference';
@@ -43,7 +43,7 @@ export function applyRankedResult(nk: nkruntime.Nakama, logger: nkruntime.Logger
   var ordinaryRanked = participants.every(function(participant) { return participant.ordinaryRanked === true; });
   var effects: StorageEffect[] = participants.map(function(participant) {
     return { userId: participant.userId, key: 'ranked:' + matchId,
-      reads: ['global_mmr', 'category_mmr', 'recent_activity', 'telegram'].concat(ordinaryRanked ? [RECENT_RANKED_OPPONENTS_KEY] : []), apply: function(values: { [key: string]: any }) {
+      reads: ['global_mmr', 'category_mmr', 'recent_activity', 'telegram', 'profile_overrides'].concat(ordinaryRanked ? [RECENT_RANKED_OPPONENTS_KEY] : []), apply: function(values: { [key: string]: any }) {
         var global = values.global_mmr || { mmr: participant.globalMmr,
           rd: GAME_CONFIG.STARTING_RD, volatility: GAME_CONFIG.STARTING_VOLATILITY };
         var categories = values.category_mmr || {};
@@ -113,6 +113,26 @@ export function applyRankedResult(nk: nkruntime.Nakama, logger: nkruntime.Logger
 
 export { applyRankedAbandonment } from './ranked-conduct';
 
+// A restored topic or a partial creation failure can leave a board missing
+// until the next runtime restart. Only repair that specific write failure.
+// Using SET keeps retries and simultaneous first results idempotent.
+function projectTopicRating(nk: nkruntime.Nakama, userId: string, name: string, category: string, rating: number): void {
+  var schedules: { [period: string]: string | undefined } = {
+    all: undefined, daily: '0 0 * * *', weekly: '0 0 * * 1', monthly: '0 0 1 * *',
+  };
+  var score = Math.round(rating);
+  Object.keys(schedules).forEach(function(period) {
+    var id = buildLeaderboardId(category, period);
+    try {
+      nk.leaderboardRecordWrite(id, userId, name, score);
+    } catch (error) {
+      if (!/leaderboard not found/i.test(String(error))) throw error;
+      nk.leaderboardCreate(id, true, 'desc', 'set', schedules[period]);
+      nk.leaderboardRecordWrite(id, userId, name, score);
+    }
+  });
+}
+
 export function refreshPlayerRatingLeaderboards(nk: nkruntime.Nakama, logger: nkruntime.Logger,
   userId: string, category?: string, policy?: MatchRatingPolicy): void {
   var updateGlobal = !policy || policy.global, updateTopic = !policy || policy.topic;
@@ -131,9 +151,7 @@ export function refreshPlayerRatingLeaderboards(nk: nkruntime.Nakama, logger: nk
     });
     var topics = getStorageValueByKey(values, 'category_mmr') || {};
     if (updateTopic && category && topics[category]) {
-      ['', '_daily', '_weekly', '_monthly'].forEach(function(suffix) {
-        nk.leaderboardRecordWrite('category_' + category + suffix, userId, name, Math.round(topics[category].mmr));
-      });
+      projectTopicRating(nk, userId, name, category, topics[category].mmr);
     }
     var latest = nk.storageRead(reads);
     // Storage reads may return records in a different order or with changed
@@ -162,10 +180,7 @@ export function refreshTopicRatingLeaderboards(nk: nkruntime.Nakama, logger: nkr
       throw new Error('Topic rating unavailable for leaderboard projection');
     }
     var name = getLeaderboardDisplayName(nk, logger, userId, '');
-    ['', '_daily', '_weekly', '_monthly'].forEach(function(suffix) {
-      nk.leaderboardRecordWrite('category_' + category + suffix, userId, name,
-        Math.round(topics[category].mmr));
-    });
+    projectTopicRating(nk, userId, name, category, topics[category].mmr);
     var after = nk.storageRead([read])[0];
     if ((before?.version || null) === (after?.version || null)) return;
   }
@@ -270,8 +285,9 @@ export function buildActivityDescription(activityType: string, data?: any): stri
 function appendActivity(values: { [key: string]: any }, userId: string, type: string, timestamp: number, data: any): void {
   var activity = values.recent_activity || { activities: [] };
   var telegram = values.telegram || {};
-  activity.activities.unshift({ userId: userId, displayName: telegram.firstName || telegram.username || 'Player',
-    avatarUrl: telegram.photoUrl || '', type: type, timestamp: timestamp, data: data,
+  var profile = values.profile_overrides || {};
+  activity.activities.unshift({ userId: userId, displayName: resolveDisplayName(undefined, telegram, profile),
+    avatarUrl: resolveAvatarUrl(undefined, telegram, profile), type: type, timestamp: timestamp, data: data,
     description: buildActivityDescription(type, data) });
   activity.activities = activity.activities.sort(function(a: any, b: any) { return b.timestamp - a.timestamp; }).slice(0, 20);
   values.recent_activity = activity;
@@ -300,7 +316,7 @@ export function saveMatchHistory(
   }
 ): void {
   applyStorageEffects(nk, [{ userId: playerId, key: 'history:' + matchData.matchId,
-    reads: ['match_history', 'recent_activity', 'telegram'], apply: function(values) {
+    reads: ['match_history', 'recent_activity', 'telegram', 'profile_overrides'], apply: function(values) {
       var history = values.match_history || { matches: [] };
       history.matches = (history.matches || []).filter(function(match: any) { return match.matchId !== matchData.matchId; });
       history.matches.unshift(matchData);

@@ -1,3 +1,4 @@
+import { useAccent, useChange } from '../../hooks/useAccent';
 import { useEffect, useId, useRef, useState, type ReactNode, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArchiveIcon, TrashIcon } from '../ui/Icons';
@@ -15,6 +16,10 @@ export function ConversationRow({ name, unread, selected, archived, busy, open, 
   const { t } = useTranslation();
   const actionsId = useId();
   const rowRef = useRef<HTMLButtonElement>(null);
+  const accent = useAccent();
+  useChange(name, unread, () => {
+    if (unread) accent(rowRef.current?.querySelector('.chat-unread'), 'bookmark');
+  });
   const gesture = useRef<Gesture | null>(null);
   const hold = useRef<ReturnType<typeof setTimeout> | null>(null);
   const suppressClick = useRef(false);

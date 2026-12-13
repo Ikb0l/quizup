@@ -388,3 +388,13 @@ test('held results explain review instead of pretending that Retry will save the
   await expect(page.locator('.progression-receipt-status')).toContainText('Your XP is under review');
   await expect(page.locator('.progression-receipt-status').getByRole('button')).toHaveCount(0);
 });
+
+test('opening a collection after only collection access is revoked shows private instead of a spinner', async t => {
+  const page = await fixture(t, '?public');
+  await expect(page.locator('.progression-public-heading__count')).toBeVisible();
+  await page.evaluate(() => { window.progressionFixture.publicCollections = false; });
+  await page.getByRole('button', { name: 'View collection', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('Achievement collection is private');
+  await expect(page.locator('.progression-achievement-card')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'View collection', exact: true })).toHaveCount(0);
+});

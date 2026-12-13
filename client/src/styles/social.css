@@ -229,3 +229,7 @@ body:has(.social-page) { background: var(--arena-bg); }
 .social-portrait:not([data-fallback="true"]) { background: #e6e9ef; }
 
 #player-profile-screen .discovery-header__title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.social-accepted { display: flex; align-items: center; gap: .5rem; color: var(--ui-brand); padding-block: 6px; }
+.social-accepted > svg { flex-shrink: 0; }
+.social-accepted > button { text-align: start; min-height: 44px; overflow-wrap: anywhere; }

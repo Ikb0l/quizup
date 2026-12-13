@@ -68,7 +68,12 @@ export function PlayerProfileScreen({
   useEffect(() => {
     if (viewerId) void fetch(userId);
   }, [userId, viewerId, publicRevision, fetch]);
-  useEffect(() => () => clear(), [userId, viewerId, clear]);
+  useEffect(() => () => {
+    clear();
+    // Permissions can change while this screen is closed. Retire the whole
+    // visibility generation so late section reads cannot refill the next visit.
+    invalidatePublic();
+  }, [userId, viewerId, clear, invalidatePublic]);
   useEffect(() => {
     if (!viewerId) return;
     const state = useProgressionStore.getState();
@@ -137,7 +142,7 @@ export function PlayerProfileScreen({
           <>
             <PublicProfileAwardsProvider userId={userId}><section className="profile-cover profile-public-hero" data-cover-state={coverState}>
               {identitySettled && seasonalCover ? <SeasonCosmeticArtwork key={earnedCover} id={earnedCover!} motion="reveal" loading="eager" originalCover className="profile-public-hero__background" /> : coverSource && <img className="profile-public-hero__background" sizes="(max-width: 700px) 100vw, 900px" decoding="async" src={coverSource} alt="" onError={event => { event.currentTarget.hidden = true; }} />}
-              <div className="profile-public-hero__portrait"><ProgressionPortrait name={player.displayName} src={player.avatarUrl} frameId={frameId} /><PublicProfileAwards variant="portrait" /></div>
+              <div className="profile-public-hero__portrait"><ProgressionPortrait hero name={player.displayName} src={player.avatarUrl} frameId={frameId} /><PublicProfileAwards variant="portrait" /></div>
               <h1><bdi dir="auto">{player.displayName}</bdi></h1>
               {progression?.visible && (progression.overall || progression.title) && <div className="progression-identity">{progression.title && <span className="progression-title"><SeasonTitleEmblem id={progression.title.id} asset={progression.title.asset} /><bdi dir="auto">{localized(progression.title.name, i18n.language, progression.title.topicName)}</bdi></span>}{progression.overall && <span className="progression-level-chip">{t('progression.level', { level: progression.overall.level })}</span>}</div>}
               <PublicProfileAwards variant="ribbons" />

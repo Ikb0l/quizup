@@ -1,3 +1,4 @@
+import { ArcadeCrest, ArcadeOrbit, ArcadeWings } from './ArcadeCrest';
 import { useId, type CSSProperties } from 'react';
 import { validScoreBreakdown, type FeedbackProfile, type ScoreBreakdown } from '../../lib/gameplay/matchFeedback';
 import type { FeedbackEvent } from '../../lib/gameplay/feedbackEvents';
@@ -36,7 +37,7 @@ export function FeedbackFlame({ className = '', animated = false }: { className?
 }
 
 /** The original textured flame ring, composited in SVG with independent rising wisps. */
-export function VictoryFire({ tier, profile, motion }: { tier: number; profile: FeedbackProfile; motion: boolean }) {
+export function VictoryFire({ tier, profile, motion, textureUrl = leaderFireUrl }: { tier: number; profile: FeedbackProfile; motion: boolean; textureUrl?: string }) {
   const id = useId().replace(/:/g, '');
   if (!profile.portraitFire || tier < 1 || profile.intensity === 'off') return null;
   const particles = profile.embers && motion ? profile.intensity === 'strong' ? 9 : 5 : 0;
@@ -46,9 +47,9 @@ export function VictoryFire({ tier, profile, motion }: { tier: number; profile: 
         <mask id={id + 'wisps'}><rect width="384" height="384" fill={'url(#' + id + 'rise)'} /></mask>
         {[0, 1, 2, 3, 4].map(index => <clipPath key={index} id={id + 'plume' + index}><rect x={index * 70 + 10} y="0" width="82" height="270" rx="30" /></clipPath>)}
       </defs>
-      <image className="feedback-fire__texture" href={leaderFireUrl} width="384" height="384" />
+      <image className="feedback-fire__texture" href={textureUrl} width="384" height="384" />
       <g mask={'url(#' + id + 'wisps)'}>{[0, 1, 2, 3, 4].map(index => <g key={index} clipPath={'url(#' + id + 'plume' + index + ')'}>
-        <image className="feedback-fire__wisps" href={leaderFireUrl} width="384" height="384"
+        <image className="feedback-fire__wisps" href={textureUrl} width="384" height="384"
           style={{ '--plume': index, transformOrigin: `${index * 70 + 51}px 245px` } as CSSProperties} />
       </g>)}</g>
     </svg>
@@ -81,26 +82,26 @@ export function MatchFeedbackSummary({ result, profile, text, previous = false, 
   </div>;
 }
 
-export function FeedbackHeadline({ event, text, profile }: { event: FeedbackEvent; text: FeedbackText; profile: FeedbackProfile }) {
-  const fire = event.kind === 'streak' || event.kind === 'longest';
-  const timed = event.kind === 'fast' || event.kind === 'lightning' || event.kind === 'fastest';
-  return <div className="feedback-headline" style={{ '--streak-digits': String(event.count).length } as CSSProperties} data-kind={event.kind} data-tier={event.tier} data-intensity={profile.intensity}>
-    <span className="feedback-accessible">{text(event.kind === 'streak' ? 'inARow' : event.kind, { count: event.count })}</span>
-    {profile.bursts && <svg className="feedback-headline__orbit" viewBox="0 0 300 300" fill="none" aria-hidden="true">
-      <circle cx="150" cy="150" r="108" stroke="currentColor" strokeWidth="2" strokeDasharray="100 26 12 42" />
-      <path d="M31 145a119 119 0 0 1 213-66M270 165a121 121 0 0 1-213 60" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
-      <path d="m44 53 4 12 12 4-12 4-4 12-4-12-12-4 12-4Zm218 147 3 10 10 3-10 3-3 10-3-10-10-3 10-3Z" fill="#fff5c2" />
-    </svg>}
+export function FeedbackHeadline({ event, text, profile, perfect = false }: { event: FeedbackEvent; text: FeedbackText; profile: FeedbackProfile; perfect?: boolean }) {
+  const { kind, count, tier } = event;
+  const fire = kind === 'streak' || kind === 'longest';
+  const timed = kind === 'fast' || kind === 'lightning' || kind === 'fastest';
+  const value = timed ? text('seconds', { time: feedbackSeconds(count) }) : kind === 'lead' ? '+' + count : String(count);
+  const wings = perfect || kind === 'lead';
+  return <div className="feedback-headline" style={{ '--value-length': value.length } as CSSProperties}
+    data-kind={kind} data-perfect={perfect || undefined} data-tier={tier} data-intensity={profile.intensity}>
+    <span className="feedback-accessible">{text(kind === 'streak' ? 'inARow' : kind, { count })}</span>
+    {profile.bursts && <ArcadeOrbit kind={kind} />}
+    {wings && <ArcadeWings />}
     <div className="feedback-headline__copy">
       <div className="feedback-headline__crest" aria-hidden="true">
-        {fire ? <FeedbackFlame animated /> : event.kind === 'lead'
-          ? <svg viewBox="0 0 32 30" fill="currentColor"><path d="m3 6 7 6 6-10 6 10 7-6-3 18H6Zm3 20h20v3H6Z" /></svg>
-          : <svg viewBox="0 0 26 32" fill="currentColor"><path d="M15 0 1 19h10L9 32l16-21H14Z" /></svg>}
+        {fire ? <FeedbackFlame animated /> : <ArcadeCrest kind={kind} />}
       </div>
-      {(!timed || profile.answerTime) && <strong className="feedback-headline__number">{timed ? text('seconds', { time: feedbackSeconds(event.count) }) : event.kind === 'lead' ? '+' + event.count : event.count}{fire && <em>×</em>}</strong>}
+      {(!timed || profile.answerTime) && <strong className="feedback-headline__number">{value}{fire && <em>×</em>}</strong>}
     </div>
-    {profile.bursts && <><i className="feedback-headline__shockwave" /><i className="feedback-headline__shockwave feedback-headline__shockwave--second" />
-      <i className="feedback-headline__rays" aria-hidden="true">{Array.from({ length: profile.intensity === 'strong' ? 14 : 10 }, (_, index) => <b key={index} style={{ '--ray': index } as CSSProperties} />)}</i></>}
+    {profile.bursts && <i className="feedback-headline__rays" aria-hidden="true">
+      {Array.from({ length: profile.intensity === 'strong' ? 14 : 10 }, (_, index) => <b key={index} />)}
+    </i>}
   </div>;
 }
 

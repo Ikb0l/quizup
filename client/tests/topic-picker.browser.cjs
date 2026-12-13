@@ -36,7 +36,7 @@ async function layout(page) {
     return {
       dialog: rect(dialog), header: rect(header), body: rect(body),
       scrollHeight: body.scrollHeight, clientHeight: body.clientHeight,
-      columns: getComputedStyle(document.querySelector('.play-picker__topics')).gridTemplateColumns.split(' ').length,
+      columns: new Set(cards.map(row => Math.round(row.getBoundingClientRect().left))).size,
       documentWidth: document.documentElement.scrollWidth,
       bodyOverflow: body.scrollWidth > body.clientWidth + 1,
       cards: cards.map(card => ({ ...rect(card), textFits: card.querySelector('strong').scrollWidth <= card.querySelector('strong').clientWidth + 1, fullNameVisible: card.querySelector('strong').scrollHeight <= card.querySelector('strong').clientHeight + 1, artwork: rect(card.querySelector('.topic-art')), radius: getComputedStyle(card).borderRadius })),
@@ -49,7 +49,7 @@ test('cached topics remain usable during refresh or a transient catalogue failur
   t.after(() => browser.close());
   for (const state of ['refreshing', 'error']) {
     const { page, errors } = await openPicker(browser, { width: 390, height: 844 }, `selected=4&cached&${state}`);
-    const start = page.getByRole('button', { name: 'Find opponent', exact: true });
+    const start = page.getByRole('button', { name: /^Play ranked/ });
     await expect(start).toBeEnabled(); await start.click();
     assert.equal(await page.evaluate(() => window.topicPickerFixture.calls.length), 1);
     assert.deepEqual(errors, []); await page.close();
@@ -63,16 +63,15 @@ test('topic cards stay compact and the picker stays bounded as the catalogue gro
   for (const viewport of [{ width: 320, height: 568 }, { width: 340, height: 568 }, { width: 390, height: 844 }, { width: 520, height: 800 }, { width: 844, height: 390 }, { width: 1280, height: 800 }]) {
     for (const count of [9, 40]) {
       const { page, errors } = await openPicker(browser, viewport, `count=${count}`);
-      await expect(page.locator('.play-picker__topic-choice')).toHaveCount(4);
-      await page.getByRole('button', { name: 'All topics', exact: true }).click();
+      await expect(page.getByRole('searchbox')).toBeVisible();
       await expect(page.locator('.play-picker__topic-choice')).toHaveCount(count);
       const actual = await layout(page);
       const context = `${viewport.width}x${viewport.height}, ${count} topics`;
       assert.deepEqual(errors, [], context);
-      assert.ok(actual.dialog.top >= 12 && actual.dialog.bottom <= viewport.height + 1 && actual.dialog.height <= 600, `${context}: dialog outside its bounds: ${JSON.stringify(actual.dialog)}`);
-      assert.equal(actual.columns, viewport.width < 340 ? 1 : 2, `${context}: responsive card columns`);
+      assert.ok(actual.dialog.top >= 12 && actual.dialog.bottom <= viewport.height + 1 && actual.dialog.height <= 736, `${context}: dialog outside its bounds: ${JSON.stringify(actual.dialog)}`);
+      assert.equal(actual.columns, 1, `${context}: responsive card columns`);
       assert.ok(actual.documentWidth <= viewport.width + 1 && !actual.bodyOverflow, `${context}: horizontal overflow`);
-      assert.ok(actual.cards.every(card => card.height >= 44 && card.height <= 78 && card.textFits && card.artwork.width === 44 && card.artwork.height === 44 && parseFloat(card.radius) >= 10), `${context}: cards lost their readable compact layout`);
+      assert.ok(actual.cards.every(card => card.height >= 44 && card.height <= 78 && card.textFits && card.artwork.width >= 40 && card.artwork.height === card.artwork.width && parseFloat(card.radius) >= 10), `${context}: cards lost their readable compact layout`);
       if (count === 9) assert.ok(actual.cards.every(card => card.fullNameVisible), `${context}: actual topic names were truncated`);
       await expect(page.getByRole('button', { name: 'Close', exact: true })).toBeInViewport();
       if (count === 40) {
@@ -89,31 +88,27 @@ test('topic cards stay compact and the picker stays bounded as the catalogue gro
   if (evidenceDir) fs.writeFileSync(path.join(evidenceDir, 'layout-metrics.json'), JSON.stringify(metrics, null, 2));
 });
 
-test('selected topics are revealed on Change, keyboard focus stays visible, and selection confirms once', async t => {
+test('preselected topics are revealed on open, keyboard focus stays visible, and selection confirms once', async t => {
   const browser = await chromium.launch({ headless: true, ...browserOptions });
   t.after(() => browser.close());
   const { page, errors } = await openPicker(browser, { width: 390, height: 844 }, 'count=40&selected=32');
-  await page.getByRole('button', { name: 'Change', exact: true }).click();
-  const selected = page.locator('.play-picker__topic-choice[aria-pressed="true"]');
+  const selected = page.locator('.play-picker__topic-choice[aria-expanded="true"]');
   await expect(selected.locator('strong')).toHaveText('Practice topic 33');
-  await expect(selected).toBeFocused();
   await expect(selected).toBeInViewport();
+  await expect(page.locator('.play-action--match')).toBeInViewport();
   assert.ok(await page.locator('.play-picker__body').evaluate(body => body.scrollTop > 0), 'selected topic was not revealed');
-  const appearance = await selected.evaluate(card => ({ background: getComputedStyle(card).backgroundColor, border: getComputedStyle(card).borderColor }));
-  const unselected = await page.locator('.play-picker__topic-choice[aria-pressed="false"]').first().evaluate(card => ({ background: getComputedStyle(card).backgroundColor, border: getComputedStyle(card).borderColor }));
-  assert.notDeepEqual(appearance, unselected, 'selected topic has no visual distinction');
-  await page.getByRole('button', { name: 'Close', exact: true }).focus();
+  await expect(page.locator('.play-row.is-open .play-actions button')).toHaveCount(4);
+  await page.getByRole('button', { name: 'How to play', exact: true }).focus();
   await page.keyboard.press('Shift+Tab');
   const last = page.locator('.play-picker__topic-choice').last();
   await expect(last).toBeFocused();
   await expect(last).toBeInViewport();
   assert.equal(await last.evaluate(card => card.matches(':focus-visible') && parseFloat(getComputedStyle(card).outlineWidth) >= 2), true, 'keyboard focus is not visible');
   await page.keyboard.press('Enter');
-  await expect(page.locator('.play-picker__topic-identity > strong')).toHaveText('Practice topic 40');
-  await expect(page.getByRole('button', { name: 'Change', exact: true })).toBeFocused();
-  assert.equal(await page.locator('.play-picker__body').evaluate(body => body.scrollTop), 0, 'new setup opened scrolled past its topic');
-  await page.getByRole('button', { name: 'Practice', exact: true }).click();
-  await page.getByRole('button', { name: 'Start practice', exact: true }).dblclick();
+  await expect(page.locator('.play-row.is-open strong')).toHaveText('Practice topic 40');
+  await expect(last).toBeFocused();
+  await expect(page.locator('.play-action--practice')).toBeInViewport();
+  await page.getByRole('button', { name: 'Practice solo', exact: true }).dblclick();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   assert.deepEqual(await page.evaluate(() => window.topicPickerFixture.calls), [{ parentCategory: 'topic-39', subcategories: [], allInCategory: true, mode: 'practice' }]);
   await expect(page.getByRole('button', { name: 'Open play', exact: true })).toBeFocused();
@@ -124,10 +119,10 @@ test('long translated topics, shrinking visual viewports, and expanded setup kee
   const browser = await chromium.launch({ headless: true, ...browserOptions });
   t.after(() => browser.close());
   const { page, errors } = await openPicker(browser, { width: 340, height: 568 }, 'count=40&long=1&lang=uz');
-  await expect(page.getByRole('dialog')).toHaveAccessibleName('Mavzu tanlang');
-  await page.getByRole('button', { name: 'Barcha mavzular', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveAccessibleName('Oʻynash');
+  await expect(page.getByRole('heading',{name:'Barcha mavzular'})).toBeVisible();
   const actual = await layout(page);
-  assert.ok(actual.cards.every(card => card.textFits && card.height <= 78), 'long names expanded cards');
+  assert.ok(actual.cards.every(card => card.textFits && card.fullNameVisible && card.height <= 155), 'long names must wrap inside the row');
   await page.evaluate(() => {
     Object.defineProperty(window.visualViewport, 'height', { configurable: true, value: 300 });
     visualViewport.dispatchEvent(new Event('resize'));
@@ -142,15 +137,15 @@ test('long translated topics, shrinking visual viewports, and expanded setup kee
   await page.close();
 
   const setup = await openPicker(browser, { width: 667, height: 375 }, 'selected=4');
-  await setup.page.getByRole('button', {name:'Change subtopics',exact:true}).click();
+  await setup.page.getByRole('button', {name:'Mix subtopics',exact:true}).click();
   await expect(setup.page.locator('.play-subtopics-browser__option')).toHaveCount(25);
   await expect(setup.page.getByRole('button',{name:'Done',exact:true})).toBeInViewport();
   await expect(setup.page.getByRole('button',{name:'Back',exact:true})).toBeInViewport();
   await setup.page.locator('.play-picker__body').evaluate(list => { list.scrollTop = list.scrollHeight; });
   await setup.page.locator('.play-subtopics-browser__option').last().click();
   await setup.page.getByRole('button',{name:'Done',exact:true}).click();
-  await expect(setup.page.locator('.play-subtopics-summary strong')).toHaveText('Practice chapter 24');
-  await setup.page.locator('.play-picker__start').click();
+  await expect(setup.page.locator('.play-row.is-open strong')).toHaveText('Practice chapter 24');
+  await setup.page.locator('.play-action--match').click();
   assert.deepEqual(await setup.page.evaluate(() => window.topicPickerFixture.calls), [{ parentCategory: 'topic-4', subcategories: ['child-23'], allInCategory: false, mode: 'ranked', ratingMode: 'global' }]);
   assert.deepEqual([...errors, ...setup.errors], []);
 });
@@ -160,7 +155,7 @@ test('mixed policies require an explicit rating choice and disclose the filtered
   t.after(() => browser.close());
   for (const viewport of [{ width: 320, height: 568 }, { width: 1280, height: 800 }]) {
     const { page, errors } = await openPicker(browser, viewport, 'selected=4&mixed=1');
-    const start = page.getByRole('button', { name: 'Find opponent', exact: true });
+    const start = page.getByRole('button', { name: /^Play ranked/ });
     await expect(start).toBeDisabled();
     const choice = page.locator('.play-picker__rating-choice select');
     await expect(choice).toHaveValue('');
@@ -181,12 +176,17 @@ test('explicit mixed subtopics send only the advertised rating selection', async
   const browser = await chromium.launch({ headless: true, ...browserOptions });
   t.after(() => browser.close());
   const { page, errors } = await openPicker(browser, { width: 320, height: 568 }, 'selected=4&mixed=1');
-  await page.getByRole('button',{name:'Change subtopics',exact:true}).click();
+  await page.getByRole('button',{name:'Mix subtopics',exact:true}).click();
   for (const number of [1, 2, 3]) await page.getByRole('checkbox', { name: `Practice chapter ${number}`, exact: true }).click();
   await page.getByRole('button',{name:'Done',exact:true}).click();
   await page.locator('.play-picker__rating-choice select').selectOption('topic');
   await expect(page.locator('.play-picker__rating-choice small')).toContainText('1');
-  await page.getByRole('button', { name: 'Find opponent', exact: true }).click();
+  await expect(page.locator('.play-picker__rating-choice small')).toContainText('Practice chapter 2');
+  await expect(page.locator('.play-options')).toContainText('all 3 selected subtopics');
+  await page.getByRole('button', { name: 'Mix subtopics', exact: true }).click();
+  await expect(page.getByRole('checkbox', { name: 'Practice chapter 2', exact: true })).toHaveAccessibleDescription('Topic MMR only');
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.getByRole('button', { name: /^Play ranked/ }).click();
   assert.deepEqual(await page.evaluate(() => window.topicPickerFixture.calls), [{ parentCategory: 'topic-4', subcategories: ['child-1'], allInCategory: false, mode: 'ranked', ratingMode: 'topic' }]);
   assert.deepEqual(errors, []);
 });
@@ -197,7 +197,7 @@ test('empty, loading and failed topic states stay bounded and can close or retry
   for (const params of ['count=0', 'loading=1', 'error=1']) {
     const { page, errors } = await openPicker(browser, { width: 320, height: 568 }, params);
     await expect(page.locator('.play-picker__notice')).toBeVisible();
-    await expect(page.locator('.play-picker__start')).toHaveCount(0);
+    await expect(page.locator('.play-action--match')).toHaveCount(0);
     if (params === 'error=1') {
       await page.getByRole('button', { name: 'Retry', exact: true }).click();
       assert.deepEqual(await page.evaluate(() => window.topicPickerFixture.calls), ['retry']);
@@ -210,24 +210,23 @@ test('empty, loading and failed topic states stay bounded and can close or retry
   }
 });
 
-test('four quick choices rank live families with a global topic first and open the same setup', async t => {
+test('live topics lead the full list with a global topic first and direct practice', async t => {
   const browser = await chromium.launch({ headless: true, ...browserOptions });
   t.after(() => browser.close());
   for (const viewport of [{width:320,height:568},{width:390,height:844},{width:1280,height:800}]) {
     const { page, errors } = await openPicker(browser, viewport, 'active=1&featured=1');
     const cards = page.locator('.play-picker__topic-choice');
-    await expect(cards).toHaveCount(4);
+    await expect(cards).toHaveCount(9);
     await expect(cards.first().locator('strong')).toHaveText('Quiz');
-    assert.deepEqual(await cards.locator('strong').allTextContents(), ['Quiz','English Grammar','Kimyo','Fizika']);
+    assert.deepEqual((await cards.locator('strong').allTextContents()).slice(0,4), ['Quiz','English Grammar','Kimyo','Fizika']);
     await expect(cards.first().locator('small')).toHaveText('Global MMR');
-    await expect(page.getByRole('searchbox')).toHaveCount(0);
+    await expect(page.getByRole('searchbox')).toBeVisible();
     await expect(page.locator('.play-picker__eyebrow, .play-picker__live')).toHaveCount(0);
-    for (const card of await cards.all()) await expect(card).toBeInViewport();
+    for (const card of (await cards.all()).slice(0,4)) await expect(card).toBeInViewport();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
-    await cards.last().click();
-    await expect(page.locator('.play-picker__topic-identity > strong')).toHaveText('Fizika');
-    await page.getByRole('button',{name:'Practice',exact:true}).click();
-    await page.getByRole('button',{name:'Start practice',exact:true}).click();
+    await cards.nth(3).click();
+    await expect(page.locator('.play-row.is-open strong')).toHaveText('Fizika');
+    await page.getByRole('button',{name:'Practice solo',exact:true}).click();
     assert.equal(await page.evaluate(()=>window.topicPickerFixture.calls[0].parentCategory),'topic-3');
     assert.deepEqual(errors,[]);await page.close();
   }
@@ -237,10 +236,8 @@ test('browse, search and return preserve play when activity is empty, unavailabl
   const browser = await chromium.launch({ headless:true, ...browserOptions });t.after(()=>browser.close());
   for (const query of ['', 'activityError=1', 'active=1&sampled=1']) {
     const {page,errors}=await openPicker(browser,{width:390,height:844},query);
-    await expect(page.locator('.play-picker__topic-choice')).toHaveCount(4);
+    await expect(page.locator('.play-picker__topic-choice')).toHaveCount(9);
     await expect(page.locator('.play-picker__live-empty')).toHaveCount(0);
-    await page.getByRole('button',{name:'All topics',exact:true}).click();
-    await expect(page.getByRole('heading', { name: 'All topics', exact: true })).toBeFocused();
     await expect(page.getByRole('searchbox')).not.toBeFocused();
     await page.getByRole('searchbox').click();
     await expect(page.getByRole('searchbox')).toBeFocused();
@@ -248,12 +245,12 @@ test('browse, search and return preserve play when activity is empty, unavailabl
     await expect(page.locator('.play-picker__topic-choice')).toHaveCount(1);
     await expect(page.locator('.play-picker__topic-choice strong')).toHaveText('Kimyo');
     await page.getByRole('searchbox').fill('does not exist');
-    await expect(page.locator('.play-picker__catalogue [role="status"]')).toHaveText('No topics match your search.');
-    await page.getByRole('button',{name:'Back',exact:true}).click();
-    await expect(page.locator('.play-picker__topic-choice')).toHaveCount(4);
-    await expect(page.getByRole('button',{name:'All topics',exact:true})).toBeFocused();
+    await expect(page.locator('.play-section [role="status"]')).toHaveText('No topics match your search.');
+    await page.getByRole('button',{name:'Clear search',exact:true}).click();
+    await expect(page.locator('.play-picker__topic-choice')).toHaveCount(9);
+    await expect(page.getByRole('searchbox')).toBeFocused();
     await page.locator('.play-picker__topic-choice').first().click();
-    await expect(page.locator('.play-picker__start')).toBeEnabled();
+    await expect(page.locator('.play-action--match')).toBeEnabled();
     assert.deepEqual(errors,[]);await page.close();
   }
 });
@@ -263,7 +260,7 @@ test('a small catalogue stays honest without filler cards or an unnecessary brow
   const {page,errors}=await openPicker(browser,{width:320,height:568},'count=3');
   await expect(page.locator('.play-picker__topic-choice')).toHaveCount(3);
   await expect(page.getByRole('button',{name:'All topics',exact:true})).toHaveCount(0);
-  await expect(page.getByRole('searchbox')).toHaveCount(0);
+  await expect(page.getByRole('searchbox')).toBeVisible();
   await expect(page.locator('.play-picker__topic-choice').last()).toBeInViewport();
   assert.deepEqual(errors,[]);
 });
@@ -273,25 +270,25 @@ test('zero and single subtopics need no selection control and keep valid default
   for (const children of [0,1]) {
     const {page,errors}=await openPicker(browser,{width:320,height:568},`selected=4&children=${children}&levels=1`);
     await expect(page.locator('.play-subtopics, .play-subtopics-summary, details, input[type="checkbox"]')).toHaveCount(0);
-    await expect(page.locator('.play-picker__topic-identity > strong')).toHaveText('English Grammar');
-    if (children) await expect(page.locator('.play-picker__topic-identity > span')).toHaveText('Beginner');
-    await page.getByRole('button',{name:'Find opponent',exact:true}).click();
+    await expect(page.locator('.play-row.is-open strong')).toHaveText(children ? 'Beginner' : 'English Grammar');
+    await expect(page.getByRole('button',{name:'Mix subtopics'})).toHaveCount(0);
+    await page.getByRole('button',{name:/^Play ranked/}).click();
     assert.deepEqual(await page.evaluate(()=>window.topicPickerFixture.calls),[{parentCategory:'topic-4',subcategories:[],allInCategory:true,mode:'ranked',ratingMode:'global'}]);
     assert.deepEqual(errors,[]);await page.close();
   }
 });
 
-test('small subtopic sets open from the whole summary and use large accessible checkbox rows', async t => {
+test('optional mixes use large accessible checkbox rows and preserve the selected artwork', async t => {
   const browser = await chromium.launch({headless:true,...browserOptions});t.after(()=>browser.close());
   for (const [children, width] of [[2,320],[3,390],[5,320],[3,1280]]) {
     const {page,errors}=await openPicker(browser,{width,height:width===1280?800:568},`selected=4&children=${children}&levels=1`);
-    const change = page.getByRole('button',{name:'Change subtopics',exact:true});
+    const change = page.getByRole('button',{name:'Mix subtopics',exact:true});
     await expect(page.getByRole('checkbox')).toHaveCount(0);
-    await expect(page.locator('.play-subtopics-summary strong')).toHaveText('All subtopics');
-    await page.locator('.play-picker__topic > .topic-art img').evaluate(img=>img.decode());
-    const artwork = await page.locator('.play-picker__topic > .topic-art img').getAttribute('src');
+    await expect(page.locator('.play-row.is-open strong')).toHaveText('All subtopics');
+    await page.locator('.play-row.is-open .topic-art img').evaluate(img=>img.decode());
+    const artwork = await page.locator('.play-row.is-open .topic-art img').getAttribute('src');
     const entry = await change.boundingBox();
-    assert.ok(entry.height>=64 && entry.width>=260, 'summary is not a large target');
+    assert.ok(entry.height>=44 && entry.width>=44, 'mix control is not a large target');
     await change.click({position:{x:12,y:12}}); // Far from the Change text.
     await expect(page.getByRole('dialog')).toHaveAccessibleName('Choose subtopics');
     await expect(page.getByRole('searchbox')).toHaveCount(0);
@@ -312,9 +309,9 @@ test('small subtopic sets open from the whole summary and use large accessible c
     await expect(page.getByRole('button',{name:'Done',exact:true})).toBeInViewport();
     await page.getByRole('button',{name:'Done',exact:true}).click();
     await expect(change).toBeFocused();
-    await expect(page.locator('.play-subtopics-summary strong')).toHaveText('Beginner + Intermediate');
-    await expect(page.locator('.play-picker__topic-identity > strong')).toHaveText('English Grammar');
-    await expect(page.locator('.play-picker__topic > .topic-art img')).toHaveAttribute('src',artwork);
+    await expect(page.locator('.play-row.is-open strong')).toHaveText('Beginner + Intermediate');
+    await expect(page.getByRole('dialog')).toHaveAccessibleName('English Grammar');
+    await expect(page.locator('.play-row.is-open .topic-art img')).toHaveAttribute('src',artwork);
     assert.deepEqual(await page.evaluate(()=>window.topicPickerFixture.calls),[]);
     await change.click();
     await expect(beginner).toBeChecked(); await expect(intermediate).toBeChecked();
@@ -325,11 +322,10 @@ test('small subtopic sets open from the whole summary and use large accessible c
     await beginnerRow.click({position:{x:rowBox.width-12,y:28}});
     await expect(beginner).toBeChecked();
     await page.getByRole('button',{name:'Done',exact:true}).click();
-    await page.getByRole('button',{name:'Practice',exact:true}).click();
-    await expect(page.locator('.play-subtopics-summary strong')).toHaveText('Beginner');
-    await expect(page.locator('.play-picker__start')).toBeInViewport();
+    await expect(page.locator('.play-row.is-open strong')).toHaveText('Beginner');
+    await expect(page.locator('.play-action--match')).toBeInViewport();
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-    await page.getByRole('button',{name:'Start practice',exact:true}).click();
+    await page.getByRole('button',{name:'Practice solo',exact:true}).click();
     assert.deepEqual(await page.evaluate(()=>window.topicPickerFixture.calls),[{parentCategory:'topic-4',subcategories:['child-0'],allInCategory:false,mode:'practice'}]);
     assert.deepEqual(errors,[]);await page.close();
   }
@@ -339,7 +335,7 @@ test('large subtopic search preserves hidden selections and returns focus withou
   const browser = await chromium.launch({headless:true,...browserOptions});t.after(()=>browser.close());
   for (const viewport of [{width:320,height:568},{width:1280,height:800}]) {
     const {page,errors}=await openPicker(browser,viewport,'selected=4&children=60');
-    const change = page.getByRole('button',{name:'Change subtopics',exact:true});
+    const change = page.getByRole('button',{name:'Mix subtopics',exact:true});
     await change.click();
     await expect(page.getByRole('dialog')).toHaveAccessibleName('Choose subtopics');
     await expect(page.getByRole('button',{name:'Back',exact:true})).toBeFocused();
@@ -352,20 +348,41 @@ test('large subtopic search preserves hidden selections and returns focus withou
     await expect(page.getByText('No subtopics match your search.',{exact:true})).toBeVisible();
     await page.getByRole('button',{name:'Done',exact:true}).click();
     await expect(change).toBeFocused();
-    await expect(page.locator('.play-subtopics-summary strong')).toHaveText('Practice chapter 1 + Practice chapter 24');
+    await expect(page.locator('.play-row.is-open strong')).toHaveText('Practice chapter 1 + Practice chapter 24');
     assert.deepEqual(await page.evaluate(()=>window.topicPickerFixture.calls),[]);
     await change.click();
     await expect(page.getByRole('searchbox')).toHaveValue('');
     await expect(page.getByRole('checkbox',{name:'Practice chapter 1',exact:true})).toBeChecked();
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog')).toHaveAccessibleName('Play');
+    await expect(page.getByRole('dialog')).toHaveAccessibleName('English Grammar');
     await expect(change).toBeFocused();
     await change.click();
     await page.getByRole('checkbox',{name:'All subtopics',exact:true}).click();
-    await page.getByRole('button',{name:'Back',exact:true}).click();
-    await expect(page.locator('.play-subtopics-summary strong')).toHaveText('All subtopics');
-    await page.getByRole('button',{name:'Find opponent',exact:true}).click();
+    await page.getByRole('button',{name:'Done',exact:true}).click();
+    await expect(page.locator('.play-row.is-open strong')).toHaveText('All subtopics');
+    await page.getByRole('button',{name:/^Play ranked/}).click();
     assert.deepEqual(await page.evaluate(()=>window.topicPickerFixture.calls),[{parentCategory:'topic-4',subcategories:[],allInCategory:true,mode:'ranked',ratingMode:'global'}]);
     assert.deepEqual(errors,[]);await page.close();
+  }
+});
+
+test('the ranked action and help use the selected language without labeling learning games as ranked', async t => {
+  const browser = await chromium.launch({ headless: true, ...browserOptions });
+  t.after(() => browser.close());
+  for (const [lang, ranked, unranked] of [['en', 'Play ranked', 'Find opponent'], ['uz', 'Reytingli o‘yin', 'Raqib topish']]) {
+    const { page, errors } = await openPicker(browser, { width: 320, height: 568 }, 'selected=4&mixed=1&lang=' + lang);
+    const action = page.locator('.play-action--match');
+    for (const policy of ['global', 'topic', 'learning']) {
+      await page.locator('.play-picker__rating-choice select').selectOption(policy);
+      const expected = policy === 'learning' ? unranked : ranked;
+      await expect(action).toContainText(expected);
+      await expect(action).toBeEnabled();
+      assert.ok(await action.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+      await page.locator('.play-picker__header button:not(.play-picker__close,.play-picker__back)').click();
+      await expect(page.locator('.play-rules h2').first()).toHaveText(expected);
+      await page.locator('.play-picker__back').click();
+    }
+    assert.deepEqual(errors, []);
+    await page.close();
   }
 });

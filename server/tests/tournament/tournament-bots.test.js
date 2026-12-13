@@ -273,6 +273,29 @@ test('fillTournamentWithBots fills missing slots using bottom seeds', () => {
     [3, 4]
   );
   assert.ok(botParticipants.every((p) => p.user_id === null));
+  assert.ok(botParticipants.every((p) => p.mmr_at_registration === 2000));
+});
+
+test('fill and replacement are independent and both require enabled tournament bots', () => {
+  for (const enabled of [false, true]) {
+    for (const fillOnStart of [false, true]) {
+      for (const replaceMissingBeforeMatch of [false, true]) {
+        const nk = new TournamentBotsMockNakama();
+        const policy = createPolicy({ enabled, fillOnStart, replaceMissingBeforeMatch, botMmr: 0 });
+        const filled = fillTournamentWithBots(nk, createLogger(), 't1', 4, policy);
+        assert.equal(filled, enabled && fillOnStart ? 2 : 0);
+        nk.findParticipant('p2').status = 'forfeited';
+        const result = reconcileTournamentMatchBots(nk, createLogger(), 'm1', policy);
+        assert.equal(result.replacedCount, enabled && replaceMissingBeforeMatch ? 1 : 0);
+        assert.equal(result.player1ParticipantId, 'p1');
+        if (result.replacedCount) {
+          assert.equal(nk.findParticipant(result.player2ParticipantId).mmr_at_registration, 0);
+        } else {
+          assert.equal(result.player2ParticipantId, 'p2');
+        }
+      }
+    }
+  }
 });
 
 test('fillTournamentWithBots respects disabled policy', () => {

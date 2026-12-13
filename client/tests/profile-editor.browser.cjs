@@ -77,7 +77,7 @@ test('the editor previews real equipped identity and saves personal fields witho
   const page = await open(t, { width: 1440, height: 1000 });
   const selections = await page.evaluate(() => structuredClone(window.progressionFixture.profile.selections));
   await expect(save(page)).toBeDisabled();
-  await expect(preview(page).locator('.progression-portrait__frame img')).toHaveAttribute('src', '/assets/progression/solar_halo.svg');
+  await expect(preview(page).locator('.progression-portrait__frame img')).toHaveAttribute('src', /^\/assets\/frames-v2\/solar_halo-[a-f0-9]+\.svg$/);
   await expect(preview(page).locator('.profile-hero__cover img')).toHaveAttribute('src', '/assets/progression/cover-observatory-1536.webp');
   await page.getByLabel('Game name', { exact: true }).fill('Curious Ikboljon');
   await page.getByLabel('About you', { exact: false }).fill('Learning through play.');
@@ -180,7 +180,7 @@ test('drafts survive earned-style navigation and offline retry reuses the same s
   await page.evaluate(() => { window.editorTest.failSave = true; });
   await save(page).click();
   await expect(page.getByRole('alert')).toBeVisible();
-  await expect(page.getByRole('alert')).toContainText('Your draft is safe');
+  await expect(page.getByRole('alert')).toContainText('Your draft is still here');
   await page.evaluate(() => { window.editorTest.failSave = false; });
   await save(page).click();
   await expect(page.locator('#my-profile-screen .profile-hero__name')).toHaveText('Unsaved learner');

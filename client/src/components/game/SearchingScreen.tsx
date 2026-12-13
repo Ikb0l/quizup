@@ -5,6 +5,7 @@ import { useGameStore } from '../../stores/gameStore';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { MatchAvatar } from './MatchUI';
 import { MatchIntroduction } from './MatchIntroduction';
+import { MatchRatingLabel } from './MatchRatingLabel';
 import { SearchWorldMap } from './SearchWorldMap';
 import { useSearchHandoff } from '../../hooks/useMatchHandoff';
 import '../../styles/search-motion.css';
@@ -13,7 +14,7 @@ export function SearchingScreen() {
   const root = useRef<HTMLElement>(null);
   useSearchHandoff(root);
   const { t } = useTranslation();
-  const { phase, cancelSearching, openLeavePrompt, searchStartTime, queueRatingMode, startBotFromSearch, matchJoinInProgress, error } =
+  const { phase, matchMode, cancelSearching, openLeavePrompt, searchStartTime, queueRatingMode, startBotFromSearch, matchJoinInProgress, error } =
     useGameStore();
   const { user, topic, practice } = useMatchIdentity();
   const [now, setNow] = useState(Date.now);
@@ -95,10 +96,15 @@ export function SearchingScreen() {
           <div role="status">
             <h1 id="opponent-search-title">{t(cancelling ? 'matchUi.cancelling' : matchJoinInProgress || phase === 'matched' ? 'matchUi.preparingMatch' : 'matchUi.searching')}</h1>
           </div>
-          <span className="opponent-search__elapsed" role="timer" aria-label={t('matchUi.searchElapsed')}>
-            {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')}
-          </span>
-          <p className="opponent-search__notice">{t(`matchmaking.rating.${queueRatingMode || 'global'}`)}</p>
+          {phase === 'matched' ? <>
+            <span className="opponent-search__elapsed">{t('overlay.waitingForOpponent')}</span>
+            <MatchRatingLabel />
+          </> : <>
+            <span className="opponent-search__elapsed" role="timer" aria-label={t('matchUi.searchElapsed')}>
+              {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')}
+            </span>
+            <p className="opponent-search__notice">{t(`matchmaking.rating.${queueRatingMode || 'global'}`)}</p>
+          </>}
           {cancelFailed && (
             <p className="opponent-search__notice" data-feedback="notice" role="alert">
               {error || t('matchUi.cancelFailed')}
@@ -106,7 +112,7 @@ export function SearchingScreen() {
           )}
           <div className="opponent-search__actions">
             <div className="opponent-search__bot-slot">
-              <button className="opponent-search__cancel opponent-search__bot" hidden={elapsed < 60} disabled={cancelling || matchJoinInProgress || phase !== 'searching'}
+              <button className="opponent-search__cancel opponent-search__bot" hidden={elapsed < 60 || (phase === 'matched' && matchMode !== 'ranked')} disabled={cancelling || matchJoinInProgress || phase !== 'searching'}
                 onClick={() => void startBotFromSearch()}>{t('matchmaking.playBot')}</button>
             </div>
             <button className="opponent-search__cancel" data-sound="dismiss" disabled={cancelling || matchJoinInProgress} onClick={() => void cancel()}>

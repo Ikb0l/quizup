@@ -51,7 +51,15 @@ export function ChatMessageSearch({ active, onClose, onJump }: { active: boolean
   const messages = term && result && (result.conversation.stateVersion ?? 0) >= version && (result.conversation.lastRevision ?? 0) >= (revision ?? 0) ? result.messages : [];
   return <section className="chat-message-search" hidden={!active} aria-label={t('chat.searchMessages')} onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); onClose(); } }}>
     <label className="chat-search"><SearchIcon size={18} /><input ref={input} type="search" maxLength={80} value={query}
-      aria-label={t('chat.searchMessages')} placeholder={t('chat.searchMessages')} onChange={event => { setQuery(event.target.value); setResult(null); }} />
+      aria-label={t('chat.searchMessages')} placeholder={t('chat.searchMessages')} onChange={event => {
+        const next = event.target.value;
+        setQuery(next);
+        if (next.trim() !== term) {
+          setResult(null);
+          setLoading(false);
+          setError(false);
+        }
+      }} />
       <button className="chat-icon-button" aria-label={t('common.close')} onClick={onClose}><XIcon size={18} /></button></label>
     <div className="chat-message-search__results">
       {!term && <p className="chat-status">{t('chat.searchMessagesHint')}</p>}

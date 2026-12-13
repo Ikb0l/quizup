@@ -362,6 +362,40 @@ test('a lost capture acknowledgement retries identical immutable source facts an
   assert.equal(writes[1].archives[0].completedAt, writes[0].archives[0].completedAt);
 });
 
+test('cancelled tournament attempts cannot report a result or consume the replacement game identity', () => {
+  const nk = database();
+  const state = pendingTournament({
+    progressionCompletedAtMs: 2000,
+    progressionQuestionFacts: [{questionId, itemId: 'item-reading', topicId: topic, index: 0}],
+  });
+  for (const reason of ['all_disconnected','waiting_timeout','insufficient_questions','media_unavailable',
+    'terminated','tournament_cancelled','configuration_unavailable','ranked_reset','cancelled','unknown']) {
+    for (const score of [80, 120]) {
+      state.players[owner].score = score;
+      const cancelled = sources.buildProgressionSources(state, {winnerId: null, reason}, nk);
+      assert.equal(cancelled.length, 2);
+      assert.ok(cancelled.every(s => s.facts.tournamentReport === null));
+      const next = {...state, matchId: 'replacement-runtime'};
+      const played = sources.buildProgressionSources(next, outcome, nk);
+      assert.notEqual(played[0].logicalSourceId, cancelled[0].logicalSourceId);
+      assert.deepEqual(played, sources.buildProgressionSources(next, outcome, nk));
+      assert.equal(played[0].facts.tournamentReport.runtimeId, next.matchId);
+      assert.equal(played[0].facts.tournamentReport.ordinal, 2);
+    }
+  }
+});
+
+test('recovery preserves pre-upgrade captures only for the same runtime, owner and ordinal', () => {
+  const state = pendingTournament({ recoveringCompletion: true,
+    progressionQuestionFacts: [{questionId, itemId: 'item-reading', topicId: topic, index: 0}] });
+  const nk = database({ sqlQuery(sql, args) {
+    assert.match(sql, /match_id=\$2/);
+    assert.deepEqual(args, ['recovery-test', state.matchId, 'tournament:series:game:2', [owner, peer]]);
+    return [{user_id:owner}];
+  }});
+  assert.deepEqual(sources.buildProgressionSources(state, outcome, nk).map(s=>s.userId), [peer]);
+});
+
 test('immediate progression delivery uses the current mute flag while durable accounting still completes', t => {
   const hints = [], applied = [];
   let notificationsEnabled = false;
@@ -448,6 +482,13 @@ test('the ended loop retains a delayed capture, then reports the tournament resu
   handlers.matchLoop({}, logger, nk, dispatcher, 3000, state, []);
   assert.deepEqual(events, ['capture', 'report']);
   assert.equal(state.archiveSaved, true);
+  assert.equal(state.pendingProgressionTournamentResult, null);
+});
+
+test('a queued report cannot override a cancelled outcome on live retry', () => {
+  const state = pendingTournament({lastMatchEnd:{reason:'terminated'}, progressionCaptured:[]});
+  const nk = database({ sqlQuery: () => assert.fail('cancellation cannot enter result handling') });
+  helpers.flushProgressionTournamentResult(state, nk, logger);
   assert.equal(state.pendingProgressionTournamentResult, null);
 });
 

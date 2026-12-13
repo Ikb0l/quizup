@@ -1,5 +1,7 @@
 import { playerErrorText } from '../lib/player-feedback';
 // Donate Screen - Support the game with Telegram Stars
+import { useMotionEnabled } from '../hooks/useMotionEnabled';
+import { useSettingsStore } from '../stores/settingsStore';
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
@@ -64,7 +66,9 @@ function DonationTierCard({
   tier,
   selected,
   onSelect,
+  disabled,
 }: {
+  disabled: boolean;
   tier: DonationTier;
   selected: boolean;
   onSelect: () => void;
@@ -78,7 +82,14 @@ function DonationTierCard({
           ? 'border-accent-teal bg-accent-teal/10 shadow-glow-teal'
           : 'border-white/10 bg-white/5 hover:border-white/20'
       )}
-      onClick={onSelect}
+      role="button"
+      tabIndex={disabled ? -1 : 0}
+      aria-pressed={selected}
+      aria-disabled={disabled}
+      onKeyDown={event => {
+        if (!disabled && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onSelect(); }
+      }}
+      onClick={disabled ? undefined : onSelect}
     >
       {tier.popular && (
         <div className="absolute top-0 right-0 bg-accent-purple text-white text-xs font-bold px-3 py-1 rounded-bl-lg">
@@ -125,7 +136,8 @@ function DonationTierCard({
 
 export function DonateScreen({ onBack }: DonateScreenProps) {
   const { t } = useTranslation();
-  void t; // Reserved for future localization
+  const motionEnabled = useMotionEnabled();
+  const [pending, setPending] = useState<{ id: string; stars: number } | null>(null);
   const [starsAvailable, setStarsAvailable] = useState(false);
   useEffect(() => {
     let active = true;
@@ -148,51 +160,50 @@ export function DonateScreen({ onBack }: DonateScreenProps) {
   const [manualError, setManualError] = useState<string | null>(null);
 
   const selectedTierData = donationTiers.find(t => t.id === selectedTier);
-  const finalStars = customStars ? parseInt(customStars, 10) : selectedTierData?.stars || 0;
+  const finalStars = customStars ? Number(customStars) : selectedTierData?.stars || 0;
+
+  const validStars = Number.isSafeInteger(finalStars) && finalStars >= 50;
+  const confirm = async (payment: { id: string; stars: number }) => {
+    const result = await nakama.rpc<{ success: boolean; donationId: string; stars?: number }>(
+      'confirm_stars_payment', { donationId: payment.id });
+    if (!result.success || result.donationId !== payment.id ||
+        (result.stars != null && result.stars !== payment.stars)) return;
+    setPending(null);
+    setShowSuccess(true);
+    if (useSettingsStore.getState().settings.hapticsEnabled) telegram.notificationOccurred('success');
+  };
 
   const handleDonate = async () => {
-    if (!starsAvailable) return;
-    if (finalStars < 50) {
-      setError(t('feedback.starsMinimum'));
-      return;
-    }
-
+    if (!starsAvailable || isProcessing || !validStars) return;
     setIsProcessing(true);
     setError(null);
 
     try {
-      // Step 1: Create invoice on server
+      // Retry verification of the same invoice, never a second charge.
+      if (pending) { await confirm(pending); return; }
       const response = await nakama.rpc<{ invoiceUrl?: string; donationId?: string }>('create_stars_invoice', {
         stars: finalStars,
         tier: selectedTier || 'custom',
         title: selectedTierData?.name || 'Custom Donation',
-        description: `Support Islamic Quiz - ${selectedTierData?.name || 'Thank you!'}`,
+        description: t('discovery.brand') + ' · ' + (selectedTierData?.name || 'Stars'),
       });
 
-      if (!response.invoiceUrl) {
+      if (!response.invoiceUrl || !response.donationId) {
         throw new Error('Failed to create payment invoice');
       }
 
       // Step 2: Open Telegram Stars payment
       const paymentStatus = await telegram.openInvoice(response.invoiceUrl);
 
-      if (paymentStatus === 'paid') {
-        // Step 3: Confirm payment on server (server validates via webhook)
-        await nakama.rpc('confirm_stars_payment', {
-          donationId: response.donationId,
-        });
-
-        // Show success
-        telegram.notificationOccurred('success');
-        setShowSuccess(true);
-      } else if (paymentStatus === 'cancelled') {
-        setError(t('feedback.paymentCancelled'));
+      if (paymentStatus === 'paid' || paymentStatus === 'pending') {
+        const payment = { id: response.donationId, stars: finalStars };
+        setPending(payment);
+        if (paymentStatus === 'paid') await confirm(payment);
       } else {
-        setError(t('feedback.payment'));
+        setError(t(paymentStatus === 'cancelled' ? 'feedback.paymentCancelled' : 'feedback.payment'));
       }
     } catch (err: unknown) {
       setError(playerErrorText(t, err, 'payment'));
-      telegram.notificationOccurred('error');
     } finally {
       setIsProcessing(false);
     }
@@ -235,20 +246,20 @@ export function DonateScreen({ onBack }: DonateScreenProps) {
         className="min-h-viewport bg-gradient-main flex items-center justify-center px-4"
       >
         <motion.div
-          initial={{ scale: 0, opacity: 0 }}
+          initial={motionEnabled ? { scale: .96, opacity: 0 } : false}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: 'spring', stiffness: 200, damping: 15 }}
           className="text-center"
         >
           <motion.span
             className="text-8xl block mb-6"
-            animate={{ y: [0, -20, 0], rotate: [0, 10, -10, 0] }}
+            animate={motionEnabled ? { y: [0, -5, 0] } : undefined}
             transition={{ duration: 1, delay: 0.3 }}
           >
             💝
           </motion.span>
           <h2 className="font-display text-3xl font-black text-white mb-2">
-            Thank You!
+            {t('feedback.receivedStars', { count: finalStars })}
           </h2>
           <p className="text-text-secondary mb-6">
             Your support means the world to us!
@@ -290,7 +301,7 @@ export function DonateScreen({ onBack }: DonateScreenProps) {
         <motion.div variants={slideUpVariants} className="text-center mb-6">
           <span className="text-6xl block mb-3">💝</span>
           <h2 className="font-display text-2xl font-black text-white mb-2">
-            Support Islamic Quiz
+            {t('discovery.brand')}
           </h2>
           <p className="text-text-secondary">
             Help us keep the game free and ad-free for everyone.
@@ -314,6 +325,7 @@ export function DonateScreen({ onBack }: DonateScreenProps) {
             <DonationTierCard
               key={tier.id}
               tier={tier}
+              disabled={isProcessing || !!pending}
               selected={selectedTier === tier.id}
               onSelect={() => {
                 setSelectedTier(tier.id);
@@ -335,6 +347,7 @@ export function DonateScreen({ onBack }: DonateScreenProps) {
                 <input
                   type="number"
                   value={customStars}
+                  disabled={isProcessing || !!pending}
                   onChange={(e) => {
                     setCustomStars(e.target.value);
                     setSelectedTier('');
@@ -346,7 +359,7 @@ export function DonateScreen({ onBack }: DonateScreenProps) {
                 />
               </div>
               <p className="text-xs text-text-secondary mt-2">
-                Minimum: 50 Stars
+                {t('feedback.invalidStars')}
               </p>
             </div>
           </Card>
@@ -457,25 +470,29 @@ export function DonateScreen({ onBack }: DonateScreenProps) {
           </motion.div>
         )}
 
-        {/* Donate Button */}
+        {pending && <p role="status" className="mb-3 text-center text-sm">
+          {t('feedback.pendingStars', { count: pending.stars })}
+        </p>}
         <motion.div variants={slideUpVariants}>
           <Button
             variant="gaming"
             size="xl"
             fullWidth
             onClick={handleDonate}
-            disabled={!starsAvailable || isProcessing || finalStars < 50 || !telegram.isPaymentAvailable}
-            pulsing={starsAvailable && finalStars >= 50 && telegram.isPaymentAvailable}
+            disabled={!starsAvailable || isProcessing || !validStars || !telegram.isPaymentAvailable}
+            pulsing={false}
           >
             {isProcessing ? (
               <span className="flex items-center gap-2">
                 <motion.div
-                  animate={{ rotate: 360 }}
+                  animate={motionEnabled ? { rotate: 360 } : undefined}
                   transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}
                   className="w-5 h-5 border-2 border-white border-t-transparent rounded-full"
                 />
-                Processing...
+                {pending ? t('common.loading') : t('feedback.pendingStars', { count: finalStars })}
               </span>
+            ) : pending ? (
+              <span>{t('feedback.checkStars')}</span>
             ) : (
               <span className="flex items-center gap-2">
                 <span className="text-yellow-400">⭐</span>

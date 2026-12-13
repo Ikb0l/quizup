@@ -151,6 +151,7 @@ export function matchInit(
   var tournamentPlayer2UserId = params.tournamentPlayer2UserId || null;
   var tournamentPlayer1IsBot = params.tournamentPlayer1IsBot === 'true';
   var tournamentPlayer2IsBot = params.tournamentPlayer2IsBot === 'true';
+  var tournamentBotMmr = Number(params.tournamentBotMmr);
   var botDisplayName = params.botDisplayName || 'Quiz Bot';
   var botDifficultyProfile: any = null;
   if (params.botDifficultyProfile) {
@@ -374,6 +375,7 @@ export function matchInit(
     tournamentPlayer2UserId: tournamentPlayer2UserId,
     tournamentPlayer1IsBot: tournamentPlayer1IsBot,
     tournamentPlayer2IsBot: tournamentPlayer2IsBot,
+    tournamentBotMmr: isTournament && botMatch && Number.isFinite(tournamentBotMmr) ? tournamentBotMmr : null,
     botDisplayName: botDisplayName,
     botDifficultyProfile: botDifficultyProfile,
     allowSpectators: allowSpectators,
@@ -463,7 +465,7 @@ export function matchJoinAttempt(
   logger.debug('matchJoinAttempt: userId=' + presence.userId + ', phase=' + state.phase +
     ', isChallenge=' + state.isChallenge + ', isTournament=' + state.isTournament);
   var returningPlayer = state.players?.[presence.userId];
-  if (isConductMatch(state) && state.phase !== 'waiting' && state.phase !== 'ended'
+  if (isConductMatch(state) && state.phase !== 'ended'
     && returningPlayer && !returningPlayer.connected && disconnectRemainingMs(state, returningPlayer, tick) <= 0) {
     return {state:state,accept:false,rejectMessage:'Reconnect allowance has expired'};
   }
@@ -1288,7 +1290,7 @@ export function ensureBotPlayer(state: any, logger: nkruntime.Logger): void {
   state.players[state.botId] = {
     oderId: state.botId,
     username: botDisplayName,
-    mmr: humanMmr,
+    mmr: state.tournamentBotMmr ?? humanMmr,
     rd: GAME_CONFIG.STARTING_RD,
     volatility: GAME_CONFIG.STARTING_VOLATILITY,
     score: 0,
@@ -1559,7 +1561,10 @@ export function matchLoop(
         }
 
         if (expectedPlayer && typeof expectedPlayer.lastDisconnectTick === 'number') {
-          if ((tick - expectedPlayer.lastDisconnectTick) >= waitingGraceTicks) {
+          var expired = isConductMatch(state)
+            ? disconnectRemainingMs(state, expectedPlayer, tick) <= 0
+            : tick - expectedPlayer.lastDisconnectTick >= waitingGraceTicks;
+          if (expired) {
             expectedDisconnectedPastGrace = true;
           } else {
             expectedPendingGrace = true;
@@ -1620,8 +1625,11 @@ export function matchLoop(
       state.questionStartTick = questionStartTick;
     }
     var questionTime = (tick - questionStartTick) / ticksPerSecond;
-    var questionTimedOut = !Number.isFinite(questionTime) || questionTime >= questionTimeLimit
-      || (Number.isFinite(state.answerDeadlineMs) && Date.now() >= state.answerDeadlineMs);
+    // Tick boundaries can run ahead of the deadline advertised to players.
+    // Keep tick timing for older matches that have no absolute deadline.
+    var questionTimedOut = state.optionsBroadcast !== false && (Number.isFinite(state.answerDeadlineMs)
+      ? Date.now() >= state.answerDeadlineMs
+      : !Number.isFinite(questionTime) || questionTime >= questionTimeLimit);
     var allAnswered = true;
     for (var oderId in state.players) {
       if (!state.players[oderId].answeredCurrent) {
@@ -1647,7 +1655,7 @@ export function matchLoop(
         var overtimeTransition = advanceOvertime(state);
         if (overtimeTransition === 'started') {
           freezeProgressionQuestions(state, nk, logger);
-          startRoundIntro(state, tick, dispatcher, logger);
+          startRoundIntro(state, tick, dispatcher, logger, nk);
         } else if (overtimeTransition === 'unavailable') {
           endMatch(state, tick, dispatcher, nk, logger, null, 'insufficient_questions');
         } else if (state.isTournament && matchScoresTied(state)) {
@@ -1655,7 +1663,7 @@ export function matchLoop(
           endMatch(state, tick, dispatcher, nk, logger, null, 'tiebreak_required');
         } else endMatch(state, tick, dispatcher, nk, logger);
       } else {
-        startRoundIntro(state, tick, dispatcher, logger);
+        startRoundIntro(state, tick, dispatcher, logger, nk);
       }
     }
   } else if (state.phase === 'ended') {

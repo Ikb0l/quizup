@@ -130,7 +130,7 @@ test('press ripple keeps the hit target fixed; receipt rings wait for acknowledg
   assert.equal(await page.evaluate(() => window.receiptCalls), 1);
 });
 
-test('confirmed gains animate only crossed divisions; portrait reactions and lead exit share the reveal budget', async t => {
+test('confirmed gains animate only crossed divisions; the confirmed leader alone receives a new rim', async t => {
   const page = await setup(t);
   // 7 questions × 210 points gives a first division at 367.5.
   await open(page, { mine: 350, theirs: 370 });
@@ -161,12 +161,13 @@ test('confirmed gains animate only crossed divisions; portrait reactions and lea
       outsideAnswer: edge.left < answer.left && edge.right > answer.right,
       goldSweep: rail.querySelector('.duel-score-rail__streak > b').getAnimations().length,
       outgoing: document.querySelector('.duel-portrait__leader[data-outgoing]').getAnimations().length,
+      ignition: document.querySelectorAll('.duel-portrait[data-lead-enter] .portrait-ignition').length,
     };
   });
   assert.deepEqual(actual.tickAnimations, [2, 0, 0]);
   assert.ok(Math.abs(actual.gainHeight - actual.expectedGainHeight) < 1);
   assert.equal(actual.portraitDelay, actual.scoreDelay);
-  assert.equal(actual.outsideAnswer, true); assert.equal(actual.goldSweep, 1); assert.equal(actual.outgoing, 1);
+  assert.equal(actual.outsideAnswer, true); assert.equal(actual.goldSweep, 1); assert.equal(actual.outgoing, 1); assert.equal(actual.ignition, 1);
   await page.evaluate(() => window.matchSequenceFixture.read(false, 6));
   await expect(page.locator('.duel-answer-burst')).toHaveCount(0);
   await expect(page.locator('.duel-portrait__leader[data-outgoing]')).toHaveCount(0);

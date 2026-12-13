@@ -196,6 +196,67 @@ test('season setup and recurrence use the real migrated database', { skip: !proc
       assert.equal((await p.query('SELECT bank_key FROM season_final_bank_preferences WHERE topic_id=$1',[topic])).rows[0].bank_key,bank);
       await cleanup();
     });
+    await t.test('setup and activation use effective game size and distinct playable questions', async () => {
+      const db=await p.connect();
+      try {
+        await db.query('BEGIN');
+        await db.query("INSERT INTO game_config(config_key,config_value) VALUES('question_counts',$1) ON CONFLICT(config_key) DO UPDATE SET config_value=EXCLUDED.config_value", [{default_normal:7,max_normal:50}]);
+        await db.query('UPDATE categories SET questions_per_match=NULL,min_questions_required=10 WHERE id=$1',[topic]);
+        // An earlier private-bank check copies one question from this topic.
+        // Keep exactly ten playable rows, independent of the duplicate's UUID.
+        await db.query(`DELETE FROM questions WHERE category=$1 AND id NOT IN (
+          SELECT id FROM public_question_catalogue(ARRAY[$1]::text[]) ORDER BY id LIMIT 10
+        )`,[key]);
+        const playable=await db.query('SELECT unique_count FROM public_question_catalogue_counts(ARRAY[$1]::text[])',[key]);
+        assert.equal(Number(playable.rows[0].unique_count),10);
+        const input=body(); input.rules.qualification.minimumQuestions=10;
+        const validate=async()=> (await db.query('SELECT season_validation($1,NULL) v,season_topics_ready($1) ready',[input.rules])).rows[0];
+        let check=await validate();
+        assert.equal(check.v.valid,false); assert.equal(check.ready,false);
+        assert.match(check.v.issues.find(i=>i.code==='topic_unready').message,/7 questions per game.*10/);
+        await db.query('UPDATE categories SET questions_per_match=20 WHERE id=$1',[topic]);
+        check=await validate();
+        assert.equal(check.v.valid,false); assert.equal(check.ready,false);
+        assert.match(check.v.issues.find(i=>i.code==='topic_unready').message,/10 distinct.*20/);
+        await db.query('UPDATE categories SET questions_per_match=10 WHERE id=$1',[topic]);
+        check=await validate(); assert.equal(check.ready,true); assert.equal(check.v.valid,true);
+        const draft=await review(input,randomUUID(),actor,db);
+        const scheduled=await publish(draft,randomUUID(),db);
+        await db.query('UPDATE categories SET questions_per_match=NULL WHERE id=$1',[topic]);
+        await db.query("UPDATE seasons SET start_date=now()-interval '1 second' WHERE id=$1",[scheduled.detail.season.id]);
+        assert.equal((await db.query('SELECT season_activate($1) a',[scheduled.detail.season.id])).rows[0].a.reason,'content_unready');
+      } finally { await db.query('ROLLBACK'); db.release(); }
+    });
+    await t.test('rescheduling keeps the published invitation window intact, and cancellation retires it',async()=>{
+      const input=body(); input.finalConfig=createSeasonFinalConfig(input.rules); input.finalConfig.online.topicKey=bank;
+      const scheduled=await publish(await review(input)), sid=scheduled.detail.season.id;
+      const rsvp=input.finalConfig.rsvpDeadlineMs;
+      const move=endsAtMs=>p.query("SELECT season_operation($1,$2,$3,$4,'reschedule',$5,$6)",
+        [actor,randomUUID(),sid,scheduled.detail.season.revision,{reason:'Move the season calendar',startsAtMs:input.rules.startsAtMs,endsAtMs},randomUUID()]);
+      await assert.rejects(move(input.finalConfig.eventStartsAtMs+86400000),/SEASON_FINAL_SCHEDULE_CONFLICT/);
+      const latestEnd=rsvp-input.rules.maxMatchDurationMs-3600000;
+      await assert.rejects(move(latestEnd+1),/SEASON_FINAL_SCHEDULE_CONFLICT/);
+      await move(latestEnd);
+      await cancel(sid);
+      await p.query("SELECT season_operation($1,$2,id,revision,'archive',$3,$4) FROM seasons WHERE id=$5",
+        [actor,randomUUID(),{reason:'Archive cancelled season'},randomUUID(),sid]);
+      for(let i=0;i<2;i++) {
+        const stage=(await p.query("SELECT season_run_worker_stage('championships',$1) result",[randomUUID()])).rows[0].result;
+        assert.equal(stage.error,null);
+      }
+      const final=(await p.query('SELECT state,automation_reason,config FROM season_championships WHERE season_id=$1',[sid])).rows[0];
+      assert.equal(final.state,'cancelled'); assert.equal(final.automation_reason,'cancelled'); assert.equal(final.config.rsvpDeadlineMs,rsvp);
+    });
+    await t.test('rescheduling may not consume the next approved monthly slot',async()=>{
+      const input=body({recurring:true});
+      const calendar=(await p.query('SELECT season_ms(season_calendar_start(to_timestamp($1/1000.0),$2,1)) AS next',[input.rules.startsAtMs,input.rules.timezone])).rows[0];
+      input.rules.endsAtMs=Number(calendar.next)-86400000;
+      const scheduled=await publish(await review(input));
+      await assert.rejects(p.query("SELECT season_operation($1,$2,$3,$4,'reschedule',$5,$6)",
+        [actor,randomUUID(),scheduled.detail.season.id,scheduled.detail.season.revision,
+          {reason:'Move into next month',startsAtMs:input.rules.startsAtMs,endsAtMs:Number(calendar.next)},randomUUID()]),
+        /SEASON_SERIES_SCHEDULE_CONFLICT/);
+    });
     await t.test('multiple reviews in one transaction return and publish the newest revision, including after reload',async()=>{
       const db=await p.connect();
       try {

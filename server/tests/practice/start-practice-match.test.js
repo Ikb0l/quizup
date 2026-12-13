@@ -51,10 +51,14 @@ class PracticeMatchMockNakama {
     ];
     this.questionCounts = options.questionCounts || { astronomy: 10 };
     this.rawQuestionCounts = options.rawQuestionCounts || this.questionCounts;
+    this.config = {};
     this.catalogueReads = 0;
   }
 
   sqlQuery(sql, params = []) {
+    if (sql.includes('SELECT config_value FROM game_config WHERE config_key = $1')) {
+      return params[0] in this.config ? [{ config_value: this.config[params[0]] }] : [];
+    }
     if (sql.includes('public_question_catalogue(') || sql.includes('public_question_catalogue_counts(')) {
       this.catalogueReads++;
     }
@@ -293,6 +297,42 @@ test('public category timer matches the global admin timer and runtime upper bou
   }
 });
 
+test('a warm topic list applies changed defaults and both caps before testing eligibility', () => {
+  resetCategoryCache();
+  const categories = ['normal', 'vocabulary'].flatMap(category_type => [null, 20].map(questions_per_match => {
+    const id = category_type + (questions_per_match ? '_override' : '');
+    return { id, category_key: id, category_type, min_questions_required: 1, questions_per_match };
+  }));
+  const nk = new PracticeMatchMockNakama({
+    categories, questionCounts: { normal: 3, vocabulary: 12, normal_override: 12, vocabulary_override: 12 },
+  });
+  const read = () => Object.fromEntries(JSON.parse(rpcGetCategories({}, createLogger(), nk, '{}'))
+    .categories.map(topic => [topic.id, topic.questionsPerMatch]));
+  nk.config.question_counts = { default_normal: 2, max_normal: 4, default_vocabulary: 3, max_vocabulary: 5 };
+  assert.deepEqual(read(), { normal: 2, normal_override: 4, vocabulary: 3, vocabulary_override: 5 });
+  // Another runtime saves the settings. This runtime's catalogue is still cached.
+  nk.config.question_counts = { default_normal: 5, max_normal: 7, default_vocabulary: 6, max_vocabulary: 8 };
+  assert.deepEqual(read(), { normal_override: 7, vocabulary: 6, vocabulary_override: 8 });
+  nk.config.question_counts = { default_normal: 3, max_normal: 3, default_vocabulary: 1, max_vocabulary: 2 };
+  assert.deepEqual(read(), { normal: 3, normal_override: 3, vocabulary: 1, vocabulary_override: 2 });
+});
+
+for (const start of [rpcStartPracticeMatch, rpcStartBotMatch]) {
+  test(`${start.name} checks the current default even before the next catalogue request`, () => {
+    resetCategoryCache();
+    const nk = new PracticeMatchMockNakama();
+    nk.categories[1].questions_per_match = null;
+    const launch = () => start({ userId: 'player' }, createLogger(), nk, JSON.stringify({ category: 'science' }));
+    nk.config.question_counts = { default_normal: 10 };
+    assert.equal(JSON.parse(rpcGetCategories({}, createLogger(), nk, '{}')).categories.length, 2);
+    nk.config.question_counts = { default_normal: 11 };
+    assert.throws(launch, /No playable subcategories/);
+    assert.equal(nk.lastMatchCreateParams, null);
+    nk.config.question_counts = { default_normal: 9 };
+    assert.equal(JSON.parse(launch()).matchId, 'm_practice_1');
+  });
+}
+
 test('public category timer honors only enabled valid topic overrides', () => {
   for (const [inherit, seconds, expected] of [[false, 45, 45], [true, 45, 25], [undefined, 45, 25], [false, 5, 5], [false, 200, 200], [false, 4, 25], [false, 201, 25]]) {
     resetCategoryCache();
@@ -316,9 +356,15 @@ test('public topics use one fresh catalogue snapshot while preserving distinct e
   assert.equal(nk.catalogueReads, 1);
   assert.deepEqual(categories.map(category => category.id), ['science', 'astronomy']);
   assert.equal(categories.find(category => category.id === 'astronomy').overtimeAvailable, true);
-  // The next request must honor newly private/reserved or underfilled content,
-  // even while category metadata remains cached.
+  // The next request must honor newly private/reserved or underfilled content.
   nk.questionCounts.astronomy = 9;
   assert.deepEqual(read(), []);
   assert.equal(nk.catalogueReads, 2);
+});
+
+test('catalogue read failures stay distinct from a legitimately empty question bank', () => {
+  const empty = new PracticeMatchMockNakama({ questionCounts: {} });
+  assert.deepEqual(JSON.parse(rpcGetCategories({}, createLogger(), empty, '{}')), { categories: [] });
+  empty.sqlQuery = () => { throw new Error('Temporary outage'); };
+  assert.throws(() => rpcGetCategories({}, createLogger(), empty, '{}'), /Topic catalogue unavailable/);
 });

@@ -101,21 +101,22 @@ test('score impact starts at point arrival and a central milestone keeps answer 
       for (const a of document.getAnimations()) { a.pause(); a.currentTime = 1600; }
       const badge = document.querySelector('.feedback-headline-layer');
       const b = badge.getBoundingClientRect();
-      const overlaps = selector => {
-        const r = document.querySelector(selector).getBoundingClientRect();
-        return Math.min(b.right, r.right) > Math.max(b.left, r.left) && Math.min(b.bottom, r.bottom) > Math.max(b.top, r.top);
-      };
       return { arrival, impactDelay, offset, offsetY,
         visible: Number(getComputedStyle(badge).opacity) > .95 && Number(getComputedStyle(badge.querySelector('.feedback-headline')).opacity) > .95,
         fits: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight,
-        overlaps: overlaps('.duel-scoreboard'),
+        center: Math.abs(b.x + b.width / 2 - innerWidth / 2) < 1 && Math.abs(b.y + b.height / 2 - innerHeight / 2) < 1,
+        overlaps: [...document.querySelectorAll('.duel-score-value')].some(el => {
+          const r = el.getBoundingClientRect();
+          const copy = badge.querySelector('.feedback-headline__copy').getBoundingClientRect();
+          return copy.left < r.right && r.left < copy.right && copy.top < r.bottom && r.top < copy.bottom;
+        }),
         numberSize: parseFloat(getComputedStyle(badge.querySelector('strong')).fontSize),
         pointerEvents: getComputedStyle(badge).pointerEvents,
       };
     });
     assert.equal(result.arrival, result.impactDelay);
     assert.ok(result.offset < 1 && result.offsetY < 1, JSON.stringify(result));
-    assert.equal(result.visible, true); assert.equal(result.fits, true); assert.equal(result.overlaps, false);
+    assert.equal(result.center, true); assert.equal(result.visible, true); assert.equal(result.fits, true); assert.equal(result.overlaps, false);
     assert.equal(result.pointerEvents, 'none');
     assert.ok(result.numberSize >= 58, JSON.stringify(result));
     sameTargets(before, await boxes(page.locator('.duel-answer')));
@@ -446,10 +447,15 @@ test('correct and wrong colors stay readable; sweeps, streak sparks and score-ba
       const cap = rail.querySelector('.duel-score-rail__cap').getBoundingClientRect();
       return { difference: Math.abs(fill.getBoundingClientRect().top - cap.top), thickness: cap.height };
     });
-    return { positions, sweepHeight: rail.querySelector('.duel-score-rail__shine').getBoundingClientRect().height, trackHeight: rail.clientHeight };
+    const shine = rail.querySelector('.duel-score-rail__shine').getAnimations()[0];
+    return { positions, mask: shine.effect.getKeyframes().map(frame => frame.clipPath).filter(Boolean),
+      start: 190 / Number(rail.getAttribute('aria-valuemax')) * 100,
+      end: 355 / Number(rail.getAttribute('aria-valuemax')) * 100 };
   });
   assert.ok(edge.positions.every(p => p.difference < 1 && Math.abs(p.thickness - 3) < .1), 'The edge follows the score throughout the charge without shrinking');
-  assert.ok(edge.sweepHeight >= edge.trackHeight - 5, 'Even a low score gets a sweep through the whole track');
+  const [start, end] = edge.mask.map(frame => [...frame.matchAll(/([.0-9]+)%/g)].map(m => Number(m[1])));
+  assert.ok(Math.abs(start[0] - (100 - edge.start)) < .001 && Math.abs(end[0] - (100 - edge.end)) < .001);
+  assert.ok([start, end].every(frame => Math.abs(frame.at(-1) - edge.start) < .001), 'The shine is restricted to the gain');
   await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
   assert.equal(await page.locator('.duel-score-rail__shine').first().evaluate(el => el.getAnimations().length), 0);
   assert.equal(await page.locator('.duel-score-rail__level').first().evaluate(el => el.getAnimations().length), 0);
@@ -464,7 +470,12 @@ test('timer tip follows the remaining arc, urgent pulses stop after selection an
   await expect(page.locator('.duel-timer__tip')).toBeVisible();
   await page.clock.runFor(8400);
   await expect(page.getByRole('timer')).toHaveCSS('color', 'rgb(255, 132, 117)');
-  await expect(page.locator('.duel-timer__pulse')).toHaveCSS('animation-name', 'match-timer-pulse');
+  const pulse = page.locator('.duel-timer__pulse');
+  await expect(pulse).toHaveCSS('animation-name', 'match-timer-pulse');
+  await pulse.evaluate(node => node.dataset.first = 'yes');
+  await page.clock.runFor(1050);
+  await expect(pulse).toHaveAttribute('data-first', 'yes');
+  await expect(page.locator('.duel-timer strong')).toHaveCSS('animation-name', 'none');
   await page.locator('.duel-answer').first().click();
   await expect(page.locator('.duel-timer__pulse')).toHaveCount(0);
   await expect(page.locator('.duel-timer strong')).toHaveCSS('animation-name', 'none');

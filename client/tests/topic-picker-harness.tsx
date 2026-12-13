@@ -77,6 +77,7 @@ export function Fixture() {
       selectedParentCategoryId={selection?.parentCategory} selectedSubcategoryIds={selection?.subcategories}
       selectedAllInCategory={selection?.allInCategory} selectedMode={selection?.mode}
       onRetryLoad={() => calls.push('retry')} onClose={() => setOpen(false)}
+      onNavigate={route => calls.push(route)}
       onConfirm={value => { calls.push(value); setSelection(value); setOpen(false); }} />
   </>;
 }

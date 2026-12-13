@@ -30,7 +30,7 @@ test('indexed durable report lookup preserves source ordering and eligibility on
         WHERE stack_id='beneficial-knowledge-capacity-2026-09-23'`)).rowCount, 1);
       await db.query('BEGIN');
       await db.query(`CREATE TEMP TABLE tournaments(id uuid PRIMARY KEY,status text);
-        CREATE TEMP TABLE tournament_matches(id uuid PRIMARY KEY,tournament_id uuid,status text,series_game_count integer);
+        CREATE TEMP TABLE tournament_matches(id uuid PRIMARY KEY,tournament_id uuid,status text,series_game_count integer,nakama_match_id text);
         CREATE TEMP TABLE progression_sources(user_id uuid,sequence bigint,source_kind text,
           match_id text,facts jsonb,captured_at timestamptz);`);
       await db.query('SET LOCAL search_path TO pg_temp,public');
@@ -43,13 +43,14 @@ test('indexed durable report lookup preserves source ordering and eligibility on
       for (const [id, status] of [[active, 'in_progress'], [paused, 'paused'], [cancelled, 'cancelled']])
         await db.query('INSERT INTO tournaments VALUES($1,$2)', [id, status]);
       for (const [id, eventId, status, count] of [
-        [accepted, active, 'in_progress', 1], [pausedMatch, paused, 'ready', 0],
+        [accepted, active, 'in_progress', 1], [pausedMatch, paused, 'in_progress', 0],
         [completedMatch, active, 'completed', 0], [cancelledMatch, cancelled, 'ready', 0],
         [wrongOrdinal, active, 'ready', 2],
-      ]) await db.query('INSERT INTO tournament_matches VALUES($1,$2,$3,$4)', [id, eventId, status, count]);
+      ]) await db.query('INSERT INTO tournament_matches VALUES($1,$2,$3,$4,$5)', [id, eventId, status, count,
+        id === accepted ? 'oldest-eligible' : id === pausedMatch ? 'paused-event' : 'unrelated']);
 
       async function source(matchId, sequence, ageSeconds, ordinal, runtime, kind = 'match_completed') {
-        const facts = { tournamentMatchId: matchId, opponentId: randomUUID(),
+        const facts = { tournamentMatchId: matchId, opponentId: randomUUID(), reason: 'completed',
           tournamentReport: { ordinal, winnerId: randomUUID(), runtimeId: runtime } };
         await db.query(`INSERT INTO progression_sources VALUES($1,$2,$3,$4,$5::jsonb,
           NOW()-($6::int*INTERVAL '1 second'))`,
@@ -69,6 +70,10 @@ test('indexed durable report lookup preserves source ordering and eligibility on
       const newRows = (await db.query(PROGRESSION_TOURNAMENT_REPORT_QUERY)).rows;
       assert.deepEqual(newRows, oldRows);
       assert.deepEqual(newRows.map(row => row.match_id).sort(), ['oldest-eligible', 'paused-event']);
+      await db.query("UPDATE tournament_matches SET nakama_match_id='later-eligible' WHERE id=$1",[accepted]);
+      assert.equal((await db.query(PROGRESSION_TOURNAMENT_REPORT_QUERY)).rows.find(row=>row.id===accepted).match_id,'later-eligible');
+      await db.query("UPDATE progression_sources SET facts=jsonb_set(facts,'{reason}','\"terminated\"') WHERE match_id='later-eligible'");
+      assert.deepEqual((await db.query(PROGRESSION_TOURNAMENT_REPORT_QUERY)).rows.map(row=>row.match_id),['paused-event']);
     } finally {
       await db.query('ROLLBACK').catch(() => {});
       await db.end();

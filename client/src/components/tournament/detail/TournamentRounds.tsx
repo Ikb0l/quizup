@@ -1,3 +1,4 @@
+import { useAccent, useChange } from '../../../hooks/useAccent';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TournamentMatch, TournamentParticipant } from '../../../stores/tournamentStore';
@@ -6,6 +7,7 @@ import { CheckIcon, TrophyIcon } from '../../ui/Icons';
 import { TournamentRoundLine } from '../TournamentMotion';
 
 type Props = {
+  advanceId?: string;
   matches: TournamentMatch[];
   participants: TournamentParticipant[];
   currentUserId: string | null;
@@ -24,6 +26,7 @@ function readRound() {
 }
 
 export function TournamentRounds({
+  advanceId,
   matches,
   participants,
   currentUserId,
@@ -81,6 +84,13 @@ export function TournamentRounds({
     .filter(ownsMatch)
     .sort((a, b) => order(b.bracketType || 'winners') - order(a.bracketType || 'winners') ||
       b.roundNumber - a.roundNumber || b.matchNumber - a.matchNumber)[0];
+  const jumpButton = useRef<HTMLButtonElement>(null);
+  const accent = useAccent();
+  useChange(currentUserId || '', advanceId, () => {
+    if (!advanceId || isCancelled || isPaused || isCompleted || !nextMatch) return;
+    const score = matchRefs.current.get(advanceId)?.querySelector('[data-winner] .tdetail-match__score');
+    if (score) accent(jumpButton.current, 'gold', score);
+  });
   const suggested = nextMatch
     ? `${nextMatch.bracketType || 'winners'}:${nextMatch.roundNumber}`
     : rounds.find((round) => round.matches.some((match) => ['ready', 'in_progress'].includes(match.status)))
@@ -139,7 +149,7 @@ export function TournamentRounds({
           </select>
           <small>{t('tournament2026.matchesComplete', { count: active.matches.filter(match => ['completed', 'bye', 'forfeit'].includes(match.status)).length, total: active.matches.length, defaultValue: '{{count}} of {{total}} matches complete' })}</small>
         </div>
-        {ownTarget && <button className="tdetail-text-button" onClick={() => {
+        {ownTarget && <button ref={jumpButton} className="tdetail-text-button" onClick={() => {
           selectRound(`${ownTarget.bracketType || 'winners'}:${ownTarget.roundNumber}`);
           jumpTarget.current = ownTarget.id;
           setJumpRequest(request => request + 1);

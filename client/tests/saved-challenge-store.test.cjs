@@ -32,6 +32,33 @@ test('account switches discard in-flight detail, list, mutation and private pend
     assert.equal(Object.keys(store.getState().details).length, 0); assert.equal(Object.keys(store.getState().pendingAnswers).length, 0); assert.equal(store.getState().busy, null);
   }
 });
+test('blocking invalidates cached invitations and those from a list already on the wire', async () => {
+  const invites = [{challengeId:'one',fromUserId:'blocked'},{challengeId:'two',fromUserId:'friend'}];
+  const slow = deferred();
+  const {store}=fixture(()=>slow.promise);
+  store.getState().setOwner('owner');
+  store.setState({liveInvites:invites});
+  const loading=store.getState().fetchList();
+  store.getState().discardLiveInvites(new Set(['blocked']));
+  assert.deepEqual(Array.from(store.getState().liveInvites,row=>row.challengeId),['two']);
+  slow.resolve({...page([]),liveInvites:invites});await loading;
+  assert.deepEqual(Array.from(store.getState().liveInvites,row=>row.challengeId),['two']);
+});
+test('live invitations are replaced on refresh and cannot leak across accounts', async () => {
+  let liveInvites = [{challengeId:'incoming', fromUserId:'friend', expiresAt:Date.now()+30000}];
+  const {store}=fixture(async (_, payload) => {
+    assert.equal(payload.includeLive, true);
+    return {...page([]), liveInvites};
+  });
+  store.getState().setOwner('owner');
+  await store.getState().fetchList();
+  assert.equal(store.getState().liveInvites.length,1);
+  liveInvites=[];await store.getState().fetchList();
+  assert.equal(store.getState().liveInvites.length,0);
+  liveInvites=[{challengeId:'new'}];await store.getState().fetchList();
+  store.getState().setOwner('second');
+  assert.equal(store.getState().liveInvites.length,0);
+});
 test('lost creation response keeps the same request ID across retries and a reload', async () => {
   const shared = new Map();
   const first = fixture(() => Promise.reject(new Error('response lost')), shared);

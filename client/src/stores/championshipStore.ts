@@ -10,7 +10,7 @@ interface ChampionshipStore {
   responding: Response | null; responseError: boolean; responseChanged: boolean;
   pendingOperation: { operationId: string; expectedRevision: number; response: Response } | null;
   bind: (ownerId: string | null, seasonId: string | null) => void;
-  fetch: () => Promise<void>; fetchResults: (append?: boolean) => Promise<void>;
+  fetch: () => Promise<void>; fetchResults: (append?: boolean, background?: boolean) => Promise<void>;
   respond: (response: Response) => Promise<void>;
 }
 const empty = () => ({ overview: null, loading: false, error: false, results: null, resultsLoading: false, resultsError: false, resultsChanged: false, responding: null, responseError: false, responseChanged: false, pendingOperation: null });
@@ -33,15 +33,18 @@ export const useChampionshipStore = create<ChampionshipStore>((set, get) => {
         set({ overview: response, loading: false, error: false });
       } catch { if (current(request) && sequence === readSequence) set({ loading: false, error: true }); }
     },
-    fetchResults: async (append = false) => {
+    fetchResults: async (append = false, background = false) => {
       const request = capture(), old = get().results;
+      if (background && (get().resultsLoading || get().resultsChanged)) return;
       if (!request.ownerId || !request.seasonId || append && (get().resultsLoading || !old?.nextCursor || get().resultsChanged)) return;
       const sequence = ++resultSequence; set({ resultsLoading: true, resultsError: false });
       try {
         const response = await nakama.rpc<ChampionshipResultsPage>('list_season_championship_results_v1', { seasonId: request.seasonId, limit: 30, ...(append && old?.nextCursor ? { cursor: old.nextCursor } : {}) });
         if (!current(request) || sequence !== resultSequence) return;
         if (response.schemaVersion !== 1 || response.seasonId !== request.seasonId || !Array.isArray(response.results)) throw new Error('CHAMPIONSHIP_UNAVAILABLE');
-        if (append && old && (old.championshipId !== response.championshipId || old.revision !== response.revision)) { set({ resultsLoading: false, resultsChanged: true }); return; }
+        const expanded = background && old && old.results.length > response.results.length;
+        if ((append || expanded) && old && (old.championshipId !== response.championshipId || old.revision !== response.revision)) { set({ resultsLoading: false, resultsChanged: true }); return; }
+        if (expanded) { set({ resultsLoading: false }); return; }
         const results = append && old ? [...old.results, ...response.results.filter(row => !old.results.some(previous => previous.userId === row.userId))] : response.results;
         set({ results: { ...response, results }, resultsLoading: false, resultsError: false, resultsChanged: false });
       } catch (error) {

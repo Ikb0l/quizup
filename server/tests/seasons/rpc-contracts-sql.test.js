@@ -49,6 +49,21 @@ test('current season lookup skips finished history unless the season is requeste
   assert.equal(archived.season.id,f.sid);assert.equal(archived.state,'archived');
  }finally{await fx.close();}
 });
+test('the default overview prefers the nearest scheduled start in either creation order', {skip:!process.env.SEASON_TEST_DATABASE_URL}, async()=>{
+ const fx=await createSeasonFixture(),p=fx.pool;
+ try {
+  const f=await setup(p),nk=bridge(fx),ctx={userId:f.users[0]};
+  const overview=()=>JSON.parse(queries.rpcGetSeasonOverviewV2(ctx,logger,nk,'{}')).seasonId;
+  const later=(await p.query(`INSERT INTO seasons(season_number,name,start_date,end_date,schema_version,lifecycle,rules_revision)
+   SELECT 2,'Later season',now()+interval '10 days',now()+interval '20 days',1,'scheduled',1 FROM seasons WHERE id=$1 RETURNING id`,[f.sid])).rows[0].id;
+  await p.query("INSERT INTO season_rule_revisions(season_id,revision,rules,rules_hash) VALUES($1,1,$2,'next-rules')",[later,f.rules]);
+  assert.equal(overview(),f.sid);
+  await p.query("UPDATE seasons SET lifecycle='settling' WHERE id=$1",[f.sid]);assert.equal(overview(),f.sid);
+  await p.query("UPDATE seasons SET lifecycle='scheduled',start_date=now()+interval '1 day' WHERE id=$1",[f.sid]);assert.equal(overview(),f.sid);
+  await p.query("UPDATE seasons SET start_date=now()+interval '30 days',end_date=now()+interval '40 days' WHERE id=$1",[f.sid]);
+  assert.equal(overview(),later);
+ } finally {await fx.close();}
+});
 test('real SQL RPC responses preserve strict public/admin contracts and correction preview shape',{skip:!process.env.SEASON_TEST_DATABASE_URL},async()=>{
  const fx=await createSeasonFixture();const p=fx.pool;const fixtures=[];
  try{

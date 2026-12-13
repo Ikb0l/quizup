@@ -383,3 +383,27 @@ test('compact comment drafts restore, reflow on mobile and remain editable after
   }
   await edit.getByRole('button', { name: 'Cancel', exact: true }).click(); await expect(edit).toHaveCount(0);
 });
+
+test('a removed notification comment explains what happened and keeps the rest of the thread readable', async t => {
+  const page = await setup(t, '#/community/posts/post-0?comment=removed');
+  await expect(page.getByText('This comment is no longer available.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Read all comments' })).toHaveCount(0);
+  await expect(page.locator('#community-comment-comment-1')).toBeVisible();
+});
+
+test('a failed post keeps the retry button above the fixed navigation on a phone', async t => {
+  const page = await setup(t, '#/activity/new', 'navigation');
+  const publish = page.getByRole('button', { name: 'Publish post', exact: true });
+  await page.getByLabel('Topic', { exact: true }).selectOption('33333333-3333-4333-8333-333333333333');
+  await page.getByLabel('Your thoughts', { exact: true }).fill('Which way is north?');
+  await page.evaluate(() => { window.communityFixture.failNext = true; });
+  await publish.click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect.poll(() => publish.evaluate(button => {
+    const box = button.getBoundingClientRect();
+    return box.bottom <= document.querySelector('.discovery-nav').getBoundingClientRect().top
+      && button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+  })).toBe(true);
+  await publish.click();
+  await expect(page.locator('.community-post--detail .community-body')).toHaveText('Which way is north?');
+});

@@ -1,4 +1,6 @@
+import { useAccent } from '../../hooks/useAccent';
 import { useTranslation } from 'react-i18next';
+import { communityErrorText } from '../../lib/player-feedback';
 import { memo } from 'react';
 import { VectorMotion } from '../ui/VectorMotion';
 import { FeedIcon, ChevronRightIcon } from '../ui/Icons';
@@ -19,12 +21,7 @@ export function CommunityEntry({ path = '', label = 'title', compact = false }: 
 export function CommunityError({ code, retry }: { code?: string | null; retry?: () => void }) {
   const { t } = useTranslation();
   if (!code) return null;
-  const [key, delay] = code.split(':');
-  const count = /^\d{1,5}$/.test(delay || '') ? Number(delay) : 0;
-  const message = key === 'COMMUNITY_RATE_LIMIT'
-    ? count > 0 && count <= 86400 ? t('feedback.waitSeconds', { count }) : t('feedback.rateLimited')
-    : t('community.errors.' + key, { defaultValue: t('community.errors.COMMUNITY_FAILED') });
-  return <div className="community-notice" data-feedback="notice" role="alert">{message}{retry && <button type="button" onClick={retry}>{t('common.retry')}</button>}</div>;
+  return <div className="community-notice" data-feedback="notice" role="alert">{communityErrorText(t, code)}{retry && <button type="button" onClick={retry}>{t('common.retry')}</button>}</div>;
 }
 export function CommunityAuthorLine({ author, date, onOpenPlayer }: { author: CommunityAuthor | null; date?: string; onOpenPlayer: (id: string) => void }) {
   const { t, i18n } = useTranslation();
@@ -46,6 +43,7 @@ export function CommunityActions({ item, type, onReply }: { item: CommunityPost 
   const { act, busy, error, failedIntent } = useCommunityAction();
   const config = useCommunityRead<CommunityConfig>({ view: 'config' });
   const writable = !!config.data?.writeEnabled && !!config.data.actor.canWrite;
+  const accent = useAccent();
   const post = type === 'post' ? item as CommunityPost : null;
   const base = { targetType: type, targetId: item.id };
   return <><div className="community-actions" aria-busy={busy || undefined}>
@@ -53,7 +51,12 @@ export function CommunityActions({ item, type, onReply }: { item: CommunityPost 
     {post && <button aria-label={t('community.comments', { count: post.commentCount })} title={t('community.comments', { count: post.commentCount })} onClick={() => openCommunity(communityPostPath(post.id))}><CommunityIcon name="comment" /><span>{post.commentCount || ''}</span></button>}
     {(['helpful', 'celebrate'] as const).map(reaction => <button className="community-extra-reaction" key={reaction} aria-label={t('community.' + reaction)} title={t('community.' + reaction)} aria-pressed={item.myReaction === reaction} disabled={!writable || !item.canInteract} aria-disabled={busy || undefined} onClick={() => void act({ ...base, operation: 'reaction', reaction: item.myReaction === reaction ? null : reaction })}><VectorMotion kind={reaction} active={item.myReaction === reaction} animateOnMount={false} /><span>{item.reactionCounts[reaction] || ''}</span></button>)}
     {onReply && <button className="community-reply-action" disabled={!writable || !item.canInteract} onClick={onReply}>{t('community.reply')}</button>}
-    {post && <button className="community-bookmark" aria-label={t(post.bookmarked ? 'community.saved' : 'community.save')} title={t(post.bookmarked ? 'community.saved' : 'community.save')} aria-pressed={post.bookmarked} aria-disabled={busy || undefined} onClick={() => void act({ ...base, operation: 'bookmark', value: !post.bookmarked })}><VectorMotion kind="bookmark" active={post.bookmarked} animateOnMount={false} /></button>}
+    {post && <button className="community-bookmark" aria-label={t(post.bookmarked ? 'community.saved' : 'community.save')} title={t(post.bookmarked ? 'community.saved' : 'community.save')} aria-pressed={post.bookmarked} aria-disabled={busy || undefined} onClick={async event => {
+        const trigger = event.currentTarget;
+        if (!await act({ ...base, operation: 'bookmark', value: !post.bookmarked }) || post.bookmarked) return;
+        const saved = trigger.closest('main')?.querySelector('.community-tabs [data-feed="saved"]');
+        if (saved) accent(saved, 'bookmark', trigger);
+      }}><VectorMotion kind="bookmark" active={post.bookmarked} animateOnMount={false} /></button>}
   </div><CommunityError code={error} retry={!busy && failedIntent && error === 'COMMUNITY_FAILED' ? () => void act(failedIntent) : undefined} /></>;
 }
 
@@ -61,7 +64,7 @@ export const CommunityPostRow = memo(function CommunityPostRow({ post, onOpenPla
   const { t } = useTranslation();
   const config = useCommunityRead<CommunityConfig>({ view: 'config' });
   const topic = config.data?.topics.find(topic => topic.id === post.topicId || topic.key === post.topicId);
-  return <article className={'community-post' + (detail ? ' community-post--detail' : '') + (post.images?.length ? ' community-post--photo' : '')}>
+  return <article data-post={post.id} className={'community-post' + (detail ? ' community-post--detail' : '') + (post.images?.length ? ' community-post--photo' : '')}>
     <div className="community-post-header"><CommunityContentMenu item={post} type="post" onEdit={() => openCommunity('posts/' + encodeURIComponent(post.id) + '/edit')} onDeleted={onDeleted} /><CommunityAuthorLine author={post.author} date={post.createdAt} onOpenPlayer={onOpenPlayer} />
     <div className="community-post__topic"><button onClick={() => topic ? openTopicCommunity(topic.key) : openCommunity('topic/' + encodeURIComponent(post.topicId))}>{post.topicName}</button>{post.pinned && <span>{t('community.pinned')}</span>}{post.locked && <span>{t('community.locked')}</span>}</div></div>
     <CommunityGallery key={(post.images || []).map(image => image.id).join(':')} images={post.images || []} />

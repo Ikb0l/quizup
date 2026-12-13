@@ -234,3 +234,14 @@
 }
 :is(.reduced-motion, [data-reduced-motion=true]) #progression-screen *, :is(.reduced-motion, [data-reduced-motion=true]) #progression-screen *::after { animation: none!important; transition: none!important; scroll-behavior: auto!important; }
 :is(.reduced-motion, [data-reduced-motion=true]) #progression-screen .progression-reward-card:hover, :is(.reduced-motion, [data-reduced-motion=true]) #progression-screen .progression-goal:hover { transform: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.reduced-motion):not(.motion-paused) .progression-receipt-total[data-source] > strong {
+    animation: receipt-highlight 650ms ease-out;
+  }
+}
+@keyframes receipt-highlight {
+  0% { text-shadow: 0 0 0 #f8c14400; }
+  30% { text-shadow: 0 0 10px #f8c144c0; }
+  100% { text-shadow: 0 0 0 #f8c14400; }
+}

@@ -25,7 +25,7 @@ export default function ReportReasonsPage() {
       <Button variant="secondary" disabled={query.isFetching} onClick={() => void query.refetch()}>Refresh reasons</Button>
     </div>
     <nav className="admin-tabs" aria-label="Report reason types">{kinds.map(value => <button type="button" key={value} aria-current={kind === value ? 'page' : undefined} onClick={() => { const next = new URLSearchParams(params); next.set('kind', value); setParams(next); }}>{reportKindLabels[value]}</button>)}</nav>
-    {query.error && <p data-feedback="notice" role="alert" className="text-sm text-red-700">{getErrorMessage(query.error)}</p>}
+    {query.error && <p data-feedback="notice" role="alert" className="text-sm text-red-700">{getErrorMessage(query.error, 'Refresh to load report reasons.')}</p>}
     {query.isPending ? <p role="status">Loading reasons…</p> : <section className="operations-section">
       <h2 className="mb-4 text-lg font-semibold">{reportKindLabels[kind]}</h2>
       <ul className="divide-y divide-slate-200">{query.data?.reasons.filter(reason => reason.kind === kind).map(reason => <li key={reason.code} className="flex items-center justify-between gap-4 py-4">
@@ -41,7 +41,7 @@ export default function ReportReasonsPage() {
         event.preventDefault(); if (saving.current) return;
         saving.current = true; setError(null);
         try { await mutation.mutateAsync(draft); setDraft(null); }
-        catch (failure) { setError(getErrorMessage(failure)); }
+        catch (failure) { setError(getErrorMessage(failure, 'Couldn’t save this report reason.')); }
         finally { saving.current = false; }
       }}>
         <label className="grid gap-2 text-sm">Report type<Select disabled={!!draft.version || mutation.isPending} value={draft.kind} onChange={event => setDraft({ ...draft, kind: event.target.value as ReportReason['kind'] })}><option value="question">Question</option><option value="player">Player</option><option value="community_post">Community post</option><option value="community_comment">Community comment</option></Select></label>

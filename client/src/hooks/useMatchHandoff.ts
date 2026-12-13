@@ -121,6 +121,9 @@ export function useIntroHandoff(root: RefObject<HTMLElement | null>, ready: bool
     const own = root.current.querySelector<HTMLElement>('.match-sequence-player:not(.match-sequence-player--lower) .duel-avatar');
     const opponent = root.current.querySelector<HTMLElement>('.match-sequence-player--lower .duel-avatar');
     if (!own || !opponent) return;
+    const { countdownEndsAtMs, serverTimeOffsetMs } = store.getState();
+    const remaining = countdownEndsAtMs == null ? Infinity : countdownEndsAtMs + (serverTimeOffsetMs ?? 0) - Date.now();
+    if (remaining < 850) return;
     root.current.setAttribute('data-discovery', 'true');
     const layer = presentationLayer('discovery');
     layer.append(scene.map);
@@ -133,25 +136,29 @@ export function useIntroHandoff(root: RefObject<HTMLElement | null>, ready: bool
       animations.push(track.animate([{ transform: start.toString() }, { transform: end.toString() }], { duration: 850, easing: 'ease-out', fill: 'both' }));
     }
     animations.push(scene.map.animate([{ opacity: 1 }, { opacity: .9, offset: .2 }, { opacity: 0 }], { duration: 800, fill: 'both' }));
-    const origin = { left: innerWidth / 2 - 32, top: innerHeight * .35 - 32, width: 64, height: 64 };
+    // The map has no information about an opponent’s location. Launch a
+    // matched pair from opposite sides and converge on the measured VS line.
+    const horizon = root.current.querySelector('.match-sequence-divider')!.getBoundingClientRect().top;
+    const diameter = Math.min(scene.own.width, 72);
+    const origin = { left: -diameter, top: horizon - diameter / 2, width: diameter, height: diameter };
     const announcement = document.createElement('span');
     announcement.className = 'match-handoff__label';
     announcement.textContent = label;
-    announcement.style.top = `${origin.top + 80}px`;
+    announcement.style.top = `${horizon - Math.min(140, innerHeight * .2)}px`;
     layer.append(announcement);
     animations.push(announcement.animate([{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 0 }], { duration: 700, fill: 'both' }));
-    const flights = [flyPortrait(layer, own, scene.own, 620), flyPortrait(layer, opponent, origin, 760, true)];
+    const flights = [flyPortrait(layer, own, origin, 620), flyPortrait(layer, opponent, { ...origin, left: innerWidth }, 620, true)];
     const cancel = () => { animations.forEach(animation => animation.cancel()); flights.forEach(finish => finish()); layer.remove(); };
     const removeListeners = cancelOnEnvironmentChange(cancel);
     const timer = window.setTimeout(cancel, 900);
     return () => { clearTimeout(timer); removeListeners(); cancel(); };
-  }, [ready, enabled, matchId, label, root]);
+  }, [ready, enabled, matchId, label, root, store]);
 
   useLayoutEffect(() => () => {
     introScene = undefined;
     const state = store.getState();
     if (!root.current || !state.matchId || state.isSpectator || !motionAllowed()
-      || (!state.savedChallenge && !['round_intro', 'question'].includes(state.phase))) return;
+      || state.phase !== 'round_intro' || state.roundIntro?.authoritativeSnapshot) return;
     const players = new Map<string, Box>();
     root.current.querySelectorAll<HTMLElement>('[data-intro-player]').forEach(player => {
       const position = box(player.querySelector('.duel-avatar'));
@@ -170,12 +177,16 @@ export function useGameplayHandoff(root: RefObject<HTMLElement | null>, userId: 
     const from = scene.players.get(userId);
     scene.players.delete(userId);
     const target = root.current?.querySelector<HTMLElement>('.duel-avatar');
-    if (!from || !target || !motionAllowed()) return;
+    const round = state.roundIntro;
+    if (!from || !target || !motionAllowed() || state.phase !== 'round_intro' || !round || round.authoritativeSnapshot) return;
+    const remaining = round.endsAtMs + (state.serverTimeOffsetMs ?? 0) - Date.now();
+    const duration = Math.min(420, remaining - 40);
+    if (duration < 100) return;
     const layer = presentationLayer('gameplay');
-    const finish = flyPortrait(layer, target, from, 420);
+    const finish = flyPortrait(layer, target, from, duration);
     const cancel = () => { finish(); layer.remove(); };
     const removeListeners = cancelOnEnvironmentChange(cancel);
-    const timer = window.setTimeout(cancel, 460);
+    const timer = window.setTimeout(cancel, duration + 40);
     return () => { clearTimeout(timer); removeListeners(); cancel(); };
   }, [root, userId, enabled, store]);
 }

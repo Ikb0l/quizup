@@ -4,14 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { useFriendsStore } from '../../stores/friendsStore';
 import { useGameStore } from '../../stores/gameStore';
 import { useCategoryStore } from '../../stores/categoryStore';
-import { ChallengeFriendDialog } from '../ChallengeFriendDialog';
+import { PlayerChallenge } from './PlayerChallenge';
 import { SocialDialog } from './SocialUI';
 import { PlayIcon, CheckIcon, MoreIcon } from '../ui/Icons';
 import { useReportStore } from '../../stores/reportStore';
 import { FollowButton } from './FollowButton';
 import { openMessages } from '../../lib/chat-navigation';
 import { MessageIcon } from '../ui/Icons';
-import { useSavedChallengeStore } from '../../stores/savedChallengeStore';
 import { openSavedChallenge } from '../../lib/saved-challenges';
 
 export interface SocialPlayer {
@@ -22,21 +21,20 @@ export interface SocialPlayer {
 export function PlayerActions({
   player,
   onChanged,
+  onAccepted,
   compact = false,
   referenceLayout = false,
 }: {
   player: SocialPlayer;
   onChanged?: () => void;
+  onAccepted?: (id: string) => void;
   compact?: boolean;
   referenceLayout?: boolean;
 }) {
   const { t } = useTranslation();
   const friends = useFriendsStore();
   const phase = useGameStore((s) => s.phase);
-  const categories = useCategoryStore((s) => s.categories);
   const fetchCategories = useCategoryStore((s) => s.fetchCategories);
-  const loadingCategories = useCategoryStore((s) => s.isLoading);
-  const categoriesError = useCategoryStore((s) => s.error);
   const [challenge, setChallenge] = useState(false);
   const [menu, setMenu] = useState<'menu' | 'remove' | 'block' | null>(null);
   const [busy, setBusy] = useState(false);
@@ -90,7 +88,11 @@ export function PlayerActions({
         <button
           className="duel-button duel-button--follow"
           disabled={busy}
-          onClick={() => void run(() => friends.acceptRequest(player.id))}
+          onClick={() => void run(async () => {
+            await friends.acceptRequest(player.id);
+            const result = useFriendsStore.getState();
+            if (!result.error && result.friends.some(item => item.id === player.id)) onAccepted?.(player.id);
+          })}
         >
           <CheckIcon size={18} />
           {t('social.accept')}
@@ -134,6 +136,7 @@ export function PlayerActions({
           <span>{t('social.more')}</span>
         </button>
       )}
+      {!friend && !compact && <p className="social-action-note">{t('social.chatAccess')}</p>}
       {friend && !friend.online && !compact && (
         <p className="social-action-note">{t('savedChallenges.offlineFriendHint')}</p>
       )}
@@ -187,28 +190,10 @@ export function PlayerActions({
         </SocialDialog>
       )}
       {challenge && (
-        <ChallengeFriendDialog
-          target={player}
-          categories={categories}
-          isLoadingCategories={loadingCategories}
-          categoriesError={categoriesError}
-          onRetryCategories={() => void fetchCategories({ force: true })}
-          preferredTopicId={null}
-          liveAvailable={!!friend?.online && !pending && cooldown <= 0}
-          liveDisabledReason={!friend?.online ? 'savedChallenges.liveOffline' : pending ? 'savedChallenges.livePending' : 'social.cooldown'}
-          onClose={() => setChallenge(false)}
-          onSubmit={async (categoryId, mode) => {
-            if (mode === 'anytime') {
-              const store = useSavedChallengeStore.getState();
-              const created = await store.createChallenge(player.id, categoryId);
-              if (created) { setChallenge(false); openSavedChallenge(created.id); return { ok: true }; }
-              return { ok: false, message: t('savedChallenges.errors.' + (useSavedChallengeStore.getState().error || 'unavailable'), { defaultValue: t('savedChallenges.errors.unavailable') }) };
-            }
-            const result = await friends.challengeFriend(player.id, categoryId);
-            if (result.ok) { setChallenge(false); return result; }
-            return { ok: false, message: playerErrorText(t, result.message, 'challenge') };
-          }}
-        />
+        <PlayerChallenge player={player} onClose={() => setChallenge(false)} onSent={id => {
+          setChallenge(false);
+          if (id) openSavedChallenge(id);
+        }} />
       )}
     </div>
   );

@@ -51,7 +51,11 @@ test('publishing workspace preserves revisions, ownership, cancellation and atom
   await db.query("UPDATE admin_question_imports SET status='cancelled' WHERE id=$1",[cancelled.id]);
   await assert.rejects(db.query('SELECT commit_question_import($1,$2,$3,false)',[actor,cancelled.id,cancelled.revision]),/changed/);
   await assert.rejects(db.query('SELECT append_question_import_rows($1,$2,$3)',[actor,cancelled.id,JSON.stringify([{row:1,content:q,error:null}])]),/no longer accepts/);
-  await assert.rejects(db.query('SELECT commit_question_import($1,$2,$3,false)',[other,complete.id,complete.revision]),/not found/);
+  // The package importer uses SELECT INTO STRICT. An import belonging to
+  // another actor must be indistinguishable from a missing ID (no_data_found).
+  for (const target of [complete.id, randomUUID()]) {
+    await assert.rejects(db.query('SELECT commit_question_import($1,$2,$3,false)',[other,target,complete.revision]), { code: 'P0002' });
+  }
 });
 
 test('backup publication restores topic hierarchy and concurrent publication remains idempotent',{skip:!url},async t=>{
@@ -59,7 +63,7 @@ test('backup publication restores topic hierarchy and concurrent publication rem
   assert.match((await db.query('SELECT current_database() AS name')).rows[0].name,/admin_verify|admin_test/);
   const actor=randomUUID(),id=randomUUID(),parent='backup_'+randomUUID().slice(0,8),child=parent+'_child';
   await db.query('INSERT INTO users(id,username) VALUES($1,$2)',[actor,'a'+actor]);
-  const topic=(key,parentKey,active)=>({categoryKey:key,parentKey,name:key,isActive:active,description:'Restored topic',icon:'',iconUrl:'',categoryType:'normal',questionsPerMatch:null,minQuestionsRequired:10,timePerQuestion:15,useGlobalAnswerTime:false,displayOrder:0});
+  const topic=(key,parentKey,active)=>({categoryKey:key,parentKey,name:key,isActive:active,tournamentOnly:false,ratingPolicy:parentKey?'inherit':'learning',description:'Restored topic',icon:'',iconUrl:'',categoryType:'normal',questionsPerMatch:null,minQuestionsRequired:10,timePerQuestion:15,useGlobalAnswerTime:false,displayOrder:0});
   const metadata={restoreBackup:true,categories:[topic(child,parent,false),topic(parent,null,false)]};
   await db.query('INSERT INTO admin_question_imports(id,owner_id,name,source_hash,expected_rows,metadata) VALUES($1,$2,$3,$4,1,$5)',[id,actor,'Backup',createHash('sha256').update(id).digest('hex'),metadata]);
   const content={category:child,difficulty:'easy',questionType:'mcq',questionText:'Archived backup?',options:['Yes','No'],correctIndex:0,explanation:'',sourceReference:'',passageText:'',image:null,isActive:false};
@@ -67,7 +71,8 @@ test('backup publication restores topic hierarchy and concurrent publication rem
   const revision=append.rows[0].data.revision;
   const results=await Promise.all([db,second].map(connection=>connection.query('SELECT commit_question_import($1,$2,$3,false) AS data',[actor,id,revision])));
   assert.equal(results[0].rows[0].data.imported_rows,1);assert.equal(results[1].rows[0].data.imported_rows,1);
-  const category=(await db.query('SELECT c.is_active,c.use_global_answer_time,p.category_key parent FROM categories c JOIN categories p ON c.parent_id=p.id WHERE c.category_key=$1',[child])).rows[0];
+  const category=(await db.query('SELECT c.is_active,c.tournament_only,c.rating_policy,c.use_global_answer_time,p.category_key parent FROM categories c JOIN categories p ON c.parent_id=p.id WHERE c.category_key=$1',[child])).rows[0];
+  assert.equal(category.tournament_only,false);assert.equal(category.rating_policy,'inherit');
   assert.equal(category.parent,parent);assert.equal(category.is_active,false);assert.equal(category.use_global_answer_time,false);
   const q=(await db.query('SELECT id,revision,is_active FROM questions WHERE category=$1',[child])).rows;
   assert.equal(q.length,1);assert.equal(q[0].is_active,false);

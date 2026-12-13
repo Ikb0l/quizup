@@ -16,6 +16,7 @@ class RewardBotPolicyMockNakama {
   constructor() {
     this.claimCounter = 0;
     this.coinTransactions = [];
+    this.pointGrants = [];
     this.storageReadCalls = [];
     this.storageWrites = [];
     this.leaderboardWrites = [];
@@ -32,7 +33,7 @@ class RewardBotPolicyMockNakama {
       rewardCoinMultiplier: 0.5,
       skipMmrBonusWhenBotInfluenced: true,
     };
-    this.globalPolicy = this.tournamentPolicy;
+    this.globalPolicy = { ...this.tournamentPolicy };
   }
 
   sqlQuery(sql, params = []) {
@@ -49,8 +50,12 @@ class RewardBotPolicyMockNakama {
       return [];
     }
 
-    if (sql.includes('SELECT bot_policy FROM tournaments WHERE id = $1')) {
+    if (sql.includes('SELECT COALESCE(frozen_bot_policy,bot_policy) AS bot_policy FROM tournaments')) {
       return [{ bot_policy: this.tournamentPolicy }];
+    }
+    if (sql.includes('award_tournament_competition_points')) {
+      this.pointGrants.push({ userId: params[1], points: params[3] });
+      return [{ granted: true }];
     }
 
     if (sql.includes('SELECT id, user_id, final_placement, is_bot, bot_influenced') &&
@@ -134,6 +139,22 @@ test('distributeTournamentRewards skips bots, re-ranks humans, scales bot-influe
   // MMR bonus should run only for u3 (u2 is skipped by policy).
   assert.equal(nk.storageReadCalls.includes('u2'), false);
   assert.equal(nk.storageReadCalls.includes('u3'), true);
+});
+
+test('frozen bot policy controls legacy MMR and coins without reducing competition points', () => {
+  for (const skip of [true, false]) {
+    const nk = new RewardBotPolicyMockNakama();
+    nk.tournamentPolicy.skipMmrBonusWhenBotInfluenced = skip;
+    // A later global edit must not change the terms of an existing draw.
+    nk.globalPolicy.skipMmrBonusWhenBotInfluenced = !skip;
+    nk.globalPolicy.rewardCoinMultiplier = 1;
+    distributeTournamentRewards(nk, createLogger(), 't1', {
+      '1st': { coins: 501, competition_points: 25, mmr_bonus: 40 },
+    });
+    assert.deepEqual(nk.coinTransactions, [{ userId: 'u2', amount: 250 }]);
+    assert.deepEqual(nk.pointGrants, [{ userId: 'u2', points: 25 }]);
+    assert.equal(nk.storageReadCalls.includes('u2'), !skip);
+  }
 });
 
 test('claimed MMR reward retries failed storage and never grants its bonus twice', () => {

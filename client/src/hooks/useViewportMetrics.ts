@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { telegram } from '../shared/lib/telegram';
 
 const COMPACT_MAX_HEIGHT = 760;
@@ -77,6 +77,10 @@ const syncViewportCssVars = (metrics: ViewportMetrics): void => {
 export function useViewportMetrics(): ViewportMetrics {
   const [metrics, setMetrics] = useState<ViewportMetrics>(() => getViewportMetricsSnapshot());
 
+  // Publish the initial safe area with the first paint. An unchanged resize
+  // cannot rewrite root styles because React retains the previous snapshot.
+  useLayoutEffect(() => syncViewportCssVars(metrics), [metrics]);
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
@@ -105,7 +109,6 @@ export function useViewportMetrics(): ViewportMetrics {
         }
         return next;
       });
-      syncViewportCssVars(next);
     };
 
     const scheduleCommit = () => {

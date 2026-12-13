@@ -392,10 +392,10 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
           tournamentPageError: null,
           ...(loadingScreen === 'list' ? { isLoading: false, error: null } : {}),
         }));
-      } catch {
+      } catch (error) {
         if (request !== requests.list || owner !== ownerId()) return;
         if (loadingScreen === 'list') {
-          set({ isLoading: false, error: 'Failed to load tournaments' });
+          set({ isLoading: false, error: error instanceof Error && error.message || 'Failed to load tournaments' });
         }
       }
     },
@@ -454,11 +454,11 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
           isRefreshing: false,
           ...(loadingScreen === 'detail' ? { isLoading: false, error: null } : {}),
         });
-      } catch {
+      } catch (error) {
         if (request !== requests.detail || owner !== ownerId()) return;
         set({
           isRefreshing: false,
-          ...(loadingScreen === 'detail' ? { error: 'Failed to load tournament', isLoading: false } : {}),
+          ...(loadingScreen === 'detail' ? { error: error instanceof Error && error.message || 'Failed to load tournament', isLoading: false } : {}),
         });
       }
     },
@@ -602,6 +602,9 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
             const addSeat = !waitlisted && !tournament.isRegistered;
             return {
               ...tournament,
+              invitation: tournament.invitation?.status === 'accepted'
+                ? { ...tournament.invitation, status: waitlisted ? 'waitlisted' : 'checked_in', canCheckIn: false }
+                : tournament.invitation,
               qualification:tournament.qualification?{...tournament.qualification,checkedInAt:new Date().toISOString()}:tournament.qualification,
               isRegistered: !waitlisted,
               waitlistPosition: waitlisted ? outcome.position ?? tournament.waitlistPosition ?? null : null,
@@ -678,6 +681,11 @@ export const useTournamentStore = create<TournamentState>((set, get) => {
             const hadSeat = withdrewRegistered && tournament.isRegistered;
             return {
               ...tournament,
+              qualification: tournament.eligibilityMode === 'top_n' && tournament.qualification
+                ? { ...tournament.qualification, status: 'declined' } : tournament.qualification,
+              invitation: tournament.invitation && ['checked_in', 'waitlisted'].includes(tournament.invitation.status)
+                ? { ...tournament.invitation, status: 'declined', canCheckIn: false, canDecline: false }
+                : tournament.invitation,
               isRegistered: false,
               waitlistPosition: null,
               participantStatus: undefined,

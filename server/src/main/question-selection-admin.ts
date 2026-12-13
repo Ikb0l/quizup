@@ -7,7 +7,7 @@ function rows(nk: nkruntime.Nakama, sql: string, params: any[] = []): any[] {
 }
 
 export function questionSelectionReadiness(nk: nkruntime.Nakama, logger: nkruntime.Logger, category?: string): any {
-  var categories = getCategoriesFromDb(nk, logger), policy = getSelectionPolicy(nk, logger);
+  var categories = getCategoriesFromDb(nk, logger, true), policy = getSelectionPolicy(nk, logger);
   var current = rows(nk, "SELECT config_value::text AS value FROM game_config WHERE config_key='question_selection'");
   var expectedPolicy = current.length ? parseJsonb(current[0].value, {}) : null;
   var data = rows(nk, `WITH active AS (SELECT id,category,selection_key,selection_valid,difficulty FROM questions WHERE is_active AND ($1::text IS NULL OR category=$1)),
@@ -59,7 +59,7 @@ export function saveQuestionSelectionPolicy(nk: nkruntime.Nakama, request: any):
 }
 
 export function previewQuestionBankActivation(nk: nkruntime.Nakama, logger: nkruntime.Logger, id: string): any {
-  var categories = getCategoriesFromDb(nk, logger);
+  var categories = getCategoriesFromDb(nk, logger, true);
   var scope = rows(nk, 'SELECT question_import_scope_changed($1) AS changed', [id]);
   var scopeChanged = scope.length > 0 && scope[0].changed === true;
   var items = rows(nk, `SELECT c.category,coalesce(r.revision,0)::text AS revision,

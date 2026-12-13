@@ -38,3 +38,28 @@ test('runtime identity is deterministic and live verification rejects wrong rele
   version = '1.0.0+deadbeefdeadbeef'; status = 'degraded';
   await assert.rejects(verify('release', 'deadbeefdeadbeef'), /readiness is degraded/);
 });
+
+test('web verification rejects a healthy static player missing login or WebSocket routes', async t => {
+  let broken = 'login';
+  const server = http.createServer((request, response) => {
+    const login = request.method === 'POST' && request.url === '/v2/account/authenticate/custom';
+    if (login && broken === 'login') return response.writeHead(405).end();
+    if (login || (request.url === '/ws' && broken !== 'socket')) {
+      return response.writeHead(401, { 'Content-Type': 'application/json' }).end('{}');
+    }
+    response.writeHead(200, { 'Content-Type': 'text/html' }).end('ok');
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const webPort = String(server.address().port);
+  const verify = (proxy = 'true') => run('node', ['scripts/verify-runtime-release.mjs', 'web'], {
+    cwd: root, env: { ...process.env, NAKAMA_HTTP_KEY: 'test-key', VITE_USE_PROXY: proxy,
+      CLIENT_WEB_PORT: webPort, ADMIN_WEB_PORT: webPort },
+  });
+  await assert.rejects(verify(), /authenticate.*405/);
+  await verify('false');
+  broken = 'socket';
+  await assert.rejects(verify(), /ws.*200/);
+  broken = '';
+  await verify();
+});

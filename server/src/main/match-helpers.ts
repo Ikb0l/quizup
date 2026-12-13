@@ -2,7 +2,8 @@ import { feedbackRevealWindow } from '../shared/match-feedback';
 import { readQuestionImage } from './question-images';
 import { applyStorageEffects } from './storage-effects';
 import { decodeData } from './utils';
-import { acceptMatchCompletion, saveMatchCompletion, completionEffect } from './match-completion';
+import { acceptMatchCompletion, saveMatchCompletion, saveMatchResultProjection, completionEffect } from './match-completion';
+import { isReportableMatchOutcome } from './match-outcome';
 import { prepareProgressionCompletion } from './progression/sources';
 import { parseQuestionCorrectIndex, validateQuestionOptions, validateQuestionText } from './question-content';
 import { buildParticipantReview } from './match-review';
@@ -52,7 +53,8 @@ export function buildQuestionPayload(state: any, tick: number): any {
   var questionShownTick = typeof state.questionShownTick === 'number' ? state.questionShownTick : questionStartTick;
   var questionShownAtMs = Number.isFinite(state.questionShownAtMs)
     ? state.questionShownAtMs : serverTimeMs + (questionShownTick - tick) * 1000 / ticksPerSecond;
-  var answersAvailable = tick >= questionStartTick;
+  // A reconnect can arrive on the scheduled tick before choices are released.
+  var answersAvailable = state.optionsBroadcast !== false && tick >= questionStartTick;
   var timeLimitMs = state.timePerQuestionMs || GAME_CONFIG.TIME_PER_QUESTION_MS;
   var questionType = question && (question.questionType || question.question_type) ? (question.questionType || question.question_type) : 'mcq';
 
@@ -303,20 +305,31 @@ export function scheduleBotAnswer(state: any, tick: number, logger: nkruntime.Lo
       10000
     ));
 
-    minDelay = Math.max(profileMinDelay, GAME_CONFIG.MIN_ANSWER_TIME_MS + 200);
+    // Tournament delays begin when options open, after the reading phase.
+    minDelay = profileMinDelay;
     var profileRoundMaxDelay = profileMaxDelay - roundOffset * roundDelayReduction;
     if (profileRoundMaxDelay < minDelay) {
       profileRoundMaxDelay = minDelay;
     }
-    var maxAllowedForQuestion = Math.max(minDelay, timePerQuestionMs - 250);
-    maxDelay = Math.min(profileRoundMaxDelay, maxAllowedForQuestion);
+    maxDelay = profileRoundMaxDelay;
 
     nearMissChance = clampNumber(toNumber(tournamentDifficulty.nearMissChance, 0.65), 0, 1);
   }
 
-  var delayMs = minDelay + Math.random() * Math.max(0, maxDelay - minDelay);
   var ticksPerSecond = state.tickRate || 10;
-  bot.botAnswerTick = tick + Math.ceil((delayMs / 1000) * ticksPerSecond);
+  // A shared bot profile can be slower than the timer for this category.
+  // Bound both ends and leave room for rounding up to the next server tick.
+  var lastAnswerTick = Math.max(1, Math.ceil(timePerQuestionMs * ticksPerSecond / 1000) - 1);
+  maxDelay = Math.min(maxDelay, timePerQuestionMs - 250);
+  minDelay = Math.min(minDelay, maxDelay);
+  if (tournamentDifficulty) {
+    // Keep the last possible tick within the configured maximum. If the
+    // interval is narrower than one tick, round up from the minimum.
+    var lastProfileTick = Math.max(Math.ceil(minDelay * ticksPerSecond / 1000), Math.floor(maxDelay * ticksPerSecond / 1000));
+    lastAnswerTick = Math.min(lastAnswerTick, lastProfileTick);
+  }
+  var delayMs = minDelay + Math.random() * (maxDelay - minDelay);
+  bot.botAnswerTick = tick + Math.min(lastAnswerTick, Math.max(1, Math.ceil(delayMs * ticksPerSecond / 1000)));
 
   var willBeCorrect = Math.random() < accuracy;
   if (willBeCorrect) {
@@ -822,7 +835,8 @@ export function updateQuestionAnalytics(nk: nkruntime.Nakama, logger: nkruntime.
     ORDER BY q.id FOR UPDATE OF q
   )
   UPDATE questions q SET times_shown=q.times_shown+f.shown,times_correct=q.times_correct+f.correct,
-    average_answer_time_ms=((COALESCE(q.average_answer_time_ms,0)*q.times_shown)+(f.average*f.shown))/(q.times_shown+f.shown)
+    average_answer_time_ms=((COALESCE(q.average_answer_time_ms,0)::bigint*q.times_shown)
+      +(f.average::bigint*f.shown))/(q.times_shown::bigint+f.shown)
   FROM facts f,locked l WHERE q.id=f.id AND q.id=l.id`, [state.matchId, JSON.stringify(facts)]);
 }
 
@@ -1083,7 +1097,10 @@ export function acceptMediaReadiness(state: any, userId: string, status: string,
 export function publishQuestionOptions(state: any, tick: number, dispatcher: nkruntime.MatchDispatcher): void {
   if (state.phase !== 'question' || state.optionsBroadcast || tick < state.questionStartTick) return;
   var releasedAtMs = Date.now();
-  if (Number.isFinite(state.answersOpenAtMs) && releasedAtMs > state.answersOpenAtMs) {
+  // Joining a match can start reading between ticks. The scheduled tick may
+  // arrive before the promised reading interval has elapsed.
+  if (Number.isFinite(state.answersOpenAtMs) && releasedAtMs < state.answersOpenAtMs) return;
+  if (Number.isFinite(state.answersOpenAtMs) && (releasedAtMs > state.answersOpenAtMs || tick > state.questionStartTick)) {
     // A late tick must not consume part of the configured answer window before
     // clients have received the options. Keep tick and wall-clock deadlines in sync.
     var scheduledStartTick = state.questionStartTick;
@@ -1210,6 +1227,15 @@ export function revealAnswer(
   dispatcher.broadcastMessage(21, JSON.stringify(revealPayload));
 }
 
+function publishMatchResultOnce(state: any, dispatcher: nkruntime.MatchDispatcher): void {
+  var revision = state.lastMatchEnd.resultRevision;
+  if (state.recoveringCompletion || state.publishedResultRevision >= revision) return;
+  try {
+    dispatcher.broadcastMessage(30, JSON.stringify(state.lastMatchEnd));
+    state.publishedResultRevision = revision;
+  } catch (_) { /* The durable result remains available after socket loss. */ }
+}
+
 function releaseCompletedMatchPlayers(state: any, nk: nkruntime.Nakama): boolean {
   var released = true;
   Object.keys(state.players || {}).concat(state.expectedPlayers || []).filter(function(id, i, all) { return all.indexOf(id) === i; }).forEach(function(id) {
@@ -1271,8 +1297,7 @@ export function endMatch(
       var resetControl = rankedResetEpoch(nk);
       if (resetControl.active || Number(state.resetEpoch || 0) !== resetControl.epoch) endReason = 'ranked_reset';
     }
-    var cancelled = ['all_disconnected', 'waiting_timeout', 'insufficient_questions', 'media_unavailable', 'terminated',
-      'tournament_cancelled', 'configuration_unavailable', 'ranked_reset', 'cancelled'].indexOf(endReason || '') >= 0;
+    var cancelled = !isReportableMatchOutcome(endReason);
     if (cancelled) winnerId = null;
     // This durable intent precedes every independent effect and includes the
     // frozen winner, outcome policy and question/participant facts for recovery.
@@ -1342,7 +1367,6 @@ export function endMatch(
       });
     }
     var ratingPending = humans.some(function(player) { return mmrChanges[player.oderId].updateFailed; });
-    var resultPublished = false;
     var matchEndPayload: any = null;
     // Ordinary ranked results only need conduct and ratings before they can be
     // shown. Publish after those critical commits, then finish history,
@@ -1356,12 +1380,9 @@ export function endMatch(
           ? state.completedAtMs + GAME_CONFIG.MATCH_END_GRACE_MS : undefined });
       state.lastMatchEnd = matchEndPayload;
       // Persist the durable result projection before exposing it to clients.
-      saveMatchCompletion(state, nk);
+      saveMatchResultProjection(state, nk);
       if (conductCommitted && releaseCompletedMatchPlayers(state, nk)) {
-        try {
-          dispatcher.broadcastMessage(30, JSON.stringify(matchEndPayload));
-          resultPublished = true;
-        } catch (_) { /* The accepted result remains recoverable. */ }
+        publishMatchResultOnce(state, dispatcher);
       }
     }
     var practiceSummary: any = null;
@@ -1429,10 +1450,9 @@ export function endMatch(
     }
     // The final socket result and tournament report can both start another
     // game immediately. Release ownership before publishing either one.
-    if (!resultPublished && conductCommitted && releaseCompletedMatchPlayers(state, nk)) {
-      try { dispatcher.broadcastMessage(30, JSON.stringify(matchEndPayload)); }
-      catch (_) { /* Accepted results remain available after socket loss. */ }
-    } else if (!resultPublished) {
+    if (conductCommitted && (state.completionOwnershipReleased || releaseCompletedMatchPlayers(state, nk))) {
+      publishMatchResultOnce(state, dispatcher);
+    } else {
       state.completionPending = true;
       state.progressionReportRetryAt = Date.now() + 1000;
       logger.warn('Completed match ownership will retry before result publication: ' + state.matchId);
@@ -1534,6 +1554,10 @@ export function endMatch(
 export function flushProgressionTournamentResult(state: any, nk: nkruntime.Nakama,
   logger: nkruntime.Logger): void {
   var pending = state.pendingProgressionTournamentResult;
+  if (pending && state.lastMatchEnd && !isReportableMatchOutcome(state.lastMatchEnd.reason)) {
+    state.pendingProgressionTournamentResult = null;
+    return;
+  }
   if (!pending || (state.progressionContext && !state.progressionCaptured) || Date.now() < (state.progressionReportRetryAt || 0)) return;
   if (!state.completionOwnershipReleased && !releaseCompletedMatchPlayers(state, nk)) {
     state.completionPending = true;

@@ -54,6 +54,8 @@ function localDate(value?: string) {
     .toISOString()
     .slice(0, 16);
 }
+const rankedQualificationSource = 'legacy-v1';
+
 function tournamentForm(tournament?: TournamentDetail['tournament']) {
   return {
     operationsPolicy: tournament ? tournament.operationsPolicy || null : operationsPreset('live', Intl.DateTimeFormat().resolvedOptions().timeZone),
@@ -74,7 +76,7 @@ function tournamentForm(tournament?: TournamentDetail['tournament']) {
     ratingSource:tournament?.ratingSource || 'global',
     ratingTopic:tournament?.ratingTopic || '',
     eligibilityMode:tournament?.eligibilityMode || (tournament?'mmr_range':'open'),
-    qualificationRules:{seasonId:'legacy-v1',topN:100,reserveCount:20,minGames:20,minOpponents:5,activityDays:14,minParticipants:2,
+    qualificationRules:{seasonId:rankedQualificationSource,topN:100,reserveCount:20,minGames:20,minOpponents:5,activityDays:14,minParticipants:2,
       cutoffAt:'',checkInDeadline:'',acceptBy:'',reservedSlots:8,...tournament?.qualificationRules},
     matchRatingMode:tournament?.matchRatingMode || 'topic_policy',
     overtimeEnabled:tournament?.overtimeEnabled ?? !tournament,
@@ -147,7 +149,13 @@ export function TournamentSetup({
       return null;
     }
   });
-  const [form, setForm] = useState(recovered ? {...initial, ...recovered.form} : initial);
+  const [form, setForm] = useState(() => {
+    const draft = recovered ? { ...initial, ...recovered.form } : initial;
+    // A previous editor could save a draft with a different, read-only capacity.
+    if (tournament) draft.bracketSize = tournament.bracketSize;
+    if (draft.eligibilityMode === 'top_n') draft.seedingMode = 'mmr';
+    return draft;
+  });
   const [baseline, setBaseline] = useState(initial);
   const [publishedQualificationRules, setPublishedQualificationRules] = useState(tournament?.qualificationRules || {});
   const [baseRevision, setBaseRevision] = useState(
@@ -172,7 +180,7 @@ export function TournamentSetup({
       setChoices({});
       setError('');
     } catch (e) {
-      setError(errorText(e).includes('EDIT_CONFLICT') ? 'EDIT_CONFLICT' : getErrorMessage(e, 'Refresh the tournament setup to check your changes.'));
+      setError(errorText(e).includes('EDIT_CONFLICT') ? 'EDIT_CONFLICT' : getErrorMessage(e, 'Couldn’t load the latest tournament. Try comparing again.'));
     } finally {
       setBusy(false);
     }
@@ -183,6 +191,7 @@ export function TournamentSetup({
     for (const key of differences)
       if (choices[key] === 'latest')
         Object.assign(merged, { [key]: remote[key] });
+    if (merged.eligibilityMode === 'top_n') merged.seedingMode = 'mmr';
     setForm(merged);
     setBaseline(remote);
     setPublishedQualificationRules(latest.qualificationRules || {});
@@ -293,7 +302,19 @@ export function TournamentSetup({
     Date.parse(form.qualificationRules.checkInDeadline) <= Date.parse(form.registrationEnd) &&
     Date.parse(form.qualificationRules.checkInDeadline) <= Date.parse(form.tournamentStart)
   );
+  const topNMode = form.eligibilityMode === 'top_n';
+  const unsupportedSource = topNMode && form.qualificationRules.seasonId !== rankedQualificationSource;
+  function fitQualificationToBracket(bracketSize: number) {
+    const topN = Math.min(form.qualificationRules.topN, bracketSize);
+    const minParticipants = Math.min(form.qualificationRules.minParticipants, topN);
+    set('qualificationRules', { ...form.qualificationRules, topN, minParticipants });
+  }
+
   const issues = [
+    !paused && unsupportedSource ? 'Choose current ranked records on the Format step to replace the unsupported qualification source.' : '',
+    !paused && topNMode && !(form.qualificationRules.topN >= 2 && form.qualificationRules.topN <= form.bracketSize &&
+      form.qualificationRules.minParticipants >= 2 && form.qualificationRules.minParticipants <= form.qualificationRules.topN)
+      ? 'Qualified players must fit the bracket and meet the minimum to start.' : '',
     !paused && !qualificationScheduleValid
       ? 'Check-in must close after registration opens and the snapshot, and no later than registration closes or the tournament starts.' : '',
 
@@ -370,7 +391,7 @@ export function TournamentSetup({
       if (onSaved) onSaved();
       else navigate('/tournaments/' + result.tournamentId);
     } catch (e) {
-      setError(errorText(e).includes('EDIT_CONFLICT') ? 'EDIT_CONFLICT' : getErrorMessage(e, 'Refresh the tournament setup to check your changes.'));
+      setError(errorText(e).includes('EDIT_CONFLICT') ? 'EDIT_CONFLICT' : getErrorMessage(e, 'Save unconfirmed. Check the tournament before retrying.'));
     } finally {
       submitting.current = false;
       setBusy(false);
@@ -600,7 +621,7 @@ export function TournamentSetup({
                 {form.operationsPolicy ? <OperationsPolicyFields value={form.operationsPolicy} onChange={value => set('operationsPolicy', value)} /> : <Button variant="secondary" type="button" onClick={() => set('operationsPolicy', operationsPreset('live', Intl.DateTimeFormat().resolvedOptions().timeZone))}>Enable operations rules</Button>}
               </div>
               {check(
-                'Award progression XP for eligible human matches',
+                'Count this tournament toward event achievements',
                 form.progressionEligible,
                 (value) => set('progressionEligible', value),
                 form.bankPolicy === 'ordinary' || !!tournament &&
@@ -608,7 +629,7 @@ export function TournamentSetup({
                     Date.parse(tournament.registrationStart) <= Date.now())
               )}
               <p className="text-sm text-slate-500">
-                Progression eligibility is fixed before registration opens.
+                Eligible matches can earn XP either way. This setting locks when registration opens.
               </p>
             </section>
           )}
@@ -617,7 +638,16 @@ export function TournamentSetup({
               <h2>Competition rules</h2>
               <div className="grid sm:grid-cols-2 gap-5">
                 <label className="workspace-field"><span>Who qualifies</span>
-                  <Select disabled={form.bankPolicy==='ordinary'} value={form.eligibilityMode} onChange={e=>{set('eligibilityMode',e.target.value as typeof form.eligibilityMode);if(e.target.value==='top_n'){set('bracketSize',128);set('botPolicy',{enabled:false,fillOnStart:false,replaceMissingBeforeMatch:false});}}}>
+                  <Select disabled={form.bankPolicy==='ordinary'} value={form.eligibilityMode} onChange={e => {
+                    set('eligibilityMode', e.target.value as typeof form.eligibilityMode);
+                    if (e.target.value === 'top_n') {
+                      const capacity = tournament?.bracketSize ?? 128;
+                      set('bracketSize', capacity);
+                      fitQualificationToBracket(capacity);
+                      set('seedingMode', 'mmr');
+                      set('botPolicy', { enabled: false, fillOnStart: false, replaceMissingBeforeMatch: false });
+                    }
+                  }}>
                     <option value="open">Open entry</option><option value="mmr_range">Rating range</option><option value="top_n">Top N eligible players</option><option value="selected">Selected players only</option><option value="mixed">Invitations + public places</option>
                   </Select>
                 </label>
@@ -637,10 +667,16 @@ export function TournamentSetup({
               </div>}
               {form.eligibilityMode==='top_n' && <div className="workspace-section">
                 <h3>Frozen qualification list</h3>
+                <p>Standalone tournaments use current ranked records. For a season final, use <Link to="/seasons">Seasons</Link>.</p>
+                {unsupportedSource && <div role="alert">
+                  <p>The saved qualification source “{String(form.qualificationRules.seasonId)}” is unavailable.</p>
+                  <Button type="button" variant="secondary" onClick={() => set('qualificationRules', {
+                    ...form.qualificationRules, seasonId: rankedQualificationSource,
+                  })}>Use current ranked records</Button>
+                </div>}
                 <p className="text-sm text-slate-500">Allow time to check in after registration opens and the snapshot is captured. Check-in must close by registration close.</p>
                 <p className="text-sm text-slate-500">Gameplay content is chosen separately. Qualifying games need at least 3 questions, with both humans answering at least 80% without invalid-answer flags. Eligible accounts are ranked by rating, tracked distinct opponents (up to 64), wins, then stable user ID. The actual committed database snapshot determines qualification; delayed results do not count retroactively. Reserves must check in before the same deadline and fill unclaimed places in ranking order. Bots are disabled.</p>
                 <div className="grid sm:grid-cols-3 gap-4">
-                  <label className="workspace-field"><span>Competition season</span><Input value={String(form.qualificationRules.seasonId)} onChange={e=>set('qualificationRules',{...form.qualificationRules,seasonId:e.target.value})}/></label>
                   {([['topN','Qualified players',2,form.bracketSize],['reserveCount','Reserve players',0,1000],['minGames','Minimum human games',1,100000],['minOpponents','Minimum distinct opponents',1,64],['activityDays','Active in previous days',1,365],['minParticipants','Minimum to start',2,form.qualificationRules.topN]] as const).map(([key,label,min,max])=><label key={key} className="workspace-field"><span>{label}</span><Input type="number" min={min} max={Number(max)} value={Number(form.qualificationRules[key])} onChange={e=>set('qualificationRules',{...form.qualificationRules,[key]:Number(e.target.value)})}/></label>)}
                   {([['cutoffAt','Scheduled snapshot'],['checkInDeadline','Check-in deadline']] as const).map(([key,label])=><label key={key} className="workspace-field"><span>{label}</span><Input type="datetime-local" required value={localDate(String(form.qualificationRules[key]))} onChange={e=>set('qualificationRules',{...form.qualificationRules,[key]:e.target.value?new Date(e.target.value).toISOString():''})}/></label>)}
                 </div>
@@ -669,7 +705,11 @@ export function TournamentSetup({
                     aria-label="Bracket size"
                     disabled={!!tournament}
                     value={form.bracketSize}
-                    onChange={(e) => set('bracketSize', Number(e.target.value))}
+                    onChange={(e) => {
+                      const size = Number(e.target.value);
+                      set('bracketSize', size);
+                      if (topNMode) fitQualificationToBracket(size);
+                    }}
                   >
                     {[8, 16, 32, 64, 128].map((size) => (
                       <option key={size}>{size}</option>
@@ -680,10 +720,11 @@ export function TournamentSetup({
                   <span>Seeding</span>
                   <Select
                     aria-label="Seeding"
+                    disabled={topNMode}
                     value={form.seedingMode}
                     onChange={(e) => set('seedingMode', e.target.value)}
                   >
-                    <option value="mmr">By rating</option>
+                    <option value="mmr">{topNMode ? 'Frozen qualification order' : 'By rating'}</option>
                     <option value="random_opening_round">
                       Random opening round
                     </option>
@@ -982,7 +1023,7 @@ export function TournamentSetup({
           )}
           {!paused && form.operationsPolicy && (step === 1 || last) && <section className="workspace-section" aria-live="polite">
             <h2>Calendar preview</h2>
-            {calendarPreview.isFetching ? <p>Checking playing hours and series duration…</p> : calendarPreview.error ? <p data-feedback="notice" role="alert" className="text-red-700">{getErrorMessage(calendarPreview.error, "Couldn’t load the tournament setup. Refresh to try again.")}</p> : calendarPreview.data ? <>
+            {calendarPreview.isFetching ? <p>Checking playing hours and series duration…</p> : calendarPreview.error ? <p data-feedback="notice" role="alert" className="text-red-700">{getErrorMessage(calendarPreview.error, "Couldn’t preview the schedule. Check the playing hours.")}</p> : calendarPreview.data ? <>
               <p className="text-sm text-slate-500">{calendarPreview.data.policy.timezone} · {calendarPreview.data.waves} playing waves · minimum window {calendarPreview.data.minimumWindowMinutes} minutes</p>
               {form.operationsPolicy.mode === 'live' && <p className="text-sm text-slate-500">Live rounds open as soon as earlier results and minimum rest allow. These windows reserve the full time allowance.</p>}
               <ol className="divide-y divide-slate-200">{calendarPreview.data.windows.map((w, i) => <li className="py-2 text-sm" key={i}>{roundLabel(w)} · {new Date(w.opensAt).toLocaleString(undefined, { timeZone: calendarPreview.data!.policy.timezone })} – {new Date(w.closesAt).toLocaleTimeString(undefined, { timeZone: calendarPreview.data!.policy.timezone })}</li>)}</ol>
@@ -994,7 +1035,7 @@ export function TournamentSetup({
               {readiness.isFetching ? (
                 <p>Checking the current question bank…</p>
               ) : readiness.error ? (
-                <p data-feedback="notice" role="alert">{getErrorMessage(readiness.error, "Couldn’t load the tournament setup. Refresh to try again.")}</p>
+                <p data-feedback="notice" role="alert">{getErrorMessage(readiness.error, "Couldn’t verify the question bank. Refresh to retry.")}</p>
               ) : (
                 readiness.data && (
                   <>

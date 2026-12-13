@@ -39,7 +39,7 @@ const message = (sequence: number): ChatMessage => sentMessages.get(sequence) ||
     replyTo: { id: 'message-57', sender: { userId: peerId, username: 'friend', displayName: 'Learning friend' }, body: 'Let’s keep learning together.' } } : {}),
 });
 nakama.getConnectionState = () => 'connected';
-const fixtureRpc = async (id: string, payload: { before?: number; after?: number; sequence?: number; requestId?: string; stickerId?: string; stickerVersion?: number; emoji?: string | null; messageId?: string }) => {
+const fixtureRpc = async (id: string, payload: { query?: string; before?: number; after?: number; sequence?: number; requestId?: string; stickerId?: string; stickerVersion?: number; emoji?: string | null; messageId?: string }) => {
   if (id === 'get_direct_chat_stickers') return { stickers: bundledStickers };
   if (id === 'send_direct_message' && presentation) {
     fixture.sends++;
@@ -62,12 +62,13 @@ const fixtureRpc = async (id: string, payload: { before?: number; after?: number
     if (!fixture.allowRead) throw new Error('Offline');
     fixture.read = Math.max(fixture.read, payload.sequence!); return { sequence: fixture.read };
   }
-  if (id !== 'get_direct_chat' && id !== 'get_direct_chat_context') throw new Error('Unexpected fixture RPC');
+  if (id !== 'get_direct_chat' && id !== 'get_direct_chat_context' && id !== 'search_direct_messages') throw new Error('Unexpected fixture RPC');
   if (payload.before && !fixture.allowOlder) throw new Error('Offline');
   const first = payload.before ? 1 : payload.after != null ? payload.after + 1 : Math.max(1, fixture.latest - 29);
   const last = payload.before ? payload.before - 1 : fixture.latest;
   const conversation: Conversation = { id: 'conversation', peerId, peer: message(1).sender, permission: 'allowed',
     lastSequence: fixture.latest, readSequence: fixture.read, unreadCount: fixture.latest - fixture.read, lastMessage: message(fixture.latest), updatedAt: message(1).createdAt };
+  if (id === 'search_direct_messages') return { conversation, messages: [message(57)].filter(row => row.body.includes(payload.query || '')), nextCursor: null };
   return { conversation,
     messages: Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => message(first + i)),
     nextBefore: payload.after == null && first > 1 ? first : null, nextAfter: null,

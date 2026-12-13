@@ -57,7 +57,7 @@ export function ProfileHero({ userId, name, avatar, frameId, earnedCoverId, cust
         }} />}
       </div>
       <div className="profile-hero__body">
-      <div className="profile-hero__portrait"><ProgressionPortrait name={name} src={avatar} frameId={frameId} /></div>
+      <div className="profile-hero__portrait"><ProgressionPortrait hero name={name} src={avatar} frameId={frameId} /></div>
       <h1 className="profile-hero__name" id={headingId}><bdi dir="auto">{name}</bdi></h1>
       {identity && <div className="profile-hero__identity">{identity}</div>}
       {progress && <ProfileLevelMeter key={userId} progress={progress} animate={!preview} />}
@@ -72,7 +72,7 @@ export function ProfileHero({ userId, name, avatar, frameId, earnedCoverId, cust
       </div>
     </div>
     {!preview && <div className="profile-hero__stats">
-      <dl className="profile-hero__games"><dt>{t('discovery.matches')}</dt><dd>{stats ? stats.gamesPlayed.toLocaleString(i18n.language) : '—'}</dd></dl>
+      <dl className="profile-hero__games"><dt>{t('discovery.globalMatches')}</dt><dd>{stats ? stats.gamesPlayed.toLocaleString(i18n.language) : '—'}</dd></dl>
       <FollowCounts userId={userId} name={name} />
     </div>}
   </section>;

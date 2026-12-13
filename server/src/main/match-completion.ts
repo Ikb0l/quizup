@@ -45,6 +45,16 @@ export function acceptMatchCompletion(state: any, tick: number, nk: nkruntime.Na
   state.completionAccepted = true;
 }
 
+// An early projection makes Results recoverable while history and analytics
+// are still running. Only the final write can settle work or schedule a retry.
+export function saveMatchResultProjection(state: any, nk: nkruntime.Nakama): void {
+  if (!state.completionAccepted || !state.lastMatchEnd) return;
+  nk.sqlExec(`UPDATE accepted_match_results SET result=$2::jsonb, updated_at=NOW()
+    WHERE match_id=$1 AND NOT completed
+      AND COALESCE((result->>'resultRevision')::integer,-1) < $3::integer`,
+    [state.matchId, JSON.stringify(state.lastMatchEnd), state.lastMatchEnd.resultRevision]);
+}
+
 export function saveMatchCompletion(state: any, nk: nkruntime.Nakama): void {
   if (!state.completionAccepted || !state.lastMatchEnd) return;
   var complete = !state.completionPending && !!state.archiveSaved && !state.pendingProgressionTournamentResult;

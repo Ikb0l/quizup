@@ -11,7 +11,8 @@ const { buildCompletedMatchArchive } = require('../../build/main/match-review.js
 
 test('AFK recovery retains evidence, archives both players, rewards the active player and settles season once',
   { skip: !process.env.SEASON_TEST_DATABASE_URL }, async () => {
-  const fixture = await createSeasonFixture(), db = fixture.pool;
+  // Start before the receipt guard changes this upgrade test installs explicitly.
+  const fixture = await createSeasonFixture(undefined, { through: 169 }), db = fixture.pool;
   const migration = name => db.query(fs.readFileSync(path.join(__dirname, '../../migrations', name), 'utf8'));
   try {
     await db.query(`CREATE TABLE player_match_archive(user_id uuid REFERENCES users ON DELETE CASCADE,match_id text,

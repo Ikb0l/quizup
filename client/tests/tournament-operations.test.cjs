@@ -56,3 +56,15 @@ test('standings CSV escapes spreadsheet formulas, quotes and newlines', () => {
   const text = helpers.csvText([['=SUM(1,2)', ' +3', '@command', 'A "quoted" player', 'line\nnext']]);
   assert.equal(text, '\uFEFF"\'=SUM(1,2)","\' +3","\'@command","A ""quoted"" player","line\nnext"');
 });
+
+test('attendance opens before a pairing exists and uses the event-local opening day', () => {
+  const event = { windows: [window()], matches: [], checkins: [], policy: { checkinMinutes: 30, timezone: 'America/New_York' } };
+  const checkin = (serverNow, allowed = true) => helpers.dayCheckin({ ...event, serverNow }, allowed);
+  assert.equal(checkin('2026-10-10T03:29:00Z').pendingCheckin, undefined);
+  assert.equal(checkin('2026-10-10T03:30:00Z').pendingCheckin, '2026-10-10');
+  assert.equal(checkin('2026-10-10T03:45:00Z', false).pendingCheckin, undefined);
+  assert.equal(checkin('2026-10-10T04:00:00Z').pendingCheckin, '2026-10-10');
+  event.checkins.push('2026-10-10');
+  assert.equal(checkin('2026-10-10T04:01:00Z').checkedIn, true);
+  assert.equal(checkin('2026-10-10T06:01:00Z').checkedIn, false);
+});

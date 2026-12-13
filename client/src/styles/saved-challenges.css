@@ -89,3 +89,5 @@ main#saved-challenges-screen .discovery-header :is(.discovery-header__title, .di
 .reduced-motion .saved-page *, .reduced-motion .saved-mode-picker * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 
 .saved-review-action { width: 100%; min-height: 48px; margin-block: 20px; }
+
+.challenge-topic-label { display: block; font-size: .8rem; overflow-wrap: anywhere; line-height: 1.4; }

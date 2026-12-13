@@ -4,7 +4,11 @@ export type CommunityStatus = 'pending' | 'published' | 'rejected' | 'removed' |
 export type CommunityScope = 'following' | 'discover' | 'topic' | 'profile' | 'saved' | 'mine';
 export interface CommunityImage { id: string; width: number; height: number; alt: string }
 export interface CommunityAuthor { userId: string; displayName: string; avatarUrl: string; following?: boolean }
-export interface CommunityTopic { id: string; name: string; key: string; active: boolean; communityEnabled: boolean; approvalRequired: boolean; canPost: boolean; revision: number }
+export interface CommunityTopic {
+  id: string; name: string; key: string; active: boolean; communityEnabled: boolean;
+  approvalRequired: boolean; canPost: boolean; revision: number;
+  followable?: boolean; categoryType?: 'normal' | 'vocabulary'; parentId?: string | null;
+}
 export interface CommunityLimits { postLength: number; titleLength: number; commentLength: number; trustAgeHours: number; trustMatches: number; postsPerTenMinutes: number; postsPerDay: number; untrustedPostsPerDay: number; commentsPerMinute: number; commentsPerDay: number; untrustedCommentsPerDay: number; reactionsPerMinute: number; reportsPerDay: number }
 export interface CommunityConfig { enabled: boolean; writeEnabled: boolean; revision: number; limits: CommunityLimits; topics: CommunityTopic[]; actor: { trusted: boolean; canWrite: boolean; restriction: string | null } }
 export interface CommunityPost {

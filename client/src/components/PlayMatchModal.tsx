@@ -1,386 +1,283 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'framer-motion';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion, useIsPresent } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import type { Category } from '../shared/types/game';
+import { playableForBoard, playPlan, topicChoice, type PlayChoice, type PlayDestination, type PlayRating, type PlayScope, type PlaySelection } from '../lib/playTopics';
 import { useDialog } from '../hooks/useDialog';
-import { useRankedConduct, formatConductTime } from '../hooks/useRankedConduct';
-import { useSettingsStore } from '../stores/settingsStore';
-import { TopicArtwork } from './discovery/DiscoveryUI';
-import { BookIcon, PlayIcon, TrophyIcon, XIcon } from './ui/Icons';
-import { PlayTopicList } from './PlayTopicList';
+import { useRankedConduct } from '../hooks/useRankedConduct';
+import { useMotionEnabled } from '../hooks/useMotionEnabled';
+import { useTopicActivity } from '../hooks/useTopicActivity';
+import { usePlayHistory } from '../hooks/usePlayHistory';
+import { ArrowLeftIcon, ChevronRightIcon, XIcon } from './ui/Icons';
+import { PlaySearch, PlayTopicList } from './PlayTopicList';
 import { PlaySubtopicBrowser } from './PlaySubtopics';
+import { PlayActions, PlayFacts, PlayRules } from './PlayActions';
+import { PlayFriends } from './PlayFriends';
 import '../styles/play-picker.css';
 
-type MatchMode = 'ranked' | 'practice';
+type View = 'topics' | 'mix' | 'rules' | 'rankings' | 'challenge' | 'friends';
 interface PlayMatchModalProps {
   open: boolean;
   categories: Category[];
   isLoadingCategories?: boolean;
   categoriesError?: string | null;
+  requestedTopicId?: string;
+  scope?: PlayScope;
   selectedParentCategoryId?: string | null;
+  selectedRatingMode?: PlayRating | null;
   selectedSubcategoryIds?: string[];
   selectedAllInCategory?: boolean;
-  selectedMode?: MatchMode;
+  selectedMode?: PlaySelection['mode'];
   onRetryLoad?: () => void;
+  onVisible?: () => void;
   onClose: () => void;
-  onConfirm: (selection: {
-    parentCategory: string;
-    subcategories: string[];
-    allInCategory: boolean;
-    mode: MatchMode;
-    ratingMode?: 'learning' | 'topic' | 'global';
-  }) => void;
+  onConfirm: (selection: PlaySelection) => void;
+  onNavigate: (destination: PlayDestination) => void;
 }
-
-const motionTiming = { duration: 0.16, ease: [0.22, 0.61, 0.36, 1] as const };
 
 export function PlayMatchModal(props: PlayMatchModalProps) {
-  return <AnimatePresence>{props.open && <PlayDialog key="play-picker" {...props} />}</AnimatePresence>;
+  const history = usePlayHistory(props.open);
+  return <AnimatePresence>{props.open && <PlayDialog key="play-picker" {...props} history={history} />}</AnimatePresence>;
 }
 
-function PlayDialog({
-  categories,
-  selectedParentCategoryId,
-  selectedSubcategoryIds = [],
-  selectedAllInCategory = true,
-  selectedMode = 'ranked',
-  isLoadingCategories,
-  categoriesError,
-  onRetryLoad,
-  onClose,
-  onConfirm,
-}: PlayMatchModalProps) {
+function PlayDialog(props: PlayMatchModalProps & { history: ReturnType<typeof usePlayHistory> }) {
+  const { categories: catalogue, scope, requestedTopicId, selectedParentCategoryId, selectedMode,
+    onConfirm, onNavigate, onClose, onVisible, onRetryLoad, history } = props;
   const { t } = useTranslation();
   const titleId = useId();
-  const modeHintId = useId();
-  const subtopicSummaryId = useId();
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const bodyRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
-  const changeRef = useRef<HTMLButtonElement>(null);
-  const subtopicChangeRef = useRef<HTMLButtonElement>(null);
-  const subtopicBackRef = useRef<HTMLButtonElement>(null);
-  const submitRequested = useRef(false);
-  const appReducedMotion = useSettingsStore((state) => state.settings.reducedMotion);
-  const initialOsReducedMotion = useReducedMotion();
-  const [osReducedMotion, setOsReducedMotion] = useState(!!initialOsReducedMotion);
-  const reduceMotion = appReducedMotion || !!osReducedMotion;
-  const isPresent = useIsPresent();
-  const parents = categories.filter((category) => !category.parentId);
-  const [parentId, setParentId] = useState(selectedParentCategoryId || '');
-  const [subIds, setSubIds] = useState(selectedAllInCategory ? [] : selectedSubcategoryIds);
-  const [ratingMode, setRatingMode] = useState<'learning' | 'topic' | 'global' | ''>('');
-  const [mode, setMode] = useState<MatchMode>(selectedMode);
-  const [editing, setEditing] = useState(!selectedParentCategoryId);
-  const [editingSubtopics, setEditingSubtopics] = useState(false);
+  const backdrop = useRef<HTMLDivElement>(null);
+  const dialog = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const clicked = useRef(false);
   const [submitting, setSubmitting] = useState(false);
-  const view = editing ? 'topics' : editingSubtopics ? 'subtopics' : 'setup';
+  const isPresent = useIsPresent();
+  const motionEnabled = useMotionEnabled();
   const conduct = useRankedConduct();
-  const previousView = useRef(view);
-  useDialog({ open: true, onClose: editingSubtopics ? () => setEditingSubtopics(false) : onClose, dialogRef, initialFocusRef: closeRef });
-  const parent = parents.find((category) => category.id === parentId) || parents[0];
-  const children = categories.filter((category) => category.parentId === parent?.id);
-  const validSubIds = subIds.filter((id) => children.some((child) => child.id === id));
-  const chosenTopics = validSubIds.length
-    ? children.filter((child) => validSubIds.includes(child.id))
-    : children.length
-      ? children
-      : parent
-        ? [parent]
-        : [];
-  const ratingModes = [...new Set(chosenTopics.map(category => category.effectiveRatingPolicy || 'global'))];
-  const effectiveRatingMode = ratingModes.length === 1 ? ratingModes[0] : ratingModes.includes(ratingMode || 'global') && ratingMode ? ratingMode : '';
-  const selection = mode === 'practice' || !effectiveRatingMode ? chosenTopics
-    : chosenTopics.filter(category => (category.effectiveRatingPolicy || 'global') === effectiveRatingMode);
-  const selectedNames = children.filter(child => validSubIds.includes(child.id)).map(child => child.name);
-  const subtopicSummary = !validSubIds.length ? t('matchUi.allSubtopics') : selectedNames.length <= 2
-    ? selectedNames.join(' + ') : t('matchUi.selectedCount', { count: selectedNames.length });
-  const toggleSubtopic = (id: string) => setSubIds(previous => {
-    const valid = previous.filter(value => children.some(child => child.id === value));
-    return valid.includes(id) ? valid.filter(value => value !== id) : [...valid, id];
-  });
-  const counts = [
-    ...new Set(
-      selection
-        .map((category) => category.questionsPerMatch)
-        .filter((value): value is number => value != null)
-    ),
-  ];
-  const times = [
-    ...new Set(
-      selection.map((category) => category.timePerQuestion).filter((value): value is number => value != null)
-    ),
-  ];
-  const restricted = mode === 'ranked' && effectiveRatingMode !== 'learning' && conduct.remainingMs > 0;
-  const blocked = submitting || !categories.length || !isPresent || restricted || (mode === 'ranked' && !effectiveRatingMode);
-  const transition = reduceMotion ? { duration: 0.1 } : motionTiming;
-
-  // Motion 11 reads this preference on mount; keep an open sheet in sync with OS changes too.
-  useEffect(() => {
-    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => setOsReducedMotion(preference.matches);
-    update();
-    preference.addEventListener('change', update);
-    return () => preference.removeEventListener('change', update);
-  }, []);
-
-  useEffect(() => {
-    const previous = previousView.current;
-    const changedView = previous !== view;
-    previousView.current = view;
-    if (view === 'topics' && parentId) {
-      const selected = bodyRef.current?.querySelector<HTMLButtonElement>(
-        '.play-picker__topic-choice[aria-pressed="true"]'
-      );
-      selected?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      if (changedView) selected?.focus({ preventScroll: true });
-    } else {
-      if (bodyRef.current) bodyRef.current.scrollTop = 0;
-      if (changedView) {
-        const target = view === 'subtopics' ? subtopicBackRef.current
-          : previous === 'subtopics' ? subtopicChangeRef.current : changeRef.current;
-        target?.focus({ preventScroll: true });
-      }
-    }
-  }, [view, parentId, parent?.id]);
-
-  const submit = () => {
-    if (!parent || submitRequested.current || blocked) return;
-    submitRequested.current = true;
-    setSubmitting(true);
-    onConfirm({
-      parentCategory: parent.id,
-      subcategories: mode === 'ranked' && validSubIds.length ? selection.map(category => category.id) : validSubIds,
-      allInCategory: validSubIds.length === 0,
-      mode,
-      ...(mode === 'ranked' && effectiveRatingMode ? { ratingMode: effectiveRatingMode } : {}),
-    });
+  const activity = useTopicActivity(isPresent);
+  const categories = useMemo(() => scope ? playableForBoard(catalogue, scope) : catalogue, [catalogue, scope]);
+  const initial = (): PlayChoice | null => {
+    if (requestedTopicId) return topicChoice(categories, requestedTopicId);
+    if (!selectedParentCategoryId) return null;
+    return { parentId: selectedParentCategoryId, catalogue: categories,
+      subIds: props.selectedAllInCategory === false ? props.selectedSubcategoryIds || [] : [],
+      expectedRating: selectedMode === 'practice' ? null : props.selectedRatingMode };
   };
+  const [choice, setChoice] = useState(initial);
+  const [rating, setRating] = useState<PlayRating | ''>(props.selectedRatingMode || '');
+  // Resolve a cold deep link once. Future catalogue changes must validate against that first selection.
+  const plan = useMemo(() => choice && playPlan(catalogue, categories, choice, rating), [catalogue, categories, choice, rating]);
+  const [familyId, setFamilyId] = useState(choice?.parentId || '');
+  if (choice && !choice.catalogue.length && categories.length) {
+    const first = initial();
+    setChoice(first);
+    setFamilyId(first?.parentId || '');
+  }
+  const family = familyId && categories.some(c => c.parentId === familyId) ? categories.find(c => c.id === familyId) : undefined;
+  const [mix, setMix] = useState(() => choice && choice.subIds.length > 1 ? choice.subIds : []);
+  const [draft, setDraft] = useState<string[]>([]);
+  const [mixSource, setMixSource] = useState<PlayChoice | null>(null);
+  const [query, setQuery] = useState('');
+  const [familySearch, setFamilySearch] = useState('');
+  const [page, setPage] = useState<View>('topics');
+  const [friendTopic, setFriendTopic] = useState('');
+  const [order, setOrder] = useState<{ recent: string[]; activity: typeof activity.data } | null>(null);
+  const origin = useRef({ scroll: 0, topic: '' });
+  const previous = useRef({ scroll: 0, focus: null as HTMLElement | null });
+  const changed = !!plan?.changed || (page === 'mix' && !!mixSource &&
+    playPlan(catalogue, categories, mixSource, '').changed);
+  const active = changed ? null : plan;
+  const current = active && (choice?.subIds.length === 1 || active.children.length === 1 ? active.topics[0] : active.parent);
+  const view = changed ? 'topics' : page;
+  const search = family ? familySearch : query;
+  const children = useMemo(() => family ? categories.filter(c => c.parentId === family.id) : [], [categories, family]);
+  const names = children.filter(c => mix.includes(c.id)).map(c => c.name);
+  const validMix = names.length === mix.length;
+  const recent = order?.recent ?? history.recent;
+  const roots = useMemo(() => categories.filter(c => !c.parentId).length, [categories]);
+  const size = view === 'rules' || view === 'friends' || !categories.length ? 'small'
+    : family || roots > 4 || recent.length > 1 ? undefined : recent.length ? 'medium' : 'short';
+  const mixLabel = !validMix || !names.length ? t('matchUi.allSubtopics') : names.length <= 2
+    ? names.join(' + ') : t('matchUi.selectedCount', { count: names.length });
+  const blocked = submitting || !isPresent;
+  const rememberOrder = () => {
+    // Do not move a target under a finger when history or live activity arrives.
+    if (!order) setOrder({ recent: history.recent, activity: activity.data });
+  };
+  const choose = (next: PlayChoice | null) => {
+    setChoice(next); setRating(''); setPage('topics');
+  };
+  function selectTopic(topic: Category, folder: boolean) {
+    rememberOrder();
+    if (folder) {
+      origin.current = { scroll: body.current?.scrollTop || 0, topic: topic.id };
+      setFamilyId(topic.id); setFamilySearch(''); setMix([]);
+      choose(topicChoice(categories, topic.id));
+    } else if (current?.id === topic.id) choose(null);
+    else if (topic.id === family?.id) choose({ parentId: topic.id, subIds: validMix ? mix : [], catalogue: categories });
+    else choose(topicChoice(categories, topic.id));
+  }
+  const visit = (next: View) => {
+    if (view === 'topics') previous.current = { scroll: body.current?.scrollTop || 0, focus: document.activeElement as HTMLElement };
+    if (changed) setChoice(null);
+    setPage(next);
+  };
+  const goBack = () => {
+    if (view === 'friends' && active && active.topics.length > 1) setPage('challenge');
+    else if (view !== 'topics') setPage('topics');
+    else if (family) {
+      setFamilyId(''); setFamilySearch(''); setMix([]); choose(null);
+    } else onClose();
+  };
+  const updateSearch = (next: string) => {
+    rememberOrder();
+    if (family) setFamilySearch(next); else setQuery(next);
+    choose(null);
+    if (body.current) body.current.scrollTop = 0;
+  };
+  useDialog({ open: true, onClose: () => {
+    if (view === 'topics' && search) updateSearch(''); else goBack();
+  }, dialogRef: dialog, initialFocusRef: closeButton });
 
-  return (
-    <motion.div
-      className="play-picker-backdrop"
-      onClick={isPresent ? onClose : undefined}
-      role="presentation"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={transition}
-    >
-      <motion.div
-        className={`play-picker${editing ? ' play-picker--topics' : ''}${editingSubtopics ? ' play-picker--subtopics' : ''}`}
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        onClick={(event) => event.stopPropagation()}
-        initial={{ y: reduceMotion ? 0 : 16 }}
-        animate={{ y: 0 }}
-        exit={{ y: reduceMotion ? 0 : 10 }}
-        transition={transition}
-      >
-        <header className="play-picker__header">
-          <div><h1 id={titleId}>
-            {t(editing ? 'playPicker.chooseTopic' : editingSubtopics ? 'playPicker.chooseSubtopics' : 'playPicker.title', {
-              defaultValue: editing ? 'Choose a topic' : 'Play',
-            })}
-          </h1></div>
-          {editingSubtopics ? <button type="button" className="play-picker__back" ref={subtopicBackRef} onClick={() => setEditingSubtopics(false)}>{t('common.back')}</button> : <button
-            className="play-picker__close"
-            type="button"
-            ref={closeRef}
-            aria-label={t('common.close')}
-            onClick={onClose}
-          >
-            <XIcon size={21} />
-          </button>}
-        </header>
-        <div
-          className="play-picker__body"
-          ref={bodyRef}
-          onFocusCapture={(event) => {
-            if ((editing || editingSubtopics) && event.target instanceof HTMLElement) {
-              event.target.closest('.play-picker__topic-choice, .play-subtopics-browser__option')?.scrollIntoView({
-                block: 'nearest',
-                inline: 'nearest',
-              });
-            }
-          }}
-        >
-          {categoriesError && !categories.length ? (
-            <div className="play-picker__notice" data-feedback="notice" role="alert">
-              <p>{t('discovery.loadError')}</p>
-              {onRetryLoad && (
-                <button className="play-picker__retry" type="button" onClick={onRetryLoad}>
-                  {t('common.retry')}
-                </button>
-              )}
-            </div>
-          ) : isLoadingCategories && !categories.length ? (
-            <p className="play-picker__notice" role="status">
-              {t('discovery.loadingTopics')}
-            </p>
-          ) : !parent ? (
-            <p className="play-picker__notice" role="status">
-              {t('matchUi.noTopics')}
-            </p>
-          ) : (
-            <motion.div
-              key={view}
-              initial={false}
-              animate={{ opacity: 1, y: 0 }}
-              transition={transition}
-            >
-              {editing ? (
-                <PlayTopicList categories={categories} selected={parentId} onSelect={category => {
-                        setParentId(category.id);
-                        setSubIds([]);
-                        setRatingMode('');
-                        setEditing(false);
-                      }} />
-              ) : editingSubtopics ? (
-                <PlaySubtopicBrowser topicName={parent.name} topics={children} selected={validSubIds} onAll={() => setSubIds([])} onToggle={toggleSubtopic} />
-              ) : (
-                <>
-                  <div className="play-picker__topic">
-                    <TopicArtwork topic={parent} priority="high" />
-                    <div className="play-picker__topic-identity"><strong>{parent.name}</strong>
-                      {children.length === 1 && <span>{children[0].name}</span>}
-                    </div>
-                    <button
-                      className="play-picker__change"
-                      type="button"
-                      ref={changeRef}
-                      onClick={() => setEditing(true)}
-                    >
-                      {t('matchUi.change')}
-                    </button>
-                  </div>
-                  {children.length > 1 && (
-                    <button className="play-subtopics-summary" ref={subtopicChangeRef} type="button"
-                      aria-label={t('playPicker.changeSubtopics')} aria-describedby={subtopicSummaryId} onClick={() => setEditingSubtopics(true)}>
-                      <span className="play-subtopics-summary__text"><span>{t('playPicker.subtopics')}</span><strong id={subtopicSummaryId}>{subtopicSummary}</strong></span>
-                      <span className="play-subtopics-summary__action">{t('matchUi.change')}</span>
-                    </button>
-                  )}
-                  <div
-                    className="play-picker__modes"
-                    role="group"
-                    aria-label={t('matchUi.chooseMode')}
-                    aria-describedby={modeHintId}
-                  >
-                    <motion.span
-                      className="play-picker__mode-selection"
-                      aria-hidden="true"
-                      initial={false}
-                      style={{ left: reduceMotion && mode === 'practice' ? '50%' : 4 }}
-                      animate={{ x: reduceMotion ? 0 : mode === 'practice' ? '100%' : '0%' }}
-                      transition={reduceMotion ? { duration: 0 } : transition}
-                    />
-                    {(['ranked', 'practice'] as const).map((value) => (
-                      <button
-                        key={value}
-                        type="button"
-                        className="play-picker__mode"
-                        aria-pressed={mode === value}
-                        onClick={() => setMode(value)}
-                      >
-                        <span className="play-picker__mode-label">
-                          {value === 'ranked' ? <TrophyIcon size={19} /> : <BookIcon size={19} />}
-                          <strong>
-                            {t(value === 'ranked' ? 'search.modeRanked' : 'search.modePractice')}
-                          </strong>
-                          <small aria-hidden="true">{t(value === 'ranked' ? 'playPicker.rankedShort' : 'playPicker.practiceShort')}</small>
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                  <p id={modeHintId} className="play-picker__mode-hint" aria-live="polite">
-                    {mode === 'practice' ? t('playPicker.practiceHint') : effectiveRatingMode
-                      ? t(`matchmaking.rating.${effectiveRatingMode}`) : t('matchmaking.chooseRating')}
-                  </p>
-                  {restricted && <div className="play-picker__notice" role="status">
-                    <strong>{t('rankedConduct.restricted', {time:formatConductTime(conduct.remainingMs)})}</strong>
-                    <p>{t(`rankedConduct.reason.${conduct.status?.reason || 'disconnect'}`)} {t('rankedConduct.practiceAvailable')}</p>
-                  </div>}
-                  {mode === 'ranked' && ratingModes.length > 1 && (
-                    <label className="play-picker__rating-choice">
-                      <span>{t('matchmaking.chooseRating')}</span>
-                      <select value={effectiveRatingMode} onChange={event => setRatingMode(event.target.value as typeof ratingMode)}>
-                        <option value="" disabled>{t('matchmaking.chooseRating')}</option>
-                        {ratingModes.map(value => <option key={value} value={value}>{t(`matchmaking.rating.${value}`)}</option>)}
-                      </select>
-                      {effectiveRatingMode && <small>{t('matchmaking.filteredTopics', { count: selection.length })}</small>}
-                    </label>
-                  )}
-                  {mode === 'ranked' && effectiveRatingMode && effectiveRatingMode !== 'learning' && (
-                    <p className="play-picker__mode-hint">{t(selection.every(category => category.overtimeAvailable)
-                      ? 'matchmaking.overtimeAvailable' : 'matchmaking.overtimeByTopic')}</p>
-                  )}
-                  <div className="play-picker__rules">
-                    {counts.length === 1 && (
-                      <span>
-                        <BookIcon size={16} />
-                        {t('discovery.questionCount', { count: counts[0] })}
-                      </span>
-                    )}
-                    {times.length === 1 && (
-                      <span>
-                        <svg
-                          width="16"
-                          height="16"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.8"
-                          strokeLinecap="round"
-                          aria-hidden="true"
-                        >
-                          <circle cx="12" cy="12" r="9" />
-                          <path d="M12 7v5l3 2" />
-                        </svg>
-                        {t('playPicker.secondsPerQuestion', {
-                          count: times[0],
-                          defaultValue: '{{count}}s / question',
-                        })}
-                      </span>
-                    )}
-                    {(counts.length !== 1 || times.length !== 1) && (
-                      <span>{t('playPicker.rulesVary', { defaultValue: 'Rules vary by topic' })}</span>
-                    )}
-                  </div>
-                </>
-              )}
-            </motion.div>
-          )}
-        </div>
-        {editingSubtopics && (
-          <footer className="play-picker__footer">
-            <button className="play-picker__start" type="button" onClick={() => setEditingSubtopics(false)}>{t('playPicker.done')}</button>
-          </footer>
-        )}
-        {!editing && !editingSubtopics && parent && (
-          <footer className="play-picker__footer">
-            <motion.button
-              className="play-picker__start"
-              type="button"
-              disabled={blocked}
-              onClick={submit}
-              whileTap={reduceMotion ? undefined : { scale: 0.99 }}
-              transition={transition}
-            >
-              <PlayIcon size={20} />
-              {submitting
-                ? t('overlay.startingMatch')
-                : mode === 'practice'
-                  ? t('search.startPractice')
-                  : t('playPicker.findOpponent', { defaultValue: 'Find opponent' })}
-            </motion.button>
-          </footer>
-        )}
-      </motion.div>
+  useEffect(() => {
+    if (!isPresent || !onVisible) return;
+    let frame = 0;
+    const warm = () => {
+      if (backdrop.current && Number(getComputedStyle(backdrop.current).opacity) > 0) onVisible();
+      else frame = requestAnimationFrame(warm);
+    };
+    frame = requestAnimationFrame(warm);
+    return () => cancelAnimationFrame(frame);
+  }, [isPresent, onVisible]);
+
+  const last = useRef({ view, family: family?.id });
+  useLayoutEffect(() => {
+    const prev = last.current;
+    last.current = { view, family: family?.id };
+    if (!body.current || (prev.view === view && prev.family === family?.id)) return;
+    let focus: HTMLElement | null = dialog.current?.querySelector('.play-picker__back') || closeButton.current;
+    if (view === 'topics' && prev.family && !family) {
+      body.current.scrollTop = origin.current.scroll;
+      focus = Array.from(body.current.querySelectorAll<HTMLElement>('[data-topic]')).find(el => el.dataset.topic === origin.current.topic) || focus;
+    } else if (view === 'topics' && prev.view !== 'topics') {
+      const prior = previous.current.focus;
+      if (prev.view === 'mix') {
+        focus = body.current.querySelector<HTMLElement>('.play-section__tools button') || focus;
+      } else {
+        body.current.scrollTop = previous.current.scroll;
+        if (prior?.isConnected) focus = prior;
+        else focus = body.current.querySelector<HTMLElement>('.play-row.is-open .play-picker__topic-choice') || focus;
+      }
+    } else if (view !== 'topics' || !current) body.current.scrollTop = 0;
+    focus?.focus({ preventScroll: true });
+  }, [view, family, current]);
+
+  const submit = (mode: PlaySelection['mode']) => {
+    const value = active?.selection(mode);
+    if (!value || clicked.current || blocked ||
+        (mode === 'ranked' && value.ratingMode !== 'learning' && conduct.remainingMs > 0)) return;
+    clicked.current = true;
+    setSubmitting(true);
+    onConfirm(value);
+  };
+  const openFor = (action: 'rankings' | 'challenge', id: string) => {
+    if (blocked || !active?.topics.some(topic => topic.id === id)) return;
+    if (action === 'rankings') onNavigate({ type: 'rankings', id });
+    else { setFriendTopic(id); visit('friends'); }
+  };
+  const secondary = (action: 'rankings' | 'challenge') => {
+    if (!active) return;
+    if (active.topics.length === 1) openFor(action, active.topics[0].id);
+    else visit(action);
+  };
+  const done = () => {
+    if (!family || changed) return;
+    setMix(draft.length > 1 ? draft : []);
+    setFamilySearch('');
+    const same = choice && choice.subIds.length === draft.length && choice.subIds.every(id => draft.includes(id));
+    if (same) setPage('topics');
+    else choose({ parentId: family.id, subIds: draft, catalogue: categories });
+  };
+  const title = view === 'mix' ? t('playPicker.chooseSubtopics') : view === 'rules' ? t('playPicker.how')
+    : view === 'friends' ? t('playPicker.challengeFriend') : view !== 'topics' ? t('playPicker.one')
+    : family?.name || t('playPicker.title');
+  const retry = onRetryLoad && <button type="button" className="play-link" onClick={onRetryLoad}>{t('common.retry')}</button>;
+  const friend = active?.topics.find(item => item.id === friendTopic);
+  function renderContent() {
+    if (!categories.length) {
+      if (props.categoriesError) return null;
+      return <div className="play-picker__notice" role="status">
+        {props.isLoadingCategories ? t('discovery.loadingTopics') : <><p>{t(scope ? 'competition.noRatedTopics' : 'matchUi.noTopics')}</p>{retry}</>}
+      </div>;
+    }
+    if (view === 'rules') return <PlayRules plan={active} />;
+    if (view === 'mix' && family) return <PlaySubtopicBrowser topicName={family.name} topics={children} selected={draft}
+      showRating={new Set(children.map(c => c.effectiveRatingPolicy || 'global')).size > 1}
+      onAll={() => setDraft([])} onToggle={id => setDraft(ids => ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id])} />;
+    if (view === 'friends' && friend) return <PlayFriends topic={friend} onFind={() => onNavigate({ type: 'people' })}
+      onSent={id => id ? onNavigate({ type: 'challenge', id }) : onClose()} />;
+    if ((view === 'rankings' || view === 'challenge') && active) {
+      return <section className="play-section">
+        {active.topics.map(topic => <button key={topic.id} type="button" className="play-single-topic"
+          onClick={() => openFor(view, topic.id)}>{topic.name}<ChevronRightIcon size={18} /></button>)}
+      </section>;
+    }
+    return <>
+      {changed && <p className="play-picker__notice" role="alert">{t('playPicker.selectionChanged')}</p>}
+      <PlayTopicList categories={categories} family={family} selected={current || undefined} query={search}
+        recent={recent} levels={history.levels} activity={order ? order.activity : activity.data}
+        onSelect={selectTopic} mixLabel={mixLabel}
+        onMix={() => {
+          if (!family) return;
+          setMixSource(topicChoice(categories, family.id));
+          setDraft(changed ? [] : choice?.subIds || (validMix ? mix : []));
+          visit('mix');
+        }}
+        summary={active && <PlayFacts plan={active} />}
+        actions={active && <PlayActions plan={active} conduct={conduct} disabled={blocked} practiceFirst={selectedMode === 'practice'}
+          onRating={setRating} onPlay={submit} onMore={secondary} />} />
+    </>;
+  }
+  const transition = { duration: motionEnabled ? .18 : .08, ease: [0.22, 0.61, 0.36, 1] as const };
+  return <motion.div ref={backdrop} className="play-picker-backdrop" onClick={isPresent ? onClose : undefined}
+    role="presentation" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={transition}>
+    <motion.div ref={dialog} className="play-picker"
+      data-size={size}
+      role="dialog" aria-modal="true" aria-labelledby={titleId}
+      tabIndex={-1} data-motion={motionEnabled ? 'on' : 'off'} onClick={event => event.stopPropagation()}
+      initial={{ y: motionEnabled ? 18 : 0 }} animate={{ y: 0 }} exit={{ y: motionEnabled ? 12 : 0 }} transition={transition}>
+      <header className="play-picker__header">
+        {(view !== 'topics' || family) && <button type="button" className="play-picker__back" aria-label={t('common.back')}
+          onClick={goBack}><ArrowLeftIcon size={20} /></button>}
+        <h1 id={titleId}>{title}</h1>
+        {view === 'topics' && <button type="button" aria-label={t('playPicker.how')} onClick={() => visit('rules')}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round">
+            <circle cx="12" cy="12" r="9.3" /><path d="M12 11v5M12 7.5v.2" />
+          </svg>
+        </button>}
+        <button className="play-picker__close" ref={closeButton} type="button" aria-label={t('common.close')} onClick={onClose}><XIcon size={21} /></button>
+      </header>
+      {view === 'topics' && categories.length > 0 && <PlaySearch label={t(family ? 'playPicker.searchSubtopics' : 'playPicker.searchTopics')}
+        value={search} onChange={updateSearch} />}
+      <div className="play-picker__body" ref={body} onPointerDownCapture={rememberOrder} onFocusCapture={event => {
+        rememberOrder();
+        // The dialog trap wraps focus using preventScroll. Reveal the focused
+        // control in the sheet without moving the page behind it.
+        if (event.target.matches(':focus-visible')) {
+          const control = event.target.closest<HTMLElement>('.play-subtopics-browser__option') || event.target;
+          const box = control.getBoundingClientRect(), bounds = event.currentTarget.getBoundingClientRect();
+          if (box.top < bounds.top) event.currentTarget.scrollTop += box.top - bounds.top;
+          else if (box.bottom > bounds.bottom) event.currentTarget.scrollTop += box.bottom - bounds.bottom;
+        }
+      }}>
+        {props.categoriesError && <div className="play-picker__notice" data-feedback="notice" role="alert">
+          <p>{t('discovery.loadError')}</p>{retry}</div>}
+        {renderContent()}
+      </div>
+      {view === 'mix' && <footer className="play-picker__footer">
+        <button className="play-picker__start" type="button" onClick={done}>{t('playPicker.done')}</button>
+      </footer>}
     </motion.div>
-  );
+  </motion.div>;
 }
 export default PlayMatchModal;

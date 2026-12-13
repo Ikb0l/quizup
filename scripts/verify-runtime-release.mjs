@@ -40,6 +40,20 @@ if (mode === 'idle') {
       await new Promise(resolve => setTimeout(resolve, 2000));
     }
     if (!healthy) throw new Error(`${name} health check failed`);
+    if (name === 'client' && process.env.VITE_USE_PROXY !== 'false') {
+      // An HTML health check also passes on an SPA-only image. Nakama must
+      // receive both routes and reject these anonymous requests itself.
+      for (const path of ['/v2/account/authenticate/custom', '/ws']) {
+        const login = path.startsWith('/v2/');
+        const response = await fetch(`http://127.0.0.1:${webPort}${path}`, {
+          ...(login ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' } : {}),
+          redirect: 'manual', signal: AbortSignal.timeout(5000),
+        });
+        if (response.status !== 401 || (login && !response.headers.get('content-type')?.includes('application/json'))) {
+          throw new Error(`Player proxy failed for ${path} (HTTP ${response.status})`);
+        }
+      }
+    }
   }
   console.log('Client and admin web health checks passed.');
 } else {

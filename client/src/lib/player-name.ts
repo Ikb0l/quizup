@@ -12,3 +12,14 @@ export function getPlayerHandle(username: string | undefined, displayName: strin
   if (!username || (/_[0-9]{5,20}$/.test(username) && username !== displayName)) return null;
   return username;
 }
+
+/** Include the prefix only for a handle that is safe to display. */
+export function playerHandleLabel(username: string | undefined, displayName: string): string {
+  const handle = getPlayerHandle(username, displayName);
+  return handle ? '@' + handle : '';
+}
+
+/** Let a copied @handle work in the same fields as a bare username. */
+export function playerSearchTerm(value: string): string {
+  return value.trim().replace(/^@/, '').toLocaleLowerCase();
+}

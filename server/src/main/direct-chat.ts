@@ -43,7 +43,7 @@ export function rpcListDirectChats(ctx: nkruntime.Context, logger: nkruntime.Log
   if (!Array.isArray(statePeers) || statePeers.length > 100 || statePeers.some(function(id: any) { return !reportUuid(id); })) throw new Error('Invalid chat state targets');
   var view = request.view || 'all';
   if (['all', 'unread', 'archived'].indexOf(view) < 0) throw new Error('Invalid chat view');
-  var query = (request.query || '').trim().toLowerCase();
+  var query = (request.query || '').trim().replace(/^@/, '').toLowerCase();
   var cursor: any = null;
   if (request.cursor != null) {
     try {

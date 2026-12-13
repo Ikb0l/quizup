@@ -1,3 +1,5 @@
+import { TopicName } from './discovery/DiscoveryUI';
+import { playerHandleLabel, playerSearchTerm } from '../lib/player-name';
 import { playerErrorText } from '../lib/player-feedback';
 import { useEffect, useState } from 'react';
 import { prefetchPlayerProfile, playerProfileIntent } from '../lib/player-profile-preload';
@@ -7,6 +9,7 @@ import { useCategoryStore } from '../stores/categoryStore';
 import { useFriendsStore, type BlockedUser, type ActivityItem } from '../stores/friendsStore';
 import { useAuthStore } from '../stores/authStore';
 import { useReportStore } from '../stores/reportStore';
+import { useNotificationStore } from '../stores/notificationStore';
 import { DiscoveryHeader, SectionTitle } from './discovery/DiscoveryUI';
 import { PlayerPortrait, SocialDialog, SocialEmpty } from './social/SocialUI';
 import { ListPortrait } from './social/ListPortrait';
@@ -18,13 +21,17 @@ import { MessagesButton } from './chat/MessagesButton';
 import { ArrowLeftIcon, CheckIcon, ChevronRightIcon, SearchIcon, RefreshIcon, SparklesIcon, TrophyIcon, XIcon } from './ui/Icons';
 import '../styles/people-rankings.css';
 
-export function FriendsScreen({
-  onBack,
-  onOpenPlayer,
-}: {
+interface FriendsScreenProps {
   onBack: () => void;
   onOpenPlayer: (id: string) => void;
-}) {
+}
+
+export function FriendsScreen(props: FriendsScreenProps) {
+  const ownerId = useAuthStore(state => state.user?.userId);
+  return <PeopleView key={ownerId} ownerId={ownerId} {...props} />;
+}
+
+function PeopleView({ onBack, onOpenPlayer, ownerId }: FriendsScreenProps & { ownerId?: string }) {
   const { t, i18n } = useTranslation();
   const motion = useMotionEnabled();
   const state = useFriendsStore(useShallow(store => ({
@@ -41,7 +48,9 @@ export function FriendsScreen({
     isSearching: store.isSearching,
     loadMoreSearchUsers: store.loadMoreSearchUsers,
     outgoingRequests: store.outgoingRequests,
+    requestView: store.requestView,
     searchNextCursor: store.searchNextCursor,
+    searchError: store.searchError,
     searchQuery: store.searchQuery,
     searchResults: store.searchResults,
     setTab: store.setTab,
@@ -71,34 +80,42 @@ export function FriendsScreen({
     setTab,
   } = state;
   const { user, myReferralCode, fetchMyReferralCode } = useAuthStore(useShallow(store => ({ user: store.user, myReferralCode: store.myReferralCode, fetchMyReferralCode: store.fetchMyReferralCode })));
+  const latestRequest = useNotificationStore(store => store.toasts.filter(toast => toast.type === 'friend_request').at(-1)?.id);
+  useEffect(() => {
+    if (latestRequest) void fetchRequests();
+  }, [latestRequest, fetchRequests]);
   const [savedView] = useState(() => {
     const value = window.history.state?.peopleView;
-    return value &&
+    return ownerId && value?.ownerId === ownerId &&
       ['friends', 'add', 'requests', 'blocked'].includes(value.tab) &&
       typeof value.query === 'string'
-      ? (value as { tab: typeof currentTab; query: string })
+      ? (value as { tab: typeof currentTab; query: string; direction?: string })
       : null;
   });
-  const [query, setQuery] = useState(savedView?.query ?? state.searchQuery);
+  const [query, setQuery] = useState(savedView?.query ?? '');
   const [featuredId, setFeaturedId] = useState<string | null>(null);
-  const [requestView, setRequestView] = useState<'received' | 'sent'>('received');
+  const requestView = state.requestView;
   const [unblock, setUnblock] = useState<BlockedUser | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
-    if (savedView) setTab(savedView.tab);
+    if (savedView) setTab(savedView.tab, savedView.direction === 'sent' ? 'sent' : 'received');
   }, [savedView, setTab]);
   useEffect(() => {
-    if (window.location.hash === '#/people') {
-      window.history.replaceState({ ...window.history.state, peopleView: { tab: currentTab, query } }, '');
+    if (ownerId && window.location.hash === '#/people') {
+      window.history.replaceState({ ...window.history.state, peopleView: { ownerId, tab: currentTab, query, direction: requestView } }, '');
     }
-  }, [currentTab, query]);
+  }, [ownerId, currentTab, query, requestView]);
   useEffect(() => {
     void fetchFriends();
     void fetchRequests();
     void fetchBlockedUsers();
-    void fetchActivityFeed();
-  }, [fetchFriends, fetchRequests, fetchBlockedUsers, fetchActivityFeed]);
+  }, [fetchFriends, fetchRequests, fetchBlockedUsers]);
+  // Presence and MMR can reorder the same friends without changing the feed.
+  const membership = state.friends.map(friend => friend.id).sort().join(',');
+  useEffect(() => {
+    if (currentTab === 'friends') void fetchActivityFeed();
+  }, [currentTab, membership, fetchActivityFeed]);
   useEffect(() => {
     if (!myReferralCode) void fetchMyReferralCode();
   }, [myReferralCode, fetchMyReferralCode]);
@@ -127,15 +144,17 @@ export function FriendsScreen({
   const switchTab = (tab: typeof currentTab) => {
     state.clearError();
     state.setTab(tab);
+    if (tab === 'requests') void fetchRequests();
     setFeaturedId(null);
     setQuery('');
     state.clearSearch();
   };
+  const term = playerSearchTerm(query);
   const results =
     currentTab === 'add'
-      ? state.searchResults
+      ? (term.length >= 2 && state.searchQuery === query.trim() ? state.searchResults : [])
       : state.friends.filter((friend) =>
-          (friend.displayName + ' ' + friend.username).toLowerCase().includes(query.toLowerCase())
+          (friend.displayName + ' ' + friend.username).toLocaleLowerCase().includes(term)
         );
   const featured = results.find((person) => person.id === featuredId) || results[0];
   const featuredUserId = featured?.id;
@@ -145,6 +164,8 @@ export function FriendsScreen({
     return () => window.clearTimeout(timer);
   }, [featuredUserId]);
   const position = featured ? results.indexOf(featured) : 0;
+  const [acceptedId, setAcceptedId] = useState<string>();
+  const accepted = state.friends.find(person => person.id === acceptedId);
   const requests = requestView === 'received' ? state.incomingRequests : state.outgoingRequests;
   const refresh = () => {
     void fetchFriends();
@@ -213,7 +234,17 @@ export function FriendsScreen({
                 </button>
               )}
             </label>
-            {state.isSearching || (state.isLoading && !featured) ? (
+            {currentTab === 'add' && state.searchError && (
+              <div className="duel-notice" data-feedback="notice" role="alert">
+                {playerErrorText(t, state.searchError, 'friends')}{' '}
+                <button className="duel-text-button" onClick={() => state.searchNextCursor
+                  ? void state.loadMoreSearchUsers() : void searchUsers(query.trim())}>
+                  {t('common.retry')}
+                </button>
+              </div>
+            )}
+            {currentTab === 'add' && state.searchError && !featured ? null
+              : !featured && (state.isSearching || state.isLoading || (currentTab === 'add' && term.length >= 2 && state.searchQuery !== query.trim())) ? (
               <SocialEmpty title={t('social.loading')} />
             ) : featured ? (
               <>
@@ -226,7 +257,7 @@ export function FriendsScreen({
                     )}
                     <h2>{featured.displayName}</h2>
                     <p>
-                      @{featured.username} · {featured.mmr} MMR
+                      {[playerHandleLabel(featured.username, featured.displayName), featured.mmr + ' MMR'].filter(Boolean).join(' · ')}
                     </p>
                   </div>
                   <div className="people-feature__portrait">
@@ -281,7 +312,7 @@ export function FriendsScreen({
                         >
                           <ListPortrait name={person.displayName} src={person.avatarUrl} active={person.id === featured.id} online={currentTab === 'friends' && person.online} />
                           <span className="social-list-copy">
-                            <strong>{person.displayName}</strong>
+                            <strong><TopicName name={person.displayName} highlight={query} /></strong>
                             <small className="social-list-meta"><span><b>{person.mmr}</b> MMR</span>{currentTab === 'friends' && person.online && <span className="social-list-online">{t('social.online')}</span>}</small>
                           </span>
                           {person.id === featured.id && <CheckIcon className="social-list-selected" size={18} />}
@@ -295,7 +326,7 @@ export function FriendsScreen({
               <SocialEmpty
                 title={t(
                   currentTab === 'add'
-                    ? query.trim().length >= 2
+                    ? term.length >= 2
                       ? 'social.noResults'
                       : 'social.findPeople'
                     : query
@@ -307,7 +338,7 @@ export function FriendsScreen({
                 onAction={currentTab === 'friends' ? () => switchTab('add') : undefined}
               />
             )}
-            {currentTab === 'add' && state.searchNextCursor && (
+            {currentTab === 'add' && state.searchNextCursor && !state.searchError && (
               <button className="duel-button duel-button--secondary duel-button--wide"
                 disabled={state.isSearching}
                 onClick={() => void state.loadMoreSearchUsers()}>
@@ -366,12 +397,18 @@ export function FriendsScreen({
           <section className="social-section social-list-section">
             <div className="social-segment" role="group" aria-label={t('social.requestDirection')}>
               {(['received', 'sent'] as const).map((view) => (
-                <button key={view} aria-pressed={view === requestView} onClick={() => setRequestView(view)}>
+                <button key={view} aria-pressed={view === requestView} onClick={() => setTab('requests', view)}>
                   {t('social.' + view)} (
                   {view === 'received' ? state.incomingRequests.length : state.outgoingRequests.length})
                 </button>
               ))}
             </div>
+            {accepted && requestView === 'received' && <div role="status" className="social-accepted">
+              <CheckIcon size={18} />
+              <button className="duel-text-button" onClick={() => onOpenPlayer(accepted.id)}>
+                {t('social.acceptedFriend', { name: accepted.displayName })}
+              </button>
+            </div>}
             {requests.length ? (
               <PagedList key={requestView} items={requests} label={t('social.tab.requests')}>{pageItems => <div className="social-requests">
                 {pageItems.map((request) => (
@@ -380,7 +417,7 @@ export function FriendsScreen({
                       <ListPortrait name={request.displayName} src={request.avatarUrl} />
                       <span>
                         <strong>{request.displayName}</strong>
-                        <small>@{request.username}</small>
+                        <small>{playerHandleLabel(request.username, request.displayName)}</small>
                       </span>
                     </button>
                   <PlayerActions
@@ -390,6 +427,7 @@ export function FriendsScreen({
                         avatarUrl: request.avatarUrl,
                       }}
                       compact
+                      onAccepted={setAcceptedId}
                       onChanged={refresh}
                     />
                   </article>

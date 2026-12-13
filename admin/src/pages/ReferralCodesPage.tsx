@@ -98,7 +98,7 @@ export default function ReferralCodesPage() {
       await navigator.clipboard.writeText(text);
       toastSuccess('Referral code copied.');
     } catch {
-      toastError('Couldn’t copy the code. Select it and copy it manually.');
+      toastError('Select the code and copy it manually.');
     }
   };
 

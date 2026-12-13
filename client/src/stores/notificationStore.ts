@@ -1,5 +1,6 @@
 // Notification Store
 import { create } from 'zustand';
+import i18n from '../lib/i18n';
 import nakama from '../shared/lib/nakama';
 import { useTournamentStore } from './tournamentStore';
 import { useGameStore } from './gameStore';
@@ -30,6 +31,7 @@ export interface ToastNotification {
 
 // Types that should show toast notifications
 const TOAST_NOTIFICATION_TYPES = [
+  'friend_request',
   'saved_challenge_invitation', 'saved_challenge_completed', 'saved_challenge_reminder',
   'tournament_match_ready',
   'tournament_reminder_1h',
@@ -282,7 +284,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => {
   },
 
   addToast: (toast) => {
-    const identity = toast.data?.challengeId || toast.data?.matchId || toast.data?.tournamentId || toast.data?.peerId || toast.data?.categoryKey;
+    const identity = toast.data?.deliveryId || toast.data?.challengeId || toast.data?.matchId || toast.data?.tournamentId || toast.data?.peerId || toast.data?.categoryKey;
     const dedupeKey = toast.dedupeKey || (identity ? toast.type + ':' + String(identity) : toast.type + ':' + toast.title);
     const existing = get().toasts.find(item => item.dedupeKey === dedupeKey);
     const id = existing?.id || `toast-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -320,7 +322,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => {
       scheduleRefresh();
     }
     if (fresh && TOAST_NOTIFICATION_TYPES.includes(type)) {
-      const title = (content.title as string) || type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+      const title = type === 'friend_request' ? i18n.t('notifications.friendRequest') : (content.title as string) || type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
       get().addToast({ type, title, body: (content.body as string) || (content.message as string), data: content });
     }
 

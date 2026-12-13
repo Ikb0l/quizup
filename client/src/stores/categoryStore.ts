@@ -134,7 +134,8 @@ export const useCategoryStore = create<CategoryState>((set, get) => ({
       try {
         const data = await nakama.rpc<{ categories: ServerCategory[] }>('get_categories', {});
         if (generation !== fetchGeneration) return;
-        const categories = mapServerCategories(data.categories || []);
+        if (!Array.isArray(data.categories)) throw new Error('Topic catalogue unavailable');
+        const categories = mapServerCategories(data.categories);
         // Warm only the first visible row after metadata arrives; this never
         // delays the screen or downloads the full catalogue.
         warmCategoryArtwork(categories.filter(category => !category.parentId).slice(0, 6)

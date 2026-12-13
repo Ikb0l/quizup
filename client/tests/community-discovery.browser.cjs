@@ -175,3 +175,52 @@ test('editing existing public interests does not silently expose privately follo
   await expect(page.getByText('Your preferences are saved.', { exact: true })).toBeVisible();
   assert.deepEqual(await page.evaluate(() => window.communityFixture.preferences.publicTopicIds), ['topic-1']);
 });
+
+test('retired interests do not block notification changes or leak into an edited selection', async t => {
+  const page = await setup(t);
+  await expect(page.locator('.community-post')).toHaveCount(20);
+  await page.evaluate(() => {
+    window.communityFixture.config.topics[2].communityEnabled = false;
+    Object.assign(window.communityFixture.preferences, { discoverable: true, publicTopicIds: ['topic-1', 'topic-2'] });
+    window.communityFixture.refresh(true);
+  });
+  await page.locator('button.community-settings-menu').click();
+  await page.getByRole('button', { name: 'Community settings', exact: true }).click();
+  await expect(page.locator('.community-notice')).toContainText('Learning topic 2');
+  await page.getByRole('checkbox', { name: 'Comments on my posts', exact: true }).uncheck();
+  const save = page.getByRole('button', { name: 'Save changes', exact: true });
+  await save.click();
+  await expect(page.getByText('Your preferences are saved.', { exact: true })).toBeVisible();
+  const lastWrite = () => page.evaluate(() => window.communityFixture.calls.filter(c => c.payload.operation === 'preferences').at(-1).payload);
+  const first = await lastWrite();
+  assert.equal(first.publicTopicIds, undefined);
+  assert.equal(first.notifications.comments, false);
+  await page.locator('.community-shared-topics summary').click();
+  await page.getByRole('checkbox', { name: 'Learning topic 3', exact: true }).check();
+  await save.click();
+  await expect(page.getByText('Your preferences are saved.', { exact: true })).toBeVisible();
+  assert.deepEqual((await lastWrite()).publicTopicIds, ['topic-1', 'topic-3']);
+});
+
+test('interest search includes vocabulary aliases and skips discussion-only topics', async t => {
+  const page = await setup(t, '#/activity/interests');
+  await page.evaluate(() => {
+    const fixture = window.communityFixture;
+    Object.assign(fixture.config.topics[0], { categoryType: 'vocabulary', followable: true });
+    Object.assign(fixture.config.topics[1], { name: 'Reserved topic', followable: false });
+    fixture.refresh();
+  });
+  const search = page.getByRole('searchbox', { name: 'Find a topic' });
+  await search.fill('Lug‘at');
+  await expect(page.getByRole('checkbox', { name: 'Science', exact: true })).toBeVisible();
+  await search.fill('Reserved topic');
+  await expect(page.locator('.community-interest-option')).toHaveCount(0);
+  await page.evaluate(() => {
+    window.communityFixture.calls.length = 0;
+    window.location.hash = '#/topics/topic-1/community';
+  });
+  await expect(page.locator('.topic-hero h1')).toHaveText('Reserved topic');
+  await expect(page.locator('.topic-hero button, .topic-action--rankings')).toHaveCount(0);
+  await expect(page.locator('.community-feed')).toBeVisible();
+  assert.equal(await page.evaluate(()=>window.communityFixture.calls.some(call=>call.name==='get_category_mmr')), false);
+});

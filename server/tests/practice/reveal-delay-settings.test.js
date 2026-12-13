@@ -88,6 +88,33 @@ test('legacy settings retain each mode preset timing without an override', () =>
   assert.deepEqual(settings.writes, []);
 });
 
+test('every saved pacing preset matches the countdown and reveal used in new games', () => {
+  const settings = createSettings();
+  const presets = {
+    ranked: [['classic', 3, 5000], ['balanced', 2, 700], ['turbo', 1, 250]],
+    practice: [['classic', 3, 5000], ['fast', 1, 320], ['turbo', 0, 120]],
+    tournament: [['classic', 3, 5000], ['balanced', 2, 700], ['fast', 1, 320], ['turbo', 0, 120]],
+  };
+  for (const [mode, choices] of Object.entries(presets)) {
+    for (const [preset, countdownSeconds, revealDelayMs] of choices) {
+      settings.update({ flowPacingProfiles: { [mode + 'Preset']: preset, roundIntroMs: 800 } });
+      const preview = settings.get().flowPacingResolved[mode];
+      assert.equal(preview.countdownSeconds, countdownSeconds);
+      assert.equal(preview.revealDelayMs, revealDelayMs);
+      const matches = [modeParams[mode]];
+      if (mode === 'ranked') matches.push({ category: 'grammar', bot: 'true' }, { category: 'grammar', isChallenge: 'true' });
+      for (const params of matches) {
+        const { state } = matchInit({ matchId: mode + '-' + preset }, logger, settings.nk, params);
+        assert.equal(state.matchPacing.preset, preset);
+        assert.equal(state.countdownSeconds, preview.countdownSeconds);
+        assert.equal(state.revealDelayMs, preview.revealDelayMs);
+        assert.equal(state.roundIntroMs, 800);
+        assert.equal(state.questionReadMs, 2000);
+      }
+    }
+  }
+});
+
 for (const [encoding, encode] of [
   ['object', value => value],
   ['JSON string', JSON.stringify],
@@ -201,7 +228,10 @@ for (const mode of Object.keys(modeParams)) {
   });
 }
 
-function createMatchJourney(mode, revealDelayMs, effects = false, tickRate) {
+function createMatchJourney(t, mode, revealDelayMs, effects = false, tickRate) {
+  const origin = Date.now();
+  let elapsed = 0;
+  t.mock.method(Date, 'now', () => origin + elapsed);
   const settings = createSettings({ ...classicPresets, revealDelayMs });
   const state = matchInit({ matchId: 'timing-match' }, logger, settings.nk, modeParams[mode]).state;
   if (tickRate) state.tickRate = tickRate;
@@ -221,11 +251,13 @@ function createMatchJourney(mode, revealDelayMs, effects = false, tickRate) {
   state.phase = 'countdown';
   const messages = [];
   const dispatcher = { broadcastMessage: (code, data) => messages.push({ code, data: JSON.parse(data) }) };
+  function tick(index, answers = []) {
+    elapsed = index * 1000 / state.tickRate;
+    return matchLoop({}, logger, settings.nk, dispatcher, index, state, answers);
+  }
   return {
-    state, messages, settings,
-    tick: (tick, answers = []) => matchLoop({}, logger, settings.nk, dispatcher, tick, state, answers),
-    atMs: (ms, answers = []) => matchLoop({}, logger, settings.nk, dispatcher,
-      Math.ceil(ms * state.tickRate / 1000), state, answers),
+    state, messages, settings, tick,
+    atMs: (ms, answers = []) => tick(Math.ceil(ms * state.tickRate / 1000), answers),
     answer: userId => ({
       opCode: 10, sender: { userId: playerIds[userId] || userId }, data: JSON.stringify({ answerIndex: 1, questionNumber: 1, questionId: 'q1' }),
     }),
@@ -233,8 +265,8 @@ function createMatchJourney(mode, revealDelayMs, effects = false, tickRate) {
 }
 
 for (const tickRate of [5, 10]) for (const mode of ['ranked', 'tournament']) {
-  test(`${mode} at ${tickRate} Hz keeps configured reveal delay separate from preparation when effects are disabled`, () => {
-    const journey = createMatchJourney(mode, 1000, false, tickRate);
+  test(`${mode} at ${tickRate} Hz keeps configured reveal delay separate from preparation when effects are disabled`, t => {
+    const journey = createMatchJourney(t, mode, 1000, false, tickRate);
     journey.tick(3 * tickRate - 1); assert.equal(journey.state.phase, 'countdown');
     journey.atMs(3000); assert.equal(journey.state.phase, 'round_intro');
     journey.atMs(4200); assert.equal(journey.state.phase, 'question');
@@ -254,8 +286,8 @@ for (const tickRate of [5, 10]) for (const mode of ['ranked', 'tournament']) {
   });
 }
 
-for (const tickRate of [5, 10]) test(`at ${tickRate} Hz a zero reveal override with effects disabled proceeds without falling back to five seconds`, () => {
-  const journey = createMatchJourney('ranked', 0, false, tickRate);
+for (const tickRate of [5, 10]) test(`at ${tickRate} Hz a zero reveal override with effects disabled proceeds without falling back to five seconds`, t => {
+  const journey = createMatchJourney(t, 'ranked', 0, false, tickRate);
   journey.atMs(3000); journey.atMs(4200); journey.atMs(6200);
   journey.atMs(6800, [journey.answer('u1'), journey.answer('u2')]);
   assert.equal(journey.state.phase, 'reveal');
@@ -314,8 +346,8 @@ for (const [mode, params] of Object.entries({ ...modeParams, friend: { category:
 }
 
 
-for (const tickRate of [5, 10]) test(`at ${tickRate} Hz the match loop preserves an earned point-flight beat before opening the next question`, () => {
-  const journey = createMatchJourney('ranked', 120, true, tickRate);
+for (const tickRate of [5, 10]) test(`at ${tickRate} Hz the match loop preserves an earned point-flight beat before opening the next question`, t => {
+  const journey = createMatchJourney(t, 'ranked', 120, true, tickRate);
   journey.atMs(3000); journey.atMs(4200); journey.atMs(6200);
   journey.atMs(6800, [journey.answer('u1'), journey.answer('u2')]);
   assert.equal(journey.state.activeRevealDelayMs, 1300);

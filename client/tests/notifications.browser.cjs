@@ -63,9 +63,52 @@ test('toast bursts stay at three and tapping the message body navigates',async t
  const toast=page.getByRole('button',{name:/^View topic: Topic/});await expect(toast).toHaveCount(3);
  await toast.last().click();await expect(page.getByTestId('destination')).toHaveText(JSON.stringify({kind:'topic',id:'science9'}));
 });
+test('People ignores unowned history and searches belonging to another account',async t=>{
+ const page=await setup(t,'friends#/people');
+ await expect(page.locator('.social-search input')).toBeVisible();
+ for (const ownerId of [undefined,'other']) {
+  await page.evaluate(ownerId=>history.replaceState({peopleView:{ownerId,tab:'add',query:'Private lookup',direction:'sent'}},''),ownerId);
+  await page.reload();
+  await expect(page.locator('.social-tabs button').first()).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('.social-search input')).toHaveValue('');
+  await page.waitForTimeout(350);
+  assert.equal(await page.evaluate(()=>notificationFixture.calls.some(c=>c.rpc==='search_users')),false);
+  await page.locator('.social-tabs button').nth(2).click();
+  await expect(page.locator('.social-segment button').first()).toHaveAttribute('aria-pressed','true');
+  assert.equal(await page.evaluate(()=>history.state.peopleView.ownerId),'11111111-1111-4111-8111-111111111111');
+ }
+});
+test('people retries the failed search page and keeps Sent selected across the profile round trip',async t=>{
+ const page=await setup(t,'friends#/people');
+ await expect(page.locator('.people-list > button')).toHaveCount(10);
+ await page.locator('.social-search input').fill('  @FRIEND_3  ');
+ await expect(page.locator('.people-feature h2')).toHaveText('Friend 3');
+ await page.locator('.social-tabs button').nth(1).click();
+ await page.evaluate(()=>notificationFixture.failSearch=true);
+ await page.locator('.social-search input').fill('Friend');
+ await expect(page.getByRole('alert')).toBeVisible();
+ await expect(page.getByText('No players found')).toHaveCount(0);
+ await page.evaluate(()=>notificationFixture.failSearch=false);
+ await page.getByRole('button',{name:'Retry',exact:true}).click();
+ await expect(page.locator('.people-feature h2')).toHaveText('Friend 1');
+ await page.evaluate(()=>notificationFixture.failSearch=true);
+ await page.getByRole('button',{name:'Load more'}).click();
+ await expect(page.getByRole('alert')).toBeVisible();
+ await page.evaluate(()=>notificationFixture.failSearch=false);
+ await page.getByRole('button',{name:'Retry',exact:true}).click();
+ await expect(page.locator('.people-list > button')).toHaveCount(2);
+ assert.deepEqual(await page.evaluate(()=>notificationFixture.calls.filter(c=>c.rpc==='search_users').map(c=>c.payload.cursor||null)),[null,null,'more','more']);
+ await page.locator('.social-tabs button').nth(2).click();
+ await page.getByRole('button',{name:'Sent (1)'}).click();
+ await page.locator('.social-person-link').click();
+ await page.getByRole('button',{name:'Return to inbox'}).click();
+ await expect(page.getByRole('button',{name:'Sent (1)'})).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('.social-person-link')).toContainText('Sent player');
+});
 test('friends, activity, requests and blocked lists are bounded and activity errors can be retried',async t=>{
  const page=await setup(t,'friends');await expect(page.locator('.people-list > button')).toHaveCount(10);
  await expect(page.locator('.social-activity > button')).toHaveCount(5);
+ await expect(page.locator('.social-activity')).not.toContainText('Blocked fixture');
  const firstDate=await page.locator('.social-activity time').first().getAttribute('datetime');
  await page.getByRole('navigation',{name:'Friend activity'}).getByRole('button',{name:'Next'}).click();
  await expect(page.locator('.social-activity time').first()).not.toHaveAttribute('datetime',firstDate);

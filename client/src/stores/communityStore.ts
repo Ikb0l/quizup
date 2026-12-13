@@ -9,6 +9,7 @@ interface State {
   read: (request: CommunityReadRequest, append?: boolean, force?: boolean) => Promise<void>;
   write: (request: CommunityWriteRequest) => Promise<CommunityWriteResult>;
   invalidate: (clear?: boolean) => void;
+  releaseThread: (postId: string) => void;
 }
 export const communityKey = (request: CommunityReadRequest) => JSON.stringify(Object.entries(request).filter(([,v]) => v !== undefined && v !== null).sort(([a], [b]) => a.localeCompare(b)));
 export function communityError(error: unknown) { return String((error as Error)?.message || error).match(/COMMUNITY_[A-Z_]+(?::\d+)?/)?.[0] || 'COMMUNITY_FAILED'; }
@@ -65,11 +66,40 @@ function patchInteraction(entries: State['entries'], mutation: LocalInteraction)
     return [key, data === entry.data && !saved ? entry : { ...entry, data, stale: entry.stale || saved, ...(saved ? { refreshVersion: (entry.refreshVersion || 0) + 1 } : {}) }];
   }));
 }
+function withoutPost(entries: State['entries'], postId: string) {
+  return Object.fromEntries(Object.entries(entries).map(([key, entry]) => {
+    const query = Object.fromEntries(JSON.parse(key)) as CommunityReadRequest;
+    if (query.view !== 'feed') return [key, entry];
+    // Older requests can still contain the post, including when 'more'
+    // captured its own copy of the previous page. Discard that snapshot.
+    if (entry.loading) {
+      requests[key] = (requests[key] || 0) + 1;
+      entry = { ...entry, loading: false, stale: true };
+    }
+    if (!entry.data) return [key, entry];
+    const page = entry.data as { items: Content[]; pinned?: Content[] };
+    const keep = (item: Content) => item.id !== postId;
+    if (page.items.every(keep) && (!page.pinned || page.pinned.every(keep))) return [key, entry];
+    return [key, { ...entry, data: { ...page, items: page.items.filter(keep), pinned: page.pinned?.filter(keep) } }];
+  }));
+}
 const empty = (): CommunityEntry => ({ loading: false, error: null, stale: true });
 export const useCommunityStore = create<State>((set, get) => ({
   ownerId: null, version: 0, entries: {}, pending: {},
   setOwner: ownerId => { if (get().ownerId === ownerId) return; epoch++; requests = {}; interactions.clear(); reads.clear(); set({ ownerId, entries: {}, pending: {}, version: get().version + 1 }); },
   invalidate: (clear = false) => { requests = {}; if (clear) interactions.clear(); set(state => ({ version: state.version + 1, entries: clear ? {} : Object.fromEntries(Object.entries(state.entries).map(([key, entry]) => [key, { ...entry, stale: true, loading: false }])) })); },
+  releaseThread: postId => {
+    // Keep scroll positions and the feed, but recheck access and comments on
+    // every new visit. Invalidate outstanding responses for the closed thread.
+    const entries = { ...get().entries };
+    for (const key of Object.keys(entries)) {
+      const query = Object.fromEntries(JSON.parse(key)) as CommunityReadRequest;
+      if (query.postId !== postId || (query.view !== 'post' && query.view !== 'comments')) continue;
+      requests[key] = (requests[key] || 0) + 1;
+      delete entries[key];
+    }
+    set({ entries });
+  },
   read: async (request, append = false, force = false) => {
     if (!get().ownerId) return;
     const key = communityKey(request), prior = get().entries[key];
@@ -110,7 +140,12 @@ export const useCommunityStore = create<State>((set, get) => ({
     } catch (error) {
       if (generation !== epoch || version !== get().version || requests[key] !== serial) return;
       const code = communityError(error);
-      set(state => ({ entries: { ...state.entries, [key]: { ...state.entries[key], ...(/UNAVAILABLE|DISABLED/.test(code) ? { data: undefined } : {}), loading: false, error: code, stale: false } } }));
+      set(state => {
+        const entries = request.view === 'post' && request.postId && code === 'COMMUNITY_UNAVAILABLE'
+          ? withoutPost(state.entries, request.postId) : state.entries;
+        const entry = { ...entries[key], ...(/UNAVAILABLE|DISABLED/.test(code) ? { data: undefined } : {}), loading: false, error: code, stale: false };
+        return { entries: { ...entries, [key]: entry } };
+      });
     } finally { reads.delete(readToken); pruneInteractions(); }
   },
   write: async request => {
@@ -134,12 +169,10 @@ export const useCommunityStore = create<State>((set, get) => ({
           set(state => ({ entries: patchInteraction(state.entries, mutation) }));
         }
       } else {
-        if (request.operation === 'post_delete') set(state => ({ entries: Object.fromEntries(Object.entries(state.entries).map(([entryKey, entry]) => {
-          const query = Object.fromEntries(JSON.parse(entryKey));
-          if (query.view !== 'feed' || !entry.data) return [entryKey, entry];
-          const page = entry.data as { items: Content[]; pinned: Content[] };
-          return [entryKey, { ...entry, data: { ...page, items: page.items.filter(item => item.id !== request.targetId), pinned: (page.pinned || []).filter(item => item.id !== request.targetId) } }];
-        })) }));
+        if (request.operation === 'post_delete' && request.targetId) {
+          const id = request.targetId;
+          set(state => ({ entries: withoutPost(state.entries, id) }));
+        }
         get().invalidate();
       }
       return result;

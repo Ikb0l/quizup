@@ -1,14 +1,17 @@
 import { create } from 'zustand';
-import nakama from '../shared/lib/nakama';
+import nakama, { type ChallengeNotification } from '../shared/lib/nakama';
 import type { SavedChallenge, SavedChallengeCounts, SavedChallengeOperation, SavedChallengePage, SavedChallengeResponse } from '../shared/types/savedChallenge';
 
 interface PendingAnswer { challengeId: string; questionNumber: number; answerIndex: number }
 interface PendingCreate { friendId: string; categoryId: string; requestId: string }
 interface SavedChallengeState {
+  playingId: string | null;
   ownerId: string | null; challenges: SavedChallenge[]; details: Record<string, SavedChallenge>;
   loaded: boolean; loading: boolean; loadingMore: boolean; detailLoading: string | null;
   nextCursor: string | null; listError: string | null; error: string | null; errorRetryable: boolean;
   counts: SavedChallengeCounts | null;
+  liveInvites: ChallengeNotification[];
+  discardLiveInvites: (blocked: Set<string>) => void;
   busy: string | null; clockOffsetMs: number;
   pendingAnswers: Record<string, PendingAnswer>;
   setOwner: (ownerId: string | null) => void;
@@ -20,7 +23,8 @@ interface SavedChallengeState {
   retryAnswer: (id: string) => Promise<SavedChallenge | null>;
 }
 const initial = {
-  ownerId: null, challenges: [], details: {}, loaded: false, loading: false, loadingMore: false,
+  playingId: null,
+  ownerId: null, challenges: [], liveInvites: [], details: {}, loaded: false, loading: false, loadingMore: false,
   detailLoading: null, nextCursor: null, listError: null, error: null, errorRetryable: true, counts: null,
   busy: null, clockOffsetMs: 0, pendingAnswers: {},
 };
@@ -45,6 +49,7 @@ function persistAnswers(owner: string, answers: Record<string, PendingAnswer>) {
 export const useSavedChallengeStore = create<SavedChallengeState>((set, get) => {
   let epoch = 0;
   let listVersion = 0;
+  let liveInviteVersion = 0;
   let detailVersion = 0;
   let mutationVersion = 0;
   let pendingCreate: PendingCreate | null = null;
@@ -91,13 +96,18 @@ export const useSavedChallengeStore = create<SavedChallengeState>((set, get) => 
       const pendingAnswers = Object.fromEntries(answers.map(answer => [answer.challengeId, answer]));
       set({ ...initial, ownerId, pendingAnswers });
     },
+    discardLiveInvites: blocked => {
+      ++liveInviteVersion;
+      set(state => ({ liveInvites: state.liveInvites.filter(invite => !blocked.has(invite.fromUserId)) }));
+    },
     fetchList: async (options = {}) => {
       if (!get().ownerId || get().loading || get().loadingMore || (options.append && !get().nextCursor)) return;
       const currentEpoch = epoch, version = ++listVersion, startedAt = Date.now(), currentMutation = mutationVersion;
+      const inviteVersion = liveInviteVersion;
       const cursor = options.append ? get().nextCursor : null;
       set({ loading: !options.append, loadingMore: !!options.append, ...(options.background ? {} : { listError: null }) });
       try {
-        const response = await nakama.rpc<SavedChallengePage>('saved_challenges', { operation: 'list', limit: 30, ...(cursor ? { cursor } : {}) });
+        const response = await nakama.rpc<SavedChallengePage>('saved_challenges', { operation: 'list', limit: 30, includeLive: true, ...(cursor ? { cursor } : {}) });
         if (epoch !== currentEpoch || version !== listVersion) return;
         if (!response.success) { set({ listError: response.error?.code || 'unavailable' }); return; }
         // Mutations can finish while a head refresh is in flight. Keep their newer detail snapshots.
@@ -113,7 +123,8 @@ export const useSavedChallengeStore = create<SavedChallengeState>((set, get) => 
           if (pending && answerResolved(row, pending)) delete pendingAnswers[row.id];
         }
         if (get().ownerId) persistAnswers(get().ownerId!, pendingAnswers);
-        set({ challenges, loaded: true, listError: null, nextCursor: response.nextCursor || null,
+        set({ challenges, ...(inviteVersion === liveInviteVersion ? { liveInvites: response.liveInvites || [] } : {}),
+          loaded: true, listError: null, nextCursor: response.nextCursor || null,
           pendingAnswers,
           counts: mutationVersion !== currentMutation ? get().counts : response.counts || null,
           clockOffsetMs: Number.isFinite(response.serverTimeMs) ? response.serverTimeMs - (startedAt + Date.now()) / 2 : get().clockOffsetMs });

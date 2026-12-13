@@ -1,5 +1,6 @@
 {
   "title": "Match",
+  "scheduleChanged": "Schedule changed",
   "loading": "Loading schedule…",
   "refresh": "Refresh",
   "saved": "Updated.",

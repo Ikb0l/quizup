@@ -284,7 +284,7 @@ function CreateBanModal({ onClose, onBanned }: { onClose: () => void; onBanned: 
 
   const handleSubmit = async () => {
     if (!selectedUser || !reason.trim()) {
-      toastError('Please select a user and provide a reason.');
+      toastError('Choose a player and enter a ban reason.');
       return;
     }
 

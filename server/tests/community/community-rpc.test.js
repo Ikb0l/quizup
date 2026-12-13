@@ -59,3 +59,30 @@ test('a failed optional interaction snapshot still acknowledges the committed re
   const response = JSON.parse(rpcCommunityWrite({ userId: user }, logger, nk, JSON.stringify({ operation: 'reaction', requestId: user, targetId: user, targetType: 'post', reaction: 'like' })));
   assert.equal(response.success, true); assert.equal(response.interaction, undefined);
 });
+
+test('discussion visibility does not grant follow access to private event categories', () => {
+  const { rpcCommunityRead } = require('../../build/main/community');
+  const nk = {
+    storageRead: () => [], storageWrite: () => [], storageList: () => ({ objects: [] }),
+    sqlQuery(sql) {
+      if (sql.includes('community_read(')) return [{ result: JSON.stringify({
+        topics: ['public', 'private'].map(id => ({ id, active: true, communityEnabled: true })),
+      }) }];
+      if (sql.includes('category_type FROM categories') && sql.includes('public_category_available')) {
+        return [{ id: 'public', parent_id: 'family', category_type: 'vocabulary' }];
+      }
+      if (sql.includes('community_receipts') && sql.includes('public_category_available')) return [{ allowed: false }];
+      throw new Error('Unexpected write or query');
+    },
+  };
+  const config = JSON.parse(rpcCommunityRead({ userId: user }, logger, nk, '{"view":"config"}'));
+  assert.equal(config.topics[0].followable, true);
+  assert.equal(config.topics[0].categoryType, 'vocabulary');
+  assert.equal(config.topics[0].parentId, 'family');
+  assert.equal(config.topics[1].followable, false);
+  for (const field of ['publicTopicIds','followTopicIds']) {
+    assert.throws(() => rpcCommunityWrite({ userId: user }, logger, nk, JSON.stringify({
+      operation: 'preferences', requestId: user, [field]: ['private'],
+    })), /COMMUNITY_UNAVAILABLE/);
+  }
+});

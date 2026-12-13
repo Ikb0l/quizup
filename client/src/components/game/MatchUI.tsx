@@ -1,3 +1,4 @@
+import { PortraitIgnition } from '../ui/PortraitIgnition';
 import { FrameArtwork } from '../progression/FrameArtwork';
 import { QuestionImage } from './QuestionImage';
 import type { QuestionImage as ImageDescriptor } from '../../shared/types/game';
@@ -78,21 +79,22 @@ const MatchPortrait = memo(function MatchPortrait({
     document.addEventListener('visibilitychange', cancel);
     return () => { cancel(); document.removeEventListener('visibilitychange', cancel); };
   }, [answered, roundKey, motion, feedback.intensity]);
-  const outgoing = wasLeading && !leading;
+  const newLeader = leading && !wasLeading && !!result;
   const text: FeedbackText = (key, values) => t('matchFeedback.' + key, values);
   return <div ref={portrait} className="duel-portrait" data-result={result ? result.answerIndex == null ? 'timeout' : result.correct ? 'correct' : 'wrong' : undefined}
-    data-lead-enter={leading && !wasLeading && !!result || undefined}>
-    {(leading || outgoing) && <div className="duel-portrait__leader" data-outgoing={outgoing || undefined} aria-hidden={outgoing || undefined}>
-      <i className="duel-scoreboard__leader-crown" role={leading ? 'img' : undefined} aria-label={leading ? t('matchMotion.leading') : undefined}><CrownIcon size={14} /></i>
+    data-lead-enter={newLeader || undefined}>
+    {leading && <div className="duel-portrait__leader">
+      <i className="duel-scoreboard__leader-crown" role="img" aria-label={t('matchMotion.leading')}><CrownIcon size={14} /></i>
     </div>}
+    {wasLeading && !leading && <i className="duel-portrait__leader" data-outgoing aria-hidden="true" />}
     {leading && <VictoryFire tier={4} profile={feedback} motion={motion} />}
+    {newLeader && feedback.portraitFire && feedback.embers && feedback.intensity !== 'off' && <PortraitIgnition size="duel" />}
     <div className={'duel-portrait__body' + (frameId ? ' progression-portrait progression-portrait--ornate' : '')}>
       {frameId ? <><span className="progression-portrait__aperture"><MatchAvatar name={name} src={src} /></span><FrameArtwork key={frameId} frame={frameId} mode="off" className="duel-portrait__frame" /></> : <MatchAvatar name={name} src={src} />}
     </div>
     <i className="duel-scoreboard__halo" aria-hidden="true" />
     <i ref={receipt} className="duel-portrait__receipt" aria-hidden="true" />
     <i className="duel-portrait__result" aria-hidden="true" />
-    <i className="duel-portrait__flare" aria-hidden="true" />
     {result?.correct && streakTier(result.streak, formatLength, feedback.milestones) > 0 && <i className="duel-portrait__streak" aria-hidden="true"><svg viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="35" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeDasharray="58 22 12 128" /></svg></i>}
     {feedback.streakBadge && momentum && <StreakBadge streak={momentum.streak} tier={momentum.tier} text={text} />}
   </div>;
@@ -107,6 +109,7 @@ export function MatchShell({
   className = '',
   reading,
   headerAction,
+  quiet = false,
 }: {
   id?: string;
   children: ReactNode;
@@ -116,13 +119,19 @@ export function MatchShell({
   className?: string;
   reading?: boolean;
   headerAction?: ReactNode;
+  quiet?: boolean;
 }) {
   const { t } = useTranslation();
   const motionEnabled = useMotionEnabled();
   const notice = useMatchState(state => state.notice);
+  const reconnecting = useMatchState(state => !state.savedChallenge && state.connectionState !== 'connected'
+    && ['round_intro', 'question', 'reveal'].includes(state.phase));
+  const recovered = useMatchState(state => state.phase === 'round_intro' ? state.roundIntro?.authoritativeSnapshot
+    : state.phase === 'question' ? state.currentQuestion?.authoritativeSnapshot
+      : state.phase === 'reveal' ? state.lastReveal?.authoritativeSnapshot : false);
   const intensity = useMatchState(state => state.matchPacing.feedback?.intensity ?? 'standard');
   return (
-    <main id={id} className={'duel arena ' + className} data-motion={motionEnabled ? 'running' : 'reduced'} data-reading={reading || undefined} data-feedback-intensity={intensity}>
+    <main id={id} className={'duel arena ' + className} data-motion={motionEnabled && !quiet && !recovered && !reconnecting ? 'running' : 'reduced'} data-reading={reading || undefined} data-feedback-intensity={intensity}>
       <div className="duel-wrap">
         <header className="duel-header">
           {onBack ? (
@@ -134,7 +143,9 @@ export function MatchShell({
               <BookIcon size={23} />
             </span>
           )}
-          <span className="duel-header__title">{title}</span>
+          <span className="duel-header__title">{reconnecting
+            ? <span role="status" className="duel-reconnecting">{t('matchGameplay.reconnecting')}</span>
+            : title}</span>
           {headerAction ?? <span className="duel-header__mark" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="currentColor">
               <path d="m14 2-10 12h7l-1 8 10-12h-7z" />
@@ -169,7 +180,7 @@ export const PlayerIdentity = memo(function PlayerIdentity({
   const feedback = normalizeFeedbackSnapshot(useMatchState(state => state.matchPacing.feedback));
   return (
     <div className={'duel-player duel-player--' + tone} data-outcome={outcome}>
-      {outcome === 'win' && <span className="duel-winner-fire"><VictoryFire tier={5} profile={feedback} motion={motion} /></span>}
+      {outcome === 'win' && <span className="duel-winner-fire"><VictoryFire tier={5} profile={feedback} motion={tone === 'you' && motion} /></span>}
       <MatchAvatar name={name} src={src} mystery={mystery} />
       <strong className="duel-player__name">{name}</strong>
       {score != null && (
@@ -231,8 +242,8 @@ export const MatchScoreboard = memo(function MatchScoreboard({
   const beforeLeft = left ? before?.[left.userId] : undefined;
   const beforeRight = right ? before?.[right.userId] : undefined;
   const priorScoresKnown = !!reveal && competitive && beforeLeft != null && beforeRight != null;
-  const leftWasLeading = priorScoresKnown ? beforeLeft > beforeRight : leftLeading;
-  const rightWasLeading = priorScoresKnown ? beforeRight > beforeLeft : rightLeading;
+  const leftWasLeading = priorScoresKnown ? (leftLeading || rightLeading) && beforeLeft > beforeRight : leftLeading;
+  const rightWasLeading = priorScoresKnown ? (leftLeading || rightLeading) && beforeRight > beforeLeft : rightLeading;
   return (
     <div
       className={'duel-scoreboard' + (practice ? ' duel-scoreboard--solo' : '')}
@@ -376,7 +387,7 @@ export const MatchAnswers = memo(function MatchAnswers({
   const beforeScores = useMatchState(state => state.currentQuestion?.scores);
   const showOpponent = useSettingsStore(state => state.settings.showOpponentProgress);
   // Score ceiling: 100 base + up to 50 speed + 60 streak points per question.
-  const ceiling = Math.max(210 * total, left?.score || 0, right?.score || 0);
+  const ceiling = Math.max(210 * total, left?.score || 0, saved || practice ? 0 : right?.score || 0);
   const rail = (score: number, name: string, opponent = false) => (
     <div className={'duel-score-rail' + (opponent ? ' duel-score-rail--opponent' : '')}
       data-score-rail={opponent ? right?.userId : left?.userId}
@@ -388,11 +399,10 @@ export const MatchAnswers = memo(function MatchAnswers({
       <i className="duel-score-rail__ticks" aria-hidden="true" />
       <i className="duel-score-rail__shine" aria-hidden="true" />
       <i className="duel-score-rail__level" style={{ transform: `translateY(${(1 - Math.max(0, Math.min(1, score / ceiling))) * 100}%)` }} aria-hidden="true">
-        <i className="duel-score-rail__cap" />
+        <i className="duel-score-rail__cap"><b /></i>
       </i>
-      <i className="duel-score-rail__flash" aria-hidden="true" />
       <i className="duel-score-rail__gain" aria-hidden="true" />
-      <i className="duel-score-rail__streak" style={{ clipPath: `inset(${(1 - Math.max(0, Math.min(1, score / ceiling))) * 100}% 0 0)` }} aria-hidden="true"><b /></i>
+      <i className="duel-score-rail__streak" aria-hidden="true"><b /></i>
       <i className="duel-score-rail__milestones" aria-hidden="true">
         {[.25, .5, .75].map(threshold => <i key={threshold} data-threshold={threshold} style={{ bottom: `${threshold * 100}%` }}><b /><b /></i>)}
       </i>
@@ -432,7 +442,7 @@ export const MatchAnswers = memo(function MatchAnswers({
           >
             <span className="duel-answer__effects" aria-hidden="true">
               <span className="duel-answer__press" />
-              {showScores && <><span className="duel-answer__sheen" /><span className="duel-answer__impact" /></>}
+              {showScores && <span className="duel-answer__sheen" />}
             </span>
             <span className="duel-answer__body">
               <span>{option}</span>
@@ -448,7 +458,6 @@ export const MatchAnswers = memo(function MatchAnswers({
                 <span className="duel-answer__selected-dot" />
               ) : null}
             </span>
-            {isCorrect && <span className="duel-answer__sparkles" aria-hidden="true"><i /><i /><i /><i /></span>}
             {opponentHere && (
               <span className="duel-answer__opponent" role="img" aria-label={t('matchUi.opponentAnswer')}>
                 <svg viewBox="0 0 12 16" aria-hidden="true">

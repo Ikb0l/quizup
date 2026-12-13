@@ -62,7 +62,7 @@ export function beforeMatchmakerAdd(ctx: nkruntime.Context, logger: nkruntime.Lo
   var additions = (search.ticketAdds || []).filter(function(at) { return at > now - 10000; });
   if (additions.length >= 3) throw new Error('Please wait before renewing this search');
   additions.push(now);
-  var categories = getCategoriesFromDb(nk, logger), keys = Object.keys(categories).sort();
+  var categories = getCategoriesFromDb(nk, logger, true), keys = Object.keys(categories).sort();
   if (getPlayableCategoryKeys(nk, logger, search.topics).length !== search.topics.length) throw new Error('A selected topic is no longer playable');
   search.topics.forEach(function(key) {
     var policy = resolveCategoryRatingPolicy(categories, key);

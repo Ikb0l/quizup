@@ -2,9 +2,10 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 're
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 import { useScreenScroll } from '../hooks/useScreenScroll';
-import { useSeasonStore } from '../stores/seasonStore';
+import { seasonOverviewPlace, useSeasonStore } from '../stores/seasonStore';
 import { useChampionshipStore } from '../stores/championshipStore';
 import { SeasonOrbit } from './seasons/SeasonOrbit';
+import { SeasonQualification } from './seasons/SeasonQualification';
 import { SeasonProgressEmblem } from './seasons/SeasonProgressEmblem';
 import { ChampionshipTeaser, ChampionshipView } from './seasons/ChampionshipView';
 import { useAuthStore } from '../stores/authStore';
@@ -43,14 +44,14 @@ export function SeasonScreen({ onBack, onOpenPlayer, onOpenRankings, onOpenPlay,
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const refresh = useCallback(async () => {
     if (document.hidden || navigator.onLine === false) return;
-    if (route.history) { await fetchHistory(); return; }
+    if (route.history) { await fetchHistory(false, true); return; }
     await fetchOverview();
     const latest = useSeasonStore.getState();
-    if (latest.overview?.capabilities.standings && route.tab === 'standings') void fetchBoard();
+    if (latest.overview?.capabilities.standings && route.tab === 'standings') void fetchBoard(false, true);
     if (latest.overview?.capabilities.rewards) void fetchRewards();
     if (seasonHasFinalOutcome(latest.overview)) void fetchOutcome();
     void fetchChampionship();
-    if (route.tab === 'championship' && useChampionshipStore.getState().overview?.resultsPublishedAtMs != null) void fetchResults();
+    if (route.tab === 'championship' && useChampionshipStore.getState().overview?.resultsPublishedAtMs != null) void fetchResults(false, true);
   }, [route.history, route.tab, fetchOverview, fetchHistory, fetchBoard, fetchRewards, fetchOutcome, fetchChampionship, fetchResults]);
   useEffect(() => {
     const sync = () => setRoute(readSeasonRoute());
@@ -101,7 +102,7 @@ export function SeasonScreen({ onBack, onOpenPlayer, onOpenRankings, onOpenPlay,
   const rank = seasonRank(rules, own?.rating), peak = seasonRank(rules, own?.earnedPeakRating);
   const nextRank = rules?.ranks.find(value => value.minimumRating > (own?.rating ?? rules.seed.base));
   const rating = own?.rating;
-  const officialPlace = board.page && board.page.ownStanding?.revision === own?.revision ? board.page.ownStanding?.place : overview?.placePending ? null : own?.place;
+  const officialPlace = final && state.outcome ? own?.place : seasonOverviewPlace(overview, board.page);
   const games = qualification?.games ?? own?.qualifyingGames ?? 0, opponents = qualification?.opponents ?? own?.distinctOpponents ?? 0;
   const requiredGames = qualification?.requiredGames ?? rules?.qualification.games ?? 0, requiredOpponents = qualification?.requiredOpponents ?? rules?.qualification.opponents ?? 0;
   const serverNow = now + state.serverOffsetMs, delayed = lifecycle === 'scheduled' && season && serverNow >= season.scheduledStartsAtMs;
@@ -171,7 +172,10 @@ export function SeasonScreen({ onBack, onOpenPlayer, onOpenRankings, onOpenPlay,
                 {ended && own ? <>
                   <dl className="season-final-stats"><div><dt>{t('season.qualifyingGames')}</dt><dd>{seasonNumber(own.qualifyingGames, language)}</dd></div><div><dt>{t('season.opponents')}</dt><dd>{seasonNumber(own.distinctOpponents, language)}</dd></div></dl>
                   {!own.qualified && <p className="season-finished-copy">{t('season.notQualified')}</p>}
-                </> : rules && !ended && <div className="season-qualification">{[[t('season.games'), games, requiredGames], [t('season.opponents'), opponents, requiredOpponents]].map(([label, current, required]) => <div key={label}><div><span>{label}</span><strong>{t('season.progress', { value: seasonNumber(Number(current), language), total: seasonNumber(Number(required), language) })}</strong></div><progress value={Math.min(Number(current), Number(required))} max={Number(required) || 1} aria-label={String(label)} /></div>)}<p className="season-qualification__hint">{t(own?.qualified ? 'season.qualified' : 'season.standingsProgress')}</p></div>}
+                </> : rules && !ended && <SeasonQualification key={season.id + ':' + user?.userId}
+                  games={games} opponents={opponents} requiredGames={requiredGames} requiredOpponents={requiredOpponents}
+                  qualified={!!own?.qualified} eligible={(!own?.eligibility || own.eligibility === 'eligible')
+                    && (!qualification?.eligibility || qualification.eligibility === 'eligible')} />}
               </>}
               {final ? hasOwnedRewards && onOpenCollection ? <button type="button" className="duel-button" onClick={onOpenCollection}>{t('season.collection')}</button> : <button type="button" className="duel-button duel-button--secondary" onClick={() => changeTab('standings')}>{t('season.viewFinalStandings')}</button> : <button type="button" className="duel-button" onClick={play}>{t(lifecycle === 'active' && !paused ? 'season.play' : 'season.ordinaryPlay')}<ChevronRightIcon size={18} aria-hidden="true" /></button>}
             </section>

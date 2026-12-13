@@ -80,11 +80,22 @@ export function rpcGetNotifications(
       // Season inbox rows use the legacy SQL "system" type. Normalize their
       // known subtypes on read so existing deliveries get the same client contract.
       var type = row.type;
-      if (type === 'system' && parsedData && ['season_start','season_result','season_results','season_reward','season_championship_invitation'].indexOf(parsedData.type) >= 0) {
-        type = parsedData.type;
+      if (type === 'system' && parsedData) {
+        if (['season_start','season_result','season_results','season_reward','season_championship_invitation',
+          'season_championship_reminder'].indexOf(parsedData.type) >= 0) {
+          type = parsedData.type;
+        } else if (parsedData.championshipId) {
+          // The original online final rows carry language keys without data.type.
+          switch (parsedData.titleKey) {
+            case 'championship.online.readyNotificationTitle': type = 'season_championship_ready'; break;
+            case 'championship.online.resultsNotificationTitle': type = 'season_championship_results'; break;
+            case 'championship.online.cancelledNotificationTitle': type = 'season_championship_cancelled'; break;
+          }
+        }
       }
       var actionUrl = row.action_url;
-      if (type === 'season_championship_invitation' && parsedData && typeof parsedData.seasonId === 'string'
+      if (['season_championship_invitation','season_championship_reminder','season_championship_results',
+          'season_championship_cancelled'].indexOf(type) >= 0 && parsedData && typeof parsedData.seasonId === 'string'
           && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(parsedData.seasonId)) {
         actionUrl = '/season/' + parsedData.seasonId + '?tab=championship';
       }
@@ -280,6 +291,7 @@ export function getUserNotificationPreferences(
     }
   }
   return {
+    telegramSnoozedUntil: Number(stored.telegramSnoozedUntil) || 0,
     pushNotifications: stored.pushNotifications !== undefined ? stored.pushNotifications : stored.push_enabled !== undefined ? stored.push_enabled : DEFAULT_NOTIFICATION_PREFERENCES.pushNotifications,
     quietHoursEnabled: stored.quietHoursEnabled !== undefined ? stored.quietHoursEnabled : DEFAULT_NOTIFICATION_PREFERENCES.quietHoursEnabled,
     quietHoursStart: stored.quietHoursStart !== undefined ? stored.quietHoursStart : DEFAULT_NOTIFICATION_PREFERENCES.quietHoursStart,

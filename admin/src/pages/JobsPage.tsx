@@ -1,3 +1,4 @@
+import { formatRankedResetStage } from '../domains/jobs/rankedReset';
 import { errorText } from '../../../lib/uiFeedback';
 import '../domains/operations/operations.css';
 import { useEffect, useState } from 'react';
@@ -31,16 +32,6 @@ function formatTimestamp(value: number | string | null | undefined) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'N/A';
   return date.toLocaleString();
-}
-
-function formatRankedResetStage(stage: string) {
-  if (stage === 'drain_matches') return 'Drain active matches';
-  if (stage === 'reset_players') return 'Reset player MMR';
-  if (stage === 'project_players') return 'Rebuild global leaderboards';
-  if (stage === 'wipe_ranked_history') return 'Clear ranked history';
-  if (stage === 'clear_category_leaderboards') return 'Clear category leaderboards';
-  if (stage === 'complete') return 'Completed';
-  return stage || 'Unknown';
 }
 
 function getStatusBadgeClass(status: string) {
@@ -189,7 +180,7 @@ export default function JobsPage() {
     const confirmed = await confirmAction({
       title: 'Start ranked reset?',
       message:
-        'This will reset all player MMR to defaults, hide earlier ranked history from players, and clear category leaderboards. Historical evidence is retained.\n' +
+        'This resets ratings and ranked qualification, hides past ranked history, and clears topic leaderboards. Frozen rosters stay unchanged.\n' +
         'Ranked play pauses immediately until the job completes.',
       confirmLabel: 'Start reset',
       tone: 'danger',
@@ -368,7 +359,7 @@ export default function JobsPage() {
 
                 {rankedReset.error ? (
                   <p className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
-                    <span className="font-medium">Retryable at {rankedReset.failingStep || rankedReset.stage}:</span> {getErrorMessage(rankedReset.error, 'Reset paused. Review its status before continuing.')}
+                    <span className="font-medium">Retry at {formatRankedResetStage(rankedReset.failingStep || rankedReset.stage)}</span> {getErrorMessage(rankedReset.error, 'Reset paused. Review its status before continuing.')}
                   </p>
                 ) : null}
               </div>

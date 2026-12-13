@@ -23,10 +23,32 @@ class MusicManager {
   private primed = false;
   private epoch = 0;
   private retryAt = 0;
+  private previewTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /** Borrow the menu's idle channel. A real game context always supersedes the sample. */
+  preview(finished: () => void): () => void {
+    if (this.context || !this.enabled || !this.volume || !isAudioPageActive()) {
+      finished();
+      return () => {};
+    }
+    this.setContext('ranked');
+    this.unlock();
+    const stop = () => {
+      if (this.previewTimer !== timer) return;
+      this.setContext(null);
+      finished();
+    };
+    const timer = this.previewTimer = setTimeout(stop, 3000);
+    return stop;
+  }
 
   private allowed() { return this.enabled && this.unlocked && this.volume > 0 && isAudioPageActive() && !!this.context; }
 
   configure(context: MusicContext | null, enabled: boolean, volumePercent: number): void {
+    if (this.previewTimer !== null) {
+      clearTimeout(this.previewTimer);
+      this.previewTimer = null;
+    }
     if (this.context !== context) this.releaseSource();
     this.context = context;
     this.enabled = enabled;
@@ -169,6 +191,8 @@ class MusicManager {
     this.track.load();
   }
   destroy(): void {
+    if (this.previewTimer !== null) clearTimeout(this.previewTimer);
+    this.previewTimer = null;
     this.pause(); this.releaseSource();
     this.source?.disconnect(); this.gain?.disconnect();
     void this.output?.close().catch(() => {});

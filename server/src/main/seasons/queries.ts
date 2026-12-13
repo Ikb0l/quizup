@@ -54,7 +54,8 @@ export function rpcGetSeasonOverviewV2(ctx:nkruntime.Context,logger:nkruntime.Lo
   var rows=seasonRows(nk.sqlQuery(`SELECT id FROM seasons WHERE schema_version=1 AND removed_from_app_at IS NULL AND lifecycle<>'draft'
     AND ($1::uuid IS NOT NULL OR lifecycle IN ('scheduled','active','settling'))
     AND ($1::uuid IS NULL OR id=$1::uuid)
-    ORDER BY CASE lifecycle WHEN 'active' THEN 0 WHEN 'settling' THEN 1 WHEN 'scheduled' THEN 2 ELSE 3 END,season_number DESC LIMIT 1`,[requestedSeasonId]));
+    ORDER BY CASE lifecycle WHEN 'active' THEN 0 WHEN 'settling' THEN 1 WHEN 'scheduled' THEN 2 ELSE 3 END,
+      CASE WHEN lifecycle='scheduled' THEN start_date END ASC,season_number DESC LIMIT 1`,[requestedSeasonId]));
   if(!rows.length)return respond(base);var sid=rows[0].id;
   var summary=seasonSql(nk,'SELECT season_summary($1::uuid)::text AS result',[sid]);
   summary.admissionsPaused=summary.state==='active'&&(summary.admissionsPaused||!ctl.admissions_enabled);

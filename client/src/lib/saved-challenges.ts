@@ -2,6 +2,9 @@ import type { SavedChallenge, SavedChallengeFilter } from '../shared/types/saved
 
 export const isSavedChallengeTerminal = (challenge: SavedChallenge) =>
   ['completed', 'expired', 'declined', 'cancelled'].includes(challenge.status);
+export const canCancelSavedChallenge = (challenge: SavedChallenge, now: number) =>
+  challenge.myRole === 'creator' && !isSavedChallengeTerminal(challenge) &&
+  challenge.opponentAttempt.status === 'not_started' && (!challenge.expiresAt || Date.parse(challenge.expiresAt) > now);
 export const savedChallengeOpponent = (challenge: SavedChallenge) =>
   challenge.myRole === 'creator' ? challenge.recipient : challenge.creator;
 export function savedChallengeFilter(challenge: SavedChallenge): SavedChallengeFilter {

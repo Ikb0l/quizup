@@ -248,7 +248,9 @@ class AdminNakamaClient {
           throw new Error(`RPC ${rpcId}: Invalid JSON response`);
         }
       }
-      if (response.payload && typeof response.payload === 'object') {
+      // The SDK decodes JSON null before returning. Nullable responses such
+      // as a first-ever ranked reset must survive schema validation.
+      if (typeof response.payload === 'object') {
         this.mutationIdentity.complete(operation.key);
         return response.payload as T;
       }

@@ -189,8 +189,13 @@ test('English and Uzbek layouts fit 320/390/430 phones, landscape, desktop and l
 });
 test('season admission is visible before play and an applied season receipt cannot replay victory effects or change the game result', async t => {
   const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) }); t.after(() => browser.close());
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference' }); await page.clock.install();
-  await page.goto(base + '/tests/match-sequence-harness.html'); await page.waitForFunction(() => window.matchSequenceFixture); await page.clock.pauseAt(await page.evaluate(() => Date.now() + 50));
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference' });
+  const now = Date.now();
+  await page.clock.install({ time: now - 60_000 });
+  await page.clock.pauseAt(now);
+  await page.goto(base + '/tests/match-sequence-harness.html');
+  await expect.poll(() => page.evaluate(() => !!window.matchSequenceFixture)).toBe(true);
+  await page.clock.runFor(50);
   await page.evaluate(() => {
     const f = window.matchSequenceFixture;
     const admission = { seasonId: 'season-local', admissionId: 'admission-local', name: { en: 'Learning Season', uz: 'Bilim mavsumi' }, seasonNumber: 1, rated: false, exclusionReason: 'pair_cap', rulesRevision: 1, rulesHash: 'fixture', completionDeadlineMs: Date.now() + 3600000, scoringMagnitude: 30, qualificationGames: 20, qualificationOpponents: 5, minimumQuestions: 3, answerCompletionBps: 8000 };
@@ -224,4 +229,24 @@ test('a normal new account has zero participation and no invented rating or earn
   await page.goto(base + '/tests/seasons-harness.html?admission-closed#/season'); await expect(page.getByText('New matches cannot receive season credit right now.', { exact: false })).toBeVisible(); await page.getByRole('button', { name: 'Play ranked', exact: true }).click(); assert.deepEqual(await page.evaluate(() => window.seasonFixture.plays), [undefined]); assert.equal(await page.getByRole('dialog').count(), 0);
   await page.goto(base + '/tests/seasons-harness.html?empty-board#/season?tab=standings'); await expect(page.getByText('No qualified players yet', { exact: true })).toBeVisible(); await expect(page.locator('.season-standing')).toHaveCount(0);
   await page.goto(base + '/tests/seasons-harness.html?qualified&review#/season?tab=standings&view=nearby'); await expect(page.getByText('Nearby standings are available when your qualification and eligibility are confirmed.')).toBeVisible(); await expect(page.locator('.season-standing')).toHaveCount(0);
+});
+
+test('background refresh preserves expanded standings and a rival can move my overview place', async t => {
+  const page = await fixture(t, '?qualified', '#/season?tab=standings');
+  await page.getByRole('button', { name: 'Load more players', exact: true }).click();
+  await expect(page.locator('.season-standing')).toHaveCount(39);
+  const calls = () => page.evaluate(() => window.seasonFixture.calls.filter(call => call.id === 'list_season_standings_v2').length);
+  const before = await calls();
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect.poll(calls).toBeGreaterThan(before);
+  await expect(page.locator('.season-standing')).toHaveCount(39);
+  await page.locator('#season-tab-overview').click();
+  await expect(page.locator('.season-personal__place strong')).toHaveText('#2');
+  await page.evaluate(() => {
+    const overview = window.seasonFixture.overview;
+    overview.boardSnapshotId = 'new-board';
+    overview.ownStanding = { ...overview.ownStanding, place: 3 };
+    return window.seasonFixture.refresh();
+  });
+  await expect(page.locator('.season-personal__place strong')).toHaveText('#3');
 });

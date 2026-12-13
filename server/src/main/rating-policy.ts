@@ -1,5 +1,9 @@
 import { getCategoriesFromDb } from './config';
 
+// Standalone Top-Ns use ranked activity since the last ranked reset.
+// Season championship rosters are frozen by the season workflow instead.
+export const RANKED_QUALIFICATION_SOURCE = 'legacy-v1';
+
 export type RatingMode = 'learning' | 'topic' | 'global';
 export type MatchMode = 'ranked' | 'practice' | 'bot' | 'challenge' | 'tournament';
 export interface MatchRatingPolicy {
@@ -58,7 +62,7 @@ export function resolveMatchRatingPolicyFromCategories(categories: {[key: string
   var ratedMode = (mode === 'ranked' || mode === 'tournament') && !tournamentUnrated;
   var impact: RatingMode = ratedMode ? resolved.mode : 'learning';
   return { version: 1, mode: impact, category: category, categoryPolicyVersion: resolved.version,
-    seasonId: 'legacy-v1', formulaVersion: 'fixed-30-v1', global: impact === 'global',
+    seasonId: RANKED_QUALIFICATION_SOURCE, formulaVersion: 'fixed-30-v1', global: impact === 'global',
     topic: impact === 'global' || impact === 'topic', forfeitMultiplier: 1 };
 }
 
@@ -68,7 +72,7 @@ export function validateMatchRatingPolicy(value: any, category: string): MatchRa
   if (value === undefined || value === null) return undefined;
   if (value.version !== 1 || value.category !== category || value.formulaVersion !== 'fixed-30-v1'
     || typeof value.categoryPolicyVersion !== 'string' || !value.categoryPolicyVersion.trim()
-    || value.seasonId !== 'legacy-v1' || value.forfeitMultiplier !== 1
+    || value.seasonId !== RANKED_QUALIFICATION_SOURCE || value.forfeitMultiplier !== 1
     || ['learning', 'topic', 'global'].indexOf(value.mode) < 0
     || value.global !== (value.mode === 'global') || value.topic !== (value.mode !== 'learning')) {
     throw new Error('Frozen match rating policy is invalid');

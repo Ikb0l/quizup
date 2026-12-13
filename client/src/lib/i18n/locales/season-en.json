@@ -232,6 +232,10 @@
   "rewardsSettling": "Rewards will be confirmed after results are checked.",
   "noSeasonRewards": "No rewards were earned this season.",
   "startSeason": "Start your season",
+  "gamesLeft_one": "{{count}} more qualifying game",
+  "gamesLeft_other": "{{count}} more qualifying games",
+  "opponentsLeft_one": "{{count}} more distinct opponent",
+  "opponentsLeft_other": "{{count}} more distinct opponents",
   "standingsProgress": "To enter the standings",
   "requirements": "Requirements"
 }

@@ -24,6 +24,7 @@ const changeProfile = (page, values) => page.evaluate(async values => {
 test('the reference layout shows real match and follow counts, including draws and empty results', async t => {
   const page = await fixture(t);
   await changeProfile(page, { globalStats: { gamesPlayed: 10, wins: 6, losses: 3, draws: 1 } });
+  await expect(page.locator('.profile-hero__games dt')).toHaveText('Global matches');
   await expect(page.locator('.profile-hero__games dd')).toHaveText('10');
   await expect(page.locator('.profile-hero__stats .follow-counts button')).toHaveCount(2);
   await expect(page.locator('.profile-match-stats__values [data-outcome=wins] dd')).toContainText('60%');
@@ -33,7 +34,7 @@ test('the reference layout shows real match and follow counts, including draws a
   await changeProfile(page, { globalStats: { gamesPlayed: 0, wins: 0, losses: 0, draws: 0 } });
   await expect(page.locator('.profile-hero__games dd')).toHaveText('0');
   await expect(page.locator('.profile-match-stats__chart')).toHaveCount(0);
-  await expect(page.locator('.profile-match-stats__empty')).toHaveText('Your results will appear after your first match.');
+  await expect(page.locator('.profile-match-stats__empty')).toHaveText('Play a globally rated match to start this record.');
 });
 
 test('earned ribbon navigation has an honest counter, opens details, and never saves while browsing', async t => {

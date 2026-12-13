@@ -67,8 +67,8 @@ test('search fields have one neutral edge while keyboard actions retain visible 
 test('All topics keeps a touch keyboard closed until search is explicitly selected', async t => {
   const page = await pageFor(t, 'topic-picker-harness.html?lang=uz');
   await page.getByRole('button', { name: 'Open play', exact: true }).click();
-  await page.getByRole('button', { name: 'Barcha mavzular', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Barcha mavzular', exact: true })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Barcha mavzular', exact: true })).toBeVisible();
+  await expect(page.locator('.play-picker__close')).toBeFocused();
   await expect(page.getByRole('searchbox')).not.toBeFocused();
   await page.getByRole('searchbox').click();
   await expect(page.getByRole('searchbox')).toBeFocused();
@@ -96,15 +96,16 @@ test('challenge details and results keep readable contrast with the full product
     }
     await expect(page.locator('.saved-match-stage')).toBeVisible();
     const colors = await contrast(page.locator([
-      '.saved-detail .discovery-header__title', '.saved-heading h1', '.saved-heading p',
-      '.saved-eyebrow', '.saved-topic strong', '.saved-topic small', '.saved-player > strong',
-      '.saved-player > b', '.saved-player__status', '.saved-player__accuracy', '.saved-score-hidden small',
+      '.saved-detail .duel-header__title', '.saved-heading h1', '.saved-heading p',
+      '.saved-eyebrow', '.saved-topic strong', '.saved-topic small', '.saved-player .duel-player__name',
+      '.saved-player .duel-player__score', '.saved-player__status', '.saved-player__accuracy', '.saved-score-hidden small',
       '.saved-comparison-note', '.saved-deadline', '.saved-attempt-note', '.saved-how summary',
-      '.saved-primary', '.saved-decline', '.saved-detail-actions .discovery-text-button',
+      '.saved-primary', '.saved-decline', '.saved-review-action',
     ].join(', ')));
     assert.ok(colors.length >= 10);
     assert.ok(colors.every(item => item.ratio >= 4.5), JSON.stringify({state, colors}));
-    assert.equal(await page.locator('.discovery-header').evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(28, 31, 37)');
+    await expect(page.locator('.saved-detail .duel-header__title')).toBeVisible();
+    await expect(page.locator('.saved-player .duel-player__name')).toHaveCount(2);
   }
 });
 
@@ -192,4 +193,39 @@ test('the home row stays available and opens Challenges; People has no duplicate
   await expect(page.locator('#people-screen')).toBeVisible();
   await expect(page.locator('.saved-entry, .home-lobby__challenges')).toHaveCount(0);
   await expect(page.locator('.social-actions .duel-button--play')).toBeVisible();
+});
+
+test('privacy settings remain readable against the settings surface', async t => {
+  for (const width of [320, 1280]) {
+    const page = await pageFor(t, 'client-polish-harness.html?screen=settings&progress&lang=en', width);
+    await expect(page.locator('.progression-preference')).toHaveCount(5);
+    const colors = await contrast(page.locator('.progression-settings strong, .progression-settings small, .progression-settings select, .progression-settings .progression-muted, .progression-settings .duel-text-button'));
+    assert.equal(colors.length, 12);
+    assert.ok(colors.every(item => item.ratio >= 4.5), JSON.stringify({ width, colors }));
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
+  }
+});
+
+test('rematch stays readable on touch hover, invitation, waiting and reconnect', async t => {
+  for (const lang of ['en', 'uz']) {
+    const page = await pageFor(t, 'match-sequence-harness.html?results=win&rich&lang=' + lang, 320);
+    const button = page.locator('.duel-button--rematch');
+    await expect(button).toBeVisible();
+    await page.evaluate(() => import('/src/styles/app-styles.css'));
+    const readable = async () => {
+      const [sample] = await contrast(button);
+      assert.ok(sample.text && sample.ratio >= 4.5, JSON.stringify({ lang, sample }));
+      assert.equal(await button.evaluate(el => el.scrollWidth > el.clientWidth + 1), false);
+    };
+    await readable();
+    await button.hover();
+    await readable();
+    for (const update of [{ opponentRematchRequested: true }, { rematchRequested: true },
+      { opponentRematchRequested: false, rematchRequested: false, connectionState: 'reconnecting' }]) {
+      await page.evaluate(patch => window.matchSequenceFixture.game.setState(patch), update);
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+      await readable();
+    }
+    await expect(button).toBeDisabled();
+  }
 });

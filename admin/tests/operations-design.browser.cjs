@@ -98,3 +98,36 @@ test('analytics, progression, community and every settings section fit both resp
     }
   }
 });
+test('match preview keeps the streak and each score amount readable on a small phone', async t => {
+  const page = await setup(t);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(fixture + '/game-settings');
+  await page.getByRole('combobox', { name: 'Settings section' }).selectOption('settings-feedback');
+  await page.getByRole('combobox', { name: 'Presentation preset' }).selectOption('energetic');
+  await page.getByRole('spinbutton', { name: 'Streak', exact: true }).fill('15');
+  const scene = page.locator('.feedback-preview-viewport');
+  await expect(scene.locator('[data-perfect="true"] .feedback-wings')).toHaveCount(1);
+  const badge = scene.locator('.feedback-streak-badge b');
+  await expect(badge).toHaveText('15');
+  assert.ok(await badge.evaluate(el => el.offsetHeight <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight))));
+  // Freeze once all three bonuses have launched along the same curve.
+  await page.getByRole('button', { name: 'Replay animation' }).click();
+  const amounts = await scene.evaluate(root => {
+    const bounds = root.getBoundingClientRect();
+    return [...root.querySelectorAll('.duel-score-flight--points')].map(node => {
+      const [flight] = node.getAnimations();
+      flight.pause();
+      flight.currentTime = 400;
+      const rect = node.getBoundingClientRect();
+      return { left: rect.left - bounds.left, right: rect.right - bounds.left, width: bounds.width,
+        start: node.style.left, top: rect.top, bottom: rect.bottom, opacity: Number(getComputedStyle(node).opacity) };
+    });
+  });
+  assert.equal(amounts.length, 3);
+  assert.equal(new Set(amounts.map(item => item.start)).size, 1);
+  amounts.forEach(({ left, right, width, opacity, top }, index) => {
+    assert.ok(opacity > .9 && left >= 0 && right <= width, 'Each amount should be visible inside the preview');
+    if (index) assert.ok(top >= amounts[index - 1].bottom, 'Score amounts must stay separate');
+  });
+});

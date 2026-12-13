@@ -2,6 +2,8 @@ import { playerErrorText } from '../lib/player-feedback';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFriendsStore } from '../stores/friendsStore';
+import { useSavedChallengeStore } from '../stores/savedChallengeStore';
+import { useDeadlinePassed } from '../hooks/useDeadlinePassed';
 import { useCategoryStore } from '../stores/categoryStore';
 import { gameSounds } from '../lib/audio';
 import { PlayerPortrait, SocialDialog } from './social/SocialUI';
@@ -10,7 +12,9 @@ import type { ChallengeNotification } from '../shared/lib/nakama';
 
 export function ChallengeModal({ onAccept }: { onAccept: (matchId: string) => Promise<void> }) {
   const challenge = useFriendsStore((s) => s.pendingChallenge);
-  return challenge ? (
+  const savedRound = useSavedChallengeStore(s => s.playingId);
+  const expired = useDeadlinePassed(challenge?.expiresAt ?? null);
+  return challenge && !savedRound && !expired ? (
     <IncomingChallenge key={challenge.challengeId} challenge={challenge} onAccept={onAccept} />
   ) : null;
 }

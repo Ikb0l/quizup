@@ -13,10 +13,8 @@
   :root:not(.reduced-motion) .discovery#topics-screen :is(.topics-browse-banner__copy, .topics-toolbar) { animation: product-rise 220ms var(--ui-ease) both; }
   :root:not(.reduced-motion) .discovery#topics-screen :is(.topic-collections > .topic-collection:first-child, .topics-catalog > .discovery-results-label) { animation: product-rise 240ms var(--ui-ease) both; }
   :root:not(.reduced-motion) .discovery:not(.messenger) :is(.people-feature, .rankings-stage, .settings-profile, .season-hero, .profile-home-identity, .tdetail-summary, .activity-row, .report-card) { animation: product-rise 240ms var(--ui-ease) backwards; }
-  :root:not(.reduced-motion) .discovery#home-screen .home-stats > div { animation: product-rise 240ms var(--ui-ease) backwards; }
   :root:not(.reduced-motion) .discovery#home-screen .home-stats > div:nth-child(2) { animation-delay: 20ms; }
   :root:not(.reduced-motion) .discovery#home-screen .home-stats > div:nth-child(3) { animation-delay: 40ms; }
-  :root:not(.reduced-motion) .discovery#home-screen .home-stats > div::after { animation: product-sheen 1400ms var(--ui-ease) 250ms both; }
   :root:not(.reduced-motion) .discovery#rankings-screen .competition-podium__player { animation: product-medal 260ms var(--ui-ease) backwards; }
   :root:not(.reduced-motion) .discovery#rankings-screen .competition-podium__player--0 { animation-delay: 30ms; }
   :root:not(.reduced-motion) .discovery#rankings-screen .competition-podium__player--2 { animation-delay: 60ms; }
@@ -107,3 +105,14 @@
 :root.reduced-motion .discovery-nav__item > svg,
 :root.reduced-motion .discovery-nav__play > span { transform: none !important; }
 .discovery .social-stats strong .animated-number, .discovery .social-stats strong .animated-number > span { font: inherit; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.reduced-motion):not(.motion-paused) #home-screen .discovery-live-card .discovery-button {
+    animation: event-ready 620ms ease-out;
+  }
+}
+@keyframes event-ready {
+  0% { box-shadow: 0 0 0 0 #ffc56b00; }
+  35% { box-shadow: 0 0 0 2px #ffdc89, 0 0 16px #ffc56b66; }
+  100% { box-shadow: 0 0 0 6px #ffc56b00; }
+}

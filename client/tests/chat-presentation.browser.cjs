@@ -114,3 +114,18 @@ test('adding the first sticker reaction leaves its size, position and following 
   assert.deepEqual({ sticker: await sticker.boundingBox(), image: await sticker.locator('.chat-sticker-art').boundingBox(), next: await next.boundingBox() }, before);
   await page.evaluate(() => window.chatFixture.releaseReaction());
 });
+
+test('message search keeps matching rows across surrounding whitespace and clears on a new term', async t => {
+  const page = await fixture(t);
+  await page.getByRole('button', { name: 'Search messages', exact: true }).click();
+  const search = page.getByRole('searchbox', { name: 'Search messages', exact: true });
+  const results = page.locator('.chat-message-search__results li');
+  await search.fill('Original message 57');
+  await expect(results).toHaveCount(1);
+  await search.fill('  Original message 57 ');
+  await expect(results).toHaveCount(1);
+  await search.fill('different term');
+  await expect(results).toHaveCount(0);
+  await search.fill('   ');
+  await expect(page.locator('.chat-message-search__results [role="alert"]')).toHaveCount(0);
+});

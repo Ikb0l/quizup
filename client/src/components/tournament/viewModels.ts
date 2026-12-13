@@ -127,27 +127,52 @@ export const getTournamentInvitationNotice = (tournament: Tournament): {
 const registrationAvailable = (tournament: Tournament): boolean =>
   tournament.status === 'registration' && tournament.registrationAvailable !== false;
 
-export const canRegisterForTournament = (tournament: Tournament, userMmr: number): boolean => {
-  const isRegistered = Boolean(tournament.isRegistered);
-  return (
-    registrationAvailable(tournament) &&
-    !isRegistered &&
-    !tournament.qualification?.checkedInAt &&
-    !tournament.waitlistPosition &&
-    isTournamentEligibleForMmr(tournament, userMmr) &&
-    (tournament.eligibilityMode==='top_n' || !isTournamentFull(tournament))
-  );
-};
+const hasActiveQualification = (event: Tournament) =>
+  ['qualified', 'reserve', 'promoted'].includes(event.qualification?.status || '');
+
+export const hasConfirmedTournamentCheckIn = (event: Tournament) =>
+  hasActiveQualification(event) && Boolean(event.qualification?.checkedInAt);
+
+export function isCurrentTournament(event: Tournament): boolean {
+  if (event.status === 'completed' || event.status === 'cancelled') return false;
+  if (event.eligibilityMode === 'top_n' && event.qualification && !hasActiveQualification(event)) return false;
+  const invitation = getTournamentInvitationState(event);
+  if (invitation === 'invited' || invitation === 'accepted' || event.waitlistPosition) return true;
+  if (!event.isRegistered) return hasConfirmedTournamentCheckIn(event) && ['upcoming', 'registration'].includes(event.status);
+  return !event.participantStatus || ['registered', 'checked_in', 'active'].includes(event.participantStatus);
+}
+
+export function getTournamentAdmissionHint(event: Tournament): string | undefined {
+  const invitation = getTournamentInvitationNotice(event);
+  if (invitation) return invitation.messageKey;
+  if (event.eligibilityMode === 'top_n') {
+    if (hasConfirmedTournamentCheckIn(event)) return 'tournaments.qualification.checkedIn';
+    if (event.qualification) return 'tournaments.qualification.status.' + event.qualification.status;
+    return 'tournaments.qualification.notSelected';
+  }
+  if (event.eligibilityReason === 'rating_unavailable') return 'tournaments.qualification.unavailable';
+}
+
+function canEnter(event: Tournament, userMmr: number) {
+  if (!registrationAvailable(event) || event.isRegistered || event.waitlistPosition) return false;
+  if (event.eligibilityMode === 'top_n' && (!hasActiveQualification(event) || hasConfirmedTournamentCheckIn(event))) return false;
+  const status = getTournamentInvitationState(event);
+  if (status === 'accepted') {
+    if (event.invitation?.canCheckIn === false) return false;
+  } else if (event.eligibilityMode === 'selected' || status === 'invited' || status === 'checked_in' || status === 'waitlisted') {
+    return false;
+  }
+  return isTournamentEligibleForMmr(event, userMmr);
+}
+
+export const canRegisterForTournament = (tournament: Tournament, userMmr: number): boolean =>
+  canEnter(tournament, userMmr) && (tournament.eligibilityMode === 'top_n' || !isTournamentFull(tournament));
 
 export const canJoinTournamentWaitlist = (tournament: Tournament, userMmr: number): boolean =>
-  tournament.eligibilityMode!=='top_n' &&
-  registrationAvailable(tournament) &&
-  !tournament.isRegistered &&
-  !tournament.waitlistPosition &&
-  isTournamentEligibleForMmr(tournament, userMmr) &&
-  isTournamentFull(tournament);
+  tournament.eligibilityMode !== 'top_n' && canEnter(tournament, userMmr) && isTournamentFull(tournament);
 
 export const canWithdrawFromTournament = (tournament: Tournament): boolean => {
+  if (tournament.eligibilityMode === 'top_n' && tournament.qualification && !hasActiveQualification(tournament)) return false;
   if(tournament.eligibilityMode==='selected'||tournament.eligibilityMode==='mixed') {
     if(tournament.registrationAvailable===false) return false;
     // Historical declined/revoked/expired invitations do not control a later
@@ -155,7 +180,7 @@ export const canWithdrawFromTournament = (tournament: Tournament): boolean => {
     const reservedEntry=tournament.eligibilityMode==='selected' || ['invited','accepted','checked_in','waitlisted'].includes(tournament.invitation?.status || '');
     if(reservedEntry && tournament.invitation?.canDecline===false) return false;
   }
-  return (tournament.eligibilityMode!=='top_n' || registrationAvailable(tournament)) && Boolean(tournament.isRegistered || tournament.waitlistPosition || tournament.qualification?.checkedInAt) &&
+  return (tournament.eligibilityMode!=='top_n' || registrationAvailable(tournament)) && Boolean(tournament.isRegistered || tournament.waitlistPosition || hasConfirmedTournamentCheckIn(tournament)) &&
     (tournament.status === 'registration' || tournament.status === 'upcoming');
 };
 

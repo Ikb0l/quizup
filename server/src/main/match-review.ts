@@ -1,3 +1,5 @@
+import { isReportableMatchOutcome } from './match-outcome';
+
 // A single participant view, shared by reconnect recovery and completed-match archives.
 // questionsAsked includes the current unrevealed question and must not be used here.
 export function buildParticipantReview(state: any, userId: string): any[] {
@@ -44,8 +46,7 @@ export function buildCompletedMatchArchive(state: any, completedAt: number): any
   var players = Object.keys(state.players || {}).map(function(id) { return state.players[id]; });
   var mode = state.isTournament ? 'tournament' : state.practiceMode ? 'practice'
     : state.isChallenge ? 'challenge' : state.botMatch ? 'bot' : 'ranked';
-  var cancelled = ['all_disconnected', 'waiting_timeout', 'insufficient_questions', 'media_unavailable', 'terminated',
-    'tournament_cancelled', 'configuration_unavailable', 'ranked_reset', 'cancelled'].indexOf(outcome.reason) >= 0
+  var cancelled = !isReportableMatchOutcome(outcome.reason)
     || (mode === 'practice' && outcome.reason !== 'completed');
   return players.filter(function(player) { return !player.isBot; }).map(function(player) {
     var opponent = players.find(function(other) { return other.oderId !== player.oderId; });

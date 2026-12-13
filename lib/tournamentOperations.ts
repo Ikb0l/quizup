@@ -12,6 +12,7 @@ export type MatchAdmission = {
 export type OperationsMatch = {
   id: string; bracketType: string; roundNumber: number; matchNumber: number; status: string;
   revision: number; hold: string | null; generation: number; player1Id: string | null; player2Id: string | null;
+  player1ParticipantId?: string | null; player2ParticipantId?: string | null;
   player1Name: string | null; player2Name: string | null; admission: MatchAdmission; appealUntil: string | null;
   bestOf: number; wins1: number; wins2: number;
 };
@@ -67,6 +68,31 @@ export function personalCalendarWindows(windows: OperationsWindow[], matches: Op
       heldReason: match.hold || window.heldReason, revision: window.revision + match.revision };
   });
 }
+// Attendance is keyed by the event-local opening day, even when the
+// check-in window starts the previous evening or a match was rescheduled.
+export function dayCheckin(data: OperationsDetail, allowed: boolean) {
+  const minutes = data.policy?.checkinMinutes || 0;
+  if (!allowed || minutes <= 0) return { pendingCheckin: undefined, checkedIn: false };
+  const now = Date.parse(data.serverNow);
+  const formatter = new Intl.DateTimeFormat('en', {
+    timeZone: data.policy?.timezone || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit',
+  });
+  const days = new Set<string>();
+  function add(open: string, close: string, start: number) {
+    if (!(start <= now && now < Date.parse(close))) return;
+    const parts = formatter.formatToParts(new Date(open));
+    days.add(['year', 'month', 'day'].map(type => parts.find(part => part.type === type)?.value).join('-'));
+  }
+  for (const match of data.matches) {
+    const { opensAt, closesAt } = match.admission;
+    if (opensAt && closesAt && !['completed', 'forfeit', 'bye'].includes(match.status))
+      add(opensAt, closesAt, Date.parse(opensAt) - minutes * 60000);
+  }
+  for (const window of data.windows) add(window.opensAt, window.closesAt, Date.parse(window.checkinAt));
+  const pendingCheckin = Array.from(days).find(day => !data.checkins.includes(day));
+  return { pendingCheckin, checkedIn: days.size > 0 && !pendingCheckin };
+}
+
 export function csvText(rows: unknown[][]): string {
   return '\uFEFF' + rows.map(row => row.map(value => {
     let s = String(value ?? '');

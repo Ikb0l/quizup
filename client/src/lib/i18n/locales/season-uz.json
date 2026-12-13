@@ -232,6 +232,10 @@
   "rewardsSettling": "Mukofotlar natijalar tekshirilgandan keyin tasdiqlanadi.",
   "noSeasonRewards": "Bu mavsumda mukofot olinmagan.",
   "startSeason": "Mavsumni boshlang",
+  "gamesLeft_one": "Yana {{count}} ta hisobga olinadigan oʻyin",
+  "gamesLeft_other": "Yana {{count}} ta hisobga olinadigan oʻyin",
+  "opponentsLeft_one": "Yana {{count}} ta boshqa raqib",
+  "opponentsLeft_other": "Yana {{count}} ta boshqa raqib",
   "standingsProgress": "Reyting jadvaliga kirish uchun",
   "requirements": "Talablar"
 }

@@ -12,6 +12,8 @@ import type { CommunityConfig, CommunityPost } from '../../shared/types/communit
 
 export function CommunityComposer({ postId, topicId, onBack }: { postId?: string; topicId?: string; onBack: () => void }) {
   const config = useCommunityRead<CommunityConfig>({ view: 'config' });
+  const releaseThread = useCommunityStore(state => state.releaseThread);
+  useEffect(() => () => { if (postId) releaseThread(postId); }, [postId, releaseThread]);
   const post = useCommunityRead<{ post: CommunityPost }>({ view: 'post', postId }, !!postId);
   const { t } = useTranslation();
   const owner = useAuthStore(s => s.user?.userId);
@@ -25,6 +27,10 @@ function ComposerForm({ owner, config, post, topicId, onBack, refresh }: { owner
   const [draft, setDraft] = useState<CommunityDraft>(() => readCommunityDraft(owner, destination) || { title: post?.pendingRevision?.title ?? post?.title ?? '', body: post?.pendingRevision?.body ?? post?.body ?? '', topicId: post?.topicId || config.topics.find(t => t.id === topicId || t.key === topicId)?.id || '', language: (post?.pendingRevision?.language || post?.language || (i18n.language.startsWith('uz') ? 'uz' : 'en')) as CommunityDraft['language'], images: post?.pendingRevision?.images ?? post?.images ?? [], revision: post?.revision, requestId: crypto.randomUUID() });
   const [pendingPhotos, setPendingPhotos] = useState(false);
   const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null), [storageError, setStorageError] = useState(false);
+  const actions = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (error) actions.current?.scrollIntoView({ block: 'nearest' });
+  }, [error]);
   const active = useRef(true);
   useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   useEffect(() => { setStorageError(!saveCommunityDraft(owner, destination, draft)); }, [owner, destination, draft]);
@@ -56,6 +62,6 @@ function ComposerForm({ owner, config, post, topicId, onBack, refresh }: { owner
     {stale && <div className="community-notice" data-feedback="notice" role="alert"><p>{t('community.staleDraft')}</p><details><summary>{t('community.latestVersion')}</summary><h3>{post?.pendingRevision?.title || post?.title}</h3><p className="community-body">{post?.pendingRevision?.body ?? post?.body}</p><CommunityGallery images={post?.pendingRevision?.images ?? post?.images ?? []} /></details><button type="button" onClick={() => { setDraft({ ...draft, revision: post!.revision, signature: undefined }); setError(null); }}>{t('community.keepDraft')}</button></div>}
     {(!config.writeEnabled || !config.actor.canWrite || (post && !post.canEdit) || (topic && !topic.canPost)) && <p className="community-notice">{t('community.readOnly')}</p>}
     <CommunityError code={error} />
-    <div className="community-toolbar"><button className="community-primary" disabled={busy || !allowed || stale || pendingPhotos || (!draft.body.trim() && !draft.images?.length) || !draft.topicId}>{t(busy ? 'community.saving' : post ? 'community.saveChanges' : 'community.publish')}</button><button type="button" disabled={busy} onClick={onBack}>{t('community.closeDraft')}</button></div>
+    <div ref={actions} className="community-toolbar"><button className="community-primary" disabled={busy || !allowed || stale || pendingPhotos || (!draft.body.trim() && !draft.images?.length) || !draft.topicId}>{t(busy ? 'community.saving' : post ? 'community.saveChanges' : 'community.publish')}</button><button type="button" disabled={busy} onClick={onBack}>{t('community.closeDraft')}</button></div>
   </form>;
 }

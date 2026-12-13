@@ -18,7 +18,7 @@ test('document language follows initial Uzbek and subsequent language changes', 
   await page.getByRole('button', { name: 'EN English' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: "UZ O'zbek" }).click();
+  await page.getByRole('button', { name: "UZ O‘zbek" }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'uz');
 });
 test('Home respects hidden configurable sections without duplicating visible rows', async t => {

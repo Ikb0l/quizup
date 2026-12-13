@@ -88,3 +88,22 @@ test('an interrupted round always renders a loading surface with a leave action'
     await expect(page.getByRole('status')).toContainText('Loading');
   }
 });
+
+test('a challenge cannot submit a hidden topic after the search changes', async t => {
+  const browser = await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH ? { executablePath:process.env.CHROMIUM_PATH } : {})});
+  t.after(()=>browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await page.goto((process.env.CLIENT_TEST_URL || 'http://localhost:5200') + '/tests/mobile-layout-harness.html');
+  await page.getByRole('button',{name:'Challenge',exact:true}).click();
+  await page.getByRole('button',{name:'Practice topic 1',exact:true}).click();
+  const start = page.getByRole('button',{name:'Start challenge',exact:true});
+  await expect(start).toBeEnabled();
+  await page.getByRole('searchbox').fill('Practice topic 9');
+  await expect(start).toBeDisabled();
+  await page.getByRole('button',{name:'Practice topic 9',exact:true}).click();
+  await expect(start).toBeEnabled();
+  await page.getByRole('button',{name:/Play live/}).click();
+  await page.getByRole('searchbox').fill('not in the list');
+  await expect(page.getByRole('button',{name:'Send challenge',exact:true})).toBeDisabled();
+  await expect(page.getByLabel('Sent challenge')).toBeEmpty();
+});

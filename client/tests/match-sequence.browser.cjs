@@ -111,10 +111,8 @@ test('a season bot link opens the exact season in the full app and survives load
   await expect.poll(() => new URL(page.url()).hash).toBe('#/season/' + id);
   assert.equal(new URL(page.url()).searchParams.has('startapp'), false);
   await expect(page.locator('#season-screen')).toBeVisible();
-  assert.equal(await page.evaluate(async () => {
-    const { useSeasonStore } = await import('/src/stores/seasonStore.ts');
-    return useSeasonStore.getState().selectedSeasonId;
-  }), id);
+  // The route is applied by a React effect after the season screen mounts.
+  await expect.poll(() => page.evaluate(() => window.matchSequenceFixture.seasons.getState().selectedSeasonId)).toBe(id);
 });
 
 test('results reveal only a committed global rank promotion, excluding pending, practice, topic and spectator results', async t => {
@@ -144,10 +142,12 @@ async function setup(t, query = '', motion = 'reduce') {
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: motion });
   const errors = []; page.on('pageerror', error => errors.push(error.message));
-  await page.clock.install();
+  const now = Date.now();
+  await page.clock.install({ time: now - 60_000 });
+  await page.clock.pauseAt(now);
   await page.goto(base + '/tests/match-sequence-harness.html' + query);
-  await page.waitForFunction(() => window.matchSequenceFixture);
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+  await expect.poll(() => page.evaluate(() => !!window.matchSequenceFixture)).toBe(true);
+  await page.clock.runFor(100);
   t.after(() => assert.deepEqual(errors, [], 'No uncaught sequence errors'));
   return page;
 }
@@ -557,4 +557,41 @@ test('versus uses original-resolution cover pixels and keeps a preview while the
   await page.evaluate(() => window.matchSequenceFixture.cosmetics('solar_halo', 'open_library'));
   await expect(cover).toHaveAttribute('src', /cover-open_library-original.webp/);
   await expect.poll(() => cover.evaluate(image => image.complete && image.naturalWidth), { timeout: 15000 }).toBe(1536);
+});
+
+test('intro keeps diagonal portraits in portrait, opposite halves in landscape, and the VS artwork centered', async t => {
+  const page = await setup(t, '', 'no-preference');
+  for (const [width, height] of [[320, 568], [390, 844], [568, 320], [667, 375], [1280, 850]]) {
+    await page.setViewportSize({ width, height });
+    // Drive the viewport hook's next frame while the fixture clock is paused.
+    await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+    await page.clock.runFor(120);
+    const geometry = await page.evaluate(() => {
+      const midpoint = el => { const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+      for (const a of document.getAnimations()) { a.pause(); a.currentTime = 1700; }
+      const portraits = [...document.querySelectorAll('.match-sequence-player__portrait')].map(midpoint);
+      const panels = [...document.querySelectorAll('.match-sequence-player')].map(el => el.getBoundingClientRect().toJSON());
+      const center = midpoint(document.querySelector('.match-sequence-divider__bolt'));
+      const impact = midpoint(document.querySelector('.match-sequence-impact'));
+      return { portraits, panels, center, impact };
+    });
+    const { portraits: [me, them], panels: [upper, lower], center, impact } = geometry;
+    const details = JSON.stringify({ width, height, geometry });
+    assert.ok(Math.abs(center[0] - width / 2) < 1 && Math.abs(center[1] - height / 2) < 1, details);
+    assert.ok(Math.abs(impact[0] - center[0]) < 1 && Math.abs(impact[1] - center[1]) < 1, details);
+    assert.ok(me[0] < center[0] && them[0] > center[0], details);
+    if (width > height && height <= 540) {
+      assert.ok(Math.abs(upper.right - center[0]) < 1 && Math.abs(lower.left - center[0]) < 1, details);
+    } else {
+      assert.ok(Math.abs(upper.bottom - center[1]) < 1 && Math.abs(lower.top - center[1]) < 1, details);
+      assert.ok(me[1] < height / 3 && them[1] > 2 * height / 3, details);
+      assert.ok(me[0] < upper.left + upper.width * .3 && them[0] > lower.left + lower.width * .7, details);
+    }
+    await expect(page.locator('.match-sequence-divider__bolt .match-medallion__bolt text')).toHaveText('VS');
+  }
+  await page.evaluate(() => window.matchSequenceFixture.reconnect());
+  await page.clock.runFor(48);
+  await expect(page.locator('.match-handoff,.match-sequence-intro')).toHaveCount(0);
+  await expect(page.getByRole('timer')).toHaveText('7');
+  await expect(page.locator('.duel-answer').first()).toBeEnabled();
 });

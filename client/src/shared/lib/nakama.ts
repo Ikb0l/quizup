@@ -1385,6 +1385,10 @@ class NakamaClient {
     this.restoreSearch();
     const searchId = this.logicalSearchId;
     const owner = this.logicalSearchOwner;
+    const checkOwner = () => {
+      if (owner && owner !== this.session?.user_id) throw new Error('Search session changed');
+      if (this.logicalSearchId !== searchId) throw new Error('Search superseded');
+    };
     let result: { cancelled?: boolean; matchId?: string; pending?: boolean } = {};
     if (searchId && owner === this.session?.user_id) {
       // A replacement may not have committed yet. Cancel both identities before
@@ -1392,10 +1396,27 @@ class NakamaClient {
       const ids = Array.from(new Set([searchId, ...this.searchPredecessors]));
       for (const id of ids) {
         let cancellation: typeof result = {};
+        let retried = false;
         for (let attempt = 0; attempt < 5; attempt++) {
-          cancellation = await this.rpc<typeof result>('cancel_matchmaking', { searchId: id });
-          if (owner !== this.session?.user_id) throw new Error('Search session changed');
-          if (this.logicalSearchId !== searchId) throw new Error('Search superseded');
+          checkOwner();
+          try {
+            cancellation = await this.rpc<typeof result>('cancel_matchmaking', { searchId: id });
+          } catch (error) {
+            checkOwner();
+            // HTTP can fail while the socket is still accepting matches.
+            // Withdraw the ticket immediately, retaining its event callback
+            // and logical search ID until the server resolves the race.
+            const ticket = this.currentMatchmakerTicket;
+            const socket = this.matchmakingOperation?.socket || this.socket;
+            this.currentMatchmakerTicket = null;
+            if (socket && ticket) await this.removeSearchTicket(socket, ticket);
+            await this.retryAbandonedSearchTickets();
+            checkOwner();
+            if (retried || attempt === 4) throw error;
+            retried = true;
+            continue;
+          }
+          checkOwner();
           if (!cancellation.pending) break;
           await new Promise(resolve => setTimeout(resolve, 200 * (attempt + 1)));
         }

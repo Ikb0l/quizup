@@ -18,6 +18,10 @@ export interface UserSettings {
   hapticsEnabled: boolean;
 
   // Notifications
+  pushNotifications: boolean;
+  quietHoursEnabled: boolean;
+  quietHoursStart: number;
+  quietHoursEnd: number;
   matchFoundNotification: boolean;
   tournamentNotification: boolean;
   friendRequestNotification: boolean;
@@ -79,6 +83,10 @@ const DEFAULT_SETTINGS: UserSettings = {
   musicEnabled: true,
   musicVolume: 10,
   hapticsEnabled: true,
+  pushNotifications: true,
+  quietHoursEnabled: false,
+  quietHoursStart: 17,
+  quietHoursEnd: 2,
   matchFoundNotification: true,
   tournamentNotification: true,
   friendRequestNotification: true,
@@ -94,6 +102,8 @@ const DEFAULT_SETTINGS: UserSettings = {
 };
 
 const NOTIFICATION_SETTING_KEYS = [
+  'pushNotifications',
+  'quietHoursEnabled',
   'matchFoundNotification',
   'tournamentNotification',
   'friendRequestNotification',
@@ -103,6 +113,20 @@ const NOTIFICATION_SETTING_KEYS = [
 ] as const;
 
 type NotificationSettingKey = (typeof NOTIFICATION_SETTING_KEYS)[number];
+
+const quietTimes = ['quietHoursStart', 'quietHoursEnd'] as const;
+
+function notificationSettings(source: Partial<UserSettings>): Partial<UserSettings> {
+  const updates: Partial<UserSettings> = {};
+  for (const key of NOTIFICATION_SETTING_KEYS) {
+    if (typeof source[key] === 'boolean') updates[key] = source[key];
+  }
+  for (const key of quietTimes) {
+    const hour = source[key];
+    if (typeof hour === 'number' && Number.isInteger(hour) && hour >= 0 && hour < 24) updates[key] = hour;
+  }
+  return updates;
+}
 
 export const useSettingsStore = create<SettingsState>()(
   persist(
@@ -119,15 +143,16 @@ export const useSettingsStore = create<SettingsState>()(
 
       setNotificationOwner: ownerId => {
         if (get().notificationOwnerId === ownerId) return;
-        const accountDefaults: Partial<UserSettings> = {};
-        for (const key of NOTIFICATION_SETTING_KEYS) accountDefaults[key] = DEFAULT_SETTINGS[key];
+        const accountDefaults = notificationSettings(DEFAULT_SETTINGS);
         set({ notificationOwnerId: ownerId, notificationRequestId: get().notificationRequestId + 1,
           notificationSaving: false, notificationError: false,
           settings: { ...get().settings, ...accountDefaults } });
       },
 
       syncNotificationPreferences: async () => {
-        const requestId = get().notificationRequestId;
+        if (get().notificationSaving) return;
+        const requestId = get().notificationRequestId + 1;
+        set({ notificationRequestId: requestId });
         const userId = useAuthStore.getState().user?.userId;
         if (!userId || get().notificationOwnerId !== userId) return;
         try {
@@ -136,29 +161,12 @@ export const useSettingsStore = create<SettingsState>()(
             {}
           );
           if (get().notificationSaving || get().notificationRequestId !== requestId || get().notificationOwnerId !== userId || useAuthStore.getState().user?.userId !== userId) return;
-          if (result?.stored) {
-            const serverPrefs = result.preferences || {};
-            const updates: Partial<Record<NotificationSettingKey, boolean>> = {};
-            for (const key of NOTIFICATION_SETTING_KEYS) {
-              if (typeof serverPrefs[key] === 'boolean') {
-                updates[key] = serverPrefs[key] as boolean;
-              }
-            }
-            if (Object.keys(updates).length > 0) {
-              const mergedSettings = { ...get().settings, ...updates };
-              set({ settings: mergedSettings });
-              if (Object.values(updates).some((value) => value === true)) {
-                requestNotificationPermission().catch(() => {});
-              }
-            }
-          } else {
-            const payload: Partial<Record<NotificationSettingKey, boolean>> = {};
-            for (const key of NOTIFICATION_SETTING_KEYS) {
-              payload[key] = DEFAULT_SETTINGS[key];
-            }
-            await nakama.rpc('update_notification_preferences', payload);
-          }
+          // Defaults already apply to new players. Writing them here could undo a
+          // simultaneous opt-out from a Telegram button on another device.
+          const updates = notificationSettings(result?.stored ? result.preferences || {} : DEFAULT_SETTINGS);
+          set({ settings: { ...get().settings, ...updates }, notificationError: false });
         } catch (error) {
+          if (get().notificationRequestId === requestId) set({ notificationError: true });
           console.warn('Failed to sync notification preferences:', error);
         }
       },
@@ -170,9 +178,11 @@ export const useSettingsStore = create<SettingsState>()(
         if (!userId || get().notificationOwnerId !== userId) throw new Error('Account changed');
         set({ notificationSaving: true, notificationError: false, notificationRequestId: requestId });
         try {
-          await nakama.rpc('update_notification_preferences', preferences);
+          const result = await nakama.rpc<{ preferences?: Partial<UserSettings> }>(
+            'update_notification_preferences', notificationSettings(preferences)
+          );
           if (get().notificationRequestId !== requestId || get().notificationOwnerId !== userId || useAuthStore.getState().user?.userId !== userId) return;
-          set({ settings: { ...get().settings, ...preferences }, notificationSaving: false });
+          set({ settings: { ...get().settings, ...notificationSettings(preferences), ...notificationSettings(result?.preferences || {}) }, notificationSaving: false });
         } catch (error) {
           if (get().notificationRequestId !== requestId || get().notificationOwnerId !== userId) return;
           set({ notificationSaving: false, notificationError: true });
@@ -180,9 +190,14 @@ export const useSettingsStore = create<SettingsState>()(
         }
       },
       updateSetting: (key, value) => {
-        if (NOTIFICATION_SETTING_KEYS.includes(key as NotificationSettingKey)) {
+        if (NOTIFICATION_SETTING_KEYS.includes(key as NotificationSettingKey) || key === 'quietHoursStart' || key === 'quietHoursEnd') {
           if (get().notificationSaving) return;
-          if (value === true) requestNotificationPermission().catch(() => {});
+          if (key === 'quietHoursEnabled' && value === true) {
+            const {quietHoursStart, quietHoursEnd} = get().settings;
+            void get().saveNotificationPreferences({quietHoursEnabled: true, quietHoursStart, quietHoursEnd}).catch(() => {});
+            return;
+          }
+          if (value === true && (key === 'pushNotifications' || get().settings.pushNotifications)) requestNotificationPermission().catch(() => {});
           void get().saveNotificationPreferences({ [key]: value }).catch(() => {});
           return;
         }
@@ -190,9 +205,9 @@ export const useSettingsStore = create<SettingsState>()(
         if (key === 'language') changeLanguage(value as LanguageCode);
       },
       resetSettings: async () => {
-        const preferences: Partial<UserSettings> = {};
-        for (const key of NOTIFICATION_SETTING_KEYS) preferences[key] = DEFAULT_SETTINGS[key];
-        await get().saveNotificationPreferences(preferences);
+        const owner = get().notificationOwnerId;
+        await get().saveNotificationPreferences(notificationSettings(DEFAULT_SETTINGS));
+        if (owner !== get().notificationOwnerId) return;
         set({ settings: { ...DEFAULT_SETTINGS } });
         changeLanguage(DEFAULT_SETTINGS.language);
       },

@@ -307,6 +307,15 @@ export function autoStartTournament(
       return;
     }
 
+    // A delayed qualification batch must not turn into a low-attendance
+    // cancellation before the final roster (including reserves) exists.
+    if (lockRows[0].eligibility_mode === 'top_n') {
+      var finalized = nk.sqlQuery(`SELECT 1 FROM tournament_qualification_snapshots s
+        JOIN tournaments t ON t.id=s.tournament_id AND t.qualification_version=s.version
+        WHERE t.id=$1 AND s.finalized_at IS NOT NULL`, [tournamentId]);
+      if (!Array.isArray(finalized) || !finalized.length) return;
+    }
+
     var tournamentBotPolicy = getTournamentBotPolicy(nk, logger, tournamentId, lockRows[0].bot_policy);
     fillTournamentWithBots(nk, logger, tournamentId, bracketSize, tournamentBotPolicy);
 

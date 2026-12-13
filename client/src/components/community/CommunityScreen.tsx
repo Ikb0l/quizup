@@ -35,7 +35,7 @@ export function CommunityScreen({ onBack, onOpenPlayer, onOpenTopic, onOpenNotif
     {!config.data ? <><CommunityError code={config.error} retry={() => void config.refresh()} />{config.loading && <p role="status">{t('common.loading')}</p>}</> : !config.data.enabled ? <div className="community-empty"><h1>{t('community.title')}</h1><p>{t('community.disabled')}</p><button onClick={() => void config.refresh()}>{t('common.retry')}</button></div> : <>
       {!config.data.writeEnabled || !config.data.actor.canWrite ? <p className="community-notice">{t(config.data.actor.restriction ? 'community.restricted' : 'community.readOnly')}</p> : null}
       {feed && <><div className="community-feed-header">
-        <nav className="community-tabs" aria-label={t('community.sections')}>{(['following', 'discover', 'saved', 'search'] as const).map(tab => <button key={tab} aria-current={section === tab ? 'page' : undefined} onClick={() => openCommunity(tab === 'following' ? '' : tab, ['following', 'discover', 'saved', 'search'].includes(section))}>{t('community.' + tab)}</button>)}</nav>
+        <nav className="community-tabs" aria-label={t('community.sections')}>{(['following', 'discover', 'saved', 'search'] as const).map(tab => <button key={tab} data-feed={tab} aria-current={section === tab ? 'page' : undefined} onClick={() => openCommunity(tab === 'following' ? '' : tab, ['following', 'discover', 'saved', 'search'].includes(section))}>{t('community.' + tab)}</button>)}</nav>
         <CommunityMenu />
         </div>
         {['topic', 'profile', 'mine'].includes(section) && <div className="community-heading"><h1>{section === 'topic' ? topic?.name || t('community.topic') : t('community.posts')}</h1></div>}

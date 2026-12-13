@@ -1,3 +1,4 @@
+import { getStorageValueByKey, resolveDisplayName } from './utils';
 // Beneficial Knowledge - Nakama Server Entry Point
 
 // ============================================================================
@@ -98,7 +99,7 @@ export function normalizeLeaderboardId(value: string | undefined | null): string
     return isValidCategory(categoryId) ? 'category_' + categoryId + timeSuffix : null;
   }
 
-  return isValidCategory(value) ? 'category_' + value : null;
+  return isValidCategory(value) ? buildLeaderboardId(value, 'all') : null;
 }
 
 export function normalizeLeaderboardTimeframe(value: any): string {
@@ -129,7 +130,9 @@ export function buildLeaderboardId(categoryId: string | null, timeframe: string)
   if (timeframe === 'daily') return 'category_' + categoryId + '_daily';
   if (timeframe === 'weekly') return 'category_' + categoryId + '_weekly';
   if (timeframe === 'monthly') return 'category_' + categoryId + '_monthly';
-  return 'category_' + categoryId;
+  // Category keys are [a-z0-9_]+. Only an all-time key ending in a
+  // reserved period can alias another topic's board. Keep every other ID.
+  return 'category_' + categoryId + (/_(daily|weekly|monthly)$/.test(categoryId) ? ':all' : '');
 }
 
 export function extractCategoryKeyFromLeaderboardId(leaderboardId: string): string | null {
@@ -137,6 +140,7 @@ export function extractCategoryKeyFromLeaderboardId(leaderboardId: string): stri
     return null;
   }
   var suffix = leaderboardId.substring('category_'.length);
+  if (suffix.endsWith(':all')) return suffix.slice(0, -4);
   if (suffix.endsWith('_daily')) {
     return suffix.substring(0, suffix.length - 6);
   }
@@ -155,32 +159,23 @@ export function getLeaderboardDisplayName(
   userId: string,
   fallback?: string
 ): string {
-  if (fallback && fallback.trim()) {
-    return fallback;
-  }
-
+  var provider;
+  var preferred = {};
   try {
-    var telegramData = nk.storageRead([{
-      collection: 'player_data', key: 'telegram', userId: userId
-    }]);
-    if (telegramData[0]?.value?.firstName) {
-      var name = telegramData[0].value.firstName;
-      if (telegramData[0].value.lastName) {
-        name += ' ' + telegramData[0].value.lastName;
-      }
-      if (name.trim()) return name;
-    }
+    var identity = nk.storageRead([
+      {collection:'player_data', key:'profile_overrides', userId:userId},
+      {collection:'player_data', key:'telegram', userId:userId},
+    ]);
+    preferred = getStorageValueByKey(identity, 'profile_overrides') || {};
+    provider = getStorageValueByKey(identity, 'telegram');
   } catch (e) {
-    logger.warn('Could not get telegram display name: ' + e);
+    logger.warn('Could not get leaderboard profile: ' + e);
   }
-
+  var user: nkruntime.User | undefined;
   try {
-    var account = nk.accountGetId(userId);
-    return account.user?.displayName || account.user?.username || fallback || '';
+    user = nk.accountGetId(userId).user;
   } catch (e) {
     logger.warn('Could not get account display name: ' + e);
   }
-
-  return fallback || '';
+  return resolveDisplayName(user || {userId:userId, username:fallback} as nkruntime.User, provider, preferred);
 }
-

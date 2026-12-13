@@ -14,11 +14,12 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
       await page.goto(`${base}/tests/topic-picker-harness.html?selected=4&children=3&levels&conduct=300`);
       await page.getByRole('button', { name: 'Open play', exact: true }).click();
       await expect(page.getByText(/Ranked unlocks in/)).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Find opponent', exact: true })).toBeDisabled();
+      await expect(page.getByRole('button', { name: /^Play ranked/ })).toBeDisabled();
       const notice = await page.getByText(/Ranked unlocks in/).textContent();
       assert.match(notice, /[45]:[0-5][0-9]/, 'server clock skew must not extend the restriction by a day');
-      await page.getByRole('button', { name: 'Practice', exact: true }).click();
-      await expect(page.getByRole('button', { name: 'Start practice', exact: true })).toBeEnabled();
+      await expect(page.getByRole('button', { name: 'Practice solo', exact: true })).toBeEnabled();
+      await page.locator('.play-action--practice').click();
+      assert.equal(await page.evaluate(()=>window.topicPickerFixture.calls[0].mode),'practice');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }

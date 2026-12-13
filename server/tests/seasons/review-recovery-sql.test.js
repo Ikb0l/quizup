@@ -96,6 +96,137 @@ test('season review recovery preserves accounting, scheduling and cancellation',
   assert.equal(await apply(p, cap.source), true);
  });
 
+ await t.test('a live exclusion preserves ordinary acceptance and suppresses only seasonal credit', async () => {
+  const f = await setup(p), a = await admit(p, f);
+  await p.query('SELECT season_start_admission($1)', [a.context.admissionId]);
+  await review(p, f, await openCase(p, f, a.match), 'exclude');
+  const cap = await capture(p, f, a);
+  await receipts(p, f, cap);
+  await p.query('SELECT accept_season_match_completion($1,$2,$3)', [a.match, cap.input, cap.facts]);
+  await assert.rejects(p.query('SELECT accept_season_match_completion($1,$2,$3)',
+   [a.match, cap.input, { ...cap.facts, winnerId: f.users[1] }]), /SEASON_SOURCE_CONFLICT/);
+  assert.equal(await apply(p, cap.source), false);
+  const row = (await p.query(`SELECT a.status,a.terminal_reason,x.status AS source_status,
+    (SELECT count(*)::int FROM accepted_match_results WHERE match_id=a.match_id) AS accepted
+    FROM season_match_admissions a JOIN season_result_sources x ON x.admission_id=a.id WHERE a.match_id=$1`, [a.match])).rows[0];
+  assert.deepEqual(row, { status: 'excluded', terminal_reason: 'Verified fixture review decision', source_status: 'ineligible', accepted: 1 });
+  assert.equal((await end(p, f.sid)).finalized, true);
+  assert.equal((await p.query('SELECT count(*)::int n FROM season_rating_ledger')).rows[0].n, 0);
+ });
+
+ await t.test('late ordinary completion after a reviewed exclusion cannot rewrite the seal', async () => {
+  const f = await setup(p), a = await admit(p, f);
+  await p.query('SELECT season_start_admission($1)', [a.context.admissionId]);
+  await review(p, f, await openCase(p, f, a.match), 'exclude');
+  const seal = await end(p, f.sid);
+  const facts = { seasonId:f.sid, admissionId:a.context.admissionId, rulesHash:a.context.rulesHash,
+    completedAtMs:Date.now(), reason:'completed', players:f.users.slice(0,2).map(userId=>({userId})) };
+  const input = {state:{matchId:a.match,seasonContext:a.context}};
+  for(let i=0;i<2;i++) await p.query('SELECT accept_season_match_completion($1,$2,$3)',[a.match,input,facts]);
+  assert.equal((await p.query('SELECT input FROM accepted_match_results WHERE match_id=$1',[a.match])).rows.length,1);
+  assert.equal((await p.query('SELECT count(*)::int n FROM season_result_sources')).rows[0].n,0);
+  assert.equal((await p.query('SELECT evidence_hash FROM season_finalizations WHERE season_id=$1',[f.sid])).rows[0].evidence_hash,seal.evidenceHash);
+ });
+
+ for (const overlapping of [false, true]) await t.test('excluding a combined case clears only its own player hold, overlapping=' + overlapping, async () => {
+  const f = await setup(p), a = await admit(p, f), cap = await capture(p, f, a);
+  await receipts(p, f, cap); assert.equal(await apply(p, cap.source), true);
+  const combined = await openCase(p, f, a.match, f.users[0]);
+  const other = overlapping ? await openCase(p, f, null, f.users[0]) : null;
+  await review(p, f, combined, 'exclude');
+  if (other) {
+   assert.equal((await admit(p, f)).exclusionReason, 'integrity_hold');
+   await review(p, f, other);
+  }
+  assert.ok((await entries(p, f.sid)).every(e => e.eligibility === 'eligible' && e.rated_games === 0));
+  const next = await admit(p, f);
+  assert.ok(next.context);
+  await p.query("SELECT season_cancel_admission($1,'fixture finished')", [next.context.admissionId]);
+  assert.equal((await end(p, f.sid)).finalized, true);
+ });
+
+ await t.test('an expired empty admission keeps its case until evidence arrives', async () => {
+  const f = await setup(p), a = await admit(p, f);
+  await p.query('SELECT season_start_admission($1)', [a.context.admissionId]);
+  // Move only this private schema's clock boundaries past the deadline.
+  await p.query(`ALTER TABLE season_match_admissions DISABLE TRIGGER season_admission_facts_immutable;
+   UPDATE season_match_admissions SET admitted_at=now()-interval '1 hour',completion_deadline=now()-interval '1 second';
+   ALTER TABLE season_match_admissions ENABLE TRIGGER season_admission_facts_immutable`);
+  await p.query("SELECT season_maintenance('expiry',15)");
+  const open = async () => (await p.query("SELECT id FROM season_cases WHERE state='open'")).rows;
+  const [held] = await open();
+  await assert.rejects(review(p, f, held.id), /SEASON_EXPIRED_ADMISSION_WITHOUT_EVIDENCE/);
+  assert.deepEqual(await open(), [held]);
+  const cap = await capture(p, f, a);
+  assert.deepEqual(await open(), [held], 'late capture must not duplicate the existing case');
+  await receipts(p, f, cap); await review(p, f, held.id);
+  assert.equal(await apply(p, cap.source), true);
+  assert.equal((await end(p, f.sid)).finalized, true);
+ });
+
+ await t.test('completion compares integral millisecond bounds and flags genuine clock skew', async () => {
+  const f = await setup(p);
+  for (const offset of [0, -1]) {
+   const a = await admit(p, f);
+   const cap = await capture(p, f, a, { completedAtMs: a.context.admittedAtMs + offset });
+   const cases = (await p.query("SELECT id,reason FROM season_cases WHERE state='open' AND match_id=$1", [a.match])).rows;
+   await receipts(p, f, cap);
+   if (offset < 0) {
+    assert.deepEqual(cases.map(c => c.reason), ['completion_before_admission']);
+    assert.equal(await apply(p, cap.source), false);
+    await review(p, f, cases[0].id, 'exclude');
+   } else {
+    assert.deepEqual(cases, []);
+    assert.equal(await apply(p, cap.source), true);
+   }
+  }
+  assert.equal((await end(p, f.sid)).finalized, true);
+ });
+
+ await t.test('missing ordinary receipts escalate once and late receipts re-enter ordered verification', async () => {
+  const f = await setup(p), a = await admit(p, f), cap = await capture(p, f, a);
+  const pass = async () => {
+   await p.query("UPDATE season_jobs SET next_attempt_at=now() WHERE kind='apply'");
+   await p.query("UPDATE season_result_sources SET retry_at=now() WHERE status='pending'");
+   await p.query("SELECT season_maintenance('receipt-worker',15)");
+  };
+  for (let i = 0; i < 10; i++) await pass();
+  const state = async () => (await p.query('SELECT status,attempts,last_error FROM season_result_sources WHERE id=$1', [cap.source])).rows[0];
+  assert.deepEqual(await state(), { status: 'review', attempts: 8, last_error: 'ordinary_receipt_missing' });
+  const cases = async () => (await p.query('SELECT reason,state FROM season_cases ORDER BY created_at')).rows;
+  assert.deepEqual(await cases(), [{ reason: 'ordinary_receipt_missing', state: 'open' }]);
+  const other = await openCase(p, f, a.match);
+  await receipts(p, f, cap); await pass();
+  assert.equal((await state()).status, 'review', 'keep independent operator hold');
+  assert.equal((await cases())[0].state, 'released');
+  await review(p, f, other);
+  await pass(); await pass();
+  assert.equal((await state()).status, 'applied');
+  assert.equal((await p.query('SELECT count(*)::int n FROM season_rating_ledger')).rows[0].n, 2);
+  assert.equal((await end(p, f.sid)).finalized, true);
+ });
+
+ for (const conflict of [false, true]) await t.test('late receipt verification never assumes a match outcome, conflict=' + conflict, async () => {
+  const f = await setup(p), a = await admit(p, f), cap = await capture(p, f, a);
+  for(let i=0;i<8;i++) assert.equal(await apply(p,cap.source),false);
+  await receipts(p, f, cap);
+  if(conflict) await p.query(`UPDATE storage SET value=jsonb_set(value,'{result}','"draw"')
+   WHERE collection='effect_receipts' AND user_id=$1`, [f.users[0]]);
+  await p.query("SELECT season_maintenance('recheck',15)");
+  const row=(await p.query('SELECT status,last_error FROM season_result_sources WHERE id=$1',[cap.source])).rows[0];
+  const reviews=(await p.query("SELECT reason FROM season_cases WHERE state='open'")).rows;
+  if(conflict) {
+   assert.deepEqual(row,{status:'review',last_error:'ordinary_receipt_conflict'});
+   assert.deepEqual(reviews,[{reason:'ordinary_receipt_conflict'}]);
+   assert.ok((await entries(p,f.sid)).every(e=>e.rated_games===0));
+  } else {
+   assert.deepEqual(row,{status:'applied',last_error:null});
+   assert.deepEqual(reviews,[]);
+   await p.query("SELECT season_maintenance('recheck',15)");
+   assert.ok((await entries(p,f.sid)).every(e=>e.rated_games===1));
+  }
+ });
+
  await t.test('an earlier reschedule starts through the worker at the new time', async () => {
   let f = await setup(p); await operation(p, f, 'cancel'); f = await publish(p, f);
   await p.query("UPDATE season_jobs SET state='complete' WHERE season_id<>$1", [f.sid]);

@@ -9,7 +9,9 @@ const telegram=require('../../build/telegram-bot.js');
 const locks=require('../../build/main/runtime-locks.js');
 const config=require('../../build/main/config.js');
 const {dispatchNotificationCampaigns}=require('../../build/features/notification-campaigns.js');
-const {rpcBlockUser}=require('../../build/features/block.js');
+const {rpcBlockUser,rpcUnblockUser}=require('../../build/features/block.js');
+const {rpcListDirectChats}=require('../../build/main/direct-chat.js');
+const {incomingLiveChallenges}=require('../../build/features/saved-challenges.js');
 const friends=require('../../build/main/friends.js');
 const logger={info(){},debug(){},warn(){},error(){}};
 
@@ -34,6 +36,71 @@ test('blocking remains successful while relationship projection failure remains 
  const result=JSON.parse(rpcBlockUser({userId:'me'},logger,nk,JSON.stringify({userId:'other'})));
  assert.equal(result.success,true);assert.ok(calls.some(sql=>sql.includes('record_user_block')));assert.ok(calls.some(sql=>sql.includes('attempts=attempts+1')));
 });
+test('block cleanup uses the native username, and a failed retry keeps the block intact',()=>{
+ const deleted=[];
+ let offline=true, queued=true;
+ const nk={
+  sqlQuery(sql) {
+   if(sql.includes('AS released')) {
+    assert.match(sql,/user_edge WHERE state IN \(0,1,2\)/);
+    assert.match(sql,/pending_challenges WHERE status='pending'/);
+    return [{released:!queued}];
+   }
+   if(sql.includes('FROM blocked_relationship_cleanup')) {
+    assert.match(sql,/u\.username/);
+    return queued?[{user_id:'me',username:'Player',blocked_user_id:'peer'}]:[];
+   }
+   return [];
+  },
+  sqlExec(sql){if(sql.includes('DELETE FROM blocked_relationship_cleanup'))queued=false;},
+  friendsDelete(...args){deleted.push(args);if(offline)throw Error('retry');}
+ };
+ const request=JSON.stringify({userId:'peer'});
+ rpcBlockUser({userId:'me'},logger,nk,request);
+ assert.deepEqual(deleted[0],['me','Player',['peer'],[]]);
+ assert.throws(()=>rpcUnblockUser({userId:'me'},logger,nk,request),/Block cleanup pending/);
+ offline=false;
+ assert.equal(JSON.parse(rpcUnblockUser({userId:'me'},logger,nk,request)).success,true);
+ assert.equal(queued,false);
+ assert.equal(deleted.length,3);
+});
+test('incoming request signals point to the durable receipt and respect the account preference',()=>{
+ for(const enabled of [true,false]){
+  const signals=[];
+  let invited=false;
+  const nk={
+   usersGetId:()=>[{userId:'peer'}],friendsAdd(){invited=true;},
+   storageRead:()=>[{value:{friendRequestNotification:enabled}}],
+   sqlQuery(sql){if(sql.includes('FROM notifications')){assert.equal(invited,true);return [{id:'receipt'}];}return [];},
+   notificationSend(...args){signals.push(args);}
+  };
+  friends.rpcSendFriendRequest({userId:'me',username:'Me'},logger,nk,JSON.stringify({userId:'peer'}));
+  assert.equal(invited,true);assert.equal(signals.length,enabled?1:0);
+  if(enabled)assert.deepEqual(signals[0][2],{type:'friend_request',inbox:true,fromUserId:'me',deliveryId:'receipt'});
+ }
+});
+test('live invitations are read from active mutual friendships even if the inbox is muted',()=>{
+ const nk={sqlQuery(sql,args){
+   assert.match(sql,/challenged_id=\$1 AND status='pending' AND expires_at>now\(\)/);
+   assert.match(sql,/direct_chat_permission\(\$1,challenger_id\)='allowed'/);
+   assert.deepEqual(args,['owner']);
+   return [{id:'invite',challenger_id:'sender',category:'science',expires_ms:'1200'}];
+  },usersGetId:()=>[{userId:'sender',username:'Name'}],storageRead:()=>[]};
+ const [invite]=incomingLiveChallenges(nk,'owner');
+ assert.equal(invite.challengeId,'invite');assert.equal(invite.fromDisplayName,'Name');assert.equal(invite.expiresAt,1200);
+});
+test('people and chat inbox searches accept the displayed @handle',()=>{
+ let people,chat;
+ const nk={sqlQuery(sql,args){
+  if(sql.includes('FROM users WHERE id='))return [{id:'owner'}];
+  if(sql.includes('AS conversations')){chat=args[4];return [{conversations:'[]',states:'[]',archived:0,archivedAttention:0,unread:0}];}
+  people=args[2];return [];
+ }};
+ const query=JSON.stringify({query:' @Friend_1 '});
+ friends.rpcSearchUsers({userId:'owner'},logger,nk,query);
+ rpcListDirectChats({userId:'owner'},logger,nk,query);
+ assert.equal(people,'friend_1');assert.equal(chat,'friend_1');
+});
 test('search treats wildcards literally, batches identities and exposes failures',()=>{
  let pattern,reads=0;
  const nk={sqlQuery(sql,params){pattern=params[1];assert.ok(sql.includes("ESCAPE '!'") );return[{id:'a',username:'a'},{id:'b',username:'b'}]},storageRead(requests){reads++;assert.equal(requests.length,4);return[]}};
@@ -54,7 +121,7 @@ test('search ranks an exact username first and returns a continuation cursor',()
  assert.equal(first.nextCursor,'10');
 });
 
-function campaignFixture(t,{failInbox=false,external=false,rateLimited=false}={}){
+function campaignFixture(t,{failInbox=false,external=false,rateLimited=false,kind='category_new'}={}){
  t.mock.method(locks,'tryAcquireRuntimeLockWithRetry',()=>({key:'lock',owner:'owner'}));
  t.mock.method(locks,'refreshRuntimeLock',()=>true);t.mock.method(locks,'releaseRuntimeLock',()=>{});
  t.mock.method(config,'getDbConfig',(_nk,_logger,_key,fallback)=>fallback);
@@ -65,7 +132,8 @@ function campaignFixture(t,{failInbox=false,external=false,rateLimited=false}={}
  sqlQuery(sql,params=[]){sqlCalls.push({sql,params});
   if(sql.includes('FROM blocked_relationship_cleanup'))return[];
   if(sql.includes("lock_key='telegram_campaign_backoff'"))return state.cooldown?[{exists:1}]:[];
-  if(sql.startsWith('SELECT id,campaign_type'))return state.status==='completed'?[]:[{id:'campaign',campaign_type:'category_new',title:'New',body:'Body',payload_json:{},action_url:null}];
+  if(sql.startsWith('SELECT id,campaign_type'))return state.status==='completed'?[]:[{id:'campaign',campaign_type:kind,title:'New',body:'Body',payload_json:{onlineCount:2,tournamentId:'event'},action_url:null}];
+  if(sql.startsWith('SELECT status,eligibility_mode FROM tournaments'))return[{status:'registration',eligibility_mode:'open'}];
   if(sql.startsWith('WITH chosen')){state.queued=true;state.cursor='user';return[{id:'campaign'}]}
   if(sql.startsWith('SELECT user_id FROM notification_campaign_deliveries'))return ['pending','failed'].includes(state.inbox)||['pending','failed'].includes(state.telegram)?[{user_id:'user'}]:[];
   if(sql.startsWith('WITH inserted')){if(failInbox){failInbox=false;throw new Error('temporary insert failure')}state.inbox='sent';if(state.inserted)return[];state.inserted++;return[{id:'notification'}]}
@@ -172,3 +240,15 @@ test('Telegram distinguishes confirmed rate limits from ambiguous timeouts witho
  assert.equal(telegram.sendTelegramMessage({httpRequest:()=>({code:200,body:'{"ok":true}'})},log,token,message,r=>result=r),true);
  assert.equal(result.status,'sent');
 });
+
+for (const [kind, localized] of [['online_threshold','Hamjamiyat faollashdi'],['category_new','Yangi kategoriya ishga tushdi'],['tournament_new','Yangi turnir ochildi']]) {
+ for (const locale of ['en','uz']) test(kind + ' inbox copy uses ' + locale, t => {
+  const fixture=campaignFixture(t,{kind});
+  t.mock.method(telegram,'getUserLocale',()=>locale);
+  dispatchNotificationCampaigns(fixture.nk,logger);
+  const message=fixture.sqlCalls.find(c=>c.sql.startsWith('WITH inserted')).params;
+  assert.equal(message[2],locale==='en'?'New':localized);
+  assert.equal(JSON.parse(message[4]).title,message[2]);
+  assert.equal(fixture.sends(),0);
+ });
+}

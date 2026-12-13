@@ -113,3 +113,36 @@ test('invitation copy follows accepted/full and ended states while mixed public 
   assert.equal(viewModelExports.getTournamentInvitationNotice({...event,eligibilityMode:'mixed',eligibilityReason:'rating_outside_range',invitation:{status:'declined'}}),null);
   assert.equal(viewModelExports.getTournamentInvitationNotice(tournament({eligibilityMode:'mmr_range',isEligible:false})),null);
 });
+
+test('pending invitations stay in My tournaments through acceptance and use server check-in flags', () => {
+  for (const eligibilityMode of ['selected', 'mixed']) {
+    const event = tournament({ eligibilityMode, invitation: { status: 'invited' }, isEligible: false });
+    assert.equal(viewModelExports.isCurrentTournament(event), true);
+    assert.equal(viewModelExports.getTournamentAdmissionHint(event), 'tournamentInvitations.invited');
+    assert.equal(viewModelExports.getTournamentPrimaryAction(event, 1000).labelKey, 'tournamentInvitations.viewInvitation');
+    event.invitation = { status: 'accepted', canCheckIn: false };
+    event.isEligible = true;
+    assert.equal(viewModelExports.isCurrentTournament(event), true);
+    assert.equal(viewModelExports.canRegisterForTournament(event, 1000), false);
+    assert.equal(viewModelExports.canJoinTournamentWaitlist({ ...event, registeredCount: 8 }, 1000), false);
+    event.invitation.canCheckIn = true;
+    assert.equal(viewModelExports.getTournamentPrimaryAction(event, 1000).labelKey, 'tournamentInvitations.checkIn');
+    for (const status of ['declined', 'expired', 'revoked'])
+      assert.equal(viewModelExports.isCurrentTournament({ ...event, invitation: { status } }), false);
+    assert.equal(viewModelExports.isCurrentTournament({ ...event, status: 'in_progress' }), false);
+  }
+});
+
+test('terminal qualification status wins over a historical check-in timestamp', () => {
+  const event = tournament({ eligibilityMode: 'top_n', qualification: { status: 'reserve', checkedInAt: '2026-01-01' } });
+  assert.equal(viewModelExports.hasConfirmedTournamentCheckIn(event), true);
+  assert.equal(viewModelExports.isCurrentTournament(event), true);
+  assert.equal(viewModelExports.canWithdrawFromTournament(event), true);
+  for (const status of ['declined', 'expired']) {
+    event.qualification.status = status;
+    assert.equal(viewModelExports.hasConfirmedTournamentCheckIn(event), false);
+    assert.equal(viewModelExports.isCurrentTournament(event), false);
+    assert.equal(viewModelExports.canWithdrawFromTournament(event), false);
+    assert.equal(viewModelExports.getTournamentAdmissionHint(event), 'tournaments.qualification.status.' + status);
+  }
+});

@@ -33,3 +33,32 @@ test('saved review keeps correct, wrong and unanswered states, filtering, explan
  await page.getByRole('checkbox').check();await expect(cards).toHaveCount(2);await expect(cards.first()).toHaveAttribute('data-result','wrong');
  await page.keyboard.press('Escape');await expect(page.getByRole('dialog')).toHaveCount(0);await expect(page.getByRole('button',{name:'Open saved review',exact:true})).toBeFocused();
 });
+
+test('the first missed explanation is signposted once and the selected match regains focus on return', async t => {
+  const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    const original = Element.prototype.animate;
+    window.reviewCues = [];
+    Element.prototype.animate = function (...args) {
+      if (this.matches('.review-hint, .history-match')) window.reviewCues.push(this.classList[0]);
+      return original.apply(this, args);
+    };
+  });
+  await page.goto(base + '/tests/review-answers-harness.html?history');
+  const row = page.locator('[data-history-match="saved-review-layout"]');
+  await row.click();
+  await expect(page.locator('.review-hint')).toHaveCount(1);
+  const explanation = page.locator('.duel-review-card[data-result="wrong"] details');
+  await explanation.scrollIntoViewIfNeeded();
+  await expect.poll(() => page.evaluate(() => window.reviewCues)).toEqual(['review-hint']);
+  await expect(explanation).toHaveJSProperty('open', false);
+  await page.getByRole('checkbox').check();
+  await expect(page.locator('.duel-review-card')).toHaveCount(2);
+  await explanation.scrollIntoViewIfNeeded();
+  await expect(page.locator('.duel-celebration,.duel-winner-fire,.match-xp')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(row).toBeFocused();
+  await expect.poll(() => page.evaluate(() => window.reviewCues)).toEqual(['review-hint', 'history-match']);
+});

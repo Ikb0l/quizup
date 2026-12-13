@@ -208,7 +208,9 @@ export function rpcGetMatchArchive(ctx: nkruntime.Context, logger: nkruntime.Log
   var totalRows: any = nk.sqlQuery('SELECT COUNT(*)::int AS total FROM player_match_archive WHERE ' + filter, params);
   var total = totalRows.length ? Number(totalRows[0].total) : 0;
   // Keep archived/deleted topics selectable, even outside the current page/filter.
-  var categoryRows: any = nk.sqlQuery('SELECT DISTINCT category FROM player_match_archive WHERE user_id = $1' + activeRanked + ' ORDER BY category', [userId]);
+  var categoryRows: any = nk.sqlQuery(`SELECT history.category, c.name FROM
+    (SELECT DISTINCT category FROM player_match_archive WHERE user_id = $1` + activeRanked + `) history
+    LEFT JOIN categories c ON c.category_key = history.category ORDER BY history.category`, [userId]);
   if (cursor) {
     params.push(cursor.timestamp, cursor.matchId);
     filter += ' AND (completed_at_ms, match_id) < ($5::bigint, $6::text)';
@@ -225,6 +227,8 @@ export function rpcGetMatchArchive(ctx: nkruntime.Context, logger: nkruntime.Log
     summary.reviewAvailable = row.review_available === true;
     return summary;
   }), total: total, categories: categoryRows.map(function(row: any) { return row.category; }),
+  categoryNames: categoryRows.filter(function(row: any) { return !!row.name; })
+    .map(function(row: any) { return { key: row.category, name: row.name }; }),
   nextCursor: hasMore && last ? JSON.stringify({ timestamp: Number(last.completed_at_ms),
     matchId: last.match_id, mode: mode, result: result, category: category }) : null });
 }

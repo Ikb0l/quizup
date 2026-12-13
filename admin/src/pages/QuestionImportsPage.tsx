@@ -136,7 +136,7 @@ export default function QuestionImportsPage() {
       parser.terminate();
       if (!mounted.current || worker.current !== parser) return;
       setBusy('');
-      setError('The file could not be read. Check its format and size.');
+      setError('Can’t read this file. Check its format and size.');
     };
     parser.postMessage({ file });
   }
@@ -246,7 +246,7 @@ export default function QuestionImportsPage() {
         queryKey: ['admin', 'questionImports'],
       });
     } catch (e) {
-      if (mounted.current) setError(getErrorMessage(e, "Change unconfirmed. Refresh the import before trying again."));
+      if (mounted.current) setError(getErrorMessage(e, "Upload unconfirmed. Check the import before resuming."));
     } finally {
       if (mounted.current) setBusy('');
     }
@@ -258,7 +258,7 @@ export default function QuestionImportsPage() {
       await action();
       await refresh();
     } catch (e) {
-      setError(getErrorMessage(e, "Change unconfirmed. Refresh the import before trying again."));
+      setError(getErrorMessage(e, "Refresh the import to verify this change."));
     } finally {
       setBusy('');
     }
@@ -284,7 +284,7 @@ export default function QuestionImportsPage() {
         errors: all,
       });
     } catch (e) {
-      setError(getErrorMessage(e, 'Couldn’t download the error report. Try downloading it again.'));
+      setError(getErrorMessage(e, 'Couldn’t download the report. Try again.'));
     } finally {
       setBusy('');
     }
@@ -322,7 +322,7 @@ export default function QuestionImportsPage() {
       </ol>
       {(error || detail.error || jobs.error) && (
         <div data-feedback="notice" role="alert" className="workspace-alert">
-          {error || (detail.error ? getErrorMessage(detail.error, "Couldn’t load the import. Refresh to try again.") : null) || (jobs.error ? getErrorMessage(jobs.error, "Couldn’t load the import. Refresh to try again.") : null)}
+          {error || (detail.error ? getErrorMessage(detail.error, "Refresh to load this import.") : null) || (jobs.error ? getErrorMessage(jobs.error, "Refresh to load recent imports.") : null)}
         </div>
       )}
       {job?.status === 'cancelled' ? (

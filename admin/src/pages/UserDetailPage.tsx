@@ -160,7 +160,7 @@ export default function UserDetailPage() {
       await userQuery.refetch();
     } catch (retryError) {
       if (!clearDefinitiveMmrError(retryError, pendingAdjustment.scope)) {
-        toastError('The adjustment is still unconfirmed. Check the player’s rating before retrying.');
+        toastError('Check the player’s rating before retrying.');
       }
     }
   }
@@ -205,8 +205,8 @@ export default function UserDetailPage() {
     }
 
     const mmrValue = Number(newMmr);
-    if (!Number.isFinite(mmrValue)) {
-      toastError('Enter a valid MMR value.');
+    if (!newMmr.trim() || !Number.isFinite(mmrValue)) {
+      toastError('Enter a numeric rating.');
       return;
     }
 
@@ -216,7 +216,7 @@ export default function UserDetailPage() {
       return;
     }
     if (reason.length > 500) {
-      toastError('Shorten the reason to 500 characters or fewer.');
+      toastError('Use at most 500 characters.');
       return;
     }
 
@@ -268,8 +268,8 @@ export default function UserDetailPage() {
       return;
     }
     const mmrValue = Number(topicNewMmr);
-    if (!Number.isSafeInteger(mmrValue)) {
-      toastError('Topic MMR must be a whole number.');
+    if (!topicNewMmr.trim() || !Number.isSafeInteger(mmrValue)) {
+      toastError('Enter a whole number for topic MMR.');
       return;
     }
     const reason = topicMmrReason.trim();
@@ -278,7 +278,7 @@ export default function UserDetailPage() {
       return;
     }
     if (reason.length > 500) {
-      toastError('Shorten the reason to 500 characters or fewer.');
+      toastError('Use at most 500 characters.');
       return;
     }
     const mode = selectedTopicRating ? 'adjust' : 'initialize';
@@ -333,7 +333,7 @@ export default function UserDetailPage() {
 
     const reason = banReason.trim();
     if (!reason) {
-      toastError('Enter a reason.');
+      toastError('Enter a reason for the ban.');
       return;
     }
 

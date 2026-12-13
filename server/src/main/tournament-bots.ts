@@ -844,6 +844,11 @@ export function reconcileTournamentMatchBots(
       UPDATE tournament_matches
        SET player1_participant_id = $1,
            player2_participant_id = $2,
+           replaced_player1_participant_id = CASE WHEN player1_participant_id IS DISTINCT FROM $1
+             THEN player1_participant_id ELSE replaced_player1_participant_id END,
+           replaced_player2_participant_id = CASE WHEN player2_participant_id IS DISTINCT FROM $2
+             THEN player2_participant_id ELSE replaced_player2_participant_id END,
+           operations_revision = operations_revision + 1,
            status = $3,
            ready_player1 = false,
            ready_player2 = false,

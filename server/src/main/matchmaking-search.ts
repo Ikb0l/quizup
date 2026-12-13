@@ -178,8 +178,28 @@ export function rpcCancelMatchmaking(ctx: nkruntime.Context, _logger: nkruntime.
   throw new Error('Cancellation could not be confirmed');
 }
 
-export function rpcGetMatchmakingStatus(ctx: nkruntime.Context, _logger: nkruntime.Logger, nk: nkruntime.Nakama): string {
+export function rpcGetMatchmakingStatus(ctx: nkruntime.Context, _logger: nkruntime.Logger, nk: nkruntime.Nakama, payload?: string): string {
   if (!ctx.userId) throw new Error('Authentication required');
+  var challengeId = JSON.parse(payload || '{}')?.challengeId;
+  if (challengeId !== undefined) {
+    // A sender can miss the one-time acceptance event while reloading. Only
+    // recover this invitation, even if another game now owns the account.
+    if (typeof challengeId !== 'string' || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(challengeId)) {
+      throw new Error('Invalid challenge identity');
+    }
+    var rows = nk.sqlQuery(`SELECT status, runtime_match_id FROM pending_challenges
+      WHERE id=$1 AND challenger_id=$2 AND (status='accepted' OR (status='pending' AND expires_at>NOW()))`,
+    [challengeId, ctx.userId]);
+    var challenge = Array.isArray(rows) ? rows[0] : null;
+    if (challenge?.status === 'pending') return JSON.stringify({ challengeId, phase: 'pending' });
+    if (challenge?.status === 'accepted' && challenge.runtime_match_id) {
+      var owner = readSearchOwner(nk, ctx.userId)?.value;
+      if (owner?.matchId === challenge.runtime_match_id && owner.phase !== 'idle' && nk.matchGet(owner.matchId)) {
+        return JSON.stringify({ challengeId, phase: 'matched', matchId: owner.matchId });
+      }
+    }
+    return JSON.stringify({ challengeId, phase: 'idle' });
+  }
   var state = readSearchOwner(nk, ctx.userId)?.value;
   if (state?.matchId && !savedChallengeOwnerId(state) && state.phase !== 'idle' && nk.matchGet(state.matchId)) return JSON.stringify({ phase: state.phase, matchId: state.matchId });
   if (state?.search?.expiresAt > Date.now()) return JSON.stringify({ phase: state.phase, searchId: state.search.id,

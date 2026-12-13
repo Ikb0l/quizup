@@ -1,3 +1,4 @@
+import { telegramLanguage } from './main/telegram-preferences';
 import { getUserNotificationPreferences, isWithinQuietHours } from './features/notifications';
 // Telegram Bot API Helper for Push Notifications
 // Used to send messages to users via Telegram
@@ -13,7 +14,9 @@ interface TelegramMessage {
   reply_markup?: {
     inline_keyboard: Array<Array<{
       text: string;
-      url: string;
+      url?: string;
+      style?: 'success' | 'primary';
+      callback_data?: string;
     }>>;
   };
 }
@@ -83,7 +86,7 @@ export function sendTelegramMessage(
     var responseBody: TelegramApiResponse | null = null;
     try { responseBody = JSON.parse(response.body); } catch (_) { /* An invalid reply is ambiguous. */ }
     if (response.code === 200 && responseBody && responseBody.ok) {
-        logger.debug('Telegram message sent to ' + message.chat_id);
+        logger.debug('Telegram message sent');
         if (onResult) onResult({ status: 'sent' });
         return true;
     } else if (responseBody && responseBody.ok === false && responseBody.error_code === 429) {
@@ -196,7 +199,7 @@ export function getUserTelegramId(nk: nkruntime.Nakama, userId: string): number 
   return null;
 }
 
-export function getUserLocale(nk: nkruntime.Nakama, userId: string): string {
+export function getUserLocale(nk: nkruntime.Nakama, userId: string, botLanguage = true): string {
   try {
     const storageRead: nkruntime.StorageReadRequest[] = [
       { collection: 'player_data', key: 'telegram', userId: userId },
@@ -204,7 +207,10 @@ export function getUserLocale(nk: nkruntime.Nakama, userId: string): string {
     const results = nk.storageRead(storageRead);
     const value = results[0]?.value;
     const language = value?.languageCode || value?.language_code || '';
-    return parseLocale(language);
+    const fallback = botLanguage ? (/^en/i.test(language) ? 'en' : 'uz') : parseLocale(language);
+    const chatId = Number(value?.telegramId || value?.id);
+    if (!botLanguage || !Number.isSafeInteger(chatId) || chatId <= 0) return fallback;
+    try { return telegramLanguage(nk, chatId, fallback); } catch { return fallback; }
   } catch (_e) {
     return 'en';
   }
@@ -214,7 +220,7 @@ export function getUserLocale(nk: nkruntime.Nakama, userId: string): string {
 export function canSendPushNotification(nk: nkruntime.Nakama, userId: string, preferenceKey?: string): boolean {
   try {
     const prefs = getUserNotificationPreferences(nk, userId);
-    return prefs.pushNotifications !== false && prefs.push_enabled !== false &&
+    return prefs.pushNotifications !== false && prefs.push_enabled !== false && !(prefs.telegramSnoozedUntil > Date.now()) &&
       (!preferenceKey || prefs[preferenceKey] !== false) && !isWithinQuietHours(prefs);
   } catch (_error) {
     // Unavailable preferences never imply consent for optional delivery.
@@ -237,7 +243,7 @@ export function sendPushNotification(
 ): boolean {
   // Check if user can receive notifications
   if (!canSendPushNotification(nk, userId, preferenceKey)) {
-    logger.debug('Push notification blocked for user ' + userId + ' (disabled or quiet hours)');
+    if (onResult) onResult({ status: 'rejected' });
     return false;
   }
 
@@ -258,7 +264,15 @@ export function sendPushNotification(
   const locale = parseLocale(localeOverride || getUserLocale(nk, userId));
   const deeplinkBase = getMiniAppDeepLinkBase(nk, logger);
   const deepLink = deepLinkPayload ? buildMiniAppDeepLink(deeplinkBase, deepLinkPayload) : '';
-  const openLabel = 'QuizUp\'ni ochish';
+  const uz = locale === 'uz';
+  const payload = deepLinkPayload || '';
+  const openLabel = payload.startsWith('t_') || payload === 'bot_tournaments' ? (uz ? 'Turnirni ko‘rish' : 'View tournament')
+    : payload.startsWith('sc_') || payload === 'bot_home' ? (uz ? 'Bellashuvni ochish' : 'Open challenge')
+    : payload.startsWith('s_') ? (uz ? 'Mavsumni ko‘rish' : 'View season')
+    : payload.startsWith('c_') ? (uz ? 'Mavzuni ochish' : 'View topic')
+    : payload === 'bot_people' ? (uz ? 'So‘rovlarni ko‘rish' : 'View requests')
+    : payload === 'o_live' ? (uz ? 'O‘ynash' : 'Play')
+    : (uz ? 'Ilovani ochish' : 'Open app');
   const message: TelegramMessage = {
     chat_id: telegramId,
     text: '<b>' + escapeHtml(title) + '</b>\n\n' + escapeHtml(body),
@@ -268,7 +282,11 @@ export function sendPushNotification(
   };
   if (deepLink) {
     message.reply_markup = {
-      inline_keyboard: [[{ text: openLabel, url: deepLink }]],
+      inline_keyboard: [
+        [{ text: openLabel, url: deepLink, style: preferenceKey === 'challengeNotification' || payload === 'o_live' ? 'success' : 'primary' }],
+        [{ text: uz ? 'Bildirishnomalar' : 'Notifications', callback_data: 'bk:alert-settings' },
+          { text: uz ? '1 soatga pauza' : 'Pause for 1h', callback_data: 'bk:alert-pause' }],
+      ],
     };
   }
 
@@ -285,62 +303,38 @@ export function escapeHtml(text: string): string {
 
 function getTournamentBotCopy(
   type: string,
-  _locale: string,
+  locale: string,
   data: any,
   fallbackTitle: string,
   fallbackBody: string
 ): { title: string; body: string } {
-  var tournamentName = String(data?.tournamentName || 'Turnir');
-  var opponentName = String(data?.opponentName || 'Raqib');
-  var roundNumber = Number(data?.roundNumber || 0);
-  var bracketType = String(data?.bracketType || '');
-  var roundText = bracketType === 'grand_final'
-    ? 'Katta final'
-    : (roundNumber > 0
-      ? ((bracketType === 'losers' ? 'Yutqazganlar ' : '') + roundNumber + '-raund')
-      : 'Turnir o\'yini');
-  var placement = Number(data?.placement || 0);
-  var winner = data?.winner === true;
+  const uz = locale === 'uz';
+  const name = String(data?.tournamentName || (uz ? 'Turnir' : 'Tournament'));
+  const opponent = String(data?.opponentName || (uz ? 'Raqib' : 'Opponent'));
+  const round = Number(data?.roundNumber);
+  const stage = data?.bracketType === 'grand_final' ? (uz ? 'Katta final' : 'Grand final')
+    : round > 0 ? (data?.bracketType === 'losers' ? (uz ? 'Quyi jadval · ' : 'Lower bracket · ') : '')
+      + (uz ? round + '-raund' : 'Round ' + round) : '';
+  const placement = Number(data?.placement);
   switch (type) {
     case 'tournament_match_ready':
-      return {
-        title: 'Turnir o\'yiningiz tayyor',
-        body: tournamentName + ' turnirida ' + roundText + ': ' + opponentName
-          + ' ga qarshi o\'yin tayyor. Ilovaga kirib o\'yinni darhol boshlang.',
-      };
+      return { title: uz ? 'O‘yiningiz tayyor' : 'Your match is ready',
+        body: [name, stage, (uz ? 'Raqib · ' : 'Opponent · ') + opponent].filter(Boolean).join('\n') };
     case 'tournament_reminder_15m':
-      return {
-        title: 'Turnir 15 daqiqada boshlanadi',
-        body: tournamentName
-          + ' turniri 15 daqiqadan so\'ng boshlanadi. Kechikmaslik uchun hozir kirib tayyor holatga o\'ting.',
-      };
-    case 'tournament_eliminated':
-      return {
-        title: 'Turnir natijasi',
-        body: tournamentName + ' turnirini #' + placement
-          + ' o\'rinda yakunladingiz. Keyingi turnirlarda yuqori natija uchun davom eting.',
-      };
-    case 'tournament_victory':
-      return {
-        title: 'Tabriklaymiz, g\'olibsiz!',
-        body: tournamentName
-          + ' turnirida g\'alaba qozondingiz. Mukofot va yakuniy natijalarni ilovada tekshiring.',
-      };
+      return { title: uz ? 'Turnirgacha 15 daqiqa qoldi' : 'Your tournament starts in 15 minutes',
+        body: name + '\n' + (uz ? 'Turnir sahifasida tayyorligingizni tasdiqlang.' : 'Check in on the tournament page.') };
     case 'tournament_complete':
-      return {
-        title: winner ? 'Tabriklaymiz, chempionsiz!' : 'Turnir yakunlandi',
-        body: winner
-          ? (tournamentName + ' turnirida chempion bo\'ldingiz. Mukofotlarni olish uchun ilovani oching.')
-          : (tournamentName + ' turnirini #' + placement + ' o\'rinda tugatdingiz. Yakuniy jadvalni ilovada ko\'ring.'),
-      };
-    default:
-      break;
+    case 'tournament_eliminated':
+    case 'tournament_victory':
+      if (type === 'tournament_victory' || data?.winner === true) {
+        return { title: uz ? '🏆 Siz chempionsiz!' : '🏆 You won the tournament!',
+          body: name + '\n' + (uz ? 'Yakuniy natijalarni ko‘ring.' : 'See the final standings.') };
+      }
+      return { title: uz ? 'Turnir natijasi' : 'Tournament result',
+        body: name + '\n' + (placement > 0 ? (uz ? placement + '-o‘rinni egalladingiz.' : 'You finished #' + placement + '.')
+          : (uz ? 'Natijalarni ko‘ring.' : 'See the standings.')) };
+    default: return { title: fallbackTitle, body: fallbackBody };
   }
-
-  return {
-    title: fallbackTitle || 'Turnir yangilanishi',
-    body: fallbackBody || 'Turnir bo\'yicha yangi ma\'lumot mavjud. Tafsilotlar uchun ilovani oching.',
-  };
 }
 
 function shouldSendTournamentTypeToBot(type: string): boolean {
@@ -366,7 +360,7 @@ export function sendTournamentEventNotification(
   var locale = getUserLocale(nk, userId);
   var copy = getTournamentBotCopy(type, locale, data || {}, fallbackTitle, fallbackBody);
   var tournamentId = data && data.tournamentId ? String(data.tournamentId) : '';
-  var deepLinkPayload = tournamentId ? ('t_' + tournamentId) : '';
+  var deepLinkPayload = tournamentId ? ('t_' + tournamentId) : 'bot_tournaments';
   return sendPushNotification(
     nk,
     logger,
@@ -389,15 +383,11 @@ export const NotificationHandlers = {
     toUserId: string,
     fromUsername: string
   ): void {
-    sendPushNotification(
-      nk,
-      logger,
-      toUserId,
-      'New Friend Request',
-      fromUsername + ' wants to be your friend! Open the app to accept or decline.',
-      false,
-      'friendRequestNotification'
-    );
+    const locale = getUserLocale(nk, toUserId);
+    const uz = locale === 'uz';
+    sendPushNotification(nk, logger, toUserId, uz ? 'Do‘stlik so‘rovi' : 'Friend request',
+      fromUsername + (uz ? ' sizga do‘stlik so‘rovini yubordi.' : ' sent you a friend request.'),
+      false, 'friendRequestNotification', 'bot_people', locale);
   },
 
   // Friend challenge notification
@@ -408,16 +398,11 @@ export const NotificationHandlers = {
     fromUsername: string,
     category?: string
   ): void {
-    const categoryText = category ? ' in ' + category : '';
-    sendPushNotification(
-      nk,
-      logger,
-      toUserId,
-      'Battle Challenge!',
-      fromUsername + ' has challenged you to a quiz battle' + categoryText + '! Open the app to accept.',
-      false,
-      'challengeNotification'
-    );
+    const locale = getUserLocale(nk, toUserId);
+    const uz = locale === 'uz';
+    sendPushNotification(nk, logger, toUserId, uz ? 'Bellashuvga taklif' : 'Live challenge',
+      fromUsername + (uz ? ' sizni bellashuvga taklif qildi.' : ' challenged you to a match.')
+        + (category ? '\n' + category : ''), false, 'challengeNotification', 'bot_home', locale);
   },
 
   // Tournament reminder
@@ -428,14 +413,11 @@ export const NotificationHandlers = {
     tournamentName: string,
     minutesUntilStart: number
   ): void {
-    sendPushNotification(
-      nk,
-      logger,
-      userId,
-      'Tournament Starting Soon!',
-      tournamentName + ' starts in ' + minutesUntilStart + ' minutes. Don\'t miss it!',
-      false
-    );
+    const locale = getUserLocale(nk, userId);
+    const uz = locale === 'uz';
+    sendPushNotification(nk, logger, userId, uz ? 'Turnir boshlanmoqda' : 'Tournament starting soon',
+      tournamentName + '\n' + (uz ? minutesUntilStart + ' daqiqa qoldi.' : 'Starts in ' + minutesUntilStart + ' min.'),
+      false, 'tournamentNotification', 'bot_tournaments', locale);
   },
 
   // Match ready notification (for tournament matches)
@@ -446,14 +428,10 @@ export const NotificationHandlers = {
     opponentName: string,
     tournamentName: string
   ): void {
-    sendPushNotification(
-      nk,
-      logger,
-      userId,
-      'Your Match is Ready!',
-      'Your tournament match against ' + opponentName + ' in ' + tournamentName + ' is ready to play!',
-      false
-    );
+    const locale = getUserLocale(nk, userId);
+    const uz = locale === 'uz';
+    const copy = getTournamentBotCopy('tournament_match_ready', locale, { tournamentName, opponentName }, '', '');
+    sendPushNotification(nk, logger, userId, copy.title, copy.body, false, 'tournamentNotification', 'bot_tournaments', locale);
   },
 
   // Streak reminder
@@ -463,14 +441,11 @@ export const NotificationHandlers = {
     userId: string,
     currentStreak: number
   ): void {
-    sendPushNotification(
-      nk,
-      logger,
-      userId,
-      'Keep Your Streak!',
-      'Don\'t lose your ' + currentStreak + '-day streak! Play a match today to keep it going.',
-      true // Silent for streak reminders
-    );
+    const locale = getUserLocale(nk, userId);
+    const uz = locale === 'uz';
+    sendPushNotification(nk, logger, userId, uz ? 'Seriyani davom ettiring' : 'Keep your streak',
+      uz ? 'Bugun o‘ynab, ' + currentStreak + ' kunlik seriyangizni davom ettiring.'
+        : 'Play today to keep your ' + currentStreak + '-day streak.', true, undefined, 'o_live', locale);
   },
 };
 

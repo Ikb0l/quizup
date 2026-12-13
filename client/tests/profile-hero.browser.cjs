@@ -51,7 +51,7 @@ test('profile portrait and identity sit over the full cover with counters on the
 test('earned frames remain visible and the achievement gallery starts below the profile actions', async t => {
   const page = await setup(t);
   await page.evaluate(() => window.heroFixture.frame('coral_outline'));
-  await expect(page.locator('.profile-hero__portrait .progression-portrait__frame img')).toHaveAttribute('src', '/assets/progression/coral_outline.svg');
+  await expect(page.locator('.profile-hero__portrait .progression-portrait__frame img')).toHaveAttribute('src', /^\/assets\/frames-v2\/coral_outline-[a-f0-9]+\.svg$/);
   await expect.poll(() => page.locator('.profile-hero__portrait .progression-portrait__frame img').evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
   await expect(page.locator('.profile-achievements .profile-achievement').first()).toBeAttached();
   assert.equal(await page.evaluate(() => document.querySelector('.profile-achievements').getBoundingClientRect().top >= document.querySelector('.profile-hero').getBoundingClientRect().bottom - 2), true);

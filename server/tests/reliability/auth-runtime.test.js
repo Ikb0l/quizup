@@ -97,6 +97,36 @@ test('native Nakama enforces verified identity and native endpoint boundaries', 
     assert.equal(check.status, 200, JSON.stringify(check.body));
     assert.equal(JSON.parse(check.body.payload).valid, true);
   });
+  await t.test('Telegram private chat settings and Mini App preferences share verified storage', async () => {
+    const chatId = Number(adminId);
+    const denied = await rpc('_telegram_preferences', { chatId, action: 'pause' }, player);
+    assert.notEqual(denied.status, 200);
+    assert.match(JSON.stringify(denied.body), /Service authentication required/);
+    const key = process.env.AUTH_RUNTIME_HTTP_KEY;
+    if (!key) return;
+    const { preferences } = await import('../../../telegram-bot/api.mjs');
+    const service = preferences(key, base);
+    const change = action => service(chatId, 'uz', action);
+    const unlinked = await service(799992222222, 'en', 'set:pushNotifications:0');
+    assert.deepEqual(unlinked, { linked: false, lang: 'en' });
+    assert.equal((await change('read')).linked, true);
+    assert.equal((await change('lang:en')).lang, 'en');
+    assert.equal((await change('read')).lang, 'en');
+    assert.equal((await change('set:tournamentNotification:0')).tournamentNotification, false);
+    const read = await rpc('get_notification_preferences', {}, admin);
+    assert.equal(JSON.parse(read.body.payload).preferences.tournamentNotification, false);
+    const paused = await change('pause');
+    assert.ok(paused.snoozedUntil > Date.now() + 3500000);
+    const result = await rpc('update_notification_preferences', { challengeNotification: false }, admin);
+    assert.equal(result.status, 200);
+    assert.equal((await change('read')).challengeNotification, false);
+    assert.equal((await change('read')).snoozedUntil, paused.snoozedUntil);
+    assert.equal((await change('resume')).snoozedUntil, 0);
+    assert.equal((await change('set:quietHoursEnabled:1')).quietHoursStart, 17);
+    assert.equal((await change('hour:quietHoursStart:2')).conflict, true);
+    assert.equal((await change('hour:quietHoursStart:18')).quietHoursStart, 18);
+    for (const action of ['set:quietHoursEnabled:0', 'set:tournamentNotification:1', 'set:challengeNotification:1']) await change(action);
+  });
   await t.test('Home publication rejects a stale revision and replays a committed operation', async () => {
     assert.ok(admin);
     const response = await rpc('admin_get_home_control_snapshot', {}, admin);

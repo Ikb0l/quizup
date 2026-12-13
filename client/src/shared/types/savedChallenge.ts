@@ -1,5 +1,5 @@
 import type { QuestionImage, QuestionType } from './game';
-import type { MatchPacingData } from '../lib/nakama';
+import type { ChallengeNotification, MatchPacingData } from '../lib/nakama';
 import type { ScoreBreakdown } from '../../lib/gameplay/matchFeedback';
 
 export type SavedChallengeStatus = 'draft' | 'pending' | 'completed' | 'expired' | 'declined' | 'cancelled';
@@ -43,5 +43,6 @@ export interface SavedChallengeError { code: string; message?: string; retryable
 export interface SavedChallengeResponse { success: boolean; challenge?: SavedChallenge; serverTimeMs: number; error?: SavedChallengeError }
 export interface SavedChallengeCounts { yourTurn: number; waiting: number; completed: number }
 export interface SavedChallengePage { success: boolean; challenges: SavedChallenge[]; openChallenges?: SavedChallenge[];
+  liveInvites?: ChallengeNotification[];
   counts?: SavedChallengeCounts; nextCursor: string | null; serverTimeMs: number; error?: SavedChallengeError }
 export type SavedChallengeOperation = 'get' | 'start' | 'answer' | 'next' | 'media_ready' | 'decline' | 'cancel';

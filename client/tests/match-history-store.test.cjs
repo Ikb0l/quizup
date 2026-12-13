@@ -121,3 +121,13 @@ test('deep-link review failures retry and close or account changes discard late 
  assert.equal(store.getState().reviewError,'initial');assert.equal(store.getState().selected,null);
  fail=false;await store.getState().fetchReview();assert.equal(store.getState().selected.matchId,'target');
 });
+
+test('tournament-only topics keep their display names and clear them on account change', async () => {
+  const { store } = fixture(() => ({ ...page(['final']), categories: ['event_only'],
+    categoryNames: [{ key: 'event_only', name: 'Quick sums' }] }));
+  store.getState().setOwner('first');
+  await store.getState().fetchMatches();
+  assert.equal(store.getState().categoryNames.get('event_only'), 'Quick sums');
+  store.getState().setOwner('second');
+  assert.equal(store.getState().categoryNames.size, 0);
+});

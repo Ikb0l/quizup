@@ -1,3 +1,4 @@
+import { getLeaderboardIdentities } from './leaderboard-identities';
 import { getStorageValueByKey, resolveAvatarUrl, resolveDisplayName } from './utils';
 import { TelegramBot } from '../telegram-bot';
 import { getDefaultCategoryKey, isValidCategoryFromDb } from './config';
@@ -411,7 +412,7 @@ export function rpcGetFriendRequests(
   }
 }
 
-function blockedRelationshipIds(nk: nkruntime.Nakama, userId: string): { [key: string]: boolean } {
+export function blockedRelationshipIds(nk: nkruntime.Nakama, userId: string): { [key: string]: boolean } {
   var rows = nk.sqlQuery(`SELECT CASE WHEN user_id=$1 THEN blocked_user_id ELSE user_id END AS other_id
     FROM blocked_users WHERE user_id=$1 OR blocked_user_id=$1`,[userId]);
   var ids: { [key: string]: boolean } = {};
@@ -451,7 +452,7 @@ export function rpcGetFriendActivity(
     // Select newest events across the entire friend graph, not an arbitrary prefix.
     var activities: any[] = [];
     if (friendIds.length) {
-      var result: any = nk.sqlQuery(`SELECT activity::text AS activity FROM storage s
+      var result: any = nk.sqlQuery(`SELECT s.user_id, activity::text AS activity FROM storage s
         CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(s.value->'activities')='array'
           THEN s.value->'activities' ELSE '[]'::jsonb END) activity
         WHERE s.collection='player_data' AND s.key='recent_activity'
@@ -460,9 +461,15 @@ export function rpcGetFriendActivity(
             OR(b.user_id=s.user_id AND b.blocked_user_id=$2))
         ORDER BY CASE WHEN activity->>'timestamp' ~ '^[0-9]+$' THEN (activity->>'timestamp')::numeric ELSE 0 END DESC,
           s.user_id,activity->>'id' LIMIT 20`,[JSON.stringify(friendIds),ctx.userId]);
+      // Historical activity contains the profile snapshot from the day it
+      // was created. Resolve current public identities for this page in bulk.
+      var identities = getLeaderboardIdentities(nk, result.map(function(row:any){ return row.user_id; })
+        .filter(function(id:string,index:number,all:string[]){ return all.indexOf(id)===index; }));
       activities = result.map(function(row: any) {
         var activity = typeof row.activity === 'string' ? JSON.parse(row.activity) : row.activity;
-        if (!activity.username && activity.displayName) activity.username=activity.displayName;
+        var identity = identities[row.user_id];
+        activity.username = activity.displayName = identity?.name || 'Player';
+        activity.avatarUrl = identity?.avatarUrl || '';
         if (!activity.description) activity.description=buildActivityDescription(activity.type,activity.data);
         return activity;
       });
@@ -489,7 +496,7 @@ export function rpcSearchUsers(
   try {
     var request = JSON.parse(payload || '{}');
     if (typeof request.query !== 'string' || request.query.length > 100) throw new Error('Search must be at most 100 characters');
-    var query = request.query.trim();
+    var query = request.query.trim().replace(/^@/, '');
 
     if (query.length < 2) {
       return JSON.stringify({ users: [] });
@@ -610,9 +617,24 @@ export function rpcSendFriendRequest(
     }
 
     // Add friend (this sends an invite)
-    // friendsAdd signature: (userId, username, ids[], usernames[])
+    // Nakama 3.42 requires an explicit metadata object.
     var targetId = String(targetUserId);
-    nk.friendsAdd(ctx.userId, ctx.username || '', [targetId], []);
+    nk.friendsAdd(ctx.userId, ctx.username || '', [targetId], [], {});
+    // The incoming user_edge trigger writes one actionable record. Notify only
+    // while it is still pending and only when the recipient permits alerts.
+    try {
+      if (shouldSendRealtimeNotification(nk, targetId, 'friend_request')) {
+        var receipts = nk.sqlQuery(`SELECT id FROM notifications WHERE type='friend_request'
+          AND user_id=$1 AND data->>'fromUserId'=$2 AND NOT is_read
+          ORDER BY created_at DESC LIMIT 1`, [targetId, ctx.userId]);
+        if (Array.isArray(receipts) && receipts.length) {
+          nk.notificationSend(targetId, 'friend_request', { type: 'friend_request', inbox: true,
+            fromUserId: ctx.userId, deliveryId: receipts[0].id }, 104, undefined, false);
+        }
+      }
+    } catch (signalError) {
+      logger.warn('Friend request saved but realtime delivery failed: ' + signalError);
+    }
 
     logger.info('Friend request sent from ' + ctx.userId + ' to ' + targetUserId);
     return JSON.stringify({ success: true });
@@ -667,9 +689,8 @@ export function rpcAcceptFriendRequest(
     }
 
     // Accept by adding them as friend (mutual friendship)
-    // friendsAdd signature: (userId, username, ids[], usernames[])
     var targetId = String(targetUserId);
-    nk.friendsAdd(ctx.userId, ctx.username || '', [targetId], []);
+    nk.friendsAdd(ctx.userId, ctx.username || '', [targetId], [], {});
 
     logger.info('Friend request accepted: ' + ctx.userId + ' and ' + targetUserId);
     return JSON.stringify({ success: true });

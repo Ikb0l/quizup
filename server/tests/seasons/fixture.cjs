@@ -30,6 +30,12 @@ async function createSeasonFixture(url=process.env.SEASON_TEST_DATABASE_URL,{thr
  if(through>=189){const source=fs.readFileSync(path.resolve(__dirname,'../../migrations/189_season_correction_followup.sql'),'utf8');
   const preview=source.match(/CREATE OR REPLACE FUNCTION season_correction_preview_before_removal\([\s\S]*?END \$\$;/)[0];
   await pool.query(preview.replace('season_correction_preview_before_removal(', 'season_correction_preview('));}
+ // Exercise the current accounting functions. The reduced schema omits
+ // migration 178's public visibility wrapper and its intermediate name.
+ if(through>=201){
+  const source=fs.readFileSync(path.resolve(__dirname,'../../migrations/201_season_settlement_recovery.sql'),'utf8');
+  await pool.query(source.replace('season_review_case_before_removal(', 'season_review_case('));
+ }
  return {pool,schema,async close(){await pool.end();await admin.query('DROP SCHEMA '+schema+' CASCADE');await admin.end();}};
 }
 module.exports={createSeasonFixture};

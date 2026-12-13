@@ -252,7 +252,7 @@ export function dispatchSavedChallengeNotifications(nk: nkruntime.Nakama, logger
     if (!deliveries.length) break;
     var delivery = deliveries[0];
     try {
-      var copy = notificationCopy(delivery, getUserLocale(nk, delivery.user_id));
+      var copy = notificationCopy(delivery, getUserLocale(nk, delivery.user_id, false));
       var prepared = rows(nk.sqlQuery('SELECT prepare_saved_challenge_inbox($1,$2,$3,$4,$5::jsonb,$6) AS status',
         [delivery.id,claim,copy.title,copy.body,JSON.stringify(copy.data),copy.data.actionUrl]));
       if (!prepared.length || prepared[0].status !== 'sent') {
@@ -280,7 +280,7 @@ export function dispatchSavedChallengeNotifications(nk: nkruntime.Nakama, logger
         catch (_) { logger.debug('Saved challenge inbox committed; realtime hint unavailable'); }
       }
       if (delivery.telegram_status === 'pending') {
-        if (!getUserTelegramId(nk, delivery.user_id)) {
+        if (prefs.telegramSnoozedUntil > Date.now() || !getUserTelegramId(nk, delivery.user_id)) {
           nk.sqlExec(`UPDATE saved_challenge_delivery_outbox SET telegram_status='skipped' WHERE id=$1 AND claim_id=$2 AND telegram_status='pending'`, [delivery.id,claim]);
         } else if (Date.now() + 11000 < deadlineMs) {
           var externalClaim = nk.uuidv4();
@@ -291,8 +291,10 @@ export function dispatchSavedChallengeNotifications(nk: nkruntime.Nakama, logger
             AND saved_challenge_delivery_allowed(id,true) RETURNING id`, [delivery.id,claim,externalClaim]));
           if (external.length) {
             var outcome: TelegramDeliveryResult = { status: 'uncertain' };
-            var sent = sendPushNotification(nk,logger,delivery.user_id,copy.title,copy.body,false,'challengeNotification',
-              savedChallengeDeepLinkPayload(delivery.challenge_id),undefined,function(value) { outcome = value; });
+            var botLocale = getUserLocale(nk, delivery.user_id);
+            var botCopy = notificationCopy(delivery, botLocale);
+            var sent = sendPushNotification(nk,logger,delivery.user_id,botCopy.title,botCopy.body,false,'challengeNotification',
+              savedChallengeDeepLinkPayload(delivery.challenge_id),botLocale,function(value) { outcome = value; });
             var status = sent ? 'sent' : outcome.status === 'retry' ? 'pending' : outcome.status === 'rejected' ? 'skipped' : 'uncertain';
             nk.sqlExec(`UPDATE saved_challenge_delivery_outbox SET telegram_status=CASE WHEN $4='pending' AND attempts>=5 THEN 'failed' ELSE $4 END,
               next_attempt_at=now()+$5::int*interval '1 second',last_error=CASE WHEN $4='sent' THEN NULL ELSE $6 END

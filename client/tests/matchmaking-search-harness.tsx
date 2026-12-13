@@ -32,6 +32,7 @@ const selfId = 'search-preview-self';
 const opponentId = 'search-preview-opponent';
 useAuthStore.setState({ user: { userId: selfId, username: 'learner', displayName: 'Learner', telegramId: 0, photoUrl: '/art/avatars/planet.svg', profile: { mmr: 1200, peakMmr: 1200, gamesPlayed: 5, wins: 3, losses: 2, draws: 0, rankTier: 'silver' } } });
 Object.assign(window, { matchmakingSearchFixture: {
+  game: useGameStore,
   calls,
   elapsed(seconds: number) { useGameStore.setState({ searchStartTime: Date.now() - seconds * 1000 }); },
   joining(value: boolean) { useGameStore.setState({ matchJoinInProgress: value }); },
@@ -55,7 +56,8 @@ useGameStore.setState({
   startPractice: async () => { calls.push('practice'); useGameStore.setState({ matchJoinInProgress: true }); },
   ...(params.get('resume') === 'true' ? { queueParentCategory: null, lastMatchId: 'resumable-match', leftIntentionally: false,
     joinDirectMatch: async (matchId: string) => { calls.push('resume:' + matchId); useGameStore.setState({ matchJoinInProgress: true }); } } : {}),
-  error: 'Error: A matchmaking search is already active; cancel it before starting another game at setPlayerGameState (index.js:2661:13(64))',
+  error: params.has('maintenance') ? 'Error: Ranked play is paused for maintenance at assertSearchUser (index.js:123:11)' :
+    'Error: A matchmaking search is already active; cancel it before starting another game at setPlayerGameState (index.js:2661:13(64))',
 });
 export function Fixture() {
   useViewportMetrics();

@@ -21,6 +21,7 @@ import {
   suppressTournamentRejoinPrompt,
 } from '../stores/gameStore';
 import { useNotificationStore } from '../stores/notificationStore';
+import { useSavedChallengeStore } from '../stores/savedChallengeStore';
 import { useTournamentStore } from '../stores/tournamentStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useAuthStore } from '../stores/authStore';
@@ -213,12 +214,21 @@ function OwnedResumeMatchPopup({ owner }: { owner: string }) {
 
   useEffect(() => {
     mounted.current = true;
-    const id = ++request.current;
-    if (canShow) void checkStoredMatchRecovery(owner).then(result => {
-      if (!mounted.current || id !== request.current) return;
-      setRecovery(result); setChecking(false);
+    const check = () => {
+      const id = ++request.current;
+      if (canShow) void checkStoredMatchRecovery(owner).then(result => {
+        if (!mounted.current || id !== request.current) return;
+        setRecovery(result); setChecking(false); setDismissed(false);
+      });
+    };
+    check();
+    // Cancellation can deliver a *new* assignment after Home mounts. Clearing
+    // an ID when Check result succeeds must not supersede that same request.
+    const unsubscribe = useGameStore.subscribe((state, previous) => {
+      if (canShow && state.lastMatchId && state.lastMatchId !== previous.lastMatchId
+        && !state.matchJoinInProgress && !state.leftIntentionally) check();
     });
-    return () => { mounted.current = false; };
+    return () => { mounted.current = false; unsubscribe(); };
   }, [canShow, owner]);
 
   const checkAgain = async () => {
@@ -312,6 +322,12 @@ export function ToastContainer({ onNavigate }: { onNavigate: (destination: Notif
   const systemReducedMotion = useReducedMotion();
   const configuredReducedMotion = useSettingsStore(state => state.settings.reducedMotion);
   const reducedMotion = systemReducedMotion || configuredReducedMotion;
+  const timedMatch = useGameStore(state =>
+    ['matched', 'joining_rematch', 'countdown', 'round_intro', 'question', 'reveal'].includes(state.phase));
+  const savedRound = useSavedChallengeStore(state => state.playingId);
+  // Keep the inbox and its normal expiry timers intact. Unmount the overlay
+  // immediately, including any exit animation, when the clock takes over.
+  if (timedMatch || savedRound) return null;
 
   return (
     <div className="notification-toasts">

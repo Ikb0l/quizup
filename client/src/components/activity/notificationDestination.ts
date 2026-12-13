@@ -50,11 +50,40 @@ function internalDestination(value: unknown): NotificationDestination | null {
   return null;
 }
 
+// Use a fixed set of translation keys for both current and legacy inbox rows.
+export function championshipNotificationTemplate(notification: Pick<Notification, 'type' | 'data'>): string | null {
+  const data = notification.data;
+  const type = notification.type === 'system' ? data?.type : notification.type;
+  switch (type) {
+    case 'season_championship_invitation':
+      switch (data?.titleKey) {
+        case 'championship.promotionNotificationTitle': return 'championship.promotionNotification';
+        case 'championship.online.invitationNotificationTitle': return 'championship.online.invitationNotification';
+        case 'championship.online.promotionNotificationTitle': return 'championship.online.promotionNotification';
+        default: return 'championship.invitationNotification';
+      }
+    case 'season_championship_reminder': return 'championship.reminderNotification';
+    case 'season_championship_ready': return 'championship.online.readyNotification';
+    case 'season_championship_results': return 'championship.online.resultsNotification';
+    case 'season_championship_cancelled': return 'championship.online.cancelledNotification';
+  }
+  if (notification.type === 'system' && data?.championshipId) {
+    switch (data.titleKey) {
+      case 'championship.online.readyNotificationTitle': return 'championship.online.readyNotification';
+      case 'championship.online.resultsNotificationTitle': return 'championship.online.resultsNotification';
+      case 'championship.online.cancelledNotificationTitle': return 'championship.online.cancelledNotification';
+    }
+  }
+  return null;
+}
+
 export function notificationDestination(notification: Pick<Notification, 'type' | 'data' | 'actionUrl'>): NotificationDestination | null {
   const data = notification.data || {};
   const linked = internalDestination(notification.actionUrl) || internalDestination(data.actionUrl);
   if (notification.type === 'announcement' && uuid(data.announcementId)) return { kind: 'announcement', id: data.announcementId };
-  if (['season_championship_invitation', 'season_championship_reminder'].includes(notification.type) && uuid(data.seasonId)) return { kind: 'season', id: data.seasonId, tab: 'championship' };
+  const championship = championshipNotificationTemplate(notification);
+  if (championship === 'championship.online.readyNotification' && uuid(data.tournamentId)) return { kind: 'tournament', id: data.tournamentId };
+  if (championship && uuid(data.seasonId)) return { kind: 'season', id: data.seasonId, tab: 'championship' };
   if (notification.type.startsWith('saved_challenge')) return uuid(data.challengeId) ? { kind: 'challenge', id: data.challengeId } : linked;
   if (notification.type === 'community' || notification.type.startsWith('community_')) return uuid(data.postId)
     ? { kind: 'community', id: data.postId, ...(uuid(data.commentId) ? { commentId: data.commentId } : {}) } : linked;

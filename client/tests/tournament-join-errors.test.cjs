@@ -41,7 +41,9 @@ test('recovery copy exists in both supported client languages', () => {
     const locale = JSON.parse(
       fs.readFileSync(path.join(__dirname, `../src/lib/i18n/locales/${language}.json`), 'utf8')
     );
-    assert.equal(typeof locale.tournaments.errors.matchRecoveryRequired, 'string');
+    for (const [, key] of source.matchAll(/'tournaments\.errors\.(\w+)'/g)) {
+      assert.ok(locale.tournaments.errors[key], language + ' missing tournament message ' + key);
+    }
     assert.equal(typeof locale.tournament2026.readyRecoveryRequired, 'string');
   }
 });

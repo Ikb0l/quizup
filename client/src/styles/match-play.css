@@ -36,10 +36,8 @@
 .duel-result-players .duel-player__detail { color: var(--arena-muted); }
 .duel-result-summary { margin: var(--space-4) auto 0; max-width: 32ch; font-family: var(--font-display); font-size: clamp(1rem, 2.3vw, 1.4rem); line-height: 1.4; text-align: center; }
 .duel-result-actions .duel-button { min-height: 54px; position: relative; overflow: clip; border: 0; }
-.duel-button--rematch { background: var(--arena-green); color: var(--duel-result-bg); }
 .duel-button--another { background: var(--arena-coral); color: var(--duel-result-bg); }
 .duel-button--review { background: var(--duel-review-action); color: var(--duel-result-bg); }
-.duel-result-actions .duel-button:hover { background: var(--arena-ink); }
 .duel-result-actions .duel-button:disabled { opacity: 1; }
 .duel-result-actions .duel-button[aria-busy="true"] > svg { display: none; }
 .duel-result-actions .duel-button:disabled:not([aria-busy="true"]) { background: var(--arena-raised); color: var(--arena-muted); }

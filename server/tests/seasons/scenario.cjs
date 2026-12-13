@@ -19,10 +19,10 @@ async function admit(pool,f,a=0,b=1,match=randomUUID()){
  const response=(await pool.query('SELECT season_admit($1,$2::uuid[],$3,$4,$5) result',[match,[f.users[a],f.users[b]],f.topic,'ranked',3600000])).rows[0].result;
  return {...response,match};
 }
-async function capture(pool,f,admission,{winner=f.users[0],reason='completed',started=true,answers=3,natural=true,required=true}={}){
+async function capture(pool,f,admission,{winner=f.users[0],reason='completed',started=true,answers=3,natural=true,required=true,completedAtMs}={}){
  if(started)await pool.query('SELECT season_start_admission($1)',[admission.context.admissionId]);
  const a=(await pool.query('SELECT * FROM season_match_admissions WHERE id=$1',[admission.context.admissionId])).rows[0];
- const facts={schemaVersion:1,seasonId:f.sid,admissionId:a.id,rulesHash:admission.context.rulesHash,matchId:admission.match,category:f.key,winnerId:winner,reason,completedAtMs:Date.now(),playedQuestions:3,naturalCompletion:natural,ordinaryReceiptRequired:required,ratingSuppressed:false,players:[{userId:a.user_low,validAnswers:answers},{userId:a.user_high,validAnswers:answers}]};
+ const facts={schemaVersion:1,seasonId:f.sid,admissionId:a.id,rulesHash:admission.context.rulesHash,matchId:admission.match,category:f.key,winnerId:winner,reason,completedAtMs:completedAtMs??Math.max(Date.now(),admission.context.admittedAtMs+1),playedQuestions:3,naturalCompletion:natural,ordinaryReceiptRequired:required,ratingSuppressed:false,players:[{userId:a.user_low,validAnswers:answers},{userId:a.user_high,validAnswers:answers}]};
  const input={state:{matchId:admission.match,seasonContext:admission.context},request:{}};
  await pool.query('SELECT accept_season_match_completion($1,$2,$3)',[admission.match,input,facts]);
  const source=(await pool.query('SELECT id FROM season_result_sources WHERE admission_id=$1',[a.id])).rows[0].id;

@@ -174,11 +174,43 @@ test('a rematch countdown received during join is never overwritten by its compl
  for(let i=0;i<4;i++)await Promise.resolve();
  assert.equal(f.store.getState().phase,'joining_rematch');
  const now=Date.now();
- f.store.getState().handleCountdown({countdown:3,startsAtMs:now,endsAtMs:now+3000,serverTimeMs:now});
+ f.store.getState().handleCountdown({countdown:1,startsAtMs:now-2000,endsAtMs:now+1000,serverTimeMs:now});
  finishJoin();for(let i=0;i<10;i++)await Promise.resolve();
  assert.equal(f.store.getState().phase,'countdown');
+ assert.equal(f.store.getState().countdown,1);
+ assert.equal(f.store.getState().countdownStartedAtMs,now-2000);
+ assert.equal(f.store.getState().countdownEndsAtMs,now+1000);
  assert.equal(f.store.getState().matchId,'counted.rematch');
  assert.equal(f.store.getState().matchJoinInProgress,false);
+});
+test('rematch packets replace the previous final round before the socket acknowledges the join', async () => {
+ let finishJoin;
+ const {store}=fixture({nakama:{leaveMatch:async()=>{},joinMatch:()=>new Promise(resolve=>{finishJoin=resolve}),requestTimeSync:async()=>{}}});
+ store.setState({phase:'ended',rematchMatchId:'second',rematchRequested:true,currentQuestion:{questionNumber:7},questionHistory:[question(7)],matchSeason:{seasonId:'old'}});
+ const joining=store.getState().joinRematch();
+ for(let i=0;i<10 && !finishJoin;i++)await Promise.resolve();
+ const now=Date.now();
+ const first={questionNumber:1,question:{id:'first',text:'New question',options:['A','B']},answeredBy:{me:true},scores:{me:42},
+   serverTimeMs:now,questionStartTimeMs:now,answersOpenAtMs:now,answerDeadlineMs:now+7000,timeLimitMs:7000,answersAvailable:true,matchPacing:{countdownSeconds:5}};
+ store.getState().handleQuestion(first);
+ finishJoin();await joining;
+ const current=store.getState();
+ assert.equal(current.phase,'question');assert.equal(current.currentQuestion,first);
+ assert.equal(current.matchPacing.countdownSeconds,5);assert.equal(current.questionStartServerMs,now);
+ assert.equal(current.timeLimitMs,7000);assert.equal(current.answerSubmitted,true);assert.equal(current.players[0].score,42);
+ assert.equal(current.matchSeason,null);assert.equal(current.questionHistory.length,0);assert.equal(current.matchJoinInProgress,false);
+});
+test('rejected rematch preserves the previous result and question review', async () => {
+ const {store}=fixture({nakama:{leaveMatch:async()=>{},joinMatch:async()=>{
+   store.setState({serverTimeOffsetMs:42, estimatedRttMs:15});
+   throw Error('failed');
+ }}});
+ const result={winnerId:'me'};
+ store.setState({phase:'ended',matchResult:result,rematchMatchId:'second',rematchRequested:true,questionHistory:[question(7)]});
+ await store.getState().joinRematch();
+ assert.equal(store.getState().matchId,'match.nakama');assert.equal(store.getState().matchResult,result);
+ assert.equal(store.getState().serverTimeOffsetMs,42);assert.equal(store.getState().estimatedRttMs,15);
+ assert.equal(store.getState().questionHistory.length,1);assert.equal(store.getState().rematchFailed,true);
 });
 test('completed review restores after reload without replaying score, sound or phase',()=>{
  const {store,audio}=fixture();store.getState().handleMatchReview(review([question(1)]));
@@ -765,4 +797,109 @@ test('account changes pause result recovery and fence replies even after the sam
  stale({result:f.final});await flushSearch();await f.run(0);assert.deepEqual(f.reads,[]);
  await f.run(3000);requests.shift()({result:f.final});await flushSearch();await f.run(0);
  assert.deepEqual(f.reads,['account','profile']);assert.equal(f.store.getState().phase,'idle');
+});
+
+test('late rejoin reconstructs players, topic and every page of the signed-in player’s review', async () => {
+ const result = { matchId: 'done.match', mode: 'ranked', category: 'physics', winnerId: 'me',
+  finalScores: { friend: 0, me: 150 }, mmrChanges: {}, playerStats: { me: { totalAnswers: 2 } } };
+ const requests = [];
+ const {store,audio} = fixture({ profileStore:{fetchProfile:async()=>{}}, authStore: { user: { userId: 'me', displayName: 'A learner' } },
+  categoryStore: { categories: [{id:'science'}, {id:'physics', parentId:'science', effectiveRatingPolicy:'topic'}] },
+  nakama: { getSocket:()=>({}), getCurrentMatchId:()=>null, setMatchEventCallbacks(){},
+   joinMatch:async()=>{throw new Error('Match not found');},
+   rpc:async(id,args)=>{
+    if(id==='get_match_result') return {accepted:true, result};
+    requests.push([id,args.matchId,args.offset]);
+    return {matchId:args.matchId, summary:{opponentId:'friend',opponentName:'Rival'},
+     questions:[question(args.offset + 1)], nextOffset:args.offset ? null : 1};
+   } } });
+ store.setState({phase:'idle', matchId:null, players:[], queueParentCategory:null});
+ await store.getState().joinDirectMatch(result.matchId);
+ await flushSearch();
+ const state=store.getState();
+ assert.equal(state.phase,'ended');
+ assert.equal(state.matchResult.recovered,true);
+ assert.deepEqual(audio,['prepareMatch'],'Archived victories do not replay live match audio');
+ assert.equal(state.players.find(p=>p.userId==='me').score,150);
+ assert.equal(state.players.find(p=>p.userId==='me').username,'A learner');
+ assert.equal(state.players.find(p=>p.userId==='friend').username,'Rival');
+ assert.equal(state.opponentId,'friend');
+ assert.equal(state.queueParentCategory,'science');
+ assert.deepEqual(Array.from(state.queueSubcategories),['physics']);
+ assert.equal(state.queueRatingMode,'topic');
+ assert.deepEqual(requests,[['get_match_review','done.match',0],['get_match_review','done.match',1]]);
+ assert.deepEqual(Array.from(state.questionHistory,item=>item.questionNumber),[1,2]);
+});
+
+test('a late archive cannot replace another match’s players or answer review', async () => {
+ let resolve;
+ const {store}=fixture({profileStore:{fetchProfile:async()=>{}},nakama:{rpc:()=>new Promise(r=>{resolve=r;})}});
+ store.setState({players:[]});
+ store.getState().handleMatchEnd({matchId:'match.nakama',winnerId:'me',mode:'ranked',
+  finalScores:{me:150,other:0},mmrChanges:{},playerStats:{}});
+ store.setState({matchId:'another', players:[{userId:'other',username:'Current'}]});
+ resolve({matchId:'match.nakama',summary:{opponentId:'other',opponentName:'Late'},questions:[question(1)]});
+ await flushSearch();
+ assert.equal(store.getState().players[0].username,'Current');
+ assert.equal(store.getState().questionHistory.length,0);
+});
+
+test('a friend game replaces the canceled queue’s topic and uses the new public rating scope', async () => {
+ const {store}=searchFixture();
+ store.setState({phase:'matched',queueParentCategory:'old', queueRatingMode:'learning'});
+ store.getState().handlePlayersJoined({mode:'challenge',category:'physics',parentCategory:'science',
+  ratingPolicy:{mode:'learning'},players:[{userId:'me',username:'Me'},{userId:'friend',username:'Rival'}]});
+ assert.equal(store.getState().queueParentCategory,'science');
+ assert.deepEqual(Array.from(store.getState().queueSubcategories),['physics']);
+ assert.equal(store.getState().queueRatingMode,null);
+ assert.equal(store.getState().queueAllInCategory,false);
+});
+
+test('a live allocation delivered while Cancel is unconfirmed is joined exactly once',async()=>{
+ let rejectCancellation;
+ const joined=[];
+ const {store}=searchFixture({cancelMatchmaking:()=>new Promise((_,reject)=>{rejectCancellation=reject;}),
+  joinMatch:async id=>joined.push(id)});
+ await store.getState().startSearching();
+ const pending=store.getState().cancelSearching();
+ await store.getState().handleMatchFound({matchId:'won-race',users:[],token:''});
+ rejectCancellation(new Error('Lost acknowledgement'));
+ await pending;
+ assert.deepEqual(joined,['won-race']);
+ assert.equal(store.getState().matchId,'won-race');
+ assert.equal(store.getState().phase,'matched');
+ assert.equal(store.getState().cancellationPending,false);
+});
+
+test('Retry after a failed cancellation confirms that same cancellation without requeueing',async()=>{
+ let attempted=0;
+ const {store,calls}=searchFixture({cancelMatchmaking:async()=>{
+  if(!attempted++)throw new Error('Failed to fetch');
+  return {cancelled:true};
+ }});
+ await store.getState().startSearching();
+ await store.getState().cancelSearching();
+ assert.equal(store.getState().phase,'error');
+ assert.equal(store.getState().cancellationPending,true);
+ await store.getState().cancelSearching();
+ assert.equal(store.getState().phase,'idle');
+ assert.equal(store.getState().cancellationPending,false);
+ assert.equal(store.getState().error,null);
+ assert.equal(calls.length,1);
+});
+
+test('a missing parent cannot silently retarget a retry in either queue', async () => {
+ for (const method of ['startPractice','startSearching']) {
+  const {store,calls}=searchFixture();
+  store.setState({queueParentCategory:'removed',queueSubcategories:['old-child'],queueAllInCategory:false});
+  for(let attempt=0;attempt<2;attempt++) {
+   await store.getState()[method]();
+   const state=store.getState();
+   assert.equal(state.phase,'error');
+   assert.equal(state.queueParentCategory,'removed');
+   assert.deepEqual(Array.from(state.queueSubcategories),['old-child']);
+   assert.equal(state.queueAllInCategory,false);
+   assert.equal(calls.length,0);
+  }
+ }
 });

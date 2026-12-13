@@ -2,14 +2,14 @@ import { playerErrorText } from '../../lib/player-feedback';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import nakama from '../../shared/lib/nakama';
-import { personalCalendarWindows } from '../../../../lib/tournamentOperations';
+import { dayCheckin, personalCalendarWindows } from '../../../../lib/tournamentOperations';
 import type { OperationsDetail, OperationsWindow } from '../../../../lib/tournamentOperations';
 import { PlayerPortrait } from '../social/SocialUI';
 import { TournamentMatchClock } from './TournamentMatchClock';
 import '../../styles/tournament-operations.css';
 
-export function TournamentOperationsPanel({ tournamentId, participant, active, onChanged, playAction, rules, refreshRequest = 0 }: {
-  tournamentId: string; participant: boolean; active: boolean; onChanged: () => void;
+export function TournamentOperationsPanel({ tournamentId, participant, active, canCheckIn = active, onChanged, playAction, rules, refreshRequest = 0 }: {
+  tournamentId: string; participant: boolean; active: boolean; canCheckIn?: boolean; onChanged: () => void;
   playAction?: { matchId: string; label: string; busy: boolean; onPlay: () => void }; rules?: ReactNode; refreshRequest?: number;
 }) {
   const { t, i18n } = useTranslation();
@@ -53,7 +53,8 @@ export function TournamentOperationsPanel({ tournamentId, participant, active, o
         await refresh(); onChanged();
       }
     } catch (cause) {
-      const task = action === 'checkin' ? 'checkin' : action === 'open_case' || action === 'case_note' ? 'request' : action === 'withdraw' ? 'withdraw' : 'update';
+      const task = action === 'open_case' || action === 'case_note' ? 'request'
+        : action === 'checkin' || action === 'withdraw' || action === 'availability' ? action : 'update';
       if (mounted.current) setActionFailure({ action, text: playerErrorText(t, cause, task) });
     }
     finally { executing.current = false; if (mounted.current) setBusy(false); }
@@ -64,16 +65,9 @@ export function TournamentOperationsPanel({ tournamentId, participant, active, o
   const round = (w: Pick<OperationsWindow, 'bracketType' | 'roundNumber'> & { finalNumber?: number; matchNumber?: number }) => w.bracketType === 'grand_final' ? t((w.finalNumber ?? w.matchNumber) === 2 ? 'tournamentOps.finalReset' : 'tournamentOps.final') : t('tournamentOps.round', { bracket: t(w.bracketType === 'losers' ? 'tournamentOps.losers' : 'tournamentOps.winners'), number: w.roundNumber });
   if (!data) return <section className="t-ops"><p data-feedback="notice" role={error ? 'alert' : 'status'}>{error || t('tournamentOps.loading')}</p>{error && <button className="t-ops-button" onClick={() => void refresh()}>{t('tournamentOps.refresh')}</button>}</section>;
   if (!data.enabled) return null;
-  const now = Date.parse(data.serverNow), timezone = data.policy?.timezone || 'UTC';
-  const localDay = (value: string) => new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(value));
-  const ownWindows = data.matches.filter(m => !['completed','forfeit','bye'].includes(m.status) && m.admission.opensAt && m.admission.closesAt).map(m => ({ opensAt: m.admission.opensAt!, closesAt: m.admission.closesAt!, checkinAt: new Date(Date.parse(m.admission.opensAt!) - (data.policy?.checkinMinutes || 0) * 60000).toISOString() }));
-  const days = Array.from(new Set([...data.windows, ...ownWindows].filter(w => Date.parse(w.checkinAt) <= now && Date.parse(w.closesAt) > now).map(w => localDay(w.opensAt))));
+  const timezone = data.policy?.timezone || 'UTC';
   const ownMatch = data.matches.find(m => !['completed', 'forfeit', 'bye'].includes(m.status));
-  const checkinDays = participant && active && data.policy && data.policy.checkinMinutes > 0 ? days : [];
-  const ownDay = ownMatch?.admission.opensAt ? localDay(ownMatch.admission.opensAt) : null;
-  const pendingCheckin = checkinDays.find(day => day === ownDay && !data.checkins.includes(day))
-    || checkinDays.find(day => !data.checkins.includes(day));
-  const checkedIn = checkinDays.length > 0 && !pendingCheckin;
+  const { pendingCheckin, checkedIn } = dayCheckin(data, participant && canCheckIn);
   const canRequest = participant && data.matches.length > 0 && data.publicationState !== 'published';
   const time = (value: string) => new Date(value).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   const shortDate = (value: string) => new Date(value).toLocaleDateString(i18n.language, { month: i18n.language.startsWith('uz') ? '2-digit' : 'short', day: 'numeric' });
@@ -94,7 +88,8 @@ export function TournamentOperationsPanel({ tournamentId, participant, active, o
         </div>)}
         <span className="t-ops-versus" aria-hidden="true">vs</span>
       </div>
-      <TournamentMatchClock admission={ownMatch.admission} serverNow={data.serverNow} />
+      <TournamentMatchClock key={tournamentId + ':' + ownMatch.id} active={active && !data.outageAt && !data.heldReason}
+        admission={ownMatch.admission} serverNow={data.serverNow} />
       <div className="t-ops-match__action">
         {playAction && playAction.matchId === ownMatch.id ? <button className="t-ops-button t-ops-primary" disabled={busy || playAction.busy} onClick={playAction.onPlay}>{playAction.label}</button>
           : pendingCheckin ? <button className="t-ops-button t-ops-primary" disabled={busy} onClick={() => void act('checkin', { date: pendingCheckin })}>{t('tournamentOps.checkin')}</button>
@@ -103,6 +98,7 @@ export function TournamentOperationsPanel({ tournamentId, participant, active, o
     </section>}
     {!ownMatch && participant && active && <p className="t-ops-row t-ops-secondary">{t('tournamentDetail.waitingPairing', 'Waiting for your next match')}</p>}
     {!ownMatch && pendingCheckin && <div className="t-ops-heading t-ops-row"><strong>{t('tournamentOps.dayCheckin')}</strong><button className="t-ops-button t-ops-primary" disabled={busy} onClick={() => void act('checkin', { date: pendingCheckin })}>{t('tournamentOps.checkin')}</button></div>}
+    {!ownMatch && checkedIn && <p className="t-ops-confirmed" role="status">✓ {t('tournamentOps.checkedIn')}</p>}
     {actionNotice('checkin')}
     <details className="t-ops-calendar"><summary>{t('tournamentOps.fullSchedule')}<span className="t-ops-summary-meta">{calendar.length}</span></summary>
       <ol>{calendar.map(w => <li className="t-ops-calendar__row" key={w.id}>

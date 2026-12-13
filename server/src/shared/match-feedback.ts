@@ -66,7 +66,7 @@ function profileErrors(value: unknown, partial: boolean): string[] {
   if (!object(value)) return ['Feedback profile must be an object.'];
   const errors: string[] = [];
   const defaults = feedbackPreset();
-  Object.keys(value).forEach(key => { if (!(key in defaults)) errors.push('Unknown feedback setting: ' + key); });
+  Object.keys(value).forEach(key => { if (!Object.prototype.hasOwnProperty.call(defaults, key)) errors.push('Unknown feedback setting: ' + key); });
   FEEDBACK_BOOLEAN_KEYS.forEach(key => {
     if ((!partial || value[key] !== undefined) && typeof value[key] !== 'boolean') errors.push(key + ' must be enabled or disabled.');
   });
@@ -76,7 +76,8 @@ function profileErrors(value: unknown, partial: boolean): string[] {
       errors.push(key + ' must be a whole number from ' + bounds[0] + ' to ' + bounds[1] + '.');
     }
   });
-  if ((!partial || value.intensity !== undefined) && ['off', 'subtle', 'standard', 'strong'].indexOf(String(value.intensity)) < 0) errors.push('Choose a valid effect intensity.');
+  if ((!partial || value.intensity !== undefined) && (typeof value.intensity !== 'string'
+    || !['off', 'subtle', 'standard', 'strong'].includes(value.intensity))) errors.push('Choose a valid effect intensity.');
   const milestones = value.milestones;
   if ((!partial || milestones !== undefined) && milestones !== null && (!Array.isArray(milestones) || milestones.length < 1 || milestones.length > 20
     || milestones.some((item, index) => !Number.isInteger(item) || item < 1 || item > 1000 || (index > 0 && item <= milestones[index - 1])))) {

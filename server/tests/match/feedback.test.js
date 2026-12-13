@@ -21,6 +21,7 @@ test('mode overrides inherit global settings and snapshots do not retain mutable
 test('invalid partial overrides and cross-field settings are rejected before persistence', () => {
   for (const patch of [
     { headlineHoldMs: 0 }, { soundGain: NaN }, { headlineCooldown: 1.5 }, { intensity: 'extreme' }, { sound: 'true' },
+    { intensity: ['off'] }, { constructor: false }, { toString: true },
     { milestones: [3, 3] }, { milestones: [7, 3] }, { milestones: [] }, { milestones: [1001] }, { lightningPercent: 30, fastPercent: 15 }, { arbitrary: true },
   ]) {
     const policy = defaultFeedbackPolicy(); policy.overrides.practice = patch;

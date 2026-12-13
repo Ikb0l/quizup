@@ -192,6 +192,17 @@
   display: grid;
   gap: 8px;
 }
+.tournament-ready__confirmed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  color: var(--arena-green);
+  font-size: .9rem;
+  font-weight: 600;
+  outline: none;
+}
 .tournament-ready__button {
   display: flex;
   align-items: center;

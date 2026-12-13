@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSavedChallengeStore } from '../../stores/savedChallengeStore';
 import type { SavedChallenge } from '../../shared/types/savedChallenge';
@@ -21,8 +21,8 @@ type Prelude = { countdownStart: number; countdownEnd: number; roundEnd: number;
 
 /** Saved RPCs drive the same match views as live friend/ranked play. All timed
  * decoration precedes start/next; it can never consume a question's answer time. */
-export function SavedChallengeMatch({ challenge, now, onLeave, onOpenHub, onRetry, media, notice, paused, onRematch, rematching }: {
-  challenge: SavedChallenge; now: number; onLeave: () => void; onOpenHub: () => void;
+export function SavedChallengeMatch({ challenge, now, onLeave, onOpenHub, onCancel, onRetry, media, notice, paused, onRematch, rematching }: {
+  challenge: SavedChallenge; now: number; onLeave: () => void; onOpenHub: () => void; onCancel?: () => void;
   onRetry: () => Promise<unknown>; media: ReactNode; notice: ReactNode; paused: boolean; onRematch: () => Promise<void>; rematching: boolean;
 }) {
   const { t } = useTranslation();
@@ -55,6 +55,17 @@ export function SavedChallengeMatch({ challenge, now, onLeave, onOpenHub, onRetr
   if (attempt.status === 'completed' && finalRevealUntil === null) setFinalRevealUntil(now + earnedRevealMs);
   const finalReveal = attempt.status === 'completed' && (finalRevealUntil === null || now < finalRevealUntil) && !!attempt.review?.length;
   const finished = attempt.status === 'completed' && !finalReveal;
+  // Saved rounds keep the global live game store idle. Mark only the timed
+  // view as busy so invitations can wait without obscuring its controls.
+  useLayoutEffect(() => {
+    if (finished) return;
+    useSavedChallengeStore.setState({ playingId: challenge.id });
+    return () => {
+      if (useSavedChallengeStore.getState().playingId === challenge.id) {
+        useSavedChallengeStore.setState({ playingId: null });
+      }
+    };
+  }, [challenge.id, finished]);
   if (online && !document.hidden && !paused && !store.busy && !store.error && attempt.status === 'in_progress' && attempt.reveal && now >= revealUntil
     && (!prelude || prelude.number !== attempt.reveal.questionNumber + 1)) {
     setPrelude({ countdownStart: now, countdownEnd: now, roundEnd: now + pacing.roundIntroMs, number: attempt.reveal.questionNumber + 1 });
@@ -140,6 +151,7 @@ export function SavedChallengeMatch({ challenge, now, onLeave, onOpenHub, onRetr
           {final && <button className="duel-button duel-button--rematch duel-button--wide" disabled={rematching || !!store.busy} onClick={() => void onRematch()}>{t('savedChallenges.rematch')}</button>}
           <button className="duel-button duel-button--review duel-button--wide" onClick={() => setReviewOpen(true)}>{t('results.reviewAnswers')}</button>
           <button className="duel-button duel-button--secondary duel-button--wide" onClick={onOpenHub}>{t('savedChallenges.title')}</button>
+          {!final && onCancel && <button className="saved-decline" disabled={!!store.busy} onClick={onCancel}>{t('savedChallenges.cancel')}</button>}
         </div></div>
       </div>
     </MatchShell> : <MatchPlayScreen />}

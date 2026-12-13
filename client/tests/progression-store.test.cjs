@@ -170,3 +170,35 @@ test('an older batched topic response cannot undo a newer correction with a lowe
   store.setState({ topics: [{ topicId: 'topic', revision: 4, progress: progress(120) }] });
   await store.getState().loadTopicIds(['topic']); assert.equal(store.getState().topics[0].progress.xp, 120); assert.equal(store.getState().topics[0].revision, 4);
 });
+
+test('opening a previously loaded collection rechecks access before displaying saved achievements', async () => {
+  const pending = deferred();
+  const { store } = fixture(() => pending.promise);
+  const visible = { userId: 'player', visible: true, revision: 5, canViewTopics: true, canViewAchievements: true };
+  store.setState({ publicPlayers: { 'player:identity': visible, 'player:topics': { ...visible, topics: [{}] },
+    'player:achievements': { ...visible, achievements: [{ id: 'prior' }] } } });
+  const update = store.getState().publicPlayer('player', 'achievements', true);
+  assert.equal(store.getState().publicPlayers['player:achievements'], undefined);
+  pending.resolve({ userId: 'player', revision: 6, visible: false, canViewAchievements: false, canViewTopics: false });
+  await update;
+  assert.equal(store.getState().publicPlayers['player:identity'].visible, false);
+  assert.equal(store.getState().publicPlayers['player:topics'], undefined);
+  assert.equal(store.getState().publicPlayers['player:achievements'], undefined);
+});
+
+test('an older public preview cannot replace a new private permission check', async () => {
+  const earlier = deferred(), fresh = deferred();
+  let count = 0;
+  const { store } = fixture(() => ++count === 1 ? earlier.promise : fresh.promise);
+  const visible = { userId: 'player', visible: true, revision: 7, canViewAchievements: true };
+  store.setState({ publicPlayers: { 'player:identity': visible } });
+  const preview = store.getState().publicPlayer('player', 'achievements');
+  const open = store.getState().publicPlayer('player', 'achievements', true);
+  assert.equal(count, 2);
+  fresh.resolve({ ...visible, revision: 8, canViewAchievements: false });
+  await open;
+  earlier.resolve({ ...visible, achievements: [{ id: 'private' }] });
+  await preview;
+  assert.equal(store.getState().publicPlayers['player:identity'].canViewAchievements, false);
+  assert.equal(store.getState().publicPlayers['player:achievements'], undefined);
+});

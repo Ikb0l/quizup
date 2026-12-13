@@ -8,6 +8,7 @@ import type { AchievementItem, LevelProgress, RewardDefinition, RewardItem } fro
 import { PlayerPortrait } from '../social/SocialUI';
 import { ProgressFill } from '../ui/ProgressFill';
 import { handleProgressionCoverError, progressionCoverSource, progressionCoverSrcSet } from './assets';
+import { PortraitIgnition } from '../ui/PortraitIgnition';
 import { FrameArtwork, type FrameMotion } from './FrameArtwork';
 import { AwardArtwork } from './AwardArtwork';
 import { useProgressionStore } from '../../stores/progressionStore';
@@ -63,9 +64,11 @@ export function RewardArtwork({ reward, size = 48, name = 'BK', avatar, frameMot
   if (reward?.kind === 'title') return <span className={'progression-title-art' + sizeClass + (tiny ? ' progression-title-art--compact' : '')} style={{ '--reward-size': cssSize } as CSSProperties} aria-hidden="true"><span>Aa</span><svg viewBox="0 0 64 10" fill="none"><path d="M2 5h22m16 0h22" stroke="currentColor" strokeWidth=".6" /><path d="m32 1 2 4-2 4-2-4z" fill="currentColor" /></svg></span>;
   return <AchievementMedal size={size} compact />;
 }
-export function ProgressionPortrait({ name, src, frameId, effect = 'ambient' }: { name: string; src?: string; frameId?: string | null; effect?: FrameMotion }) {
+export function ProgressionPortrait({ name, src, frameId, effect = 'ambient', hero = false }: { hero?: boolean; name: string; src?: string; frameId?: string | null; effect?: FrameMotion }) {
   const frame = useRewardRenderer(frameId, 'frame');
   return <span className={'progression-portrait' + (frame ? ' progression-portrait--ornate' : '')} data-frame={frame}>
+    {hero && frame && (frame.startsWith('season_ember') || frame === 'engraved_bronze') &&
+      <PortraitIgnition key={frame} size="profile" active={effect !== 'off'} />}
     {frame ? <span className="progression-portrait__aperture"><PlayerPortrait name={name} src={src} /></span> : <PlayerPortrait name={name} src={src} />}
     {frame && <FrameArtwork key={frame} frame={frame} mode={effect} />}
   </span>;

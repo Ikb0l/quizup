@@ -85,6 +85,7 @@ tunnel_token="$(read_env_value "CLOUDFLARE_TUNNEL_TOKEN" "$ENV_OUTPUT_FILE")"
 export NAKAMA_HTTP_KEY="$(read_env_value "NAKAMA_HTTP_KEY" "$ENV_OUTPUT_FILE")"
 export NAKAMA_API_PORT="$(read_env_value "NAKAMA_API_PORT" "$ENV_OUTPUT_FILE")"
 NAKAMA_API_PORT="${NAKAMA_API_PORT:-7350}"
+export VITE_USE_PROXY="$(read_env_value "VITE_USE_PROXY" "$ENV_OUTPUT_FILE")"
 export CLIENT_WEB_PORT="$(read_env_value "CLIENT_WEB_PORT" "$ENV_OUTPUT_FILE")"
 export ADMIN_WEB_PORT="$(read_env_value "ADMIN_WEB_PORT" "$ENV_OUTPUT_FILE")"
 node scripts/verify-runtime-config.mjs server/production.yml

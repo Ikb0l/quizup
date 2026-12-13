@@ -85,7 +85,7 @@ export default function QuestionEditPage() {
   if (question.error || draft.error)
     return (
       <div data-feedback="notice" role="alert" className="workspace-alert">
-        {(question.error ? getErrorMessage(question.error, "Couldn’t load the question history. Refresh to try again.") : null) || (draft.error ? getErrorMessage(draft.error, "Couldn’t load the question history. Refresh to try again.") : null)}
+        {(question.error ? getErrorMessage(question.error, "Couldn’t load the question. Refresh to retry.") : null) || (draft.error ? getErrorMessage(draft.error, "Couldn’t load your draft. Refresh to retry.") : null)}
         <Link className="block underline mt-3" to="/questions">
           Return to library
         </Link>
@@ -235,7 +235,7 @@ function QuestionEditor({
       void persist(content, baseRevision).catch((e) => {
         if (active.current) {
           setStatus('Draft not synced');
-          setError(getErrorMessage(e, "Change unconfirmed. Refresh the question history before trying again."));
+          setError(getErrorMessage(e, "Autosave unconfirmed. Choose Save draft to retry."));
         }
       });
     }, 1000);
@@ -288,7 +288,9 @@ function QuestionEditor({
           navigate('/questions' + (params.get('return') || ''));
       }
     } catch (e) {
-      if (active.current) setError(getErrorMessage(e, "Change unconfirmed. Refresh the question history before trying again."));
+      if (active.current) setError(getErrorMessage(e, publish
+        ? 'Publication unconfirmed. Check question history before retrying.'
+        : 'Draft save unconfirmed. Check your draft before retrying.'));
     } finally {
       if (active.current) setBusy(false);
     }
@@ -302,7 +304,7 @@ function QuestionEditor({
       setLatest(response.question);
       setChoices({});
     } catch (e) {
-      setError(getErrorMessage(e, "Change unconfirmed. Refresh the question history before trying again."));
+      setError(getErrorMessage(e, "Couldn’t load the latest question. Try comparing again."));
     } finally {
       setBusy(false);
     }
@@ -631,7 +633,7 @@ function QuestionEditor({
           >
             {showHistory ? 'Hide' : 'View'} revision history
           </button>
-          {history.error && <p data-feedback="notice" role="alert">{getErrorMessage(history.error, "Couldn’t load the question history. Refresh to try again.")}</p>}
+          {history.error && <p data-feedback="notice" role="alert">{getErrorMessage(history.error, "Refresh to load question history.")}</p>}
           {showHistory &&
             revisions.map((revision) => (
               <details key={revision.revision} className="py-4 border-b">

@@ -17,7 +17,7 @@ interface ProgressionState {
   loadCollection: (kind: Collection, append?: boolean) => Promise<void>;
   loadTopicIds: (ids: string[]) => Promise<void>;
   receipt: (query: { matchId?: string; sourceId?: string }) => Promise<Receipt | null>;
-  publicPlayer: (userId: string, section?: PublicSection) => Promise<void>; invalidatePublic: () => void;
+  publicPlayer: (userId: string, section?: PublicSection, refresh?: boolean) => Promise<void>; invalidatePublic: () => void;
   save: (changes: { selections?: ProgressionSelections; preferences?: Partial<ProgressionPreferences> }, expectedRevision?: number) => Promise<boolean>;
   acknowledge: (sourceIds: string[]) => Promise<void>;
 }
@@ -147,12 +147,22 @@ export const useProgressionStore = create<ProgressionState>((set, get) => {
         return null;
       }
     },
-    publicPlayer: (userId, section = 'identity') => {
+    publicPlayer: (userId, section = 'identity', refresh = false) => {
       if (!get().ownerId) return Promise.resolve();
       const generation = get().generation, visibilityRevision = get().publicRevision;
       const key = userId + ':' + section, requestKey = generation + ':' + visibilityRevision + ':' + key;
+      if (refresh) {
+        set(state => {
+          const publicPlayers = { ...state.publicPlayers }, publicErrors = { ...state.publicErrors };
+          delete publicPlayers[key];
+          delete publicErrors[key];
+          return { publicPlayers, publicErrors };
+        });
+      }
+      // A user opening the full section needs a fresh permission decision,
+      // even when a background preview request is already in flight.
       const pending = publicRequests.get(requestKey);
-      if (pending) return pending;
+      if (!refresh && pending) return pending;
       const sequence = (sequences[key] || 0) + 1;
       sequences[key] = sequence;
       const task = (async () => {
@@ -160,8 +170,25 @@ export const useProgressionStore = create<ProgressionState>((set, get) => {
           const player = await nakama.rpc<PublicProgression>('get_player_progression', { userId, section });
           if (!current(generation) || get().publicRevision !== visibilityRevision || sequences[key] !== sequence) return;
           if (player.userId !== userId) throw new Error('PROGRESSION_UNAVAILABLE');
+          const currentIdentity = get().publicPlayers[userId + ':identity'];
+          if (section !== 'identity' && currentIdentity && player.revision < currentIdentity.revision &&
+              (!currentIdentity.visible || !(section === 'topics' ? currentIdentity.canViewTopics : currentIdentity.canViewAchievements))) return;
           if ((get().publicPlayers[key]?.revision ?? -1) > player.revision) return;
-          set((state) => ({ publicPlayers: { ...state.publicPlayers, [key]: player }, publicErrors: { ...state.publicErrors, [key]: false } }));
+          set(state => {
+            const publicPlayers = { ...state.publicPlayers, [key]: player };
+            // Every section carries the current visibility decision. Stop
+            // presenting a previously public identity when access is revoked.
+            const identityKey = userId + ':identity';
+            const identity = state.publicPlayers[identityKey];
+            if (identity && player.revision >= identity.revision && (!player.visible ||
+                (section !== 'identity' && ((identity.canViewTopics && !player.canViewTopics) ||
+                  (identity.canViewAchievements && !player.canViewAchievements))))) {
+              publicPlayers[identityKey] = player;
+              if (!player.visible || !player.canViewTopics) delete publicPlayers[userId + ':topics'];
+              if (!player.visible || !player.canViewAchievements) delete publicPlayers[userId + ':achievements'];
+            }
+            return { publicPlayers, publicErrors: { ...state.publicErrors, [key]: false } };
+          });
         } catch {
           if (current(generation) && get().publicRevision === visibilityRevision && sequences[key] === sequence) set((state) => {
             const publicPlayers = { ...state.publicPlayers }; delete publicPlayers[key];
@@ -170,7 +197,9 @@ export const useProgressionStore = create<ProgressionState>((set, get) => {
         }
       })();
       publicRequests.set(requestKey, task);
-      void task.finally(() => publicRequests.delete(requestKey));
+      void task.finally(() => {
+        if (publicRequests.get(requestKey) === task) publicRequests.delete(requestKey);
+      });
       return task;
     },
     invalidatePublic: () => set((state) => ({ publicPlayers: {}, publicErrors: {}, publicRevision: state.publicRevision + 1 })),

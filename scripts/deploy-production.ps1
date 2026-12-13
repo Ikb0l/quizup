@@ -85,6 +85,9 @@ if ($tunnelEnabled) {
 $env:RUNTIME_BUNDLE_PATH = "../server/releases/$($env:BUILD_REVISION)/build"
 $env:RUNTIME_CONFIG_PATH = "../server/releases/$($env:BUILD_REVISION)/production.yml"
 $env:VITE_APP_VERSION = $env:BUILD_REVISION
+$env:VITE_USE_PROXY = Get-PreparedEnvValue -filePath $envOutputFile -name 'VITE_USE_PROXY'
+$env:CLIENT_WEB_PORT = Get-PreparedEnvValue -filePath $envOutputFile -name 'CLIENT_WEB_PORT'
+$env:ADMIN_WEB_PORT = Get-PreparedEnvValue -filePath $envOutputFile -name 'ADMIN_WEB_PORT'
 if ([string]::IsNullOrWhiteSpace($env:NAKAMA_API_PORT)) { $env:NAKAMA_API_PORT = '7350' }
 
 $runningNakama = docker compose @composeArgs ps -q nakama

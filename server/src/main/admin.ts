@@ -24,7 +24,7 @@ import {
   isValidCategoryFromDb,
   normalizeCategoryType,
 } from './config';
-import { GAME_CONFIG, getLeaderboardDisplayName } from './constants';
+import { buildLeaderboardId, GAME_CONFIG, getLeaderboardDisplayName } from './constants';
 import { refreshQuestionCache } from './match-helpers';
 import { getRankTierKeyForMmr, refreshPlayerRatingLeaderboards, refreshTopicRatingLeaderboards } from './mmr';
 import { rpcHealthCheck, rpcServerStatus } from './rpc-core';
@@ -549,7 +549,7 @@ function getRankedResetCategoryLeaderboardIds(
     if (!safeCategory) continue;
     var baseId = 'category_' + safeCategory;
     var candidateIds = [
-      baseId,
+      buildLeaderboardId(safeCategory, 'all'),
       baseId + '_daily',
       baseId + '_weekly',
       baseId + '_monthly',
@@ -4121,7 +4121,7 @@ export function rpcAdminCreateCategory(
     // Create leaderboard for the new category
     try {
       nk.leaderboardCreate(
-        'category_' + categoryKey,
+        buildLeaderboardId(categoryKey, 'all'),
         true,
         'desc',
         'set',

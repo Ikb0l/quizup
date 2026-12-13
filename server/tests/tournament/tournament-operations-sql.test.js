@@ -77,6 +77,31 @@ test('tournament operations: schedules, guards, receipts and support', {skip:!en
  const db=new Client({connectionString:url}); await db.connect();
  try {
   for(const [name,run] of [
+   ['changing the draw removes obsolete lower and final windows without replacing surviving window IDs',async()=>{
+    const f=await fixture(db,{},'double_elimination');
+    const windows=async()=> (await db.query('SELECT id,bracket_type FROM tournament_round_windows WHERE tournament_id=$1 ORDER BY round_number',[f.event])).rows;
+    const before=await windows();
+    assert.ok(before.some(row=>row.bracket_type==='losers'));
+    await db.query("UPDATE tournaments SET format='single_elimination' WHERE id=$1",[f.event]);
+    const after=await windows();
+    assert.equal(after.length,3);
+    assert.deepEqual(after,before.filter(row=>row.bracket_type==='winners'));
+   }],
+   ['an assigned bot and the preferred player identity survive the operations read',async()=>{
+    const f=await fixture(db), bot=randomUUID();
+    await db.query('INSERT INTO tournament_bot_profiles(id,bot_key,display_name) VALUES($1,$2,$3)',[bot,'bot_'+bot,'Demo bot']);
+    await db.query('UPDATE tournament_participants SET user_id=NULL, is_bot=true,bot_profile_id=$1 WHERE id=$2',[bot,f.participants[1]]);
+    await db.query(`INSERT INTO storage(collection,key,user_id,value,version) VALUES
+      ('player_data','telegram',$1,'{"firstName":"Provider"}','v1'),
+      ('player_data','profile_overrides',$1,'{"displayName":"Quiz player"}','v1')`,[f.users[0]]);
+    await runningMatch(db,f);
+    const view=(await db.query('SELECT tournament_operations_detail($1,$2,true) result',[f.event,f.actor])).rows[0].result;
+    const match=view.matches[0];
+    assert.deepEqual([match.player1ParticipantId,match.player2ParticipantId],f.participants);
+    assert.equal(match.player2Id,null);
+    assert.equal(match.player2Name,'Demo bot');
+    assert.equal(match.player1Name,'Quiz player');
+   }],
    ['configure is atomic and read models are usable',async()=>{
     const f=await fixture(db); const id=await runningMatch(db,f);
     const view=(await db.query('SELECT tournament_operations_detail($1,$2,true) result',[f.event,f.users[0]])).rows[0].result;
@@ -444,7 +469,8 @@ test('tournament operations: schedules, guards, receipts and support', {skip:!en
     const f=await fixture(db,{noShowMinutes:1});const id=await runningMatch(db,f);await openWindow(db,f.event);
     await db.query("UPDATE tournament_matches SET ready_at=now()-interval '5 minutes' WHERE id=$1",[id]);
     await db.query("UPDATE tournament_operations SET created_at=now()-interval '1 hour' WHERE tournament_id=$1",[f.event]);
-    await db.query("UPDATE tournament_operations_heartbeat SET last_seen_at=now()-interval '10 minutes'");
+    await db.query(`UPDATE tournament_operations_heartbeat SET
+      last_seen_at=now()-interval '10 minutes',last_success_at=now()-interval '10 minutes'`);
     await db.query('SELECT tournament_operations_maintenance(100)');
     assert.ok((await db.query('SELECT outage_at FROM tournament_operations WHERE tournament_id=$1',[f.event])).rows[0].outage_at);
     assert.equal(Number((await db.query('SELECT count(*) FROM tournament_cases WHERE match_id=$1',[id])).rows[0].count),0);

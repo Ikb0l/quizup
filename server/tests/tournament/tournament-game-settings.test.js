@@ -147,12 +147,59 @@ test('admin tournament bot policy update is persisted and returned by get_game_s
   assert.equal(getPayload.flowPacingResolved.ranked.preset, 'turbo');
   assert.equal(getPayload.flowPacingResolved.practice.preset, 'fast');
   assert.equal(getPayload.flowPacingResolved.vocabUi, undefined);
-  assert.equal(getPayload.tournamentBotPolicy.enabled, true);
-  assert.equal(getPayload.tournamentBotPolicy.fillOnStart, true);
-  assert.equal(getPayload.tournamentBotPolicy.replaceMissingBeforeMatch, true);
-  assert.equal(getPayload.tournamentBotPolicy.botMmr, 1925);
-  assert.equal(getPayload.tournamentBotPolicy.difficulty.baseAccuracy, 0.91);
-  assert.equal(getPayload.tournamentBotPolicy.difficulty.nearMissChance, 0.66);
+  assert.deepEqual(getPayload.tournamentBotPolicy, newPolicy);
+});
+
+test('partial bot settings updates preserve existing prize scaling and accept zero and false values', () => {
+  CONFIG_CACHE_STORE.cache = {};
+  const nk = new GameSettingsMockNakama();
+  const logger = createLogger();
+  const ctx = { userId: 'admin1', env: { ADMIN_TELEGRAM_IDS: '1' } };
+  nk.config.set('bot_tournament_default_policy', { rewardCoinMultiplier: 0.5 });
+  rpcAdminUpdateGameSettings(ctx, logger, nk, JSON.stringify({
+    expectedConfigRevision: 0,
+    tournamentBotPolicy: { enabled: false, fillOnStart: false, replaceMissingBeforeMatch: false,
+      skipMmrBonusWhenBotInfluenced: false, botMmr: 0,
+      difficulty: { nearMissChance: 0, roundDelayReductionMs: 0, roundAccuracyBonus: 0 } },
+  }));
+  const saved = JSON.parse(rpcGetGameSettings(ctx, logger, nk, '{}'));
+  assert.equal(saved.tournamentBotPolicy.rewardCoinMultiplier, 0.5);
+  assert.equal(saved.tournamentBotEnabled, false);
+  assert.equal(saved.tournamentBotFillOnStart, false);
+  assert.equal(saved.tournamentBotReplaceMissingBeforeMatch, false);
+  assert.equal(saved.tournamentBotSkipMmrBonusWhenBotInfluenced, false);
+  assert.equal(saved.tournamentBotMmr, 0);
+  assert.equal(saved.tournamentBotNearMissChance, 0);
+  assert.equal(saved.tournamentBotRoundAccuracyBonus, 0);
+  assert.equal(saved.tournamentBotRoundDelayReductionMs, 0);
+});
+
+test('invalid partial bot edits leave the saved profile and revision intact', () => {
+  CONFIG_CACHE_STORE.cache = {};
+  const nk = new GameSettingsMockNakama();
+  const logger = createLogger();
+  const ctx = { userId: 'admin1', env: { ADMIN_TELEGRAM_IDS: '1' } };
+  const update = (patch) => rpcAdminUpdateGameSettings(ctx, logger, nk,
+    JSON.stringify({ expectedConfigRevision: nk.revision, ...patch }));
+  update({ tournamentBotBaseAccuracy: 0.8, tournamentBotMinDelayMs: 400, tournamentBotMaxDelayMs: 600 });
+  const saved = JSON.parse(rpcGetGameSettings(ctx, logger, nk, '{}'));
+  assert.equal(saved.tournamentBotBaseAccuracy, 0.8);
+  for (const patch of [
+    { tournamentBotEnabled: 'false' },
+    { tournamentBotMmr: 10001 },
+    { tournamentBotPolicy: { difficulty: { minAccuracy: 0.81 } } },
+    { tournamentBotMaxAccuracy: 0.79 },
+    { tournamentBotRoundAccuracyBonus: 0.101 },
+    { tournamentBotPolicy: { difficulty: { minDelayMs: 601 } } },
+    { tournamentBotMaxDelayMs: 399 },
+    { tournamentBotRoundDelayReductionMs: 0.5 },
+    { tournamentBotNearMissChance: -0.01 },
+  ]) {
+    assert.throws(() => update(patch), /switch value|cannot exceed|Enter a/);
+    assert.equal(nk.revision, 1);
+  }
+  const reloaded = JSON.parse(rpcGetGameSettings(ctx, logger, nk, '{}'));
+  assert.deepEqual(reloaded.tournamentBotPolicy, saved.tournamentBotPolicy);
 });
 
 test('get_game_settings bypasses stale cache for strongly consistent keys', () => {
@@ -272,4 +319,27 @@ test('admin update rejects invalid flow pacing presets', () => {
       })
     );
   }, /Ranked flow preset must be one of: classic, balanced, turbo/);
+});
+
+test('invalid match rules and notification fields never silently change a saved revision', () => {
+  CONFIG_CACHE_STORE.cache = {};
+  const nk = new GameSettingsMockNakama();
+  const ctx = { userId: 'admin1', env: { ADMIN_TELEGRAM_IDS: '1' } };
+  const update = patch => rpcAdminUpdateGameSettings(ctx, createLogger(), nk,
+    JSON.stringify({ expectedConfigRevision: nk.revision, ...patch }));
+  update({ timePerQuestion: 15, communityAlertsEnabled: true, telegramDispatchPerRun: 0,
+    telegramMiniappDeeplinkBase: 'https://t.me/bk_test_bot?startapp={payload}' });
+  const original = [...nk.config], revision = nk.revision;
+  for (const invalid of [
+    { questionsPerMatch: 2.5 }, { questionsPerMatchNormal: 10.9 }, { questions_per_match_vocabulary: 9.5 },
+    { maxQuestionsPerMatchNormal: 2.2 }, { max_questions_per_match_vocabulary: 5.5 },
+    { timePerQuestion: 10.05 }, { communityOnlineThreshold: 3.21 }, { community_online_cooldown_minutes: 1.5 },
+    { communityDispatchBatchSize: 20.25 }, { telegram_dispatch_per_run: 0.01 }, { communityAlertsEnabled: 'maybe' },
+    { telegramMiniappDeeplinkBase: 'bad link' }, { telegramMiniappDeeplinkBase: 'https://t.me/bot?startapp=fixed' },
+    { telegramMiniappDeeplinkBase: 'https://t.me/bot?startapp={payload}&startapp={payload}' },
+  ]) {
+    assert.throws(() => update(invalid), /whole number|link|switch value|startapp/);
+    assert.equal(nk.revision, revision);
+    assert.deepEqual([...nk.config], original);
+  }
 });

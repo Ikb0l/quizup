@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { PlayerPortrait } from '../social/SocialUI';
 import { CrownIcon } from '../ui/Icons';
 import { RankArtwork, type RankArtworkMotion } from './RankArtwork';
-import { AnimatedNumber } from '../ui/AnimatedNumber';
+
 import type { RankTierInfo } from '../../shared/types/game';
 
 export interface Standing {
@@ -70,7 +70,7 @@ export function Podium({
   userId?: string;
   onOpen: (id: string) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   // Render only actual entries. Equal server ranks stay equal; vacant places are not invented.
   return (
     <div
@@ -91,7 +91,7 @@ export function Podium({
           </span>
           <strong>{entry.name}</strong>
           <span className="competition-podium__rating">
-            <AnimatedNumber value={entry.score} /> <small>MMR</small>
+            {entry.score.toLocaleString(i18n.language)} <small>MMR</small>
           </span>
           <span className="competition-podium__identity-mark">
             {entry.id === userId ? (

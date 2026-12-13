@@ -1,3 +1,4 @@
+import { searchTopics } from '../../lib/topicSearch';
 import { useAuthStore } from '../../stores/authStore';
 import { createCommunityWriteRetry } from '../../lib/community-write-retry';
 import { useState } from 'react';
@@ -14,7 +15,12 @@ export function CommunityPreferences({ interests = false }: { interests?: boolea
   const { t } = useTranslation();
   const config = useCommunityRead<CommunityConfig>({ view: 'config' });
   const result = useCommunityRead<Preferences>({ view: 'preferences' });
-  if (!config.data || !result.data) return <><CommunityError code={result.error} retry={() => void result.refresh()} /><p role="status">{t('common.loading')}</p></>;
+  if (!config.data || !result.data) {
+    const missing = !config.data ? config : result;
+    return missing.error
+      ? <CommunityError code={missing.error} retry={() => void missing.refresh()} />
+      : <p role="status">{t('common.loading')}</p>;
+  }
   return <PreferencesForm key={interests ? 'interests' : 'settings'} config={config.data} preferences={result.data} interests={interests} refresh={() => void result.refresh()} />;
 }
 function PreferencesForm({ config, preferences, interests, refresh }: { config: CommunityConfig; preferences: Preferences; interests: boolean; refresh: () => void }) {
@@ -24,9 +30,21 @@ function PreferencesForm({ config, preferences, interests, refresh }: { config: 
   const [failedIntent, setFailedIntent] = useState<Omit<CommunityWriteRequest, 'requestId'> | null>(null);
   const [revision, setRevision] = useState(preferences.revision);
   const stale = revision !== preferences.revision;
-  const [selected, setSelected] = useState<string[]>(() => interests ? [...new Set(preferences.discoverable ? preferences.publicTopicIds : preferences.followedTopicIds)].filter(id => config.topics.some(topic => topic.id === id && topic.active && topic.communityEnabled)).slice(0, 10) : preferences.publicTopicIds);
+  const availableTopics = config.topics.filter(topic => topic.active && topic.communityEnabled && topic.followable !== false);
+  const availableIds = new Set(availableTopics.map(topic => topic.id));
+  const savedPublicIds = preferences.publicTopicIds.filter(id => availableIds.has(id));
+  const unavailable = preferences.publicTopicIds.filter(id => !availableIds.has(id))
+    .map(id => config.topics.find(topic => topic.id === id)?.name || id);
+  const [selection, setSelected] = useState<string[]>(() => {
+    const initial = interests && !preferences.discoverable ? preferences.followedTopicIds : savedPublicIds;
+    return [...new Set(initial)].filter(id => availableIds.has(id)).slice(0, 10);
+  });
+  // A topic can also retire while the form is open.
+  const selected = selection.filter(id => availableIds.has(id));
   const [search, setSearch] = useState('');
   const [publicInterests, setPublicInterests] = useState(preferences.discoverable);
+  const interestsChanged = interests || publicInterests !== preferences.discoverable ||
+    selected.length !== savedPublicIds.length || selected.some(id => !savedPublicIds.includes(id));
   const [notifications, setNotifications] = useState(preferences.notifications);
   const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null), [success, setSuccess] = useState(false);
   async function write(request: Omit<CommunityWriteRequest, 'requestId'>) {
@@ -35,8 +53,7 @@ function PreferencesForm({ config, preferences, interests, refresh }: { config: 
     try { const result = await useCommunityStore.getState().write(prepared); retry.complete(ownerId, prepared); setFailedIntent(null); if (request.operation === 'preferences' && result.revision !== undefined) setRevision(result.revision); await useTopicFollowStore.getState().fetch(true); setSuccess(true); }
     catch (e) { setFailedIntent(request); const code = communityError(e); setError(code); if (code === 'COMMUNITY_STALE') refresh(); } finally { setBusy(false); }
   }
-  const availableTopics = config.topics.filter(topic => topic.active && topic.communityEnabled);
-  const visibleTopics = availableTopics.filter(topic => topic.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
+  const visibleTopics = searchTopics(availableTopics, search);
   const sharing = <label className="community-switch"><span><strong>{t('community.publicInterests')}</strong><small>{t('community.sharingHint')}</small></span><input type="checkbox" checked={publicInterests} onChange={e => { setPublicInterests(e.target.checked); setSuccess(false); }} /><span className="community-switch-track" aria-hidden="true" /></label>;
   const topicPicker = <>
           <div className="community-picker-heading"><h2>{t('community.interests')}</h2><span role="status" aria-label={t('community.chooseUpToTen', { count: selected.length })}>{selected.length}<span> / 10</span></span></div>
@@ -49,9 +66,21 @@ function PreferencesForm({ config, preferences, interests, refresh }: { config: 
           {selected.length >= 10 && <p className="community-selection-limit">{t('community.interestLimit')}</p>}
   </>;
   return <section className="community-preferences"><header className="community-preferences-heading"><h1>{t(interests ? 'community.chooseInterests' : 'community.settings')}</h1><p>{t(interests ? 'community.interestsShortHint' : 'community.settingsShortHint')}</p></header>
-    <form onSubmit={e => { e.preventDefault(); void write({ operation: 'preferences', expectedRevision: revision, ...(interests ? { followTopicIds: selected, onboardingComplete: true } : {}), discoverable: publicInterests, publicTopicIds: publicInterests ? selected : [], notifications }); }}>
+    <form onSubmit={e => {
+      e.preventDefault();
+      void write({
+        operation: 'preferences', expectedRevision: revision, notifications,
+        ...(interests ? { followTopicIds: selected, onboardingComplete: true } : {}),
+        // Omitting these fields leaves the existing interests untouched when
+        // only notification settings change, including retired topic IDs.
+        ...(interestsChanged ? { discoverable: publicInterests, publicTopicIds: publicInterests ? selected : [] } : {}),
+      });
+    }}>
       <fieldset disabled={busy}><legend className="sr-only">{t(interests ? 'community.interests' : 'community.settings')}</legend>
         {!interests && sharing}
+        {unavailable.length > 0 && <p className="community-notice" role="status">
+          {t('community.unavailableInterests', { topics: unavailable.join(', ') })}
+        </p>}
         {interests ? topicPicker : publicInterests && <details className="community-shared-topics"><summary><span>{t('community.interests')}</span><small>{selected.length} / 10</small><ChevronRightIcon size={17} /></summary>{topicPicker}</details>}
         {interests && sharing}
         {!interests && <div className="community-notification-preferences"><h2>{t('community.notifications')}</h2>{(['comments', 'replies', 'moderation'] as const).map(key => <label className="community-switch" key={key}><span>{t('community.notification.' + key)}</span><input type="checkbox" checked={notifications[key]} onChange={e => { setNotifications({ ...notifications, [key]: e.target.checked }); setSuccess(false); }} /><span className="community-switch-track" aria-hidden="true" /></label>)}</div>}

@@ -45,7 +45,7 @@ test('source facts freeze the first accepted answer, actual topic, human identit
       [peer]: { oderId: peer, answers: [{ questionIndex: 0, answerIndex: 0, correct: false }] } } };
     const result = sources.buildProgressionSources(state, { winnerId: owner, reason: 'completed' }, nk);
     assert.equal(result.length, 2);
-    assert.equal(result[0].logicalSourceId, 'tournament:series:game:2');
+    assert.equal(result[0].logicalSourceId, 'tournament:series:game:2:attempt:' + nk.sha256Hash(state.matchId));
     assert.equal(result[0].facts.questions[0].correct, true);
     assert.equal(result[0].facts.questions[1].accepted, false);
     assert.equal(result[0].facts.questions[2].accepted, false);

@@ -1,3 +1,4 @@
+import { gameNumberErrors, miniAppLinkError, type GameNumberErrors } from '../shared/game-setting-rules';
 import { getConductPolicy, validateConductPolicy } from './ranked-conduct';
 import { feedbackPolicyErrors } from '../shared/match-feedback';
 import { withAdminMutationAudit } from './admin-mutation-audit';
@@ -31,14 +32,6 @@ function parseBoolean(value: any, fallback: boolean): boolean {
   if (value === true || value === 'true' || value === 1 || value === '1' || value === 't') return true;
   if (value === false || value === 'false' || value === 0 || value === '0' || value === 'f') return false;
   return fallback;
-}
-
-function parseNumber(value: any, fallback: number, minValue: number, maxValue: number): number {
-  var parsed = typeof value === 'number' ? value : parseFloat(String(value));
-  if (!Number.isFinite(parsed)) parsed = fallback;
-  if (parsed < minValue) parsed = minValue;
-  if (parsed > maxValue) parsed = maxValue;
-  return parsed;
 }
 
 function parseIntNumber(value: any, fallback: number, minValue: number, maxValue: number): number {
@@ -157,83 +150,41 @@ function applyFlowPacingProfilesFromRequest(request: any, currentProfiles: FlowP
   return normalizeFlowPacingProfiles(pacingPayload, currentProfiles);
 }
 
-function applyTournamentBotSettingsFromRequest(request: any, currentPolicy: TournamentBotPolicy): TournamentBotPolicy {
-  var nextPolicy = normalizeTournamentBotPolicy(currentPolicy, currentPolicy);
-
-  var policyPayload = request.tournamentBotPolicy !== undefined
-    ? request.tournamentBotPolicy
-    : request.tournament_bot_policy;
-  if (policyPayload !== undefined) {
-    var sanitizedOverride = sanitizeTournamentBotPolicyOverride(policyPayload);
-    nextPolicy = normalizeTournamentBotPolicy(sanitizedOverride, nextPolicy);
-  }
-
-  if (request.tournamentBotEnabled !== undefined) {
-    nextPolicy.enabled = parseBoolean(request.tournamentBotEnabled, nextPolicy.enabled);
-  }
-  if (request.tournamentBotFillOnStart !== undefined) {
-    nextPolicy.fillOnStart = parseBoolean(request.tournamentBotFillOnStart, nextPolicy.fillOnStart);
-  }
-  if (request.tournamentBotReplaceMissingBeforeMatch !== undefined) {
-    nextPolicy.replaceMissingBeforeMatch = parseBoolean(
-      request.tournamentBotReplaceMissingBeforeMatch,
-      nextPolicy.replaceMissingBeforeMatch
-    );
-  }
-  if (request.tournamentBotMmr !== undefined) {
-    nextPolicy.botMmr = parseIntNumber(request.tournamentBotMmr, nextPolicy.botMmr, 0, 10000);
-  }
-  if (request.tournamentBotSkipMmrBonusWhenBotInfluenced !== undefined) {
-    nextPolicy.skipMmrBonusWhenBotInfluenced = parseBoolean(
-      request.tournamentBotSkipMmrBonusWhenBotInfluenced,
-      nextPolicy.skipMmrBonusWhenBotInfluenced
-    );
-  }
-
-  if (request.tournamentBotBaseAccuracy !== undefined) {
-    nextPolicy.difficulty.baseAccuracy = parseNumber(request.tournamentBotBaseAccuracy, nextPolicy.difficulty.baseAccuracy, 0.1, 0.999);
-  }
-  if (request.tournamentBotMinAccuracy !== undefined) {
-    nextPolicy.difficulty.minAccuracy = parseNumber(request.tournamentBotMinAccuracy, nextPolicy.difficulty.minAccuracy, 0.05, 0.995);
-  }
-  if (request.tournamentBotMaxAccuracy !== undefined) {
-    nextPolicy.difficulty.maxAccuracy = parseNumber(request.tournamentBotMaxAccuracy, nextPolicy.difficulty.maxAccuracy, 0.1, 0.999);
-  }
-  if (request.tournamentBotRoundAccuracyBonus !== undefined) {
-    nextPolicy.difficulty.roundAccuracyBonus = parseNumber(
-      request.tournamentBotRoundAccuracyBonus,
-      nextPolicy.difficulty.roundAccuracyBonus,
-      0,
-      0.1
-    );
-  }
-  if (request.tournamentBotMinDelayMs !== undefined) {
-    nextPolicy.difficulty.minDelayMs = parseIntNumber(request.tournamentBotMinDelayMs, nextPolicy.difficulty.minDelayMs, 250, 30000);
-  }
-  if (request.tournamentBotMaxDelayMs !== undefined) {
-    nextPolicy.difficulty.maxDelayMs = parseIntNumber(request.tournamentBotMaxDelayMs, nextPolicy.difficulty.maxDelayMs, 300, 60000);
-  }
-  if (request.tournamentBotRoundDelayReductionMs !== undefined) {
-    nextPolicy.difficulty.roundDelayReductionMs = parseIntNumber(
-      request.tournamentBotRoundDelayReductionMs,
-      nextPolicy.difficulty.roundDelayReductionMs,
-      0,
-      5000
-    );
-  }
-  if (request.tournamentBotNearMissChance !== undefined) {
-    nextPolicy.difficulty.nearMissChance = parseNumber(
-      request.tournamentBotNearMissChance,
-      nextPolicy.difficulty.nearMissChance,
-      0,
-      1
-    );
-  }
-
-  return normalizeTournamentBotPolicy(nextPolicy, currentPolicy);
+function checkNumberErrors(errors: GameNumberErrors): void {
+  const key = Object.keys(errors)[0] as keyof GameNumberErrors;
+  if (key) throw new Error(key + ' — ' + errors[key]);
 }
 
-// RPC: Get game settings (public - for client to display)
+function applyTournamentBotSettingsFromRequest(request: any, current: TournamentBotPolicy): TournamentBotPolicy {
+  const policy = request.tournamentBotPolicy ?? request.tournament_bot_policy ?? {};
+  const difficulty = policy.difficulty ?? policy.difficultyProfile ?? policy.difficulty_profile ?? {};
+  if (typeof policy !== 'object' || Array.isArray(policy) || typeof difficulty !== 'object' || Array.isArray(difficulty)) {
+    throw new Error('Tournament bot settings must be an object');
+  }
+  // Resolve partial and legacy flat updates before comparing related limits.
+  // Normalizing each fragment first could silently swap or clamp an invalid pair.
+  const merged = { ...current.difficulty };
+  for (const key of Object.keys(merged) as (keyof typeof merged)[]) {
+    const flat = 'tournamentBot' + key[0].toUpperCase() + key.slice(1);
+    if (request[flat] !== undefined) merged[key] = request[flat];
+    else if (difficulty[key] !== undefined) merged[key] = difficulty[key];
+  }
+  const mmr = request.tournamentBotMmr !== undefined ? request.tournamentBotMmr :
+    policy.botMmr !== undefined ? policy.botMmr : policy.bot_mmr !== undefined ? policy.bot_mmr : current.botMmr;
+  checkNumberErrors(gameNumberErrors({ ...merged, botMmr: mmr }));
+  const overrides = sanitizeTournamentBotPolicyOverride(policy);
+  for (const key of ['enabled', 'fillOnStart', 'replaceMissingBeforeMatch', 'skipMmrBonusWhenBotInfluenced']) {
+    const flat = 'tournamentBot' + key[0].toUpperCase() + key.slice(1);
+    const snake = key.replace(/[A-Z]/g, char => '_' + char.toLowerCase());
+    const value = request[flat] !== undefined ? request[flat] : policy[key] !== undefined ? policy[key] : policy[snake];
+    if (value !== undefined) {
+      if (typeof value !== 'boolean') throw new Error('Expected a switch value for ' + key);
+      overrides[key] = value;
+    }
+  }
+  return normalizeTournamentBotPolicy({ ...overrides, botMmr: mmr, difficulty: merged }, current);
+}
+
 export function rpcGetGameSettings(
   ctx: nkruntime.Context,
   logger: nkruntime.Logger,
@@ -415,82 +366,21 @@ export function rpcAdminUpdateGameSettings(
       || telegramDispatchPerRun !== undefined
       || telegramMiniappDeeplinkBase !== undefined;
 
-    // Validate inputs
-    if (questionsPerMatch !== undefined) {
-      if (typeof questionsPerMatch !== 'number' || questionsPerMatch < 1 || questionsPerMatch > 1000) {
-        throw new Error('Questions per match must be between 1 and 1000');
-      }
+    if (questionsPerMatch !== undefined) checkNumberErrors(gameNumberErrors({ questionsPerMatchNormal: questionsPerMatch }));
+    checkNumberErrors(gameNumberErrors({
+      questionsPerMatchNormal, questionsPerMatchVocabulary, maxQuestionsPerMatchNormal,
+      maxQuestionsPerMatchVocabulary, timePerQuestion, communityOnlineThreshold,
+      communityOnlineCooldownMinutes, communityDispatchBatchSize, telegramDispatchPerRun,
+    }));
+    if (communityAlertsEnabled !== undefined && typeof communityAlertsEnabled !== 'boolean') {
+      throw new Error('Expected a switch value for community alerts');
     }
-
-    if (questionsPerMatchNormal !== undefined) {
-      if (typeof questionsPerMatchNormal !== 'number' || questionsPerMatchNormal < 1 || questionsPerMatchNormal > 1000) {
-        throw new Error('Default questions per match for normal categories must be between 1 and 1000');
-      }
-    }
-
-    if (questionsPerMatchVocabulary !== undefined) {
-      if (typeof questionsPerMatchVocabulary !== 'number' || questionsPerMatchVocabulary < 1 || questionsPerMatchVocabulary > 1000) {
-        throw new Error('Default questions per match for vocabulary categories must be between 1 and 1000');
-      }
-    }
-
-    if (maxQuestionsPerMatchNormal !== undefined) {
-      if (typeof maxQuestionsPerMatchNormal !== 'number' || maxQuestionsPerMatchNormal < 1 || maxQuestionsPerMatchNormal > 1000) {
-        throw new Error('Normal category max questions must be between 1 and 1000');
-      }
-    }
-
-    if (maxQuestionsPerMatchVocabulary !== undefined) {
-      if (typeof maxQuestionsPerMatchVocabulary !== 'number'
-        || maxQuestionsPerMatchVocabulary < 1
-        || maxQuestionsPerMatchVocabulary > 1000) {
-        throw new Error('Vocabulary category max questions must be between 1 and 1000');
-      }
-    }
-
-    if (timePerQuestion !== undefined) {
-      if (typeof timePerQuestion !== 'number' || timePerQuestion < 5 || timePerQuestion > 200) {
-        throw new Error('Time per question must be between 5 and 200 seconds');
-      }
-    }
-
-    if (communityOnlineThreshold !== undefined) {
-      if (typeof communityOnlineThreshold !== 'number' || communityOnlineThreshold < 1 || communityOnlineThreshold > 1000000) {
-        throw new Error('Community online threshold must be between 1 and 1,000,000');
-      }
-    }
-
-    if (communityOnlineCooldownMinutes !== undefined) {
-      if (typeof communityOnlineCooldownMinutes !== 'number'
-        || communityOnlineCooldownMinutes < 1
-        || communityOnlineCooldownMinutes > 1440) {
-        throw new Error('Community cooldown must be between 1 and 1440 minutes');
-      }
-    }
-
-    if (communityDispatchBatchSize !== undefined) {
-      if (typeof communityDispatchBatchSize !== 'number'
-        || communityDispatchBatchSize < 10
-        || communityDispatchBatchSize > 2000) {
-        throw new Error('Community dispatch batch size must be between 10 and 2000');
-      }
-    }
-
-    if (telegramDispatchPerRun !== undefined) {
-      if (typeof telegramDispatchPerRun !== 'number'
-        || telegramDispatchPerRun < 0
-        || telegramDispatchPerRun > 500) {
-        throw new Error('Telegram dispatch per run must be between 0 and 500');
-      }
-    }
-
     if (telegramMiniappDeeplinkBase !== undefined) {
       if (typeof telegramMiniappDeeplinkBase !== 'string') {
         throw new Error('Telegram Mini App deeplink base must be a string');
       }
-      if (telegramMiniappDeeplinkBase.length > 500) {
-        throw new Error('Telegram Mini App deeplink base must be 500 chars or less');
-      }
+      const problem = miniAppLinkError(telegramMiniappDeeplinkBase);
+      if (problem) throw new Error(problem);
     }
 
     if (hasFlowPacingInput) {
@@ -611,6 +501,7 @@ export function rpcAdminUpdateGameSettings(
         fillOnStart: updatedTournamentBotPolicy.fillOnStart,
         replaceMissingBeforeMatch: updatedTournamentBotPolicy.replaceMissingBeforeMatch,
         botMmr: updatedTournamentBotPolicy.botMmr,
+        rewardCoinMultiplier: updatedTournamentBotPolicy.rewardCoinMultiplier,
         skipMmrBonusWhenBotInfluenced: updatedTournamentBotPolicy.skipMmrBonusWhenBotInfluenced,
       };
       changes.bot_tournament_difficulty_profile = updatedTournamentBotPolicy.difficulty;

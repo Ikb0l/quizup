@@ -270,6 +270,83 @@ test('completion saves private reviews before results and retry never reapplies 
 });
 
 
+for (const mode of ['ranked', 'challenge', 'bot']) {
+  test(`${mode} settles on the first healthy pass and recovers an interrupted result in one fresh worker`, () => {
+    const {recoverMatchCompletions} = require('../../build/main/match-completion.js');
+    for (const interrupted of [false, true]) {
+      const state = buildRankedState(), nk = new InMemoryNakamaMock(), logger = createLogger();
+      const dispatcher = new DispatcherMock();
+      state.revealedQuestionCount = 1;
+      state.isChallenge = mode === 'challenge';
+      state.botMatch = mode === 'bot';
+      if (state.botMatch) { state.botId = 'u2'; state.players.u2.isBot = true; }
+      const query = nk.sqlQuery.bind(nk);
+      let input, projection, saved = false, claimed = false, archiveBlocked = interrupted;
+      const archives = [], completionWrites = [];
+      nk.sqlExec = (sql, args) => {
+        if (sql.includes('INSERT INTO accepted_match_results')) input = args[1];
+        if (sql.includes('UPDATE accepted_match_results') && !sql.includes('completed=completed OR')) {
+          projection = JSON.parse(args[1]);
+          assert.doesNotMatch(sql, /retry_at|SET completed/);
+        }
+        if (sql.includes('INSERT INTO player_match_archive')) {
+          if (archiveBlocked) throw Error('Archive unavailable');
+          archives.push(...JSON.parse(args[0]));
+        }
+        if (sql.includes('completed=completed OR')) {
+          completionWrites.push(args[2]);
+          saved = saved || args[2];
+        }
+        return {rowsAffected: 1};
+      };
+      nk.sqlQuery = (sql, args) => {
+        if (!sql.includes('WITH candidates AS')) return query(sql, args);
+        if (saved || claimed) return [];
+        claimed = true;
+        return [{input}];
+      };
+      endMatch(state, 150, dispatcher, nk, logger);
+      assert.equal(projection.matchId, state.matchId);
+      assert.equal(projection.resultRevision, 1);
+      assert.equal(state.completionPending, interrupted);
+      assert.equal(saved, !interrupted);
+      archiveBlocked = false;
+      const recover = () => recoverMatchCompletions(nk, logger, (recovered, tick, winner, reason) =>
+        endMatch(recovered, tick, dispatcher, nk, logger, winner, reason));
+      assert.equal(recover(), interrupted ? 1 : 0);
+      assert.equal(saved, true);
+      assert.equal(recover(), 0);
+      assert.deepEqual(completionWrites, interrupted ? [false, true] : [true]);
+      assert.deepEqual(archives.map(a=>a.userId).sort(), mode === 'bot' ? ['u1'] : ['u1','u2']);
+      assert.equal(dispatcher.messages.filter(message=>message.opCode===30).length, 1);
+    }
+  });
+}
+
+test('ranked waiting reconnect follows the frozen individual and cumulative disconnect allowances', () => {
+  const {matchLoop, matchJoinAttempt} = require('../../build/main/match-handlers.js');
+  const {DEFAULT_CONDUCT_POLICY, validateConductPolicy} = require('../../build/main/ranked-conduct.js');
+  const {resolveMatchRatingPolicyFromCategories} = require('../../build/main/rating-policy.js');
+  for (const [individual, total, prior, allowance] of [[120,180,0,120], [15,30,0,15], [90,100,80,20]]) {
+    const state = buildRankedState(), nk = new InMemoryNakamaMock(), logger = createLogger();
+    const dispatcher = new DispatcherMock();
+    Object.assign(state, {phase:'waiting', questionsAsked:0, questions:[], expectedPlayers:['u1','u2'],
+      conductAcknowledged:{u1:true, u2:true},
+      conductPolicy:validateConductPolicy({...DEFAULT_CONDUCT_POLICY, reconnectSeconds:individual, totalDisconnectSeconds:total}),
+      ratingPolicy:resolveMatchRatingPolicyFromCategories({science:{id:'science',ratingPolicy:'global'}}, 'science','ranked')});
+    Object.assign(state.players.u2, {connected:false, lastDisconnectTick:500, totalDisconnectedTicks:prior*10});
+    const deadline = 500 + allowance*10;
+    matchLoop({},logger,nk,dispatcher,deadline-1,state,[]);
+    assert.equal(state.phase, 'waiting');
+    const join = matchJoinAttempt({},logger,nk,dispatcher,deadline,state,{userId:'u2'},{});
+    assert.equal(join.accept, false);
+    assert.match(join.rejectMessage, /expired/);
+    matchLoop({},logger,nk,dispatcher,deadline,state,[]);
+    assert.equal(state.lastMatchEnd.reason, 'no_show');
+    assert.equal(nk.storageRead([{collection:'player_data',key:'ranked_conduct',userId:'u2'}])[0].value.lastReason, 'no_show');
+  }
+});
+
 test('concurrent rating changes and ambiguous acknowledgements preserve one paired result',()=>{
  const {applyRankedResult}=require('../../build/main/mmr.js');
  const nk=new InMemoryNakamaMock(), logger=createLogger();
@@ -291,6 +368,7 @@ test('history failure still delivers the result and durable retry applies only m
  assert.ok(dispatcher.messages.some(message=>message.opCode===30));assert.equal(state.completionPending,true);
  failing=false;endMatch(state,160,dispatcher,nk,logger);
  assert.equal(state.completionPending,false);
+ assert.equal(dispatcher.messages.filter(message=>message.opCode===30).length,1,'history recovery must not repeat the socket result');
  for(const id of ['u1','u2']) {
   const records=nk.storageRead([{collection:'player_data',key:'global_mmr',userId:id},{collection:'player_data',key:'match_history',userId:id}]);
   assert.equal(records[0].value.gamesPlayed,1);assert.equal(records[1].value.matches.length,1);

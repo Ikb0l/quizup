@@ -89,3 +89,16 @@ test('a rejected stale results cursor requires a refresh instead of retrying the
   await store.getState().fetchResults(true); assert.equal(calls.length, 2);
   await store.getState().fetchResults(); assert.equal(store.getState().resultsChanged, false); assert.equal(store.getState().results.revision, 2);
 });
+
+test('polling an expanded championship preserves the list until a new revision is explicitly loaded', async () => {
+  let revision = 1;
+  const { store } = fixture((_, { cursor }) => page(revision, [{ userId: cursor ? 'B' : 'A' }]));
+  const { fetchResults } = store.getState();
+  await fetchResults(); await fetchResults(true); await fetchResults(false, true);
+  assert.equal(store.getState().results.results.length, 2);
+  revision++; await fetchResults(false, true);
+  assert.equal(store.getState().resultsChanged, true);
+  assert.equal(store.getState().results.revision, 1);
+  await fetchResults();
+  assert.equal(store.getState().results.revision, 2);
+});

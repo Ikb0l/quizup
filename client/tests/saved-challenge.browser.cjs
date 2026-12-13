@@ -510,3 +510,18 @@ test('a waiting result updates in place when the friend finishes and unlocks the
   await page.getByRole('button', { name: 'Review Answers', exact: true }).click();
   await expect(page.locator('.duel-review-card').nth(1).locator('.duel-answer__opponent')).toHaveCount(1);
 });
+
+test('a waiting creator can cancel after finishing, until the recipient starts', async t => {
+  const page = await setup(t, 'state=waiting');
+  const cancel = page.getByRole('button', { name: 'Cancel challenge', exact: true });
+  await cancel.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel challenge', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Cancelled', exact: true })).toBeVisible();
+  await expect(cancel).toHaveCount(0);
+  await page.goto(base + '?state=waiting');
+  await cancel.click();
+  await page.evaluate(() => window.savedChallengeFixture.startFriend());
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(cancel).toHaveCount(0);
+  assert.equal(await page.evaluate(() => window.savedChallengeFixture.calls.some(call => call.payload.operation === 'cancel')), false);
+});

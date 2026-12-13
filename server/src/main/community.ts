@@ -99,13 +99,52 @@ export function deliverCommunityInbox(nk: nkruntime.Nakama, logger: nkruntime.Lo
 export function rpcCommunityRead(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   var request = communityRequest(ctx, payload, READ_KEYS);
   checkRateLimit(ctx, logger, nk, 'community_read');
-  return JSON.stringify(enrichCommunityAuthors(nk, queryCommunity(nk, logger, 'community_read', [ctx.userId, JSON.stringify(request)])));
+  var response = queryCommunity(nk, logger, 'community_read', [ctx.userId, JSON.stringify(request)]);
+  if (request.view === 'config' && Array.isArray(response.topics)) {
+    // A discussion may remain open when its category is reserved for an event.
+    // Use the same public availability rule as set_topic_follow and its reader.
+    var rows = nk.sqlQuery(
+      'SELECT id::text, parent_id::text, category_type FROM categories WHERE is_active AND public_category_available(category_key)'
+    );
+    var visible: { [id: string]: any } = {};
+    if (!Array.isArray(rows)) throw new Error('COMMUNITY_UNAVAILABLE');
+    rows.forEach(function(row: any) { visible[row.id] = row; });
+    response.topics.forEach(function(topic: any) {
+      var category = visible[topic.id];
+      topic.followable = !!(topic.active && topic.communityEnabled && category);
+      if (topic.followable) {
+        topic.categoryType = category.category_type;
+        topic.parentId = category.parent_id || null;
+      }
+    });
+  }
+  return JSON.stringify(enrichCommunityAuthors(nk, response));
 }
 
 export function rpcCommunityWrite(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   var request = communityRequest(ctx, payload, WRITE_KEYS);
   if (!reportUuid(request.requestId)) throw new Error('COMMUNITY_INVALID');
   if (request.images != null && request.operation !== 'post_create' && request.operation !== 'post_edit') throw new Error('COMMUNITY_INVALID');
+  if (request.operation === 'preferences') {
+    var ids: string[] = [];
+    ['followTopicIds', 'publicTopicIds'].forEach(function(key) {
+      if (request[key] === undefined) return;
+      if (!Array.isArray(request[key]) || request[key].length > 10
+        || request[key].some(function(id: any) { return typeof id !== 'string'; })) throw new Error('COMMUNITY_INVALID');
+      ids = ids.concat(request[key]);
+    });
+    if (ids.length) {
+      // Let community_write replay a committed receipt even if its topic was
+      // subsequently retired. SQL still checks the actor and request hash.
+      var check = nk.sqlQuery(
+        'SELECT EXISTS(SELECT 1 FROM community_receipts WHERE actor_id=$1 AND request_id=$2) OR NOT EXISTS(' +
+        'SELECT 1 FROM unnest($3::text[]) AS requested(value) LEFT JOIN community_topics t ON t.id=community_topic_id(requested.value) ' +
+        'WHERE t.id IS NULL OR NOT public_category_available(t.category_key)) AS allowed',
+        [ctx.userId, request.requestId, ids]
+      );
+      if (!Array.isArray(check) || !check[0]?.allowed) throw new Error('COMMUNITY_UNAVAILABLE');
+    }
+  }
   // Successful retries are handled before any business rate counters in SQL.
   var response = queryCommunity(nk, logger, 'community_write', [ctx.userId, JSON.stringify(request)]);
   if (request.operation === 'reaction' || request.operation === 'bookmark') {

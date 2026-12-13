@@ -115,6 +115,8 @@ class MatchStartMockNakama {
           player2_bot_name: this.row.player2_bot_name,
           tournament_category: this.row.tournament_category,
           question_count: this.row.question_count,
+          operations_enabled: this.row.operations_enabled,
+          operations_state: this.row.operations_state,
           tournament_status: this.row.tournament_status,
           allow_spectators: this.row.allow_spectators,
           bot_policy: this.row.bot_policy,
@@ -237,6 +239,29 @@ test('rpcStartTournamentMatch rolls back pre-claim when matchCreate fails', () =
   assert.equal(nk.row.spectator_count, 0);
 });
 
+test('a managed start racing an active claim queues both players until the same runtime is visible', () => {
+  const nk = new MatchStartMockNakama({
+    status: 'in_progress', nakamaMatchId: '__starting__:tm1:pending', startedAt: new Date().toISOString(),
+  });
+  nk.row.operations_enabled = true;
+  nk.row.operations_state = 'in_progress';
+  const start = userId => JSON.parse(rpcStartTournamentMatch({ userId }, createLogger(), nk, JSON.stringify({ matchId: 'tm1' })));
+  const queued = { queued: true, matchId: null, tournamentMatchId: 'tm1' };
+  nk.locks.add('tournament_match_start:tm1');
+  assert.deepEqual(start('u1'), queued);
+  nk.locks.clear();
+  assert.deepEqual(start('u2'), queued);
+  assert.throws(() => start('outsider'), /not a participant/);
+  nk.row.operations_state = 'held';
+  assert.throws(() => start('u1'), /unavailable: held/);
+  nk.row.operations_state = 'in_progress';
+  nk.row.nakama_match_id = 'nm_official';
+  assert.equal(start('u1').matchId, 'nm_official');
+  assert.equal(start('u2').matchId, 'nm_official');
+  assert.equal(nk.createdMatchCounter, 0);
+  assert.equal(nk.locks.size, 0);
+});
+
 test('rpcStartTournamentMatch recovers stale in-progress start token and launches match', () => {
   CATEGORIES_CACHE_STORE.cache.value = null;
   CATEGORIES_CACHE_STORE.cache.expiresAt = 0;
@@ -336,6 +361,7 @@ test('rpcStartTournamentMatch starts bot-vs-human match without requiring both r
     player2IsBot: true,
     player2BotKey: 'atlas',
     player2BotName: 'Atlas Bot',
+    botPolicy: { botMmr: 2345, difficulty: { minDelayMs: 250, maxDelayMs: 300 } },
   });
   const logger = createLogger();
   const ctx = { userId: 'u1' };
@@ -347,6 +373,8 @@ test('rpcStartTournamentMatch starts bot-vs-human match without requiring both r
   assert.equal(payload.matchId, 'nm_1');
   assert.ok(nk.lastMatchCreateParams);
   assert.equal(nk.lastMatchCreateParams.bot, 'true');
+  assert.equal(nk.lastMatchCreateParams.tournamentBotMmr, '2345');
+  assert.equal(JSON.parse(nk.lastMatchCreateParams.botDifficultyProfile).minDelayMs, 250);
   assert.equal(nk.lastMatchCreateParams.tournamentPlayer2IsBot, 'true');
   assert.equal(nk.lastMatchCreateParams.player2, '');
   assert.match(nk.lastMatchCreateParams.botDisplayName, /^[A-Za-z]+(?: [A-Z]\.)? [A-Za-z]+$/);

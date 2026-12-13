@@ -11,7 +11,6 @@
 .chat-menu__actions > .chat-menu__destructive > svg { color: inherit; }
 .discovery:not(.messenger) :is(.social-tabs, .competition-periods) button { font-size: .875rem; font-weight: 700; }
 .discovery#topics-screen .discovery-chip { font-weight: 700; }
-.play-picker-backdrop .play-picker__mode-label > strong { font-size: .9375rem; font-weight: 700; }
 .reference-paper.duel-dialog-backdrop { background: #080b14b8; backdrop-filter: blur(4px); }
 .reference-paper .social-dialog { border: 1px solid #d4d9e2; box-shadow: 0 24px 80px #0005; }
 .reference-paper .social-dialog .duel-dialog__header { background: #f0f2f6; color: #202530; }

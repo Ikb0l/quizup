@@ -364,7 +364,7 @@ export function rpcGetTournaments(
       query += ` LEFT JOIN tournament_participants tpu
                  ON tpu.tournament_id = t.id AND tpu.user_id = $` + params.length + ` AND (t.eligibility_mode NOT IN ('selected','mixed') OR tpu.status NOT IN ('forfeited','disqualified'))
                  LEFT JOIN tournament_waitlist tw
-                 ON tw.tournament_id = t.id AND tw.user_id = $` + params.length + ` AND tw.status = 'waiting'`;
+                 ON tw.tournament_id = t.id AND tw.user_id = $` + params.length + ` AND tw.status = 'waiting' AND t.status IN ('upcoming','registration')`;
     }
 
     query += ` WHERE 1=1`;
@@ -515,19 +515,10 @@ export function rpcGetTournamentDetails(
       `SELECT tp.id, tp.user_id, tp.seed_number, tp.mmr_at_registration, tp.status,
               tp.final_placement, tp.matches_played, tp.matches_won, tp.total_score,
               tp.is_bot, tp.bot_profile_id, tp.bot_influenced, bp.bot_key as bot_key,
-              COALESCE(
-                bp.display_name,
-                NULLIF(TRIM(CONCAT(s.value->>'firstName', ' ', s.value->>'lastName')), ''),
-                s.value->>'username',
-                u.display_name,
-                u.username,
-                'Player'
-              ) as display_name
+              COALESCE(bp.display_name, tournament_player_name(tp.user_id), 'Player') as display_name
        FROM tournament_participants tp
        LEFT JOIN tournament_bot_profiles bp ON bp.id = tp.bot_profile_id
-       LEFT JOIN users u ON u.id = tp.user_id
-       LEFT JOIN storage s ON s.user_id = tp.user_id AND s.collection = 'player_data' AND s.key = 'telegram'
-       WHERE tp.tournament_id = $1
+       WHERE tp.tournament_id = $1 AND NOT tp.withdrawn_before_draw
        ORDER BY tp.seed_number`,
       [request.tournamentId]
     );
@@ -626,7 +617,7 @@ export function rpcGetTournamentDetails(
       if (regRows.length > 0 && (!isInvitationTournament(tour) || ['forfeited','disqualified'].indexOf(regRows[0].status)<0)) {
         isRegistered = true;
         userParticipant = { id: regRows[0].id, status: regRows[0].status };
-      } else {
+      } else if (tour.status==='upcoming' || tour.status==='registration') {
         // Check waitlist position
         var wlCheck = nk.sqlQuery(
           `SELECT (SELECT COUNT(*)::int FROM tournament_waitlist q
@@ -648,7 +639,7 @@ export function rpcGetTournamentDetails(
     var eligibilityRatings = {global:null as any,topics:{} as any};
     if(ctx.userId) { try {eligibilityRatings=loadTournamentRatings(nk,ctx.userId);} catch(error){logger.warn('Tournament rating unavailable: '+error);} }
     var qualification=ctx.userId?getTournamentQualification(nk,tour,ctx.userId):undefined;
-    if(qualification && qualification.status==='reserve' && qualification.checkedInAt) waitlistPosition=Math.max(1,Number(qualification.rank)-Number(parseJsonb<any>(tour.qualification_rules,{}).topN));
+    if((tour.status==='upcoming'||tour.status==='registration') && qualification && qualification.status==='reserve' && qualification.checkedInAt) waitlistPosition=Math.max(1,Number(qualification.rank)-Number(parseJsonb<any>(tour.qualification_rules,{}).topN));
     var invitation=ctx.userId && isInvitationTournament(tour)?getTournamentInvitations(nk,[tour.id],ctx.userId)[tour.id]:null;
     var eligibility=resolveTournamentEligibility(tour,eligibilityRatings,qualification,invitation);
     var qualificationSnapshot:any=null;
@@ -1046,7 +1037,12 @@ export function rpcGetMyTournaments(
     var filterSql = filter === 'results'
       ? ` AND tp.id IS NOT NULL AND (t.status IN ('completed', 'cancelled') OR tp.final_placement IS NOT NULL OR tp.status IN ('eliminated', 'forfeited', 'disqualified', 'winner'))`
       : filter === 'active'
-        ? ` AND t.status NOT IN ('completed', 'cancelled') AND (tp.status IN ('registered', 'checked_in', 'active') OR tw.id IS NOT NULL OR tq.checked_in_at IS NOT NULL)`
+        ? ` AND t.status NOT IN ('completed', 'cancelled') AND (
+            tp.status IN ('registered', 'checked_in', 'active') OR tw.id IS NOT NULL OR tq.checked_in_at IS NOT NULL
+            OR (t.status IN ('upcoming','registration') AND (
+              (ti.status='invited' AND NOW()<=(t.qualification_rules->>'acceptBy')::timestamptz)
+              OR (ti.status='accepted' AND NOW()<=(t.qualification_rules->>'checkInDeadline')::timestamptz)
+            )))`
         : '';
     var result = nk.sqlQuery(
       `SELECT t.id, t.name, t.description, t.format, t.bracket_size,
@@ -1066,14 +1062,10 @@ export function rpcGetMyTournaments(
                     EXISTS(SELECT 1 FROM tournament_invitations qi WHERE qi.tournament_id=t.id AND qi.user_id=q.user_id AND qi.status='waitlisted') =
                     EXISTS(SELECT 1 FROM tournament_invitations wi WHERE wi.tournament_id=t.id AND wi.user_id=tw.user_id AND wi.status='waitlisted'))) AS waitlist_position,
               tp.id AS user_participant_id,
-              CASE WHEN t.status='cancelled' AND ti.status IN('invited','accepted','waitlisted','checked_in') THEN 'revoked'
-                WHEN t.status NOT IN('upcoming','registration') AND ti.status IN('invited','accepted','waitlisted') THEN 'expired'
-                WHEN ti.status='invited' AND now()>(t.qualification_rules->>'acceptBy')::timestamptz
-                  OR ti.status IN('accepted','waitlisted') AND now()>(t.qualification_rules->>'checkInDeadline')::timestamptz THEN 'expired'
-                ELSE ti.status END AS invitation_status,ti.accepted_at AS invitation_accepted_at,ti.checked_in_at AS invitation_checked_in_at,tq.rank AS qualification_rank,tq.rating AS qualification_rating,tq.status AS qualification_status,tq.checked_in_at AS qualification_checked_in
+              tq.rank AS qualification_rank,tq.rating AS qualification_rating,tq.status AS qualification_status,tq.checked_in_at AS qualification_checked_in
        FROM tournaments t
        LEFT JOIN tournament_participants tp ON tp.tournament_id = t.id AND tp.user_id = $1 AND (t.eligibility_mode NOT IN ('selected','mixed') OR tp.status NOT IN ('forfeited','disqualified'))
-       LEFT JOIN tournament_waitlist tw ON tw.tournament_id = t.id AND tw.user_id = $1 AND tw.status = 'waiting' AND tp.id IS NULL
+       LEFT JOIN tournament_waitlist tw ON tw.tournament_id = t.id AND tw.user_id = $1 AND tw.status = 'waiting' AND tp.id IS NULL AND t.status IN ('upcoming','registration')
        LEFT JOIN tournament_invitations ti ON ti.tournament_id=t.id AND ti.user_id=$1 AND ti.status IN ('invited','accepted','checked_in','waitlisted')
        LEFT JOIN tournament_qualifiers tq ON tq.tournament_id=t.id AND tq.version=t.qualification_version AND tq.user_id=$1 AND tq.checked_in_at IS NOT NULL AND tq.status IN ('qualified','reserve','promoted')
        WHERE (tp.id IS NOT NULL OR tw.id IS NOT NULL OR tq.checked_in_at IS NOT NULL OR ti.user_id IS NOT NULL)${filterSql}
@@ -1082,10 +1074,16 @@ export function rpcGetMyTournaments(
       [ctx.userId, limit + 1, offset]
     );
     var rows = Array.isArray(result) ? result : [];
-    attachTournamentInvitationCapacity(nk,rows);
     var hasMore = rows.length > limit;
+    var page = rows.slice(0, limit);
+    attachTournamentInvitationCapacity(nk,page);
+    var invitations = getTournamentInvitations(nk, page.filter(isInvitationTournament).map(function(row:any) { return row.id; }), ctx.userId);
 
-    var tournaments = rows.slice(0, limit).map(function(row: any) {
+    var tournaments = page.map(function(row: any) {
+      var invitation = invitations[row.id] || null;
+      var invitationEligibility = invitation
+        ? resolveTournamentEligibility(row, {global:null,topics:{}}, undefined, invitation)
+        : null;
       return {
         id: row.id,
         name: row.name,
@@ -1105,7 +1103,9 @@ export function rpcGetMyTournaments(
         rewards: sanitizeTournamentRewards(parseJsonb(row.rewards, {})),
         allowSpectators: row.allow_spectators,
         ...tournamentCompetitionFields(row),
-        invitation:row.invitation_status?{status:row.invitation_status,acceptedAt:row.invitation_accepted_at,checkedInAt:row.invitation_checked_in_at}:null,
+        invitation: invitation,
+        isEligible: invitationEligibility ? invitationEligibility.eligible : undefined,
+        eligibilityReason: invitationEligibility ? invitationEligibility.reason : undefined,
         qualification:row.qualification_rank?{rank:Number(row.qualification_rank),rating:Number(row.qualification_rating),status:row.qualification_status,checkedInAt:row.qualification_checked_in}:undefined,
         progressionEligible: row.progression_eligible === true,
         seedingMode: row.seeding_mode || 'mmr',
@@ -2108,20 +2108,11 @@ export function rpcAdminDisqualifyParticipant(
     // Get participant and tournament info
     var participantResult = nk.sqlQuery(
       `SELECT tp.id, tp.user_id, tp.status, tp.is_bot, bp.bot_key,
-              COALESCE(
-                bp.display_name,
-                NULLIF(TRIM(CONCAT(s.value->>'firstName', ' ', s.value->>'lastName')), ''),
-                s.value->>'username',
-                u.display_name,
-                u.username,
-                'Player'
-              ) as display_name,
+              COALESCE(bp.display_name, tournament_player_name(tp.user_id), 'Player') as display_name,
               t.status as tournament_status, t.format, t.qualification_rules
        FROM tournament_participants tp
        JOIN tournaments t ON t.id = tp.tournament_id
        LEFT JOIN tournament_bot_profiles bp ON bp.id = tp.bot_profile_id
-       LEFT JOIN users u ON u.id = tp.user_id
-       LEFT JOIN storage s ON s.user_id = tp.user_id AND s.collection = 'player_data' AND s.key = 'telegram'
        WHERE tp.id = $1 AND tp.tournament_id = $2`,
       [request.participantId, request.tournamentId]
     );
@@ -2238,20 +2229,11 @@ export function rpcAdminForfeitParticipant(
     // Get participant and tournament info
     var participantResult = nk.sqlQuery(
       `SELECT tp.id, tp.user_id, tp.status, tp.is_bot, bp.bot_key,
-              COALESCE(
-                bp.display_name,
-                NULLIF(TRIM(CONCAT(s.value->>'firstName', ' ', s.value->>'lastName')), ''),
-                s.value->>'username',
-                u.display_name,
-                u.username,
-                'Player'
-              ) as display_name,
+              COALESCE(bp.display_name, tournament_player_name(tp.user_id), 'Player') as display_name,
               t.status as tournament_status, t.format
        FROM tournament_participants tp
        JOIN tournaments t ON t.id = tp.tournament_id
        LEFT JOIN tournament_bot_profiles bp ON bp.id = tp.bot_profile_id
-       LEFT JOIN users u ON u.id = tp.user_id
-       LEFT JOIN storage s ON s.user_id = tp.user_id AND s.collection = 'player_data' AND s.key = 'telegram'
        WHERE tp.id = $1 AND tp.tournament_id = $2`,
       [request.participantId, request.tournamentId]
     );
@@ -2384,18 +2366,9 @@ export function rpcAdminUpdateParticipantSeed(
     // Get current participant info
     var participantResult = nk.sqlQuery(
       `SELECT tp.id, tp.seed_number, tp.is_bot, bp.bot_key,
-              COALESCE(
-                bp.display_name,
-                NULLIF(TRIM(CONCAT(s.value->>'firstName', ' ', s.value->>'lastName')), ''),
-                s.value->>'username',
-                u.display_name,
-                u.username,
-                'Player'
-              ) as display_name
+              COALESCE(bp.display_name, tournament_player_name(tp.user_id), 'Player') as display_name
        FROM tournament_participants tp
        LEFT JOIN tournament_bot_profiles bp ON bp.id = tp.bot_profile_id
-       LEFT JOIN users u ON u.id = tp.user_id
-       LEFT JOIN storage s ON s.user_id = tp.user_id AND s.collection = 'player_data' AND s.key = 'telegram'
        WHERE tp.id = $1 AND tp.tournament_id = $2`,
       [request.participantId, request.tournamentId]
     );

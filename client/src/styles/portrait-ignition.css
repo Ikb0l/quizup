@@ -1,0 +1,10 @@
+.portrait-ignition {
+  position: absolute;
+  pointer-events: none;
+  inset: -36%;
+  opacity: 0;
+  background: url('/art/effects/portrait-ignition.webp') no-repeat 0 0 / 2400% 100%;
+}
+.progression-portrait .portrait-ignition--profile { inset: -10%; }
+.progression-portrait[data-frame^='season_ember'] .portrait-ignition--profile { inset: -20%; }
+@media (prefers-reduced-motion: reduce) { .portrait-ignition { display: none; } }

@@ -29,6 +29,62 @@ const conversation = { id: 'conversation', peerId: peer, peer: { userId: peer, d
 const page = (messages = [], more = null) => ({ conversation: { ...conversation, lastSequence: messages.at(-1)?.sequence || 0 }, messages, nextBefore: more, nextAfter: null });
 const message = (sequence, requestId = 'request-' + sequence) => ({ id: 'message-' + sequence, sequence, conversationId: 'conversation', requestId, sender: { userId: peer }, body: 'Message ' + sequence, createdAt: '2026-09-08T12:00:00Z' });
 
+test('edits and deletions update off-page quotes without adding old rows or reviving stale text', async () => {
+  const original = { ...message(1), version: 1 };
+  const reply = { ...message(18), replyTo: original };
+  const edited = { ...original, body: 'Updated', version: 2 };
+  const deleted = { ...edited, version: 3, body: '', deletedAt: '2026-09-08T12:01:00Z' };
+  const changes = [edited, deleted, { ...reply, changeRevision: 21 }];
+  const { store } = fixture(async (id, payload) => {
+    if (id === 'get_direct_chat_context') return { available: true,
+      conversation: { ...conversation, lastSequence: 18, lastRevision: 18 },
+      messages: [reply], range: { start: 3, end: 18 }, nextBefore: 3, nextAfter: null };
+    return { messages: [changes.shift()], nextChange: null, nextAfter: null,
+      conversation: { ...conversation, lastSequence: 18, lastRevision: payload.changesAfter + 1 } };
+  });
+  store.getState().setOwner('owner'); await store.getState().open(peer);
+  await store.getState().sync();
+  assert.equal(store.getState().messages[0].replyTo.body, 'Updated');
+  for (let i = 0; i < 2; i++) {
+    await store.getState().sync();
+    assert.deepEqual(Array.from(store.getState().messages, m => m.sequence), [18]);
+    assert.equal(store.getState().messages[0].replyTo.body, '');
+    assert.equal(store.getState().messages[0].replyTo.deletedAt, deleted.deletedAt);
+  }
+});
+
+for (const direction of ['older', 'newer']) test('a delayed ' + direction + ' history page cannot restore an off-page deletion', async () => {
+  const older = direction === 'older';
+  const original = { ...message(older ? 1 : 18), version: 1 };
+  const deleted = { ...original, version: 2, body: '', deletedAt: '2026-09-08T12:01:00Z' };
+  const visible = older ? { ...message(18), replyTo: { ...original } } : message(1);
+  const initial = { ...conversation, lastSequence: 18, lastRevision: 18 };
+  const current = { ...initial, lastRevision: 19 };
+  const pending = deferred();
+  const cursors = [];
+  const { store } = fixture(async (id, payload) => {
+    if (id === 'get_direct_chat_context') return { conversation: initial, messages: [visible],
+      range: { start: older ? 3 : 1, end: older ? 18 : 15 }, nextBefore: older ? 3 : null, nextAfter: older ? null : 15 };
+    if (payload.changesAfter != null) return { conversation: current, messages: payload.changesAfter === 18 ? [deleted] : [], nextChange: null };
+    cursors.push(payload.before ?? payload.after);
+    if (cursors.length === 1) return pending.promise;
+    return { conversation: current, messages: [deleted], nextBefore: null, nextAfter: null };
+  });
+  store.getState().setOwner('owner'); await store.getState().open(peer);
+  const loading = older ? store.getState().loadOlder() : store.getState().loadNewer();
+  await store.getState().sync();
+  const exposed = [];
+  const unsubscribe = store.subscribe(state => {
+    if (state.messages.some(row => row.body === original.body || row.replyTo?.body === original.body)) exposed.push(true);
+  });
+  pending.resolve({ conversation: initial, messages: [original], nextBefore: null, nextAfter: null });
+  await loading; await store.getState().sync(); unsubscribe();
+  assert.deepEqual(exposed, []);
+  assert.deepEqual(cursors, older ? [3,3] : [15,15]);
+  assert.equal(store.getState().messages.find(row => row.id === original.id)?.deletedAt, deleted.deletedAt);
+  assert.equal(store.getState().syncedRevision, 19);
+});
+
 test('context navigation preserves unread gaps, pages forward and keeps unrelated catch-up messages outside old history', async () => {
   const current = { ...conversation, lastSequence: 100, lastRevision: 100, readSequence: 10 };
   const { store, calls } = fixture((id, payload) => {
@@ -37,7 +93,8 @@ test('context navigation preserves unread gaps, pages forward and keeps unrelate
       range: { start: 60, end: 61 }, nextBefore: 60, nextAfter: 61 });
     if (id === 'read_direct_chat') return Promise.resolve({ sequence: payload.sequence });
     if (id === 'list_direct_chats') return Promise.resolve({ conversations: [], unreadCount: 90, nextCursor: null });
-    if (payload.after === 61) return Promise.resolve({ conversation: current, messages: [message(62), message(63)], nextAfter: 63 });
+    if (payload.after === 61) return Promise.resolve({ conversation: { ...current, lastSequence: 101, lastRevision: 102 },
+      messages: [message(62), message(63)], nextAfter: 63 });
     return Promise.resolve({ conversation: { ...current, lastSequence: 101, lastRevision: 102 }, messages: [
       { ...message(60), body: 'Edited while away', version: 2 }, message(101)], nextChange: null, nextAfter: null });
   });

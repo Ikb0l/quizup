@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { matchInit } = require('../../build/main/match-handlers.js');
-const { CATEGORIES_CACHE_STORE, CONFIG_CACHE_STORE } = require('../../build/main/config.js');
+const { CATEGORIES_CACHE_STORE, CONFIG_CACHE_STORE, getQuestionsPerMatchForCategory } = require('../../build/main/config.js');
 
 function createLogger() {
   return {
@@ -37,6 +37,22 @@ function resetCaches() {
   CATEGORIES_CACHE_STORE.cache.value = null;
   CATEGORIES_CACHE_STORE.cache.expiresAt = 0;
 }
+
+test('cached tournament defaults use current caps and the original topic override', () => {
+  resetCaches();
+  const nk = new MatchInitMockNakama({
+    categories: [
+      { id: 'n', category_key: 'science', category_type: 'normal', questions_per_match: null },
+      { id: 'v', category_key: 'vocab', category_type: 'vocabulary', questions_per_match: 20 },
+      { id: 'p', category_key: 'private', category_type: 'vocabulary', questions_per_match: 7, tournament_only: true },
+    ],
+  });
+  const counts = () => nk.categories.map(topic => getQuestionsPerMatchForCategory(nk, createLogger(), topic.category_key));
+  nk.config.set('question_counts', { default_normal: 2, default_vocabulary: 3, max_vocabulary: 5 });
+  assert.deepEqual(counts(), [2, 5, 5]);
+  nk.config.set('question_counts', { default_normal: 5, default_vocabulary: 6, max_vocabulary: 8 });
+  assert.deepEqual(counts(), [5, 8, 7]);
+});
 
 test('matchInit prefers per-category questions_per_match override when present', () => {
   resetCaches();

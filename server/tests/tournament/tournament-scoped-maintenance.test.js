@@ -138,6 +138,16 @@ test('PostgreSQL scoped maintenance preserves schedule boundaries and manual cha
     assert.deepEqual((await run(query(scoped, 'SELECT t.id,EXISTS'))).rows, [{ id: selected, captured: false, finalize: true }]);
     assert.equal((await run(query(global, 'SELECT t.id,EXISTS'))).rowCount, 2, 'cron still sees unrelated qualifications');
 
+    // Twenty older captured draws still accepting check-ins cannot consume
+    // the worker's batch ahead of a newer actionable cutoff.
+    await client.query(`WITH pending AS (
+      INSERT INTO tournaments(id,status,eligibility_mode,qualification_rules)
+        SELECT gen_random_uuid(),'registration','top_n',
+          jsonb_build_object('cutoffAt',NOW()-interval '1 hour','checkInDeadline',NOW()+interval '1 hour')
+        FROM generate_series(1,20) RETURNING id
+    ) INSERT INTO tournament_qualification_snapshots(tournament_id,version) SELECT id,1 FROM pending`);
+    assert.deepEqual(new Set((await run(query(global,'SELECT t.id,EXISTS'))).rows.map(row=>row.id)),new Set([selected,unrelated]));
+
     await client.query(`INSERT INTO tournaments(id,status) SELECT gen_random_uuid(),'in_progress' FROM generate_series(1,40)`);
     assert.equal((await run(query(scoped, 'SELECT id\n       FROM tournaments'))).rowCount, 0);
     assert.equal((await run(query(global, 'SELECT id\n       FROM tournaments'))).rowCount, 25, 'worker still repairs its bounded batch');

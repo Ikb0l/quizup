@@ -116,3 +116,16 @@ body:has(#my-profile-screen) { background: #fff; }
 }
 
 .profile-hero__portrait:has(.progression-portrait--ornate) { width: clamp(208px, 24vw, 256px); height: auto; aspect-ratio: 1; margin: -12px 0 0; background: transparent; }
+
+.profile-level__track { position: relative; }
+.profile-level__spark {
+  position: absolute; top: 50%; transform: translate(-50%, -50%); opacity: 0;
+  width: 7px; height: 7px; border-radius: 50%; background: #fffce2;
+  box-shadow: 0 0 4px 2px #ffc742, 0 0 14px 4px #fb6a13, -5px 0 7px 1px #ff991c;
+  pointer-events: none;
+}
+.profile-level__spark::after {
+  content: ''; position: absolute; inset: -6px;
+  background: #ffefb5;
+  clip-path: polygon(50% 0,57% 42%,100% 50%,57% 58%,50% 100%,43% 58%,0 50%,43% 42%);
+}

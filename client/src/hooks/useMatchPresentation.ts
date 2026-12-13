@@ -1,4 +1,5 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useMotionEnabled } from './useMotionEnabled';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAuthStore } from '../stores/authStore';
 import { useCategoryStore } from '../stores/categoryStore';
@@ -86,4 +87,13 @@ export function useQuestionClock(active = true): QuestionTiming {
     clock.getSnapshot,
     clock.getSnapshot
   );
+}
+
+/** A one-shot entrance belongs to this mount. A hidden tab or a preference
+ * change consumes it so resuming shows the settled composition immediately. */
+export function useMatchEntranceMotion() {
+  const enabled = useMotionEnabled();
+  const [interrupted, setInterrupted] = useState(!enabled);
+  if (!enabled && !interrupted) setInterrupted(true);
+  return enabled && !interrupted;
 }

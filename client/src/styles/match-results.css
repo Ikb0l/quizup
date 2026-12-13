@@ -134,6 +134,19 @@
   line-height: 1.3;
   text-wrap: balance;
 }
+/* Pair foreground and surface in every state, including a latched touch hover. */
+.duel--results .duel-result-actions .duel-button--rematch {
+  background: #52e3b1;
+  color: #09251f;
+  -webkit-text-fill-color: currentColor;
+  box-shadow: inset 0 1px #ffffff4a, inset 0 -3px #149a78;
+}
+.duel--results .duel-result-actions .duel-button--rematch:enabled:hover { background: #75edc5; filter: none; }
+.duel--results .duel-result-actions .duel-button--rematch:enabled:active { background: #42d9ab; box-shadow: inset 0 2px #149a78; }
+.duel--results .duel-result-actions .duel-button--rematch[aria-busy='true'] { background: #a2e9d3; color: #0b332c; }
+.duel--results .duel-result-actions .duel-button--rematch:disabled:not([aria-busy='true']) {
+  background: #323940; color: #dee6ee; box-shadow: none;
+}
 .duel--results .duel-result-actions .duel-button--back { min-height: 48px; font-size: .88rem; }
 .duel--results .duel-result-actions :is(.duel-button--another, .duel-button--review) { color: #101418; }
 .duel--results .duel-result-actions .duel-button--secondary { background: #222831; border-color: #434c59; color: #fff; }

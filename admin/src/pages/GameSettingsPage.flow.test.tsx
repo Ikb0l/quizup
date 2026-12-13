@@ -162,7 +162,7 @@ it('preserves the submitted draft and retry identity when saving succeeds but re
   });
   fireEvent.change(input, { target: { value: '2' } });
   fireEvent.click(screen.getAllByRole('button', { name: 'Save Settings' })[0]);
-  await screen.findByText(/Settings were saved, but the latest values could not be loaded/);
+  await screen.findByText(/Settings saved. Choose Save Settings again to verify/);
   expect(input.value).toBe('2');
   expect(screen.queryByText('Settings saved successfully!')).toBeNull();
   failReads = false;
@@ -237,7 +237,7 @@ describe('Time between rounds control', () => {
       const page = await openPage();
       expect(page.input.min).toBe('0');
       expect(page.input.max).toBe('10');
-      expect(page.input.step).toBe('0.1');
+      expect(page.input.step).toBe('0.001');
       fireEvent.change(page.input, { target: { value: seconds } });
       await save();
       expect(updates).toHaveLength(1);
@@ -495,4 +495,55 @@ it('Reset Changes discards invalid feedback values', async () => {
   expect(screen.getAllByRole<HTMLButtonElement>('button', { name: 'Save Settings' }).every(button => button.disabled)).toBe(true);
   fireEvent.click(screen.getAllByRole('button', { name: 'Reset Changes' })[0]);
   expect(lightning.value).toBe(baseline);
+});
+
+it('preserves invalid number drafts until corrected, including limits in other sections', async () => {
+  await openPage('Match rules');
+  const change = (field: string, value: string) => {
+    const control = document.getElementById('match-' + field) as HTMLInputElement;
+    fireEvent.change(control, { target: { value } });
+    return control;
+  };
+  const saves = () => screen.getAllByRole<HTMLButtonElement>('button', { name: 'Save Settings' });
+  const count = change('questionsPerMatchNormal', '');
+  expect(count.value).toBe('');
+  expect(saves().every(button => button.disabled)).toBe(true);
+  change('questionsPerMatchNormal', '2.75');
+  expect(count.value).toBe('2.75');
+  expect(count.getAttribute('aria-invalid')).toBe('true');
+  change('questionsPerMatchNormal', '55');
+  expect(count.getAttribute('aria-invalid')).toBe('true');
+  change('maxQuestionsPerMatchNormal', '56');
+  expect(count.hasAttribute('aria-invalid')).toBe(false);
+  fireEvent.click(screen.getByRole('tab', { name: 'Bot difficulty' }));
+  change('minDelayMs', '2900');
+  fireEvent.click(screen.getByRole('tab', { name: 'Notifications' }));
+  fireEvent.click(screen.getByText('Fix the highlighted fields to save.'));
+  await waitFor(() => expect(document.activeElement?.id).toBe('match-minDelayMs'));
+  change('maxDelayMs', '3000');
+  expect(saves().every(button => !button.disabled)).toBe(true);
+  await save();
+  expect(updates[0]).toMatchObject({ questionsPerMatchNormal: 55, tournamentBotMinDelayMs: 2900 });
+});
+
+it('validates broadcast links and allows zero Telegram messages per run', async () => {
+  await openPage('Notifications');
+  const link = screen.getByRole('textbox', { name: /Telegram Mini App/ });
+  fireEvent.change(link, { target: { value: 'https://t.me/test_bot?startapp=permanent' } });
+  expect(link.getAttribute('aria-invalid')).toBe('true');
+  expect(screen.getAllByRole<HTMLButtonElement>('button', { name: 'Save Settings' }).every(button => button.disabled)).toBe(true);
+  fireEvent.change(link, { target: { value: 'https://t.me/test_bot?startapp={payload}' } });
+  fireEvent.change(screen.getByRole('spinbutton', {name: /Telegram Dispatch/}), {target: {value: '0'}});
+  await save();
+  expect(updates[0]).toMatchObject({telegramDispatchPerRun: 0, telegramMiniappDeeplinkBase: 'https://t.me/test_bot?startapp={payload}'});
+});
+
+it('shows the unsaved countdown and reveal timing before making a request', async () => {
+  const { input } = await openPage();
+  fireEvent.change(screen.getByLabelText('Ranked Flow'), { target: { value: 'turbo' } });
+  expect(screen.getByText('Ranked countdown/reveal: 1s / 250ms')).toBeTruthy();
+  fireEvent.change(input, { target: { value: '0.457' } });
+  expect(input.validity.stepMismatch).toBe(false);
+  expect(screen.getByText('Ranked countdown/reveal: 1s / 457ms')).toBeTruthy();
+  expect(updates).toHaveLength(0);
 });

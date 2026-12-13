@@ -1,8 +1,10 @@
+import { useAccent, useChange } from '../../hooks/useAccent';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useFriendsStore } from '../../stores/friendsStore';
 import { useSavedChallengeStore } from '../../stores/savedChallengeStore';
 import { useCategoryStore } from '../../stores/categoryStore';
-import { isSavedChallengeTerminal, savedChallengeFilter, savedChallengeOpponent, savedChallengeStatusKey } from '../../lib/saved-challenges';
+import { canCancelSavedChallenge, isSavedChallengeTerminal, savedChallengeFilter, savedChallengeOpponent, savedChallengeStatusKey } from '../../lib/saved-challenges';
 import type { SavedChallenge, SavedChallengeFilter } from '../../shared/types/savedChallenge';
 import { DiscoveryHeader, DiscoveryState, TopicArtwork } from '../discovery/DiscoveryUI';
 import { SocialDialog } from '../social/SocialUI';
@@ -93,6 +95,9 @@ export default function SavedChallengesScreen({ challengeId, onBack, onOpen, onF
   const motion = useMotionEnabled();
   const store = useSavedChallengeStore();
   const { fetchDetail, fetchList } = store;
+  const pendingInvite = useFriendsStore(state => state.pendingChallenge?.challengeId);
+  const blockedUsers = useFriendsStore(state => state.blockedUsers);
+  const categories = useCategoryStore(state => state.categories);
   const [filter, setFilter] = useState<SavedChallengeFilter>(() => {
     const saved = window.history.state?.challengeFilter;
     return ['your_turn', 'waiting', 'completed'].includes(saved) ? saved : 'your_turn';
@@ -101,34 +106,61 @@ export default function SavedChallengesScreen({ challengeId, onBack, onOpen, onF
   const now = useChallengeTime();
   useEffect(() => {
     if (challengeId) void fetchDetail(challengeId);
-    else void fetchList();
+    else if (!pendingInvite) void fetchList();
     const refresh = () => {
       if (!document.hidden) {
         if (challengeId) void useSavedChallengeStore.getState().fetchDetail(challengeId, true);
         else void useSavedChallengeStore.getState().fetchList({ background: true });
       }
     };
-    const timer = window.setInterval(refresh, challengeId ? 3000 : 30000);
+    const timer = window.setInterval(refresh, challengeId ? 3000 : 15000);
     window.addEventListener('online', refresh);
     document.addEventListener('visibilitychange', refresh);
     return () => { clearInterval(timer); window.removeEventListener('online', refresh); document.removeEventListener('visibilitychange', refresh); };
-  }, [challengeId, fetchDetail, fetchList]);
+  }, [challengeId, fetchDetail, fetchList, pendingInvite]);
+  const accent = useAccent();
+  const list = useRef<HTMLElement>(null);
+  const turn = !challengeId && store.loaded && filter === 'your_turn'
+    ? store.challenges.filter(challenge => savedChallengeFilter(challenge) === 'your_turn'
+      && (!challenge.expiresAt || Date.parse(challenge.expiresAt) > now)).map(challenge => challenge.id)
+    : null;
+  useChange(filter, turn, previous => {
+    if (!previous || !turn || store.loadingMore || !store.counts || turn.length <= previous.length) return;
+    const added = turn.find(id => !previous.includes(id));
+    if (!added) return;
+    const target = list.current?.querySelector('[data-turn="' + CSS.escape(added) + '"] .saved-row__action');
+    accent(target, 'bookmark', list.current?.querySelector('.saved-tabs [aria-pressed="true"] span'));
+  });
   if (challengeId) return <SavedChallengeDetail key={challengeId} id={challengeId} onBack={onBack} onOpen={onOpen} now={now} />;
   const rows = store.challenges.filter(challenge => savedChallengeFilter(challenge) === filter);
-  return <main id="saved-challenges-screen" data-motion={motion ? 'running' : 'reduced'} className="discovery reference-paper content-scrollable saved-page"><div className="discovery-wrap saved-wrap">
+  const invites = store.liveInvites.filter(invite => invite.expiresAt > now
+    && !blockedUsers.some(user => user.id === invite.fromUserId));
+  const hasInvites = filter === 'your_turn' && invites.length > 0;
+  return <main ref={list} id="saved-challenges-screen" data-motion={motion ? 'running' : 'reduced'} className="discovery reference-paper content-scrollable saved-page"><div className="discovery-wrap saved-wrap">
     <DiscoveryHeader title={t('savedChallenges.title')} onBack={onBack}><button className="discovery-icon-button" disabled={store.loading || store.loadingMore} aria-label={t('activity.refresh')} onClick={() => void store.fetchList()}><RefreshIcon size={21} /></button></DiscoveryHeader>
     <div className="saved-heading"><h1>{t('savedChallenges.title')}</h1><p>{t('savedChallenges.hubHint')}</p></div>
     <div className="saved-tabs" role="group" aria-label={t('savedChallenges.filter')}>
       {(['your_turn', 'waiting', 'completed'] as const).map(key => <button key={key} aria-pressed={filter === key} onClick={() => {
         setFilter(key); window.history.replaceState({ ...window.history.state, challengeFilter: key }, '');
-      }}>{t('savedChallenges.tabs.' + key)}<span>{store.counts?.[key === 'your_turn' ? 'yourTurn' : key] ?? store.challenges.filter(row => savedChallengeFilter(row) === key).length}</span></button>)}
+      }}>{t('savedChallenges.tabs.' + key)}<span>{(store.counts?.[key === 'your_turn' ? 'yourTurn' : key] ?? store.challenges.filter(row => savedChallengeFilter(row) === key).length)
+        + (key === 'your_turn' ? invites.length : 0)}</span></button>)}
     </div>
     {store.listError && <ChallengeError code={store.listError} busy={store.loading} onRetry={() => void store.fetchList()} />}
-    {store.loading && !store.loaded ? <DiscoveryState loading title={t('common.loading')} /> : rows.length ? <div className="saved-list" aria-busy={store.loading}>
+    {store.loading && !store.loaded ? <DiscoveryState loading title={t('common.loading')} /> : rows.length || hasInvites ? <div className="saved-list" aria-busy={store.loading}>
+      {hasInvites && invites.map(invite => <button className="saved-row" key={invite.challengeId} data-actionable="true"
+        disabled={!!pendingInvite} onClick={() => useFriendsStore.getState().handleIncomingChallenge(
+          { ...invite, expiresAt: invite.expiresAt - store.clockOffsetMs }, 'review')}>
+        <ListPortrait name={invite.fromDisplayName} src={invite.fromAvatarUrl} active />
+        <span className="saved-row__copy"><strong>{invite.fromDisplayName}</strong>
+          <span>{categories.find(topic => topic.id === invite.category)?.name || t('social.friendChallenge')}</span>
+          <small>{t('savedChallenges.playLive')} · {t('savedChallenges.timeLeft', { time: Math.ceil((invite.expiresAt - now) / 1000) + 's' })}</small>
+        </span>
+        <span className="saved-row__action saved-row__action--active"><PlayIcon size={19} /><span>{t('activity.open.liveChallenge')}</span></span>
+      </button>)}
       {rows.map(challenge => {
         const opponent = savedChallengeOpponent(challenge);
         const incoming = filter === 'your_turn';
-        return <button className="saved-row" data-actionable={incoming} data-status={challenge.status} key={challenge.id} onClick={() => onOpen(challenge.id)}>
+        return <button className="saved-row" data-turn={challenge.id} data-actionable={incoming} data-status={challenge.status} key={challenge.id} onClick={() => onOpen(challenge.id)}>
           <ListPortrait name={opponent.displayName} src={opponent.avatarUrl} active={incoming} />
           <span className="saved-row__copy"><strong>{opponent.displayName}</strong><span>{challenge.topicName}</span><small>{t('savedChallenges.status.' + savedChallengeStatusKey(challenge))}{challenge.expiresAt && challenge.status === 'pending' && challenge.myAttempt.status === 'not_started' && ' · ' + t('savedChallenges.timeLeft', { time: t('savedChallenges.' + deadlineText(challenge.expiresAt, now).key, { count: deadlineText(challenge.expiresAt, now).count }) })}</small></span>
           <span className={'saved-row__action' + (incoming ? ' saved-row__action--active' : '')}>{incoming ? <PlayIcon size={19} /> : challenge.status === 'completed' ? <TrophyIcon size={19} /> : <ClockIcon size={19} />}<span>{t(incoming ? 'savedChallenges.openAttempt' : 'savedChallenges.view')}</span></span>
@@ -143,7 +175,7 @@ function SavedChallengeDetail({ id, onBack, onOpen, now }: { id: string; onBack:
   const { t } = useTranslation();
   const store = useSavedChallengeStore();
   const challenge = store.details[id];
-  const [confirmation, setConfirmation] = useState<'leave' | 'decline' | 'cancel' | null>(null);
+  const [requestedConfirmation, setConfirmation] = useState<'leave' | 'decline' | 'cancel' | null>(null);
   const [rematching, setRematching] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -151,6 +183,8 @@ function SavedChallengeDetail({ id, onBack, onOpen, now }: { id: string; onBack:
   const boundary = useRef('');
   const active = challenge?.myAttempt.status === 'in_progress';
   const { busy, detailLoading, fetchDetail } = store;
+  const canCancel = !!challenge && canCancelSavedChallenge(challenge, now);
+  const confirmation = requestedConfirmation === 'cancel' && !canCancel ? null : requestedConfirmation;
   useEffect(() => {
     const back = () => { if (active) setConfirmation('leave'); else onBack(); };
     window.addEventListener('saved-challenge-back', back);
@@ -198,6 +232,7 @@ function SavedChallengeDetail({ id, onBack, onOpen, now }: { id: string; onBack:
       }}>{t('savedChallenges.confirm.' + confirmation + 'Action')}</button>
     </div>}><p className="social-muted">{t('savedChallenges.confirm.' + confirmation + 'Hint')}</p>{store.error && <ChallengeError code={store.error} />}</SocialDialog>;
   if ((!terminal || final) && (playing || active || finished)) return <><SavedChallengeMatch challenge={challenge} now={now} onLeave={back} onOpenHub={openHub} onRetry={retry} onRematch={rematch} rematching={rematching}
+    onCancel={canCancel ? () => setConfirmation('cancel') : undefined}
     paused={!!confirmation} media={<EssentialChallengeMedia challenge={challenge} />}
     notice={store.error ? <ChallengeError code={store.error} /> : null} />{confirmationDialog}</>;
   const lobbySession = savedMatchSession(challenge, { now, offset: store.clockOffsetMs, online: navigator.onLine,
@@ -219,7 +254,7 @@ function SavedChallengeDetail({ id, onBack, onOpen, now }: { id: string; onBack:
         </ul>
       </details>
       <div className="saved-start-action"><button className="duel-button duel-button--wide saved-primary" disabled={!!store.busy} onClick={() => setPlaying(true)}><PlayIcon size={20} />{t(store.busy === 'start' ? 'common.loading' : challenge.myRole === 'creator' ? 'savedChallenges.playFirst' : 'savedChallenges.start')}</button>
-        {challenge.myRole === 'creator' && <button className="saved-decline" disabled={!!store.busy} onClick={() => setConfirmation('cancel')}>{t('savedChallenges.cancel')}</button>}
+        {canCancel && <button className="saved-decline" disabled={!!store.busy} onClick={() => setConfirmation('cancel')}>{t('savedChallenges.cancel')}</button>}
         {challenge.myRole === 'recipient' && challenge.status === 'pending' && <button className="saved-decline" disabled={!!store.busy} onClick={() => setConfirmation('decline')}>{t('savedChallenges.decline')}</button>}
       </div>
     </>}

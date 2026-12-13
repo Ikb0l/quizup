@@ -413,8 +413,8 @@
   .championship-honors .is-earned .championship-medal img, .championship-profile-honors__grid .championship-medal img { animation: season-medal-arrive .65s cubic-bezier(.2,.75,.2,1) both; }
   .championship-medal.is-finalist img { animation-delay: .1s; }
   .championship-medal.is-champion img { animation-delay: .2s; }
-  #season-screen .season-qualification progress::-webkit-progress-value, #season-screen .season-rank-next progress::-webkit-progress-value { transform-origin: left; animation: season-progress-arrive .8s cubic-bezier(.2,.75,.2,1); }
-  #season-screen .season-qualification progress::-moz-progress-bar, #season-screen .season-rank-next progress::-moz-progress-bar { transform-origin: left; animation: season-progress-arrive .8s cubic-bezier(.2,.75,.2,1); }
+  #season-screen .season-rank-next progress::-webkit-progress-value { transform-origin: left; animation: season-progress-arrive .8s cubic-bezier(.2,.75,.2,1); }
+  #season-screen .season-rank-next progress::-moz-progress-bar { transform-origin: left; animation: season-progress-arrive .8s cubic-bezier(.2,.75,.2,1); }
 }
 @media (prefers-reduced-motion: reduce) {
   .season-orbit *, .championship-medal *, .championship-profile-honors__grid > button { animation: none !important; transition: none !important; }
@@ -714,4 +714,11 @@
 @media (max-width: 600px) {
   #season-screen .season-reward:is(.is-compact, :not(.is-compact)) { column-gap: 16px; }
   #season-screen .season-reward--cover:is(.is-compact, :not(.is-compact)) { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+}
+.season-requirement { position: relative; display: block; border-radius: 5px; background: var(--ui-inset); }
+.season-requirement__spark {
+  position: absolute; top: 50%; width: 7px; height: 7px;
+  border-radius: 50%; transform: translate(-50%, -50%);
+  background: #fff2bd; box-shadow: 0 0 0 2px #f79221, 0 0 9px #ffb340;
+  pointer-events: none; opacity: 0;
 }

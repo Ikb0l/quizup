@@ -57,6 +57,8 @@ test('participant archive persistence and history against PostgreSQL', { skip: p
   try {
     await pool.query('CREATE SCHEMA ' + schema);
     await pool.query('CREATE TABLE users(id uuid PRIMARY KEY); CREATE TABLE storage(user_id uuid, collection text, key text, read int)');
+    await pool.query("CREATE TABLE ranked_reset_control(singleton boolean, history_cutoff_ms bigint); INSERT INTO ranked_reset_control VALUES(true, 0)");
+    await pool.query("CREATE TABLE categories(category_key text PRIMARY KEY, name text); INSERT INTO categories VALUES ('tenses', 'English tenses')");
     await pool.query('INSERT INTO users VALUES($1),($2),($3)', [me, rival, outsider]);
     await pool.query("INSERT INTO storage VALUES($1,'player_data','match_history',2)", [me]);
     await pool.query(readFileSync(require.resolve('../../migrations/052_match_review_archive.sql'), 'utf8'));
@@ -109,6 +111,7 @@ test('participant archive persistence and history against PostgreSQL', { skip: p
       const expected = records.filter(row => row.mode === filter.mode && row.category === filter.category).map(row => row.matchId).sort().reverse();
       assert.equal(page.total, expected.length);
       assert.deepEqual(page.categories, ['old-topic', 'reading', 'tenses']);
+      assert.deepEqual(page.categoryNames, [{ key: 'tenses', name: 'English tenses' }]);
       const newer = { ...records[2], matchId: 'newly-completed', completedAt: 1788854500000, summary: { ...records[2].summary, matchId: 'newly-completed' } };
       await pool.query(write.sql, [JSON.stringify([newer])]);
       const seen = [...page.matches];

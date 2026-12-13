@@ -175,7 +175,7 @@ class TelegramSDK {
       }
     }
     if (changed) {
-      window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`);
+      window.history.replaceState(window.history.state, document.title, `${url.pathname}${url.search}${url.hash}`);
     }
   }
 

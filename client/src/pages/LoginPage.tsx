@@ -34,6 +34,9 @@ export function LoginPage() {
   const telegramBotUrl = /^[a-zA-Z0-9_]+$/.test(telegramBotUsername) ? `https://t.me/${telegramBotUsername}` : '';
   const serverErrorKey = error ? authErrorKey(error, mode === 'register' ? 'auth.errors.registrationFailed' : 'auth.errors.requestFailed') : '';
   const serverField: FieldName | null = serverErrorKey.includes('referral') ? 'referralCode' : serverErrorKey.endsWith('nicknameTaken') ? 'nickname' : null;
+  useEffect(() => {
+    if (serverField && !busy) document.getElementById('auth-' + serverField)?.focus();
+  }, [serverField, busy]);
   const fieldError = (field: FieldName) => fieldErrors[field] || (field === serverField ? serverErrorKey : '');
 
   useEffect(() => () => { referralRequest.current++; telegramRequest.current++; }, []);
@@ -179,7 +182,7 @@ export function LoginPage() {
                 <button type="button" onClick={validateReferralCode} disabled={busy || validatingCode || !normalizedCode}>{t(validatingCode ? 'auth.checking' : 'auth.check')}</button>
               </div>
               {hint('referralCode', 'auth.referralHint')}
-              <span id="auth-referral-status" className="auth-field__success" role="status">{referralValid ? t('auth.referralValid') : ''}</span>
+              <span id="auth-referral-status" className="auth-field__success" role="status">{referralValid && <><span aria-hidden="true">✓ </span>{t('auth.referralValid')}</>}</span>
             </div>
           </>}
           <button type="submit" className="auth-submit" disabled={busy || (mode === 'register' && !referralValid)}>

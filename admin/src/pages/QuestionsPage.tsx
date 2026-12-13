@@ -6,7 +6,7 @@ import adminNakama from '../lib/nakama';
 import { setQuestionPublication } from '../domains/questions/workspaceApi';
 import { QuestionImagePreview } from '../domains/questions/QuestionImageEditor';
 import type { QuestionImage } from '../domains/questions/contracts';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -126,7 +126,7 @@ export default function QuestionsPage() {
   const sortBy = searchParams.get('sortBy') || 'createdAt';
   const sortOrder = searchParams.get('sortOrder') === 'asc' ? 'asc' : 'desc';
 
-  const { data, isLoading, error, refetch, isFetching } = useQuestionsQuery({
+  const { data, isLoading, error, refetch, isFetching, isPlaceholderData } = useQuestionsQuery({
     page,
     pageSize: PAGE_SIZE,
     category: category === 'all' ? undefined : category,
@@ -138,7 +138,9 @@ export default function QuestionsPage() {
     sortOrder,
   });
 
-  const questions = data?.items || [];
+  // A placeholder belongs to a different page or filter. It must never be actionable.
+  const questions = isPlaceholderData || error ? [] : data?.items || [];
+  const selectionScope = searchParams.toString();
   const total = data?.total || 0;
   const totalPages = Math.max(1, data?.totalPages || Math.ceil(total / PAGE_SIZE) || 1);
   const activeFilterCount = [category !== 'all', difficulty !== 'all', questionType !== 'all', Boolean(search), showInactive].filter(Boolean).length;
@@ -154,30 +156,40 @@ export default function QuestionsPage() {
   const [previewQuestions, setPreviewQuestions] = useState<QuestionPreview[]>([]);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
-  const [selectedQuestionIds, setSelectedQuestionIds] = useState<Set<string>>(new Set());
+  const [selection, setSelection] = useState({ scope: selectionScope, ids: new Set<string>() });
+  const setSelectedQuestionIds = (ids: Set<string>) => setSelection({ scope: selectionScope, ids });
+  const selectedQuestionIds = new Set(questions
+    .filter(question => selection.scope === selectionScope && selection.ids.has(question.id))
+    .map(question => question.id));
   const [isBulkDeleting, setIsBulkDeleting] = useState(false);
   const [showTopicDeletion, setShowTopicDeletion] = useState(false);
   const bulkDeleteQuestionsMutation = useBulkDeleteQuestionsMutation();
 
   const canCreate = can('questions.create');
   const canUpdate = can('questions.update');
-  const canDelete = canPerform('delete_question');
+  const canDelete = isSuperAdmin && canPerform('delete_question');
   const canImport = can('questions.import');
   const canExport = can('questions.export');
 
-  const selectedOnPage = questions.filter((question) => selectedQuestionIds.has(question.id)).length;
-  const isAllSelectedOnPage = questions.length > 0 && selectedOnPage === questions.length;
-  const isSomeSelectedOnPage = selectedOnPage > 0 && !isAllSelectedOnPage;
   const selectedCount = selectedQuestionIds.size;
+  const isAllSelectedOnPage = questions.length > 0 && selectedCount === questions.length;
+  const isSomeSelectedOnPage = selectedCount > 0 && !isAllSelectedOnPage;
+
+  // The confirmation dialog lives outside this component and can outlive
+  // the selection, a permission change or even this page.
+  const deletionVersion = useRef(0);
+  useLayoutEffect(() => () => { deletionVersion.current++; }, [
+    selectionScope, selection, data, error, isPlaceholderData, canDelete,
+  ]);
 
   useEffect(() => {
     setSearchDraft(search);
   }, [search]);
 
   useEffect(() => {
-    setSelectedQuestionIds(new Set());
+    setSelection({ scope: selectionScope, ids: new Set() });
     setListError(null);
-  }, [page, category, difficulty, questionType, search, showInactive, sortBy, sortOrder]);
+  }, [selectionScope]);
 
   useEffect(() => {
     if (data && !isFetching && !error && page > totalPages) {
@@ -254,12 +266,15 @@ export default function QuestionsPage() {
   };
 
   const handleDelete = async (questionId: string) => {
+    const question = questions.find(item => item.id === questionId);
+    if (!canDelete || !question) return;
+    const version = deletionVersion.current;
     if (!(await confirmAction({
       title: 'Delete question?',
-      message: 'Are you sure you want to delete this question?',
+      message: question.questionText,
       confirmLabel: 'Delete',
       tone: 'danger',
-    }))) return;
+    })) || version !== deletionVersion.current) return;
 
     try {
       await deleteQuestion(questionId);
@@ -273,35 +288,21 @@ export default function QuestionsPage() {
   };
 
   const handleToggleSelectQuestion = (questionId: string) => {
-    setSelectedQuestionIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(questionId)) {
-        next.delete(questionId);
-      } else {
-        next.add(questionId);
-      }
-      return next;
-    });
+    const next = new Set(selectedQuestionIds);
+    if (!next.delete(questionId)) next.add(questionId);
+    setSelectedQuestionIds(next);
   };
 
   const handleSelectAllOnPage = (checked: boolean) => {
-    setSelectedQuestionIds((prev) => {
-      const next = new Set(prev);
-      if (checked) {
-        questions.forEach((question) => next.add(question.id));
-      } else {
-        questions.forEach((question) => next.delete(question.id));
-      }
-      return next;
-    });
+    setSelectedQuestionIds(new Set(checked ? questions.map(question => question.id) : []));
   };
 
   const [isPublishing,setIsPublishing]=useState(false);
   async function changePublication(isActive:boolean) {
-    if(isPublishing)return;
+    if (!canUpdate || !selectedCount || isPublishing) return;
     setIsPublishing(true);setListError(null);
     try{await setQuestionPublication(questions.filter(q=>selectedQuestionIds.has(q.id)).map(q=>({id:q.id,revision:q.revision})),isActive);setSelectedQuestionIds(new Set());await queryClient.invalidateQueries({queryKey:QUESTIONS_QUERY_KEY});}
-    catch(e){setListError(getErrorMessage(e));}finally{setIsPublishing(false);}
+    catch(e){setListError(getErrorMessage(e, 'Publication unconfirmed. Check the selected questions.'));}finally{setIsPublishing(false);}
   }
 
   const handleClearSelection = () => {
@@ -309,14 +310,17 @@ export default function QuestionsPage() {
   };
 
   const handleBulkDelete = async () => {
-    if (selectedCount === 0) return;
+    if (!canDelete || isBulkDeleting || selectedCount === 0) return;
+    const version = deletionVersion.current;
 
     if (!(await confirmAction({
       title: 'Delete selected questions?',
-      message: `Delete ${selectedCount} selected questions?`,
+      message: selectedCount === 1
+        ? `Delete the selected question on page ${page}?`
+        : `Delete the ${selectedCount} selected questions on page ${page}?`,
       confirmLabel: 'Delete',
       tone: 'danger',
-    }))) return;
+    })) || version !== deletionVersion.current) return;
 
     setIsBulkDeleting(true);
     setListError(null);
@@ -327,10 +331,10 @@ export default function QuestionsPage() {
       await queryClient.invalidateQueries({ queryKey: QUESTIONS_QUERY_KEY });
       await refetch();
       setSelectedQuestionIds(new Set());
-      toastSuccess(`Deleted ${response.deletedCount || idsToDelete.length} question${idsToDelete.length === 1 ? '' : 's'}.`);
+      toastSuccess(`Deleted ${response.deletedCount ?? idsToDelete.length} question${idsToDelete.length === 1 ? '' : 's'}.`);
     } catch (err) {
       console.error('Failed to bulk delete questions:', err);
-      setListError(getErrorMessage(err));
+      setListError(getErrorMessage(err, 'Deletion unconfirmed. Refresh the list before retrying.'));
     } finally {
       setIsBulkDeleting(false);
     }
@@ -344,13 +348,14 @@ export default function QuestionsPage() {
       toastSuccess(!isActive ? 'Question activated.' : 'Question deactivated.');
     } catch (err) {
       console.error('Failed to toggle question:', err);
-      toastError(getErrorMessage(err, "Couldn’t toggle the question status."));
+      toastError(getErrorMessage(err, "Couldn’t change question visibility."));
     }
   };
 
   const [exportScope,setExportScope] = useState('filtered');
 
   const handleExport = async () => {
+    if (exportScope === 'selected' && !selectedCount) return;
     setIsExporting(true);
     try {
       if (exportScope==='backup') {
@@ -483,9 +488,9 @@ export default function QuestionsPage() {
             <Button onClick={openPreviewModal} variant="secondary">
               Preview
             </Button>
-            {canExport ? (<div className="flex gap-2"><Select aria-label="Export scope" value={exportScope} onChange={e=>setExportScope(e.target.value)}><option value="filtered">Filtered results</option><option value="backup">Full question backup</option><option value="selected" disabled={!selectedCount}>Selected questions</option></Select><Button onClick={handleExport} disabled={isExporting} variant="secondary">{isExporting?'Preparing…':'Export'}</Button></div>) : null}
+            {canExport ? (<div className="flex gap-2"><Select aria-label="Export scope" value={exportScope} onChange={e=>setExportScope(e.target.value)}><option value="filtered">Filtered results</option><option value="backup">Full question backup</option><option value="selected" disabled={!selectedCount}>Selected questions</option></Select><Button onClick={handleExport} disabled={isExporting || (exportScope === 'selected' && !selectedCount)} variant="secondary">{isExporting?'Preparing…':'Export'}</Button></div>) : null}
               <div className="admin-action-menu__danger">
-            {canDelete && isSuperAdmin && <Button variant="danger" onClick={() => setShowTopicDeletion(true)}>Delete all in a topic</Button>}
+            {canDelete && <Button variant="danger" onClick={() => setShowTopicDeletion(true)}>Delete all in a topic</Button>}
               </div>
             </ActionMenu>
             {canCreate ? (
@@ -498,13 +503,13 @@ export default function QuestionsPage() {
       />
 
       <QuestionWorkspaceNav />
-      {showTopicDeletion && <DeleteTopicQuestions categories={categories} initialCategory={category}
+      {canDelete && showTopicDeletion && <DeleteTopicQuestions categories={categories} initialCategory={category}
         onClose={() => setShowTopicDeletion(false)} onDeleted={() => { setSelectedQuestionIds(new Set()); setPageParam(1); }} />}
 
       {(error || listError) ? (
         <div className="rounded-xl border border-yellow-300/75 bg-yellow-100/70 p-4">
           <p className="text-sm text-yellow-800">
-            {listError || getErrorMessage(error, 'Showing the last results. Refresh to check for updates.')}
+            {listError || getErrorMessage(error, 'Refresh to load the questions.')}
           </p>
         </div>
       ) : null}
@@ -612,11 +617,11 @@ export default function QuestionsPage() {
                     </div>}
 
       <DataTableShell>
-        {isLoading ? (
+        {isLoading || isPlaceholderData ? (
           <div className="flex items-center justify-center py-16">
             <Spinner size="lg" />
           </div>
-        ) : questions.length === 0 ? (
+        ) : error ? null : questions.length === 0 ? (
           <div className="flex items-center justify-center py-16">
             <EmptyState
               title="No questions found"
@@ -699,7 +704,7 @@ export default function QuestionsPage() {
                             {question.isActive ? 'Disable' : 'Enable'}
                           </button>
                         ) : null}
-                        {canDelete || canUpdate ? (
+                        {canDelete ? (
                           <button
                             type="button"
                             onClick={() => void handleDelete(question.id)}

@@ -109,3 +109,8 @@ body .discovery-nav__play small { color: var(--reference-red); }
 
 .discovery-section-title { flex-wrap: wrap; }
 .discovery-section-title h2 { max-width: 100%; }
+
+.topics-toolbar .discovery-search > button { width: 44px; height: 44px; }
+.topics-toolbar .discovery-search { padding-block: 3px; }
+.topics-toolbar .discovery-search > button:disabled { visibility: hidden; }
+.topic-match { background: transparent; color: inherit; text-decoration: underline 2px var(--ui-coral); text-underline-offset: .14em; }

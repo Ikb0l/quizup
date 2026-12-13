@@ -14,6 +14,9 @@ import {
   canRegisterForTournament,
   canJoinTournamentWaitlist,
   canWithdrawFromTournament,
+  getTournamentAdmissionHint,
+  getTournamentPrimaryAction,
+  isCurrentTournament,
   getTournamentCapacityPercent,
   getTournamentFormatLabel,
   getTournamentFormatLabelKey,
@@ -47,7 +50,6 @@ const FILTERS: TournamentFilter[] = [
   'completed',
   'cancelled',
 ];
-const ACTIVE_STATUSES = new Set(['registered', 'checked_in', 'active']);
 
 function readListLocation(): { view: TournamentView; status: TournamentFilter } {
   const query = new URLSearchParams(window.location.hash.split('?')[1]);
@@ -114,8 +116,12 @@ function TournamentRow({
   const formatKey = getTournamentFormatLabelKey(tournament.format);
   const format = formatKey ? t(formatKey) : getTournamentFormatLabel(tournament.format);
   const winner = tournament.participantStatus === 'winner' || tournament.finalPlacement === 1;
+  const primary = getTournamentPrimaryAction(tournament, userMmr);
+  const admissionHint = getTournamentAdmissionHint(tournament);
   let joinHint: string | undefined;
-  if (!tournament.isRegistered && !tournament.waitlistPosition && tournament.status === 'registration' && !canJoin && !canWaitlist) {
+  if (admissionHint && !tournament.isRegistered && !tournament.waitlistPosition && ['upcoming', 'registration'].includes(tournament.status)) {
+    joinHint = t(admissionHint);
+  } else if (!tournament.isRegistered && !tournament.waitlistPosition && tournament.status === 'registration' && !canJoin && !canWaitlist) {
     joinHint = tournament.registrationAvailable === false
       ? t('tournament2026.registrationUnavailable', 'Registration is not open right now.')
       : !eligible
@@ -179,6 +185,11 @@ function TournamentRow({
             <span style={{ transform: `scaleX(${capacity / 100})` }} />
           </span>
         </div>
+        {(canJoin || canWaitlist) && tournament.registrationEnd && !tournament.isRegistered && (
+          <p className="tournament-row__deadline">{t('tournament2026.registrationCloses')}{' '}
+            <time dateTime={tournament.registrationEnd}>{formatDate(tournament.registrationEnd, i18n.language)}</time>
+          </p>
+        )}
         {tournament.isRegistered && (
           <p
             className={
@@ -215,9 +226,9 @@ function TournamentRow({
             <button className="tournament-list-button" disabled={busy} onClick={onRegister}>
               {pending === 'register'
                 ? t('tournaments.actions.joining', 'Joining...')
-                : canWaitlist
-                  ? t('tournaments.actions.joinWaitlist', 'Join waitlist')
-                  : t('tournament2026.joinTournament', 'Join tournament')}
+                : primary.labelKey === 'tournaments.actions.register'
+                  ? t('tournament2026.joinTournament', 'Join tournament')
+                  : t(primary.labelKey, primary.fallbackLabel)}
             </button>
           ) : (
             <button
@@ -225,7 +236,7 @@ function TournamentRow({
               disabled={busy && !!actionLabel}
               onClick={onAction || onView}
             >
-              {actionLabel || t('tournaments.actions.viewDetails', 'View details')}
+              {actionLabel || t(primary.labelKey, primary.fallbackLabel)}
             </button>
           )}
           {(canJoin || canWaitlist) && (
@@ -383,12 +394,7 @@ export function TournamentsScreen({ onBack, onViewTournament }: TournamentsScree
       : null;
   const currentEvent = [...myTournaments, ...tournaments].find((event) => event.id === action?.tournamentId);
   const nowTournaments = useMemo(() => {
-    const mine = myTournaments.filter(
-      (event) =>
-        (event.isRegistered || Boolean(event.waitlistPosition)) &&
-        !['completed', 'cancelled'].includes(event.status) &&
-        (Boolean(event.waitlistPosition) || !event.participantStatus || ACTIVE_STATUSES.has(event.participantStatus))
-    );
+    const mine = myTournaments.filter(isCurrentTournament);
     const ordered = action && currentEvent ? [currentEvent, ...mine] : mine;
     return ordered.filter(
       (event, index) => ordered.findIndex((candidate) => candidate.id === event.id) === index

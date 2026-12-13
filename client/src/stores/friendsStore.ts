@@ -5,6 +5,7 @@ import nakama, { type PresenceUpdate, type ChallengeNotification } from '../shar
 import { notifyIfAllowed } from '../lib/notifications';
 import { useSettingsStore } from './settingsStore';
 import { useGameStore } from './gameStore';
+import { useSavedChallengeStore } from './savedChallengeStore';
 import { useCategoryStore } from './categoryStore';
 import { useNotificationStore } from './notificationStore';
 import { usePlayerFollowStore } from './playerFollowStore';
@@ -62,9 +63,20 @@ export interface ActivityItem {
 
 type FriendsTab = 'friends' | 'requests' | 'add' | 'blocked';
 
+function refreshFriendRequestAlerts(userId: string) {
+  const inbox = useNotificationStore.getState();
+  for (const toast of inbox.toasts) {
+    if (toast.type === 'friend_request' && toast.data?.fromUserId === userId) inbox.removeToast(toast.id);
+  }
+  // The database removes the receipt with the invitation. Refresh the badge
+  // even if the invitation was handled in People without opening the inbox.
+  void inbox.fetchNotifications(inbox.unreadOnly, { background: true });
+}
+
 interface FriendsState {
   // State
   currentTab: FriendsTab;
+  requestView: 'received' | 'sent';
   friends: Friend[];
   blockedUsers: BlockedUser[];
   incomingRequests: FriendRequest[];
@@ -74,6 +86,7 @@ interface FriendsState {
   activityError: boolean;
   searchResults: Friend[];
   searchQuery: string;
+  searchError: string | null;
   searchNextCursor: string | null;
   isLoading: boolean;
   isSearching: boolean;
@@ -103,7 +116,7 @@ interface FriendsState {
   isPresenceSubscribed: boolean;
 
   // Actions
-  setTab: (tab: FriendsTab) => void;
+  setTab: (tab: FriendsTab, direction?: 'received' | 'sent') => void;
   fetchFriends: () => Promise<void>;
   fetchRequests: () => Promise<void>;
   fetchActivityFeed: () => Promise<void>;
@@ -125,7 +138,7 @@ interface FriendsState {
   handlePresenceUpdate: (updates: PresenceUpdate[]) => void;
 
   // Challenges
-  handleIncomingChallenge: (challenge: ChallengeNotification) => void;
+  handleIncomingChallenge: (challenge: ChallengeNotification, source?: 'review') => void;
   acceptChallenge: () => Promise<string | null>;
   declineChallenge: () => Promise<void>;
   clearPendingChallenge: () => void;
@@ -143,9 +156,61 @@ let blockedFetchGeneration = 0;
 let activityFetchGeneration = 0;
 let earlyOutgoingEvents: Array<{ type: 'accepted' | 'declined' | 'expired'; challengeId: string; matchId?: string }> = [];
 
+interface OutgoingChallenge { challengeId: string; targetId: string; expiresAt: number }
+const invitationKey = (owner: string) => 'iqb:outgoing-challenge:' + owner;
+const challengeJoinGraceMs = 120_000; // Live friend matches wait up to two minutes for both players.
+
+function restoreOutgoingChallenge(owner: string): OutgoingChallenge | null {
+  try {
+    const value = JSON.parse(sessionStorage.getItem(invitationKey(owner)) || 'null');
+    if (typeof value?.challengeId === 'string' && typeof value.targetId === 'string' &&
+        Number.isFinite(value.expiresAt) && value.expiresAt + challengeJoinGraceMs > Date.now()) return value;
+    sessionStorage.removeItem(invitationKey(owner));
+  } catch { /* Storage is optional. */ }
+  return null;
+}
+
+// The invitation belongs to the sending tab. A reload may lose the socket
+// event before callbacks attach, so reconcile this exact ID with its owner.
+function watchOutgoingChallenge(owner: string, invitation: OutgoingChallenge, restored = false) {
+  const { challengeId, targetId, expiresAt } = invitation;
+  const epoch = socialEpoch;
+  const current = () => epoch === socialEpoch && nakama.getSession()?.user_id === owner
+    && useFriendsStore.getState().outgoingChallengeId === challengeId;
+  const schedule = () => {
+    const remaining = expiresAt - Date.now();
+    useFriendsStore.setState({ outgoingChallengeTimeout:
+      setTimeout(check, remaining > 0 ? Math.min(5_000, Math.max(500, remaining)) : 5_000) });
+  };
+  async function check() {
+    if (!current()) return;
+    try {
+      const status = await nakama.rpc<{ challengeId?: string; phase: string; matchId?: string }>(
+        'get_matchmaking_status', { challengeId });
+      if (!current()) return;
+      if (status.challengeId === challengeId) {
+        if (status.phase === 'matched' && status.matchId) {
+          useFriendsStore.getState().handleOutgoingChallengeEvent({ type: 'accepted', challengeId, matchId: status.matchId });
+        } else if (status.phase === 'idle') {
+          useFriendsStore.getState().handleOutgoingChallengeEvent({ type: 'expired', challengeId });
+        }
+      }
+    } catch { /* A transient disconnect is not a decline. */ }
+    if (!current()) return;
+    if (Date.now() >= expiresAt + challengeJoinGraceMs) {
+      useFriendsStore.getState().handleOutgoingChallengeEvent({ type: 'expired', challengeId });
+    } else schedule();
+  }
+  try { sessionStorage.setItem(invitationKey(owner), JSON.stringify(invitation)); } catch { /* Memory only. */ }
+  useFriendsStore.setState({ hasPendingOutgoingChallenge: true, outgoingChallengeTargetId: targetId, outgoingChallengeId: challengeId });
+  if (restored) void check();
+  else schedule();
+}
+
 export const useFriendsStore = create<FriendsState>((set, get) => ({
   // Initial state
   currentTab: 'friends',
+  requestView: 'received',
   friends: [],
   blockedUsers: [],
   incomingRequests: [],
@@ -153,6 +218,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
   activityFeed: [], activityLoading: false, activityError: false,
   searchResults: [],
   searchQuery: '',
+  searchError: null,
   searchNextCursor: null,
   isLoading: false,
   isSearching: false,
@@ -174,8 +240,8 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
   isPresenceSubscribed: false,
 
   // Actions
-  setTab: (tab: FriendsTab) => {
-    set({ currentTab: tab });
+  setTab: (tab, requestView = 'received') => {
+    set({ currentTab: tab, requestView });
     if (tab === 'friends') {
       get().fetchFriends();
     }
@@ -226,12 +292,16 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
         return b.mmr - a.mmr;
       });
 
-      set({ friends, isLoading: false });
+      const nextIds = new Set(friends.map(f => f.id));
+      const removed = previousFriends.some(friend => !nextIds.has(friend.id));
+      if (removed) ++activityFetchGeneration;
+      set(state => ({ friends, isLoading: false, ...(removed ? {
+        activityFeed: state.activityFeed.filter(item => nextIds.has(item.userId)), activityLoading: false,
+      } : {}) }));
 
       const { isPresenceSubscribed } = get();
       if (isPresenceSubscribed) {
         const previousIds = new Set(previousFriends.map(f => f.id));
-        const nextIds = new Set(friends.map(f => f.id));
         const toFollow: string[] = [];
         const toUnfollow: string[] = [];
 
@@ -342,7 +412,9 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
         const id = item.id || item.type + ':' + item.timestamp + ':' + JSON.stringify(metadata || {});
         return { ...item, id, metadata };
       });
-      const activityFeed = [...new Map(normalized.map(item => [item.userId + ':' + item.id, item])).values()].slice(0, 20);
+      const blocked = new Set(get().blockedUsers.map(user => user.id));
+      const activityFeed = [...new Map(normalized.map(item => [item.userId + ':' + item.id, item])).values()]
+        .filter(item => !blocked.has(item.userId)).slice(0, 20);
       set({ activityFeed, activityLoading: false });
     } catch (error) {
       if (!isCurrent()) return;
@@ -356,12 +428,12 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
     const owner = nakama.getSession()?.user_id;
     const isCurrent = () => epoch === socialEpoch && owner === nakama.getSession()?.user_id;
     if (query.length < 2) {
-      set(state => ({ searchResults: [], searchQuery: query, searchNextCursor: null, isSearching: false, searchRequestId: state.searchRequestId + 1 }));
+      set(state => ({ searchResults: [], searchQuery: query, searchNextCursor: null, searchError: null, isSearching: false, searchRequestId: state.searchRequestId + 1 }));
       return;
     }
 
     const requestId = get().searchRequestId + 1;
-    set({ isSearching: true, searchQuery: query, searchNextCursor: null, searchRequestId: requestId });
+    set({ isSearching: true, searchQuery: query, searchNextCursor: null, searchError: null, searchRequestId: requestId });
     try {
       const data = await nakama.rpc<{
         users: SearchUser[];
@@ -369,7 +441,8 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
       }>('search_users', { query });
       if (!isCurrent()) return;
 
-      const searchResults = toSearchFriends(data.users || []);
+      const blocked = new Set(get().blockedUsers.map(user => user.id));
+      const searchResults = toSearchFriends(data.users || []).filter(user => !blocked.has(user.id));
 
       if (get().searchRequestId !== requestId) {
         return;
@@ -383,7 +456,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
         return;
       }
       const errorMessage = error instanceof Error ? error.message : 'Failed to search users';
-      set({ isSearching: false, searchResults: [], searchNextCursor: null, error: errorMessage });
+      set({ isSearching: false, searchResults: [], searchNextCursor: null, searchError: errorMessage });
     }
   },
 
@@ -392,7 +465,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
     if (!searchNextCursor || isSearching) return;
     const epoch = socialEpoch;
     const owner = nakama.getSession()?.user_id;
-    set({ isSearching: true, error: null });
+    set({ isSearching: true, searchError: null });
     try {
       const data = await nakama.rpc<{ users: SearchUser[]; nextCursor?: string | null }>(
         'search_users', { query: searchQuery, cursor: searchNextCursor });
@@ -400,14 +473,14 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
           searchRequestId !== get().searchRequestId || searchQuery !== get().searchQuery) return;
       const incoming = toSearchFriends(data.users || []);
       set(state => {
-        const known = new Set(state.searchResults.map(item => item.id));
+        const known = new Set([...state.searchResults, ...state.blockedUsers].map(item => item.id));
         return { searchResults: [...state.searchResults, ...incoming.filter(item => !known.has(item.id))],
           searchNextCursor: data.nextCursor || null, isSearching: false };
       });
     } catch (error) {
       if (epoch !== socialEpoch || owner !== nakama.getSession()?.user_id ||
           searchRequestId !== get().searchRequestId || searchQuery !== get().searchQuery) return;
-      set({ isSearching: false, error: error instanceof Error ? error.message : 'Failed to load more users' });
+      set({ isSearching: false, searchError: error instanceof Error ? error.message : 'Failed to load more users' });
     }
   },
 
@@ -484,6 +557,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
       await nakama.rpc('accept_friend_request', { userId });
       if (!isCurrent()) return;
       ++relationshipRevision;
+      refreshFriendRequestAlerts(userId);
 
       // Optimistically add to friends list immediately so user sees feedback
       if (request) {
@@ -540,6 +614,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
       const result = await nakama.rpc<{ alreadyFriends?: boolean }>('reject_friend_request', { userId });
       if (!isCurrent()) return;
       ++relationshipRevision;
+      if (get().incomingRequests.some(request => request.userId === userId)) refreshFriendRequestAlerts(userId);
       set({
         incomingRequests: get().incomingRequests.filter(r => r.userId !== userId),
         outgoingRequests: get().outgoingRequests.filter(r => r.userId !== userId),
@@ -562,8 +637,11 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
       await nakama.rpc('remove_friend', { userId });
       if (!isCurrent()) return;
       ++relationshipRevision;
+      ++activityFetchGeneration;
       set({
         friends: get().friends.filter(f => f.id !== userId),
+        activityFeed: get().activityFeed.filter(item => item.userId !== userId),
+        activityLoading: false,
       });
       try {
         await nakama.unfollowUsers([userId]);
@@ -599,7 +677,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
       const remainingSeconds = Math.ceil((state.cooldownEndTime - Date.now()) / 1000);
       const message = `Please wait ${remainingSeconds}s before challenging again`;
       set({ error: message });
-      return { ok: false, message };
+      return { ok: false, message, cooldown: true };
     }
 
     // Clear any existing timeout
@@ -629,20 +707,9 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
       if (!isCurrent()) return { ok: false, message: 'Account changed.' };
       if (!response.challengeId) throw new Error('Challenge creation returned no identity');
       if (!get().hasPendingOutgoingChallenge || get().outgoingChallengeTargetId !== userId) return { ok: false, message: 'Challenge superseded.' };
-      set({ outgoingChallengeId: response.challengeId });
-
-      // Set timeout to auto-clear after 60 seconds (challenge expiry)
-      const timeout = setTimeout(() => {
-        if (get().outgoingChallengeId !== response.challengeId) return;
-        set({
-          hasPendingOutgoingChallenge: false,
-          outgoingChallengeTargetId: null,
-          outgoingChallengeId: null,
-          outgoingChallengeTimeout: null,
-        });
-      }, Math.max(0, (response.expiresAt || Date.now() + 60000) - Date.now()));
-
-      set({ outgoingChallengeTimeout: timeout });
+      if (!owner) throw new Error('Account changed.');
+      watchOutgoingChallenge(owner, { challengeId: response.challengeId, targetId: userId,
+        expiresAt: response.expiresAt || Date.now() + 60_000 });
       const queued = earlyOutgoingEvents;
       earlyOutgoingEvents = [];
       queued.filter(event => event.challengeId === response.challengeId)
@@ -695,6 +762,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
         set({ cooldownInterval: interval });
         return {
           ok: false,
+          cooldown: true,
           message: `Please wait ${remainingSeconds}s before challenging again`,
         };
       } else {
@@ -742,7 +810,16 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
         blockedAt: u.blockedAt,
       }));
 
-      set({ blockedUsers, isLoading: false });
+      const blocked = new Set(blockedUsers.map(user => user.id));
+      if (blockedUsers.some(user => !get().blockedUsers.some(previous => previous.id === user.id))) {
+        useSavedChallengeStore.getState().discardLiveInvites(blocked);
+        if (blocked.has(get().pendingChallenge?.fromUserId || '')) get().clearPendingChallenge();
+      }
+      set(state => ({
+        blockedUsers, isLoading: false,
+        searchResults: state.searchResults.filter(user => !blocked.has(user.id)),
+        activityFeed: state.activityFeed.filter(item => !blocked.has(item.userId)),
+      }));
     } catch (error) {
       if (!isCurrent()) {
         if (epoch === socialEpoch && owner === nakama.getSession()?.user_id && request === blockedFetchGeneration) set({ isLoading: false });
@@ -764,29 +841,35 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
       await nakama.rpc('block_user', { userId });
       if (!isCurrent()) return;
       ++relationshipRevision;
+      refreshFriendRequestAlerts(userId);
       useCommunityStore.getState().invalidate(true);
       void usePlayerFollowStore.getState().invalidatePlayer(userId);
+      useSavedChallengeStore.getState().discardLiveInvites(new Set([userId]));
+      const pending = get().pendingChallenge;
+      if (pending?.fromUserId === userId) get().clearPendingChallenge();
+      // Fence requests made before the block, even for a profile that has not
+      // appeared in the local friends or search lists yet.
+      ++activityFetchGeneration;
       const { friends, searchResults } = get();
       const knownUser = friends.find(f => f.id === userId) ||
         searchResults.find(u => u.id === userId);
-      const blockedEntry = knownUser ? {
+      const blockedEntry = {
         id: userId,
-        username: knownUser.username,
-        displayName: knownUser.displayName || knownUser.username,
-        avatarUrl: knownUser.avatarUrl,
+        username: knownUser?.username || '',
+        displayName: knownUser?.displayName || knownUser?.username || (pending?.fromUserId === userId ? pending.fromDisplayName : ''),
+        avatarUrl: knownUser?.avatarUrl,
         blockedAt: Date.now(),
-      } : null;
+      };
 
       set((state) => ({
         friends: state.friends.filter(f => f.id !== userId),
         incomingRequests: state.incomingRequests.filter(r => r.userId !== userId),
         outgoingRequests: state.outgoingRequests.filter(r => r.userId !== userId),
-        blockedUsers: blockedEntry
-          ? [
-              blockedEntry,
-              ...state.blockedUsers.filter(u => u.id !== userId),
-            ]
-          : state.blockedUsers,
+        searchResults: state.searchResults.filter(user => user.id !== userId),
+        searchRequestId: state.searchRequestId + 1, isSearching: false,
+        activityFeed: state.activityFeed.filter(item => item.userId !== userId),
+        activityLoading: false,
+        blockedUsers: [blockedEntry, ...state.blockedUsers.filter(u => u.id !== userId)],
       }));
       // Unfollow for presence
       try {
@@ -821,6 +904,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
       set({
         blockedUsers: get().blockedUsers.filter(u => u.id !== userId),
       });
+      void usePlayerFollowStore.getState().fetchSummary(userId, true);
     } catch (error) {
       if (!isCurrent()) return;
       console.error('Error unblocking user:', error);
@@ -850,6 +934,11 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
       onChallengeDeclined: data => get().handleOutgoingChallengeEvent({ type: 'declined', ...data }),
       onChallengeExpired: data => get().handleOutgoingChallengeEvent({ type: 'expired', ...data }),
     });
+    const owner = nakama.getSession()?.user_id;
+    if (owner && !get().hasPendingOutgoingChallenge) {
+      const invitation = restoreOutgoingChallenge(owner);
+      if (invitation) watchOutgoingChallenge(owner, invitation, true);
+    }
 
     // Follow all friends for presence updates
     const friendIds = friends.map(f => f.id);
@@ -867,12 +956,15 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
       return;
     }
     if (event.challengeId !== state.outgoingChallengeId) return;
+    // The owner probe will offer this assignment again after the timed round.
+    if (event.type === 'accepted' && useSavedChallengeStore.getState().playingId) return;
+    const owner = nakama.getSession()?.user_id;
+    try { if (owner) sessionStorage.removeItem(invitationKey(owner)); } catch { /* Memory only. */ }
     if (state.outgoingChallengeTimeout) clearTimeout(state.outgoingChallengeTimeout);
     set({ hasPendingOutgoingChallenge: false, outgoingChallengeTargetId: null,
       outgoingChallengeId: null, outgoingChallengeTimeout: null });
     if (event.type !== 'accepted' || !event.matchId) return;
     const epoch = socialEpoch;
-    const owner = nakama.getSession()?.user_id;
     const gameStore = useGameStore.getState();
     if (gameStore.matchId === event.matchId || !['idle', 'selecting'].includes(gameStore.phase)) return;
     void gameStore.joinDirectMatch(event.matchId).catch(() => {
@@ -931,11 +1023,10 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
   },
 
   // Challenge handling
-  handleIncomingChallenge: (challenge: ChallengeNotification) => {
-    if (challenge.expiresAt <= Date.now()) return;
+  handleIncomingChallenge: (challenge: ChallengeNotification, source) => {
+    if (challenge.expiresAt <= Date.now() || get().blockedUsers.some(user => user.id === challenge.fromUserId)) return;
     const { settings } = useSettingsStore.getState();
-    if (!settings.challengeNotification) return;
-    // Safety: Auto-decline if user is busy (in a game)
+    if (source !== 'review' && !settings.challengeNotification) return;
     const gamePhase = useGameStore.getState().phase;
     // Safety: Check if already have a pending incoming challenge (queue - ignore new)
     const { pendingChallenge, challengeTimeout } = get();
@@ -945,15 +1036,15 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
       ? (useCategoryStore.getState().categories.find((cat) => cat.id === challenge.category)?.name || challenge.category)
       : '';
 
-    // Always try OS notification when hidden
-    notifyIfAllowed('New challenge', {
+    if (source !== 'review') notifyIfAllowed('New challenge', {
+      preferences: settings,
       body: categoryLabel ? `Category: ${categoryLabel}` : 'Open the app to respond.',
       tag: `challenge-${challenge.challengeId}`,
       onlyWhenHidden: true,
     });
 
     if (!canShowModal) {
-      if (typeof document !== 'undefined' && !document.hidden) {
+      if (source !== 'review' && typeof document !== 'undefined' && !document.hidden) {
         useNotificationStore.getState().addToast({
           type: 'friend_challenge',
           title: 'New challenge',
@@ -979,7 +1070,9 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
     const clampedTimeout = Math.max(MIN_TIMEOUT_MS, Math.min(timeUntilExpiry, MAX_TIMEOUT_MS));
 
     const timeout = setTimeout(() => {
-      if (get().pendingChallenge?.challengeId === challenge.challengeId) get().clearPendingChallenge();
+      // A reply may arrive after the countdown even when the server accepted
+      // the invitation in time. Let the outstanding request settle first.
+      if (!get().isAcceptingChallenge && get().pendingChallenge?.challengeId === challenge.challengeId) get().clearPendingChallenge();
     }, clampedTimeout);
 
     set({
@@ -1029,6 +1122,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
       const message = error instanceof Error ? error.message : 'Failed to accept challenge';
       console.error('Error accepting challenge:', error);
       const shouldClear =
+        pendingChallenge.expiresAt <= Date.now() ||
         message.toLowerCase().includes('challenge not found') ||
         message.toLowerCase().includes('no longer pending') ||
         message.toLowerCase().includes('expired') ||
@@ -1095,7 +1189,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
   },
 
   clearSearch: () => {
-    set(state => ({ searchResults: [], searchQuery: '', searchNextCursor: null, isSearching: false, searchRequestId: state.searchRequestId + 1 }));
+    set(state => ({ searchResults: [], searchQuery: '', searchNextCursor: null, searchError: null, isSearching: false, searchRequestId: state.searchRequestId + 1 }));
   },
 
   clearError: () => {
@@ -1129,8 +1223,9 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
     // Discard all account-owned data as well as pending challenge work.
     set({
       currentTab: 'friends',
+      requestView: 'received',
       friends: [], blockedUsers: [], incomingRequests: [], outgoingRequests: [],
-      activityFeed: [], activityLoading: false, activityError: false, searchResults: [], searchQuery: '', searchNextCursor: null,
+      activityFeed: [], activityLoading: false, activityError: false, searchResults: [], searchQuery: '', searchNextCursor: null, searchError: null,
       isLoading: false, isSearching: false, isSendingFriendRequest: false,
       sendingFriendRequestTo: null, searchRequestId: state.searchRequestId + 1,
       error: null, isAcceptingChallenge: false, isPresenceSubscribed: false,

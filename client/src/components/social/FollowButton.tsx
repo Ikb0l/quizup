@@ -1,4 +1,5 @@
-import { useEffect, useId } from 'react';
+import { useAccent, useChange } from '../../hooks/useAccent';
+import { useEffect, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePlayerFollowStore } from '../../stores/playerFollowStore';
 import { CheckIcon, PlusIcon } from '../ui/Icons';
@@ -7,6 +8,11 @@ export function FollowButton({ userId, name }: { userId: string; name: string })
   const { t } = useTranslation();
   const state = usePlayerFollowStore();
   const errorId = useId();
+  const followRef = useRef<HTMLButtonElement>(null);
+  const accent = useAccent();
+  useChange(state.ownerId + ':' + userId, state.relations[userId]?.following, previous => {
+    if (previous === false && state.relations[userId]?.following) accent(followRef.current);
+  });
   const relation = state.relations[userId];
   const { ownerId, fetchSummary } = state;
   useEffect(() => {
@@ -22,7 +28,7 @@ export function FollowButton({ userId, name }: { userId: string; name: string })
     : relation?.following ? 'playerFollows.followingState' : 'playerFollows.follow');
   const message = error ? t('playerFollows.errors.' + error.code) : !relation && loadError ? t('playerFollows.loadFailed') : null;
   return <div className="player-follow">
-    <button className={'duel-button player-follow__button' + (relation?.following ? ' player-follow__button--following' : '')}
+    <button ref={followRef} className={'duel-button player-follow__button' + (relation?.following ? ' player-follow__button--following' : '')}
       aria-label={t('playerFollows.actionName', { action: label, name })}
       title={t(relation?.following ? 'playerFollows.unfollowName' : 'playerFollows.followName', { name })}
       aria-pressed={relation?.following || false} aria-busy={saving} aria-describedby={message ? errorId : undefined}

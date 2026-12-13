@@ -7,7 +7,9 @@
 .feedback-admin :is(select, input, button):focus-visible { outline: 2px solid var(--admin-accent, #246b50); outline-offset: 3px; }
 .feedback-admin input[type='checkbox'] { width: 17px; height: 17px; flex: none; accent-color: var(--admin-accent, #246b50); }
 .feedback-admin :disabled { cursor: not-allowed; opacity: .55; }
-.feedback-admin :is([aria-invalid='true']) { border-color: #b91c1c; }
+.feedback-admin input[aria-invalid='true'] { border-color: #b91c1c; }
+.feedback-admin-field p.feedback-field-error { color: #b91c1c; }
+.feedback-admin input { scroll-margin-block: 110px 170px; }
 .feedback-admin-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 14px; margin-bottom: 16px; }
 .feedback-admin .feedback-inherit { display: flex; align-items: center; gap: 9px; margin: 12px 0 18px; }
 .feedback-admin-hint { font-size: 13px; color: #64748b; }
@@ -30,13 +32,12 @@
 .feedback-admin-preview { padding: 18px; border: 1px solid #cbd5e1; border-radius: 12px; background: #f8fafc; }
 .feedback-admin-preview__title { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .feedback-admin-preview__title h3 { font-size: 15px; font-weight: 650; color: #0f172a; }
-.feedback-admin-preview__title > span { padding: 3px 8px; border-radius: 5px; color: #0e7490; background: #ecfeff; font-size: 11px; }
 .feedback-preview-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 12px; margin: 16px 0 22px; }
 .feedback-admin .feedback-preview-motion { display: flex; align-items: center; gap: 7px; font-weight: 500; }
 .feedback-preview-viewport { width: 100%; min-height: 350px; margin-inline: auto; padding: 36px 18px 20px; border: 1px solid #334155; border-radius: 18px; background: linear-gradient(180deg, #07090b, #191d21); color: white; font-family: 'Outfit', system-ui, sans-serif; overflow: hidden; }
 .feedback-preview-portrait { position: relative; isolation: isolate; width: 60px; height: 60px; margin: 0 auto 34px; }
 .feedback-preview-portrait > span:not(.feedback-streak-badge) { position: relative; z-index: 1; display: grid; place-items: center; width: 60px; height: 60px; border: 3px solid #fff; border-radius: 50%; background: #253b48; font-size: 21px; font-weight: 700; }
-.feedback-preview-portrait > .feedback-streak-badge { position: absolute; left: 50%; top: calc(100% + 5px); transform: translateX(-50%); max-width: none; z-index: 2; }
+.feedback-preview-portrait > .feedback-streak-badge { position: absolute; left: 50%; top: calc(100% + 5px); transform: translateX(-50%); width: max-content; white-space: nowrap; z-index: 2; }
 .feedback-preview-scene { position: relative; display: grid; place-items: center; height: 160px; }
 .feedback-preview-scene .feedback-headline-layer { width: 100%; height: 150px; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 .feedback-preview-scene .feedback-headline-layer[data-still] { opacity: 1; }
@@ -54,11 +55,12 @@
 }
 
 .feedback-preview-viewport { position: relative; }
+.feedback-preview-paused { display: grid; place-items: center; min-height: 392px; }
 .feedback-preview-portrait { margin-left: 16px; margin-right: auto; }
 .feedback-preview-score { position: absolute; left: 116px; top: 54px; font-size: 34px; font-weight: 850; color: #62edb3; }
 .feedback-preview-flight { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
 .feedback-preview-flight .duel-score-flight { position: absolute; opacity: 0; }
-.feedback-preview-flight .duel-score-flight--points { color: #f4fff8; font-size: 54px; font-weight: 900; letter-spacing: -.04em; text-shadow: 0 3px 0 #16734d, 0 0 15px #69ffcbaa; }
-.feedback-preview-flight .duel-score-flight--spark { width: 10px; height: 4px; border-radius: 2px; background: #bcffe5; box-shadow: 0 0 8px #69ffcb; }
+.feedback-preview-flight .duel-score-flight--points { width: max-content; white-space: nowrap; }
+:where(.feedback-preview-flight) .duel-score-flight--spark { width: 10px; height: 4px; border-radius: 2px; background: #bcffe5; box-shadow: 0 0 8px #69ffcb; }
 .feedback-preview-scene { height: 240px; }
 .feedback-preview-scene .feedback-headline-layer { height: 210px; }

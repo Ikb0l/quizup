@@ -55,13 +55,13 @@ function updateTournamentReadyTransition(
   ready: boolean
 ): any | null {
   var ownFlag = isPlayer1 ? 'ready_player1' : 'ready_player2';
-  var opponentFlag = isPlayer1 ? 'ready_player2' : 'ready_player1';
+  // The attendance clock lasts for the entire pairing and game.
   var result = nk.sqlQuery(
     `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$1) FOR UPDATE)
       UPDATE tournament_matches SET
        ${ownFlag} = $2,
        ready_revision = ready_revision + 1,
-       ready_at = CASE WHEN $2 OR ${opponentFlag} THEN COALESCE(ready_at, NOW()) ELSE NULL END
+       ready_at = COALESCE(ready_at, NOW())
      WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $1 AND status = 'ready' AND ${ownFlag} IS DISTINCT FROM $2
      RETURNING ready_revision, series_game_count, ready_player1, ready_player2`,
     [matchId, ready]
@@ -109,29 +109,13 @@ export function rpcTournamentReadyCheck(
               p1.user_id as player1_id, p2.user_id as player2_id,
               p1.is_bot as p1_is_bot, p2.is_bot as p2_is_bot,
               p1.status as p1_status, p2.status as p2_status,
-              COALESCE(
-                NULLIF(TRIM(CONCAT(s1.value->>'firstName', ' ', s1.value->>'lastName')), ''),
-                s1.value->>'username',
-                u1.display_name,
-                u1.username,
-                'Player'
-              ) as p1_name,
-              COALESCE(
-                NULLIF(TRIM(CONCAT(s2.value->>'firstName', ' ', s2.value->>'lastName')), ''),
-                s2.value->>'username',
-                u2.display_name,
-                u2.username,
-                'Player'
-              ) as p2_name,
+              COALESCE(tournament_player_name(p1.user_id), 'Player') as p1_name,
+              COALESCE(tournament_player_name(p2.user_id), 'Player') as p2_name,
               t.status as tournament_status
        FROM tournament_matches tm
        JOIN tournaments t ON t.id = tm.tournament_id
        LEFT JOIN tournament_participants p1 ON p1.id = tm.player1_participant_id
        LEFT JOIN tournament_participants p2 ON p2.id = tm.player2_participant_id
-       LEFT JOIN users u1 ON u1.id = p1.user_id
-       LEFT JOIN users u2 ON u2.id = p2.user_id
-       LEFT JOIN storage s1 ON s1.user_id = p1.user_id AND s1.collection = 'player_data' AND s1.key = 'telegram'
-       LEFT JOIN storage s2 ON s2.user_id = p2.user_id AND s2.collection = 'player_data' AND s2.key = 'telegram'
        WHERE tm.id = $1 AND tm.tournament_id = $2`,
       [matchId, tournamentId]
     );
@@ -208,7 +192,7 @@ export function rpcTournamentReadyCheck(
             `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$1) FOR UPDATE)
       UPDATE tournament_matches
              SET ready_player1 = false, ready_revision = ready_revision + 1,
-                 ready_at = CASE WHEN ready_player2 = true THEN COALESCE(ready_at, NOW()) ELSE NULL END
+                 ready_at = COALESCE(ready_at, NOW())
              WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $1 AND status = 'ready' AND ready_player1 = true`,
             [matchId]
           );
@@ -217,7 +201,7 @@ export function rpcTournamentReadyCheck(
             `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$1) FOR UPDATE)
       UPDATE tournament_matches
              SET ready_player2 = false, ready_revision = ready_revision + 1,
-                 ready_at = CASE WHEN ready_player1 = true THEN COALESCE(ready_at, NOW()) ELSE NULL END
+                 ready_at = COALESCE(ready_at, NOW())
              WHERE tournament_matches.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $1 AND status = 'ready' AND ready_player2 = true`,
             [matchId]
           );
@@ -608,7 +592,7 @@ export function repairStuckTournamentMatchStarts(
          ))
          AND tm.last_activity_at IS NOT NULL
          AND tm.last_activity_at < NOW() - INTERVAL '45 seconds'
-       ORDER BY tm.last_activity_at,tm.id LIMIT 25`,
+       ORDER BY tm.last_activity_at,tm.id LIMIT 100`,
       []
     );
     var deadRows = Array.isArray(deadResult) ? deadResult : [];
@@ -640,7 +624,8 @@ export function repairStuckTournamentMatchStarts(
              ready_at = NOW(), ready_player1 = false, ready_player2 = false,
              spectator_count = 0, last_activity_at = NOW()
          WHERE tm.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $1 AND status = 'in_progress' AND nakama_match_id = $2
-           AND last_activity_at = $3::timestamptz
+           AND last_activity_at = $3::timestamptz AND operations_hold IS NULL
+           AND NOT EXISTS(SELECT 1 FROM tournament_operations o WHERE o.tournament_id=tm.tournament_id AND o.enabled)
            AND EXISTS (SELECT 1 FROM tournaments t WHERE t.id = tm.tournament_id AND t.status = 'in_progress')`,
         [deadMatch.id, deadMatch.nakama_match_id, deadMatch.last_activity_at]
       );
@@ -743,20 +728,8 @@ export function rpcGetCurrentTournamentAction(
               tm.player1_participant_id, tm.player2_participant_id,
               p1.user_id as player1_user_id, p2.user_id as player2_user_id,
               p1.is_bot as player1_is_bot, p2.is_bot as player2_is_bot,
-              COALESCE(
-                NULLIF(TRIM(CONCAT(s1.value->>'firstName', ' ', s1.value->>'lastName')), ''),
-                s1.value->>'username',
-                u1.display_name,
-                u1.username,
-                'Player'
-              ) as p1_name,
-              COALESCE(
-                NULLIF(TRIM(CONCAT(s2.value->>'firstName', ' ', s2.value->>'lastName')), ''),
-                s2.value->>'username',
-                u2.display_name,
-                u2.username,
-                'Player'
-              ) as p2_name
+              COALESCE(tournament_player_name(p1.user_id), 'Player') as p1_name,
+              COALESCE(tournament_player_name(p2.user_id), 'Player') as p2_name
        FROM tournament_participants tp
        JOIN tournaments t ON t.id = tp.tournament_id
        LEFT JOIN tournament_matches tm ON tm.tournament_id = t.id
@@ -769,11 +742,8 @@ export function rpcGetCurrentTournamentAction(
        ) gate ON true
        LEFT JOIN tournament_participants p1 ON p1.id = tm.player1_participant_id
        LEFT JOIN tournament_participants p2 ON p2.id = tm.player2_participant_id
-       LEFT JOIN users u1 ON u1.id = p1.user_id
-       LEFT JOIN users u2 ON u2.id = p2.user_id
-       LEFT JOIN storage s1 ON s1.user_id = p1.user_id AND s1.collection = 'player_data' AND s1.key = 'telegram'
-       LEFT JOIN storage s2 ON s2.user_id = p2.user_id AND s2.collection = 'player_data' AND s2.key = 'telegram'
        WHERE tp.user_id = $1
+         AND NOT tp.withdrawn_before_draw
          AND t.status IN ('registration', 'upcoming', 'in_progress', 'paused', 'completed')
        ORDER BY
          CASE
@@ -1201,69 +1171,8 @@ export function autoForfeitNoShowMatches(
 
     resolvePlayableTournamentMatchesWithInactiveParticipants(nk, logger);
 
-    // Resolve in-progress matches with no connected players past grace window
-    try {
-      var graceMs = DISCONNECT_GRACE_MS;
-      var cutoffIso = new Date(Date.now() - graceMs).toISOString();
-      var initializationCutoffIso = new Date(Date.now() - MATCH_START_INITIALIZATION_GRACE_MS).toISOString();
-      var stalledResult = nk.sqlQuery(
-        `SELECT tm.id as match_id, tm.nakama_match_id,
-                (EXTRACT(EPOCH FROM (NOW() - COALESCE(tm.last_activity_at, tm.started_at, NOW()))) * 1000)::int as stale_ms
-         FROM tournament_matches tm
-         JOIN tournaments t ON t.id = tm.tournament_id
-         WHERE tm.status = 'in_progress'
-           AND tm.nakama_match_id IS NOT NULL
-           AND tm.nakama_match_id NOT LIKE '__starting__:%'
-           AND t.status = 'in_progress'
-           AND tm.last_activity_at IS NOT NULL
-           AND tm.last_activity_at < $1
-           AND (tm.started_at IS NULL OR tm.started_at < $2)`,
-        [cutoffIso, initializationCutoffIso]
-      );
-      var stalledRows = Array.isArray(stalledResult) ? stalledResult : [];
-      for (var k = 0; k < stalledRows.length; k++) {
-        var stalled = stalledRows[k];
-        var nakamaMatchId = stalled.nakama_match_id;
-        var shouldResolve = false;
-        if (!nakamaMatchId) {
-          shouldResolve = true;
-        } else if (String(nakamaMatchId).indexOf('__starting__:') === 0) {
-          // Defensive guard in case old rows bypass query filters.
-          shouldResolve = false;
-        } else {
-          try {
-            var matchInfo = nk.matchGet(nakamaMatchId);
-            shouldResolve = !matchInfo;
-          } catch (matchError) {
-            // NEVER force-resolve on a transient matchGet error.  If Nakama is
-            // restarting or has a momentary hiccup, falsely resolving a LIVE
-            // match would award the win to the wrong player (0-0 → seed
-            // tiebreaker).  Instead, skip this match this tick — the next cron
-            // run (20 s later) will re-evaluate.
-            logger.warn(
-              'matchGet failed for ' + nakamaMatchId +
-              ' (match ' + stalled.match_id + ') — skipping, will retry: ' + matchError
-            );
-            shouldResolve = false;
-          }
-        }
-        if (shouldResolve) {
-          nk.sqlExec(
-            `WITH ops_event_lock AS MATERIALIZED (SELECT id FROM tournaments WHERE id=(SELECT tournament_id FROM tournament_matches WHERE id=$1) FOR UPDATE)
-      UPDATE tournament_matches tm
-             SET status = 'ready', nakama_match_id = NULL, started_at = NULL,
-                 ready_at = NOW(), ready_player1 = false, ready_player2 = false,
-                 spectator_count = 0, last_activity_at = NOW()
-             WHERE tm.tournament_id IN(SELECT id FROM ops_event_lock) AND id = $1 AND status = 'in_progress' AND nakama_match_id = $2
-               AND EXISTS (SELECT 1 FROM tournaments t WHERE t.id = tm.tournament_id AND t.status = 'in_progress')`,
-            [stalled.match_id, nakamaMatchId]
-          );
-        }
-      }
-    } catch (stalledError) {
-      logger.error('Error checking stalled tournament matches: ' + stalledError);
-    }
-
+    // Only repairStuckTournamentMatchStarts may reclaim a missing runtime.
+    // Managed matches stay attached to their attempt for organizer review.
     try {
       var allActiveResult = nk.sqlQuery(
         `SELECT id FROM tournaments WHERE status = 'in_progress'`,

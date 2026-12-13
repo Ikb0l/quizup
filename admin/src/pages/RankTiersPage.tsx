@@ -65,7 +65,7 @@ function RankTierModal({ tier, onClose, onSave, existingTiers }: RankTierModalPr
       await onSave(formData);
       onClose();
     } catch (saveError) {
-      setError(getErrorMessage(saveError, 'Couldn’t save the rank tier. Check your changes and try again.'));
+      setError(getErrorMessage(saveError, 'Couldn’t save this tier. Check the rating range.'));
     } finally {
       setIsSaving(false);
     }

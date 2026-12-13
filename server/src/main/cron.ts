@@ -1,3 +1,4 @@
+import { buildLeaderboardId } from './constants';
 import { dispatchTournamentQualificationPush } from './tournament-qualification';
 import { syncTournamentStatuses } from '../features/helpers';
 import { cleanupOldNotifications } from '../features/notifications';
@@ -194,7 +195,7 @@ export function sendTournamentStartingReminders(
         WHERE t.status IN ('registration','upcoming')
           AND t.tournament_start>NOW()+$1::int*INTERVAL '1 minute'
           AND t.tournament_start<=NOW()+$2::int*INTERVAL '1 minute'
-          AND tp.status='registered' AND tp.user_id IS NOT NULL
+          AND tp.status IN ('registered','checked_in') AND tp.user_id IS NOT NULL
           AND COALESCE(tp.is_bot,false)=false
           AND NOT EXISTS(SELECT 1 FROM notifications n WHERE n.user_id=tp.user_id
             AND n.type=$3 AND n.data->>'tournamentId'=t.id::text)
@@ -241,7 +242,7 @@ export function createLeaderboards(nk: nkruntime.Nakama, logger: nkruntime.Logge
   var categoriesForLeaderboards = getCategoriesFromDb(nk, logger);
   for (var categoryId in categoriesForLeaderboards) {
     var leaderboardId = 'category_' + categoryId;
-    safeCreate(leaderboardId, undefined);
+    safeCreate(buildLeaderboardId(categoryId, 'all'), undefined);
     safeCreate(leaderboardId + '_daily', '0 0 * * *');
     safeCreate(leaderboardId + '_weekly', '0 0 * * 1');
     safeCreate(leaderboardId + '_monthly', '0 0 1 * *');

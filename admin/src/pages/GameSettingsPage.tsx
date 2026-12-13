@@ -1,5 +1,9 @@
+import { formatRankedResetStage } from '../domains/jobs/rankedReset';
 import { errorText } from '../../../lib/uiFeedback';
 import '../domains/operations/operations.css';
+import { gameNumberErrors, miniAppLinkError } from '../../../server/src/shared/game-setting-rules';
+import { presetCountdownSeconds, presetRevealDelayMs } from '../../../server/src/shared/match-pacing';
+import { NumberField } from '../domains/gameSettings/NumberField';
 import { MatchFeedbackSettings } from '../domains/gameSettings/MatchFeedbackSettings';
 import { normalizeFeedbackPolicy, feedbackPolicyErrors, type MatchFeedbackPolicy } from '../domains/gameSettings/matchFeedback';
 import { RankedConductSettings } from '../domains/gameSettings/RankedConductSettings';
@@ -200,16 +204,6 @@ const SETTINGS_SECTION_LINKS = [
   { id: 'settings-danger', label: 'Ranked reset', description: 'Maintenance controls' },
 ] as const;
 
-function formatRankedResetStage(stage: string): string {
-  if (stage === 'drain_matches') return 'Drain active matches';
-  if (stage === 'reset_players') return 'Reset player MMR';
-  if (stage === 'project_players') return 'Rebuild global leaderboards';
-  if (stage === 'wipe_ranked_history') return 'Clear match history';
-  if (stage === 'clear_category_leaderboards') return 'Clear category leaderboards';
-  if (stage === 'complete') return 'Completed';
-  return stage || 'Unknown';
-}
-
 function formatRankedResetStatus(status: RankedResetStatusValue): string {
   if (status === 'in_progress') return 'In Progress';
   if (status === 'completed') return 'Completed';
@@ -331,6 +325,7 @@ export default function GameSettingsPage() {
   const startRankedResetMutation = useStartRankedResetMutation();
   const continueRankedResetMutation = useContinueRankedResetMutation();
   const [settings, setSettings] = useState<GameSettings>(() => normalizeGameSettingsState(null));
+  const feedbackEditor = useRef<{ focusFirstInvalid: () => void }>(null);
   const currentSettings = useRef(settings);
   currentSettings.current = settings;
   const [revealDelayInput, setRevealDelayInput] = useState('');
@@ -381,7 +376,7 @@ export default function GameSettingsPage() {
     if (!gameSettingsQuery.error || saveInFlight.current) {
       return;
     }
-    setMessage(current => current?.type === 'error' ? current : { type: 'error', text: getErrorMessage(gameSettingsQuery.error, 'Couldn’t load game settings. Refresh to try again.') });
+    setMessage(current => current?.type === 'error' ? current : { type: 'error', text: getErrorMessage(gameSettingsQuery.error, 'Refresh to load game settings.') });
   }, [gameSettingsQuery.error]);
 
   useEffect(() => {
@@ -396,6 +391,7 @@ export default function GameSettingsPage() {
     try {
       const status = await fetchRankedResetStatus();
       setRankedResetJob(status);
+      setRankedResetMessage(status ? null : { type: 'info', text: 'No ranked reset has been run yet.' });
       if (status && !RANKED_RESET_SUSPENDED && status.status === 'in_progress' && status.stage !== 'drain_matches' && status.jobId && !continueRankedResetMutation.isPending) {
         void continueRankedReset(status.jobId);
       }
@@ -406,7 +402,7 @@ export default function GameSettingsPage() {
       }
       setRankedResetMessage({
         type: 'error',
-        text: getErrorMessage(error, 'Couldn’t load the ranked reset status. Refresh to check progress.'),
+        text: getErrorMessage(error, 'Couldn’t check the reset. Choose Refresh Status.'),
       });
     }
   }
@@ -417,6 +413,7 @@ export default function GameSettingsPage() {
     }
 
     try {
+      setRankedResetMessage({ type: 'info', text: 'Checking active games and updating rankings…' });
       const status = await continueRankedResetMutation.mutateAsync(jobId);
       setRankedResetJob(status);
       if (status.status === 'completed') {
@@ -427,7 +424,7 @@ export default function GameSettingsPage() {
         return;
       }
 
-      if (status.status === 'failed') {
+      if (status.status === 'failed' || status.status === 'retryable_failure') {
         setRankedResetMessage({
           type: 'error',
           text: getErrorMessage(status.error, 'Ranked reset paused. Check its current stage.'),
@@ -437,12 +434,14 @@ export default function GameSettingsPage() {
 
       setRankedResetMessage({
         type: 'info',
-        text: 'Ranked reset is still in progress. Click Continue to keep processing.',
+        text: status.stage === 'drain_matches'
+          ? 'Waiting for active games to finish. Continue the reset once they end.'
+          : 'Ranked reset is still in progress. Click Continue to keep processing.',
       });
     } catch (error) {
       setRankedResetMessage({
         type: 'error',
-        text: getErrorMessage(error, 'Reset progress is unconfirmed. Refresh to check its current stage.'),
+        text: getErrorMessage(error, 'Choose Refresh Status to check reset progress.'),
       });
     }
   }
@@ -453,12 +452,13 @@ export default function GameSettingsPage() {
     }
 
     const reason = rankedResetReason.trim();
+    setRankedResetMessage(null);
     if (reason.length < 10) {
       setRankedResetMessage({ type: 'error', text: 'Reason must be at least 10 characters.' });
       return;
     }
     if (reason.length > 500) {
-      setRankedResetMessage({ type: 'error', text: 'Reason must be less than 500 characters.' });
+      setRankedResetMessage({ type: 'error', text: 'Use at most 500 characters.' });
       return;
     }
     if (rankedResetConfirmText.trim() !== RANKED_RESET_CONFIRM_TEXT) {
@@ -472,7 +472,7 @@ export default function GameSettingsPage() {
     const confirmed = await confirmAction({
       title: 'Reset all ranked data?',
       message:
-        'This will reset all player MMR to defaults, clear ranked match history, and clear category leaderboards.\n' +
+        'This resets ratings and ranked qualification, hides past ranked history, and clears topic leaderboards.\n' +
         'Run this only in a maintenance window with no active matches.',
       confirmLabel: 'Start reset',
       tone: 'danger',
@@ -491,15 +491,16 @@ export default function GameSettingsPage() {
       setRankedResetJob(started);
       setRankedResetConfirmText('');
       setRankedResetMessage({
-        type: started.status === 'completed' ? 'success' : 'info',
+        type: started.status === 'completed' ? 'success' : started.status === 'retryable_failure' ? 'error' : 'info',
         text: started.status === 'completed'
           ? 'Ranked reset completed successfully.'
-          : 'Ranked reset started. Processing...',
+          : started.status === 'retryable_failure' ? 'Reset paused. Check the stage below and retry.'
+          : 'Reset started. Continue after active games end.',
       });
     } catch (error) {
       setRankedResetMessage({
         type: 'error',
-        text: getErrorMessage(error, 'Reset start unconfirmed. Refresh to check its status.'),
+        text: getErrorMessage(error, 'Reset unconfirmed. Check its status before retrying.'),
       });
     }
   }
@@ -515,15 +516,19 @@ export default function GameSettingsPage() {
     }
   }
 
+  function focusInvalid() {
+    if (!invalidSection) return;
+    setActiveSection(invalidSection);
+    requestAnimationFrame(() => {
+      if (invalidSection === 'settings-feedback') feedbackEditor.current?.focusFirstInvalid();
+      else document.querySelector<HTMLElement>(`#${invalidSection} [aria-invalid="true"]`)?.focus();
+    });
+  }
+
   async function handleSave() {
     if (saveInFlight.current) return;
-    if (feedbackPolicyErrors(settings.matchFeedback).length) {
-      setMessage({ type: 'error', text: 'Check match feedback settings before saving.' });
-      setActiveSection('settings-feedback');
-      return;
-    }
-    if (Object.keys(conductPolicyErrors(settings.rankedConductPolicy)).length) {
-      setMessage({ type: 'error', text: 'Check the highlighted ranked conduct settings before saving.' });
+    if (invalidSection) {
+      focusInvalid();
       return;
     }
     const revealDelayMs = parseRevealDelaySeconds(revealDelayInput, revealDelayBadInput);
@@ -584,7 +589,7 @@ export default function GameSettingsPage() {
       // submitted draft with that old snapshot or discard its retry identity.
       if (!refreshed.isSuccess || !refreshed.data ||
           (typeof result.configRevision === 'number' && refreshed.data.configRevision < result.configRevision)) {
-        setMessage({ type: 'error', text: 'Settings were saved, but the latest values could not be loaded. Your edits are preserved; retry Save Settings to confirm.' });
+        setMessage({ type: 'error', text: 'Settings saved. Choose Save Settings again to verify the latest values.' });
         return;
       }
       settingsSaveAttempt.current = null;
@@ -602,7 +607,7 @@ export default function GameSettingsPage() {
       console.error('Error saving settings:', error);
       if (errorText(error).includes('GAME_SETTINGS_CONFLICT')) {
         void gameSettingsQuery.refetch();
-        setMessage({ type: 'error', text: 'Settings changed in another admin session. Your edits are preserved; review the latest values before resetting or saving again.' });
+        setMessage({ type: 'error', text: 'Settings changed in another admin session. Copy your edits before choosing Reset Changes.' });
       } else {
         setMessage({ type: 'error', text: getErrorMessage(error, 'Save unconfirmed. Check settings before retrying.') });
       }
@@ -674,9 +679,24 @@ export default function GameSettingsPage() {
   const policy = settings.tournamentBotPolicy;
   const flowPacing = settings.flowPacingProfiles;
   const flowPacingResolved = settings.flowPacingResolved;
+  const fieldErrors = gameNumberErrors({ ...settings, botMmr: policy.botMmr, ...policy.difficulty });
+  const linkError = miniAppLinkError(settings.telegramMiniappDeeplinkBase);
+  const invalidNumber = Object.keys(fieldErrors)[0];
   const revealDelayInvalid = parseRevealDelaySeconds(revealDelayInput, revealDelayBadInput) === undefined;
   const feedbackInvalid = feedbackPolicyErrors(settings.matchFeedback).length > 0;
   const conductInvalid = Object.keys(conductPolicyErrors(settings.rankedConductPolicy)).length > 0;
+  const invalidSection = firstInvalidSection();
+  function firstInvalidSection() {
+    if (invalidNumber === 'botMmr') return 'settings-bots';
+    if (invalidNumber && invalidNumber in policy.difficulty) return 'settings-bot-difficulty';
+    if (invalidNumber?.startsWith('community') || invalidNumber === 'telegramDispatchPerRun') return 'settings-alerts';
+    if (invalidNumber) return 'settings-match';
+    if (revealDelayInvalid) return 'settings-flow';
+    if (feedbackInvalid) return 'settings-feedback';
+    if (conductInvalid) return 'settings-conduct';
+    if (linkError) return 'settings-alerts';
+    return null;
+  }
   const hasUnsavedChanges = JSON.stringify(settings) !== JSON.stringify(baselineSettings) || revealDelayBadInput || revealDelayInput !== revealDelaySeconds(baselineSettings.flowPacingProfiles.revealDelayMs);
   const isRankedResetBusy = startRankedResetMutation.isPending || continueRankedResetMutation.isPending;
   const rankedResetProgress = rankedResetJob?.progress;
@@ -701,7 +721,7 @@ export default function GameSettingsPage() {
             <Button variant="secondary" onClick={handleResetChanges} disabled={!hasUnsavedChanges || saving}>
               Reset Changes
             </Button>
-            <Button onClick={handleSave} loading={saving} disabled={revealDelayInvalid || conductInvalid || feedbackInvalid || !gameSettingsQuery.data}>
+            <Button onClick={handleSave} loading={saving} disabled={!!invalidSection || !gameSettingsQuery.data}>
               Save Settings
             </Button>
           </div>
@@ -709,8 +729,8 @@ export default function GameSettingsPage() {
       />
 
       <div className="settings-summary operations-metrics">
-        <SettingsSummaryCard label="Normal Questions" value={String(settings.questionsPerMatchNormal)} />
-        <SettingsSummaryCard label="Vocabulary Questions" value={String(settings.questionsPerMatchVocabulary)} />
+        <SettingsSummaryCard label="Normal Questions" value={fieldErrors.questionsPerMatchNormal ? '—' : String(settings.questionsPerMatchNormal)} />
+        <SettingsSummaryCard label="Vocabulary Questions" value={fieldErrors.questionsPerMatchVocabulary ? '—' : String(settings.questionsPerMatchVocabulary)} />
         <SettingsSummaryCard label="Alerts" value={settings.communityAlertsEnabled ? 'Enabled' : 'Disabled'} tone={settings.communityAlertsEnabled ? 'default' : 'warning'} />
         <SettingsSummaryCard label="Tournament Bots" value={policy.enabled ? 'Enabled' : 'Disabled'} tone={policy.enabled ? 'default' : 'warning'} />
       </div>
@@ -721,111 +741,31 @@ export default function GameSettingsPage() {
         <section id="settings-match" role="tabpanel" aria-labelledby="settings-match-tab" hidden={activeSection !== 'settings-match'}>
           <h2 className="text-lg font-semibold text-slate-900 mb-4">Match Settings</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="match-questionsPerMatchNormal" className="block text-sm font-medium text-slate-700 mb-1">
-                Default Questions (Normal Categories)
-              </label>
-              <input
-                type="number"
-                id="match-questionsPerMatchNormal"
-                value={settings.questionsPerMatchNormal}
-                onChange={(e) =>
-                  setSettings((prev) => ({
-                    ...prev,
-                    questionsPerMatchNormal: parseInt(e.target.value, 10) || 7,
-                  }))
-                }
-                min={1}
-                max={1000}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              />
-            </div>
+            <NumberField field="questionsPerMatchNormal" label="Default Questions (Normal Categories)"
+              value={settings.questionsPerMatchNormal} error={fieldErrors.questionsPerMatchNormal}
+              onChange={value => setSettings(previous => ({ ...previous, questionsPerMatchNormal: value }))} />
 
-            <div>
-              <label htmlFor="match-questionsPerMatchVocabulary" className="block text-sm font-medium text-slate-700 mb-1">
-                Default Questions (Vocabulary Categories)
-              </label>
-              <input
-                type="number"
-                id="match-questionsPerMatchVocabulary"
-                value={settings.questionsPerMatchVocabulary}
-                onChange={(e) =>
-                  setSettings((prev) => ({
-                    ...prev,
-                    questionsPerMatchVocabulary: parseInt(e.target.value, 10) || 7,
-                  }))
-                }
-                min={1}
-                max={1000}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              />
-            </div>
+            <NumberField field="questionsPerMatchVocabulary" label="Default Questions (Vocabulary Categories)"
+              value={settings.questionsPerMatchVocabulary} error={fieldErrors.questionsPerMatchVocabulary}
+              onChange={value => setSettings(previous => ({ ...previous, questionsPerMatchVocabulary: value }))} />
 
-            <div>
-              <label htmlFor="match-maxQuestionsPerMatchNormal" className="block text-sm font-medium text-slate-700 mb-1">
-                Max Questions (Normal Categories)
-              </label>
-              <input
-                type="number"
-                id="match-maxQuestionsPerMatchNormal"
-                value={settings.maxQuestionsPerMatchNormal}
-                onChange={(e) =>
-                  setSettings((prev) => ({
-                    ...prev,
-                    maxQuestionsPerMatchNormal: parseInt(e.target.value, 10) || 50,
-                  }))
-                }
-                min={1}
-                max={1000}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              />
-            </div>
+            <NumberField field="maxQuestionsPerMatchNormal" label="Max Questions (Normal Categories)"
+              value={settings.maxQuestionsPerMatchNormal} error={fieldErrors.maxQuestionsPerMatchNormal}
+              onChange={value => setSettings(previous => ({ ...previous, maxQuestionsPerMatchNormal: value }))} />
 
-            <div>
-              <label htmlFor="match-maxQuestionsPerMatchVocabulary" className="block text-sm font-medium text-slate-700 mb-1">
-                Max Questions (Vocabulary Categories)
-              </label>
-              <input
-                type="number"
-                id="match-maxQuestionsPerMatchVocabulary"
-                value={settings.maxQuestionsPerMatchVocabulary}
-                onChange={(e) =>
-                  setSettings((prev) => ({
-                    ...prev,
-                    maxQuestionsPerMatchVocabulary: parseInt(e.target.value, 10) || 300,
-                  }))
-                }
-                min={1}
-                max={1000}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              />
-            </div>
+            <NumberField field="maxQuestionsPerMatchVocabulary" label="Max Questions (Vocabulary Categories)"
+              value={settings.maxQuestionsPerMatchVocabulary} error={fieldErrors.maxQuestionsPerMatchVocabulary}
+              onChange={value => setSettings(previous => ({ ...previous, maxQuestionsPerMatchVocabulary: value }))} />
 
-            <div>
-              <label htmlFor="match-timePerQuestion" className="block text-sm font-medium text-slate-700 mb-1">
-                Time Per Question (seconds)
-              </label>
-              <input
-                type="number"
-                id="match-timePerQuestion"
-                value={settings.timePerQuestion}
-                onChange={(e) =>
-                  setSettings((prev) => ({
-                    ...prev,
-                    timePerQuestion: parseInt(e.target.value, 10) || 15,
-                  }))
-                }
-                min={5}
-                max={200}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              />
-            </div>
+            <NumberField field="timePerQuestion" label="Time Per Question (seconds)"
+              value={settings.timePerQuestion} error={fieldErrors.timePerQuestion}
+              onChange={value => setSettings(previous => ({ ...previous, timePerQuestion: value }))} />
           </div>
           <div className="mt-6 border-t border-slate-200 pt-5">
             <h3 className="text-sm font-semibold text-slate-800">Round timeline</h3>
             <div className="operations-timeline" aria-label="Match round timing preview">
               <div><strong>{(flowPacingResolved?.ranked.questionReadMs ?? 2000) / 1000}s</strong><span>Reading</span></div>
-              <div><strong>{settings.timePerQuestion}s</strong><span>Answer</span></div>
+              <div><strong>{fieldErrors.timePerQuestion ? '—' : settings.timePerQuestion + 's'}</strong><span>Answer</span></div>
               <div><strong>{revealDelayInvalid ? 'Check pacing' : revealDelayInput === '' ? 'Preset' : `${Number(revealDelayInput)}s`}</strong><span>Reveal</span></div>
             </div>
             <p className="text-xs text-slate-500">Preview of your current draft. Preset reveal timing depends on the game mode.</p>
@@ -839,8 +779,9 @@ export default function GameSettingsPage() {
           </p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Ranked Flow</label>
+              <label htmlFor="ranked-flow" className="block text-sm font-medium text-slate-700 mb-1">Ranked Flow</label>
               <select
+                id="ranked-flow"
                 value={flowPacing.rankedPreset}
                 onChange={(e) =>
                   setSettings((prev) => ({
@@ -860,8 +801,9 @@ export default function GameSettingsPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Practice Flow</label>
+              <label htmlFor="practice-flow" className="block text-sm font-medium text-slate-700 mb-1">Practice Flow</label>
               <select
+                id="practice-flow"
                 value={flowPacing.practicePreset}
                 onChange={(e) =>
                   setSettings((prev) => ({
@@ -881,8 +823,9 @@ export default function GameSettingsPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Tournament Flow</label>
+              <label htmlFor="tournament-flow" className="block text-sm font-medium text-slate-700 mb-1">Tournament Flow</label>
               <select
+                id="tournament-flow"
                 value={flowPacing.tournamentPreset}
                 onChange={(e) =>
                   setSettings((prev) => ({
@@ -914,7 +857,7 @@ export default function GameSettingsPage() {
                 inputMode="decimal"
                 min={0}
                 max={10}
-                step={0.1}
+                step={0.001}
                 value={revealDelayInput}
                 onChange={(event) => updateRevealDelay(event.currentTarget.value, event.currentTarget.validity.badInput)}
                 placeholder="Preset timing"
@@ -928,7 +871,7 @@ export default function GameSettingsPage() {
               </Button>
             </div>
             <p id="reveal-delay-help" className="mt-2 text-xs text-slate-600">
-              How long the correct answer stays visible. Match countdowns are separate.
+              Base time for showing the answer. Point animations and streak celebrations may extend it.
             </p>
             {revealDelayInvalid && <p id="reveal-delay-error" data-feedback="notice" role="alert" className="mt-2 text-sm text-red-700">Enter 0–10 seconds, or leave blank for preset timing.</p>}
           </div>
@@ -952,25 +895,27 @@ export default function GameSettingsPage() {
             })}
           </div>
 
-          {flowPacingResolved && (
-            <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
-              <p>
-                Ranked countdown/reveal: {flowPacingResolved.ranked.countdownSeconds}s / {flowPacingResolved.ranked.revealDelayMs}ms
-              </p>
-              <p>
-                Practice countdown/reveal: {flowPacingResolved.practice.countdownSeconds}s / {flowPacingResolved.practice.revealDelayMs}ms
-              </p>
-              <p>
-                Tournament countdown/reveal: {flowPacingResolved.tournament.countdownSeconds}s / {flowPacingResolved.tournament.revealDelayMs}ms
-              </p>
-            </div>
-          )}
+          <div className="mt-4 border-t border-slate-200 pt-3 text-sm text-slate-700" aria-live="polite">
+            {(['ranked', 'practice', 'tournament'] as const).map(mode => {
+              const preset = flowPacing[`${mode}Preset`];
+              const saved = flowPacingResolved?.[mode];
+              const unchanged = preset === baselineSettings.flowPacingProfiles[`${mode}Preset`];
+              const countdown = unchanged && saved ? saved.countdownSeconds : presetCountdownSeconds(mode, preset);
+              const delay = parseRevealDelaySeconds(revealDelayInput, revealDelayBadInput);
+              const presetDelay = unchanged && saved && baselineSettings.flowPacingProfiles.revealDelayMs == null
+                ? saved.revealDelayMs : presetRevealDelayMs(mode, preset);
+              return <p key={mode}>
+                {mode[0].toUpperCase() + mode.slice(1)} countdown/reveal: {countdown}s / {delay === undefined ? 'Check pacing' : (delay ?? presetDelay) + 'ms'}
+              </p>;
+            })}
+          </div>
         </section>
 
         <div role="tabpanel" aria-labelledby="settings-feedback-tab" hidden={activeSection !== 'settings-feedback'}>
-          <MatchFeedbackSettings value={settings.matchFeedback} saving={saving} onChange={matchFeedback => setSettings(previous => ({ ...previous, matchFeedback }))}
+          <MatchFeedbackSettings ref={feedbackEditor} value={settings.matchFeedback} saving={saving} onChange={matchFeedback => setSettings(previous => ({ ...previous, matchFeedback }))}
             pacing={{ ...flowPacing, revealDelayMs: parseRevealDelaySeconds(revealDelayInput, revealDelayBadInput) ?? flowPacing.revealDelayMs }}
-            answerSeconds={settings.timePerQuestion} questions={settings.questionsPerMatchNormal} />
+            answerSeconds={fieldErrors.timePerQuestion ? baselineSettings.timePerQuestion : settings.timePerQuestion}
+            questions={fieldErrors.questionsPerMatchNormal ? baselineSettings.questionsPerMatchNormal : settings.questionsPerMatchNormal} />
         </div>
         <div role="tabpanel" aria-labelledby="settings-conduct-tab" hidden={activeSection !== 'settings-conduct'}>
         <RankedConductSettings value={settings.rankedConductPolicy} saving={saving}
@@ -987,93 +932,37 @@ export default function GameSettingsPage() {
                 onChange={(e) => setSettings((prev) => ({ ...prev, communityAlertsEnabled: e.target.checked }))}
                 className="rounded border-slate-300"
               />
-              Enable community broadcast alerts
+              Send an alert when the online count rises above the threshold
             </label>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Online Threshold ({'>'})
-                </label>
-                <input
-                  type="number"
-                  value={settings.communityOnlineThreshold}
-                  onChange={(e) =>
-                    setSettings((prev) => ({
-                      ...prev,
-                      communityOnlineThreshold: Math.max(1, parseInt(e.target.value, 10) || 1),
-                    }))
-                  }
-                  min={1}
-                  max={1000000}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                />
-              </div>
+              <NumberField field="communityOnlineThreshold" label="Online threshold (players)"
+                value={settings.communityOnlineThreshold} error={fieldErrors.communityOnlineThreshold}
+                onChange={value => setSettings(previous => ({ ...previous, communityOnlineThreshold: value }))} />
 
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Cooldown (minutes)
-                </label>
-                <input
-                  type="number"
-                  value={settings.communityOnlineCooldownMinutes}
-                  onChange={(e) =>
-                    setSettings((prev) => ({
-                      ...prev,
-                      communityOnlineCooldownMinutes: Math.max(1, parseInt(e.target.value, 10) || 1),
-                    }))
-                  }
-                  min={1}
-                  max={1440}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                />
-              </div>
+              <NumberField field="communityOnlineCooldownMinutes" label="Cooldown (minutes)"
+                value={settings.communityOnlineCooldownMinutes} error={fieldErrors.communityOnlineCooldownMinutes}
+                onChange={value => setSettings(previous => ({ ...previous, communityOnlineCooldownMinutes: value }))} />
 
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Dispatch Batch Size
-                </label>
-                <input
-                  type="number"
-                  value={settings.communityDispatchBatchSize}
-                  onChange={(e) =>
-                    setSettings((prev) => ({
-                      ...prev,
-                      communityDispatchBatchSize: Math.max(10, parseInt(e.target.value, 10) || 10),
-                    }))
-                  }
-                  min={10}
-                  max={2000}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                />
-              </div>
+              <NumberField field="communityDispatchBatchSize" label="Dispatch Batch Size"
+                value={settings.communityDispatchBatchSize} error={fieldErrors.communityDispatchBatchSize}
+                onChange={value => setSettings(previous => ({ ...previous, communityDispatchBatchSize: value }))} />
 
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Telegram Dispatch Per Run
-                </label>
-                <input
-                  type="number"
-                  value={settings.telegramDispatchPerRun}
-                  onChange={(e) =>
-                    setSettings((prev) => ({
-                      ...prev,
-                      telegramDispatchPerRun: Math.max(0, parseInt(e.target.value, 10) || 0),
-                    }))
-                  }
-                  min={0}
-                  max={500}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                />
-              </div>
+              <NumberField field="telegramDispatchPerRun" label="Telegram Dispatch Per Run"
+                value={settings.telegramDispatchPerRun} error={fieldErrors.telegramDispatchPerRun}
+                onChange={value => setSettings(previous => ({ ...previous, telegramDispatchPerRun: value }))} />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <p className="mb-4 text-sm text-slate-600">Set Telegram dispatch to 0 for inbox delivery only. This limit applies to broadcast campaigns.</p>
+              <label htmlFor="telegram-deeplink" className="block text-sm font-medium text-slate-700 mb-1">
                 Telegram Mini App Deeplink Base
               </label>
               <input
                 type="text"
+                id="telegram-deeplink"
+                aria-invalid={!!linkError}
+                aria-describedby={linkError ? 'telegram-link-error' : 'telegram-link-help'}
                 value={settings.telegramMiniappDeeplinkBase}
                 onChange={(e) =>
                   setSettings((prev) => ({
@@ -1084,7 +973,8 @@ export default function GameSettingsPage() {
                 placeholder="https://t.me/your_bot?startapp={payload}"
                 className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
               />
-              <p className="mt-1 text-xs text-slate-500">
+              {linkError && <p className="mt-1 text-xs text-red-700" id="telegram-link-error">{linkError}</p>}
+              <p id="telegram-link-help" className="mt-1 text-xs text-slate-500">
                 Use <code>{'{payload}'}</code> placeholder, e.g. <code>https://t.me/your_bot?startapp={'{payload}'}</code>.
               </p>
             </div>
@@ -1132,131 +1022,53 @@ export default function GameSettingsPage() {
                   onChange={(e) => updatePolicy('skipMmrBonusWhenBotInfluenced', e.target.checked)}
                   className="rounded border-slate-300"
                 />
-                Skip tournament MMR bonus when bot-influenced
+                Skip legacy MMR bonuses for players who faced a bot
               </label>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Bot MMR</label>
-                <input
-                  type="number"
-                  value={policy.botMmr}
-                  onChange={(e) => updatePolicy('botMmr', Number(e.target.value) || 0)}
-                  min={0}
-                  max={10000}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                />
-              </div>
+              <NumberField field="botMmr" label="Bot MMR"
+                value={policy.botMmr} error={fieldErrors.botMmr}
+                onChange={value => updatePolicy('botMmr', value)} />
             </div>
           </div>
         </section>
 
         <section id="settings-bot-difficulty" role="tabpanel" aria-labelledby="settings-bot-difficulty-tab" hidden={activeSection !== 'settings-bot-difficulty'}>
           <h2 className="text-lg font-semibold text-slate-900 mb-4">Tournament Bot Difficulty</h2>
+          <p className="mb-3 text-sm text-slate-600">Enter probabilities as decimals. For example, 0.75 means 75%. Bots answer on 200 ms ticks before the question timer expires.</p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Base Accuracy</label>
-              <input
-                type="number"
-                step="0.001"
-                value={policy.difficulty.baseAccuracy}
-                onChange={(e) => updateDifficulty('baseAccuracy', Number(e.target.value) || 0)}
-                min={0}
-                max={1}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-              />
-            </div>
+            <NumberField field="baseAccuracy" label="Base Accuracy"
+              value={policy.difficulty.baseAccuracy} error={fieldErrors.baseAccuracy}
+              onChange={value => updateDifficulty('baseAccuracy', value)} />
 
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Min Accuracy</label>
-              <input
-                type="number"
-                step="0.001"
-                value={policy.difficulty.minAccuracy}
-                onChange={(e) => updateDifficulty('minAccuracy', Number(e.target.value) || 0)}
-                min={0}
-                max={1}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-              />
-            </div>
+            <NumberField field="minAccuracy" label="Min Accuracy"
+              value={policy.difficulty.minAccuracy} error={fieldErrors.minAccuracy}
+              onChange={value => updateDifficulty('minAccuracy', value)} />
 
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Max Accuracy</label>
-              <input
-                type="number"
-                step="0.001"
-                value={policy.difficulty.maxAccuracy}
-                onChange={(e) => updateDifficulty('maxAccuracy', Number(e.target.value) || 0)}
-                min={0}
-                max={1}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-              />
-            </div>
+            <NumberField field="maxAccuracy" label="Max Accuracy"
+              value={policy.difficulty.maxAccuracy} error={fieldErrors.maxAccuracy}
+              onChange={value => updateDifficulty('maxAccuracy', value)} />
 
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Round Accuracy Bonus</label>
-              <input
-                type="number"
-                step="0.001"
-                value={policy.difficulty.roundAccuracyBonus}
-                onChange={(e) => updateDifficulty('roundAccuracyBonus', Number(e.target.value) || 0)}
-                min={0}
-                max={1}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-              />
-            </div>
+            <NumberField field="roundAccuracyBonus" label="Round Accuracy Bonus"
+              value={policy.difficulty.roundAccuracyBonus} error={fieldErrors.roundAccuracyBonus}
+              onChange={value => updateDifficulty('roundAccuracyBonus', value)} />
 
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Min Delay (ms)</label>
-              <input
-                type="number"
-                value={policy.difficulty.minDelayMs}
-                onChange={(e) => updateDifficulty('minDelayMs', Number(e.target.value) || 0)}
-                min={100}
-                max={60000}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-              />
-            </div>
+            <NumberField field="minDelayMs" label="Min Delay (ms)"
+              value={policy.difficulty.minDelayMs} error={fieldErrors.minDelayMs}
+              onChange={value => updateDifficulty('minDelayMs', value)} />
 
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Max Delay (ms)</label>
-              <input
-                type="number"
-                value={policy.difficulty.maxDelayMs}
-                onChange={(e) => updateDifficulty('maxDelayMs', Number(e.target.value) || 0)}
-                min={100}
-                max={60000}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-              />
-            </div>
+            <NumberField field="maxDelayMs" label="Max Delay (ms)"
+              value={policy.difficulty.maxDelayMs} error={fieldErrors.maxDelayMs}
+              onChange={value => updateDifficulty('maxDelayMs', value)} />
 
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                Round Delay Reduction (ms)
-              </label>
-              <input
-                type="number"
-                value={policy.difficulty.roundDelayReductionMs}
-                onChange={(e) => updateDifficulty('roundDelayReductionMs', Number(e.target.value) || 0)}
-                min={0}
-                max={10000}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-              />
-            </div>
+            <NumberField field="roundDelayReductionMs" label="Round Delay Reduction (ms)"
+              value={policy.difficulty.roundDelayReductionMs} error={fieldErrors.roundDelayReductionMs}
+              onChange={value => updateDifficulty('roundDelayReductionMs', value)} />
 
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Near-Miss Chance</label>
-              <input
-                type="number"
-                step="0.01"
-                value={policy.difficulty.nearMissChance}
-                onChange={(e) => updateDifficulty('nearMissChance', Number(e.target.value) || 0)}
-                min={0}
-                max={1}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-              />
-            </div>
+            <NumberField field="nearMissChance" label="Near-Miss Chance"
+              value={policy.difficulty.nearMissChance} error={fieldErrors.nearMissChance}
+              onChange={value => updateDifficulty('nearMissChance', value)} />
           </div>
         </section>
 
@@ -1264,7 +1076,7 @@ export default function GameSettingsPage() {
           <div>
             <h2 className="text-lg font-semibold text-red-900">Danger Zone: Full Ranked Reset</h2>
             <p className="text-sm text-red-700 mt-1">
-              Starts a new ranked epoch: resets ratings, hides earlier ranked history while preserving evidence, and clears category leaderboards.
+              Resets ratings and ranked qualification, hides past ranked history, and clears topic leaderboards. Frozen tournament rosters stay unchanged.
             </p>
             {RANKED_RESET_SUSPENDED && <p className="text-sm font-semibold text-red-900 mt-2" role="status">
               Ranked reset is currently unavailable.
@@ -1273,6 +1085,7 @@ export default function GameSettingsPage() {
 
           {rankedResetMessage && (
             <div
+              role={rankedResetMessage.type === 'error' ? 'alert' : 'status'}
               className={`p-3 rounded-lg text-sm ${
                 rankedResetMessage.type === 'success'
                   ? 'bg-green-100 text-green-800'
@@ -1295,10 +1108,11 @@ export default function GameSettingsPage() {
             <>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-red-900 mb-1">Reset reason (audit log)</label>
+                  <label htmlFor="ranked-reset-reason" className="block text-sm font-medium text-red-900 mb-1">Reset reason (audit log)</label>
                   <textarea
+                    id="ranked-reset-reason"
                     value={rankedResetReason}
-                    onChange={(e) => setRankedResetReason(e.target.value)}
+                    onChange={e => { setRankedResetReason(e.target.value); setRankedResetMessage(null); }}
                     minLength={10}
                     maxLength={500}
                     rows={3}
@@ -1308,13 +1122,14 @@ export default function GameSettingsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-red-900 mb-1">
+                  <label htmlFor="ranked-reset-confirm" className="block text-sm font-medium text-red-900 mb-1">
                     Type <code>{RANKED_RESET_CONFIRM_TEXT}</code> to confirm
                   </label>
                   <input
                     type="text"
+                    id="ranked-reset-confirm"
                     value={rankedResetConfirmText}
-                    onChange={(e) => setRankedResetConfirmText(e.target.value)}
+                    onChange={e => { setRankedResetConfirmText(e.target.value); setRankedResetMessage(null); }}
                     placeholder={RANKED_RESET_CONFIRM_TEXT}
                     className="w-full px-3 py-2 border border-red-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
                   />
@@ -1394,11 +1209,11 @@ export default function GameSettingsPage() {
               </div>
 
               <p className="text-sm text-slate-700">Global leaderboard projections: {rankedResetJob.progress.playersProjected || 0} / {rankedResetPlayersTotal}</p>
-              <p className="text-sm text-slate-600">Earlier ranked history is hidden from player views and retained for reconciliation.</p>
+              <p className="text-sm text-slate-600">Earlier ranked history stays available for reconciliation.</p>
 
               {rankedResetJob.error && (
                 <p className="text-sm text-red-700">
-                  <span className="font-medium">Retry at {rankedResetJob.failingStep || rankedResetJob.stage}:</span> {getErrorMessage(rankedResetJob.error, 'Reset paused. Check its current stage.')}
+                  <span className="font-medium">Retry at {formatRankedResetStage(rankedResetJob.failingStep || rankedResetJob.stage)}</span> {getErrorMessage(rankedResetJob.error, 'Reset paused. Check its current stage.')}
                 </p>
               )}
             </div>
@@ -1411,24 +1226,21 @@ export default function GameSettingsPage() {
       <div className="settings-policy-note" hidden={!activeSection.startsWith('settings-bot')}>
         <h3 className="text-sm font-medium text-blue-800">Note</h3>
         <p className="text-sm text-blue-700 mt-1">
-          Bot policy applies globally by default and can be overridden per tournament.
+          Tournaments can override these defaults. Changing defaults does not alter a draw that has already started.
         </p>
       </div>
       <div className="settings-savebar" aria-label="Save game settings">
         <div className="min-w-0 flex-1 text-sm">
           {message && (message.type === 'error' || !hasUnsavedChanges) ? <p data-feedback="notice" role={message.type === 'error' ? 'alert' : 'status'} className={message.type === 'error' ? 'text-red-700' : 'text-emerald-700'}>{message.text}</p>
             : <p className="font-medium text-slate-800">{saving ? 'Saving changes…' : hasUnsavedChanges ? 'Unsaved changes' : 'All changes saved'}</p>}
-          {(conductInvalid || revealDelayInvalid || feedbackInvalid) && <button type="button" className="mt-1 text-left text-xs text-red-700 underline underline-offset-2"
-            onClick={() => {
-              setActiveSection(feedbackInvalid ? 'settings-feedback' : conductInvalid ? 'settings-conduct' : 'settings-flow');
-              requestAnimationFrame(() => document.querySelector<HTMLInputElement>(`${feedbackInvalid ? '#settings-feedback' : conductInvalid ? '#settings-conduct' : '#settings-flow'} [aria-invalid="true"]`)?.focus());
-            }}>
+          {invalidSection && <button type="button" className="mt-1 text-left text-xs text-red-700 underline underline-offset-2"
+            onClick={focusInvalid}>
             Fix the highlighted fields to save.
           </button>}
         </div>
         <div className="settings-savebar__actions">
           <Button variant="secondary" onClick={handleResetChanges} disabled={!hasUnsavedChanges || saving}>Reset Changes</Button>
-          <Button onClick={handleSave} loading={saving} disabled={revealDelayInvalid || conductInvalid || feedbackInvalid || !gameSettingsQuery.data}>Save Settings</Button>
+          <Button onClick={handleSave} loading={saving} disabled={!!invalidSection || !gameSettingsQuery.data}>Save Settings</Button>
         </div>
       </div>
     </div>

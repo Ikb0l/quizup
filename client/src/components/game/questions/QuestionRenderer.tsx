@@ -66,15 +66,12 @@ function normalizeQuestionType(raw: string | undefined): QuestionType {
   return 'mcq';
 }
 
-function getLettersForType(type: QuestionType, question?: BaseQuestion): string[] {
-  if (type === 'true_false') return ['T', 'F'];
-  if (type === 'true_false_not_given') {
-    // Detect YNNG variant from option text
-    const firstOpt = (question?.options?.[0] || '').trim().toLowerCase();
-    if (firstOpt === 'yes') return ['Y', 'N', 'NG'];
-    return ['T', 'F', 'NG'];
-  }
-  return [...DEFAULT_LETTERS];
+function getLettersForType(type: QuestionType, labels: string[]): readonly string[] {
+  if (type !== 'true_false' && type !== 'true_false_not_given') return DEFAULT_LETTERS;
+  return labels.map(label => {
+    const text = label.trim();
+    return text.toLowerCase() === 'not given' ? 'NG' : text.charAt(0).toUpperCase();
+  });
 }
 
 function getAnswerOptionState(
@@ -96,9 +93,9 @@ function getRevealOptionState(
   const isCorrect = index === correctIndex;
   const isWrongUserAnswer = myAnswerIndex === index && !isCorrect;
 
-  if (revealPhase === 'suspense') return 'default';
+  if (revealPhase === 'suspense') return index === myAnswerIndex ? 'selectedYou' : 'default';
   if (isCorrect) return 'spotlightCorrect';
-  if (isWrongUserAnswer && revealPhase === 'reveal') return 'userWrongFlash';
+  if (isWrongUserAnswer) return 'incorrect';
   return 'spotlightDimmed';
 }
 
@@ -175,8 +172,7 @@ export function QuestionRenderer(props: QuestionRendererProps) {
   const { i18n } = useTranslation();
   const localizedOptions = localizeBooleanOptions(props.question.options, i18n.resolvedLanguage || i18n.language);
   const type = normalizeQuestionType(props.question.type);
-  const letters = type === 'true_false' && localizedOptions !== props.question.options
-    ? ['T', 'N'] : getLettersForType(type, props.question);
+  const letters = getLettersForType(type, localizedOptions);
   const delayBase = props.animationDelayBase ?? (props.mode === 'answer' ? 0.35 : 0);
   const delayStep = props.animationDelayStep ?? 0.08;
   const visualStyle = props.visualStyle ?? 'premium';
@@ -201,7 +197,7 @@ export function QuestionRenderer(props: QuestionRendererProps) {
           variant={visualStyle === 'modernClassic' ? 'modernClassic' : 'premium'}
           state={state}
           density={optionDensity}
-          className={getAnswerButtonClassName(type, option, state, optionDensity, visualStyle)}
+          className={cn(getAnswerButtonClassName(type, option, state, optionDensity, visualStyle), 'enabled:active:ring-2 enabled:active:ring-inset enabled:active:ring-sky-400 [overflow-wrap:anywhere]')}
           showLetterBadge={showLetterBadge}
           showUserMarker={isMyAnswer && props.answerSubmitted}
           showOpponentMarker={false}
@@ -223,7 +219,7 @@ export function QuestionRenderer(props: QuestionRendererProps) {
         variant={visualStyle === 'modernClassic' ? 'modernClassic' : 'reveal'}
         state={state}
         density={optionDensity}
-        className={getRevealButtonClassName(type, optionDensity)}
+        className={cn(getRevealButtonClassName(type, optionDensity), '[overflow-wrap:anywhere]')}
         showLetterBadge={showLetterBadge}
         showUserMarker={false}
         showOpponentMarker={false}

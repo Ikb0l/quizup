@@ -83,8 +83,9 @@ test('saved challenges survive restart and bank edits, keep answers private, and
       SELECT $1,$2,'easy','Original frozen question '||n,'["Correct","Wrong","Other"]'::jsonb,0,'fixed' FROM generate_series(1,8)n`, [prefix, category]);
     await boot();
     const [creator, recipient, stranger] = await Promise.all([account(), account(), account()]);
-    await request('/v2/friend?ids=' + recipient.id, {}, creator.token);
-    await request('/v2/friend?ids=' + creator.id, {}, recipient.token);
+    // Exercise the same native friendsAdd calls used by players before a challenge.
+    assert.equal((await rpc(creator.token, 'send_friend_request', { userId: recipient.id })).success, true);
+    assert.equal((await rpc(recipient.token, 'accept_friend_request', { userId: creator.id })).success, true);
     const creation = { friendId: recipient.id, categoryId: prefix, requestId: randomUUID() };
     let detail = await saved(creator, 'create', creation); assert.equal(detail.success, true, JSON.stringify(detail));
     const id = detail.challenge.id;

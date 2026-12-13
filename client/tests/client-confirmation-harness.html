@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Client confirmation checks</title></head>
+<body><main id="root"></main>
+<script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import { changeLanguage } from '../src/lib/i18n';
+import nakama from '../src/shared/lib/nakama';
+import telegram from '../src/shared/lib/telegram';
+import { DonateScreen } from '../src/components/DonateScreen';
+import { SettingsScreen } from '../src/components/SettingsScreen';
+import { useSettingsStore } from '../src/stores/settingsStore';
+import { useAppAudio } from '../src/lib/audio/useAppAudio';
+import '../src/index.css';
+import '../src/styles/app-styles.css';
+
+const params = new URLSearchParams(location.search);
+await changeLanguage('en');
+const calls = [];
+window.checks = { calls, status: params.get('status'), success: false };
+useSettingsStore.persist.setOptions({name:'confirmation-test-settings'});
+useSettingsStore.setState(state=>({settings:{...state.settings,musicEnabled:true,musicVolume:10,hapticsEnabled:true}}));
+Object.defineProperty(telegram, 'isPaymentAvailable', {value:true});
+telegram.openInvoice = async () => window.checks.status;
+telegram.notificationOccurred = flag => calls.push(flag);
+nakama.rpc = async (name, data) => {
+  calls.push(name);
+  if (name === 'get_donation_availability') return {stars: !params.has('disabled')};
+  if (name === 'create_stars_invoice') return {donationId:'test', invoiceUrl:'test-only'};
+  if (name === 'confirm_stars_payment') return {success:window.checks.success, donationId:data.donationId, stars:500};
+  throw new Error('No other requests are allowed in this fixture');
+};
+function App() {
+  useAppAudio();
+  return React.createElement(params.has('settings') ? SettingsScreen : DonateScreen, {onBack() {},onOpenProfile() {},onOpenReports() {}});
+}
+createRoot(document.getElementById('root')).render(React.createElement(App));
+</script></body></html>

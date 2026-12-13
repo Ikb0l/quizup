@@ -1,3 +1,4 @@
+import { RANKED_QUALIFICATION_SOURCE } from './rating-policy';
 import { RuntimeLeaseLock, tryAcquireRuntimeLock, releaseRuntimeLock } from './runtime-locks';
 import { canSendPushNotification, getBotToken, getUserLocale, getUserTelegramId, sendPushNotification, TelegramDeliveryResult } from '../telegram-bot';
 import { parseJsonb } from '../features/helpers';
@@ -68,6 +69,11 @@ export function getTournamentQualification(nk: nkruntime.Nakama,event:any,userId
 }
 export function validateTournamentCompetitionSettings(nk:nkruntime.Nakama,logger:nkruntime.Logger,request:any,existing?:any):any {
   var old=tournamentCompetitionFields(existing || {});
+  // The edit RPC cannot resize an existing draw.
+  var capacity = Number(existing ? existing.bracket_size : request.bracketSize);
+  if (existing && request.bracketSize !== undefined && Number(request.bracketSize) !== capacity) {
+    throw new Error('Bracket size cannot change after tournament creation');
+  }
   var value:any={
     ratingSource:request.ratingSource === undefined ? (existing?old.ratingSource:'global') : request.ratingSource,
     ratingTopic:request.ratingTopic === undefined ? old.ratingTopic : request.ratingTopic,
@@ -84,7 +90,7 @@ export function validateTournamentCompetitionSettings(nk:nkruntime.Nakama,logger
   } else value.ratingTopic=null;
   if(value.eligibilityMode==='selected' || value.eligibilityMode==='mixed') {
     var inviteRules=value.qualificationRules || {};
-    var bracket=Number(request.bracketSize || (existing && existing.bracket_size));
+    var bracket=capacity;
     var reserved=value.eligibilityMode==='selected'?bracket:Number(inviteRules.reservedSlots);
     var accept=Date.parse(inviteRules.acceptBy),checkin=Date.parse(inviteRules.checkInDeadline);
     var registrationStart=Date.parse(request.registrationStart || (existing && existing.registration_start));
@@ -97,11 +103,13 @@ export function validateTournamentCompetitionSettings(nk:nkruntime.Nakama,logger
   if (value.eligibilityMode==='top_n') {
     var r=value.qualificationRules;
     if (!r || typeof r!=='object' || Array.isArray(r)) throw new Error('Qualification rules required');
-    var size=Number(request.bracketSize || (existing && existing.bracket_size));
+    var size=capacity;
     [['topN',2,size],['reserveCount',0,1000],['minGames',1,100000],['minOpponents',1,64],['activityDays',1,365],['minParticipants',2,r.topN]].forEach(function(rule:any[]){
       if (!Number.isInteger(r[rule[0]]) || r[rule[0]]<rule[1] || r[rule[0]]>rule[2]) throw new Error('Invalid qualification '+rule[0]);
     });
-    if (typeof r.seasonId!=='string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(r.seasonId)) throw new Error('Published competition season is required');
+    if (r.seasonId !== RANKED_QUALIFICATION_SOURCE) {
+      throw new Error('Standalone Top-N uses current ranked records. Use a season championship for season standings.');
+    }
     var cutoff=Date.parse(r.cutoffAt),deadline=Date.parse(r.checkInDeadline);
     var open=Date.parse(request.registrationStart || (existing && existing.registration_start));
     var end=Date.parse(request.registrationEnd || (existing && existing.registration_end));
@@ -121,7 +129,11 @@ export function runTournamentQualificationJobs(nk:nkruntime.Nakama,logger:nkrunt
       NOW()>=(t.qualification_rules->>'checkInDeadline')::timestamptz AS finalize
       FROM tournaments t WHERE t.eligibility_mode='top_n' AND t.status IN ('upcoming','registration')
         AND NOW()>=(t.qualification_rules->>'cutoffAt')::timestamptz
-        AND NOT EXISTS(SELECT 1 FROM tournament_qualification_snapshots s WHERE s.tournament_id=t.id AND s.version=t.qualification_version AND s.finalized_at IS NOT NULL)` +
+        AND NOT EXISTS(SELECT 1 FROM tournament_qualification_snapshots s
+          WHERE s.tournament_id=t.id AND s.version=t.qualification_version
+            AND (s.finalized_at IS NOT NULL OR NOW()<(t.qualification_rules->>'checkInDeadline')::timestamptz))` +
+      (admissionsEnabled ? '' : ` AND EXISTS (SELECT 1 FROM tournament_qualification_snapshots captured
+        WHERE captured.tournament_id=t.id AND captured.version=t.qualification_version)`) +
       (requestedTournamentId ? ' AND t.id = $1::uuid' : '') + `
       ORDER BY (t.qualification_rules->>'cutoffAt')::timestamptz,t.id LIMIT 20`,requestedTournamentId?[requestedTournamentId]:[]);
     var rows=Array.isArray(due)?due:[];
@@ -150,7 +162,7 @@ export function dispatchTournamentQualificationPush(nk:nkruntime.Nakama,logger:n
     lease=tryAcquireRuntimeLock(nk,logger,'tournament_qualification_push',30000);
     if(!lease) return;
     var started=Date.now();
-    var pending=nk.sqlQuery(`SELECT o.id,o.user_id,o.tournament_id,o.event,n.title,n.body,t.name
+    var pending=nk.sqlQuery(`SELECT o.id,o.user_id,o.tournament_id,coalesce(n.data->>'qualificationEvent',o.event) AS event,n.title,n.body,t.name
       FROM tournament_qualification_outbox o JOIN notifications n ON n.id=o.notification_id JOIN tournaments t ON t.id=o.tournament_id
       WHERE o.delivered_at IS NOT NULL AND o.telegram_status='pending' AND o.telegram_attempts<5 AND o.telegram_next_attempt_at<=NOW()
       ORDER BY o.created_at,o.id LIMIT 10`);
@@ -172,6 +184,10 @@ export function dispatchTournamentQualificationPush(nk:nkruntime.Nakama,logger:n
       if(locale==='uz') {
         title=row.event==='qualified'?'Turnirga saralandingiz':row.event==='reserve'?'Turnir zaxira ro‘yxati':row.event==='promoted'?'Turnirda o‘rin berildi':'Turnir ishtiroki tasdiqlandi';
         body=String(row.name)+(row.event==='qualified'||row.event==='reserve'?': belgilangan muddatgacha ishtirokni tasdiqlang.':': ishtirokingiz tasdiqlandi.');
+      }
+      if (locale==='uz' && row.event==='reserve_checked_in') {
+        title='Zaxira ro‘yxatida tasdiqlandi';
+        body=String(row.name)+' — Siz zaxira ro‘yxatidasiz. Joy bo‘shasa, xabar beramiz.';
       }
       var outcome:TelegramDeliveryResult={status:'uncertain'};
       try {sendPushNotification(nk,logger,row.user_id,title,body,false,'tournamentNotification','t_'+row.tournament_id,locale,function(result){outcome=result;});}

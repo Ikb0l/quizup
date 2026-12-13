@@ -4,6 +4,7 @@ import { getProgressionConfig, reconcileProgression } from './service';
 import { captureTournamentProgression } from './sources';
 import { autoReportTournamentResult } from '../tournament-advance';
 import { clearPlayerGameState } from '../friends';
+import { REPORTABLE_MATCH_REASONS } from '../match-outcome';
 
 function rows(value: any): any[] { return Array.isArray(value) ? value : []; }
 function canStartWork(deadlineMs: number): boolean { return Date.now() + 500 < deadlineMs; }
@@ -19,11 +20,14 @@ export const PROGRESSION_TOURNAMENT_REPORT_QUERY = `SELECT tm.id,s.match_id,
       WHERE s.source_kind='match_completed' AND s.facts->'tournamentReport' IS NOT NULL
         AND s.facts->>'tournamentMatchId'=tm.id::text
         AND jsonb_typeof(s.facts->'tournamentReport')='object'
+        AND s.facts->>'reason' IN ('${REPORTABLE_MATCH_REASONS.join("','")}')
+        AND s.match_id=tm.nakama_match_id
+        AND COALESCE(s.facts#>>'{tournamentReport,runtimeId}',s.match_id)=s.match_id
         AND s.captured_at<=NOW()-INTERVAL '30 seconds'
         AND (s.facts#>>'{tournamentReport,ordinal}')::integer=tm.series_game_count+1
       ORDER BY s.sequence LIMIT 1
     ) s ON true
-    WHERE tm.status NOT IN ('completed','bye') AND t.status IN ('in_progress','paused')
+    WHERE tm.status='in_progress' AND t.status IN ('in_progress','paused')
     ORDER BY tm.id LIMIT 5`;
 
 export function recoverProgressionTournamentReports(nk: nkruntime.Nakama, logger: nkruntime.Logger,
@@ -44,7 +48,7 @@ export function recoverProgressionTournamentReports(nk: nkruntime.Nakama, logger
       });
       if (!released) throw new Error('Completed match ownership still held');
       autoReportTournamentResult(nk, logger, row.id, report.winnerId,
-        report.player1Score, report.player2Score, true, false, false, report.ordinal, report.winnerSlot, report.runtimeId);
+        report.player1Score, report.player2Score, true, false, false, report.ordinal, report.winnerSlot, report.runtimeId || row.match_id);
       completed++;
     } catch (_) { logger.warn('Durable tournament report will retry: ' + row.id); }
   }

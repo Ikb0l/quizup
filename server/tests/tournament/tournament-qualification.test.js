@@ -24,7 +24,9 @@ test('qualification rejects absent seasons, invalid history, and cutoff after ch
   const request={bracketSize:128,ratingSource:'global',eligibilityMode:'top_n',registrationStart:'2100-01-01',registrationEnd:'2100-02-02',tournamentStart:'2100-02-03',qualificationRules:{seasonId:'legacy-v1',topN:100,reserveCount:20,minGames:20,minOpponents:5,activityDays:14,minParticipants:2,cutoffAt:'2100-02-01',checkInDeadline:'2100-02-02'}};
   const accepted=validateTournamentCompetitionSettings({},logger,request);
   assert.equal(accepted.qualificationRules.distinctOpponentLimit,64);
-  for(const change of [{minOpponents:65},{topN:129},{minGames:0},{seasonId:''},{checkInDeadline:'2100-01-01'}]){
+  assert.throws(()=>validateTournamentCompetitionSettings({},logger,request,{bracket_size:16}),/Bracket size/);
+  assert.throws(()=>validateTournamentCompetitionSettings({},logger,{...request,bracketSize:undefined},{bracket_size:16}),/topN/);
+  for(const change of [{minOpponents:65},{topN:129},{minGames:0},{seasonId:'winter2026'},{seasonId:''},{checkInDeadline:'2100-01-01'}]){
     assert.throws(()=>validateTournamentCompetitionSettings({},logger,{...request,qualificationRules:{...request.qualificationRules,...change}}));
   }
 });

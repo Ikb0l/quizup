@@ -1,10 +1,11 @@
+import { searchTopics } from '../lib/topicSearch';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Category } from '../shared/types/game';
 import type { ChallengeFriendResult } from '../shared/types/challenge';
 import { buildChallengeCategoryGroups } from '../lib/challengeCategories';
 import { SocialDialog, PlayerPortrait, SocialEmpty } from './social/SocialUI';
-import { TopicArtwork } from './discovery/DiscoveryUI';
+import { TopicArtwork, TopicName } from './discovery/DiscoveryUI';
 import { ArrowLeftIcon, CheckIcon, ClockIcon, PlayIcon, SearchIcon, UsersIcon } from './ui/Icons';
 import '../styles/saved-challenges.css';
 export interface ChallengeFriendTarget {
@@ -17,6 +18,7 @@ interface ChallengeFriendDialogProps {
   categories: Category[];
   isLoadingCategories: boolean;
   preferredTopicId: string | null;
+  fixedTopic?: boolean;
   onClose: () => void;
   onSubmit: (categoryId: string, mode: 'anytime' | 'live') => Promise<ChallengeFriendResult>;
   liveAvailable?: boolean;
@@ -29,6 +31,7 @@ export function ChallengeFriendDialog({
   categories,
   isLoadingCategories,
   preferredTopicId,
+  fixedTopic,
   onClose,
   onSubmit,
   liveAvailable = true,
@@ -45,9 +48,8 @@ export function ChallengeFriendDialog({
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<'anytime' | 'live'>('anytime');
   const group = groups.find((g) => g.id === groupId) || (groups.length === 1 ? groups[0] : null);
-  const topics =
-    group?.topics.filter((topic) => topic.name.toLowerCase().includes(query.toLowerCase())) || [];
-  const selected = group?.topics.find((topic) => topic.id === topicId);
+  const topics = searchTopics(group?.topics || [], query);
+  const selected = topics.find((topic) => topic.id === topicId);
   const submit = async () => {
     if (!selected || busy) return;
     setBusy(true);
@@ -55,7 +57,8 @@ export function ChallengeFriendDialog({
     try {
       const result = await onSubmit(selected.id, mode);
       if (!result.ok) {
-        setError(result.message);
+        // A cooldown already has a localized, ticking label in the mode picker.
+        setError(result.cooldown ? null : result.message);
         setBusy(false);
       }
     } catch {
@@ -86,6 +89,7 @@ export function ChallengeFriendDialog({
         <PlayerPortrait name={target.displayName} src={target.avatarUrl} />
         <span>
           <strong>{target.displayName}</strong>
+          {selected && <small className="challenge-topic-label" aria-live="polite">{selected.name}</small>}
         </span>
       </div>
       <div className="saved-mode-picker" role="group" aria-label={t('savedChallenges.chooseMode')}>
@@ -95,11 +99,12 @@ export function ChallengeFriendDialog({
         </button>
         <button aria-pressed={mode === 'live'} disabled={busy || !liveAvailable} onClick={() => { setMode('live'); setError(null); }}>
           <span className="saved-mode-picker__top"><UsersIcon size={27} /><span className="saved-mode-picker__check" aria-hidden="true">{mode === 'live' && <CheckIcon size={13} />}</span></span>
-          <strong>{t('savedChallenges.playLive')}</strong><small>{t(liveAvailable ? 'savedChallenges.liveModeHint' : liveDisabledReason || 'savedChallenges.liveOffline')}</small>
+          <strong>{t('savedChallenges.playLive')}</strong>
+          <small>{liveAvailable ? t('savedChallenges.liveModeHint') : liveDisabledReason || t('savedChallenges.liveOffline')}</small>
         </button>
       </div>
       <p className="saved-mode-hint"><ClockIcon size={16} />{t(mode === 'anytime' ? 'savedChallenges.createHint' : 'savedChallenges.liveModeHint')}</p>
-      {isLoadingCategories && !categories.length ? (
+      {fixedTopic && selected ? null : isLoadingCategories && !categories.length ? (
         <SocialEmpty title={t('social.loading')} />
       ) : categoriesError && !categories.length ? (
         <SocialEmpty title={t('savedChallenges.errors.categories')} action={t('common.retry')} onAction={onRetryCategories} />
@@ -127,7 +132,14 @@ export function ChallengeFriendDialog({
               type="search"
               disabled={busy}
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value;
+                setQuery(next);
+                if (selected && !searchTopics(group.topics, next).includes(selected)) {
+                  setTopicId(null);
+                  setError(null);
+                }
+              }}
               placeholder={t('discovery.searchTopics')}
             />
           </label>
@@ -143,7 +155,7 @@ export function ChallengeFriendDialog({
                 }}
               >
                 <TopicArtwork topic={topic} />
-                <span>{topic.name}</span>
+                <span><TopicName name={topic.name} highlight={query} /></span>
                 {topic.id === selected?.id && <CheckIcon size={20} />}
               </button>
             ))}

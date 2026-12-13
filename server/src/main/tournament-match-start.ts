@@ -304,7 +304,13 @@ export function startTournamentRuntimeMatch(
     }
   }
 
-  if (parsePgBoolean(tournamentMatch.operations_enabled) && tournamentMatch.operations_state !== 'ready') {
+  // A concurrent start writes a temporary ID before Nakama creates the game.
+  // Recheck that claim under the match lease so a retry sees either the real
+  // runtime, a queued start or the normal stale-claim recovery path.
+  var pendingStart = tournamentMatch.status === 'in_progress' &&
+    tournamentMatch.operations_state === 'in_progress' &&
+    String(tournamentMatch.nakama_match_id || '').indexOf('__starting__:') === 0;
+  if (parsePgBoolean(tournamentMatch.operations_enabled) && tournamentMatch.operations_state !== 'ready' && !pendingStart) {
     throw new Error('Tournament match unavailable: ' + tournamentMatch.operations_state);
   }
   if (tournamentMatch.status !== 'ready' && tournamentMatch.status !== 'in_progress') {
@@ -416,7 +422,7 @@ export function startTournamentRuntimeMatch(
       }
     }
     if (isInitializing) {
-      throw new Error('Match is currently being initialized. Please retry in a few seconds.');
+      throw new Error(START_QUEUED);
     }
     if (lockedMatch.status !== 'ready' && lockedMatch.status !== 'in_progress') {
       throw new Error('Match is not ready to start');
@@ -607,7 +613,7 @@ export function startTournamentRuntimeMatch(
         throw new Error('Failed to claim tournament match start. Please retry.');
       }
       if (String(existingMatchId).indexOf('__starting__:') === 0) {
-        throw new Error('Match is currently being initialized. Please retry in a few seconds.');
+        throw new Error(START_QUEUED);
       }
       logger.info('Tournament match already started (race): ' + tournamentMatchId + ' -> ' + existingMatchId);
       return returnExistingMatch(
@@ -657,6 +663,7 @@ export function startTournamentRuntimeMatch(
         tournamentPlayer2UserId: tournamentMatch.player2_id || '',
         tournamentPlayer1IsBot: player1IsBot ? 'true' : 'false',
         tournamentPlayer2IsBot: player2IsBot ? 'true' : 'false',
+        tournamentBotMmr: String(tournamentBotPolicy.botMmr),
         botDisplayName: botDisplayName,
         botDifficultyProfile: JSON.stringify(tournamentBotPolicy.difficulty),
         player1: tournamentMatch.player1_id || '',

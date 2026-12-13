@@ -93,6 +93,16 @@ main.discovery:not(.messenger) { --font-display: var(--ui-font-title); --font-te
 .discovery#people-screen .people-feature__heading { max-width: calc(100% - 80px); }
 .discovery#people-screen .people-feature__heading p { font-size: 1rem; font-weight: 500; color: #e0dce9; }
 .discovery#people-screen .people-feature__portrait { max-width: 380px; grid-template-columns: 40px minmax(0, 1fr) 40px; gap: 18px; margin-block: 26px 22px; }
+@media (max-width: 700px) {
+  /* Leave room for the action row, profile link and raised Play control. */
+  .discovery#people-screen .people-feature__portrait {
+    max-width: clamp(226px, calc(100svh - 518px - var(--safe-bottom, 0px)), 380px);
+    margin-block: 14px 12px;
+  }
+  .discovery#people-screen .people-feature > .duel-text-button {
+    scroll-margin-bottom: calc(110px + var(--safe-bottom, 0px));
+  }
+}
 .discovery#people-screen .people-feature__open::before, .discovery#people-screen .people-feature__open::after { content: ''; position: absolute; inset: 0; background: #e8e4ef; transform: rotate(-4deg); z-index: -1; }
 .discovery#people-screen .people-feature__open::after { transform: rotate(3deg); background: #f8f6fc; }
 .discovery#people-screen .people-feature__open .social-portrait { width: 100%; height: auto; aspect-ratio: 1; border: 7px solid #fff; border-radius: 0; outline: 0; box-shadow: 0 5px 14px #21193355; }
@@ -190,13 +200,25 @@ body .discovery-nav__play small { color: var(--ui-brand); font-weight: 700; }
 .duel--results .duel-result-players:not(.duel-result-players--solo) .duel-player__name { grid-column: 1 / -1; grid-row: 2; font-family: var(--ui-font-title); font-weight: 700; }
 .duel--results .duel-result-players:not(.duel-result-players--solo) .duel-player__detail { grid-column: 1 / -1; grid-row: 3; }
 .duel-result-actions .duel-button { min-height: 58px; border-radius: 6px; color: #fff; font: 700 clamp(1.2rem, 4.8vw, 1.3rem)/1.25 var(--ui-font-title); }
-.duel-result-actions .duel-button--rematch { background: #008660; }
 .duel-result-actions .duel-button--another { background: var(--ui-coral); }
 .duel-result-actions .duel-button--review { background: #009acb; }
 .duel-result-actions .duel-button:not(:disabled):hover { filter: brightness(1.12); }
-.duel-result-actions .duel-button--rematch:not(:disabled):hover { background: #008660; }
 .duel-result-actions .duel-button--another:not(:disabled):hover { background: var(--ui-coral); }
 .duel-result-actions .duel-button--review:not(:disabled):hover { background: #009acb; }
 
 /* The play picker owns its responsive surfaces in play-picker.css. */
 @media (max-width: 359px) { .discovery#rankings-screen .competition-periods button { font-size: .8125rem; } }
+
+.settings-samples { display: flex; gap: 6px; flex-wrap: wrap; padding-block: 12px; }
+#settings-screen .settings-samples > button {
+  flex: 1 0 auto;
+  min-height: 44px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  color: var(--arena-ink);
+  background: var(--arena-raised);
+  border: 1px solid var(--arena-line);
+  font-size: .8125rem;
+}
+#settings-screen .settings-samples > button:is(:hover, [aria-pressed=true]) { border-color: var(--arena-green); }
+.settings-samples:empty { display: none; }

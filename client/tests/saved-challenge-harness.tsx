@@ -11,6 +11,7 @@ import SavedChallengesScreen from '../src/components/challenges/SavedChallengesS
 import { SavedChallengeEntry } from '../src/components/challenges/SavedChallengeEntry';
 import { FriendsScreen } from '../src/components/FriendsScreen';
 import { ChallengeFriendDialog } from '../src/components/ChallengeFriendDialog';
+import { ChallengeModal } from '../src/components/ChallengeModal';
 import { useAppNavigation } from '../src/hooks/useAppNavigation';
 import { useSavedChallengeStore } from '../src/stores/savedChallengeStore';
 import { useCategoryStore } from '../src/stores/categoryStore';
@@ -65,8 +66,10 @@ if (params.has('persist')) { try { const saved = sessionStorage.getItem('saved-c
 const fixture = { calls: [] as { name: string; payload: Record<string, unknown> }[], failNext: false, loseNextAnswer: false, failMediaAck: params.has('fail-media'), clockSkewMs: 0,
   delays: { question_image: Number(params.get('imageDelay') || 0) } as Record<string, number>,
   expire: () => { challenge.status = 'expired'; challenge.myAttempt.status = 'abandoned'; void useSavedChallengeStore.getState().fetchDetail(id); },
+  startFriend: () => { challenge.opponentAttempt.status = 'in_progress'; void useSavedChallengeStore.getState().fetchDetail(id); },
   finishFriend: () => { challenge.status = 'completed'; challenge.opponentAttempt = { status: 'completed', score: 420, correct: 3, total: 3, answered: 3, review: review.map(row => ({ ...row, answerIndex: 0, correct: true, scoreGained: 140 })) }; challenge.result = { winnerId: peer, draw: false, creatorScore: 280, recipientScore: 420 }; void useSavedChallengeStore.getState().fetchDetail(id); },
   getReport: () => useReportStore.getState().target,
+  friends: useFriendsStore,
   getChallenge: () => structuredClone(challenge), getStore: () => useSavedChallengeStore.getState(),
   setLivePhase: (phase: 'question' | 'idle') => useGameStore.setState({ phase }),
   getLivePhase: () => useGameStore.getState().phase,
@@ -155,6 +158,8 @@ export function Harness() {
   if (params.get('screen') === 'navigation' && navigation.feature === 'notifications') return <NotificationsScreen onBack={navigation.back} onNavigate={destination => { if (destination.kind === 'challenge') navigation.openChallenge(destination.id); }} onOpenSettings={() => {}} />;
   if (params.get('screen') === 'navigation' && navigation.feature !== 'challenges') return <main id="home-screen" className="discovery"><button onClick={() => navigation.openFeature('notifications')}>Notifications</button><SavedChallengeEntry /></main>;
   if (params.get('screen') === 'home' && navigation.feature !== 'challenges') return <main id="home-screen" className="discovery"><div className="discovery-wrap"><SavedChallengeEntry /></div></main>;
-  return <><SavedChallengesScreen challengeId={navigation.selectedChallengeId} onBack={navigation.back} onOpen={navigation.openChallenge} onFindFriends={() => navigation.setActiveTab('friends')} /><ReportDialog onOpenReports={() => {}} /></>;
+  return <><SavedChallengesScreen challengeId={navigation.selectedChallengeId} onBack={navigation.back} onOpen={navigation.openChallenge} onFindFriends={() => navigation.setActiveTab('friends')} />
+    {params.has('liveInvite') && <ChallengeModal onAccept={async () => {}} />}
+    <ReportDialog onOpenReports={() => {}} /></>;
 }
 createRoot(document.getElementById('root')!).render(<Harness />);

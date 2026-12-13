@@ -38,6 +38,7 @@
 .duel-live .duel-timer:not(.duel-timer--seal) { box-shadow: inset 0 0 0 1px #ffffff06, 0 0 18px #00b7cd18; }
 .duel-live .duel-timer__track { stroke: #113238; }
 .duel-live .duel-scoreboard .duel-timer__value { stroke: var(--timer-tone); transition: stroke 180ms ease; }
+.duel-live .duel-reconnecting { color: #ffcf65; }
 .duel-live .duel-timer--warning { --timer-tone: #ffb665; }
 .duel-live .duel-timer--urgent { --timer-tone: #ff8475; }
 .duel-live .duel-timer--waiting { --timer-tone: #6e9099; color: #a3b4bd; }
@@ -69,11 +70,12 @@
 .duel-live .duel-answer--wrong .duel-answer__mark { background: #a42b43; }
 .duel-live .duel-answer__body, .duel-live .duel-answer__mark { position: relative; z-index: 1; }
 .duel-live .duel-answer__mark { position: absolute; }
-.duel-answer__sheen, .duel-answer__impact { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
-.duel-answer__sheen { background: linear-gradient(105deg, transparent 22%, #ffffff12 35%, #ffffff85 50%, #ffffff12 65%, transparent 78%); }
-.duel-answer__impact { border-radius: inherit; box-shadow: inset 0 0 0 2px #fff8, inset 0 0 22px #ffffff60; }
-.duel-live .duel-answer--wrong .duel-answer__impact { box-shadow: inset 0 0 0 2px #e33b5988, inset 0 0 18px #ff395b55; }
-.duel-live .duel-answer__sparkles i { background: #edfff4; width: 4px; height: 4px; }
+.duel-answer__sheen {
+  position: absolute; inset: 0 0 auto; height: 3px; pointer-events: none; opacity: 0;
+  background: linear-gradient(90deg, transparent 60%, #afffe1 90%, white);
+  box-shadow: 0 0 7px #d4fff2;
+}
+.duel-live .duel-answer--wrong[aria-pressed='true'] { box-shadow: inset 0 0 0 2px #af2e44, 0 3px 0 #300b14; }
 .duel-live .duel-score-rail {
   background: linear-gradient(90deg, #080b0d, color-mix(in srgb, var(--rail-tone) 12%, #080b0d), #080b0d);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rail-tone) 26%, #192126), 0 2px 8px #0006;
@@ -89,10 +91,10 @@
   position: absolute; inset: 2px 4px; pointer-events: none;
   background: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), #ffffff40 calc(25% - 1px) 25%);
 }
-/* The sweep travels through the whole track; it isn't squashed by a low score. */
+/* The mask follows the new segment, independent of the accumulated fill. */
 .duel-score-rail__shine {
   position: absolute; inset: 2px; opacity: 0; pointer-events: none;
-  background: linear-gradient(180deg, transparent 25%, color-mix(in srgb, var(--rail-tone) 55%, transparent) 42%, #f5fff5 49%, #ffffffcc 51%, color-mix(in srgb, var(--rail-tone) 65%, transparent) 58%, transparent 75%);
+  background: linear-gradient(90deg, transparent, white, transparent);
 }
 /* Move the edge independently so it stays three pixels thick at every score. */
 .duel-score-rail__level { position: absolute; inset: 2px; pointer-events: none; transition: transform 480ms cubic-bezier(.2,.8,.2,1); }
@@ -101,10 +103,6 @@
   position: absolute; inset: 0 0 auto; height: 3px; border-radius: 2px;
   background: #effff7;
   box-shadow: 0 0 5px #fff9, 0 -3px 12px 2px var(--rail-tone), 0 5px 12px var(--rail-tone);
-}
-.duel-score-rail__flash {
-  position: absolute; inset: 0; border-radius: inherit; opacity: 0; pointer-events: none;
-  box-shadow: inset 0 0 0 1px #fff9, inset 0 0 14px var(--rail-tone);
 }
 /* Short, local bursts. Only transforms and opacity change during each impact. */
 .duel-live .duel-score-awards { z-index: 7; pointer-events: none; user-select: none; }
@@ -194,15 +192,12 @@
 .duel-live[data-motion='reduced'] .duel-score-awards { display: none; }
 @keyframes match-options-focus { from { opacity: .75; } to { opacity: 1; } }
 @keyframes match-reading-count { from { opacity: .6; transform: scale(.9); } to { opacity: 1; transform: scale(1); } }
-@keyframes match-timer-digit { from { opacity: .6; transform: translateY(2px); } to { opacity: 1; transform: none; } }
 @keyframes match-timer-pulse { from { opacity: .65; transform: scale(.97); } to { opacity: 0; transform: scale(1.22); } }
 @media (prefers-reduced-motion: no-preference) {
   :root:not(.reduced-motion) .duel-live[data-motion='running'] .duel-answers[data-entering='true'] .duel-answer { animation: match-options-focus 180ms ease-out both; animation-delay: 0ms; }
   .duel-live[data-motion='running'] .match-reading-space__clock > strong { animation: match-reading-count 180ms ease-out; }
-  .duel-live[data-motion='running'] .duel-timer strong { animation: match-timer-digit 160ms ease-out; }
-  .duel-live[data-motion='running'] .duel-timer--urgent strong { animation: arena-timer-beat 320ms ease-out; }
-  .duel-live[data-motion='running'] .duel-timer--waiting strong { animation: none; }
-  .duel-live[data-motion='running'] .duel-timer__pulse { animation: match-timer-pulse 650ms ease-out; }
+  .duel-live[data-motion='running'] .duel-scoreboard .duel-timer > strong { animation: none; }
+  .duel-live[data-motion='running'] .duel-timer[data-pulse] .duel-timer__pulse { animation: match-timer-pulse 650ms ease-out; }
   /* Reveal effects have one owner, so reconnects and visibility changes cannot restart them. */
   .duel-live[data-motion='running'].duel--reveal :is(.duel-answer__body, .duel-answer__sparkles i, .duel-score-value) { animation: none; }
   .duel-live[data-motion='running'].duel--reveal .duel-answer--correct::after { content: none; }

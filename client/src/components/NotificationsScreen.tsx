@@ -1,3 +1,4 @@
+import { useAccent } from '../hooks/useAccent';
 import { tournamentOperationsNotice } from './activity/tournamentOperationsNotice';
 import { useEffect, useMemo, useRef } from 'react';
 import { useScreenScroll } from '../hooks/useScreenScroll';
@@ -8,7 +9,7 @@ import { useNotificationStore, type Notification } from '../stores/notificationS
 import { useSettingsStore } from '../stores/settingsStore';
 import { DiscoveryHeader, DiscoveryState } from './discovery/DiscoveryUI';
 import { BellIcon, CheckIcon, TrophyIcon, UsersIcon, ChallengeIcon, BoltIcon, BookIcon, RefreshIcon, SettingsIcon } from './ui/Icons';
-import { notificationDestination, type NotificationDestination } from './activity/notificationDestination';
+import { championshipNotificationTemplate, notificationDestination, type NotificationDestination } from './activity/notificationDestination';
 import { AnnouncementActivityLink } from './activity/AnnouncementActivityLink';
 import { announcementLanguage } from '../../../lib/announcements';
 import { announcementCopy } from './announcements/copy';
@@ -57,8 +58,12 @@ export function NotificationsScreen({ onBack, onNavigate, onOpenSettings, onOpen
   const groupLabel = (key: string, date: string) => key === today ? t('activity.today')
     : key === yesterday ? t('activity.yesterday') : key === 'unknown' ? t('activity.earlier')
       : new Date(date).toLocaleDateString(i18n.language, { month: 'long', day: 'numeric', year: 'numeric' });
-  const mark = async (id: string) => {
-    if (await markAsRead(id) && unreadOnly) filterRef.current?.focus();
+  const accent = useAccent();
+  const mark = async (id: string, button?: HTMLButtonElement) => {
+    if (!await markAsRead(id)) return;
+    if (unreadOnly) filterRef.current?.focus();
+    else if (button) accent(button);
+    accent(filterRef.current);
   };
   return (
     <main ref={scrollRef} className="discovery reference-paper activity-page content-scrollable" id="activity-screen">
@@ -96,16 +101,13 @@ export function NotificationsScreen({ onBack, onNavigate, onOpenSettings, onOpen
                     const date = new Date(notification.createdAt);
                     const progressionEvent = notification.type === 'progression_reward';
                     const savedEvent = notification.type.startsWith('saved_challenge_');
-                    const championshipReminder = notification.type === 'season_championship_reminder';
-                    const championshipEvent = championshipReminder || notification.type === 'season_championship_invitation';
+                    const championship = championshipNotificationTemplate(notification);
                     const seasonEvent = ({ season_start: 'start', season_result: 'results', season_results: 'results', season_reward: 'reward' } as Record<string, string>)[notification.type];
-                    const championshipTitle = championshipReminder ? 'championship.reminderNotificationTitle' : notification.data?.titleKey === 'championship.promotionNotificationTitle' ? 'championship.promotionNotificationTitle' : 'championship.invitationNotificationTitle';
-                    const championshipBody = championshipReminder ? 'championship.reminderNotificationBody' : notification.data?.bodyKey === 'championship.promotionNotificationBody' ? 'championship.promotionNotificationBody' : 'championship.invitationNotificationBody';
                     const savedVariant = notification.type === 'saved_challenge_invitation' ? 'invitation' : notification.type === 'saved_challenge_reminder' ? 'reminder' : 'completed';
                     const savedCopy = { friendName: String(notification.data?.friendName || ''), topicName: String(notification.data?.topicName || '') };
                     const operationsCopy = tournamentOperationsNotice(t, notification.data, notification.body || '');
-                    const displayTitle = operationsCopy ? operationsCopy.title : championshipEvent ? t(championshipTitle) : seasonEvent ? t('season.notifications.' + seasonEvent + 'Title') : savedEvent ? t('savedChallenge.' + savedVariant + 'Title', savedCopy) : progressionEvent ? t(notification.data?.titleKey === 'progression.correctionNotificationTitle' ? 'progression.correctionNotificationTitle' : 'progression.notificationTitle') : notification.title;
-                    const displayBody = operationsCopy ? operationsCopy.body : championshipEvent ? t(championshipBody) : seasonEvent ? t('season.notifications.' + seasonEvent + 'Body') : savedEvent ? t('savedChallenge.' + savedVariant + 'Body', savedCopy) : progressionEvent ? t(notification.data?.bodyKey === 'progression.correctionNotificationBody' ? 'progression.correctionNotificationBody' : 'progression.notificationBody') : notification.body;
+                    const displayTitle = notification.type === 'friend_request' ? t('notifications.friendRequest') : operationsCopy ? operationsCopy.title : championship ? t(championship + 'Title') : seasonEvent ? t('season.notifications.' + seasonEvent + 'Title') : savedEvent ? t('savedChallenge.' + savedVariant + 'Title', savedCopy) : progressionEvent ? t(notification.data?.titleKey === 'progression.correctionNotificationTitle' ? 'progression.correctionNotificationTitle' : 'progression.notificationTitle') : notification.title;
+                    const displayBody = operationsCopy ? operationsCopy.body : championship ? t(championship + 'Body') : seasonEvent ? t('season.notifications.' + seasonEvent + 'Body') : savedEvent ? t('savedChallenge.' + savedVariant + 'Body', savedCopy) : progressionEvent ? t(notification.data?.bodyKey === 'progression.correctionNotificationBody' ? 'progression.correctionNotificationBody' : 'progression.notificationBody') : notification.body;
                     return <motion.li key={notification.id} className="activity-item" data-unread={!notification.isRead}
                       initial={{ opacity: 0, y: reduceMotion ? 0 : 6 }} animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, x: reduceMotion ? 0 : 8 }} transition={{ duration: reduceMotion ? 0 : .18 }}>
@@ -130,7 +132,7 @@ export function NotificationsScreen({ onBack, onNavigate, onOpenSettings, onOpen
                       </button>
                       <button className="activity-item__read" disabled={notification.isRead || !!pendingRead}
                         aria-label={t(notification.isRead ? 'activity.readLabel' : 'activity.markReadLabel', { title: displayTitle })}
-                        onClick={() => void mark(notification.id)}>
+                        onClick={event => void mark(notification.id, event.currentTarget)}>
                         {notification.isRead ? <CheckIcon size={17} /> : <span className="activity-item__unread" />}
                       </button>
                     </motion.li>;

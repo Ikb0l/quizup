@@ -37,8 +37,9 @@ RUN npm ci
 # Copy source code
 COPY . .
 
-# Build the application
-RUN npm run build
+# Vite preserves local asset modes. The nginx worker must be able to read
+# every public asset, including files copied from a private checkout.
+RUN npm run build && chmod -R a+rX /app/dist
 
 # Production stage
 FROM nginx:alpine

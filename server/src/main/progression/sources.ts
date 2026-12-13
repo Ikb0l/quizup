@@ -1,4 +1,5 @@
 import { buildCompletedMatchArchive } from '../match-review';
+import { isReportableMatchOutcome } from '../match-outcome';
 import { applyProgressionSource, captureProgressionSources, getProgressionConfig, isProgressionEligible } from './service';
 
 function rows(value: any): any[] { return Array.isArray(value) ? value : []; }
@@ -27,7 +28,7 @@ export function freezeProgressionContext(nk: nkruntime.Nakama, logger: nkruntime
     if (tournamentMatchId) {
       var match = rows(nk.sqlQuery(`SELECT tm.series_game_count,t.progression_eligible,
         (SELECT COUNT(*)::int FROM tournament_participants p WHERE p.tournament_id=t.id
-          AND COALESCE(p.is_bot,false)=false AND p.checked_in_at IS NOT NULL) AS human_count
+          AND COALESCE(p.is_bot,false)=false AND NOT p.withdrawn_before_draw AND p.checked_in_at IS NOT NULL) AS human_count
         FROM tournament_matches tm JOIN tournaments t ON t.id=tm.tournament_id WHERE tm.id=$1`, [tournamentMatchId]));
       if (!match.length) throw new Error('Tournament progression context unavailable');
       context.tournamentGameOrdinal = Number(match[0].series_game_count || 0) + 1;
@@ -120,7 +121,7 @@ export function acceptedProgressionAnswer(answer: any): boolean {
 }
 
 function tournamentReport(state: any, outcome: any, players: any[]): any {
-  if (!state.isTournament || !state.tournamentMatchId) return null;
+  if (!state.isTournament || !state.tournamentMatchId || !isReportableMatchOutcome(outcome.reason)) return null;
   function score(userId: string, bot: boolean, fallback: number): number {
     var player = state.players[userId] || (bot ? players.find(function(p) { return p.isBot; }) : players[fallback]);
     return player ? Number(player.score) || 0 : 0;
@@ -143,7 +144,27 @@ export function buildProgressionSources(state: any, outcome: any, nk: nkruntime.
   var players: any[] = Object.keys(state.players || {}).map(function(id) { return state.players[id]; });
   var completedAt = state.progressionCompletedAtMs || state.completedAtMs || Date.now();
   state.progressionCompletedAtMs = completedAt;
-  return players.filter(function(player) { return !player.isBot; }).map(function(player) {
+  var logicalId = state.matchId;
+  var alreadyCaptured: string[] = [];
+  if (state.isTournament && state.tournamentMatchId) {
+    // A cancelled runtime and its replacement share an ordinal. A retry of
+    // the same runtime always has its original, durable Nakama match ID.
+    var gameId = 'tournament:' + state.tournamentMatchId + ':game:' + config.tournamentGameOrdinal;
+    logicalId = gameId + ':attempt:' + nk.sha256Hash(state.matchId);
+    if (state.recoveringCompletion) {
+      // A pre-upgrade worker may already have captured this exact attempt
+      // under the ordinal-only key. Finish its archive without issuing a
+      // second reward or rewriting any historical immutable facts.
+      alreadyCaptured = rows(nk.sqlQuery(`SELECT user_id FROM progression_sources
+        WHERE epoch_id=$1 AND source_kind='match_completed' AND match_id=$2
+          AND logical_source_id=$3 AND user_id=ANY($4::uuid[])`,
+        [config.epochId, state.matchId, gameId, players.filter(function(p) { return !p.isBot; })
+          .map(function(p) { return p.oderId; })])).map(function(row) { return row.user_id; });
+    }
+  }
+  return players.filter(function(player) {
+    return !player.isBot && alreadyCaptured.indexOf(player.oderId) < 0;
+  }).map(function(player) {
     var opponent = players.find(function(other) { return other.oderId !== player.oderId; });
     var answers: {[index: number]: any} = {};
     (player.answers || []).forEach(function(answer: any) {
@@ -157,8 +178,6 @@ export function buildProgressionSources(state: any, outcome: any, nk: nkruntime.
         topicName: question.topicName, contentHash: question.contentHash,
         correct: accepted && answer.correct === true, accepted: accepted, index: question.index };
     });
-    var logicalId = state.isTournament && state.tournamentMatchId
-      ? 'tournament:' + state.tournamentMatchId + ':game:' + config.tournamentGameOrdinal : state.matchId;
     var source: any = { userId: player.oderId, logicalSourceId: logicalId, matchId: state.matchId,
       eligible: state.progressionEligibility && state.progressionEligibility[player.oderId] !== undefined
         ? state.progressionEligibility[player.oderId] : isProgressionEligible(nk, player.oderId, config),
@@ -243,7 +262,7 @@ export function captureTournamentProgression(nk: nkruntime.Nakama, logger: nkrun
     var events = rows(nk.sqlQuery(`SELECT t.id,t.winner_id,
       (extract(epoch FROM t.completed_at)*1000)::bigint AS completed_at_ms,t.progression_eligible,
       (SELECT COUNT(*)::int FROM tournament_participants p WHERE p.tournament_id=t.id
-        AND NOT COALESCE(p.is_bot,false) AND p.checked_in_at IS NOT NULL) AS humans,
+        AND NOT COALESCE(p.is_bot,false) AND NOT p.withdrawn_before_draw AND p.checked_in_at IS NOT NULL) AS humans,
       EXISTS(SELECT 1 FROM tournament_participants p WHERE p.tournament_id=t.id AND p.is_bot=true) AS bots,
       s.user_id,(array_agg(s.epoch_id ORDER BY s.sequence))[1] AS epoch_id,
       bool_or(EXISTS(SELECT 1 FROM progression_accounts a WHERE a.epoch_id=s.epoch_id

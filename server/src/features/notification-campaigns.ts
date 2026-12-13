@@ -103,7 +103,8 @@ function formatUtcDateTime(value: any): string {
   return day + '.' + month + '.' + year + ' ' + hours + ':' + minutes + ' UTC';
 }
 
-function getCategoryCampaignCopy(_locale: string, payload: any, fallback: CampaignCopy): CampaignCopy {
+function getCategoryCampaignCopy(locale: string, payload: any, fallback: CampaignCopy): CampaignCopy {
+  if (locale.indexOf('uz') !== 0) return fallback;
   var categoryName = String(payload.categoryName || payload.name || '').trim();
   var safeName = categoryName || 'Yangi kategoriya';
   return {
@@ -114,7 +115,8 @@ function getCategoryCampaignCopy(_locale: string, payload: any, fallback: Campai
   };
 }
 
-function getOnlineThresholdCampaignCopy(_locale: string, payload: any, fallback: CampaignCopy): CampaignCopy {
+function getOnlineThresholdCampaignCopy(locale: string, payload: any, fallback: CampaignCopy): CampaignCopy {
+  if (locale.indexOf('uz') !== 0) return fallback;
   var onlineCount = clampWhole(payload.onlineCount, 0, 0, 1000000000);
   return {
     title: 'Hamjamiyat faollashdi',
@@ -135,6 +137,13 @@ function getTournamentNewCampaignCopy(_locale: string, payload: any, fallback: C
 
   var registrationEndText = formatUtcDateTime(payload.registrationEnd);
   var tournamentStartText = formatUtcDateTime(payload.tournamentStart);
+  if (_locale.indexOf('uz') !== 0) {
+    return {
+      title: fallback.title,
+      body: fallback.body + (registrationEndText ? ' Registration ends ' + registrationEndText + '.' : '')
+        + (tournamentStartText ? ' Starts ' + tournamentStartText + '.' : ''),
+    };
+  }
   var details = '';
   if (registrationEndText) {
     details += ' Ro\'yxatdan o\'tish muddati: ' + registrationEndText + '.';
@@ -285,7 +294,7 @@ function dispatchCampaignToUser(
   var hasTelegram=telegramRecords.length>0 && !!telegramRecords[0].value?.id;
   // IDs may be stored under telegramId in historical profiles.
   if (!hasTelegram) hasTelegram=telegramRecords.length>0 && !!telegramRecords[0].value?.telegramId;
-  if(telegramDisabled || !hasTelegram || !realtimeAllowed) {
+  if(telegramDisabled || !hasTelegram || !realtimeAllowed || preferences.telegramSnoozedUntil > Date.now()) {
     nk.sqlExec(`UPDATE notification_campaign_deliveries SET telegram_status='skipped',updated_at=now()
       WHERE campaign_id=$1 AND user_id=$2 AND telegram_status IN('pending','failed')`,[campaign.id,userId]);
     return {telegramAttempted:false};
@@ -306,7 +315,9 @@ function dispatchCampaignToUser(
     campaign.campaign_type==='season_start' ? (seasonId ? 's_'+seasonId : '') : 'o_live';
   var sent=false;
   var delivery: TelegramDeliveryResult = { status: 'uncertain' };
-  try { sent=sendPushNotification(nk,logger,userId,copy.title,copy.body,false,preferenceKey,deepLink,locale,
+  var botLocale=getUserLocale(nk,userId);
+  var botCopy=getCampaignCopy(campaign.campaign_type,botLocale,payload,campaign.title,campaign.body);
+  try { sent=sendPushNotification(nk,logger,userId,botCopy.title,botCopy.body,false,preferenceKey,deepLink,botLocale,
     function(result) { delivery = result; }); }
   catch(error) { logger.warn('External campaign delivery outcome uncertain: '+error); }
   if(sent) nk.sqlExec(`UPDATE notification_campaign_deliveries SET telegram_status='sent',last_error=NULL,updated_at=now()
@@ -595,7 +606,7 @@ export function dispatchNotificationCampaigns(nk: nkruntime.Nakama, logger: nkru
         var userId=String(recipients[ri].user_id);
         try {
           var allowTelegram=!telegramPaused && telegramBudget>0 && telegramAttempts<telegramBudget;
-          var result=dispatchCampaignToUser(nk,logger,campaign,userId,getUserLocale(nk,userId),allowTelegram,
+          var result=dispatchCampaignToUser(nk,logger,campaign,userId,getUserLocale(nk,userId,false),allowTelegram,
             getCampaignPreferenceKey(campaign.campaign_type),lock,telegramBudget===0);
           if(result.telegramAttempted) telegramAttempts++;
           if(result.rateLimited) { deadline = 0; break; }

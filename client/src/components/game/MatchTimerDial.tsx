@@ -30,8 +30,20 @@ export const TimerDial = memo(function TimerDial({
 }) {
   const rootRef = useRef<HTMLSpanElement>(null);
   const valueRef = useRef<SVGCircleElement>(null);
+  const previous = useRef({ deadlineMs, seconds, urgent, consumed: urgent });
   const motionEnabled = useMotionEnabled();
   const now = useSessionClocks()?.now || getServerNow;
+
+  useLayoutEffect(() => {
+    const dial = rootRef.current;
+    if (!dial) return;
+    const last = previous.current;
+    const sameRound = last.deadlineMs === deadlineMs;
+    const crossing = sameRound && !last.urgent && urgent && last.seconds - seconds === 1;
+    if (!sameRound || !urgent || !motionEnabled) delete dial.dataset.pulse;
+    if (crossing && motionEnabled && !last.consumed && seconds > 0) dial.dataset.pulse = 'true';
+    previous.current = { deadlineMs, seconds, urgent, consumed: urgent || (sameRound && last.consumed) };
+  }, [deadlineMs, seconds, urgent, motionEnabled]);
 
   const write = useCallback(() => {
     const remaining = deadlineMs == null
@@ -82,8 +94,8 @@ export const TimerDial = memo(function TimerDial({
       <span className="duel-timer__tip" aria-hidden="true">
         <i />
       </span>
-      {urgent && seconds > 0 && <span className="duel-timer__pulse" key={`pulse:${seconds}`} aria-hidden="true" />}
-      <strong key={seconds}>{seconds}</strong>
+      {urgent && seconds > 0 && <span className="duel-timer__pulse" aria-hidden="true" />}
+      <strong>{seconds}</strong>
     </span>
   );
 });

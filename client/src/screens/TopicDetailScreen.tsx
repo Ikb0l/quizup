@@ -1,3 +1,4 @@
+import { useAccent, useChange } from '../hooks/useAccent';
 import type { Category } from '../shared/types/game';
 import { useScreenScroll } from '../hooks/useScreenScroll';
 import { CommunityFeed } from '../components/community/CommunityFeed';
@@ -12,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import nakama from '../shared/lib/nakama';
 import { useCategoryStore } from '../stores/categoryStore';
 import { useTopicFollowStore } from '../stores/topicFollowStore';
+import { TopicFollowNotice } from '../components/discovery/TopicFollowNotice';
 import {
   DiscoveryHeader,
   DiscoveryState,
@@ -19,7 +21,8 @@ import {
   TopicArtwork,
   TopicCard,
 } from '../components/discovery/DiscoveryUI';
-import { CheckIcon, BoltIcon, TrophyIcon, BookIcon, UsersIcon } from '../components/ui/Icons';
+import { VectorMotion } from '../components/ui/VectorMotion';
+import { BoltIcon, TrophyIcon, BookIcon, UsersIcon } from '../components/ui/Icons';
 import { AnimatedNumber } from '../components/ui/AnimatedNumber';
 
 type TopicStats = { gamesPlayed: number; wins: number; losses: number; mmr: number };
@@ -48,11 +51,13 @@ export function TopicDetailScreen({
   const { categories, fetchCategories, isLoading, error } = useCategoryStore();
   const follows = useTopicFollowStore();
   const fetchFollows = follows.fetch;
-  const playableTopic = categories.find((c) => c.id === topicId);
   const discussionTopic = community.data?.enabled ? community.data.topics.find(item => (item.key === topicId || item.id === topicId) && item.active && item.communityEnabled) : undefined;
+  const topicKey = discussionTopic?.key || topicId;
+  const playableTopic = categories.find(c => c.id === topicKey);
   const topic: Category | undefined = playableTopic || (discussionTopic ? { id: discussionTopic.key, databaseId: discussionTopic.id, name: discussionTopic.name, icon: '📚', parentId: null } : undefined);
   const scrollRef = useScreenScroll('topic:' + topicId + ':' + section, !!topic && (section !== 'community' || !!community.data));
-  const children = categories.filter((c) => c.parentId === topicId);
+  const children = categories.filter((c) => c.parentId === topicKey);
+  const canShowRecord = !!playableTopic && !children.length && playableTopic.effectiveRatingPolicy !== 'learning';
   const [result, setResult] = useState<{
     topicId: string;
     attempt: number;
@@ -65,9 +70,10 @@ export function TopicDetailScreen({
     void fetchFollows(true);
   }, [fetchCategories, fetchFollows]);
   useEffect(() => {
+    if (!canShowRecord) return;
     let cancelled = false;
     nakama
-      .rpc<TopicStats>('get_category_mmr', { category: topicId })
+      .rpc<TopicStats>('get_category_mmr', { category: topicKey })
       .then((data) => {
         if (!cancelled) setResult({ topicId, attempt: retry, stats: data, error: false });
       })
@@ -77,12 +83,17 @@ export function TopicDetailScreen({
     return () => {
       cancelled = true;
     };
-  }, [topicId, retry]);
+  }, [topicId, topicKey, canShowRecord, retry]);
   const currentResult = result?.topicId === topicId && result.attempt === retry ? result : null;
   const stats = currentResult?.stats;
   const statsError = currentResult?.error;
-  const following = follows.topicIds.includes(topicId);
-  const pending = follows.pending.includes(topicId);
+  const following = follows.topicIds.includes(topicKey);
+  const pending = follows.pending.includes(topicKey);
+  const accent = useAccent();
+  useChange(topicKey, follows.loaded ? following : undefined, before => {
+    if (before === false && following) accent(scrollRef.current?.querySelector('.topic-hero__art'), 'gold');
+  });
+  const canFollow = !!playableTopic || !!discussionTopic?.followable;
   return (
     <main ref={scrollRef} className="discovery arena topic-page content-scrollable" id="topic-detail">
       <div className="discovery-wrap">
@@ -115,43 +126,42 @@ export function TopicDetailScreen({
                     : t('discovery.yourNextDiscovery')}
                 </span>
                 <h1>{topic.name}</h1>
-                <p>{topic.description || t('discovery.topicDescription', { name: topic.name })}</p>
+                <p>{topic.description || t(playableTopic ? 'discovery.topicDescription' : 'discovery.discussionOnly', { name: topic.name })}</p>
               </div>
-              <div className="topic-hero__art">
+              <div className={canFollow ? 'topic-hero__art' : 'topic-hero__art topic-hero__art--solo'}>
                 <TopicArtwork topic={topic} priority="high" />
               </div>
-              <div className="topic-hero__actions">
-                <button className="discovery-button" disabled={!playableTopic} onClick={() => onPlay(topic.id, 'ranked')}>
+              {canFollow && <div className="topic-hero__actions">
+                {playableTopic && <button className="discovery-button" onClick={() => onPlay(topic.id, 'ranked')}>
                   <BoltIcon size={24} />
                   {t('reference.play')}
-                </button>
+                </button>}
                 <button
                   className="discovery-button topic-action--follow"
                   aria-pressed={following}
                   disabled={pending || follows.loading || !follows.loaded}
                   onClick={() => void follows.setFollowing(topic.id, !following)}
                 >
-                  {following ? <CheckIcon size={22} /> : <span aria-hidden="true">+</span>}
+                  {following ? <VectorMotion kind="check" size={22} /> : <span aria-hidden="true">+</span>}
                   {t(pending ? 'discovery.saving' : following ? 'reference.following' : 'reference.follow')}
                 </button>
-                <button
+                {playableTopic && <button
                   className="discovery-button topic-action--rankings"
                   onClick={() => onRankings(topic.id)}
                 >
                   <TrophyIcon size={22} />
                   {t('discovery.rankings')}
-                </button>
-              </div>
+                </button>}
+              </div>}
               {!playableTopic && <p className="discovery-notice topic-hero__notice">{t('community.noQuizYet')}</p>}
-              {follows.error && (
-                <p className="discovery-notice topic-hero__notice" data-feedback="notice" role="alert">
-                  {t('discovery.followError')}{' '}
-                  <button onClick={() => void follows.fetch(true)}>{t('common.retry')}</button>
-                </p>
-              )}
+              <TopicFollowNotice topicId={topicKey} className="discovery-notice topic-hero__notice" />
             </section>
-            <nav className="community-tabs topic-community-tabs" aria-label={t('community.sections')}><button aria-current={section === 'overview' ? 'page' : undefined} onClick={() => setTopicSection('overview')}>{t('community.overview')}</button>{(community.data?.enabled || section === 'community') && <button aria-current={section === 'community' ? 'page' : undefined} onClick={() => setTopicSection('community')}>{t('community.title')}</button>}<button onClick={() => onRankings(topicId)}>{t('discovery.rankings')}</button></nav>
-            {section === 'community' ? <div className="topic-community-content">
+            {playableTopic && <nav className="community-tabs topic-community-tabs" aria-label={t('community.sections')}>
+              <button aria-current={section === 'overview' ? 'page' : undefined} onClick={() => setTopicSection('overview')}>{t('community.overview')}</button>
+              {(discussionTopic || section === 'community') && <button aria-current={section === 'community' ? 'page' : undefined} onClick={() => setTopicSection('community')}>{t('community.title')}</button>}
+              <button onClick={() => onRankings(topicKey)}>{t('discovery.rankings')}</button>
+            </nav>}
+            {section === 'community' || !playableTopic ? <div className="topic-community-content">
               {!community.data ? <>
                 <CommunityError code={community.error} retry={() => void community.refresh()} />
                 {!community.error && <p role="status">{t('common.loading')}</p>}
@@ -160,10 +170,12 @@ export function TopicDetailScreen({
                 <CommunityFeed scope="topic" topicId={topicId} onOpenPlayer={onOpenPlayer} onOpenTopic={onOpenTopic} />
               </>}
             </div> : <>
-            <TopicProgressionCard topicId={topicId} childIds={children.map(child => child.id)} onOpenTopic={onOpenTopic} />
+            <TopicProgressionCard topicId={topicKey} childIds={children.map(child => child.id)} onOpenTopic={onOpenTopic} />
             <section className="topic-record">
               <h2>{t('reference.yourRecord')}</h2>
-              {statsError ? (
+              {!canShowRecord ? <p className="discovery-muted">
+                {t(children.length ? 'competition.subtopicRatings' : 'discovery.learningRecord')}
+              </p> : statsError ? (
                 <p className="discovery-notice" data-feedback="notice" role="alert">
                   {t('discovery.statsError')}{' '}
                   <button onClick={() => setRetry((n) => n + 1)}>{t('common.retry')}</button>
@@ -184,7 +196,7 @@ export function TopicDetailScreen({
                   </div>
                 </div>
               )}
-              {stats && stats.gamesPlayed === 0 && (
+              {canShowRecord && stats && stats.gamesPlayed === 0 && (
                 <p className="discovery-muted">{t('discovery.firstMatchHint')}</p>
               )}
             </section>

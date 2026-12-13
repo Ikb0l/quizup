@@ -27,6 +27,23 @@ async function closeCheckInFixture(c,f){
 test('qualification SQL snapshot is atomic, deterministic and independent from projections',{skip:!enabled},async t=>{
   const pool=new Pool({connectionString:process.env.TOURNAMENT_TEST_DATABASE_URL,max:3});
   try{
+    await t.test('a full ranked reset clears live Top-N activity without editing frozen fields',async()=>{
+      const c=await pool.connect();
+      try{
+        await c.query('BEGIN');
+        const f=await fixture(c,{topN:2,count:2,reserves:0});
+        assert.equal((await capture(c,f.event)).candidateCount,2);
+        const job=randomUUID(),token=randomUUID();
+        await c.query("SELECT begin_ranked_reset($1,'Full reset regression test',$2,'[]')",[job,f.users[0]]);
+        await c.query('SELECT claim_ranked_reset($1,$2)',[job,token]);
+        await c.query("SELECT set_ranked_reset_stage($1,$2,'reset_players')",[job,token]);
+        await c.query('SELECT apply_ranked_reset_batch($1,$2,100)',[job,token]);
+        const reset=await c.query("SELECT value FROM storage WHERE key='global_mmr' AND user_id=ANY($1::uuid[])",[f.users]);
+        assert.equal(reset.rowCount,2);
+        assert.ok(reset.rows.every(row=>row.value.gamesPlayed===0 && !row.value.qualification));
+        assert.equal((await c.query('SELECT games FROM tournament_qualifiers WHERE tournament_id=$1 AND games=20',[f.event])).rowCount,2);
+      }finally{await c.query('ROLLBACK');c.release();}
+    });
     await t.test('top100 plus ordered reserves, excluded accounts, retries and frozen registration rating',async()=>{
       const c=await pool.connect();try{await c.query('BEGIN');const f=await fixture(c,{count:108});
         await c.query(`UPDATE storage SET value=jsonb_set(value,'{mmr}','"bad"') WHERE user_id=$1`,[f.users[0]]);
@@ -48,6 +65,12 @@ test('qualification SQL snapshot is atomic, deterministic and independent from p
         await c.query('SELECT register_qualified_tournament_player($1,$2)',[f.event,f.users[104]]);
         await c.query('SELECT register_qualified_tournament_player($1,$2)',[f.event,f.users[100]]);
         await c.query(`SELECT register_qualified_tournament_player($1,user_id) FROM tournament_qualifiers WHERE tournament_id=$1 AND rank<=99`,[f.event]);
+        // 105 qualification notices + 101 check-ins exceed one worker batch.
+        for (let batch=0;batch<2;batch++) await c.query('SELECT deliver_tournament_qualification_notifications(200,$1)',[f.event]);
+        const reserveNotice=(await c.query("SELECT data->>'qualificationEvent' kind,body FROM notifications WHERE user_id=$1 AND data->>'qualificationEvent' LIKE '%checked_in'",[f.users[104]])).rows;
+        assert.equal(reserveNotice.length,1);
+        assert.equal(reserveNotice[0].kind,'reserve_checked_in');
+        assert.doesNotMatch(reserveNotice[0].body,/place is confirmed/i);
         await closeCheckInFixture(c,f);await c.query('SELECT finalize_tournament_qualification($1)',[f.event]);await c.query('SELECT finalize_tournament_qualification($1)',[f.event]);
         const seats=(await c.query('SELECT user_id,seed_number FROM tournament_participants WHERE tournament_id=$1 ORDER BY seed_number',[f.event])).rows;
         assert.equal(seats.length,100);assert.equal(seats[99].user_id,f.users[100]);assert.equal(128-seats.length,28);
@@ -91,7 +114,12 @@ test('qualification SQL snapshot is atomic, deterministic and independent from p
         await c.query('SELECT initialize_tournament_bracket($1,$2::jsonb,$3::jsonb)',[f.event,JSON.stringify(participants),JSON.stringify(matchPlan)]);
         const before=(await c.query('SELECT frozen_rating_categories FROM tournaments WHERE id=$1',[f.event])).rows[0].frozen_rating_categories;
         assert.equal(before[f.key].ratingPolicy,'topic');
-        await c.query(`UPDATE categories SET rating_policy='learning',is_active=false WHERE id=$1`,[f.cat]);
+        // Migration 196 protects a reserved bank against deactivation.
+        // A permitted rating edit must still leave the event snapshot frozen.
+        await c.query('SAVEPOINT reserved_bank');
+        await assert.rejects(c.query('UPDATE categories SET is_active=false WHERE id=$1',[f.cat]), /TOURNAMENT_BANK_RESERVED/);
+        await c.query('ROLLBACK TO SAVEPOINT reserved_bank');
+        await c.query("UPDATE categories SET rating_policy='learning' WHERE id=$1",[f.cat]);
         assert.deepEqual((await c.query('SELECT frozen_rating_categories FROM tournaments WHERE id=$1',[f.event])).rows[0].frozen_rating_categories,before);
         assert.equal((await c.query('SELECT count(*)::int n FROM tournament_question_snapshots WHERE tournament_id=$1',[f.event])).rows[0].n,30);
       }finally{await c.query('ROLLBACK');c.release();}

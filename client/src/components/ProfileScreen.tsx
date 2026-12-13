@@ -45,6 +45,7 @@ interface ProfileScreenProps {
   onOpenPlay?: () => void;
   onOpenTopic: (id: string) => void;
   onOpenTopics: () => void;
+  onSearchTopics?: () => void;
   onOpenPlayer: (id: string) => void;
   onOpenProgression?: (section: ProgressionSection) => void;
   onEditProfile?: () => void;
@@ -55,6 +56,7 @@ export function ProfileScreen({
   onOpenPlay,
   onOpenTopic,
   onOpenTopics,
+  onSearchTopics,
   onOpenPlayer,
   onOpenProgression,
   onEditProfile,
@@ -122,7 +124,7 @@ export function ProfileScreen({
           <button
             className="discovery-icon-button"
             aria-label={t('discovery.searchTopics')}
-            onClick={onOpenTopics}
+            onClick={onSearchTopics ?? onOpenTopics}
           >
             <SearchIcon size={22} />
           </button>

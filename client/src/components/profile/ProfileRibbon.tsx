@@ -11,11 +11,15 @@ function RibbonBand({ lower = false }: { lower?: boolean }) {
   return <svg className="profile-ribbon__art" viewBox="0 0 500 60" preserveAspectRatio="none" aria-hidden="true">
     <defs>
       <linearGradient id={id + '-foil'}><stop stopColor="var(--ribbon-edge)" /><stop offset=".36" stopColor="var(--ribbon-light)" /><stop offset=".74" stopColor="var(--ribbon-face)" /><stop offset="1" stopColor="var(--ribbon-light)" /></linearGradient>
-      <clipPath id={id + '-clip'}><path d={shape} /></clipPath>
+      <linearGradient id={id + '-satin'}>
+      <stop stopColor="white" stopOpacity="0"/><stop offset=".6" stopColor="white"/>
+      <stop offset=".66" stopColor="white" stopOpacity=".3"/><stop offset="1" stopColor="white" stopOpacity="0"/>
+    </linearGradient>
+    <clipPath id={id + '-clip'}><path d={shape} /></clipPath>
     </defs>
     <path d={shape} fill={'url(#' + id + '-foil)'} />
     <path d={lower ? 'M2 2h495' : 'M2 2h486'} stroke="white" strokeOpacity=".45" vectorEffect="non-scaling-stroke" />
-    <g clipPath={'url(#' + id + '-clip)'}><path className="profile-ribbon__shine" d="M-75-10h32L5 70h-32Z" fill="white" /></g>
+    <g clipPath={'url(#' + id + '-clip)'}><path className="profile-ribbon__shine" d="M-103-10h72L10 70h-72Z" fill={'url(#' + id + '-satin)'} /></g>
   </svg>;
 }
 
@@ -45,7 +49,7 @@ export function ProfileRibbon({ item, onOpen, motionKey, className = '', animate
       button.querySelectorAll('.profile-ribbon__shine').forEach((shine, index) => {
         animations.push(shine.animate([
           { opacity: 0, transform: 'translateX(0)' },
-          { opacity: .42, offset: .2 },
+          { opacity: .75, offset: .2 },
           { opacity: .32, offset: .7 },
           { opacity: 0, transform: 'translateX(600px)' },
         ], { duration: 1150, delay: 320 + index * 120, easing: 'ease-in-out' }));

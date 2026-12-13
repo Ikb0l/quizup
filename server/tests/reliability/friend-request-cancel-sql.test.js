@@ -11,7 +11,12 @@ test('friend request cancellation preserves accepted friendships and native edge
   t.after(async () => { await pool.query('DROP SCHEMA IF EXISTS ' + schema + ' CASCADE'); await pool.end(); });
   await pool.query('CREATE SCHEMA ' + schema);
   await pool.query('CREATE TABLE users(id uuid PRIMARY KEY,username text,display_name text,avatar_url text,disable_time timestamptz,edge_count int NOT NULL DEFAULT 0,update_time timestamptz);CREATE TABLE blocked_users(user_id uuid,blocked_user_id uuid,PRIMARY KEY(user_id,blocked_user_id));CREATE TABLE user_edge(source_id uuid,destination_id uuid,state int,PRIMARY KEY(source_id,destination_id))');
-  for (const file of ['054_player_follows.sql', '055_direct_chat.sql', '176_friend_request_cancellation.sql']) {
+  await pool.query(`CREATE TABLE notifications(user_id uuid, type text, title text, data jsonb);
+    CREATE TABLE pending_challenges(challenger_id uuid,challenged_id uuid,status text);
+    CREATE TABLE storage(user_id uuid,collection text,key text,value jsonb);
+    CREATE TABLE blocked_relationship_cleanup(user_id uuid,blocked_user_id uuid,next_attempt_at timestamptz DEFAULT now(),
+      PRIMARY KEY(user_id,blocked_user_id));`);
+  for (const file of ['054_player_follows.sql', '055_direct_chat.sql', '176_friend_request_cancellation.sql', '207_friend_request_notifications.sql']) {
     await pool.query(readFileSync(__dirname + '/../../migrations/' + file, 'utf8'));
   }
   const pair = async (states = [1, 2], reverseInsertion = false) => {
@@ -35,6 +40,28 @@ test('friend request cancellation preserves accepted friendships and native edge
     assert.fail('expected transaction to wait for the concurrent operation');
   };
 
+  await t.test('the inbox follows pending friend requests, preferences, acceptance, cancellation and blocking', async () => {
+    const requests = async ids => (await pool.query(`SELECT count(*)::int AS count FROM notifications
+      WHERE type='friend_request' AND user_id=$2 AND data->>'fromUserId'=$1`, ids)).rows[0].count;
+    const ids = await pair();
+    assert.equal(await requests(ids), 1);
+    await pool.query('UPDATE user_edge SET state=2 WHERE source_id=$2 AND destination_id=$1', ids);
+    assert.equal(await requests(ids), 1);
+    await acceptPending(ids);
+    assert.equal(await requests(ids), 0);
+    const cancelled = await pair();
+    await cancel(cancelled);
+    assert.equal(await requests(cancelled), 0);
+    const muted = await pair([0,0]);
+    await pool.query(`INSERT INTO storage VALUES ($1,'settings','preferences','{"friendRequestNotification":false}')`, [muted[1]]);
+    await pool.query('UPDATE user_edge SET state=2 WHERE source_id=$2 AND destination_id=$1', muted);
+    assert.equal(await requests(muted), 0);
+    const blocked = await pair();
+    await pool.query("INSERT INTO pending_challenges VALUES ($1,$2,'pending')", blocked);
+    await pool.query('INSERT INTO blocked_users VALUES ($2,$1)', blocked);
+    assert.equal(await requests(blocked), 0);
+    assert.equal((await pool.query('SELECT status FROM pending_challenges WHERE challenger_id=$1 AND challenged_id=$2', blocked)).rows[0].status, 'auto_declined');
+  });
   await t.test('cancel or reject a pending invitation once; retries never decrement twice', async () => {
     for (const states of [[1, 2], [2, 1]]) {
       const ids = await pair(states);

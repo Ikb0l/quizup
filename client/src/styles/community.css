@@ -10,6 +10,8 @@
 .community-tabs button[aria-current=page]{color:#bd493e;border-color:#d85d4b;font-weight:800}
 .community-tools{display:flex;justify-content:flex-end;gap:18px;padding:12px 0;font-size:13px;color:#687078}
 .community-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0}
+/* Keep the retry action above the fixed tab bar when a post error appears. */
+.community-composer > .community-toolbar { scroll-margin-bottom: calc(96px + env(safe-area-inset-bottom)); }
 .community-toolbar>label{flex:1;font-size:12px;color:#667078;display:flex;align-items:center;gap:6px}
 .community-toolbar select{max-width:150px}
 .community-page button,.community-feed button,.community-entry,.community-comment button{touch-action:manipulation}
@@ -405,3 +407,17 @@
 .community-shared-topics>summary>small{font-size:12px;color:#a56352}
 .community-shared-topics[open]>summary>svg{transform:rotate(90deg)}
 .community-shared-topics .community-picker-heading{display:none}
+
+.community-upload-row progress { width: 26px; height: 5px; align-self: center; accent-color: var(--ui-brand); }
+@media (prefers-reduced-motion: reduce) { .community-upload-row progress { visibility: hidden; } }
+.reduced-motion .community-upload-row progress { visibility: hidden; }
+
+.community-fresh {
+  position: sticky; top: calc(76px + env(safe-area-inset-top)); z-index: 3;
+  display: flex; justify-content: center; height: 0; pointer-events: none;
+}
+.community-fresh button {
+  height: 44px; border-radius: 22px; background: var(--ui-night); color: white;
+  padding: 0 18px; font-size: .85rem; font-weight: 650; pointer-events: auto;
+  box-shadow: 0 4px 14px #17243520;
+}

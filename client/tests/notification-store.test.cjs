@@ -11,7 +11,7 @@ function fixture(handler){
  const exports={},calls=[],domainCalls=[],timers=new Map();let timerId=0;
  const nakama={rpc:(...args)=>{calls.push(args);return handler(...args);},setSocialEventCallbacks(){},onConnectionStateChange(){return()=>{};}};
  vm.runInNewContext(compiled,{exports,console:{error(){},warn(){}},setTimeout:fn=>{timers.set(++timerId,fn);return timerId;},clearTimeout:id=>timers.delete(id),
-  require(id){if(id==='zustand')return zustand;if(id.includes('nakama'))return{default:nakama};if(id==='./tournamentStore')return{useTournamentStore:{getState:()=>Object.fromEntries(['fetchTournaments','fetchMyTournaments','fetchCurrentTournamentAction','fetchSpectatorMatches','initiateReadyCheck','handleOpponentReady'].map(name=>[name,()=>{domainCalls.push(name);return Promise.resolve();}]))}};if(id==='./savedChallengeStore')return{useSavedChallengeStore:{getState:()=>({fetchList:async()=>{domainCalls.push('fetchList')}})}};if(id==='./gameStore')return{useGameStore:{getState:()=>({phase:'idle'})}};throw new Error(id);}
+  require(id){if(id==='zustand')return zustand;if(id==='../lib/i18n')return{default:{t:key=>'localized '+key}};if(id.includes('nakama'))return{default:nakama};if(id==='./tournamentStore')return{useTournamentStore:{getState:()=>Object.fromEntries(['fetchTournaments','fetchMyTournaments','fetchCurrentTournamentAction','fetchSpectatorMatches','initiateReadyCheck','handleOpponentReady'].map(name=>[name,()=>{domainCalls.push(name);return Promise.resolve();}]))}};if(id==='./savedChallengeStore')return{useSavedChallengeStore:{getState:()=>({fetchList:async()=>{domainCalls.push('fetchList')}})}};if(id==='./gameStore')return{useGameStore:{getState:()=>({phase:'idle'})}};throw new Error(id);}
  });
  return{store:exports.useNotificationStore,calls,domainCalls,runTimers:async()=>{const queued=[...timers.values()];timers.clear();queued.forEach(fn=>fn());await flush();}};
 }
@@ -19,6 +19,17 @@ const item=(id,isRead=false)=>({id,type:'system',title:id,body:null,data:null,ac
 const page=(items,count=items.filter(x=>!x.isRead).length,cursor=null)=>({notifications:items,unreadCount:count,nextCursor:cursor});
 test('logout/reset prevents an old fetch from restoring another account inbox',async()=>{
  const pending=deferred();const {store}=fixture(()=>pending.promise);const task=store.getState().fetchNotifications();store.getState().reset();pending.resolve(page([item('old')]));await task;assert.equal(store.getState().notifications.length,0);assert.equal(store.getState().unreadCount,0);
+});
+test('request alerts use localized copy and coalesce duplicate native delivery signals', async()=>{
+ const {store,runTimers,calls}=fixture(async()=>page([item('invite')]));
+ for(const id of ['one','two'])store.getState().handleIncomingNotification({
+   id,type:'friend_request',content:{inbox:true,fromUserId:'peer',deliveryId:'invite'}
+ });
+ assert.equal(store.getState().toasts.length,1);
+ assert.equal(store.getState().toasts[0].title,'localized notifications.friendRequest');
+ await runTimers();
+ assert.equal(calls[0][0],'get_notifications');
+ assert.equal(store.getState().unreadCount,1);
 });
 test('latest unread filter wins if earlier fetch completes last',async()=>{
  const a=deferred(),b=deferred();const {store}=fixture((_,p)=>p.unreadOnly?b.promise:a.promise);const first=store.getState().fetchNotifications(false),second=store.getState().fetchNotifications(true);b.resolve(page([item('unread')]));await second;a.resolve(page([item('read',true)]));await first;assert.equal(store.getState().notifications[0].id,'unread');

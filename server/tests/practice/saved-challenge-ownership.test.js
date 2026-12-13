@@ -57,3 +57,28 @@ test('maintenance still rejects player sessions and non-RPC executions', () => {
   assert.throws(() => requireServiceRpcAuth({}), /Service authentication/);
   assert.doesNotThrow(() => requireServiceRpcAuth({ executionMode: 'rpc' }));
 });
+
+test('a reloaded sender can recover only their accepted invitation while it still owns the live match', () => {
+  const f = independentFixture();
+  const challengeId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+  const status = (who = 0, id = challengeId) =>
+    JSON.parse(rpcGetMatchmakingStatus(f.ctx(who), f.logger, f.nk, JSON.stringify({challengeId:id})));
+  let accepted = false, live = true;
+  f.nk.sqlQuery = (sql, args) => {
+    assert.match(sql, /id=\$1 AND challenger_id=\$2/);
+    assert.match(sql, /expires_at>NOW\(\)/);
+    if (args[0] !== challengeId || args[1] !== ids[0]) return [];
+    return [accepted ? { status: 'accepted', runtime_match_id: 'invite-match' } : { status: 'pending' }];
+  };
+  f.nk.matchGet = id => live && id === 'invite-match' ? { matchId: id } : null;
+  assert.deepEqual(status(), { challengeId, phase: 'pending' });
+  accepted = true;
+  f.nk.put(ids[0], 'player_state', 'game_state', {phase:'matched', matchId:'different-match'});
+  assert.equal(status().phase, 'idle');
+  f.nk.put(ids[0], 'player_state', 'game_state', {phase:'matched', matchId:'invite-match'});
+  assert.equal(status(1).phase, 'idle');
+  assert.deepEqual(status(), { challengeId, phase: 'matched', matchId: 'invite-match' });
+  live = false;
+  assert.equal(status().phase, 'idle');
+  assert.throws(() => status(0, 'wrong'), /Invalid challenge/);
+});

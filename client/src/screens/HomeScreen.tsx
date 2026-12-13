@@ -1,3 +1,4 @@
+import { playerHandleLabel } from '../lib/player-name';
 import { screenIntent } from '../lib/screen-loaders';
 import { useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
@@ -38,6 +39,7 @@ interface HomeScreenProps {
   onOpenTournamentDetail: (id: string) => void;
   onOpenNotifications: () => void;
   onOpenTopics: () => void;
+  onSearchTopics?: () => void;
   onOpenTopic: (id: string) => void;
   onOpenPlay: () => void;
   onOpenRankings: () => void;
@@ -247,7 +249,7 @@ export function HomeScreen(props: HomeScreenProps) {
           <button
             className="discovery-icon-button"
             aria-label={t('discovery.searchTopics')}
-            onClick={props.onOpenTopics}
+            onClick={props.onSearchTopics ?? props.onOpenTopics}
           >
             <SearchIcon size={21} />
           </button>
@@ -260,52 +262,53 @@ export function HomeScreen(props: HomeScreenProps) {
               <PlayerPortrait name={user.displayName || user.username} src={user.photoUrl} />
               <span className="home-lobby__profile-copy">
                 <h1>{user.displayName || user.username}</h1>
-                <small>@{user.username}</small>
+                <small>{playerHandleLabel(user.username, user.displayName || '')}</small>
               </span>
             </button>
             <div className="social-stats home-stats">
               <div>
-                <span>{t('discovery.matches')}</span>
+                <span>{t('discovery.globalMatches')}</span>
                 <strong><AnimatedNumber value={user.profile?.gamesPlayed ?? 0} duration={280} /></strong>
               </div>
               <div>
-                <span>{t('discovery.wins')}</span>
+                <span>{t('discovery.globalWins')}</span>
                 <strong><AnimatedNumber value={user.profile?.wins ?? 0} duration={300} /></strong>
               </div>
               <div>
                 <span>{t('reference.followedTopics')}</span>
-                <strong>{follows.loaded ? <AnimatedNumber value={categories.filter(category => follows.topicIds.includes(category.id)).length} duration={320} /> : '—'}</strong>
+                <strong>{follows.loaded ? <AnimatedNumber value={follows.topicIds.length} duration={320} /> : '—'}</strong>
               </div>
             </div>
           </section>
-          {action && (
-            <div className="discovery-live-card">
-              <span className="discovery-live-dot" />
-              <div>
-                <strong>{action.tournamentName}</strong>
-                <span>{getTournamentCurrentActionLabel(action, t)}</span>
-              </div>
-              <button className="discovery-button" onClick={() => void openCurrentTournament()}>
-                {getTournamentCurrentActionLabel(action, t)}
-              </button>
-            </div>
-          )}
-          <button className="home-lobby__tournament" {...screenIntent('tournaments')} onClick={props.onOpenTournaments}>
-            <span className="home-lobby__tournament-copy">
-              <strong>{t('homeLobby.tournaments', { defaultValue: 'Tournaments' })}</strong>
-              <span className="home-lobby__tournament-action">
-                {t('homeLobby.exploreTournaments', { defaultValue: 'Explore tournaments' })}
+          <div className="home-lobby__events" data-live={action ? true : undefined}>
+            <button className="home-lobby__tournament" {...screenIntent('tournaments')} onClick={props.onOpenTournaments}>
+              <span className="home-lobby__tournament-copy">
+                <strong>{t('homeLobby.tournaments', { defaultValue: 'Tournaments' })}</strong>
+                <span className="home-lobby__tournament-action">
+                  {t('homeLobby.exploreTournaments', { defaultValue: 'Explore tournaments' })}
+                </span>
               </span>
-            </span>
-            <img
-              src="/art/championship-trophy.webp"
-              alt=""
-              width="640"
-              height="640"
-              className="home-lobby__trophy"
-              fetchPriority="high"
-            />
-          </button>
+              {!action && <img
+                src="/art/championship-trophy.webp"
+                alt=""
+                width="640"
+                height="640"
+                className="home-lobby__trophy"
+                {...{ fetchpriority: 'high' }}
+              />}
+            </button>
+            {action && (
+              <div className="discovery-live-card">
+                <div>
+                  <strong title={action.tournamentName}>{action.tournamentName}</strong>
+                  <span className="sr-only">{getTournamentCurrentActionLabel(action, t)}</span>
+                </div>
+                <button className="discovery-button" onClick={() => void openCurrentTournament()}>
+                  {getTournamentCurrentActionLabel(action, t)}
+                </button>
+              </div>
+            )}
+          </div>
         </div>
         {home.isLoading && !home.config && <DiscoveryState loading title={t('discovery.loadingHome')} />}
         {home.error && (

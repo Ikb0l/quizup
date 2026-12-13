@@ -8,7 +8,11 @@ test('export snapshots retain filters, revisions and images; cleanup preserves e
  const image={id:asset,alt:'Two letters',width:32,height:32};
  const question=(await db.query(`INSERT INTO questions(category,difficulty,question_text,options,correct_index,question_type,image,created_by) VALUES($1,'easy','Capitalization?','["US","us"]',0,'mcq',$2,$3) RETURNING id,revision`,[category,image,actor])).rows[0];
  await db.query('UPDATE questions SET times_shown=times_shown+1 WHERE id=$1',[question.id]);assert.equal((await db.query('SELECT revision FROM questions WHERE id=$1',[question.id])).rows[0].revision,question.revision);
- const ready=(await db.query('SELECT tournament_content_readiness($1,NULL,1) data',[category])).rows[0].data;assert.equal(ready.ready,true);
+ // The exported topic is public. A private tournament cannot reserve its questions.
+ const ready=(await db.query(`SELECT event_bank_readiness($1,NULL,1,'ordinary') AS ordinary,
+   tournament_content_readiness($1,NULL,1) AS private`,[category])).rows[0];
+ assert.equal(ready.ordinary.ready,true);
+ assert.equal(ready.private.ready,false);
  const exportId=randomUUID();await db.query('SELECT create_question_export($1,$2,$3)',[exportId,actor,{category,difficulty:'easy',search:'Capital'}]);
  await db.query("UPDATE questions SET question_text='Edited later',is_active=false WHERE id=$1",[question.id]);
  const snapshot=(await db.query('SELECT contents,categories FROM admin_question_exports WHERE id=$1',[exportId])).rows[0];assert.equal(snapshot.contents.length,1);assert.equal(snapshot.contents[0].question_text,'Capitalization?');assert.equal(snapshot.contents[0].is_active,true);assert.deepEqual(snapshot.contents[0].image,image);assert.ok(snapshot.categories.some(c=>c.categoryKey===category));

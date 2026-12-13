@@ -10,7 +10,8 @@ test('rating projection ignores storage read order and metadata changes', () => 
   const writes = [];
   const nk = {
     storageRead(requests) {
-      if (requests.length === 1) return [{ ...requests[0], value: { firstName: 'Player' } }];
+      const provider = requests.find(request => request.key === 'telegram');
+      if (provider) return [{ ...provider, value: { firstName: 'Player' } }];
       reads++;
       const records = [
         { ...requests[0], version: 'global-v1', value: { mmr: 1400 }, updateTime: reads },
@@ -31,7 +32,8 @@ test('rating projection retries when a rating version changes during the write',
   const writes = [];
   const nk = {
     storageRead(requests) {
-      if (requests.length === 1) return [{ ...requests[0], value: { firstName: 'Player' } }];
+      const provider = requests.find(request => request.key === 'telegram');
+      if (provider) return [{ ...provider, value: { firstName: 'Player' } }];
       reads++;
       return [
         { ...requests[0], version: reads === 1 ? 'global-v1' : 'global-v2',
@@ -44,4 +46,33 @@ test('rating projection retries when a rating version changes during the write',
   refreshPlayerRatingLeaderboards(nk, logger, userId);
   assert.equal(reads, 4);
   assert.deepEqual(writes, [1400, 1400, 1400, 1400, 1500, 1500, 1500, 1500]);
+});
+
+test('newly restored topics repair only missing boards and keep projection failures retryable', () => {
+  const created = new Map(), scores = new Map();
+  const nk = {
+    storageRead: requests => requests.map(r => ({ ...r, version: '1', value: {
+      global_mmr: { mmr: 1020 }, category_mmr: { quick_sum: { mmr: 1030 } },
+      profile_overrides: { displayName: 'Player' },
+    }[r.key] })),
+    leaderboardRecordWrite(id, owner, name, score) {
+      if (!created.has(id)) throw new Error('error writing leaderboard record: leaderboard not found');
+      scores.set(id, score);
+    },
+    leaderboardCreate(id, authoritative, order, operator, reset) {
+      assert.deepEqual([authoritative, order, operator], [true, 'desc', 'set']);
+      assert.equal(created.has(id), false);
+      created.set(id, reset);
+    },
+  };
+  const update = () => refreshPlayerRatingLeaderboards(nk, logger, userId, 'quick_sum', {global: false, topic: true});
+  update();
+  update();
+  assert.deepEqual(Object.fromEntries(created), {
+    category_quick_sum: undefined, category_quick_sum_daily: '0 0 * * *',
+    category_quick_sum_weekly: '0 0 * * 1', category_quick_sum_monthly: '0 0 1 * *',
+  });
+  assert.deepEqual([...scores.values()], [1030,1030,1030,1030]);
+  nk.leaderboardRecordWrite = () => { throw new Error('database unavailable'); };
+  assert.throws(update, /database unavailable/);
 });

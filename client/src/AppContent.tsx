@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom';
 import { screens, prefetchScreen } from './lib/screen-loaders';
 import type { AnnouncementAction } from '../../lib/announcements';
 import './styles/app-styles.css';
@@ -16,6 +17,8 @@ import { HomeScreen } from './screens/HomeScreen';
 import { TopicsScreen } from './screens/TopicsScreen';
 import { TopicDetailScreen } from './screens/TopicDetailScreen';
 import { useAppNavigation } from './hooks/useAppNavigation';
+import { usePlayEntry, type PlayEntry } from './hooks/usePlayEntry';
+import { useTopicFollowStore } from './stores/topicFollowStore';
 import { useLeaderboardStore } from './stores/leaderboardStore';
 import {
   ActiveMatchPopup,
@@ -104,6 +107,7 @@ const AppContent = memo(function AppContent() {
     queueParentCategory,
     queueSubcategories,
     queueAllInCategory,
+    queueRatingMode,
     queueMode,
     matchMode,
     startSearching,
@@ -115,6 +119,7 @@ const AppContent = memo(function AppContent() {
     queueParentCategory: state.queueParentCategory,
     queueSubcategories: state.queueSubcategories,
     queueAllInCategory: state.queueAllInCategory,
+    queueRatingMode: state.queueRatingMode,
     queueMode: state.queueMode,
     matchMode: state.matchMode,
     startSearching: state.startSearching,
@@ -169,7 +174,17 @@ const AppContent = memo(function AppContent() {
     },
     [feature, openFeature, navigateBack]
   );
-  const [playModalOpen, setPlayModalOpen] = useState(false);
+  const { entry: playEntry, open: openPlay, close: closePlay, navigate: navigateFromPlay } = usePlayEntry();
+  const playModalOpen = !!playEntry;
+  const openPlayModal = useCallback((entry?: PlayEntry) => {
+    openPlay(entry);
+    void fetchCategories({ force: true });
+  }, [fetchCategories, openPlay]);
+  const openTopicSearch = () => {
+    // Commit the input while the explicit tap is still a user gesture.
+    flushSync(() => setActiveTab('topics'));
+    document.querySelector<HTMLInputElement>('#topics-screen input[type="search"]')?.focus();
+  };
   const handledStartParamRef = useRef<string>('');
   const syncNotificationPreferences = useSettingsStore(state => state.syncNotificationPreferences);
   const setNotificationOwner = useSettingsStore(state => state.setNotificationOwner);
@@ -225,33 +240,16 @@ const AppContent = memo(function AppContent() {
     }
   }, { intervalMs: 30_000, immediate: true, enabled: Boolean(user) });
 
-  useEffect(() => {
-    if (phase !== 'idle' && phase !== 'selecting') return;
-    if (categories.length === 0) return;
-
-    if (queueParentCategory && !categories.some((category) => category.id === queueParentCategory)) {
-      const fallbackParent = categories.find((category) => category.parentId == null)?.id || categories[0].id;
-      selectCategory(fallbackParent, [], true);
-      return;
-    }
-
-    if (queueParentCategory && !queueAllInCategory) {
-      const validSubIds = queueSubcategories.filter((subId) =>
-        categories.some((category) => category.id === subId && category.parentId === queueParentCategory)
-      );
-      if (validSubIds.length !== queueSubcategories.length || validSubIds.length === 0) {
-        selectCategory(queueParentCategory, validSubIds, validSubIds.length === 0);
-      }
-    }
-  }, [categories, queueParentCategory, queueSubcategories, queueAllInCategory, phase, selectCategory]);
+  useBackgroundRefresh(() => useTopicFollowStore.getState().fetch(true), {
+    intervalMs: 60_000, enabled: !!user && !isInGamePhase,
+  });
 
   useEffect(() => {
     if (!user) return;
     const startParam = telegram.startParam.trim();
     if (!startParam || handledStartParamRef.current === startParam) return;
-    // Restored matches keep their screen. Open a season invitation when play
-    // finishes instead of consuming the link behind the active match.
-    if (seasonStartParam(startParam) && !['idle', 'selecting'].includes(phase)) return;
+    // Defer Telegram links while a restored game owns the screen.
+    if (!['idle', 'selecting'].includes(phase)) return;
     handledStartParamRef.current = startParam;
 
     const extractPayload = (value: string, prefix: string): string =>
@@ -284,13 +282,25 @@ const AppContent = memo(function AppContent() {
       return;
     }
 
-    if (startParam === 'o_live' || startParam === 'online:live') {
-      setActiveTab('play');
-      setActiveFeatureScreen('none');
-      setPlayModalOpen(true);
+    const routes: Record<string, () => void> = {
+      o_live: () => { setActiveTab('play'); openPlayModal(); },
+      'online:live': () => { setActiveTab('play'); openPlayModal(); },
+      bot_home: () => setActiveTab('play'),
+      bot_tournaments: () => setActiveTab('tournaments'),
+      bot_rankings: () => setActiveTab('leaderboard'),
+      bot_challenges: () => openFeature('challenges'),
+      bot_settings: () => openFeature('settings'),
+      bot_people: () => { useFriendsStore.getState().setTab('requests'); setActiveTab('friends'); },
+      bot_season: () => openFeature('season'),
+      bot_topics: () => setActiveTab('topics'),
+      bot_practice: () => { setActiveTab('play'); openPlayModal({mode:'practice'}); },
+    };
+    if (Object.prototype.hasOwnProperty.call(routes, startParam)) {
       telegram.clearStartParamFromUrl();
+      setLocalFeatureScreen('none');
+      routes[startParam]();
     }
-  }, [user, phase, openTopic, openTournament, openChallenge, setActiveTab, setActiveFeatureScreen]);
+  }, [user, phase, openFeature, openTopic, openTournament, openChallenge, setActiveTab, setActiveFeatureScreen, openPlayModal]);
 
   // Subscribe to real-time notifications
   const subscribeToNotifications = useNotificationStore(state => state.subscribeToNotifications);
@@ -311,26 +321,19 @@ const AppContent = memo(function AppContent() {
     void syncNotificationPreferences();
   }, [notificationUserId, syncNotificationPreferences, setNotificationOwner]);
 
+  const warmGameScreens = useCallback(() => {
+    void import('./components/game/SearchingScreen').catch(() => undefined);
+    void import('./screens/game/GameScreens').catch(() => undefined);
+  }, []);
+  const preparePlay = useCallback(() => {
+    gameSounds.prepareMatch();
+    warmGameScreens();
+  }, [warmGameScreens]);
   useEffect(() => {
-    const warmGameScreens = () => {
-      void import('./components/game/SearchingScreen').catch(() => undefined);
-      void import('./screens/game/GameScreens').catch(() => undefined);
-    };
-    if (playModalOpen) {
-      // Let the picker paint before starting optional audio and chunk loading.
-      // Cancel on close so a quick dismissal does not start more work.
-      let frame = requestAnimationFrame(() => {
-        frame = requestAnimationFrame(() => {
-          gameSounds.prepareMatch();
-          warmGameScreens();
-        });
-      });
-      return () => cancelAnimationFrame(frame);
-    }
-    if (phase === 'searching' || phase === 'matched' || phase === 'countdown') {
+    if (!playModalOpen && (phase === 'searching' || phase === 'matched' || phase === 'countdown')) {
       warmGameScreens();
     }
-  }, [phase, playModalOpen]);
+  }, [phase, playModalOpen, warmGameScreens]);
 
   const handlePlayConfirm = useCallback(
     (selection: {
@@ -342,27 +345,19 @@ const AppContent = memo(function AppContent() {
     }) => {
       selectCategory(selection.parentCategory, selection.subcategories, selection.allInCategory, selection.ratingMode);
       setQueueMode(selection.mode);
-      setPlayModalOpen(false);
+      closePlay();
       if (selection.mode === 'practice') {
         void startPractice();
       } else {
         void startSearching();
       }
     },
-    [selectCategory, setQueueMode, startSearching, startPractice]
+    [selectCategory, setQueueMode, startSearching, startPractice, closePlay]
   );
 
-  const openPlayModal = useCallback(() => {
-    setPlayModalOpen(true);
-    void fetchCategories();
-  }, [fetchCategories]);
-
   const openTopicPlay = (topicId: string, mode: 'ranked' | 'practice') => {
-    const topic = categories.find((category) => category.id === topicId);
-    if (!topic) return;
-    selectCategory(topic.parentId || topic.id, topic.parentId ? [topic.id] : [], !topic.parentId);
-    setQueueMode(mode);
-    void openPlayModal();
+    // Opening and dismissing a topic preview must not change the next queue.
+    openPlayModal({ topicId, mode });
   };
 
   const retryLoadCategories = useCallback(() => {
@@ -387,7 +382,7 @@ const AppContent = memo(function AppContent() {
 
   useEffect(() => {
     if (isInGamePhase) telegram.hideBackButton();
-    else if (playModalOpen) telegram.showBackButton(() => setPlayModalOpen(false));
+    else if (playModalOpen) telegram.showBackButton(closePlay);
     else if (activeFeatureScreen === 'challenges' && selectedChallengeId) telegram.showBackButton(() => window.dispatchEvent(new Event('saved-challenge-back')));
     else if (activeFeatureScreen !== 'none') telegram.showBackButton(() => setActiveFeatureScreen('none'));
     else if (activeTab !== 'play' || selectedTopicId) telegram.showBackButton(navigateBack);
@@ -396,6 +391,7 @@ const AppContent = memo(function AppContent() {
   }, [
     isInGamePhase,
     playModalOpen,
+    closePlay,
     activeFeatureScreen,
     activeTab,
     selectedTopicId,
@@ -449,7 +445,7 @@ const AppContent = memo(function AppContent() {
     }
     else if (destination.kind === 'liveChallenge') {
       openPlayer(destination.challenge.fromUserId);
-      useFriendsStore.getState().handleIncomingChallenge(destination.challenge);
+      useFriendsStore.getState().handleIncomingChallenge(destination.challenge, 'review');
     }
     else if (destination.kind === 'people') {
       useFriendsStore.getState().setTab(destination.tab || 'friends');
@@ -497,7 +493,7 @@ const AppContent = memo(function AppContent() {
       case 'profile-edit':
         return <Suspense fallback={<AppLoadingScreen label={t('common.loading')} />}><ProfileEditor onClose={navigateBack} onOpenProgression={openProgression} /></Suspense>;
       case 'progression':
-        return <Suspense fallback={<AppLoadingScreen label={t('common.loading')} />}><ProgressionScreen section={progressionSection} sourceId={progressionSourceId} onBack={navigateBack} onNavigate={openProgression} onOpenTopics={() => setActiveTab('topics')} onOpenTopic={openTopic} onPlay={() => { setActiveTab('play'); void openPlayModal(); }} /></Suspense>;
+        return <Suspense fallback={<AppLoadingScreen label={t('common.loading')} />}><ProgressionScreen section={progressionSection} sourceId={progressionSourceId} onBack={navigateBack} onNavigate={openProgression} onOpenTopics={() => setActiveTab('topics')} onOpenTopic={openTopic} onPlay={() => openPlayModal()} /></Suspense>;
       case 'messages':
         return <Suspense fallback={<AppLoadingScreen label={t('common.loading')} />}><MessagesScreen
           peerId={window.location.hash.replace(/^#\/messages\/?/, '').split('?')[0] || null}
@@ -523,10 +519,7 @@ const AppContent = memo(function AppContent() {
               onOpenCollection={() => openProgression('rewards')}
               onOpenJourney={() => openProgression('journey')}
               onOpenPlay={(topicKey) => {
-                setQueueMode('ranked');
-                setActiveTab('play');
-                if (topicKey) openTopicPlay(topicKey, 'ranked');
-                else void openPlayModal();
+                openPlayModal({ topicId: topicKey, mode: 'ranked', scope: 'ranked' });
               }}
             />
           </Suspense>
@@ -553,15 +546,41 @@ const AppContent = memo(function AppContent() {
     }
   };
 
+  // Ordinary Play opens the recent list. Keep an explicitly mixed queue
+  // available because a match history row only records one actual topic.
+  const restoreMix = !playEntry?.scope && !playEntry?.topicId && !queueAllInCategory && queueSubcategories.length > 1;
+  const playDialog = (
+    <PlayMatchModal
+      key={user.userId}
+      open={playModalOpen}
+      onVisible={preparePlay}
+      categories={categories}
+      isLoadingCategories={isCategoriesLoading}
+      categoriesError={categoriesError}
+      requestedTopicId={playEntry?.topicId}
+      scope={playEntry?.scope}
+      selectedParentCategoryId={restoreMix ? queueParentCategory : null}
+      selectedRatingMode={restoreMix ? queueRatingMode : null}
+      selectedSubcategoryIds={queueSubcategories}
+      selectedAllInCategory={queueAllInCategory}
+      selectedMode={playEntry?.mode || (restoreMix ? queueMode : 'ranked')}
+      onRetryLoad={retryLoadCategories}
+      onClose={closePlay}
+      onNavigate={destination => {
+        if (!navigateFromPlay(destination)) return;
+        setLocalFeatureScreen('none');
+        if (destination.type === 'people') useFriendsStore.getState().setTab('add');
+      }}
+      onConfirm={handlePlayConfirm}
+    />
+  );
+
   const mainNavigation = isTabBarVisible && (
     <TabBar
       activeTab={activeTab}
       onTabChange={setActiveTab}
       playButtonEnabled
-      onPlayPress={() => {
-        setActiveTab('play');
-        void openPlayModal();
-      }}
+      onPlayPress={() => openPlayModal()}
       showFloatingPlay
     />
   );
@@ -572,6 +591,7 @@ const AppContent = memo(function AppContent() {
       <>
         {renderFeatureScreen()}
         {mainNavigation}
+        {playDialog}
         <ReportDialog onOpenReports={() => setActiveFeatureScreen('reports')} />
         <ReconnectLeaveOverlay />
         <ReadyCheckOverlay />
@@ -598,10 +618,20 @@ const AppContent = memo(function AppContent() {
             </Suspense>
           ) : (
             <Suspense key="game" fallback={<AppLoadingScreen label={t('loading.match')} />}>
-              <GameScreen onOpenTopic={openTopic} onOpenTournament={handleOpenTournamentDetail} onOpenRewards={() => openProgression('rewards')} onOpenSeason={id => openSeasonRoute(id)} />
+              <GameScreen onOpenTopic={openTopic} onOpenTournament={handleOpenTournamentDetail}
+                onOpenRewards={() => openProgression('rewards')} onOpenSeason={id => openSeasonRoute(id)}
+                onChooseOpponent={(topicId, mode) => {
+                  setLocalFeatureScreen('none');
+                  setActiveTab('play');
+                  openPlayModal({ topicId, mode });
+                }} />
             </Suspense>
           )}
         </AnimatePresence>
+        {phase === 'ended' && <ReportDialog onOpenReports={() => {
+          useGameStore.getState().returnToHome();
+          setActiveFeatureScreen('reports');
+        }} />}
         <ReconnectLeaveOverlay />
         <ReadyCheckOverlay />
         <ActiveMatchPopup />
@@ -624,6 +654,7 @@ const AppContent = memo(function AppContent() {
             onOpenTournaments={() => setActiveTab('tournaments')}
             onOpenTournamentDetail={handleOpenTournamentDetail}
             onOpenNotifications={() => openFeature('notifications')}
+            onSearchTopics={openTopicSearch}
             onOpenTopics={() => setActiveTab('topics')}
             onOpenTopic={openTopic}
             onOpenPlay={() => void openPlayModal()}
@@ -638,42 +669,31 @@ const AppContent = memo(function AppContent() {
           />
         );
       case 'topics':
+        if (!selectedTopicId) return <TopicsScreen key={user.userId} onOpenTopic={openTopic} />;
         return (
-          <>
-            <div hidden={!!selectedTopicId}>
-              <TopicsScreen onOpenTopic={openTopic} />
-            </div>
-            {selectedTopicId && (
-              <TopicDetailScreen
-                key={selectedTopicId}
-                topicId={selectedTopicId}
-                onBack={navigateBack}
-                onPlay={openTopicPlay}
-                onOpenTopic={openTopic}
-                onFriends={() => setActiveTab('friends')}
-                onOpenPlayer={openPlayer}
-                onRankings={(id) => {
-                  useLeaderboardStore.getState().setQuery({ scope: 'topic', categoryId: id });
-                  setActiveTab('leaderboard');
-                }}
-              />
-            )}
-          </>
+          <TopicDetailScreen
+            key={selectedTopicId}
+            topicId={selectedTopicId}
+            onBack={navigateBack}
+            onPlay={openTopicPlay}
+            onOpenTopic={openTopic}
+            onFriends={() => setActiveTab('friends')}
+            onOpenPlayer={openPlayer}
+            onRankings={(id) => {
+              useLeaderboardStore.getState().setQuery({ scope: 'topic', categoryId: id });
+              setActiveTab('leaderboard');
+            }}
+          />
         );
       case 'leaderboard':
         return (
           <Suspense key="leaderboard" fallback={<AppLoadingScreen label={t('loading.leaderboard')} />}>
             <LeaderboardScreen
+              key={window.history.state?.fromPlay}
               onBack={navigateBack}
               onOpenPlayer={openPlayer}
               onOpenSeason={() => openFeature('season')}
-              onOpenPlay={(topicId) => {
-                if (topicId) openTopicPlay(topicId, 'ranked');
-                else {
-                  setQueueMode('ranked');
-                  void openPlayModal();
-                }
-              }}
+              onOpenPlay={(topicId) => openPlayModal({ topicId, mode: 'ranked', scope: topicId ? 'ranked' : 'global' })}
             />
           </Suspense>
         );
@@ -701,6 +721,7 @@ const AppContent = memo(function AppContent() {
             <ProfileScreen onEditProfile={() => openFeature('profile-edit')}
               onOpenProgression={openProgression}
               onOpenTopic={openTopic}
+              onSearchTopics={openTopicSearch}
               onOpenTopics={() => setActiveTab('topics')}
               onOpenPlayer={openPlayer}
               onBack={navigateBack}
@@ -730,7 +751,7 @@ const AppContent = memo(function AppContent() {
                 onOpenSelf={() => setActiveTab('profile')}
               />
             ) : (
-              <FriendsScreen onBack={navigateBack} onOpenPlayer={openPlayer} />
+              <FriendsScreen key={window.history.state?.fromPlay} onBack={navigateBack} onOpenPlayer={openPlayer} />
             )}
           </Suspense>
         );
@@ -745,6 +766,7 @@ const AppContent = memo(function AppContent() {
             onOpenTournaments={() => setActiveTab('tournaments')}
             onOpenTournamentDetail={handleOpenTournamentDetail}
             onOpenNotifications={() => openFeature('notifications')}
+            onSearchTopics={openTopicSearch}
             onOpenTopics={() => setActiveTab('topics')}
             onOpenTopic={openTopic}
             onOpenPlay={() => void openPlayModal()}
@@ -764,19 +786,7 @@ const AppContent = memo(function AppContent() {
     <>
       <div className="app-container no-x-overflow">{renderTabContent()}</div>
       {mainNavigation}
-      <PlayMatchModal
-        open={playModalOpen}
-        categories={categories}
-        isLoadingCategories={isCategoriesLoading}
-        categoriesError={categoriesError}
-        selectedParentCategoryId={queueParentCategory}
-        selectedSubcategoryIds={queueSubcategories}
-        selectedAllInCategory={queueAllInCategory}
-        selectedMode={queueMode}
-        onRetryLoad={retryLoadCategories}
-        onClose={() => setPlayModalOpen(false)}
-        onConfirm={handlePlayConfirm}
-      />
+      {playDialog}
       <ReconnectLeaveOverlay />
       <ReadyCheckOverlay />
       <ActiveMatchPopup />

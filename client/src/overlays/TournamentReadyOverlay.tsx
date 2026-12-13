@@ -56,7 +56,7 @@ function TournamentReadyDialog({ readyCheck }: { readyCheck: ReadyCheckState }) 
   const [retry, setRetry] = useState(0);
   const dialogRef = useRef<HTMLDivElement>(null);
   const initialFocusRef = useRef<HTMLButtonElement>(null);
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const confirmedRef = useRef<HTMLDivElement>(null);
   const attemptedRuntime = useRef<string | null>(null);
   const joiningRef = useRef(false);
   const mounted = useRef(true);
@@ -185,11 +185,12 @@ function TournamentReadyDialog({ readyCheck }: { readyCheck: ReadyCheckState }) 
     open: true,
     onClose: close,
     dialogRef,
-    initialFocusRef: available && showReady ? initialFocusRef : undefined,
+    initialFocusRef,
   });
   useEffect(() => {
     if (!showReady && !dialogRef.current?.contains(document.activeElement)) {
-      closeButtonRef.current?.focus({ preventScroll: true });
+      // A repeated Enter must not activate Cancel after confirmation.
+      (confirmedRef.current ?? dialogRef.current)?.focus({ preventScroll: true });
     }
   }, [showReady]);
 
@@ -316,6 +317,12 @@ function TournamentReadyDialog({ readyCheck }: { readyCheck: ReadyCheckState }) 
               <CheckIcon size={20} />
             </button>
           )}
+          {readyCheck.userReady && available && !finished && !readyCheck.nakamaMatchId && (
+            <div ref={confirmedRef} tabIndex={-1} className="tournament-ready__confirmed">
+              <CheckIcon size={20} />
+              {t('tournament2026.playerReady')}
+            </div>
+          )}
           {joinError && readyCheck.nakamaMatchId && !recoveryRequired && (
             <button
               className="tournament-ready__button"
@@ -335,7 +342,6 @@ function TournamentReadyDialog({ readyCheck }: { readyCheck: ReadyCheckState }) 
             </button>
           )}
           <button
-            ref={closeButtonRef}
             className="tournament-ready__button tournament-ready__button--quiet"
             onClick={close}
             disabled={joining || isReadyCancelling}

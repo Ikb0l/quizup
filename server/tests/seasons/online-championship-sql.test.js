@@ -63,6 +63,13 @@ test('online final uses the actual migrated PostgreSQL lifecycle',{skip:!process
       receipts.forEach(r=>assert.deepEqual(r,receipts[0]));
       assert.equal((await p.query('SELECT count(*)::int n FROM season_championship_audit WHERE operation_id=$1',[op])).rows[0].n,1);
       await f.respond(f.ids[0],'decline');assert.equal((await f.row(f.ids[8])).invitation,'invited');
+      const notices=(await p.query(`SELECT n.title,n.body,n.data FROM notifications n JOIN season_championship_notices z ON z.notification_id=n.id
+        WHERE z.championship_id=$1 AND z.user_id=ANY($2::uuid[]) ORDER BY n.data->>'titleKey'`,[(await f.event()).id,[f.ids[0],f.ids[8]]])).rows;
+      assert.deepEqual(notices.map(n=>n.data.titleKey),['championship.online.invitationNotificationTitle','championship.online.promotionNotificationTitle']);
+      for(const n of notices) {
+        assert.equal(n.title,n.data.localizedTitle.en);assert.equal(n.body,n.data.localizedBody.en);
+        assert.match(n.title,/online final/i);assert.match(n.data.localizedTitle.uz,/onlayn final/i);assert.match(n.data.localizedBody.uz,/onlayn final/i);
+      }
       await f.respond(f.ids[1]);await f.respond(f.ids[8]);await f.closeRsvp();await f.tick();
       assert.equal((await f.overview()).online.status,'awaiting_start');
       await f.mutate('cancel',{reason:'Finish isolated manual review fixture'});
@@ -269,6 +276,25 @@ test('online final uses the actual migrated PostgreSQL lifecycle',{skip:!process
       config.eventStartsAtMs=Date.parse('2030-01-01T00:00:00Z');
       await assert.rejects(p.query('SELECT season_championship_calendar($1)',[config]),/inside its daily playing hours/);
       await f.mutate('cancel',{reason:'Complete isolated managed calendar fixture'});
+    });
+    await t.test('disqualification and reinstatement update active final eligibility without rewriting season order',async()=>{
+      const f=await managedFixture(), player=f.entrants[0];
+      const before=await f.overview(player.user_id);
+      assert.equal(before.online.entrants,8);
+      const board=async()=> (await p.query("SELECT season_board($1,$2)->'rows' AS rows",[f.sid,player.user_id])).rows[0].rows.find(r=>r.userId===player.user_id);
+      const original=await board();
+      await p.query("UPDATE tournament_participants SET status='disqualified',eliminated_at=now() WHERE id=$1",[player.id]);
+      await f.tick();await f.tick();
+      const held=await f.overview(player.user_id);
+      assert.equal(held.online.entrants,7);assert.equal(held.own.review,'disqualified');
+      assert.equal(held.own.invitation,'disqualified');assert.deepEqual(held.own.honors,[]);
+      assert.equal((await board()).place,original.place);assert.equal((await board()).championshipTier,null);
+      await p.query("UPDATE tournament_participants SET status='active',eliminated_at=NULL WHERE id=$1",[player.id]);
+      await f.tick();
+      const restored=await f.overview(player.user_id);
+      assert.equal(restored.online.entrants,8);assert.equal(restored.own.invitation,'accepted');
+      assert.deepEqual(restored.own.honors,before.own.honors);assert.deepEqual(await board(),original);
+      await f.mutate('cancel',{reason:'Complete isolated moderation fixture'});
     });
     await t.test('a late-round pause resumes without repeating the original entry minimum',async()=>{
       const f=await managedFixture();
